@@ -28,7 +28,6 @@ try{
  await page.keyboard.press('Escape');const frozen=await page.evaluate(()=>reactorGame.boss.age);await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>reactorGame.boss.age),frozen);
  await page.locator('#resumeButton').click();report.checks.pauseFreezesCover=true;
  await page.waitForTimeout(3350);assert.ok(await page.evaluate(()=>reactorGame.boss.age>=reactorGame.boss.cover.until));report.checks.coverExpires=true;
- // Frozen rendering fixtures inspect both outer extremes without claiming player clears.
  for(const viewport of [{width:320,height:568},{width:844,height:390}]){
   await page.setViewportSize(viewport);
   for(const side of [-1,1]){

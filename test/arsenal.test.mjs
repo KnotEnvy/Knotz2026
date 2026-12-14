@@ -7,7 +7,6 @@ const start = (ship = 'kestrel') => {
   game.update(0, { start: true }); game.update(1/60, { start: false });
   assert.equal(game.mode, 'playing');
   game._beatIndex = 999; game._laneIndex = 999; game.stageTime = -1e6;
-  // Sorties start at power 2; these unit checks start from a bare level-1 ship.
   game.player.level = game.player.power = 1; game._syncArsenal();
   return game;
 };
@@ -40,7 +39,6 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
   assert.equal(shots(14, 'wraith').length, 5, 'a fifth rail at power 14');
   const volley = (level, ship = 'wraith') => shots(level, ship).reduce((sum, s) => sum + s.damage, 0);
   assert.ok(volley(14) > volley(8), 'Wraith volley damage still grows with power');
-  // Extra rails split the volley: single-target output stays on the 3-rail curve.
   for (const level of [10, 13, 14, 20]) {
     const n = level >= 14 ? 5 : 4, scale = 1 + (level - 8) * .06, base = (12 + 7 * 1.6) * scale;
     assert.ok(Math.abs(volley(level) - 3 * base) < 1e-9, 'level ' + level + ' keeps three rails of damage across ' + n);
@@ -238,7 +236,7 @@ test('salvage on screen during a sector-clear interlude homes in and is collecte
   kit(game, { level: 9, escorts: 2, sidewinder: 1 });
   game._spawnBoss(); game.boss.y = 280;
   p.invuln = 0; game._hurtPlayer(80, 300);
-  for (const t of game.pickups) t.life = 1;  // expiry is paused through the interlude
+  for (const t of game.pickups) t.life = 1;
   game._killEnemy(game.boss);
   const recovered = [];
   for (let i = 0; i < 230 && game.stage === 1; i++) {
@@ -332,7 +330,6 @@ test('live player shots stay within the 650 budget, dropping the oldest small sh
 });
 
 test('sector drills start with a loadout matching the sector', () => {
-  // Act I drills start on the kit ledger's arrival rows (docs/design/act-two.md, Part 3).
   const expected = [null, [8, 2, 1, 1, 1], [14, 4, 2, 2, 2], [20, 6, 3, 3, 3]];
   for (const stage of [1, 2, 3]) for (const ship of ['kestrel', 'wraith']) {
     const game = new Game(); game.selectShip(ship); game.startDrill(stage);

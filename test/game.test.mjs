@@ -73,7 +73,6 @@ test('defeating a boss advances sector and replenishes resources', () => {
   assert.equal(game.stage, 2);
   assert.equal(game.player.hp, game.player.maxHp, 'an Act I sector clear repairs the hull (round 2)');
   assert.equal(game.player.bombs, 1);
-  // Entering Act II still adds a single hull point.
   const crown = new Game(); start(crown); crown.stage = 3; crown.player.invuln = 999;
   crown._spawnBoss(); crown.player.hp = 1; crown._killEnemy(crown.boss);
   for (let i = 0; i < 60 * 7 && crown.stage === 3; i++) crown.update(1/60, {});
@@ -144,7 +143,6 @@ test('sector openings use distinct authored formations', () => {
     const game = new Game(); start(game);
     game.stage = stage;
     game.player.invuln = 10;
-    // The opening beat lands after the sector intro card (Act I retune: 2.5 s or later).
     step(game, 145);
     assert.equal(game.enemies.length, 0, 'sector ' + stage + ' stays clear under its intro card');
     step(game, 65);
@@ -157,7 +155,6 @@ test('sector openings use distinct authored formations', () => {
 });
 
 test('final sector has a planned breather before its next formation', () => {
-  // After the shield relay (14 s) only the 21 s lane sweep flies until the 22 s curtain.
   const game = new Game(); start(game);
   game.stage = 3;
   game.player.invuln = 100;
@@ -175,7 +172,7 @@ test('boss phase transitions clear old fire and announce a new pattern before sh
   game.stage = 2;
   game._spawnBoss();
   const boss = game.boss;
-  boss.age = 12;  // Aurelia's phase two unlocks at learn age 12 (Act I retune)
+  boss.age = 12;
   boss.hp = boss.maxHp * .6;
   game.bullets.push({x: 40, y: 500, vx: 0, vy: 0, r: 5, kind: 'red', grazed: false});
   game.update(1/60, {});
@@ -242,7 +239,6 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.age = 12;
   boss.hp = boss.maxHp / 3 + 20;
   game._damageEnemy(boss, 400);
-  // A sliver of learn age was bought by the soaked phase-one damage.
   assert.ok(boss.guardUntil <= 18 && boss.guardUntil > 17.9);
   boss.age = 18;
   game.update(1/60, {});
@@ -288,8 +284,6 @@ test('capped score resources and early relays no longer generate surplus bombs',
   assert.equal(game.player.bombs, 2, 'a full rack should not snowball reserve bombs');
   assert.ok(game.score > 160000, 'a capped milestone may still give points');
 
-  // Act I bombs are authored: only each later sector's closing relay carries
-  // one, and a relay carrier carries nothing the beat does not author.
   game.stage = 2; game.stageTime = 41;
   game._spawnWave('relay');
   assert.equal(game.enemies.find(e => e.type === 'carrier').drop, null);
@@ -302,9 +296,6 @@ test('capped score resources and early relays no longer generate surplus bombs',
     assert.equal(bombs(stage).length, 1, 'one authored bomb in sector ' + stage);
     assert.ok(bombs(stage)[0][0] >= STAGE_BEATS[stage].at(-1)[0] - 9, 'in the closing beats');
   }
-  // Sector 2's rides the closing relay's carrier; sector 3's rides the closing
-  // flank's lead, which dies before the Crown arrives (a relay carrier spawned
-  // at 79 s never could).
   assert.deepEqual(bombs(2)[0][2], { heavy: ['bomb'] });
   assert.equal(bombs(3)[0][1], 'flank');
   assert.equal(bombs(3)[0][2].lead, 'bomb');
@@ -317,9 +308,8 @@ test('Vesper final phase alternates its counter-tide at a half-second cadence', 
   boss.phase = 3;
   boss.age = 20;
   boss.fireAt = 20;
-  game.threat = .15;  // about Vesper's arrival-ledger rank
+  game.threat = .15;
   game._updateEnemies(1/120);
-  // Act I retune: Vesper teaches, 0.6 s base cadence x 1.5/(1+0.6t) (round 2).
   assert.ok(boss.fireAt - boss.age > .8 && boss.fireAt - boss.age < .85,
     'the first boss gives a long beat between final-phase waves: ' + (boss.fireAt - boss.age).toFixed(3));
 
@@ -365,7 +355,7 @@ test('Aurelia final phase alternates wing spirals without a pressure spike', () 
   boss.phase = 3;
   boss.age = 20;
   boss.fireAt = 20;
-  game.threat = .4;  // about Aurelia's arrival-ledger rank
+  game.threat = .4;
   game._updateEnemies(1/120);
   assert.ok(boss.fireAt - boss.age > .59 && boss.fireAt - boss.age < .62,
     'Aurelia phase three should leave a 0.6 s dodge interval: ' + (boss.fireAt - boss.age).toFixed(3));
@@ -384,7 +374,6 @@ test('Aurelia final phase alternates wing spirals without a pressure spike', () 
 test('a three-sector clear keeps growing power through collected flagship spoils, past five with no cap', () => {
   const game = new Game(); start(game);
   game.player.invuln = 999;
-  // Fixture: resolve each boss after its combat phase to isolate campaign rewards.
   for (const stage of [1, 2, 3]) {
     game.stage = stage;
     game._spawnBoss();
@@ -397,8 +386,6 @@ test('a three-sector clear keeps growing power through collected flagship spoils
       assert.equal(game.pickups.length, 0, 'the interlude collects every flagship spoil');
     }
   }
-  // Sortie power 2, then the authored Act I spoils: Vesper power + shield,
-  // Aurelia power + sidewinder.
   assert.equal(game.player.level, 4);
   assert.equal(game.player.power, game.player.level);
   assert.equal(game.player.shield, 1);

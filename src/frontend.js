@@ -1,5 +1,3 @@
-// Front end: loading, title attract scene and hangar presentation.
-// main.js calls these hooks; keep the exported API stable.
 import { SHIPS, SHIP_ORDER, shipShape } from './ships.js';
 
 const $ = id => document.getElementById(id);
@@ -11,7 +9,6 @@ function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x 
 function systemReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-// Offscreen layer drawn in CSS pixels at the given backing scale.
 function layer(w, h, scale = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.ceil(w * scale));
@@ -27,18 +24,12 @@ function radialSprite(size, stops, scale = 1) {
   return s.canvas;
 }
 
-/* ------------------------------------------------------------------ */
-/* Title: dawn over a storm-swept Pacific, a three-ship echelon        */
-/* ------------------------------------------------------------------ */
 
-// Formation, in units of the lead's on-screen width S. Kestrel is nearest the camera;
-// wingmen sit further out toward the dawn, so they read smaller and higher.
 const FORMATION = [
   { id: 'kestrel', dx: 0, dy: 0, size: 1, phase: 0, label: 'SA-01 / KESTREL', role: 'LEAD' },
   { id: 'manta', dx: 0.84, dy: -0.5, size: 0.6, phase: 1.9, label: 'SA-02 / MANTA', role: 'WING' },
   { id: 'wraith', dx: 1.36, dy: -0.88, size: 0.47, phase: 3.7, label: 'SA-03 / WRAITH', role: 'WING' },
 ];
-// Approximate engine nozzle positions on each authored sprite (fractions of its width, from centre).
 const NOZZLES = {
   kestrel: [[-0.055, 0.39], [0.055, 0.39]],
   manta: [[-0.075, 0.34], [0.075, 0.34]],
@@ -61,7 +52,6 @@ class TitleScene {
     const w = Math.round(c.clientWidth), h = Math.round(c.clientHeight);
     if (!w || !h) return false;
     const dpr = window.devicePixelRatio || 1;
-    // Cap the backing store (about 2 megapixels) so large and high-density displays draw cheaply at 30 fps.
     const scale = Math.round(clamp(Math.min(dpr, 1.25, Math.sqrt(2e6 / (w * h))), 0.6, 1.25) * 100) / 100;
     if (w !== this.w || h !== this.h || scale !== this.scale || !this.backdrop) {
       this.w = w; this.h = h; this.scale = scale;
@@ -74,18 +64,14 @@ class TitleScene {
 
   build() {
     const W = this.w, H = this.h, k = this.scale;
-    // Matches the CSS breakpoint where the title copy moves to the lower half.
     const portrait = W <= 740 || W / H < 0.9;
     this.portrait = portrait;
-    // On phones the copy fills the lower screen; the formation flies the clear band above it.
     const free = portrait ? this.freeHeight(H) : H;
-    // Composition: storm mass over the title copy, dawn breaking at the right.
     const hy = portrait ? free * 0.2 : H * 0.33;
     const sun = { x: portrait ? W * 0.74 : W * 0.785, y: hy - (portrait ? free * 0.035 : H * 0.028) };
     const S = portrait ? Math.min(W * 0.32, free * 0.46) : Math.min(H * 0.36, W * 0.21);
     const lead = portrait ? { x: W * 0.33, y: free * 0.6 } : { x: W * 0.655, y: H * 0.66 };
     Object.assign(this, { hy, sun, S, lead, free });
-    // Share the layout with CSS: the glare sits on the sun and the scrim starts under the formation.
     const screen = this.canvas.closest('.title-screen');
     if (screen) {
       screen.style.setProperty('--title-sun-x', (sun.x / W * 100).toFixed(2) + '%');
@@ -93,8 +79,6 @@ class TitleScene {
       screen.style.setProperty('--title-free', Math.round(free) + 'px');
     }
     this.bleed = Math.round(Math.max(W, H) * 0.03);
-    // Sky, sea, sun, rays and the storm mass share one static layer; only the horizon band,
-    // fleet, sea motion, clouds, aircraft and rain are drawn separately each frame.
     this.buildBackdrop();
     this.buildHorizonBand();
     this.buildFleet();
@@ -104,7 +88,6 @@ class TitleScene {
     void k;
   }
 
-  // Height of the clear band above the first visible line of title copy.
   freeHeight(H) {
     const copy = document.querySelector('#titleScreen .title-content');
     if (!copy) return H * 0.4;
@@ -121,7 +104,6 @@ class TitleScene {
     const L = layer(W + B * 2, H + B * 2, scale), c = L.ctx;
     c.translate(B, B);
     const h0 = hy;
-    // Sky.
     const sky = c.createLinearGradient(0, -B, 0, h0);
     sky.addColorStop(0, '#061019');
     sky.addColorStop(0.42, '#0d2232');
@@ -129,7 +111,6 @@ class TitleScene {
     sky.addColorStop(0.9, '#6d5a5c');
     sky.addColorStop(1, '#d99a6e');
     c.fillStyle = sky; c.fillRect(-B, -B, W + B * 2, h0 + B);
-    // Dawn glow around the sun.
     const glow = c.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, Math.max(W, H) * 0.62);
     glow.addColorStop(0, 'rgba(255,236,196,.95)');
     glow.addColorStop(0.035, 'rgba(255,207,148,.75)');
@@ -137,7 +118,6 @@ class TitleScene {
     glow.addColorStop(0.36, 'rgba(160,92,78,.12)');
     glow.addColorStop(1, 'rgba(80,40,50,0)');
     c.fillStyle = glow; c.fillRect(-B, -B, W + B * 2, h0 + B);
-    // Sea.
     const sea = c.createLinearGradient(0, h0, 0, H + B);
     sea.addColorStop(0, '#b98468');
     sea.addColorStop(0.025, '#5f5658');
@@ -145,7 +125,6 @@ class TitleScene {
     sea.addColorStop(0.45, '#13283a');
     sea.addColorStop(1, '#050f17');
     c.fillStyle = sea; c.fillRect(-B, h0, W + B * 2, H - h0 + B);
-    // Sun path on the water.
     c.save();
     c.beginPath(); c.rect(-B, h0, W + B * 2, H - h0 + B); c.clip();
     c.translate(sun.x, h0); c.scale(0.2, 1);
@@ -155,13 +134,11 @@ class TitleScene {
     path.addColorStop(1, 'rgba(240,160,110,0)');
     c.fillStyle = path; c.fillRect(-W * 3, 0, W * 6, H);
     c.restore();
-    // Storm shadow over the western sea.
     const west = c.createLinearGradient(0, 0, W, 0);
     west.addColorStop(0, 'rgba(3,10,17,.62)');
     west.addColorStop(0.5, 'rgba(3,10,17,.25)');
     west.addColorStop(0.8, 'rgba(3,10,17,0)');
     c.fillStyle = west; c.fillRect(-B, h0, W + B * 2, H - h0 + B);
-    // Static long swells in perspective, for texture under the moving streaks.
     for (let i = 0; i < 70; i++) {
       const u = (i + hash(i * 3.3)) / 70, d = Math.pow(u, 2.1);
       const y = h0 + (H - h0) * d;
@@ -171,13 +148,11 @@ class TitleScene {
       c.fillStyle = 'rgba(150,180,190,' + (0.025 + near * 0.035).toFixed(3) + ')';
       c.fillRect(x - len / 2, y, len, 1 + near * 1.5);
     }
-    // Horizon haze line.
     const haze = c.createLinearGradient(0, h0 - H * 0.02, 0, h0 + H * 0.025);
     haze.addColorStop(0, 'rgba(240,180,130,0)');
     haze.addColorStop(0.5, 'rgba(250,200,150,.32)');
     haze.addColorStop(1, 'rgba(240,180,130,0)');
     c.fillStyle = haze; c.fillRect(-B, h0 - H * 0.02, W + B * 2, H * 0.045);
-    // Sun disc.
     const r = Math.max(5, H * 0.017);
     const disc = c.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, r * 3.2);
     disc.addColorStop(0, 'rgba(255,252,236,1)');
@@ -189,7 +164,6 @@ class TitleScene {
     this.backdrop = L.canvas;
   }
 
-  // Cloud puff painted twice: a warm lit underside, then the dark body.
   puff(c, x, y, r, dark, lit, litAlpha) {
     if (litAlpha > 0.01) {
       const g = c.createRadialGradient(x, y + r * 0.24, 0, x, y + r * 0.24, r);
@@ -210,7 +184,6 @@ class TitleScene {
     for (let i = 0; i < count; i++) {
       const fx = hash(i * 1.37 + 4);
       const x = -W * 0.08 + fx * W * 1.0;
-      // The storm reaches down to the sea in the west and lifts away toward the sun.
       const edge = hy * (0.98 - 0.62 * smooth(fx * 1.05));
       const y = -H * 0.06 + Math.pow(hash(i * 2.71 + 9), 0.8) * (edge + H * 0.06);
       const r = W * (portrait ? 0.07 : 0.045) * (0.6 + hash(i * 5.9) * 1.1);
@@ -219,7 +192,6 @@ class TitleScene {
       const shade = 18 + Math.round(lit * 30);
       this.puff(c, x, y, r, [`${shade - 8},${shade + 4},${shade + 14}`, 0.55 + hash(i * 7.3) * 0.3], lit > 0.5 ? '255,196,140' : '214,150,128', 0.15 + lit * 0.55);
     }
-    // A few higher, cooler streaks of scud across the top.
     for (let i = 0; i < 18; i++) {
       const x = hash(i * 8.8) * W, y = hash(i * 4.4) * hy * 0.5;
       c.save(); c.translate(x, y); c.scale(4, 0.5);
@@ -255,7 +227,6 @@ class TitleScene {
     const L = layer(fw, fh, scale), c = L.ctx;
     const sea = fh * 0.86, unit = Math.max(0.9, Math.min(W, H) * 0.0016);
     const ships = [[0.06, 0.55, 'escort'], [0.2, 1, 'carrier'], [0.43, 0.7, 'escort'], [0.58, 1.15, 'carrier'], [0.8, 0.6, 'escort'], [0.93, 0.45, 'escort']];
-    // A damaged carrier trails smoke across the dawn.
     c.save();
     for (let i = 0; i < 26; i++) {
       const p = i / 26, x = fw * 0.58 - p * fw * 0.36, y = sea - unit * 7 - p * fh * 0.62 - Math.sin(p * 5) * unit * 3;
@@ -280,7 +251,6 @@ class TitleScene {
         c.fillRect(x, sea - hgt - unit * 6 * size, unit * 0.7, unit * 3 * size);
       }
     }
-    // Faint warm rim where the hulls meet the bright horizon.
     c.fillStyle = 'rgba(255,200,150,.18)'; c.fillRect(0, sea, fw, Math.max(1, unit * 0.6));
     this.fleet = L.canvas;
     this.fleetBox = { x: portrait ? W * 0.12 : W * 0.55, y: this.hy - fh * 0.86, w: fw, h: fh };
@@ -319,7 +289,6 @@ class TitleScene {
         for (const wrap of [0, tileH, -tileH]) { c.moveTo(x, y + wrap); c.lineTo(x - l * 0.34, y + l + wrap); }
       }
       c.stroke();
-      // Heavier in the storm to the west; almost clear under the dawn.
       c.globalCompositeOperation = 'destination-in';
       const mask = c.createLinearGradient(0, 0, W, 0);
       mask.addColorStop(0, 'rgba(0,0,0,1)'); mask.addColorStop(0.55, 'rgba(0,0,0,.55)'); mask.addColorStop(1, 'rgba(0,0,0,.12)');
@@ -333,8 +302,6 @@ class TitleScene {
 
   buildClouds() {
     const { scale } = this;
-    // Three soft cumulus sprites seen from above, lit on their sun-facing side.
-    // Flat stratus wisps far below, seen at a low angle, with a warm dawn-lit upper edge.
     this.cloudSprites = [0, 1, 2].map(v => {
       const w = 512, h = 128, L = layer(w, h, Math.min(scale, 1)), c = L.ctx;
       for (let i = 0; i < 36; i++) {
@@ -367,7 +334,6 @@ class TitleScene {
     this.lightGlow = radialSprite(256, [[0, 'rgba(210,228,255,.95)'], [0.3, 'rgba(150,180,230,.35)'], [1, 'rgba(120,150,210,0)']], 1);
     this.flash = radialSprite(32, [[0, 'rgba(255,248,220,1)'], [0.3, 'rgba(255,190,110,.8)'], [1, 'rgba(255,140,60,0)']], 1);
     this.puffSprite = radialSprite(32, [[0, 'rgba(70,64,70,.55)'], [1, 'rgba(70,64,70,0)']], 1);
-    // Tapered contrail: narrow at the nozzle, spreading as it streams toward the camera.
     const tw = 80, th = 512, T = layer(tw, th, 1), t = T.ctx;
     for (let pass = 0; pass < 4; pass++) {
       const spread = 0.35 + pass * 0.22;
@@ -390,7 +356,6 @@ class TitleScene {
     const time = t * motion;
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-    // Slow camera drift: the formation leads, the sky lags behind.
     const camX = reduced ? 0 : Math.sin(t * 0.13) * W * 0.006 + Math.sin(t * 0.051) * W * 0.004;
     const camY = reduced ? 0 : Math.sin(t * 0.097) * H * 0.006;
     const roll = reduced ? 0 : Math.sin(t * 0.07) * 0.005;
@@ -399,7 +364,6 @@ class TitleScene {
 
     c.drawImage(this.backdrop, -B + camX * 0.3, -B + camY * 0.3, W + B * 2, H + B * 2);
 
-    // Horizon band drifts west; the fleet holds station beneath it.
     const bandY = hy - this.bandBase + camY * 0.4;
     const drift = -frac(time * 0.004) * this.bandW + camX * 0.4;
     for (let x = drift; x < W; x += this.bandW) c.drawImage(this.band, x, bandY, this.bandW, this.bandH);
@@ -409,11 +373,9 @@ class TitleScene {
 
     this.drawLightning(c, t, reduced);
 
-    // Moving sea: swell streaks and glitter rush toward the camera.
     this.drawSea(c, time, camX * 0.6, camY * 0.6);
     this.drawLowClouds(c, time, camX * 0.75, camY * 0.75, 0);
 
-    // Formation.
     const units = FORMATION.map(unit => {
       const p = unit.phase;
       return {
@@ -429,7 +391,6 @@ class TitleScene {
     for (let i = units.length - 1; i >= 0; i--) this.drawCraft(c, units[i], t, reduced);
     this.drawLowClouds(c, time, camX * 1.2, camY * 1.2, 1);
 
-    // Rain sheets over everything, heaviest in the storm.
     const far = this.rainFar.height / this.scale, near = this.rainNear.height / this.scale;
     const rf = frac(time * 1.25) * far, rn = frac(time * 2.4) * near;
     c.globalAlpha = 0.85;
@@ -444,7 +405,6 @@ class TitleScene {
   drawSea(c, time, ox, oy) {
     const { w: W, h: H, hy, sun } = this;
     const depth = H - hy;
-    // Swell streaks.
     for (let i = 0; i < 54; i++) {
       const u = frac(hash(i * 1.91) + time * (0.045 + hash(i * 7.7) * 0.02));
       const d = Math.pow(u, 2.2);
@@ -458,7 +418,6 @@ class TitleScene {
       c.fillStyle = warm > 0.4 ? `rgba(255,206,160,${(fade * (0.08 + near * 0.12)).toFixed(3)})` : `rgba(170,198,206,${(fade * (0.05 + near * 0.08)).toFixed(3)})`;
       c.fillRect(x - len / 2, y, len, 1 + near * 2.2);
     }
-    // Glitter in the sun path.
     c.fillStyle = 'rgba(255,240,210,1)';
     for (let i = 0; i < 150; i++) {
       const u = frac(hash(i * 3.17 + 1) + time * 0.05);
@@ -478,7 +437,6 @@ class TitleScene {
 
   drawLowClouds(c, time, ox, oy, pass) {
     const { w: W, h: H, hy, sun } = this;
-    // pass 0: cloud tops far beneath the formation; pass 1: a rare wisp passing just under the camera.
     const list = pass === 0 ? [0, 1, 2, 3, 4, 5, 6] : [7, 8];
     for (const i of list) {
       const speed = pass === 0 ? 0.03 + hash(i * 2.1) * 0.012 : 0.022;
@@ -515,7 +473,6 @@ class TitleScene {
     c.save();
     c.translate(p.x, p.y); c.rotate(p.a);
     c.drawImage(sprite.canvas, -sprite.box / 2, -sprite.box / 2, sprite.box, sprite.box);
-    // Afterburner glow.
     c.globalCompositeOperation = 'lighter';
     const flicker = reduced ? 0.85 : 0.72 + 0.28 * Math.sin(t * 31 + p.unit.phase * 7) * Math.sin(t * 17.3 + p.unit.phase);
     for (const [nx, ny] of NOZZLES[p.unit.id]) {
@@ -537,7 +494,6 @@ class TitleScene {
     c.beginPath(); c.arc(0, 0, r * 1.18, Math.PI * 0.62 - time * 0.02, Math.PI * 1.06 - time * 0.02); c.stroke();
     c.setLineDash([3, 9]); c.strokeStyle = 'rgba(199,234,225,.2)';
     c.beginPath(); c.arc(0, 0, r * 1.36, time * 0.05, time * 0.05 + TAU); c.stroke(); c.setLineDash([]);
-    // Ticks.
     c.strokeStyle = 'rgba(252,218,168,.3)';
     c.beginPath();
     for (let i = 0; i < 4; i++) {
@@ -598,7 +554,6 @@ class TitleScene {
     c.globalAlpha = flicker * 0.55;
     const r = W * (0.18 + hash(slot) * 0.12);
     c.drawImage(this.lightGlow, x - r, y - r * 0.7, r * 2, r * 1.4);
-    // Occasionally a bolt reaches the sea, away from the headline.
     if (hash(slot * 9.7) > 0.45 && age > 0.1 && age < 0.32) {
       const top = hy * 0.32, drop = hy - top;
       const points = [[W * (0.42 + hash(slot * 4.4) * 0.2), top]];
@@ -621,21 +576,14 @@ class TitleScene {
       c.strokeStyle = 'rgb(150,180,255)'; stroke(points, 7, 0.12); stroke(branch, 4, 0.1);
       c.strokeStyle = 'rgb(236,242,255)'; stroke(points, 1.5, 0.85); stroke(branch, 0.9, 0.6);
     }
-    // The whole scene catches the flash for a moment.
     c.globalAlpha = flicker * 0.06;
     c.fillStyle = 'rgb(150,175,210)'; c.fillRect(0, 0, W, H);
     c.restore();
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Hangar: live blueprint                                             */
-/* ------------------------------------------------------------------ */
 
-// Logical blueprint space: 400 units tall, as wide as the panel's aspect allows (at least 600).
-// The craft sits at the centre; callout anchors are authored for a 600-wide frame centred at x=300.
 const BP_H = 400, BP_CY = 194;
-// Callouts per airframe: [anchor on the craft, label, side, label y]. Labels type in after a swap.
 const CALLOUTS = {
   kestrel: [[[237, 146], 'A / WING GEOMETRY', -1, 92], [[342, 221], 'B / POWER CORE', 1, 262], [[300, 84], 'C / CANNON ARRAY', 1, 62]],
   manta: [[[218, 196], 'A / SHIELD LATTICE', -1, 104], [[372, 214], 'B / MISSILE BAYS ×4', 1, 262], [[300, 108], 'C / BARRIER EMITTER', 1, 62]],
@@ -666,7 +614,6 @@ class Blueprint {
     if (!cw || !ch) return;
     this.dirty = false;
     const lw = Math.round(clamp(BP_H * cw / ch, 600, 1400));
-    // Device pixels per logical unit, capped so the backing store stays modest.
     const view = ch / BP_H, dpr = window.devicePixelRatio || 1;
     const scale = Math.round(clamp(view * dpr, 1, 2) * 100) / 100;
     if (lw === this.lw && scale === this.scale && this.rings) { this.view = view; return; }
@@ -688,7 +635,6 @@ class Blueprint {
     const L = layer(lw, BP_H, this.scale), g = L.ctx;
     g.strokeStyle = 'rgba(163,217,209,.22)'; g.lineWidth = 1;
     for (let r = 80; r < 260; r += 57) { g.beginPath(); g.arc(cx, BP_CY, r, 0, TAU); g.stroke(); }
-    // Range ticks.
     g.strokeStyle = 'rgba(163,217,209,.3)';
     g.beginPath();
     for (let i = 0; i < 72; i++) {
@@ -696,7 +642,6 @@ class Blueprint {
       g.moveTo(cx + Math.cos(a) * r0, BP_CY + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, BP_CY + Math.sin(a) * r1);
     }
     g.stroke();
-    // Sweep wedge sprite for the rotating scanner.
     const W = layer(lw, BP_H, this.scale), w = W.ctx;
     for (let i = 0; i < 24; i++) {
       const a0 = -i * 0.03, a1 = a0 - 0.032;
@@ -704,7 +649,6 @@ class Blueprint {
       w.beginPath(); w.moveTo(cx, BP_CY); w.arc(cx, BP_CY, 250, a1, a0); w.closePath(); w.fill();
     }
     this.wedge = W.canvas;
-    // Scan band, faded at both ends so it never stops on a hard edge inside the panel.
     const bw = 620, band = layer(bw, 40, this.scale), b = band.ctx, bg = b.createLinearGradient(0, 0, 0, 40);
     bg.addColorStop(0, 'rgba(122,216,205,0)'); bg.addColorStop(0.75, 'rgba(122,216,205,.12)'); bg.addColorStop(0.97, 'rgba(190,250,240,.55)'); bg.addColorStop(1, 'rgba(122,216,205,0)');
     b.fillStyle = bg; b.fillRect(0, 0, bw, 40);
@@ -740,7 +684,6 @@ class Blueprint {
     const motion = reduced ? 0.25 : 1;
     const rings = this.ringLayer();
 
-    // Rings expand in on entry, then idle.
     g.save();
     g.translate(cx, BP_CY); g.scale(0.85 + enter * 0.15, 0.85 + enter * 0.15); g.translate(-cx, -BP_CY);
     g.globalAlpha = enter;
@@ -758,7 +701,6 @@ class Blueprint {
     g.beginPath(); g.arc(cx, BP_CY, 226, t * 0.05 * motion, t * 0.05 * motion + TAU); g.stroke(); g.setLineDash([]);
     g.restore();
 
-    // Aircraft, with a scan reveal when the selection changes.
     const age = t - this.swapAt, swapping = age >= 0 && age < 0.5;
     const bob = Math.sin(t * 1.6) * 1.6 * motion;
     if (swapping && this.prevId) {
@@ -786,7 +728,6 @@ class Blueprint {
       g.globalAlpha = enter;
       g.drawImage(this.sprite(this.shipId), 0, bob, lw, BP_H);
       if (!reduced) {
-        // Idle scan pass, highlighting the airframe as it crosses.
         const cycle = 3.6, s = frac(t / cycle), y = 30 + s * 380;
         if (s < 0.9) {
           g.globalAlpha = 0.55 * Math.sin(s / 0.9 * Math.PI);
@@ -803,16 +744,13 @@ class Blueprint {
     this.drawCallouts(g, t, color, reduced);
   }
 
-  // Font size in logical units for a given on-screen pixel size.
   font(px, weight = 700) { return `${weight} ${(px / Math.max(0.3, this.view)).toFixed(1)}px Arial, Helvetica, sans-serif`; }
 
   drawCallouts(g, t, color, reduced) {
     const list = CALLOUTS[this.shipId] || CALLOUTS.kestrel;
     const cx = this.cx, lw = this.lw, ox = cx - 300;
-    // Narrow panels (phones) pull the labels in toward the craft and tighten the tracking.
     const wide = lw >= 760, offset = wide ? 142 : 118;
     const spacing = ((wide ? 1.4 : 0.5) / Math.max(0.3, this.view)).toFixed(1) + 'px';
-    // Fit the longest label into the space beside the rings; shrink the type if it still does not fit.
     let px = 10;
     g.font = this.font(px);
     if ('letterSpacing' in g) g.letterSpacing = spacing;
@@ -825,7 +763,6 @@ class Blueprint {
       const chars = reduced ? label.length : Math.floor(clamp((t - start - 0.18) * 34, 0, label.length));
       const ax = anchor[0] + ox, ay = anchor[1];
       const elbowX = cx + side * (offset - 10), textX = cx + side * offset;
-      // Leader line: anchor → elbow → text, drawn progressively.
       const knee = [elbowX - side * 18, textY];
       g.strokeStyle = 'rgba(243,187,112,.62)'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(ax, ay);
@@ -846,7 +783,6 @@ class Blueprint {
       }
     });
     g.textAlign = 'left';
-    // Telemetry readout, lower left; status, upper right.
     const ready = t - this.swapAt > 0.5;
     const lines = READOUTS[this.shipId] || READOUTS.kestrel;
     g.font = this.font(Math.min(9, px));
@@ -864,9 +800,6 @@ class Blueprint {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Card thumbnails                                                     */
-/* ------------------------------------------------------------------ */
 
 function drawCardShips() {
   for (const card of document.querySelectorAll('.ship-card')) {
@@ -906,18 +839,14 @@ export class FrontEnd {
   }
   get reduced() { return this._reduced || systemReducedMotion(); }
 
-  // Called once at startup after art has loaded.
   init(shipId) {
     this.shipId = shipId;
     this.title = new TitleScene($('titleScene'));
     this.blueprint = new Blueprint($('shipBlueprint'));
     this.blueprint.shipId = shipId;
     drawCardShips();
-    // Staged logo reveal plays once, on the first title after loading. The class stays until the
-    // player leaves the title, because changing it mid-screen would restart the CSS animations.
     $('titleScreen')?.classList.add('is-first');
   }
-  // Screen change notification: 'title' | 'hangar' | 'play' | 'pause' | 'end'.
   enter(screen) {
     const previous = this.screen;
     this.screen = screen;
@@ -929,7 +858,6 @@ export class FrontEnd {
       this.blueprint.draw(now, this.reduced);
     }
   }
-  // Aircraft selection changed in the hangar.
   selectShip(shipId) {
     const changed = shipId !== this.shipId;
     this.shipId = shipId;
@@ -939,8 +867,6 @@ export class FrontEnd {
     if (changed && this.screen === 'hangar') restartClass(document.querySelector('.ship-detail'), 'is-swapping');
     this.blueprint.draw(now, this.reduced);
   }
-  // ~30 fps while the title screen is visible. t is seconds.
   drawTitle(t) { this.title?.draw(t, this.reduced); }
-  // ~30 fps while the hangar is visible. t is seconds.
   drawHangar(t) { this.blueprint?.draw(t, this.reduced); }
 }

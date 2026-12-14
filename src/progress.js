@@ -1,6 +1,5 @@
 import { SHIP_IDS, CAMPAIGN_STAGES } from './game.js';
 
-// Flagships 1..CAMPAIGN_STAGES can be seen, cleared and drilled.
 const DRILL_STAGES=Array.from({length:CAMPAIGN_STAGES},(_,i)=>i+1);
 
 const integer=value=>Number.isFinite(Number(value))?Math.max(0,Math.floor(Number(value))):0;

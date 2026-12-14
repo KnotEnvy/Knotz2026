@@ -3,12 +3,7 @@ node_modules/
 *.log
 /dist/
 /artifacts/
-/releases/
-/workbench.html
-/compare.html
-/progress.json
-/findings.md
-# Historical local QA scripts use this machine's browser/runtime and captures.
+/trailer/
 /scripts/*
 !/scripts/build.mjs
 !/scripts/preview.mjs

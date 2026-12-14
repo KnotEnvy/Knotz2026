@@ -1,7 +1,3 @@
-// End-of-sortie cinematic and flight-record presentation.
-// main.js calls start(data, meta), reveal() and draw(t, data); keep that API stable.
-// Three procedural scenes render on #cinemaCanvas (1600x900): dawn victory, storm-night
-// defeat (the storm fleet, the Crown, or LEVIATHAN in the typhoon) and a dusk training range for drills. Static layers are built once and cached.
 import { SHIP_ORDER, shipShape } from './ships.js';
 import { actName, ACT_TWO_STAGE } from './timeline.js';
 import { drawZeroMeridian, drawZeroDawn, drawSkyforge, warmSkyforge } from './art.js';
@@ -18,7 +14,6 @@ function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x 
 function surface(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
 const reducedMotionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-// ---------------------------------------------------------------- sprites
 const sprites = new Map();
 function glowSprite(rgb, r = 64) {
   const key = 'glow' + rgb + r;
@@ -30,7 +25,6 @@ function glowSprite(rgb, r = 64) {
   c.fillStyle = g; c.fillRect(0, 0, r * 2, r * 2);
   sprites.set(key, s); return s;
 }
-// Soft cloud lobe used to build cloud masses.
 function blobSprite(rgb, alpha = .9) {
   const key = 'blob' + rgb + alpha;
   if (sprites.has(key)) return sprites.get(key);
@@ -41,7 +35,6 @@ function blobSprite(rgb, alpha = .9) {
   c.fillStyle = g; c.fillRect(0, 0, 128, 128);
   sprites.set(key, s); return s;
 }
-// Lumpy smoke puff with a rim light on one side.
 function puffSprite(dark, light, angle) {
   const key = 'puff' + dark + light + angle;
   if (sprites.has(key)) return sprites.get(key);
@@ -62,7 +55,6 @@ function puffSprite(dark, light, angle) {
   }
   sprites.set(key, s); return s;
 }
-// Four-point lens star for sun glints on canopies.
 function starSprite() {
   if (sprites.has('star')) return sprites.get('star');
   const s = surface(256, 256), c = s.getContext('2d');
@@ -75,7 +67,6 @@ function starSprite() {
   }
   sprites.set('star', s); return s;
 }
-// Long anamorphic flare streak.
 function streakSprite() {
   if (sprites.has('streak')) return sprites.get('streak');
   const s = surface(1024, 40), c = s.getContext('2d');
@@ -117,7 +108,6 @@ function cloudMass(c, blobs, darkRgb, lightRgb, lightAt) {
 }
 function poly(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }
 
-// Value-noise fbm cloud fields, generated once at low resolution and upscaled softly.
 function makeNoise(seed) {
   const v = new Float32Array(65536);
   for (let i = 0; i < v.length; i++) v[i] = hash(i * .731 + seed * 17.3);
@@ -134,8 +124,6 @@ function fbm(n, x, y, octaves = 5) {
   for (let i = 0; i < octaves; i++) { sum += amp * n(x * freq, y * freq); norm += amp; amp *= .5; freq *= 2.03; }
   return sum / norm;
 }
-// opts: { w, h, seed, fx, fy, coverage(X,Y), light(X,Y) -> [dx,dy,amount], dark(X,Y), bright, alpha, flash }
-// Returns { canvas, flash? } at (w x h); draw scaled to the target size.
 function cloudField(o) {
   const { w, h } = o, n = makeNoise(o.seed), dens = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -171,7 +159,6 @@ function upscale(src, w, h, blur = 0) {
   return c;
 }
 
-// ---------------------------------------------------------------- aircraft
 const ENGINE = { kestrel: [.07, .4], manta: [.09, .38], wraith: [.06, .41] };
 function engineOffsets(id, size) { const [x, y] = ENGINE[id] || ENGINE.kestrel; return [x * 210 * size, y * 210 * size]; }
 function drawAircraft(g, id, x, y, size, rot, bank, t, opts = {}) {
@@ -189,7 +176,6 @@ function drawAircraft(g, id, x, y, size, rot, bank, t, opts = {}) {
   g.globalAlpha = 1;
   g.restore();
 }
-// Twin contrails streaming from the engines, opposite the nose direction.
 function contrail(g, id, x, y, rot, size, length, alpha, t, seed, color = '255,242,224') {
   if (alpha <= .01) return;
   const tx = -Math.sin(rot), ty = Math.cos(rot), px = Math.cos(rot), py = Math.sin(rot);
@@ -238,7 +224,6 @@ function birds(g, t, x0, y0, color, count = 9) {
   g.globalAlpha = 1;
 }
 
-// ---------------------------------------------------------------- victory: dawn over the Meridian
 const V = { hz: 560, sun: { x: 1010, y: 528 } };
 function buildVictory(stage) {
   if(stage===6){const sky=surface(W,H),c=sky.getContext('2d');const scale=Math.max(W/540,H/900);c.translate((W-540*scale)/2,H-900*scale);c.scale(scale,scale);drawZeroMeridian(c);drawZeroDawn(c);return {sky,dusk:true,space:true};}
@@ -257,12 +242,10 @@ function buildVictory(stage) {
   rg = c.createRadialGradient(0, 0, 0, 0, 0, 1150);
   rg.addColorStop(0, 'rgba(255,228,184,.9)'); rg.addColorStop(.4, 'rgba(246,176,124,.34)'); rg.addColorStop(1, 'rgba(240,160,110,0)');
   c.fillStyle = rg; c.fillRect(-1700, -1150, 3400, 1150); c.restore();
-  // Distant islands, hazed by the low sun.
   c.fillStyle = 'rgba(92,82,94,.55)';
   poly(c, [[0, hz], [0, hz - 18], [80, hz - 26], [170, hz - 14], [260, hz - 30], [330, hz - 9], [420, hz - 4], [480, hz]]); c.fill();
   c.fillStyle = 'rgba(132,104,104,.45)';
   poly(c, [[1460, hz], [1500, hz - 12], [1560, hz - 17], [1600, hz - 10], [1600, hz]]); c.fill();
-  // Sun disc, partly veiled by stratus strips.
   c.drawImage(glowSprite('255,238,200', 90), sun.x - 90, sun.y - 90, 180, 180);
   c.fillStyle = '#fff6de'; c.beginPath(); c.arc(sun.x, sun.y, 29, 0, TAU); c.fill();
   for (let i = 0; i < 14; i++) {
@@ -274,7 +257,6 @@ function buildVictory(stage) {
     c.beginPath(); c.ellipse(cx + 12, y - 3, w / 2.3, 1.5 + hash(i * 3.9) * 2.5, 0, 0, TAU); c.fill();
   }
   out.sky = sky;
-  // God rays through the breaking storm.
   const rays = surface(W, H), r = rays.getContext('2d');
   r.filter = 'blur(7px)';
   for (let i = 0; i < 13; i++) {
@@ -287,7 +269,6 @@ function buildVictory(stage) {
     r.lineTo(sun.x + Math.cos(a + w) * 1500, sun.y + Math.sin(a + w) * 1500); r.closePath(); r.fill();
   }
   out.rays = rays;
-  // Storm remnant breaking around the sun, rim-lit warm. Wider than the frame so it can drift.
   const CW = W + 420, CH = hz + 20, sunX = (sun.x + 210) / CW, sunY = sun.y / CH;
   const field = cloudField({
     w: 520, h: 196, seed: 4, fx: 5.2, fy: 4.2, alpha: .97, bright: [246, 178, 128],
@@ -296,7 +277,6 @@ function buildVictory(stage) {
     dark: (X, Y) => [lerp(14, 52, Y), lerp(27, 52, Y), lerp(36, 60, Y)]
   });
   const clouds = upscale(field.canvas, CW, CH, 1.5), k = clouds.getContext('2d');
-  // Thin stratus lit from beneath, low over the horizon.
   for (let i = 0; i < 22; i++) {
     const x = hash(i * 7.3 + 9) * CW, y = hz - 150 + hash(i * 5.9) * 120, w = 140 + hash(i * 2.2) * 320;
     k.globalAlpha = .45; k.drawImage(blobSprite('236,160,116', .7), x - w / 2, y - 6, w, 22);
@@ -304,7 +284,6 @@ function buildVictory(stage) {
   }
   k.globalAlpha = 1;
   out.clouds = clouds;
-  // Sea, with horizon reflection and perspective swell lines.
   const sea = surface(W, H - hz), s = sea.getContext('2d'), sh = H - hz;
   gr = s.createLinearGradient(0, 0, 0, sh);
   gr.addColorStop(0, '#d8a47e'); gr.addColorStop(.05, '#8c7474'); gr.addColorStop(.18, '#4b5761');
@@ -335,10 +314,8 @@ function buildVictory(stage) {
   out.vignette = vignetteSprite(.62, '3,10,14');
   return out;
 }
-// The Crown, broken and listing on the horizon. Waterline sits at y=170 in this sprite.
 function buildCrownWreck() {
   const s = surface(560, 230), c = s.getContext('2d');
-  // Bow raised at left, stern settling under the waterline at right.
   const hull = [[40, 173], [6, 121], [30, 118], [92, 115], [250, 118], [380, 124], [470, 136], [530, 156], [552, 173]];
   const spires = [[118, 116, 66, 12, 0], [152, 115, 30, 15, 0], [190, 116, 12, 12, 0], [226, 117, 2, 17, 0], [264, 118, 26, 13, 0], [302, 120, 54, 12, .32], [342, 123, 92, 11, 0], [384, 128, 104, 9, -.22]];
   const shape = (dx, dy) => {
@@ -354,7 +331,6 @@ function buildCrownWreck() {
   };
   c.fillStyle = 'rgba(236,156,106,.62)'; shape(2.4, -.8);
   c.fillStyle = '#0c161c'; shape(0, 0);
-  // Hull plating and a darker band toward the water.
   const band = c.createLinearGradient(0, 120, 0, 173);
   band.addColorStop(0, 'rgba(40,52,58,.0)'); band.addColorStop(1, 'rgba(2,6,8,.75)');
   c.globalCompositeOperation = 'source-atop'; c.fillStyle = band; c.fillRect(0, 110, 560, 70);
@@ -388,7 +364,6 @@ function drawVictory(g, t, data, opts) {
   g.globalCompositeOperation = 'source-over';
   cam(.4); g.globalAlpha = 1; g.drawImage(L.clouds, -Math.min(420, t * 5.5), 0);
   cam(.6); g.drawImage(L.sea, 0, hz);
-  // Sun glitter.
   g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffe9bf';
   for (const p of L.glints) {
     const a = Math.pow(Math.max(0, Math.sin(t * p.rate + p.phase)), 5) * p.b;
@@ -396,7 +371,6 @@ function drawVictory(g, t, data, opts) {
     g.globalAlpha = a; g.fillRect(p.x - p.w / 2 + Math.sin(t * .6 + p.phase) * 3, p.y, p.w, p.h);
   }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  // The Crown wreck, slowly settling.
   const wr = L.wreck, wx = 425, wy = hz - 170 + 6 + Math.min(16, t * .45), tilt = -.035 - Math.min(.02, t * .0008);
   g.save(); g.translate(wx + 280, wy + 170); g.rotate(tilt); g.translate(-280, -170);
   g.save(); g.beginPath(); g.rect(-40, -60, 640, 232); g.clip(); g.drawImage(wr.canvas, 0, 0); g.restore();
@@ -414,9 +388,7 @@ function drawVictory(g, t, data, opts) {
   g.globalAlpha = 1;
   for (const [sx, sy, seed] of wr.smoke) smokeColumn(g, L.puff, sx, sy, t, { seed, count: 26, rate: .05, rise: 470, wind: 360, grow: 150, alpha: .55 });
   g.restore();
-  // Birds crossing the bright horizon.
   birds(g, t, 1650 - (t * 30 + 40) % 2200, 470 - Math.sin(t * .1) * 18, 'rgba(26,28,34,.9)');
-  // Formation: hero banks past the camera, wingmen join behind.
   cam(1);
   const others = SHIP_ORDER.filter(s => s !== id);
   const wing = [
@@ -440,7 +412,6 @@ function drawVictory(g, t, data, opts) {
   contrail(g, id, hero.x, hero.y, hero.rot, hero.size, 1150, .42, t, 0);
   for (const w of wing) if (w.x !== undefined) drawAircraft(g, w.id, w.x, w.y, w.size, w.rot, w.bank, t, { alpha: .93 });
   drawAircraft(g, id, hero.x, hero.y, hero.size, hero.rot, hero.bank, t);
-  // Sun glint as the hero rolls through the light, then occasional sparkles.
   const glint = Math.max(0, 1 - Math.abs(t - 2.05) / .55) + Math.max(0, 1 - Math.abs((t % 7.5) - 6.2) / .3) * .5 * smooth(t - 4);
   if (glint > .02) {
     g.globalCompositeOperation = 'lighter';
@@ -449,7 +420,6 @@ function drawVictory(g, t, data, opts) {
     if (!opts.reducedEffects) sprite(g, streakSprite(), cx, cy, 1250 * glint, 34, glint * .8);
     g.globalCompositeOperation = 'source-over';
   }
-  // Lens ghosts from the sun.
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'lighter';
   const vx = 1350 - sun.x, vy = 240 - sun.y;
@@ -460,7 +430,6 @@ function drawVictory(g, t, data, opts) {
   g.globalAlpha = 1; g.drawImage(L.vignette, 0, 0);
 }
 
-// ---------------------------------------------------------------- defeat: storm night
 const D = { hz: 634, fall: 2.3, impact: { x: 1165, y: 772 } };
 function buildDefeat(stage) {
   const { hz } = D, out = {};
@@ -473,14 +442,11 @@ function buildDefeat(stage) {
   let rg = c.createRadialGradient(0, 0, 0, 0, 0, 760);
   rg.addColorStop(0, crown ? 'rgba(200,52,58,.5)' : lev ? 'rgba(214,150,70,.4)' : 'rgba(206,92,54,.42)'); rg.addColorStop(1, 'rgba(160,60,50,0)');
   c.fillStyle = rg; c.fillRect(-900, -760, 1800, 760); c.restore();
-  // Horizon silhouettes: the Crown intact, LEVIATHAN riding the typhoon, or the storm fleet.
   c.fillStyle = '#05080c';
   if (stage === 5) {
-    // HALCYON hangs above the cloud horizon.
     poly(c, [[500,hz-100],[840,hz-160],[1000,hz-180],[1160,hz-160],[1500,hz-100],[1140,hz-117],[1000,hz-130],[860,hz-117]]);c.fill();
     for(let i=0;i<3;i++){c.fillStyle='#c99382';c.fillRect(910+i*80,hz-143,30,3);}
   } else if (lev) {
-    // Super-dreadnought broadside-on: long low hull, stepped superstructure, turrets and funnels.
     poly(c, [[560, hz + 2], [600, hz - 22], [1420, hz - 26], [1470, hz - 8], [1490, hz + 2]]); c.fill();
     poly(c, [[860, hz - 22], [880, hz - 58], [930, hz - 64], [940, hz - 120], [968, hz - 126], [980, hz - 70], [1080, hz - 64], [1100, hz - 22]]); c.fill();
     c.fillRect(1010, hz - 104, 22, 44); c.fillRect(1048, hz - 96, 18, 36);
@@ -507,7 +473,6 @@ function buildDefeat(stage) {
     : [[930, hz - 38], [1330, hz - 46], [1530, hz - 32]];
   out.beam = { x: crown ? 912 : lev ? 960 : 1338, y: crown ? hz - 60 : lev ? hz - 124 : hz - 30 };
   out.fires = crown ? [[1240, hz - 4, .7], [1460, hz - 3, .5]] : lev ? [[420, hz - 4, .6], [1640, hz - 6, .5]] : [[930, hz - 14, .8], [610, hz - 4, .55], [1530, hz - 10, .5]];
-  // Low storm ceiling, under-lit by distant fires, and its lightning-lit twin.
   const glowX = crown ? 900 / W : lev ? 1000 / W : 1330 / W, CH = hz + 30;
   const storm = cloudField({
     w: 480, h: 200, seed: 9, fx: 4.4, fy: 5.6, alpha: .96, bright: crown ? [122, 46, 52] : lev ? [92, 84, 58] : [118, 64, 50], flash: lev ? [255, 232, 186] : [178, 198, 226],
@@ -517,7 +482,6 @@ function buildDefeat(stage) {
   });
   out.clouds = upscale(storm.canvas, W + 80, CH, 1.5);
   out.lit = upscale(storm.flash, W + 80, CH, 2);
-  // Sea.
   const sea = surface(W, H - hz), s = sea.getContext('2d'), sh = H - hz;
   gr = s.createLinearGradient(0, 0, 0, sh);
   if (lev) { gr.addColorStop(0, '#22221a'); gr.addColorStop(.06, '#0f1a16'); gr.addColorStop(1, '#030807'); }
@@ -534,7 +498,6 @@ function buildDefeat(stage) {
   out.caps = [];
   for (let i = 0; i < 70; i++) { const d = Math.pow(hash(i * 3.9), 1.4); out.caps.push({ x: hash(i * 6.1) * W, y: hz + 4 + d * (sh - 10), w: 6 + d * 40, rate: .6 + hash(i * 2.4) * 1.4, phase: hash(i * 7.2) * TAU }); }
   out.rain = [rainTile(.7, 150, '160,182,200'), rainTile(1.25, 70, '186,204,220')].map(tile => ({ tile, pattern: null }));
-  // Searchlight wedge.
   const beam = surface(1400, 140), b = beam.getContext('2d');
   gr = b.createLinearGradient(0, 0, 1400, 0);
   gr.addColorStop(0, 'rgba(214,228,242,.5)'); gr.addColorStop(.4, 'rgba(190,210,230,.2)'); gr.addColorStop(1, 'rgba(190,210,230,0)');
@@ -580,7 +543,6 @@ function boltPath(seed) {
   }
   return pts;
 }
-// Defeat lightning: one strike while the aircraft falls, one at impact, then a slow irregular cadence.
 function defeatStrike(t) {
   const fixed = [.35, D.fall + .04];
   for (let i = 0; i < fixed.length; i++) { const age = t - fixed[i]; if (age >= 0 && age < .62) return { id: i, age }; }
@@ -594,7 +556,6 @@ function defeatStrike(t) {
   return null;
 }
 function flashCurve(age) { return age < .06 ? age / .06 : age < .11 ? .3 : age < .19 ? 1 : Math.max(0, 1 - (age - .19) / .43); }
-// Nose-down spiral: the airframe rolls about its long axis as it falls.
 function fallPose(p) {
   const S = { x: 1440, y: 30 }, I = D.impact, e = p * p * .55 + p * .45;
   return {
@@ -610,7 +571,6 @@ function drawDefeat(g, t, data, opts) {
   cam(.3); g.globalAlpha = 1; g.drawImage(L.sky, 0, 0);
   const strike = opts.still ? null : defeatStrike(t), flash = strike ? flashCurve(strike.age) : 0;
   const flashAlpha = opts.reducedEffects ? flash * .18 : flash * .8;
-  // Searchlight sweeping the low ceiling.
   g.globalCompositeOperation = 'lighter';
   const sweep = -1.62 + Math.sin(t * .23) * .62;
   g.save(); g.translate(L.beam.x, L.beam.y); g.rotate(sweep); g.globalAlpha = .75; g.drawImage(L.beamSprite, 0, -70); g.restore();
@@ -631,7 +591,6 @@ function drawDefeat(g, t, data, opts) {
     g.globalAlpha = 1;
   }
   cam(.6); g.drawImage(L.sea, 0, hz);
-  // Running lights on the horizon ships.
   g.globalCompositeOperation = 'lighter';
   L.lights.forEach(([x, y], i) => { const on = Math.sin(t * 2.1 + i * 1.9) > .2; sprite(g, glowSprite(L.crown ? '255,70,60' : L.lev ? '255,206,130' : '255,170,110', 24), x, y, on ? 26 : 12, on ? 26 : 12, on ? .9 : .3); });
   for (const [x, y, s] of L.fires) {
@@ -639,11 +598,9 @@ function drawDefeat(g, t, data, opts) {
     sprite(g, glowSprite('255,120,60', 48), x, y, 90 * s * f + 30, 40 * s + 10, .55);
     sprite(g, glowSprite('255,190,120', 16), x, y + 1, 14 * s + 4, 8 * s + 3, .9);
   }
-  // Whitecaps catching the searchlight.
   g.fillStyle = '#a9bccb';
   for (const cap of L.caps) { const a = Math.pow(Math.max(0, Math.sin(t * cap.rate + cap.phase)), 6) * .35; if (a > .02) { g.globalAlpha = a; g.fillRect(cap.x, cap.y, cap.w, 1.5); } }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  // A second searchlight combs the water for the pilot.
   const poolX = 1090 + Math.sin(t * .31) * 380, poolY = 770 + Math.cos(t * .31) * 20;
   g.globalCompositeOperation = 'lighter';
   { const dx = poolX - L.beam.x, dy = poolY - L.beam.y, len = Math.hypot(dx, dy);
@@ -651,7 +608,6 @@ function drawDefeat(g, t, data, opts) {
   sprite(g, glowSprite('190,210,228', 64), poolX, poolY, 420, 70, .38);
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   cam(1);
-  // Smoke trail laid down along the spiral.
   const end = Math.min(t, fall);
   for (let tau = 0; tau <= end; tau += .035) {
     const pose = fallPose(tau / fall), age = t - tau;
@@ -670,7 +626,6 @@ function drawDefeat(g, t, data, opts) {
     g.globalCompositeOperation = 'lighter';
     sprite(g, glowSprite('255,214,170', 64), impact.x, impact.y, 260 + a * 140, 200, Math.max(0, .9 - a * 1.4));
     g.globalCompositeOperation = 'source-over';
-    // Spray.
     g.fillStyle = '#cbd8e2';
     for (let i = 0; i < 48; i++) {
       const vx = (hash(i * 2.7) - .5) * 300, vy = -(260 + hash(i * 4.3) * 560), y = impact.y + vy * a + 490 * a * a;
@@ -679,7 +634,6 @@ function drawDefeat(g, t, data, opts) {
       g.fillRect(impact.x + vx * a, y, r, r * 1.6);
     }
     sprite(g, glowSprite('190,206,220', 64), impact.x, impact.y - 30 - a * 40, 120 + a * 300, 90 + a * 200, Math.max(0, .42 - a * .17));
-    // Ripples.
     g.strokeStyle = '#8fa4b4'; g.lineWidth = 1.4;
     for (let k = 0; k < 4; k++) {
       if (a < k * .55) continue;
@@ -687,7 +641,6 @@ function drawDefeat(g, t, data, opts) {
       g.globalAlpha = .4 * (1 - ak / 3.4) * (a > 3.4 ? .5 : 1);
       g.beginPath(); g.ellipse(impact.x, impact.y + 4, rx, rx * .15, 0, 0, TAU); g.stroke();
     }
-    // Flotsam and a burning slick.
     if (a > .45) {
       const show = smooth((a - .45) / .8);
       smokeColumn(g, L.smoke, impact.x + 22, impact.y - 4, t, { count: 22, rate: .05, rise: 330, wind: 210, grow: 130, alpha: .55 * show, seed: .2 });
@@ -718,7 +671,6 @@ function drawDefeat(g, t, data, opts) {
       }
     }
   }
-  // Rain sheets.
   g.setTransform(1, 0, 0, 1, 0, 0);
   L.rain.forEach((r, i) => {
     r.pattern ||= g.createPattern(r.tile, 'repeat');
@@ -730,7 +682,6 @@ function drawDefeat(g, t, data, opts) {
   g.globalAlpha = 1; g.drawImage(L.vignette, 0, 0);
 }
 
-// ---------------------------------------------------------------- drill: dusk training range
 const R = { hz: 606 };
 function buildRange() {
   const { hz } = R, out = {};
@@ -752,7 +703,6 @@ function buildRange() {
     c.fillStyle = `rgba(231,150,136,${.12 + hash(i) * .2})`; c.beginPath(); c.ellipse(x, y + 2, w / 2, 3 + hash(i * 2) * 3, 0, 0, TAU); c.fill();
     c.fillStyle = `rgba(36,34,66,${.35 + hash(i * 4) * .25})`; c.beginPath(); c.ellipse(x - 10, y - 2, w / 2.2, 2.5 + hash(i * 6) * 3, 0, 0, TAU); c.fill();
   }
-  // Range tower on the horizon.
   c.strokeStyle = '#121729'; c.fillStyle = '#121729'; c.lineWidth = 3;
   const tx = 1452;
   c.beginPath(); c.moveTo(tx - 26, hz); c.lineTo(tx - 8, hz - 120); c.moveTo(tx + 26, hz); c.lineTo(tx + 8, hz - 120); c.stroke();
@@ -767,7 +717,6 @@ function buildRange() {
   gr = s.createLinearGradient(0, 0, 0, sh);
   gr.addColorStop(0, '#9c6f6c'); gr.addColorStop(.06, '#4e4260'); gr.addColorStop(.25, '#232847'); gr.addColorStop(1, '#0c1024');
   s.fillStyle = gr; s.fillRect(0, 0, W, sh);
-  // Perspective range grid.
   s.strokeStyle = 'rgba(122,216,205,.09)'; s.lineWidth = 1;
   const vp = 1060;
   for (let x = -2400; x <= 4600; x += 150) { s.beginPath(); s.moveTo(vp + (x - vp) * .02, 0); s.lineTo(x, sh); s.stroke(); }
@@ -797,7 +746,6 @@ function drawRange(g, t, data, opts) {
   sprite(g, glowSprite('255,80,70', 24), L.beacon[0], L.beacon[1], beaconOn ? 30 : 10, beaconOn ? 30 : 10, beaconOn ? 1 : .35);
   g.globalCompositeOperation = 'source-over';
   cam(.6); g.globalAlpha = 1; g.drawImage(L.sea, 0, hz);
-  // Target buoys with a chasing light sequence.
   L.buoys.forEach((b, i) => {
     const s = b.s, bob = Math.sin(t * 1.4 + i) * 2 * s;
     g.fillStyle = '#1a1f33'; g.fillRect(b.x - 7 * s, b.y - 34 * s + bob, 14 * s, 30 * s);
@@ -810,7 +758,6 @@ function drawRange(g, t, data, opts) {
     if (on) { g.globalAlpha = .3; g.fillStyle = '#ffcf7a'; g.fillRect(b.x - 1.5 * s, b.y + 2 * s, 3 * s, 40 * s); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   });
-  // Signal flare from the third buoy: green for a clear, red otherwise.
   const fb = L.buoys[1], ft = t - .8;
   if (ft > 0) {
     const rise = easeOut(ft / 1.5), fy = fb.y - 40 * fb.s - rise * 300 + Math.min(60, Math.max(0, ft - 1.5) * 3), fx = fb.x + rise * 26;
@@ -823,7 +770,6 @@ function drawRange(g, t, data, opts) {
     sprite(g, glowSprite(rgb, 32), fx, hz + 70, 26, 150, .28);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
-  // Lazy banking orbit over the range, with a contrail that follows the actual path.
   cam(1);
   const pose = tt => {
     const phi = tt * TAU / 16 + .6, x = 1110 + Math.cos(phi) * 175, y = 290 + Math.sin(phi) * 48;
@@ -843,9 +789,7 @@ function drawRange(g, t, data, opts) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(L.vignette, 0, 0);
 }
 
-// ---------------------------------------------------------------- flight record
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
-// Commendations earned on this flight. Unknown stats never award a ribbon.
 export function commendations(data = {}) {
   const won = data.outcome === 'victory', drill = num(data.practiceStage) || 0, list = [];
   const hits = num(data.hitsTaken), lost = num(data.livesLost), grazes = num(data.grazes) || 0;
@@ -871,8 +815,6 @@ export class Cinema {
     this.reducedEffects = false; this.data = {}; this.layers = {}; this.scene = 'victory';
     this.revealAt = 0; this.finalScore = '00000000'; this.counting = false; this.staticKey = ''; this.lastCode = '';
   }
-  // Called by endSortie after the record text is filled in, before the curtain shows.
-  // data is game.summary (outcome, shipId, score, grade, stage, practiceStage, ...); meta: { newBest }.
   start(data, meta = {}) {
     this.data = data || {};
     const drill = num(this.data.practiceStage) || 0, won = this.data.outcome === 'victory';
@@ -883,7 +825,6 @@ export class Cinema {
     const record = drill ? reached + ' DRILL' : won ? this.stage>=CAMPAIGN_STAGES?'ACT II COMPLETE / ACT III AWAITS':'SECTOR '+String(this.stage).padStart(2,'0')+' CLEARED / ACT II CONTINUES' : this.stage >= ACT_TWO_STAGE ? 'REACHED ' + reached : reached + ' · SECTOR ' + String(this.stage).padStart(2, '0');
     for (const id of ['endEyebrow', 'endIntroLine']) {
       const node = $(id);
-      // The shell caches its base copy; consecutive losses may retain our prior suffix.
       if (node) node.textContent = node.textContent.replace(/ \/ (?:REACHED ACT |ACT [IV]|BOTH ACTS CLEARED|SECTOR \d+ CLEARED).*$/, '') + ' / ' + record;
     }
     if(won&&!drill&&this.stage===CAMPAIGN_STAGES){$('endHeading').innerHTML='ACT II<br><em>COMPLETE</em>';$('endNarrative').textContent='THE SOVEREIGN SHATTERED. The long meridian is crossed. Dawn finds the way home.';}
@@ -910,7 +851,6 @@ export class Cinema {
     }
     this.lastCode = '';
   }
-  // Called when the intro curtain is dismissed (timer or skip) and the record is revealed.
   reveal() {
     const screen = $('endScreen');
     if (screen) { screen.classList.remove('record-in'); void screen.offsetWidth; screen.classList.add('record-in'); }
@@ -930,7 +870,6 @@ export class Cinema {
     node.textContent = String(value).padStart(8, '0');
     if (p >= 1) { node.textContent = this.finalScore; this.counting = false; }
   }
-  // ~30 fps while the end screen is visible. t is seconds since the end screen opened.
   draw(t, data) {
     this.updateRecord();
     const canvas = $('cinemaCanvas'), g = canvas?.getContext('2d');
@@ -941,7 +880,6 @@ export class Cinema {
       const f = Math.floor(t * 24), text = 'T+' + String(Math.floor(f / 1440)).padStart(2, '0') + ':' + String(Math.floor(f / 24) % 60).padStart(2, '0') + ':' + String(f % 24).padStart(2, '0');
       if (text !== this.lastCode) { code.textContent = text; this.lastCode = text; }
     }
-    // Reduced motion: one settled frame, redrawn only if the scene changes.
     const still = !!reducedMotionQuery?.matches;
     if (still) { const key = this.scene + this.stage + d.shipId; if (this.staticKey === key) return; this.staticKey = key; t = 9; }
     const opts = { layers: this.layersFor(this.scene), reducedEffects: this.reducedEffects || still, still };

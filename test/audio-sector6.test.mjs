@@ -1,5 +1,3 @@
-// Sector 6, ZERO MERIDIAN: audio tests (audio builder). Kept in their own file so they never
-// collide with edits to test/audio.test.mjs; the mock below is copied from it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioEngine } from '../src/audio.js';
@@ -78,18 +76,15 @@ async function unlocked(run, Context = MockAudioContext) {
     const engine = new AudioEngine();
     await engine.unlock();
     assert.equal(engine.ready, true);
-    // The score and ambience modules have their own tests; these isolate the engine and effects.
     engine.music = null; engine.soundscape = null;
     await run(engine, engine.ctx);
   });
 }
-// Follows the first connection of each node until it reaches a bus we care about.
 function reaches(node, target, depth = 0) {
   if (node === target) return true;
   if (!node || depth > 12) return false;
   return (node.connections || []).some(next => reaches(next, target, depth + 1));
 }
-// Mock voices never end on their own; this plays every pending onended callback.
 function endVoices(ctx) {
   for (const source of [...ctx.oscillators, ...ctx.sources]) {
     if (!source.ended && source.onended) { source.ended = true; source.onended(); }
@@ -105,7 +100,6 @@ const playingGame = (extra = {}) => ({ mode: 'playing', stage: 1, time: 10, stag
 
 const S6_EVENTS = ['echoSpawn', 'echoFire', 'satelliteEnter', 'satelliteDown', 'shardCurtain', 'shardBreak', 'stationEnter', 'stationDown',
   'stationTurretDown', 'mirrorCopy', 'mirrorEscortDown', 'tetherLaunch', 'tetherCut', 'tetherLost', 'sovereignGrow', 'mirrorShatter', 'actTwoComplete'];
-// Repeated combat sounds; everything else resolves before the shot stream.
 const S6_COMBAT = new Set(['echoFire', 'shardBreak', 'stationTurretDown', 'mirrorEscortDown', 'shardCurtain']);
 const s6Game = (extra = {}) => playingGame({ stage: 6, stageGoal: [0, 62, 73, 82, 90, 100, 105], hazards: [], ...extra });
 const rotatingLaser = (extra = {}) => ({ id: 41, kind: 'laser', rotating: true, orient: 'r', state: 'fire', warn: 0.9, on: 2.4, age: 1,
@@ -131,14 +125,12 @@ test('sector 6: every new event sounds without errors and releases its voices', 
         }
         assert.ok(S6_COMBAT.has(type) || PRIORITY_EVENTS.has(type), type + ' resolves before the shot stream');
       }
-      // The laser variants: a rotating sweep's charge, and the short mirror rails.
       for (const ev of [{ type: 'laserWarn', x: 120, y: 200, orient: 'r', pos: 0.6, rotating: true, pivotX: 120, pivotY: 200, sweep: 0.66, on: 2.4, count: 1 },
         { type: 'laserWarn', x: 200, orient: 'v', pos: 200, mirror: true }, { type: 'laserFire', x: 200, orient: 'v', pos: 200, mirror: true }]) {
         ctx.currentTime += 1;
         assert.ok(sourcesDuring(ctx, () => engine.playEvent(ev, s6Game())).length > 0, ev.type + (ev.rotating ? ' rotating' : ' mirror'));
         endVoices(ctx);
       }
-      // A rotating laserFire is voiced by its state-driven beam, a quiet tether cut by mirrorShatter.
       ctx.currentTime += 1;
       assert.equal(sourcesDuring(ctx, () => engine.playEvent({ type: 'laserFire', x: 120, rotating: true }, s6Game())).length, 0);
       assert.equal(sourcesDuring(ctx, () => engine.playEvent({ type: 'tetherCut', x: 120, value: 'power', quiet: true }, s6Game())).length, 0);
@@ -179,23 +171,19 @@ test('sector 6: rotating beams and tether pulls follow state as long cues; pause
     assert.ok(beam && pull, 'the beam and the pull start from state');
     assert.ok(engine.longCues.has(beam.cue) && engine.longCues.has(pull.cue), 'both are tracked long cues');
     assert.ok(beam.until - ctx.currentTime <= 2.31, 'the beam lasts the sweep left (2.3 s)');
-    // They follow state: the pull tightens with progress, and a further frame starts nothing new.
     const before = pull.cue.node.gain.value;
     engine.update(live({ enemies: [tether({ progress: 0.8 })] }), 1 / 60);
     assert.equal(engine.sfx.loops.get('tether:52'), pull);
     assert.ok(pull.cue.node.gain.value > before, 'the pull grows as the salvage climbs');
-    // The sweep ending (or its satellite dying) and the tether going stop each one.
     engine.update(live({ hazards: [rotatingLaser({ state: 'off' })], enemies: [] }), 1 / 60);
     assert.equal(beam.cue.stopped, true); assert.equal(pull.cue.stopped, true);
     assert.equal(engine.sfx.loops.size, 0);
-    // A beam or pull never outlives its state, and the caps hold (two beams, three pulls).
     const many = s6Game({ hazards: [1, 2, 3].map(id => rotatingLaser({ id })), enemies: [1, 2, 3, 4, 5].map(id => tether({ id })) });
     engine.update(many, 1 / 60);
     const kinds = [...engine.sfx.loops.values()].map(loop => loop.kind);
     assert.equal(kinds.filter(k => k === 'beam').length, 2); assert.equal(kinds.filter(k => k === 'tether').length, 3);
     engine.update(s6Game(), 1 / 60);
     assert.equal(engine.sfx.loops.size, 0);
-    // Pause cuts them; nothing plays while paused; resume brings them back for the time left.
     engine.update(live(), 1 / 60);
     const again = engine.sfx.loops.get('beam:41');
     assert.ok(again && !again.cue.stopped);
@@ -208,19 +196,16 @@ test('sector 6: rotating beams and tether pulls follow state as long cues; pause
     const resumed = engine.sfx.loops.get('beam:41');
     assert.ok(resumed && resumed !== again && engine.longCues.has(resumed.cue), 'resume restarts the beam');
     assert.ok(resumed.until - ctx.currentTime <= 0.81, 'for the time left in the sweep (0.8 s)');
-    // Mute cuts them and keeps them off until unmuted.
     engine.toggleMute();
     assert.equal(resumed.cue.stopped, true); assert.equal(engine.sfx.loops.size, 0);
     engine.update(live(), 1 / 60);
     assert.equal(engine.sfx.loops.size, 0, 'nothing while muted');
     engine.toggleMute(); engine.update(live(), 1 / 60);
     assert.ok(engine.sfx.loops.size > 0, 'unmute restores them');
-    // Effects at 0 cut them too.
     engine.setLevels(1, 0, 1); engine.update(live(), 1 / 60);
     assert.equal(engine.sfx.loops.size, 0, 'effects at 0');
     engine.setLevels(1, 1, 1); ctx.currentTime += 0.6; engine.update(live(), 1 / 60);
     assert.ok(engine.sfx.loops.size > 0);
-    // A lost life (and the run's end, a flagship's fall, a sector change) cuts them and holds them off a moment.
     for (const type of ['lifeLost', 'gameover', 'bossDown', 'stage', 'mirrorShatter']) {
       const cut = [...engine.sfx.loops.values()];
       assert.ok(cut.length > 0);
@@ -229,7 +214,6 @@ test('sector 6: rotating beams and tether pulls follow state as long cues; pause
       ctx.currentTime += 0.6; engine.update(live(), 1 / 60);
       assert.ok(engine.sfx.loops.size > 0, 'still-live state comes back after the gap');
     }
-    // Leaving play cuts them.
     const last = [...engine.sfx.loops.values()];
     engine.setScreen('end');
     assert.ok(last.every(loop => loop.cue.stopped)); assert.equal(engine.sfx.loops.size, 0);
@@ -251,7 +235,6 @@ test('sector 6: the SOVEREIGN\'s fall is voiced by mirrorShatter (a tracked long
     assert.ok(engine.longCues.size >= 1, 'the shatter tail is a long cue');
     engine.setScreen('pause'); engine.update(s6Game({ mode: 'paused' }), 0);
     assert.equal(engine.longCues.size, 0, 'pause cuts the tail');
-    // The victory frame: actTwoComplete sounds, and the generic victory chord stands aside for the score's sting.
     engine.setScreen('play'); played.length = 0; ctx.currentTime += 6;
     engine.update(s6Game({ mode: 'victory', events: [{ type: 'actTwoComplete', value: 2, x: 270, y: 320 }, { type: 'victory' }] }), 1 / 60);
     const end = Object.fromEntries(played);
@@ -279,7 +262,6 @@ test('sector 6: the shared state carries a finite bar phase from the score clock
     const clock = engine.music.clock(ctx.currentTime);
     assert.ok(clock && Math.abs(clock.barPhase - engine.state.barPhase) < 0.05, 'the state follows MusicDirector.clock');
     assert.ok(phases.some((p, k) => k && p < phases[k - 1]), 'the phase wraps on each downbeat');
-    // Without a score the phase follows game time at 140 bpm (timeline.ZERO_MERIDIAN_BPM).
     engine.music = null;
     engine.update(s6Game({ time: 240 / 140 * 2.25 }), 0);
     assert.ok(Math.abs(engine.state.barPhase - 0.25) < 1e-6);
@@ -299,7 +281,7 @@ test('sector 6: the published bar phase is slewed, so a cue change never makes i
     for (let i = 0; i < 30; i++) step();
     const wrap = d => d - Math.round(d);
     assert.ok(Math.abs(wrap(engine.state.barPhase - engine.music.clock(ctx.currentTime).barPhase)) < 1e-6, 'locked to the score clock');
-    offset = 0.4;   // a cue change: the score's bar clock jumps by 0.4 bar
+    offset = 0.4;
     let last = engine.state.barPhase, worst = 0;
     for (let i = 0; i < 36; i++) { const p = step(); worst = Math.max(worst, Math.abs(wrap(p - last)) - dt / bar); last = p; }
     assert.ok(worst < 0.04, 'no frame jumps more than a small slew step: ' + worst.toFixed(3));
@@ -344,7 +326,6 @@ test('sector 6: a bar is committed in beat-sized chunks, so no frame builds a wh
     let bar = -1, inBar = 0;
     for (let t = 0; t < 40; t += dt) {
       ctx.currentTime = t; const before = made;
-      // The Meridian Gate section: the score's densest sector-6 bars.
       director.update({ screen: 'play', mode: 'playing', stage: 6, time: t, stageTime: 60 + t * 0.5, intensity: 0.8, events: t === 0 ? [{ type: 'stationEnter' }] : [] }, t);
       const n = made - before; perTick.push(n);
       const b = director.cur?.bar ?? -1;
@@ -368,7 +349,6 @@ test('sector 6: THE SOVEREIGN\'s theft and ballet (phases 2-3) take the dense-co
     assert.equal(at(6, 1), false); assert.equal(at(6, 2), true); assert.equal(at(6, 3), true);
     assert.equal(at(5, 2), false); assert.equal(at(5, 3), true);
   });
-  // The score takes its own dense trim at the same moments.
   const ctx = new MockAudioContext(), director = new MusicDirector(ctx, ctx.createGain());
   const score = (stage, bossPhase) => { director.update({ screen: 'play', mode: 'playing', stage, boss: true, bossPhase, events: [] }, 0); return director.trimDense; };
   assert.equal(score(6, 1), false); assert.equal(score(6, 2), true); assert.equal(score(6, 3), true); assert.equal(score(5, 2), false);
@@ -385,7 +365,6 @@ test('sector 6: the director picks the sector-6 cues, the ascent interlude after
   assert.equal(pick({ stage: 4, interlude: 0.3 }).key, 'interludeClimb');
   assert.equal(pick({ stage: 6, mode: 'victory', outcome: 'victory' }).key, 'victoryActTwo');
   assert.equal(pick({ stage: 6, mode: 'victory', outcome: 'victory', practice: 6 }).key, 'drillClear', 'a drill victory is an ordinary drill clear');
-  // The Meridian Gate arriving early brings the full ensemble with it.
   director.update({ screen: 'play', mode: 'playing', stage: 6, stageTime: 40, events: [{ type: 'stationEnter' }] }, 0);
   assert.equal(director.zmGateAt, 40);
   director.update({ screen: 'play', mode: 'playing', stage: 6, stageTime: 41, events: [{ type: 'stage' }] }, 0.05);
@@ -399,7 +378,6 @@ test('sector 6: the bed is near silence with no thunder, and its aurora swells o
   scape.now = 0;
   const bed = scape._build('sector6');
   assert.ok(bed.sources.length > 4, 'hiss, static and the shimmer run');
-  // Find the shimmer: the gain the modulate hook writes on each downbeat.
   const writes = [];
   const original = MockParam.prototype.setTargetAtTime;
   MockParam.prototype.setTargetAtTime = function (value, at, tc) { writes.push([this, value, at]); return original.call(this, value, at, tc); };

@@ -1,4 +1,3 @@
-// Shared aircraft data and drawing used by the front end, pause, cinema and main flow.
 import { drawCraft } from './art.js';
 
 export const SHIPS = {

@@ -1,4 +1,3 @@
-// Authored craft and terrain with procedural light, atmosphere and combat.
 import { drawAtlasScenery, drawAtlasClouds, WorldAmbience, worldPaintsStage } from './background.js';
 import * as skyArt from './art.js';
 import { CAMPAIGN_STAGES } from './game.js';
@@ -6,27 +5,17 @@ import { drawCraft, drawCoast, drawWreck, prepareWaterMaps, monsoonSea, drawPiec
 const W = 540, H = 900, TAU = Math.PI * 2;
 const ZERO_ENEMIES = new Set(['echo','satellite','station','stationTurret','mirrorEscort','tether']);
 const ECHO_SHIPS = {spread:'kestrel',missile:'manta',pierce:'wraith'};
-// Sector 6 painted pieces (docs/design/act-two-art.md §5), logical px measured from
-// the r1 repaint (artifacts/r1-s6/sheets). Station heads turn about the centre of
-// their round housing (`hub` px below the cell centre); muzzles are [x,y] painted
-// barrel tips from that centre, barrels up; `r` is the housing radius.
 const S6_GATE='act2-s6-meridian',S6_BOSS='act2-sovereign';
 const GATE_HEADS={
   mix:{hub:2.5,r:14.5,muzzles:[[-4.7,-33],[0,-33],[4.7,-33]],glow:'coreCool',rgb:'159,234,255'},
   shard:{hub:2.5,r:14.5,muzzles:[[-3.5,-33],[3.7,-33]],glow:'coreCool',rgb:'159,234,255'},
   void:{hub:0,r:26,muzzles:[[-10,-26],[10,-26]],glow:'rimViolet',rgb:'215,163,255'}
 };
-const GATE_WRECK_HUB=7;   // housing centre of station-turret-wreck below its pivot
+const GATE_WRECK_HUB=7;
 const SATELLITE_SCALE=1.15, SATELLITE_LAMPS=[[-51,-3],[51,-3]];
 const SOVEREIGN_SLOTS=[-150,150,-80,80];
-// Pod rounds spawn at boss y+40 (game.js _sovereignGrown); the painted muzzle tips
-// end 35 px below the pod pivot. Mounting every pod at y 5 puts the tips on the
-// spawn line and seats the outer collars on the wing plates (hull at x ±150 spans
-// y -21..21) and the inner ones on the hull belly.
 const SOVEREIGN_SIM_MUZZLE_Y=40, SOVEREIGN_POD_TIP=35;
 const sovereignMountY=()=>SOVEREIGN_SIM_MUZZLE_Y-SOVEREIGN_POD_TIP;
-// Painted muzzle tips [x,y] per pod piece (from the pod pivot); `lamp` is the dim
-// emitter tint the code adds so the stolen weapons read apart.
 const SOVEREIGN_PODS={
   power:{muzzles:[[-11,33],[0,35],[10.5,33]],lamp:'mirror'},
   escort:{muzzles:[[-10.5,35],[10.5,35]],lamp:'mirror'},
@@ -37,10 +26,8 @@ const SOVEREIGN_PODS={
   signature:{muzzles:[[-11.5,25],[0,34],[11.5,25]],lamp:'255,236,170'}
 };
 const SOVEREIGN_MIRROR_RGB={kestrel:'140,255,224',manta:'255,190,132',wraith:'188,167,255'};
-// Engine nozzle mouths [x,y] and the wingtip points on the hull.
 const SOVEREIGN_NOZZLES=[[-70,47],[-50,51],[50,51],[70,47]];
 const SOVEREIGN_WINGTIPS=[[-198,0],[198,0]];
-// Death shatter: the hull holds and blooms, then the core detonates at this age.
 const SHATTER_BREAK=.5, SHATTER_LIFE=3;
 const SOVEREIGN_PHASE=[
   {tint:'rgba(143,230,255,.9)',glow:'coreCool',rgb:'143,230,255',rate:2},
@@ -80,14 +67,10 @@ const TRACER_STYLES = Object.freeze({
   orbital:{jacket:'rgba(180,148,255,.52)',core:'rgba(239,230,255,.8)',width:2.7,length:29},
   railEscort:{jacket:'rgba(157,209,255,.45)',core:'rgba(233,246,255,.74)',width:2,length:28}
 });
-// Preserve the early power ramp, then grow gently enough to keep columns apart.
 const tracerGrowth = radius => { const grow=Math.max(0,radius-4);return grow<=2.5?grow:2.5+Math.log1p(grow-2.5)*.7; };
 const SKY_SIDES = [-1,1];
 const HALCYON_BAY_X = [-150,0,150];
-// Sector 5 painted pieces (docs/design/act-two-art.md §5). Points are logical px in
-// the piece frame, measured from the sheets: engine exhausts, muzzle tips, bay sockets.
 const S5_SKY='act2-s5-skyforge',S5_BOSS='act2-halcyon';
-// Outer bays sit on the swept wing plates; simulation mounts stay unchanged.
 const HALCYON_BAY_Y = [2,42,2];
 const S5_FOUNDRY_SCALE = { 'foundry-large':[.995,1.34], 'foundry-small':[.995,1.36] };
 const HALCYON_NOZZLES = [-102,-77,-51,-27,28,53,77,101];
@@ -163,16 +146,8 @@ function surface(width,height) {
   canvas.width=width;canvas.height=height;
   return canvas;
 }
-// Sector 4 painted pieces (docs/design/act-two-art.md). Measured from the sheets in
-// logical px: hull half-extents of the painted art, and for each turret head the
-// muzzle tips [x, y, splay] in the head cell frame (barrels up) plus the y where the
-// barrels meet the mantlet (barrels above it slide back on recoil).
 const S4_FLEET='act2-s4-fleet',S4_BOSS='act2-leviathan';
-// The painted cruiser is 75% of its contract width, so it is drawn 12% wider (sx) to
-// keep its turret rings on deck; `turret` scales the heads on that class.
 const S4_HULLS={destroyer:{id:'hull-destroyer',w:32,h:150,sx:1,turret:.85},cruiser:{id:'hull-cruiser',w:52,h:194,sx:1.12,turret:.92}};
-// `hub`: the head's round housing sits this far below its cell center (circle fit of
-// the painted dome), so each head turns on its base.
 const TURRET_GUNS={
   triple:{hub:9.5,muzzles:[[-8.3,-30,0],[0,-30,0],[8.3,-30,0]],cut:-8,rim:'#b9c6ad'},
   fan:{hub:9,muzzles:[[-17.5,-26,-.3],[-5.5,-30,-.08],[5.3,-30,.08],[17.5,-26,.3]],cut:-10,rim:'#8ac3bd'},
@@ -181,45 +156,27 @@ const TURRET_GUNS={
   void:{hub:11.4,muzzles:[[-5.8,-30,0],[5.8,-30,0]],cut:-7,rim:'#c391e8'}
 };
 const TURRET_WRECK_HUB=10;
-// The base piece is a 24x32 oval, smaller than every head's dome (r 16-19.5); it is
-// stretched into a round barbette a little wider than the dome so heads sit on a ring.
 const TURRET_RING=[1.78,1.33];
-// The painted LEVIATHAN hull is 112 px tall (contract 160) and its citadel sits
-// left of and above the monsoon core the sim fires from (0, 18). The hull and its
-// wreck draw shifted by this offset so the core sits inside the citadel.
 const LEVIATHAN_HULL_DX=6,LEVIATHAN_HULL_DY=12;
-// LEVIATHAN batteries are render-only (broadside rows fire from fixed screen
-// columns). Rows follow the painted casemate hatches; x is boss-local. The port
-// casemate edge is at -203.5, the starboard one at +195.5 with its hatches further
-// out, so starboard guns roll out less and finish flush with the hull side.
 const LEVIATHAN_BATTERY_ROWS=[-26.75,-10.5,6.5,23.25,40];
 function leviathanBatteryX(side,extension){return side<0?-(172.5+22*extension):173+13*extension;}
-const LEVIATHAN_BATTERY_REACH=20.3; // barrel length of the piece at scale 1
-const LEVIATHAN_BATTERY_SCALE=1.2;  // the S4 battery pieces read too thin at 1:1 on the casemates
-// Act I enemy types keep their atlas wreck [atlas id, size]; interceptor and gunboat
-// are drawn with Act I craft. Act II types break up their own painted piece:
-// [piece, sheet, scale, rotation mode] (`craft`: nose-up art drawn at PI+angle,
-// `angle`: drawn at the sim angle, `free`: no fixed heading). Others leave no wreck.
+const LEVIATHAN_BATTERY_REACH=20.3;
+const LEVIATHAN_BATTERY_SCALE=1.2;
 const ATLAS_WRECKS={scout:['scout',60],wing:['wing',68],ace:['ace',74],bomber:['bomber',86],carrier:['carrier',86],
   turret:['turret',86],mini:['gunship',106],interceptor:['ace',74],gunboat:['turret',86]};
 const PIECE_WRECKS={scavenger:['scavenger','act2-s4-fleet',1.3,'angle'],mine:['mine','act2-s4-fleet',1,'free'],
   torpedoEnemy:['torpedo','act2-s4-fleet',1,'craft'],boxBomber:['box-bomber','act2-s5-skyforge',1,'craft'],
   skyAce:['sky-ace','act2-s5-skyforge',1.1,'craft'],drone:['drone','act2-s5-skyforge',1.1,'craft'],
   satellite:['satellite','act2-s6-meridian',SATELLITE_SCALE,'angle'],tether:['tether-node','act2-s6-meridian',.9,'free']};
-// Painterly blast palette (Renderer.blast): radial stops per baked billow lobe.
 const BLAST_LIFE=1.5;
-// Beam palettes (Renderer.laserBar): glow rgb, hot rgb and the baked cross-sections.
 const beamPalette=(key,rgb,hot,core,edge,bloomProfile)=>({key,rgb,hot,core,edge,bloom:bloomProfile,under:'rgb(30,16,40)',
   glow:[[0,'rgba('+rgb+',0)'],[.25,'rgba('+rgb+',.06)'],[.4,'rgba('+rgb+',.28)'],[.5,'rgba('+rgb+',.7)'],[.6,'rgba('+rgb+',.28)'],[.75,'rgba('+rgb+',.06)'],[1,'rgba('+rgb+',0)']],
   body:[[0,'rgba('+rgb+',.55)'],[.2,'rgba('+rgb+',.85)'],[.5,'rgba('+hot+',.95)'],[.8,'rgba('+rgb+',.85)'],[1,'rgba('+rgb+',.55)']],
   warn:[[0,'rgba('+rgb+',0)'],[.22,'rgba('+rgb+',.6)'],[.4,'rgba('+rgb+',.2)'],[.6,'rgba('+rgb+',.2)'],[.78,'rgba('+rgb+',.6)'],[1,'rgba('+rgb+',0)']]});
 const BEAM_LATTICE=beamPalette('lattice','255,150,96','255,222,186','rgba(255,244,230,.95)','rgb(255,196,150)','rimFire');
 const BEAM_VOID=beamPalette('void','206,128,255','240,214,255','rgba(250,236,255,.95)','rgb(228,180,255)','rimViolet');
-// Warning pulse: 2.5 Hz rising to ~10 Hz as the bar nears firing (calm: a steady 1.5 Hz).
 const laserPulse=(age,calm)=>.5+.5*Math.sin(calm?age*TAU*1.5:TAU*(2.5*age+4.2*age*age));
 const FLEET_KILLS=new Set(['hullDown','turretDown','bossDown']);
-// Hull kill chain [delay s, along hull (-1 bow .. 1 stern), across, scale]: the
-// magazine first, then fires walking fore and aft along the deck.
 const HULL_BLASTS=[[0,.05,0,1.35],[.16,-.55,.45,.8],[.34,.5,-.5,.9],[.5,-.2,-.3,.7],[.68,.75,.2,.6]];
 const BLAST_LOBES={
   fire:[[0,'rgba(255,222,156,1)'],[.25,'rgba(255,156,66,.85)'],[.55,'rgba(204,72,30,.5)'],[1,'rgba(120,30,14,0)']],
@@ -247,8 +204,6 @@ export class Renderer {
       light.addColorStop(0,color);light.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=light;g.fillRect(0,0,730,730);
       return sprite;
     });
-    // Distant haze is baked into each scenery tile; only the nearer weather
-    // plane moves independently, keeping the dense boss path to one overlay.
     this.weatherTiles=[1,2,3,4].map(stage=>this.makeWeatherTile(stage,true));
     this.bossSprites=[1,2,3].map(stage=>this.makeBossSprite(stage));
     this.bulletSprites=this.makeBulletSprites();
@@ -273,7 +228,6 @@ export class Renderer {
     v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,7,18,.24)');
     shade.fillStyle=v;shade.fillRect(0,0,W,H);
     this.impacts=[];this.effectId=0;
-    // Sector life, weather, lightning and transitions (see background.js).
     prepareWaterMaps();
     this.ambience=new WorldAmbience();
   }
@@ -336,7 +290,6 @@ export class Renderer {
     const sprites={};
     for(const [kind,[shell,core,halo,ring]] of Object.entries(themes)) {
       sprites[kind]=[];
-      // Game projectiles use half-pixel radii; cache each appearance once.
       for(let half=4;half<=26;half++) {
         const r=half/2,extent=Math.ceil(r*3+3),s=surface(extent*2,extent*2),c=s.getContext('2d');
         c.translate(extent,extent);
@@ -359,7 +312,7 @@ export class Renderer {
   makeSceneTile(stage) {
     const tile=surface(W,1400),c=tile.getContext('2d');
     c.drawImage(this.makeWeatherTile(stage,false),0,0);
-    if(stage===4)return tile; // Sector 4 sea is authored by drawCoast; no painted scenery.
+    if(stage===4)return tile;
     drawAtlasScenery(c,stage);
     if(stage===2) this.drawFoundry(c);
     else if(stage===3) this.drawMaelstrom(c);
@@ -393,7 +346,6 @@ export class Renderer {
       }
     }
     if(near) {
-      // Cached soft lobes avoid a hard polygon edge against detailed terrain.
       const rgb=stage===3?'122,137,173':stage===2?'149,158,172':'184,212,210';
       for(let i=0;i<18;i++){
         const x=430+Math.sin(i*1.8)*90,y=1070+Math.cos(i*1.1)*44;
@@ -413,7 +365,6 @@ export class Renderer {
     if(first<H)c.drawImage(tile,0,0,W,H-first,0,first,W,H-first);
   }
   drawShoals(c) {
-    // Bright surf around dark, broken coastal shelves. All geometry is baked.
     for(let i=0;i<8;i++) {
       const side=i%2===0?-1:1,cy=120+i*171+hash(i*21)*42;
       const cx=side<0?-50+hash(i*13)*36:W+50-hash(i*13)*36;
@@ -423,7 +374,6 @@ export class Renderer {
       wash.addColorStop(.62,'rgba(85,172,150,.13)');
       wash.addColorStop(1,'rgba(85,172,150,0)');
       c.fillStyle=wash;c.fillRect(cx-rx*1.4,cy-ry*1.4,rx*2.8,ry*2.8);
-      // Submerged shelf shadow sits below the stepped rock and surf rim.
       oval(c,cx+side*14,cy+19,rx*1.03,ry*.81,'rgba(3,23,35,.33)');
       for(let layer=0;layer<4;layer++) {
         const scale=1-layer*.16;
@@ -439,8 +389,6 @@ export class Renderer {
         c.strokeStyle=layer===0?'rgba(179,242,210,.5)':'rgba(186,227,186,.2)';
         c.lineWidth=layer===0?3:1.4;c.stroke();
       }
-      // Broad sunward planes and narrow dark clefts make the shelves read as
-      // raised stone rather than flat map outlines. These live on the tile.
       poly(c,[cx-rx*.49,cy-ry*.24,cx-rx*.09,cy-ry*.52,
         cx+rx*.31,cy-ry*.29,cx+rx*.06,cy-ry*.02],
         'rgba(193,232,179,.28)');
@@ -466,7 +414,6 @@ export class Renderer {
         line(c,[wx-10,wy,wx+8,wy-2],'rgba(190,248,225,.35)',1.5);
       }
     }
-    // One wrecked convoy provides a human scale and a directional wake.
     for(let i=0;i<3;i++) {
       const x=i%2?W-100:87,y=215+i*420;
       poly(c,[x,y-31,x-12,y-15,x-14,y+25,x,y+38,x+14,y+25,x+12,y-15],
@@ -482,7 +429,6 @@ export class Renderer {
     }
   }
   drawFoundry(c) {
-    // Soot clouds and furnace reflections surround an industrial strait.
     for(let i=0;i<9;i++) {
       const x=i%2?W-40:40,y=85+i*165,r=100+hash(i*5)*48;
       const g=c.createRadialGradient(x,y,8,x,y,r);
@@ -493,14 +439,12 @@ export class Renderer {
     for(let i=0;i<2;i++) {
       const y=225+i*690,side=i%2===0?-1:1;
       c.save();c.translate(side<0?0:W,y);c.scale(side<0?1:-1,1);
-      // Massive steel docks recede into the lane in stepped, layered planes.
       poly(c,[-36,-110,57,-110,125,-68,151,4,106,75,-36,89],
         '#202f3b','#b3977e',2);
       poly(c,[-30,-99,49,-99,113,-57,132,2,94,61,-30,76],
         '#53606a','#c6aa86',1.4);
       poly(c,[-20,-90,42,-90,100,-51,119,0,82,49,-20,64],
         '#796b67');
-      // Deck top, recessed wall, and side bevel are separate light planes.
       poly(c,[42,-90,100,-51,119,0,82,49,68,40,103,-1,88,-44],
         'rgba(255,218,159,.3)');
       poly(c,[-20,50,82,39,119,0,106,75,-30,76],
@@ -518,7 +462,6 @@ export class Renderer {
         line(c,[8,yy,72+deck*6,yy+4],'rgba(247,202,138,.48)',2);
         c.fillStyle='rgba(23,33,43,.65)';c.fillRect(9,yy+6,34+deck*8,8);
       }
-      // Drydock gantry, hanging cable, hazard lamps and a furnace vent.
       poly(c,[52,-94,63,-94,67,32,55,32],'#243542','#d6b283',1.5);
       poly(c,[56,-91,161,-112,164,-104,60,-82],'#313d47','#e7bb80',1.2);
       line(c,[146,-108,146,-37],'rgba(218,212,178,.58)',1.3);
@@ -530,7 +473,6 @@ export class Renderer {
         oval(c,12+post*24,61,2.5,2.5,post%2?'#f5c581':'#d98567');
       }
       c.restore();
-      // A reflected orange furnace column breaks up the dark water.
       const x=side<0?80:W-80;
       for(let j=0;j<8;j++) {
         const yy=y+82+j*13,w=21-j*1.6;
@@ -544,7 +486,6 @@ export class Renderer {
   }
   drawMaelstrom(c) {
     c.fillStyle='rgba(19,13,42,.10)';c.fillRect(0,0,W,1400);
-    // Gigantic concentric storm bands bend around a drifting dark eye.
     for(let group=0;group<2;group++) {
       const cx=270+Math.sin(group*2.7)*76,cy=320+group*640;
       const g=c.createRadialGradient(cx,cy,48,cx,cy,300);
@@ -552,8 +493,6 @@ export class Renderer {
       g.addColorStop(.65,'rgba(101,87,164,.12)');
       g.addColorStop(1,'rgba(88,120,185,0)');
       c.fillStyle=g;c.fillRect(cx-310,cy-310,620,620);
-      // Wide lit crest over a dark lower swell gives the storm a raised
-      // relief plane without competing with orange and violet projectiles.
       c.beginPath();
       c.ellipse(cx+12,cy+22,193,72,-.24,.18,Math.PI*1.73);
       c.strokeStyle='rgba(4,10,29,.25)';c.lineWidth=27;c.stroke();
@@ -568,7 +507,6 @@ export class Renderer {
         c.lineWidth=band===0?6:2;c.stroke();
       }
     }
-    // Wrecked signal towers and crystalline spires frame the kill zone.
     for(let i=0;i<3;i++) {
       const side=i%2===0?-1:1,y=215+i*430+hash(i*3)*31;
       c.save();c.translate(side<0?0:W,y);c.scale(side<0?.78:-.78,.78);
@@ -579,7 +517,6 @@ export class Renderer {
         '#36415f');
       poly(c,[49,-h+8,45,-h*.44,54,-h*.2,51,48],
         'rgba(154,143,238,.44)');
-      // Faceted mineral: one cold face, one amethyst face, and a cut edge.
       poly(c,[19,57,34,-h*.5,49,-h,45,-h*.44,38,42],
         'rgba(123,151,204,.19)');
       poly(c,[59,-h*.44,70,-h*.53,w,37,133,89,74,53],
@@ -595,7 +532,6 @@ export class Renderer {
         poly(c,[xx,yy,xx+9,yy-24,xx+21,yy+4,xx+8,yy+15],
           j%2?'#283550':'#202e4b','rgba(139,156,211,.28)',1);
       }
-      // Hanging chains and wreck lights give the monoliths scale.
       line(c,[107,-18,107,60],'rgba(157,176,220,.25)',1);
       oval(c,107,65,4,4,'rgba(196,176,255,.48)');
       c.restore();
@@ -622,7 +558,6 @@ export class Renderer {
     return sprite;
   }
   drawVesper(c) {
-    // Vesper: broad, asymmetrical copper convoy killer with twin turbines.
     bloom(c,0,0,175,'rgba(230,114,75,.22)');
     oval(c,8,26,157,69,'rgba(2,12,24,.43)');
     for(const side of [-1,1]) {
@@ -643,7 +578,6 @@ export class Renderer {
         oval(c,66+rivet*15,-47+rivet*3,1.7,1.7,'rgba(255,231,183,.48)');
       poly(c,[64,10,132,-6,145,23,108,49,65,43],
         '#543e47','#d69672',1.4);
-      // Engines and guns project beyond the long wings.
       poly(c,[95,-18,126,-29,144,-9,142,42,118,62,93,42],
         '#263946','#dfae78',1.4);
       oval(c,119,11,17,22,'#1a3542');
@@ -683,7 +617,6 @@ export class Renderer {
     oval(c,0,50,9,9,'#fff0b9');
   }
   drawAurelia(c) {
-    // Aurelia: a hovering solar annulus, never a conventional winged plane.
     bloom(c,0,0,174,'rgba(255,191,95,.24)');
     oval(c,7,24,145,115,'rgba(7,15,27,.45)');
     for(let j=0;j<20;j++) {
@@ -695,7 +628,6 @@ export class Renderer {
     }
     oval(c,0,0,109,104,'#2e424c',true,19);
     oval(c,0,0,109,104,'#f0c080',true,2.4);
-    // Ceramic annulus has an illuminated lip and a deeper inner wall.
     oval(c,0,0,99,94,'rgba(255,223,157,.22)',true,11);
     oval(c,0,0,91,86,'rgba(9,32,43,.55)',true,9);
     for(let spoke=0;spoke<16;spoke++) {
@@ -725,7 +657,6 @@ export class Renderer {
       line(c,[93,-62,134,-74],'rgba(255,232,172,.71)',2);
       c.restore();
     }
-    // Serrated sun sails form a vertical hourglass silhouette.
     poly(c,[0,-147,-25,-94,0,-107,25,-94],
       '#e8b67a','#fff0b7',1.4);
     poly(c,[0,132,-29,80,0,94,29,80],
@@ -757,7 +688,6 @@ export class Renderer {
     }
   }
   drawCrown(c) {
-    // The Crown: a fractured airborne citadel with a tall central spire.
     bloom(c,0,0,183,'rgba(161,103,220,.17)');
     oval(c,9,28,167,91,'rgba(1,6,22,.53)');
     for(const side of [-1,1]) {
@@ -835,7 +765,6 @@ export class Renderer {
     for(let front=0;front<4;front++){
       const baseY=front*350+80;
       const slope=front%2?-.19:.15;
-      // Large shadow body, illuminated rim, and scalloped cloud crowns.
       for(let i=-2;i<12;i++){
         const x=i*76+hash(front*23+i+8)*40-25;
         const y=baseY+(x-350)*slope+Math.sin(i*1.72+front)*22;
@@ -866,8 +795,6 @@ export class Renderer {
     const t=Number.isFinite(game.time)?game.time:this.time;
     const scroll=Number.isFinite(game.scroll)?game.scroll:this.travel;
     if(!this.monsoonWarmed&&(this.currentStage===4||(game.events||[]).some(e=>e.type==='actTwo'))){
-      // A real blit plus a one-pixel read forces rasterization before the first
-      // strike. Alpha zero (or an immediately covered blit) can be culled.
       c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';
       c.drawImage(monsoonSea().lit,0,0);
       const storm=this.ambience.monsoonSprites();
@@ -926,7 +853,6 @@ export class Renderer {
     if(fleet)this.arsenalCraft(game.player,t);
     for(const e of enemies)if(e.type==='foundry')this.enemy(e,t);
     for(const e of enemies)if(e.type==='foundryBay')this.enemy(e,t);
-    // Foundry void batteries sit on the deck, so they draw over their foundry.
     if(this.currentStage===5)for(const e of enemies)if(e.type==='hullTurret')this.enemy(e,t);
     if(this.currentStage===5){
       this.ambience.drawSkyforgeOver?.(c,game);
@@ -938,9 +864,7 @@ export class Renderer {
     this.zeroEffects(game,t);
     this.skyHazards(game,t);
     if(this.currentStage===5)this.projectiles(game.shots||[],true,t);
-    // The S6 copy label is a translucent strip under the enemy fire.
     if(this.currentStage===6)this.zeroLabels();
-    // Threats stay above the hull, escorts, orbitals, smoke and auras.
     this.projectiles(game.bullets||[],false,t);
     if(fleet){this.particles(game.particles||[]);this.drawEffects(t);this.fleetEffects(t);}
     this.foreground(t,this.reducedEffects?0:Math.min(.09,game.flash||0));
@@ -948,7 +872,6 @@ export class Renderer {
     if(fleet){
       this.fleetPickupPoints=(game.pickups||[]).map(p=>({id:p.id,x:p.x,y:p.y,type:p.type}));
       this.fleetMountPoints=enemies.filter(e=>e.type==='hullTurret'&&!e.dead&&e.hp>0).map(e=>({id:e.id,parentId:e.parentId,x:e.x,y:e.y,ox:e.ox,oy:e.oy,gun:e.gun,aim:e.aim}));
-      // Last poses of the hulls and the flagship, so a sinking wreck keeps its class and guns.
       this.fleetHullPoints=enemies.filter(e=>e.type==='hull'&&!e.dead).map(e=>({id:e.id,x:e.x,y:e.y,vy:e.vy||0,hullClass:e.hullClass==='cruiser'?'cruiser':'destroyer'}));
       if(game.boss)this.fleetLastBossId=game.boss.id;
       for(const [id,wreck] of this.fleetWrecks||[]){if(!enemies.some(e=>e.id===wreck.parentId)&&game.boss?.id!==wreck.parentId)this.fleetWrecks.delete(id);}
@@ -978,7 +901,6 @@ export class Renderer {
       }
       if(this.currentStage===4){
         if(type==='bossShot'||type==='shoot'){
-          // Existing shot events provide origin coordinates; no simulation field needed.
           for(const e of this.fleetEnemies||[])if(e.type==='hullTurret'&&Math.hypot(e.x-event.x,e.y-event.y)<38)this.fleetMuzzles.set(e.id,.1);
         }
         if(['hullDown','turretDown','scavengerSteal','scavengerDrop','scavengerEscape','mineBurst','broadside','coreExposed'].includes(type)||(type==='torpedoLaunch'&&event.value==='enemy')||type==='bossDown'){
@@ -1042,8 +964,6 @@ export class Renderer {
     if(this.impacts.length>52)this.impacts.splice(0,this.impacts.length-52);
   }
   drawCombatLighting(game) {
-    // A few cached pools tie fire and impacts to the sea below the actors.
-    // They are drawn before projectile sprites, so threat colors stay crisp.
     const c=this.ctx,lights=this.lightSprites;
     const stage=this.currentStage;
     const world=stage===3?lights.violet:stage===2?lights.warm:lights.cool;
@@ -1096,8 +1016,6 @@ export class Renderer {
     for(const fx of this.impacts) {
       if(fx.zero||fx.sky||fx.type==='boxEnter'||fx.type==='wingBreak')continue;
       if(fx.type==='lane') {
-        // Two openings ride with their bullet rows. The thin seam points
-        // from the nearer safe gap to the next shifted gap.
         const alpha=Math.min(1,fx.age*4)*Math.min(1,Math.max(0,(fx.life-fx.age)/.55));
         const speed=fx.speed||138+stage*11,next=clamp(Number(fx.value)||fx.x,95,445);
         const rows=fx.rows?.map(row=>[row.x,row.y])||[[fx.x,-40],[next,-165]];
@@ -1225,9 +1143,6 @@ export class Renderer {
         const heavy=['bomber','carrier','turret','mini'].includes(fx.value);
         const electric=fx.value==='ace',n=heavy?7:4;
         this.killWreck(c,fx);
-        // Broken aircraft panels tumble through an asymmetric smoke trail.
-        // Light kills use a brief directional flash; fuel tanks leave staggered
-        // combustion pockets, rather than the same circular blast at every size.
         c.globalCompositeOperation='source-over';
         for(let i=0;i<n;i++){
           const seed=hash(fx.id*23+i),angle=seed*TAU;
@@ -1297,8 +1212,6 @@ export class Renderer {
           c.textAlign='center';c.textBaseline='middle';
           const half=c.measureText(label).width/2;
           const labelX=clamp(fx.x,half+10,W-half-10);
-          // Two reward lanes. Forward flight puts labels below the aircraft,
-          // clear of the top instruments; lower flight places them above it.
           const forward=fx.y<340,power=fx.type==='powerUp';
           const labelY=fx.y+(forward?50:-50)+(power?(forward?28:-28):0)-p*22;
           c.fillStyle='rgba(7,23,35,'+(a*.78)+')';
@@ -1329,7 +1242,6 @@ export class Renderer {
         const rgb=armor?'109,249,230':rail?'195,184,255':
           boss||fx.value==='boss'?'245,193,255':missile?'255,185,103':'255,221,157';
         const a=(1-p)*(1-p),r=size*(.25+p*(missile?.9:.48));
-        // Dark fragments anchor light effects to the target's material.
         c.globalCompositeOperation='source-over';
         const chunks=missile?7:rail?4:armor?5:boss?6:3;
         for(let i=0;i<chunks;i++) {
@@ -1344,7 +1256,6 @@ export class Renderer {
         }
         c.globalCompositeOperation='lighter';
         if(missile) {
-          // Staggered blast rim and hot center stay on the victim.
           oval(c,fx.x,fx.y,r,r*.8,'rgba(36,39,42,'+(a*.46)+')',true,Math.max(1,6*(1-p)));
           const bloomProfile=fx.value==='boss'?'hitBossMissile':'hitMissile';
           bloom(c,fx.x,fx.y,r*1.1,'rgba('+rgb+','+(a*.39)+')',bloomProfile,a*.39);
@@ -1358,7 +1269,6 @@ export class Renderer {
               'rgba('+rgb+','+(a*.55)+')',Math.max(.7,3*(1-p)));
           }
         } else if(rail) {
-          // A narrow diagonal slash reads as a penetrating rail.
           bloom(c,fx.x,fx.y,r*.82,'rgba('+rgb+','+(a*.22)+')','hitRail',a*.22);
           line(c,[fx.x-5-r*.27,fx.y+r*.45,fx.x+4+r*.25,fx.y-r*.75],
             'rgba('+rgb+','+(a*.55)+')',Math.max(1,4*(1-p)));
@@ -1366,7 +1276,6 @@ export class Renderer {
             'rgba(251,252,255,'+(a*.55)+')',Math.max(.7,2*(1-p)));
           oval(c,fx.x,fx.y,r*.55,r*.28,'rgba('+rgb+','+(a*.55)+')',true,2*(1-p)+.5);
         } else if(armor) {
-          // Broken guard rays read as a ricochet.
           for(let i=0;i<5;i++) {
             const angle=(-.75+i*.39)+hash(fx.id+i)*.14;
             const x=fx.x+Math.cos(angle)*r,y=fx.y+Math.sin(angle)*r*.7;
@@ -1401,7 +1310,6 @@ export class Renderer {
         }
         c.restore();continue;
       }
-      // Lingering smoke is deliberately opaque enough to give blasts volume.
       if(fx.type==='explode'||fx.type==='bossDown'||fx.type==='bomb') {
         c.globalCompositeOperation='source-over';
         for(let i=0;i<8;i++){
@@ -1427,7 +1335,6 @@ export class Renderer {
       bloom(c,fx.x,fx.y,bloomSize,rim+(fade*blastGain)+')',size<=59?rimProfile:null,fade*blastGain);
       if(p<.58) {
         const q=1-p/.58;
-        // An uneven fireball with overlapping tongues; no sprite or texture asset.
         for(let i=0;i<9;i++){
           const a=i*TAU/9+hash(fx.id*41+i)*.5;
           const dist=size*(.08+p*.34)*(i%2?.9:1.18);
@@ -1440,7 +1347,6 @@ export class Renderer {
         oval(c,fx.x,fx.y,size*(.18+p*.33),size*(.15+p*.26),core+(.72*q)+')');
         oval(c,fx.x,fx.y,size*(.065+p*.08),size*(.05+p*.08),'rgba(255,239,188,'+(.6*q)+')');
       }
-      // Two expanding pressure rings and a broken second rim.
       for(let ring=0;ring<(fx.type==='explode'?1:2);ring++) {
         const a=clamp((p-ring*.19)/.81,0,1);
         if(p<ring*.19)continue;
@@ -1464,7 +1370,6 @@ export class Renderer {
         line(c,[x,y,x-Math.cos(a)*tail,y-Math.sin(a)*tail*.75],rim+(fade*.55)+')',Math.max(1,2.3*(1-p)));
         if(i%3===0)oval(c,x,y,Math.max(.8,size*.02*(1-p)),Math.max(.8,size*.02*(1-p)),core+(fade*.55)+')');
       }
-      // Large effects keep their energy local so threats retain contrast.
       c.restore();
     }
   }
@@ -1483,17 +1388,13 @@ export class Renderer {
     const ambience=this.ambience;
     ambience.begin(game,t,scroll,clamp(stage,1,CAMPAIGN_STAGES),step,this.reducedEffects);
     ambience.drawSurface(c,clamp(stage,1,CAMPAIGN_STAGES));
-    // From sector 4 the world layer paints its own weather; skip the sector 1-3 dressing.
     const worldPainted=worldPaintsStage(stage);
     if(!worldPainted){
       this.drawWeatherTile(this.weatherTiles[index],scroll,.53);
       this.drawActiveWeather(scroll,t,stage);this.drawTerrainLights(scroll,t,stage);
-      // Broad low-contrast light shafts add moving atmosphere with few draw calls.
-      // Cached per sector: same falloff as a per-frame gradient, fewer pixels, no gradient rebuild.
       const lightX=W*.52+Math.sin(t*.23)*85;
       const shaft=this.lightShafts[index];
       c.drawImage(shaft,Math.round(lightX-365),10);
-      // Flow lines at a distinct speed preserve parallax against the cached coast.
       for(let band=0;band<3;band++) {
         const y=((band*327+scroll*(.47+band*.08))%(H+250))-125;
         c.beginPath();
@@ -1509,8 +1410,6 @@ export class Renderer {
     ambience.drawTransitions(c,clamp(stage,1,CAMPAIGN_STAGES));
   }
   drawTerrainLights(scroll,t,stage) {
-    // Reflections move with cached shelves, furnaces and spires. Their low
-    // wide light pools mark near surfaces without brightening the bullet lanes.
     const c=this.ctx,top=(1400-(scroll*.29)%1400)%1400;
     const tile=stage===3?this.lightSprites.violet:
       stage===2?this.lightSprites.warm:this.lightSprites.cool;
@@ -1535,7 +1434,6 @@ export class Renderer {
     const c=this.ctx;
     c.save();
     if(stage===1) {
-      // Slow tide shadows and broken moving highlights keep open water alive.
       for(let i=0;i<3;i++) {
         const y=((i*359+scroll*.41)%(H+320))-160;
         const x=130+Math.sin(t*.26+i*2.4)*112;
@@ -1545,7 +1443,6 @@ export class Renderer {
         line(c,[x-93,y+29,x+36,y+25],'rgba(187,248,222,.1)',1);
       }
     } else if(stage===2) {
-      // Furnace reflections move at a speed distinct from the dock geometry.
       for(let i=0;i<3;i++) {
         const y=((i*391+scroll*.65)%(H+350))-175;
         const side=i%2?-1:1,x=side<0?58:W-58;
@@ -1558,7 +1455,6 @@ export class Renderer {
         }
       }
     } else {
-      // The storm's broad current turns underneath the patterned fire.
       for(let i=0;i<2;i++) {
         const x=270+Math.sin(t*.24+i*2.5)*45;
         const y=((i*505+scroll*.28)%(H+450))-225;
@@ -1663,8 +1559,6 @@ export class Renderer {
       const a=clamp(q.life/.3,0,1);
       oval(c,q.x-x,q.y-y,4+a*8,4+a*14,'rgba(94,236,216,'+(a*.075)+')');
     }
-    // Drifting smoke is anchored to the moving craft, then crosses the world
-    // through the ordinary player translation. It grows as armor fails.
     if(heat>.23) {
       const smoke=hurt?8:heat>.45?4:2;
       for(let i=0;i<smoke;i++) {
@@ -1698,7 +1592,6 @@ export class Renderer {
       poly(c,[side*(dx-3),13,side*(dx+3),13,side*(dx+6),length,side*(dx-6),length],g);
     }
     if(ship==='manta') {
-      // Wide maritime interceptor: split gull wings, torpedo pods, copper spine.
       poly(c,[-5,-14,-20,-18,-49,-2,-50,13,-30,13,-14,4,-8,24,8,24,14,4,30,13,50,13,49,-2,20,-18,5,-14],'#cfa77e');
       poly(c,[-6,-14,-19,-15,-48,3,-42,9,-25,5,-12,-4,12,-4,25,5,42,9,48,3,19,-15,6,-14],'#326d74');
       poly(c,[-10,-9,-35,2,-34,9,-19,7,-7,1],'#9ed3c2');
@@ -1718,7 +1611,6 @@ export class Renderer {
       line(c,[-47,9,-31,9],'rgba(255,226,180,.75)',1.7);
       line(c,[31,9,47,9],'rgba(255,226,180,.75)',1.7);
     } else if(ship==='wraith') {
-      // Fast narrow delta with detached drone spars and a glass rail keel.
       poly(c,[0,-45,-8,-22,-18,-11,-35,15,-48,22,-27,24,-12,15,-7,30,0,38,7,30,12,15,27,24,48,22,35,15,18,-11,8,-22],'#6d7b98');
       poly(c,[0,-43,-7,-18,-31,15,-38,20,-16,15,-6,4,6,4,16,15,38,20,31,15,7,-18],'#283b62');
       poly(c,[0,-37,-5,-12,-4,22,0,32,4,22,5,-12],'#d7dded');
@@ -1732,7 +1624,6 @@ export class Renderer {
       oval(c,0,-16,2,6,'#b7fff2');
       line(c,[0,-41,0,27],'rgba(220,247,255,.8)',1.3);
     } else {
-      // Chartmaker bronze and sea-glass twin-engine Kestrel.
       poly(c,[-5,-17,-43,0,-41,11,-16,10,-12,25,12,25,16,10,41,11,43,0,5,-17],'#d1a35f');
       poly(c,[-5,-16,-39,2,-35,8,-14,7,-9,22,9,22,14,7,35,8,39,2,5,-16],'#286477');
       poly(c,[-5,-14,-32,1,-18,1,-9,-8,9,-8,18,1,32,1,5,-14],'#b3d0af');
@@ -1755,7 +1646,6 @@ export class Renderer {
       line(c,[17,5,38,5],'rgba(255,240,190,.84)',1.4);
     }
     if(hurt) {
-      // A torn panel and intermittent sparks show the final hit is imminent.
       const side=ship==='manta'?-1:1;
       poly(c,[side*5,-6,side*34,-3,side*30,11,side*12,15,side*4,6],'rgba(29,27,29,.92)');
       poly(c,[side*8,-4,side*26,0,side*17,8],'rgba(89,54,47,.83)');
@@ -1797,7 +1687,6 @@ export class Renderer {
     oval(c,0,0,r,r,bright?'rgba(212,255,246,.95)':'rgba(212,255,246,.48)',true,bright?1.5:1);
     oval(c,0,0,bright?2.8:2,bright?2.8:2,bright?'#fffce8':'rgba(255,248,225,.65)');
   }
-  // The static steel is cached once; only weapons, engine shutters and damage move.
   fleetHull(w,h,flagship=false,hullClass='destroyer') {
     this.fleetSprites ||= new Map();
     const key=[w,h,flagship,hullClass].join('/');
@@ -1810,7 +1699,6 @@ export class Renderer {
     poly(c,outline,steel,'#91aaa2',2);
     c.save();c.scale(.94,.84);poly(c,outline,'#283b40','#b8b79a',1.5);c.restore();
     c.save();c.scale(.86,.72);poly(c,outline,'#4b5550','#111e26',3);c.restore();
-    // Pitted steel grain and beveled deck plates remain entirely in the cache.
     c.save();poly(c,outline);c.clip();
     for(let i=0;i<1500;i++){
       c.fillStyle=i%3?'rgba(219,217,181,.09)':'rgba(0,9,14,.2)';
@@ -1824,7 +1712,6 @@ export class Renderer {
       line(c,[x-2,y-9,x+2,y-9,x+2,y+7],'#afb29a',1);
       for(let j=0;j<4;j++)line(c,[x-3,y-5+j*4,x+3,y-5+j*4],'#203a40',1);
     }
-    // Riveted deck seams, longitudinal catwalks, ladders and plated armor belt.
     for(let x=-w*.72;x<w*.8;x+=24){
       line(c,[x,-h*.62,x,h*.64],'rgba(9,21,25,.7)',1);
       for(const y of [-h*.76,h*.76]){oval(c,x,y,1.3,1.3,'#b5b39b');line(c,[x-7,y-3,x+7,y-3],'#121f26',2);}
@@ -1834,7 +1721,6 @@ export class Renderer {
       const x=-w*.65+i*w*.21,y=side*h*.85;
       poly(c,[x-7,y-4,x+7,y-4,x+6,y+4,x-6,y+4],'#192b32','#7f8f83',1);
     }
-    // Layered armored island and bridge windows.
     const bw=flagship?43:w*.24,bh=flagship?29:h*.24;
     poly(c,[-bw-10,-bh,bw-6,-bh-10,bw+10,bh,-bw+2,bh+9],'#142731','#b8b69c',1.4);
     poly(c,[-bw,-bh+3,bw-12,-bh+3,bw,bh-3,-bw+8,bh-3],'#76827a','#172c34',2);
@@ -1846,8 +1732,6 @@ export class Renderer {
     c.fillText(flagship?'L V / 0 4':'I M / '+(hullClass==='cruiser'?'CR':'DD'),w*.48,h*.25);
     this.fleetSprites.set(key,s);return s;
   }
-  // Silhouette drop shadow for a painted piece: a blurred dark copy baked once per
-  // piece, drawn offset down-right like the old baked hull shadow.
   fleetPieceShadow(c,id,x,y,alpha=.85) {
     this.fleetShadows ||= new Map();
     let shadow=this.fleetShadows.get(id);
@@ -1862,7 +1746,6 @@ export class Renderer {
     c.drawImage(shadow.canvas,x+5+shadow.dx,y+12+shadow.dy);c.globalAlpha=prior;
     return true;
   }
-  // Soft round sprites baked once: sea foam for wakes, feathered soot for deck fires.
   fleetSoftSprite(key,stops) {
     this.fleetSoft ||= {};
     if(this.fleetSoft[key])return this.fleetSoft[key];
@@ -1870,8 +1753,6 @@ export class Renderer {
     for(const [at,color] of stops)grad.addColorStop(at,color);
     g.fillStyle=grad;g.fillRect(0,0,64,64);return this.fleetSoft[key]=s;
   }
-  // Billowed lobe baked once per key: seven offset radial puffs give a lumpy,
-  // feathered edge instead of a disc. Variants (0-2) differ only in their puff layout.
   blastSprite(key,variant=0) {
     this.blastSprites ||= new Map();const id=key+variant;
     let s=this.blastSprites.get(id);if(s)return s;
@@ -1884,11 +1765,9 @@ export class Renderer {
     }
     this.blastSprites.set(id,s);return s;
   }
-  // Soft shock ring (no stroke): a thin feathered band at 85% of the sprite radius.
   blastRing(rgb) {
     return this.fleetSoftSprite('ring'+rgb,[[0,'rgba('+rgb+',0)'],[.68,'rgba('+rgb+',0)'],[.86,'rgba('+rgb+',.6)'],[1,'rgba('+rgb+',0)']]);
   }
-  // Muzzle flame: a feathered teardrop, hot at its root (sprite origin at bottom centre).
   muzzleSprite() {
     if(this.muzzleFlame)return this.muzzleFlame;
     const s=surface(32,96),g=s.getContext('2d');g.translate(16,90);g.scale(1,4.6);
@@ -1909,7 +1788,6 @@ export class Renderer {
   }
   steamSprite() {
     if(this.fleetSteam)return this.fleetSteam;
-    // A neutral steam lobe; its drift follows the storm wind.
     this.fleetSteam=surface(96,96);const sc=this.fleetSteam.getContext('2d');
     for(let i=0;i<6;i++){
       const x=30+hash(i*7)*36,y=28+hash(i*11)*36,rad=21;
@@ -1919,16 +1797,10 @@ export class Renderer {
     }
     return this.fleetSteam;
   }
-  // One painterly blast, `age` seconds after ignition, radius ~`size`. Layers: rolling
-  // smoke underneath, billowing fire lobes that cool from orange to deep red, a hot
-  // core flash for the first 0.14 s, falling sparks, and on the sea a soft shock ring,
-  // spray and steam. `mode`: 'sea' | 'deck' (no water) | 'sky' (violet smoke, no water).
-  // `ring` false skips the shock ring (secondary blasts). Reduced effects: calm version.
   blast(c,x,y,size,age,seed,mode='sea',ring=true) {
     if(age<0||age>BLAST_LIFE)return;
     const calm=this.reducedEffects,prior=c.globalAlpha,sky=mode==='sky',wet=mode==='sea';
     const wx=sky?.25:MONSOON_WIND.x,wy=sky?-.35:MONSOON_WIND.y,k=age/BLAST_LIFE;
-    // Rolling smoke: grows and drifts downwind; darkest once the fire has burned off.
     const smoke=sky?'skySmoke':'smoke',nSmoke=calm?2:3;
     for(let i=0;i<nSmoke;i++){
       const q=age-.05-i*.04;if(q<=0)continue;
@@ -1938,7 +1810,6 @@ export class Renderer {
       c.globalAlpha=prior*Math.min(1,q/.2)*Math.pow(1-k,1.1)*(calm?.55:.8);
       c.drawImage(this.blastSprite(smoke,i%3),px-r,py-r*.8,r*2,r*1.6);
     }
-    // Fire lobes billow out from the core and cool through deep red into the smoke.
     if(age<.8){
       const nFire=calm?3:5;
       for(let i=0;i<nFire;i++){
@@ -1947,7 +1818,6 @@ export class Renderer {
         const d=size*(.06+.45*ease),r=size*(.36+.4*ease)*(.8+hash(seed*5+i)*.45);
         const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.72-ease*size*.12;
         const alpha=Math.min(1,q*9)*Math.pow(1-q,1.4)*(calm?.75:1);
-        // Young lobes burn orange, old ones deep red; they crossfade only around q 0.4.
         const cool=clamp((q-.3)/.2,0,1);
         if(cool<1){c.globalAlpha=prior*alpha*(1-cool*.7);c.drawImage(this.blastSprite('fire',i%3),px-r,py-r*.82,r*2,r*1.64);}
         if(cool>0){c.globalAlpha=prior*alpha*cool*.9;c.drawImage(this.blastSprite('burn',(i+1)%3),px-r*.9,py-r*.74,r*1.8,r*1.48);}
@@ -1955,7 +1825,6 @@ export class Renderer {
     }
     c.save();c.globalCompositeOperation='lighter';
     const hot=this.fleetSoftSprite('blastHot',[[0,'rgba(255,250,230,1)'],[.22,'rgba(255,226,160,.85)'],[.55,'rgba(255,150,70,.32)'],[1,'rgba(255,120,50,0)']]);
-    // Each young lobe keeps a hot heart, so the fire has depth instead of one flat tone.
     if(age<.45){
       const nFire=calm?3:5;
       for(let i=0;i<nFire;i+=2){
@@ -1965,14 +1834,12 @@ export class Renderer {
         c.drawImage(hot,x+Math.cos(a)*d-r,y+Math.sin(a)*d*.72-ease*size*.12-r*.8,r*2,r*1.6);
       }
     }
-    // Hot core: the only white-hot moment, gone inside 0.14 s.
     const flash=1-age/.14;
     if(flash>0){
       const r=size*(.55+(1-flash)*.7);
       c.globalAlpha=prior*flash*flash*(calm?.55:1);c.drawImage(hot,x-r,y-r*.85,r*2,r*1.7);
       if(!calm)bloom(c,x,y,Math.min(96,size*1.5),'rgba(255,226,179,.8)','coreFire',.45*flash);
     }
-    // Sparks: ballistic streaks with gravity, warm (never white) so rounds stay brightest.
     if(!calm&&age<.85){
       c.globalAlpha=prior*Math.pow(1-age/.85,1.2);c.strokeStyle='rgb(255,176,96)';c.lineWidth=1.4;c.beginPath();
       const n=sky?8:10;
@@ -1982,7 +1849,6 @@ export class Renderer {
         c.moveTo(x+vx*p0,y+vy*p0+g*p0*p0);c.lineTo(x+vx*age,y+vy*age+g*age*age);
       }
       c.stroke();
-      // Embers hang in the smoke and flicker out downwind.
       c.fillStyle='rgb(255,150,80)';
       for(let i=0;i<5;i++){
         const q=age-.1;if(q<=0)break;
@@ -1993,7 +1859,6 @@ export class Renderer {
     }
     c.restore();
     if(wet){
-      // Spray thrown up off the sea falls back as soft foam; one feathered shock ring.
       const foam=this.fleetSoftSprite('foam',[[0,'rgba(214,240,230,.85)'],[.55,'rgba(176,214,202,.35)'],[1,'rgba(150,190,180,0)']]);
       if(ring&&age<.6){
         const q=age/.6,r=size*(.6+q*2);
@@ -2020,9 +1885,6 @@ export class Renderer {
     }
     c.globalAlpha=prior;
   }
-  // Hull wake: a short bow curl on each side and churned foam that widens and fades
-  // behind the stern (bow up). `foam` false: a ship lying broadside (LEVIATHAN) only
-  // gets its shadow and a faint ring of foam hugging the waterline.
   fleetWake(x,y,w,h,t,foam=true) {
     const c=this.ctx;c.save();
     oval(c,x+6,y+11,w+6,h+3,'rgba(0,6,10,.45)');
@@ -2040,8 +1902,6 @@ export class Renderer {
     }
     c.restore();
   }
-  // Deck fires: a feathered soot scorch, a soft ember glow with a small hot core, and
-  // smoke curling downwind (the storm blows toward the lower right).
   fleetDamage(e,w,h,t) {
     const c=this.ctx,damage=1-clamp(e.hp/Math.max(1,e.maxHp||e.hp),0,1);
     if(damage<.22)return;
@@ -2072,7 +1932,6 @@ export class Renderer {
       const w=type==='hull'?(e.w||72):18,h=type==='hull'?(e.h||100):37;
       const sprite=type==='hull'&&hasSheet(S4_FLEET)&&S4_HULLS[e.hullClass==='cruiser'?'cruiser':'destroyer'];
       c.save();c.translate(-e.x,-e.y);
-      // The painted hulls are slimmer and longer than the sim box; the wake follows the paint.
       if(sprite)this.fleetWake(e.x,e.y,sprite.w,sprite.h*.93,t);else this.fleetWake(e.x,e.y,w,h,t);
       c.restore();
       if(sprite){
@@ -2093,8 +1952,6 @@ export class Renderer {
       }
       this.fleetDamage(e,w,h,t);
     }else if(type==='hullTurret'){
-      // A shot is a fireAt jump or a burst round leaving (the triple's second round
-      // only decrements burstLeft); `at` is the render time of the latest one.
       this.fleetFireClocks ||= new Map();
       if(e.hp>0&&!e.dead){
         const clock=this.fleetFireClocks.get(e.id);
@@ -2140,7 +1997,6 @@ export class Renderer {
       poly(c,[0,-30,-4,-10,-3,22,0,26,3,22,4,-10],'#e45c48','#6b2529',1);
       poly(c,[-3,-10,0,-17,3,-10,3,1,-3,1],'#091c25','#a5ddd0',1);
       }
-      // Keep the identification lamps visible on the authored sprite as well.
       for(const side of [-1,1]){oval(c,side*25,6,4.2,2.6,'#f4c7a4');oval(c,side*25,6,2,1.4,'#ff765c');}
     }else if(type==='scavenger'){
       const col=PICKUP_THEMES[e.carrying?.type]?.[1]||'#ffdf7c';
@@ -2159,7 +2015,6 @@ export class Renderer {
     }else if(type==='mine'){
       const fuse=Math.max(0,e.fuse??4),pulse=Math.sin(t*(8+28/(fuse+.5)))>0;
       if(hasSheet(S4_FLEET)){
-        // Slow tumble; the fuse lamp stays procedural and quickens as the fuse burns.
         const id=e.id||0,spin=t*(id%2?.55:-.55)+id;
         drawPiece(c,'mine',0,0,spin,1,1,'outline');
         if(e.flash>0)drawPiece(c,'mine',0,0,spin,1,Math.min(.6,e.flash*.6),'flash');
@@ -2172,7 +2027,6 @@ export class Renderer {
       oval(c,0,0,4,4,pulse?'#fff4bf':'#ad422e');if(pulse)oval(c,0,0,7,7,'#e99c61',true,1.5);
     }else{
       if(hasSheet(S4_FLEET)){
-        // Painted nose up: the wake trails the tail fins, the motor burns at the tail.
         c.rotate(Math.atan2(e.vy||110,e.vx||0)+Math.PI/2);
         const flick=.85+.15*Math.sin(t*41+(e.id||0));
         line(c,[-5,12,-9,44],'rgba(194,228,208,.5)',2);line(c,[5,12,9,44],'rgba(194,228,208,.5)',2);
@@ -2193,24 +2047,18 @@ export class Renderer {
     if(e.flash>0){c.globalAlpha=Math.min(.65,e.flash);oval(c,0,0,type==='hull'?e.w:19,type==='hull'?e.h:15,'#fff3ca');}
     c.restore();return true;
   }
-  // Act I craft reused in sector 4 (gunboat, interceptor), baked once in the naval
-  // slate-teal livery so they belong to the fleet. False until the atlas is ready.
   fleetCraft(c,id,w,h) {
     this.fleetLiveries ||= new Map();
     let bake=this.fleetLiveries.get(id);
     if(!bake){
       const k=2,pad=14,s=surface(Math.ceil((w+pad*2)*k),Math.ceil((h+pad*2)*k)),g=s.getContext('2d');
       if(!drawCraft(g,id,s.width/2,s.height/2,w*k,h*k,true))return false;
-      // Hue and saturation from the fleet steel, luminance from the paint; then the
-      // craft's own alpha masks the wash back to its silhouette.
       g.globalCompositeOperation='color';g.globalAlpha=.8;g.fillStyle='#5d8580';g.fillRect(0,0,s.width,s.height);
       g.globalAlpha=1;g.globalCompositeOperation='destination-in';drawCraft(g,id,s.width/2,s.height/2,w*k,h*k,true);
       bake={canvas:s,w:s.width/k,h:s.height/k};this.fleetLiveries.set(id,bake);
     }
     c.drawImage(bake.canvas,-bake.w/2,-bake.h/2,bake.w,bake.h);return true;
   }
-  // Scavenger (context at its center): it faces its travel, claws first (painted at
-  // +y). The stolen salvage hangs in the claws; its glyph stays upright.
   scavengerSprite(e,t,col) {
     const c=this.ctx,id=e.id||0,k=1.3;
     const track=(this.scavHeading ||= new Map());let s=track.get(id);
@@ -2226,7 +2074,6 @@ export class Renderer {
       c.fillStyle=col;c.font='bold 11px Arial';c.textAlign='center';c.fillText(PICKUP_THEMES[e.carrying.type]?.[0]||'P',0,4);
       c.restore();
     }
-    // Claws snap while it homes on salvage, clamp shut (with a twitch) while carrying.
     const hunting=!e.carrying&&e.targetPickupId!=null;
     const open=e.carrying?Math.sin(t*7+id)>.92:hunting?Math.sin(t*21+id)>0:Math.sin(t*3.1+id)>.2;
     const frame=open?'scavenger-open':'scavenger';
@@ -2234,17 +2081,12 @@ export class Renderer {
     oval(c,0,-6*k,1.8,1.8,e.carrying?col:'#c8543a');
     if(e.flash>0)drawPiece(c,frame,0,0,0,k,Math.min(.6,e.flash*.6),'flash');
   }
-  // Painted hull turret, drawn at the mount (context already translated), scaled by
-  // `k` for the parent class. The head turns about its round housing (the gun's
-  // `hub`); on each shot the barrels slide back into the mantlet and spring out.
   fleetTurretSprite(e,gun,t,k=1) {
     const c=this.ctx,spec=TURRET_GUNS[gun]||TURRET_GUNS.triple,id=e.id||0,hub=spec.hub;
     c.save();if(k!==1)c.scale(k,k);
     if(e.hp<=0||e.dead){this.fleetTurretWreck(c,id,e.aim,t);c.restore();return;}
     let aim=e.aim??Math.PI/2;
     if(gun==='broadside'){
-      // Broadside rows leave on a fixed bearing, diagonally outboard: the head swings
-      // to it just before each salvo and holds it for a moment after.
       const bearing=Math.PI/2-(Math.sign(e.ox)||1)*.5,clock=this.fleetFireClocks?.get(e.id);
       const pre=clamp(1-((e.fireAt??0)-(e.age??0))/.45,0,1),post=clock?clamp(1-(this.time-clock.at-.2)/.35,0,1):0;
       const wgt=Math.max(pre,post),blend=wgt*wgt*(3-2*wgt);
@@ -2253,8 +2095,6 @@ export class Renderer {
     const rot=aim+Math.PI/2;
     const shot=clamp(Math.max((this.fleetMuzzles?.get(e.id)||0)/.11,e.firePulse||0),0,1);
     const kick=shot*4.2,head='turret-head-'+(TURRET_GUNS[gun]?gun:'triple');
-    // Barbette: the base stretched into a riveted ring just wider than the dome, with
-    // a thin gun-type rim; the head's drop shadow falls on it.
     drawPiece(c,'turret-base',1,2,0,TURRET_RING,.6,{tint:'#02080c'});
     drawPiece(c,'turret-base',0,0,0,TURRET_RING);
     c.save();c.globalAlpha*=.45;oval(c,0,0,20.6,20.6,spec.rim,true,1);c.restore();
@@ -2281,8 +2121,6 @@ export class Renderer {
     }
     c.restore();c.restore();
   }
-  // Dead mount at the current origin: scorched barbette, the burnt head on its last
-  // bearing knocked askew, an ember and a little smoke (`smoke` false on a sinking hull).
   fleetTurretWreck(c,id,aim,t,smoke=true) {
     const rot=(aim??Math.PI/2)+Math.PI/2;
     drawPiece(c,'turret-base-wreck',1,2,0,TURRET_RING,.55,{tint:'#02080c'});
@@ -2300,7 +2138,6 @@ export class Renderer {
       c.globalAlpha=prior;
     }
   }
-  // Child mounts ride the parent's roll (render only: the sim keeps ox/oy unrotated).
   fleetChildPoint(parent,ox,oy) {
     const a=parent.angle||0;if(!a)return {x:parent.x+ox,y:parent.y+oy};
     const cos=Math.cos(a),sin=Math.sin(a);return {x:parent.x+ox*cos-oy*sin,y:parent.y+ox*sin+oy*cos};
@@ -2311,22 +2148,18 @@ export class Renderer {
       this.fleetEnemy({...wreck,...this.fleetChildPoint(parent,wreck.ox,wreck.oy),type:'hullTurret',hp:0,maxHp:1},t);
     }
   }
-  // Every mount of a parent (live guns and wrecks) as of the previous frame.
   fleetMountsOf(parentId) {
     const mounts=[];if(parentId==null)return mounts;
     for(const m of this.fleetMountPoints||[])if(m.parentId===parentId)mounts.push({id:m.id,ox:m.ox,oy:m.oy,aim:m.aim});
     for(const w of this.fleetWrecks?.values()||[])if(w.parentId===parentId&&!mounts.some(m=>m.id===w.id))mounts.push({id:w.id,ox:w.ox,oy:w.oy,aim:w.aim});
     return mounts;
   }
-  // The hull a hullDown event came from (its last pose), with its guns.
   fleetHullAt(event) {
     let best=null,d=60;
     for(const h of this.fleetHullPoints||[]){const q=Math.hypot(h.x-(event.x??0),h.y-(event.y??0));if(q<d){d=q;best=h;}}
     if(!best||!hasSheet(S4_FLEET))return null;
     return {hullClass:best.hullClass,vy:best.vy,x:best.x,y:best.y,mounts:this.fleetMountsOf(best.id)};
   }
-  // A killed hull breaks its back: bow and stern halves (wreck tint, guns burnt out)
-  // jackknife apart, settle and fade while the hullDown fire burns over them.
   sinkingHull(fx,t) {
     const spec=S4_HULLS[fx.hullClass];if(!spec||!hasSheet(S4_FLEET))return;
     const c=this.ctx,p=fx.age/fx.life,fade=Math.min(1,(1-p)*2.4),settle=p*p;
@@ -2340,15 +2173,12 @@ export class Renderer {
       c.save();c.scale(spec.turret,spec.turret);
       for(const m of fx.mounts||[]){c.save();c.translate(m.ox/spec.turret,m.oy/spec.turret);this.fleetTurretWreck(c,m.id,m.aim,t,false);c.restore();}
       c.restore();
-      // The sea closes over the deck as it settles.
       c.globalAlpha*=settle*.75;drawPiece(c,spec.id,0,0,0,[spec.sx,1],1,{tint:'#050e0d'});
       c.restore();
     }
-    // Foam boils up along the break.
     const rx=spec.w*(1.1+p*.8),ry=9+p*12;c.globalAlpha=fade*(1-p)*.8;c.drawImage(this.blastRing('206,236,224'),-rx,cut-ry,rx*2,ry*2);
     c.restore();
   }
-  // Art bounding box of a piece, logical px about its pivot. One readback per piece, cached.
   pieceExtent(id) {
     this.pieceExtents ||= new Map();
     if(this.pieceExtents.has(id))return this.pieceExtents.get(id);
@@ -2363,12 +2193,8 @@ export class Renderer {
     }catch{}
     this.pieceExtents.set(id,ext);return ext;
   }
-  // Kill wreck. Act I craft break up their atlas sprite; Act II types split and tumble
-  // their own painted piece in the wreck tint, sized like the live sprite; types with
-  // no sprite of their own (turrets on a hull, foundries, bays, echoes) leave none.
   killWreck(c,fx) {
     const atlas=ATLAS_WRECKS[fx.value];
-    // Sector 4's reused Act I craft break up in the same slate-teal livery they flew in.
     const livery=(fx.value==='interceptor'||fx.value==='gunboat')&&this.fleetLiveries?.get(atlas[0]);
     if(livery&&fx.age<=.64){
       if(!livery.wreck){
@@ -2402,14 +2228,11 @@ export class Renderer {
       c.clip();drawPiece(c,id,0,0,0,1,1,'wreck');c.restore();
     }
   }
-  // Broadside recoil (0..1) of one LEVIATHAN side, from its latest broadside event.
   leviathanRecoil(side) {
     let r=0;
     for(const fx of this.impacts)if(fx.fleet&&fx.type==='broadside'&&(Number(fx.value)||1)===side&&fx.age<.32)r=Math.max(r,1-fx.age/.32);
     return r;
   }
-  // Ten casemate batteries: blocks slide out with `extension`, twin barrels grow
-  // 9 -> 21 px about their root. `sink` (0..1) folds the barrels down on the wreck.
   leviathanBatteries(c,extension,litSide,t,sink=0) {
     for(const side of [-1,1]){
       const s=side<0?'l':'r',lit=!sink&&extension>0&&litSide===side,recoil=sink?0:this.leviathanRecoil(side);
@@ -2419,7 +2242,6 @@ export class Renderer {
         const len=(9+extension*12)*(1-.42*recoil)*(1-sink*.7);
         const bars=[len/LEVIATHAN_BATTERY_REACH,LEVIATHAN_BATTERY_SCALE],fold=side*sink*.55;
         if(lit&&!this.reducedEffects)bloom(c,x+side*(len+1),y,11,'rgba(255,178,116,.5)','rimFire',.3+.12*Math.sin(t*7+i));
-        // Dark underside first so the small parts separate from the deck and the sea.
         drawPiece(c,'battery-barrels-'+s,x+1,y+2,fold,bars,.75,{tint:'#02080c'});
         drawPiece(c,'battery-block-'+s,x+1,y+2,0,LEVIATHAN_BATTERY_SCALE*1.08,.8,{tint:'#02080c'});
         drawPiece(c,'battery-barrels-'+s,x,y,fold,bars,1,variant);
@@ -2430,15 +2252,12 @@ export class Renderer {
   }
   leviathanSprite(b,t) {
     const c=this.ctx,w=b.w||210,h=b.h||80,cy=18;
-    // The painted hull spans y -56..56 about its pivot (mast to -92), drawn shifted by
-    // LEVIATHAN_HULL_DX/DY; the wake hugs the paint.
     const hx=LEVIATHAN_HULL_DX,hy=LEVIATHAN_HULL_DY;
     this.fleetWake(b.x+hx,b.y+hy,w-6,56,t,false);
     c.save();c.translate(b.x,b.y);c.rotate(b.angle||0);
     this.fleetPieceShadow(c,'leviathan-hull',hx,hy);
     drawPiece(c,'leviathan-hull',hx,hy);
     this.leviathanBatteries(c,clamp(b.broadside||0,0,1),b.broadsideSide,t);
-    // Armor plates part over the engine bed; two counter-rotating rotors spin up.
     const core=clamp(b.core||0,0,1);
     drawPiece(c,'core-bed',0,cy);
     if(core>0){
@@ -2446,12 +2265,10 @@ export class Renderer {
       if(!this.reducedEffects)bloom(c,0,cy,65,'rgba(128,253,228,.8)','effectTeal',.75);
       for(const [id,dir,scale] of [['core-rotor-a',-1,1],['core-rotor-b',1,.84]]){
         const a=t*dir*1.7;
-        // Motion blur: two fading ghosts trail each rotor.
         if(!this.reducedEffects)for(let j=2;j>=1;j--)drawPiece(c,id,0,cy,a-dir*j*.13,scale,.2/j);
         drawPiece(c,id,0,cy,a,scale);
       }
       if(!this.reducedEffects)bloom(c,0,cy,26,'rgba(128,253,228,.8)','effectTeal',.45+.15*Math.sin(t*9));
-      // Small hub glow: the spirals leave from here, so it stays dimmer than the rounds.
       oval(c,0,cy,5+Math.sin(t*9),5,'rgba(206,255,238,.72)');
       c.restore();
     }
@@ -2477,7 +2294,6 @@ export class Renderer {
       for(const dy of [-3,3])line(c,[x,y+dy,x+side*(9+extension*12),y+dy],lit?'#f4d59a':'#899f95',3);
       if(lit)oval(c,x,y,4,3,'#ffe0a0');
     }
-    // Sliding core armor reveals a counter-rotating monsoon engine.
     const core=clamp(b.core||0,0,1),cy=18;
     oval(c,0,cy,42,34,'#08151d');oval(c,0,cy,42,34,'#bcb897',true,2);
     if(core>0){
@@ -2499,7 +2315,6 @@ export class Renderer {
     if(b.flash>0){c.globalAlpha=b.flash*.65;line(c,[-w*.8,-h*.6,w*.65,-h*.6,w*.9,-h*.25],'#fff3cb',3);}
     c.restore();
     this.fleetTurretWrecks(b,t);
-    // Child coordinates are authoritative: no decorative guns that survive a kill.
     for(const e of this.fleetEnemies||[])if(e.type==='hullTurret'&&e.parentId===b.id&&!e.dead&&e.hp>0)this.enemy({...e,...this.fleetChildPoint(b,e.ox,e.oy)},t);
   }
   sinkingLeviathan(fx,t) {
@@ -2509,8 +2324,6 @@ export class Renderer {
     c.rotate(angle+p*.13);c.scale(1,1-p*.36);c.globalAlpha=fade;
     const painted=hasSheet(S4_BOSS)&&hasSheet(S4_FLEET),hy=painted?LEVIATHAN_HULL_DY:0;
     if(painted){
-      // Burnt hull at the same registration; batteries fold, the engine is dead and
-      // the deck guns stay on their rings as burnt-out wrecks.
       this.fleetPieceShadow(c,'leviathan-wreck',LEVIATHAN_HULL_DX,hy,.7);
       drawPiece(c,'leviathan-wreck',LEVIATHAN_HULL_DX,hy);
       this.leviathanBatteries(c,broadside,0,t,Math.min(1,p*1.6));
@@ -2520,17 +2333,14 @@ export class Renderer {
       drawPiece(c,'core-armor-r',19+core*37,18+p*6,p*.25,1,1,'wreck');
     }else{
     c.drawImage(this.fleetHull(w,h,true),-w-32,-h-32);
-    // Batteries fold down with the listing deck; the engine is extinguished.
     for(const side of [-1,1])for(let i=0;i<5;i++){
       const x=side*(w*.85+broadside*22),y=-h*.52+i*h*.26;
       line(c,[x,y,x+side*(9+broadside*12)*(1-p),y+8*p],'#7c8d82',5);
     }
     oval(c,0,18,42+core*12,34,'#0b1519');
     oval(c,0,18,42+core*12,34,'#7d887a',true,2);
-    // Scorched rings where the deck guns stood.
     for(const m of fx.hull.mounts||[]){oval(c,m.ox,m.oy,14,11,'#101a1c');oval(c,m.ox,m.oy,14,11,'#5d655f',true,1.5);oval(c,m.ox-2,m.oy+1,2,1.5,'rgba(220,96,52,.7)');}
     }
-    // Persistent fires stay attached to the deck. Only their small lobes move.
     const soot=this.fleetSoftSprite('soot',[[0,'rgba(6,10,12,.8)'],[.5,'rgba(10,15,17,.45)'],[1,'rgba(14,20,22,0)']]);
     for(let i=0;i<5;i++){
       const x=(i/4-.5)*w*1.55,y=(hash(i*17+8)-.5)*h*.8+hy;
@@ -2542,7 +2352,6 @@ export class Renderer {
       c.restore();
     }
     c.restore();
-    // A widening feathered waterline and spray plumes frame the whole wreck.
     c.save();
     const ring=this.blastRing('198,234,219'),foam=this.fleetSoftSprite('foam',[[0,'rgba(214,240,230,.85)'],[.55,'rgba(176,214,202,.35)'],[1,'rgba(150,190,180,0)']]);
     for(let r=0;r<1;r++){
@@ -2563,20 +2372,15 @@ export class Renderer {
     }
     c.restore();
   }
-  // Sector 4 hulls and their mounts also send a generic `explode`; their painted
-  // blast (fleetBlasts) replaces it, so only its light pool on the sea is kept.
   fleetKillExplode(fx) {
     return fx.type==='explode'&&this.currentStage===4&&(fx.value==='hull'||fx.value==='hullTurret')&&hasSheet(S4_FLEET);
   }
-  // Kill blasts for hulls, mounts and LEVIATHAN. Drawn under the player and every
-  // round, and they ride the sinking wreck.
   fleetBlasts() {
     const c=this.ctx;
     for(const fx of this.impacts){
       if(!fx.fleet||!FLEET_KILLS.has(fx.type))continue;
       const p=fx.age/fx.life;c.save();c.globalAlpha=Math.min(1,(1-p)*4);
       if(fx.type==='turretDown'){
-        // The painted wreck sits on the mount already; the old procedural one is the fallback.
         if(!hasSheet(S4_FLEET)){
           oval(c,fx.x,fx.y,20,14,'#172426');oval(c,fx.x,fx.y,20,14,'#77837b',true,2);
           line(c,[fx.x-12,fx.y-7,fx.x+8,fx.y+8],'#d78b56',3);
@@ -2587,7 +2391,6 @@ export class Renderer {
         const base=fx.hullClass==='cruiser'?66:58,y=fx.y+(fx.vy||0)*fx.age;
         HULL_BLASTS.forEach(([at,along,across,k],i)=>this.blast(c,fx.x+across*beam,y+along*len,base*k,fx.age-at,fx.id*7+i,'sea',i===0));
       }else{
-        // LEVIATHAN: a chain of magazines cooks off along the hull, ending in the engine.
         const {w,h,angle}=fx.hull,cos=Math.cos(angle),sin=Math.sin(angle);
         const ox=fx.x+Math.sin(p*2)*8,oy=fx.y+p*p*85;
         const n=this.reducedEffects?4:7;
@@ -2616,15 +2419,12 @@ export class Renderer {
         const boss=this.fleetBoss;
         const paintedBroadside=fx.type==='broadside'&&boss&&!boss.dead&&hasSheet(S4_BOSS)&&hasSheet(S4_FLEET);
         if(paintedBroadside){
-          // Muzzle blasts at the battery tips that just fired, then gun smoke rolling outward.
           const side=Number(fx.value)||1,extension=clamp(boss.broadside||0,0,1),k=clamp(1-p/.22,0,1);
-          // Flames leave the recoiled barrel tips (leviathanBatteries).
           const recoil=this.leviathanRecoil(side),x=leviathanBatteryX(side,extension)-side*recoil*4.5,len=(9+extension*12)*(1-.42*recoil);
           c.save();c.translate(boss.x,boss.y);c.rotate(boss.angle||0);
           const smoke=this.blastSprite('smoke',1);
           for(let i=0;i<5;i++){
             const y=LEVIATHAN_BATTERY_ROWS[i],tip=x+side*len;
-            // Gun smoke: feathered lobes rolling outboard and downwind.
             for(let j=0;j<(this.reducedEffects?1:2);j++){
               const q=clamp((p-j*.08)/.9,0,1);if(q<=0)continue;
               const r=5+q*15+j*3;c.globalAlpha=fade*(1-q)*Math.min(1,q*10)*.5;
@@ -2662,7 +2462,6 @@ export class Renderer {
     }
   }
 
-  // Static metalwork is rasterized once; only weapons, lights and damage animate.
   skyHull(type,w=80,h=65) {
     this.skySprites ||= new Map();const key=`${type}/${w}/${h}`;
     if(this.skySprites.has(key))return this.skySprites.get(key);
@@ -2674,7 +2473,6 @@ export class Renderer {
     let outline=flagship?[-w,h*.3,-w*.94,-h*.2,-w*.32,-h*.7,0,-h,w*.32,-h*.7,w*.94,-h*.2,w,h*.3,w*.4,h*.7,w*.15,h*.45,0,h,-w*.15,h*.45,-w*.4,h*.7]:foundry?[-w,-h,w,-h,w+12,h*.4,w*.7,h,-w*.7,h,-w-12,h*.4]:type==='boxBomber'?[0,-48,10,-32,14,-12,66,-2,68,13,13,9,9,31,29,37,29,45,0,40,-29,45,-29,37,-9,31,-13,9,-68,13,-66,-2,-14,-12,-10,-32]:type==='skyAce'?[0,-40,7,-19,21,-12,22,-6,8,-9,12,9,43,-9,39,11,10,24,0,31,-10,24,-39,11,-43,-9,-12,9,-8,-9,-22,-6,-21,-12,-7,-19]:[-15,-8,-8,-15,8,-15,15,-8,15,8,8,15,-8,15,-15,8];
     c.save();c.translate(0,6);poly(c,outline,'#101326','#101326',3);c.restore();poly(c,outline,metal,rim,1.5);
     c.save();poly(c,outline);c.clip();
-    // Beveled plates, fine seams, rivets, and pitting follow the skin.
     for(let x=-w;x<w;x+=flagship?28:18){line(c,[x,-h,x+9,h],'#201d34',1);line(c,[x+2,-h,x+11,h],'rgba(244,185,155,.25)',.7);for(let y=-h+7;y<h;y+=13)oval(c,x+5,y,.8,.8,'#c1a2a5');}
     for(let y=-h+14;y<h;y+=24)line(c,[-w,y,w,y+5],'#201d34',1);
     for(let i=0;i<(flagship?1800:foundry?900:400);i++){c.fillStyle=i%3?'rgba(255,220,186,.1)':'rgba(8,10,25,.24)';c.fillRect((hash(i*13)-.5)*w*2,(hash(i*29)-.5)*h*2,hash(i*7)*2+.5,.6);}
@@ -2736,14 +2534,11 @@ export class Renderer {
     }
     if(e.flash>0){c.globalAlpha=Math.min(1,e.flash*3);oval(c,0,0,18,12,'#fff0c7');}c.restore();return true;
   }
-  // ---- Sector 5 painted sprites (act2-s5-skyforge / act2-halcyon). Render-only state:
-  // per-id trackers below read the sim (x, fireAt, burstLeft, launch) and never write it.
   skyTrack(name,id,make) {
     const map=this[name] ||= new Map();let s=map.get(id);
     if(!s){if(map.size>160)for(const k of map.keys()){map.delete(k);if(map.size<=100)break;}map.set(id,s=make());}
     return s;
   }
-  // Smoothed lateral velocity in -1..1, for a cheap bank squash.
   skyBank(e,t) {
     const s=this.skyTrack('skyMotion',e.id,()=>({x:e.x,t,roll:0}));
     const dt=t-s.t;
@@ -2751,7 +2546,6 @@ export class Renderer {
     if(dt>0){s.roll+=(clamp((e.x-s.x)/dt/320,-1,1)-s.roll)*Math.min(1,dt*7);s.x=e.x;s.t=t;}
     return s.roll;
   }
-  // 1 right after a shot (fireAt jumps or a burst round leaves), decaying over ~.13 s.
   skyShot(e) {
     const s=this.skyTrack('skyShots',e.id,()=>({fireAt:e.fireAt,burst:e.burstLeft,at:-9}));
     if((e.fireAt??0)>(s.fireAt??0)+.03||(e.burstLeft??0)<(s.burst??0))s.at=this.time;
@@ -2781,10 +2575,8 @@ export class Renderer {
       const w=e.w||112,h=e.h||62,piece=e.large||e.foundryClass==='large'||w>=140?'foundry-large':'foundry-small';
       const shadow=this.skyCloudShadow(w,h);c.drawImage(shadow,-shadow.width/2+6,-shadow.height/2+42);
       drawPiece(c,piece,0,0,0,S5_FOUNDRY_SCALE[piece]);
-      // A thin violet dusk wash keeps the pale hatch plates at mid value under bullets.
       drawPiece(c,piece,0,0,0,S5_FOUNDRY_SCALE[piece],.2,{tint:'#1d1030'});
       this.skyExhaust(c,piece,t,id,.9);
-      // Soot curls off the stacks and trails behind (up-screen) as the foundry descends.
       if(!this.reducedEffects)for(let i=0;i<6;i++){const q=((t*.45+i*.37)%1),x=(i%2?1:-1)*w*(.18+.22*(i>>1))+Math.sin(t*1.3+i)*3*q,altitude=clamp((e.y-h*.55-q*30-70)/220,0,1);oval(c,x,-h*.55-q*30,5+q*10,4+q*6,'rgba(60,43,68,'+(.16*altitude*(1-q)*Math.min(1,q*5)).toFixed(3)+')');}
       for(const side of SKY_SIDES)oval(c,side*(w+4),2,2,2,Math.sin(t*3.2+side)>-.3?(side<0?'#ff6a77':'#92f6ba'):'#3b2c40');
       if(e.flash>0)drawPiece(c,piece,0,0,0,S5_FOUNDRY_SCALE[piece],Math.min(.32,e.flash*.4),'flash');
@@ -2799,10 +2591,8 @@ export class Renderer {
       if(e.flash>0)drawPiece(c,'tail-gunner-head',0,kick,0,1,Math.min(.45,e.flash*.45),'flash');
       if(shot>.05)for(const x of [-3,3])this.skyMuzzle(c,x,-28+kick,shot,t+x,false);
     }else{
-      // boxBomber, skyAce, drone: painted nose UP.
       c.rotate(Math.PI);
       const bank=type==='drone'?0:this.skyBank(e,t),k=SKY_CRAFT_SCALE[type]||1,piece=type==='boxBomber'?'box-bomber':type==='skyAce'?'sky-ace':'drone';
-      // Banking reads as a roll: the wings foreshorten and the hull slides toward the turn.
       const squash=1-Math.abs(bank)*(type==='skyAce'?.2:.1);
       c.scale(k*squash,k);
       this.skyExhaust(c,type,t,id,1);
@@ -2826,8 +2616,6 @@ export class Renderer {
     poly(c,[-1.3,0,0,-len*.6,1.3,0],violet?'#f2dcff':'#fff0b4');
     c.restore();
   }
-  // Bay doors: shut, then a hard snap open (crossfade + scale pop) in the last beat
-  // before a launch, a lit throat while open, and a smoke puff as the drones leave.
   skyBaySprite(e,t) {
     const c=this.ctx,id=e.id||0,open=clamp(e.open??((e.launch??2)<.8?1:0),0,1);
     const s=this.skyTrack('skyBays',id,()=>({launch:e.launch,puff:-9}));
@@ -2838,7 +2626,6 @@ export class Renderer {
     if(strain&&!this.reducedEffects)c.translate(Math.sin(t*95+id)*.7*strain,0);
     if(q<1)drawPiece(c,'bay-closed',0,0,0,1,1-q*q);
     if(q>0)drawPiece(c,'bay-open',0,0,0,pop,q);
-    // Seam heat as the latches strain, then the furnace throat.
     if(strain&&q<.5)line(c,[-11,1,11,1],'rgba(255,190,130,'+(.6*strain).toFixed(2)+')',1.4);
     if(q>0){
       const flicker=.85+.15*Math.sin(t*29+id);
@@ -2860,10 +2647,8 @@ export class Renderer {
       oval(c,0,12+p*8,8+p*20,3+p*6,'rgba(255,205,150,'+(.34*(1-p)).toFixed(3)+')',true,1.2);
     }
   }
-  // Foundry void battery (hullTurret gun 'void' in sector 5): sky livery, barrels UP.
   skyTurretSprite(e,t) {
     const c=this.ctx,id=e.id||0,rot=(e.aim??Math.PI/2)+Math.PI/2,shot=this.skyShot(e),kick=shot*3.5;
-    // Soft contact shadow on the deck so the battery sits down into it.
     const shade=this.fleetSoftSprite('skyTurretShade',[[0,'rgba(8,4,16,.6)'],[.55,'rgba(8,4,16,.4)'],[1,'rgba(8,4,16,0)']]);
     c.drawImage(shade,-25,-21,54,50);
     c.save();c.translate(2,4);c.rotate(rot);drawPiece(c,'sky-turret-head-void',0,0,0,1,.5,{tint:'#0b0716'});c.restore();
@@ -2880,7 +2665,6 @@ export class Renderer {
   halcyonSprite(b,t) {
     const c=this.ctx,w=b.w||220,h=b.h||70,ratio=b.hp/b.maxHp;
     const s=this.skyTrack('skyBossState',b.id??'halcyon',()=>({phase:b.phase||1,emit:b.phase>=2?-9:null,eye:b.phase>=3?-9:null}));
-    // IDs restart between drills/runs. Reset render clocks on a new boss lifetime.
     if(s.boss!==b||(b.age??0)<(s.age??-1)||b.phase<s.phase){s.emit=b.phase>=2?-9:null;s.eye=b.phase>=3?-9:null;}
     s.boss=b;s.age=b.age??0;s.phase=b.phase||1;
     if(b.phase>=2&&s.emit===null)s.emit=this.time;
@@ -2906,22 +2690,18 @@ export class Renderer {
     for(let i=0;i<3;i++)if(!this.skyBayLife[i]){const x=HALCYON_BAY_X[i],y=HALCYON_BAY_Y[i];if(!drawPiece(c,'bay-dead',x,y))poly(c,[x-25,y-18,x+23,y-16,x+19,y+13,x-23,y+13],'#0b0d1c','#49334c',1);this.skyFire(c,x,y+2,t+i,15);}
     if(ratio<.66)for(const side of SKY_SIDES)this.skyFire(c,side*143,8,t+side,18);
     if(ratio<.33)for(const side of SKY_SIDES){const pts=[side*36,-22,side*68,-5,side*59,13,side*103,27];line(c,pts,'rgba(20,10,28,.85)',4);line(c,pts,'rgba(255,170,140,'+(.45+.25*Math.sin(t*9+side)).toFixed(2)+')',1);}
-    // Lattice emitters deploy one by one, sliding up out of their mounts.
     if(b.phase>=2)for(const side of SKY_SIDES)for(let i=0;i<5;i++){
       const x=side*(45+i*32),y=-h+14+i*8,a=clamp((this.time-s.emit-i*.07-(side>0?.035:0))/.35,0,1);
       if(a<=0)continue;
       const ease=1+2.2*Math.pow(a-1,3)+1.2*Math.pow(a-1,2);
       drawPiece(c,'lattice-emitter',x,y+(1-a)*7,0,1.35*Math.max(.01,ease),Math.min(1,a*2));
       if(this.skyLaserWarning||this.skyLaserFiring){
-        // Emitters charge in step with the lattice telegraph, then burn while it fires.
         const u=this.skyLaserFiring?1:this.skyLaserCharge,pl=this.skyLaserFiring?1:this.skyLaserPulse,pal=this.skyLaserVoid?BEAM_VOID:BEAM_LATTICE;
         if(!this.reducedEffects)bloom(c,x,y-2,12+16*u,'#fff',pal.bloom,(.25+.55*u)*(.45+.55*pl));
         oval(c,x,y-3,1.8+1.6*u,2.4+1.8*u,'rgba('+pal.hot+','+(.5+.45*u*pl).toFixed(2)+')');
       }
     }
     for(const side of SKY_SIDES)oval(c,side*(w-6),-13,2.5,2.5,Math.sin(t*4+side)>0?(side<0?'#ff7888':'#9effc5'):'#49394f');
-    // The eye: shut through phases 1-2; in phase 3 it irises open, the tick ring spins
-    // up, and the pupil dilates as the next void row / EMP comes due.
     const opened=b.phase>=3?clamp((this.time-s.eye)/.6,0,1):0;
     if(opened<1)drawPiece(c,'eye-closed',0,0,0,1,1-opened);
     if(opened>0){
@@ -2940,7 +2720,6 @@ export class Renderer {
   foundrySilhouettes(p,enemies,t) {
     if(!p||p.dead||p.alive===false)return;
     const c=this.ctx,ship=p.shipId||'kestrel';
-    // Test each craft independently so a covered escort remains readable too.
     for(let i=-1;i<(p.escortSlots?.length||0);i++){
       const craft=i<0?p:p.escortSlots[i],radius=i<0?50:20;
       let covered=false;
@@ -2991,17 +2770,12 @@ export class Renderer {
     if(!this.reducedEffects){const smoke=this.blastSprite('skySmoke',0),prior=c.globalAlpha;c.globalAlpha=prior*.55;for(let j=0;j<4;j++){const rx=10+j*5,ry=14+j*6;c.drawImage(smoke,x+Math.sin(j+t)*6-rx,y-j*14-8-ry,rx*2,ry*2);}c.globalAlpha=prior;}
     c.save();c.globalCompositeOperation='lighter';if(!this.reducedEffects){bloom(c,x,y,r*(.85+Math.sin(t*19)*.15),'#ffb98a','rimFire',.8);bloom(c,x,y-3,r*.45,'#fff0bd','coreFire',.8);}else{oval(c,x,y,r*.18,r*.3,'#d98b65');oval(c,x,y-2,r*.07,r*.15,'#efbc89');}c.restore();
   }
-  // Cross-section of a beam baked once: a 64x2 strip stretched along the beam.
   beamProfile(key,stops) {
     this.beamProfiles ||= new Map();let s=this.beamProfiles.get(key);if(s)return s;
     s=surface(64,2);const g=s.getContext('2d'),grad=g.createLinearGradient(0,0,64,0);
     for(const [at,color] of stops)grad.addColorStop(at,color);g.fillStyle=grad;g.fillRect(0,0,64,2);
     this.beamProfiles.set(key,s);return s;
   }
-  // Lattice bar, void lance or mirror rail. Live: a soft outer glow, a body exactly the
-  // sim's dangerous width (2 x bar.width, edges kept visible), a shimmering core and
-  // packets running out from the emitter. Warning: a hollow band in the beam colour
-  // that pulses faster and narrows onto the danger edges as it nears firing.
   laserBar(h,t) {
     const v=h.orient==='v',a=h.from??0,b=h.to??(v?H:W),len=b-a;if(len<=0)return;
     const c=this.ctx,hw=h.width||9,pal=h.void?BEAM_VOID:BEAM_LATTICE,calm=this.reducedEffects,warn=h.state==='warn';
@@ -3015,7 +2789,6 @@ export class Renderer {
       c.globalAlpha=.5*(.4+.6*u);c.fillStyle=pal.under;c.fillRect(-hw-1,0,hw*2+2,len);
       c.globalAlpha=(.32+.45*u)*(.45+.55*pulse);
       c.drawImage(this.beamProfile(pal.key+'warn',pal.warn),-band,0,band*2,len);
-      // The exact danger edges, hollow between: no core until it fires.
       c.globalAlpha=Math.min(1,(.35+.5*u)*(.55+.45*pulse));c.fillStyle=pal.edge;
       c.fillRect(-hw-.8,0,1.6,len);c.fillRect(hw-.8,0,1.6,len);
     }else{
@@ -3036,8 +2809,6 @@ export class Renderer {
       }
     }
     c.restore();
-    // Ends: the emitter (v bars: the top; h bars: the screen-edge end) charges and
-    // flares; an end hanging in the open (a lattice gap) gets a terminal node.
     for(const [at,first] of [[a,true],[b,false]]){
       const x=v?h.pos:at,y=v?at:h.pos,edge=x<=1||x>=W-1||y<=1||y>=H-1;
       const emitter=v?first:edge;if(!emitter&&edge)continue;
@@ -3054,7 +2825,6 @@ export class Renderer {
       const r=(emitter?30:22)*(.9+.1*flick)+ignite*20;
       c.globalAlpha=Math.min(1,(.75+ignite*.4)*end);c.drawImage(glow,x-r,y-r,r*2,r*2);
       if(!calm){
-        // A crackle of short sparks where the beam ends or leaves its emitter.
         c.globalAlpha=.7*end;c.strokeStyle='rgb('+pal.rgb+')';c.lineWidth=1.2;c.beginPath();
         const f=Math.floor(t*30);
         for(let i=0;i<4;i++){const a=hash(f*7+i)*TAU,d=6+hash(f+i*3)*12;c.moveTo(x+Math.cos(a)*4,y+Math.sin(a)*4);c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d);}
@@ -3080,14 +2850,11 @@ export class Renderer {
         c.fillStyle='#ffe0b5';c.font='800 15px Arial';c.textAlign='center';c.fillText(f.value==='dive'?'BOMBER DIVE':'BOMBERS CLIMBING',270,y+5);
       }else if(f.type==='wingBreak'){
         const p=f.age/f.life,w=f.w,h=f.h,tile=hasSheet(S5_BOSS)?null:this.skyHull('halcyon',w,h);
-        // Keep the first breakup beat above the title, then plunge into cloud.
         const early=Math.min(f.age/1.5,1),late=Math.max(0,(f.age-1.5)/(f.life-1.5));
         const breakupY=clamp(f.y,180,200)+early*early*65+late*late*310;
         for(let piece=-1;piece<=1;piece++){
           const drift=piece*(early*65+late*45),fall=piece===0?late*late*45:0;
           const left=piece<0?-w-40:piece===0?-48:48,right=piece<0?-48:piece===0?48:w+40;
-          // Rotate each slab around its own centre; preserve the original boss pose
-          // at age zero and keep the cuts exactly adjacent at x = +/-48.
           const cx=piece*(w+48)/2,cy=piece===0?0:8,angle=f.angle||0;
           c.save();c.translate(f.x+drift+cx*Math.cos(angle)-cy*Math.sin(angle),breakupY+fall+cx*Math.sin(angle)+cy*Math.cos(angle));c.rotate(angle+(piece||.24)*(early*.28+late*.62));c.translate(-cx,-cy);c.globalAlpha=p>.86?(1-p)/.14:1;
           c.beginPath();c.rect(left,-h-40,right-left,h*2+100);c.clip();
@@ -3098,7 +2865,6 @@ export class Renderer {
           c.restore();
           for(let j=0;j<3;j++)this.skyFire(c,f.x+drift+piece*(65+j*35),breakupY+fall-j*13,f.age+j,23+j*4);
         }
-        // Timed secondary detonations retain the full skin for more than two seconds.
         const beat=Math.floor(f.age/.3),blast=(f.age% .3)/.3;
         if(p<.88){c.save();c.globalAlpha=Math.min(1,(.88-p)*8);for(let j=0;j<(this.reducedEffects?2:4);j++){const k=beat-j;if(k<0)break;this.blast(c,f.x+Math.sin(k*13)*150,breakupY+Math.cos(k*7)*18,58,blast*.3+j*.3,k*29+5,'sky',false);}c.restore();}
         if(p>.75){const q=(p-.75)/.25;c.save();c.globalAlpha=1-q;const rx=60+q*230,ry=16+q*46;c.drawImage(this.blastRing('217,161,224'),f.x-rx,560-ry,rx*2,ry*2);if(!this.reducedEffects)bloom(c,f.x,555,90,'#d9a1e0','rimViolet',1-q);c.restore();}
@@ -3210,8 +2976,6 @@ export class Renderer {
     for(const x of [-14,14])oval(c,x,-13,1.5,1.5,'#f0e2ff');
     this.zeroPods[type]=tile;return tile;
   }
-  // ---- Sector 6 painted pieces ------------------------------------------------
-  // Optional cells may be left blank on the sheet: test once whether one has paint.
   zeroPainted(id) {
     this.zeroPaint ||= new Map();
     if(this.zeroPaint.has(id))return this.zeroPaint.get(id);
@@ -3221,15 +2985,12 @@ export class Renderer {
       for(let i=3;i<d.length;i+=4)if(d[i]>40){painted=true;break;}}catch{}
     this.zeroPaint.set(id,painted);return painted;
   }
-  // A pale band of light that sweeps across a piece every `period` s (mirror chrome).
-  // Kept faint: S6 chrome must stay darker than the shard rounds.
   zeroGlint(c,id,t,period,span,alpha=.13,offset=0) {
     const k=((t+offset)%period)/1.3;if(k>=1)return;
     const x=-span+k*span*2,fade=Math.sin(k*Math.PI);
     c.save();c.beginPath();c.moveTo(x-14,-200);c.lineTo(x+22,-200);c.lineTo(x-38,200);c.lineTo(x-74,200);c.closePath();c.clip();
     c.globalCompositeOperation='lighter';drawPiece(c,id,0,0,0,1,alpha*fade,{tint:'#cfe4ff'});c.restore();
   }
-  // Recent shot (1 -> 0 over `span` s) of a gun, from its sim fire clock.
   zeroShot(key,clock,t,span=.14) {
     this.zeroShots ||= new Map();this.zeroClocks ||= new Map();
     const prior=this.zeroClocks.get(key);
@@ -3237,7 +2998,6 @@ export class Renderer {
     this.zeroClocks.set(key,clock);
     if(this.zeroClocks.size>120){this.zeroClocks.clear();this.zeroShots.clear();}
     let at=this.zeroShots.get(key);
-    // A new run restarts the clock (and ids): drop a stamp from the future.
     if(at!==undefined&&at>t+.001){this.zeroShots.delete(key);at=undefined;}
     return at===undefined?0:clamp(1-(t-at)/span,0,1);
   }
@@ -3248,8 +3008,6 @@ export class Renderer {
     else this.satelliteSprite(e,t);
     c.restore();
   }
-  // The Meridian Gate: ring, a counter-spinning hub that spins up on arrival and a
-  // core lamp that dims as its guns fall. Dead guns stay on the ring as wrecks.
   gateSprite(e,t) {
     const c=this.ctx,age=e.age||0;
     this.fleetPieceShadow(c,'gate-ring',0,0,.45);
@@ -3263,15 +3021,12 @@ export class Renderer {
     if(!this.reducedEffects)bloom(c,0,0,30,'rgba(215,163,255,.6)','rimViolet',.38*lamp);
     oval(c,0,0,5,5,'rgba(189,172,255,'+(.35*lamp).toFixed(3)+')');
     if(e.flash>0)drawPiece(c,'gate-ring',0,0,0,1,Math.min(.25,e.flash*.25),'flash');
-    // Gun wrecks: the sim drops a dead turret, so keep its last pose here.
     for(const id of e.turrets||[]){
       const pose=this.gatePoses?.get(id);if(!pose)continue;
       const live=this.fleetEnemies.some(o=>o.id===id&&!o.dead&&o.hp>0);
       if(!live)this.gateTurretWreck(pose,t);
     }
   }
-  // A dead gun: blackened base, the burnt wreck head slumped off its last aim, a
-  // scorch ring on the ring metal, an ember and coolant smoke.
   gateTurretWreck(pose,t) {
     const c=this.ctx,id=pose.id||0,skew=hash(id*7+3)-.5;
     if(pose.diedAt===undefined||pose.diedAt>t)pose.diedAt=t;
@@ -3290,21 +3045,16 @@ export class Renderer {
       c.save();c.translate(dx,dy);c.rotate(rot);
       drawPiece(c,head,0,-spec.hub,0,.86,1,{tint:'rgba(9,8,18,.8)'});c.restore();
     }
-    // The kill flash fades out over the topple.
     if(topple<1&&!this.reducedEffects)bloom(c,0,0,18,'rgba(255,190,140,.6)','rimFire',.5*(1-topple));
     const ember=.4+.35*Math.sin(t*11+id);
     oval(c,dx-2,dy+1,2.2,1.6,'rgba(255,150,96,'+(ember*.75).toFixed(2)+')');
     oval(c,dx+4,dy-3,1.4,1.1,'rgba(196,140,255,'+(ember*.6).toFixed(2)+')');
-    // Leaking coolant and smoke drift up and away.
     for(let j=0;j<(this.reducedEffects?1:3);j++){
       const q=(t*.5+j/3+hash(id*3))%1;
       oval(c,dx+Math.sin(q*3+id)*3+q*6,dy-4-q*26,3+q*6,2+q*4,'rgba(30,26,58,'+((1-q)*.5).toFixed(3)+')');
     }
     c.restore();
   }
-  // Gate gun: a fixed base, a head that tracks `aim`, recoil and a muzzle flash
-  // per shot. The void gun's emitter charges up before it fires. A dark drop shadow
-  // and a thin upper-left rim lift the head off the ring.
   gateTurretSprite(e,t) {
     const c=this.ctx,gun=GATE_HEADS[e.gun]?e.gun:'mix',spec=GATE_HEADS[gun],head='station-turret-head-'+gun;
     const rot=(e.aim??Math.PI/2)+Math.PI/2;
@@ -3335,12 +3085,8 @@ export class Renderer {
       }
     }
     c.restore();
-    // The mix gun fires a full ring: a thin shock ring leaves the body.
     if(gun==='mix'&&shot>0){c.save();c.globalAlpha*=shot*.55;oval(c,0,0,10+(1-shot)*26,8+(1-shot)*20,'#a9d9f2',true,1.4);c.restore();}
   }
-  // Satellite: painted body (turned with the sim's heading like the old tile, drawn
-  // 15% up so it reads as a craft), an emitter arm sweeping about its root, wingtip
-  // nav lamps blinking in turn and a lamp that glows while the beam is live.
   satelliteSprite(e,t) {
     const c=this.ctx,k=SATELLITE_SCALE;
     c.rotate(e.angle||0);c.scale(k,k);
@@ -3361,8 +3107,6 @@ export class Renderer {
     oval(c,tipX,tipY,1.8,1.8,'rgba(230,219,255,'+lamp.toFixed(2)+')');
     if(e.flash>0)drawPiece(c,'satellite',0,0,0,1,Math.min(.4,e.flash*.4),'flash');
   }
-  // Tether beam: a pale violet-white additive line from the grapple to the hull's
-  // underside, with a dim pulse running home (it reads as theft, not as a shot).
   tetherBeam(e,b,t) {
     const c=this.ctx,tx=e.tx??b?.x??270,ty=e.ty??(b?(b.y+(b.h||80)*.55):180);
     c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
@@ -3375,7 +3119,6 @@ export class Renderer {
     }
     c.restore();
   }
-  // Tether: the painted grapple head turns slowly as it hauls the salvage home.
   tetherSprite(e,t) {
     const c=this.ctx;
     drawPiece(c,'tether-node',e.x+1.5,e.y+3,(e.angle||0)+t*1.4,.9,.5,{tint:'#02060f'});
@@ -3383,13 +3126,8 @@ export class Renderer {
     if(e.flash>0)drawPiece(c,'tether-node',e.x,e.y,(e.angle||0)+t*1.4,.9,Math.min(.5,e.flash*.5),'flash');
     oval(c,e.x,e.y,8,8,'rgba(10,18,36,.72)');
   }
-  // THE SOVEREIGN: painted hull, engine plumes, four pod mounts (sockets until a
-  // stolen weapon grows into one), a counter-rotating prismatic halo from phase 2,
-  // wingtip refraction streaks and a breathing crystal core coloured by phase.
   sovereignSprite(b,t) {
     const c=this.ctx,phase=clamp(b.phase||1,1,3),look=SOVEREIGN_PHASE[phase-1],calm=this.reducedEffects;
-    // Render-only memory: phase change flare, and the core's kick on each volley.
-    // Ids and the clock restart with every run or drill, so reset on any rewind.
     const age=b.age??0,clock=(b.aimAt||0)+(b.mirrorAt||0)+(b.ringAt||0)+(b.rowAt||0)+(b.shardAt||0);
     let seen=this.sovSeen;
     if(!seen||seen.id!==b.id||t<seen.t-.001||age<seen.age-.001||t<seen.at||t<seen.shotAt)
@@ -3398,7 +3136,7 @@ export class Renderer {
     if(phase!==seen.phase){seen.phase=phase;seen.at=t;}
     if(clock>seen.clock+.03)seen.shotAt=t;seen.clock=clock;
     const since=t-seen.at,flare=clamp(1-since/1.1,0,1),kick=clamp(1-(t-seen.shotAt)/.22,0,1);
-    if(this.sovShardCut===undefined)this.sovShardCut=this.sovereignShards();   // bake the death cut early
+    if(this.sovShardCut===undefined)this.sovShardCut=this.sovereignShards();
     const shake=calm?0:flare*flare*3.2;
     c.save();c.translate(b.x+(shake?Math.sin(t*97)*shake:0),b.y+(shake?Math.cos(t*83)*shake*.6:0));c.rotate(b.angle||0);
     this.fleetPieceShadow(c,'sovereign-hull',0,0,.5);
@@ -3408,22 +3146,18 @@ export class Renderer {
       const damage=1-clamp(b.hp/Math.max(1,b.maxHp),0,1);
       if(damage>.5)drawPiece(c,'sovereign-fractured',0,0,0,1,clamp((damage-.5)*3,0,1));
     }else this.sovereignCracks(b);
-    // A phase change lands on the whole hull: a white flash that drains out.
     if(flare>0)drawPiece(c,'sovereign-hull',0,0,0,1,(calm?.12:.42)*flare*flare,'flash');
     this.sovereignEngines(t,flare);
     this.sovereignWingtips(t,phase,flare);
     this.sovereignHalo(t,phase,flare,since);
-    // Sockets on every mount, then the grown pods over them.
     for(const ox of SOVEREIGN_SLOTS)drawPiece(c,'pod-socket',ox,sovereignMountY(ox));
     for(let i=0;i<(b.weapons?.length||0);i++)this.sovereignPod(b,b.weapons[i],i,t);
-    // The core: a slow breath that quickens each phase, a flare on phase change.
     const breath=.5+.5*Math.sin(t*look.rate),scale=1+.025*breath+.09*flare;
     if(!calm)bloom(c,0,0,46+flare*40,'rgba('+look.rgb+',.6)',look.glow,.22+.18*breath+.45*flare);
     drawPiece(c,'sovereign-core',0,0,0,scale);
     c.save();c.globalCompositeOperation='lighter';
     drawPiece(c,'sovereign-core',0,0,0,scale,.1+.14*breath+.25*kick+.4*flare,{tint:look.tint});c.restore();
     if(flare>0){
-      // Two shock rings and a spray of crystal chips off the core.
       for(const [lag,col,wid] of calm?[[0,'rgba('+look.rgb+',.6)',1.5]]:[[0,'rgba(244,236,255,.85)',3],[.16,'rgba('+look.rgb+',.8)',2]]){
         const q=clamp((since-lag)/.9,0,1);if(q<=0||q>=1)continue;const e=1-Math.pow(1-q,3);
         c.save();c.globalAlpha*=1-q;oval(c,0,0,34+e*230,20+e*86,col,true,wid*(1-q)+.6);c.restore();
@@ -3444,8 +3178,6 @@ export class Renderer {
     }
     c.restore();
   }
-  // Engine plumes at the painted nozzle mouths, drawn over the hull: a lit mouth
-  // and a short violet cone that flickers with thrust.
   sovereignEngines(t,flare) {
     const c=this.ctx,calm=this.reducedEffects;
     let plume=this.sovPlume;
@@ -3463,8 +3195,6 @@ export class Renderer {
     });
     c.restore();
   }
-  // Prismatic light splitting off each wingtip, stronger each phase, with a glint
-  // that runs out along the edge now and then.
   sovereignWingtips(t,phase,flare) {
     const c=this.ctx,calm=this.reducedEffects;
     c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
@@ -3482,8 +3212,6 @@ export class Renderer {
     }
     c.restore();
   }
-  // Counter-rotating prismatic halo laid in the hull plane under the core, from
-  // phase 2. It spins up on a phase change and settles; kept dim (additive, low alpha).
   sovereignHalo(t,phase,flare,since) {
     const show=phase>=2?1:0;if(!show)return;
     const c=this.ctx;this.sovHalos ||= [];
@@ -3504,7 +3232,6 @@ export class Renderer {
     c.save();c.scale(.78,.28);c.rotate(-spin*1.5);c.drawImage(ring,-120,-120);c.restore();
     c.restore();
   }
-  // Procedural cracks over the paint, kept inside the hull's diamond silhouette.
   sovereignCracks(b) {
     const c=this.ctx,damage=1-clamp(b.hp/Math.max(1,b.maxHp),0,1);
     for(let i=0;i<Math.floor(damage*12);i++){
@@ -3513,8 +3240,6 @@ export class Renderer {
     }
   }
   sovereignPodKey(type) {return SOVEREIGN_PODS[type]&&this.zeroPainted('pod-'+type)?type:'generic';}
-  // A grown pod: slides up and pops into its mount with a bolt ring that clamps
-  // down and a lock flash; dim per-type emitters that charge before each volley.
   sovereignPod(b,pod,i,t) {
     const c=this.ctx,calm=this.reducedEffects,my=sovereignMountY(pod.ox);
     const fx=this.impacts.find(f=>f.zero&&f.type==='sovereignGrow'&&f.count===i+1);
@@ -3529,7 +3254,6 @@ export class Renderer {
     drawPiece(c,id,-1,-1,0,1,.45,{tint:'#c6d8ff'});
     drawPiece(c,id,0,0);
     if(b.flash>0)drawPiece(c,id,0,0,0,1,Math.min(.35,b.flash*.35),'flash');
-    // Emitters: painted dim, lit here; brighter while charging.
     c.save();c.globalCompositeOperation='lighter';
     for(const [x,y] of spec.muzzles){
       if(charge>0&&!calm)bloom(c,x,y-1,5+charge*6,'rgba('+rgb+',.6)',null,.3*charge);
@@ -3537,7 +3261,6 @@ export class Renderer {
     }
     c.restore();
     if(fx&&fx.age<.65){
-      // The collar clamps home: a contracting bolt ring, then a white lock flash.
       const k=clamp(fx.age/.55,0,1),r=42-26*(1-Math.pow(1-k,3)),ra=1-clamp((fx.age-.45)/.2,0,1);
       c.save();c.globalAlpha*=ra;c.lineCap='round';
       oval(c,0,-6,r,r*.55,'rgba(232,184,255,.85)',true,2.2);
@@ -3562,11 +3285,6 @@ export class Renderer {
     }
     c.restore();
   }
-  // The hull (painted, or the procedural tile) pre-cut for the death shatter into
-  // radial glass shards about the core. Per shard: its paint, a white silhouette for
-  // the edge-on glint and its bright cut edges. Plus a crack map (every cut, masked
-  // to the paint) and a white hull silhouette for the pre-break bloom. Baked once
-  // per source canvas; no per-frame pixel reads.
   sovereignShards(source) {
     const tile=source||(hasSheet(S6_BOSS)?skyArt.pieceCanvas('sovereign-hull',{logical:true}):null);
     if(!tile)return null;
@@ -3621,12 +3339,6 @@ export class Renderer {
     }
     if(b.flash>0){c.globalAlpha=.5;oval(c,0,0,25,30,'#fff7e7');}c.restore();
   }
-  // THE SOVEREIGN's death. 0-0.5 s: the hull holds, cracks of light race out from
-  // the core and the mirror blooms white. Then the core detonates (flash, rays, two
-  // shock rings, core chips) and the hull flies apart in tumbling glass shards with
-  // hot cut edges that glint when edge-on. Debris is thrown out and up, and fades
-  // before it can cross the FLAGSHIP DOWN band (y > ~265). Reduced effects: no
-  // shake, rays, glints or bloom; a softer flash and slower shards.
   sovereignDeath(f,t) {
     const c=this.ctx,calm=this.reducedEffects,age=f.age,boss=hasSheet(S6_BOSS);
     const cut=this.sovereignShards(boss?null:this.zeroHull('sovereign',f.w,f.h));if(!cut)return;
@@ -3648,7 +3360,6 @@ export class Renderer {
       else oval(c,0,0,20+20*k,14+12*k,'rgba(220,200,255,'+(.15+.2*k).toFixed(3)+')');
       c.restore();return;
     }
-    // Core detonation.
     const d=clamp(tau/.6,0,1),de=1-Math.pow(1-d,3);
     c.save();c.translate(f.x,f.y);c.globalCompositeOperation='lighter';
     if(d<1){
@@ -3664,12 +3375,10 @@ export class Renderer {
       const q=clamp((tau-lag)/.9,0,1);if(q<=0||q>=1)continue;const e=1-Math.pow(1-q,3);
       c.save();c.globalAlpha=1-q;oval(c,0,0,40+e*330,18+e*130,col,true,wid*(1-q)+.5);c.restore();
     }
-    // Lingering violet haze where the core was.
     {const a=(calm?.1:.18)*clamp(1-tau/2.2,0,1)*clamp(tau/.3,0,1),r=150;
       if(a>0){const g=c.createRadialGradient(0,-10,0,0,-10,r);g.addColorStop(0,'rgba(150,110,230,'+a.toFixed(3)+')');g.addColorStop(1,'rgba(150,110,230,0)');c.fillStyle=g;c.fillRect(-r,-r-10,r*2,r*2);}}
     c.restore();
     const drag=1.1,disp=(1-Math.exp(-drag*tau))/drag,slow=calm?.5:1;
-    // Hull shards.
     cut.shards.forEach((s,i)=>{
       const h1=hash(s.seed+1),h2=hash(s.seed*1.7+2),h3=hash(s.seed*2.3+3);
       const dx=s.mx,dy=s.my-16,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
@@ -3688,7 +3397,6 @@ export class Renderer {
       if(glint>.02){c.globalAlpha=a*glint;c.drawImage(s.glow,s.ox,s.oy);}
       c.restore();
     });
-    // Pods tear off and spin away to the sides.
     if(boss)pods.forEach((p,i)=>{
       const side=Math.sign(p.ox)||1,h1=hash(i*4.1+7);
       const x=p.ox+side*(110+70*h1)*1.3*disp*slow,y=sovereignMountY(p.ox)+(-70-40*h1)*disp*slow;
@@ -3696,7 +3404,6 @@ export class Renderer {
       drawPiece(c,'pod-'+this.sovereignPodKey(p.type),f.x+x,f.y+y,side*(1.5+2*h1)*tau*slow,1,a);
       if(!calm&&tau<1)drawPiece(c,'pod-'+this.sovereignPodKey(p.type),f.x+x,f.y+y,side*(1.5+2*h1)*tau,1,a*.5*(1-tau),'flash');
     });
-    // Core chips and sparkles.
     c.save();c.globalCompositeOperation='lighter';
     const chips=calm?5:9;
     for(let i=0;i<chips;i++){
@@ -3724,8 +3431,6 @@ export class Renderer {
       c.restore();
     }c.restore();
   }
-  // "ARSENAL COPIED": a translucent strip under the enemy fire, one size up and
-  // letter-spaced so it reads as a callout, kept dimmer than the rounds.
   zeroLabels() {
     const c=this.ctx,label='ARSENAL COPIED',spacing=4;
     for(const f of this.impacts){
@@ -3757,7 +3462,6 @@ export class Renderer {
     const c=this.ctx,x=e.x||0,y=e.y||0;
     const seed=(e.id||0)*1.41,wingBeat=Math.sin(t*5.4+seed);
     const tint=stage===3?'195,163,239':stage===2?'255,197,128':'168,236,211';
-    // Separate wake and contact shadow from the hull so banking reads as motion.
     const wake=heavy?72:ace?54:39;
     for(const side of [-1,1]) {
       const sx=x+side*(heavy?22:13),sway=Math.sin(t*2.2+seed+side)*5;
@@ -3778,7 +3482,6 @@ export class Renderer {
     const bloomColor=stage===3?'rgba(184,106,216,.2)':
       stage===2?'rgba(255,183,103,.18)':ace?'rgba(197,86,168,.18)':'rgba(239,125,76,.17)';
     bloom(c,0,0,heavy?62:43,bloomColor,bloomProfile,bloomAlpha);
-    // Foundry wings carry solar vanes; storm craft wear long fractured fins.
     if(stage===2) for(const side of [-1,1]) {
       poly(c,[side*10,-14,side*36,-27,side*39,13,side*12,5],
         '#66515a','#dfac78',1);
@@ -3835,8 +3538,6 @@ export class Renderer {
       poly(c,[0,-27,-4,-9,0,-3,4,-9],'#ffd092');
       for(const s of [-1,1])oval(c,s*16,4,5,6,'#683f48');
     }
-    // Tiny live facets turn with each craft; all expensive material lives in
-    // the larger cached scenery and boss sprites.
     if(heavy) {
       poly(c,[-10,-27,-30,-6,-12,1,-7,-15],
         stage===3?'#cba1c8':'#e8c79e');
@@ -3860,7 +3561,6 @@ export class Renderer {
       for(let i=0;i<3;i++) {
         oval(c,-9+i*9,17,1.4,1.4,'rgba(255,220,175,.62)');
       }
-      // Segmented armor catches the moving environmental light.
       for(const side of [-1,1]) {
         poly(c,[side*13,-16,side*28,-10,side*25,-3,side*12,-8],
           'rgba(255,229,181,.19)');
@@ -3985,7 +3685,6 @@ export class Renderer {
     const coreY=stage===1?50:stage===2?0:65;
     const accent=stage===1?'255,207,142':stage===2?'255,231,162':'232,179,242';
     c.save();c.translate(b.x??W/2,b.y??285);c.rotate(b.angle||0);
-    // Outer beacons and exhaust move independently of the cached hull.
     for(const side of [-1,1]) {
       const ventX=side*(stage===2?128:stage===3?116:105);
       const pulseLen=34+Math.sin(t*7+side)*9;
@@ -3995,8 +3694,6 @@ export class Renderer {
       line(c,[ventX,53,ventX+Math.sin(t*4+side)*5,58+pulseLen],
         'rgba('+accent+',.19)',1.8);
     }
-    // A dark, offset lower hull stays visible below each cached machine.
-    // The cast shadow is a separate world layer beneath projectile fire.
     if(stage===2) {
       oval(c,0,21,136,108,'rgba(9,17,33,.8)',true,24);
       poly(c,[-158,-48,-124,-85,0,-116,124,-85,158,-48,144,78,0,133,-144,78],
@@ -4008,8 +3705,6 @@ export class Renderer {
     }
     c.drawImage(this.bossSprites[stage-1],-195,-170);
     if(b.guard) {
-      // Damage floor: visible segmented armor cycles until the hull opens.
-      // Its radius clears the core and keeps projectile shapes unobscured.
       const remaining=Math.max(0,(b.guardUntil??b.age)-(b.age||0));
       const opening=1-clamp(remaining/8,0,1);
       c.save();c.rotate(Math.sin(t*.85)*.035);
@@ -4031,7 +3726,6 @@ export class Renderer {
       const x=Math.cos(a)*rx,y=coreY+Math.sin(a)*ry;
       oval(c,x,y,2.1,2.1,'rgba('+accent+','+(.23+pulse*.3)+')');
     }
-    // The cached hull stays stable while the core and damage state pulse.
     oval(c,0,coreY,9+pulse*3,9+pulse*3,
       'rgba('+accent+','+(.44+pulse*.28)+')');
     oval(c,0,coreY,4+pulse*2,4+pulse*2,'#fff8dc');
@@ -4078,8 +3772,6 @@ export class Renderer {
       }
       return;
     }
-    // Reuse style buckets. Each style costs two strokes, independent of shot count.
-    // The width follows the largest radius in that weapon stream; length follows every shot.
     this.tracerGroups ||= Object.fromEntries(Object.keys(TRACER_STYLES).map(k=>[k,[]]));
     const groups=this.tracerGroups;
     for(const kind in groups)groups[kind].length=0;
@@ -4120,7 +3812,6 @@ export class Renderer {
         const heavy=k==='torpedo',homing=k==='sidewinder';
         c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx)+Math.PI/2);
         if(homing){
-          // Swept fins and a pale gold jacket echo the M rack token.
           poly(c,[-5,8,-2,-3,0,-13,2,-3,5,8,0,4],'rgba(255,214,142,.6)','#fff3d1',.8);
           line(c,[0,7,0,17],'rgba(255,214,142,.38)',1.5);
         }else if(heavy){
@@ -4185,7 +3876,6 @@ export class Renderer {
     if(!p||p.dead||!(p.shield>0))return;
     const c=this.ctx,charges=Math.min(p.shieldCap||3,p.shield),rx=26+(charges-1)*4,ry=30+(charges-1)*4;
     c.save();
-    // A clear centre and a soft rim read as a bubble over the opaque airframe.
     const rim=c.createRadialGradient(p.x,p.y,12,p.x,p.y,ry);
     rim.addColorStop(0,'rgba(111,247,237,0)');rim.addColorStop(.65,'rgba(111,247,237,.015)');rim.addColorStop(1,'rgba(111,247,237,.12)');
     oval(c,p.x,p.y,rx,ry,rim);
@@ -4208,7 +3898,6 @@ export class Renderer {
         oval(c,0,0,r+6,r+6,'#fff6d6',true,1.6);c.setLineDash([]);
       }
       oval(c,0,0,r+2,r+2,'rgba(3,12,24,.95)');
-      // Geometry as well as hue identifies each reward in a crowded salvage field.
       if(shape==='circle'||shape==='ring'){
         oval(c,0,0,r,r,'#10283a');oval(c,0,0,r,r,col,true,2);
         if(shape==='ring')oval(c,0,0,r-4,r-4,col,true,1);

@@ -1,5 +1,3 @@
-// Arsenal round 3: the power curve (no snowball), kit-aware generated drops,
-// overflow conversions, cue hygiene and the uncapped visual growth formula.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, overpowerGrowth } from '../src/game.js';
@@ -27,8 +25,6 @@ const give = (game, type, extra = {}) => {
   game._collide();
 };
 const types = game => game.events.map(e => e.type);
-// Engaged no-hit pilot (same policy as test/arsenal-r2.test.mjs): fire held,
-// lines up under the lowest enemy on screen, detours to pickups within 300 px.
 const pilot = game => {
   const p = game.player;
   let tx = p.x, ty = 700, pick = null, best = 1e9;
@@ -46,20 +42,15 @@ const pilot = game => {
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
 };
 
-// Arrival targets for an engaged no-hit pilot: the Act I kit ledger
-// (docs/design/act-two.md, Part 3). Power may sit up to 3 above a row (Manta's
-// shield overflow puts it at the top); equipment lands exactly on the row.
-// Round 3 pinned Vesper 12-16, Aurelia 22-32 and the Crown 35-50.
 const ARRIVAL = [[7, 9], [13, 19], [19, 25], [24, 30]];
-const LEDGER = [[2, 1, 1], [4, 2, 2], [6, 3, 3], [6, 4, 4]];   // escorts, sidewinder, signature
-const SHIELD = [[0, 1], [1, 2], [2, 3], [3, 3]];               // non-Manta bank
+const LEDGER = [[2, 1, 1], [4, 2, 2], [6, 3, 3], [6, 4, 4]];
+const SHIELD = [[0, 1], [1, 2], [2, 3], [3, 3]];
 const NAMES = ['Vesper', 'Aurelia', 'the Crown', 'sector 4'];
 
 test('the engaged no-hit pilot arrives at each flagship on the Act I kit ledger, on every ship', () => {
   for (const ship of SHIPS) {
     const game = sortie(ship), arrivals = [], ramp = {};
     let bonusEvents = 0, actTwo = 0;
-    // Sectors 1-3 (the warm-up); the run continues into Act II after the Crown.
     for (let f = 0; f < 60 * 400 && game.mode === 'playing' && game.stage < 4; f++) {
       game.player.invuln = 99;
       const hadBoss = !!game.boss;
@@ -77,7 +68,7 @@ test('the engaged no-hit pilot arrives at each flagship on the Act I kit ledger,
     assert.equal(game.stage, 4, ship + ' clears Act I and flies on into sector 4');
     assert.equal(actTwo, 1, 'the ACT II card plays once, after the Crown');
     assert.equal(arrivals.length, 3);
-    arrivals.push({ ...game.player });  // sector-4 start, after the Crown spoils
+    arrivals.push({ ...game.player });
     arrivals.forEach((kit, i) => {
       const [lo, hi] = ARRIVAL[i], where = `${ship} at ${NAMES[i]}`;
       assert.ok(kit.level >= lo && kit.level <= hi, `${where}: power ${kit.level} (target ${lo}-${hi})`);
@@ -85,7 +76,6 @@ test('the engaged no-hit pilot arrives at each flagship on the Act I kit ledger,
       const [slo, shi] = ship === 'manta' ? [3, 3] : SHIELD[i];
       assert.ok(kit.shield >= slo && kit.shield <= shi, `${where}: shield ${kit.shield}`);
     });
-    // Slower, authored growth (round 3: power 4 at 9 s, escorts at 8-14 s).
     assert.ok(ramp.p4 >= 12 && ramp.p4 <= 17, `${ship} power 4 at ${ramp.p4?.toFixed(1)} s`);
     assert.ok(ramp.p6 <= 47, `${ship} power 6 at ${ramp.p6?.toFixed(1)} s`);
     assert.ok(ramp.escort >= 25 && ramp.escort <= 34, `${ship} first escort pair at ${ramp.escort?.toFixed(1)} s`);
@@ -162,8 +152,6 @@ test('missile and torpedo burst cues are gated per target; damage, splash and RN
   const duel = gated => {
     const game = new Game(); game.selectShip('manta'); game.startDrill(3);
     kit(game, { level: 25, escorts: 6, sidewinder: 4, signature: 6 });
-    // A deep pool keeps the duel off the guard floors, so only burst cues
-    // (not contact armour cues) are measured.
     game.boss.hp = game.boss.maxHp = 1e6;
     if (!gated) Object.defineProperty(game.boss, 'burstCooldown', { get: () => 0, set() {} });
     let cues = 0, hpLog = [];
@@ -177,7 +165,6 @@ test('missile and torpedo burst cues are gated per target; damage, splash and RN
   };
   const gated = duel(true), open = duel(false);
   assert.ok(gated.cues <= 1 / .085 + .5, 'gated burst cues per second: ' + gated.cues.toFixed(1));
-  // Off the guard floor a P25 Manta lands ~2.8 gated burst cues/s (same as before the Act I retune).
   assert.ok(gated.cues >= 2, 'bursts still read: ' + gated.cues.toFixed(1));
   assert.ok(open.cues > gated.cues, 'the ungated run floods more cues: ' + open.cues.toFixed(1));
   assert.deepEqual(gated.hpLog, open.hpLog, 'boss damage is identical tick for tick');

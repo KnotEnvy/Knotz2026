@@ -13,7 +13,6 @@ import { bossWarningProgress, interludeProgress, FLAGSHIP_NAMES, SECTOR_NAMES, A
 import { readSettings, writeSettings } from './settings.js';
 import { readProgress, saveProgress, markEncounter, recordFlight, flightAdvice, readDrillRecords, recordDrill, flightTime, drillClearTier } from './progress.js';
 
-// Build campaign navigation before any presentation module caches its nodes.
 const campaign = Array.from({length:CAMPAIGN_STAGES},(_,i)=>i+1);
 const stageLabel = n => String(n).padStart(2,'0');
 const sectorName = n => SECTOR_NAMES[n] || 'SECTOR '+stageLabel(n);
@@ -41,7 +40,6 @@ try { game.best = Math.max(game.best || 0, Number(localStorage.getItem('2026-hig
 const renderer = new Renderer(canvas);
 const hud = new HUD(canvas);
 const audio = new AudioEngine();
-// Presentation modules. Each owns one screen or layer; main.js only calls their hooks.
 const frontEnd = new FrontEnd();
 const pausePanel = new PausePanel();
 const sequences = new Sequences();
@@ -69,8 +67,8 @@ let manualPadTimer=null;
 let endStarted = 0;
 let endData = null;
 let endIntroTimer = null;
-let outroUntil = 0; // performance.now() deadline while the in-flight outro plays after a run ends
-let navTime = -1e9; // last Tab press, so keyboard focus moves get an interface cue
+let outroUntil = 0;
+let navTime = -1e9;
 let pointerId = null;
 let pointerOrigin=null;
 let touchFocusHeld = false;
@@ -475,7 +473,6 @@ function endSortie(summary, fixture=false){
   const stage=Math.max(1,Math.min(CAMPAIGN_STAGES,number(data.stage||game.stage)));
   let narrative;
   if(won){
-    // Victory comes after the last built sector; Act II continues beyond it, so say so.
     narrative=stage>=CAMPAIGN_STAGES?'The final Act II flagship falls. The storm corridor is open. Beyond the meridian, Act III awaits.':stage===5?'HALCYON breaks apart and falls through the violet cloud floor. The factories fall silent. Act II continues.':grade.startsWith('S')?'The Leviathan sinks without ever finding your line. Above the storm, the factories fly…':
       grade.startsWith('A')?'The Leviathan sinks and the battle line breaks. Above the storm, the factories fly…':
       'The Leviathan sinks. You held through the typhoon. Above the storm, the factories fly…';
@@ -605,7 +602,6 @@ function frame(now){
   readGamepad();
   if(screen==='play'){
     if(outroUntil){
-      // The run has ended: keep the playfield, HUD and outro sequence alive without updating the game.
       renderer.draw(game,dt);hud.draw(game,dt,ctx);sequences.draw(ctx,game,dt);
       audio.update(game,dt);game.audioState=audio.state;ambience.update(game,dt);readoutsFromGame(dt);
       if(now>=outroUntil){outroUntil=0;endSortie(game.summary);}
@@ -617,7 +613,6 @@ function frame(now){
     hud.draw(game,dt,ctx);
     sequences.draw(ctx,game,dt);
     audio.update(game,dt);
-    // The sector-6 aurora pulses on the score's bar clock (timeline.auroraBarPhase).
     game.audioState=audio.state;
     ambience.update(game,dt);
     consumeOneShots();
@@ -631,7 +626,7 @@ function frame(now){
       updateCareerDisplay();
       clearInput();
       const hold=Math.max(0,Math.min(6,Number(sequences.beginOutro(game))||0));
-      game.events=[]; // already consumed this frame; the outro must not replay them
+      game.events=[];
       if(hold>0)outroUntil=now+hold*1000;else endSortie(game.summary);
     }
   }else if(screen==='title'){
@@ -650,7 +645,6 @@ function frame(now){
 frontEnd.init(selectedShip);
 chooseShip(selectedShip);
 frontEnd.enter(screen);ambience.setScreen(screen);audio.setScreen(screen);
-// Browsers gate Web Audio until a gesture; the first key or tap anywhere starts sound.
 for(const type of ['pointerdown','keydown'])window.addEventListener(type,unlock,{capture:true});
 document.addEventListener('focusin',e=>{
   const target=e.target;

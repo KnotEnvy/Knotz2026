@@ -1,7 +1,3 @@
-// In-flight cinematic sequences drawn on the game canvas above the HUD:
-// sector intro cards, flagship warnings, phase slashes, sector-clear tallies,
-// life-lost and extend stingers, and the end-of-run outro.
-// Presentation only: never change game state from here.
 import {
   FLAGSHIP_NAMES, FLAGSHIP_CLASSES, SECTOR_NAMES, SECTOR_COORDS, SECTOR_TAGLINES,
   BOSS_WARNING_LEAD, INTERLUDE_LENGTH, ACT_TWO_STAGE, actName, ACT_SUBTITLES, ACT_TAGLINES, bossWarningProgress, interludeProgress, interludeLength
@@ -18,7 +14,6 @@ const C = {
   cyan: '#76f6eb', coral: '#ff775f', red: '#ff5443'
 };
 const INTRO_LENGTH = 2.6, ACT_TWO_INTRO_LENGTH = 3.4, NAMEPLATE_LENGTH = 3, DRILL_INTRO_LENGTH = 3.3;
-// The Act II interlude: flagship-down beat and a short tally, then the ACT II card until the stage turns.
 const ACT_TWO_TALLY_END = 3.3, ACT_TWO_CARD_START = 3.1;
 const OF = ' / ' + String(CAMPAIGN_STAGES).padStart(2, '0');
 const sectorOf = stage => clamp(stage | 0, 1, CAMPAIGN_STAGES);
@@ -26,7 +21,7 @@ const introLength = stage => stage >= ACT_TWO_STAGE ? ACT_TWO_INTRO_LENGTH : sta
 const PHASE_LENGTH = 1.25, LIFE_LENGTH = 1.9, EXTEND_LENGTH = 2.2;
 const OUTRO_TEASERS = {4:'Above the storm, the factories fly…',5:'The foundries fall. The meridian waits.',6:'The long meridian opens into dawn.'};
 const OUTRO = { victory: 2.3, gameover: 2.1, drillVictory: 1.4, drillGameover: 1.5 };
-const COMPACT_SCALE = 1.34; // phone layout: canvas text is drawn larger for legibility
+const COMPACT_SCALE = 1.34;
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const easeOut = t => 1 - (1 - clamp(t)) ** 3;
@@ -74,7 +69,6 @@ function blit(ctx, s, x, y, alpha = 1, scale = 1, align = 'center') {
   ctx.globalAlpha = alpha;
   ctx.drawImage(s.canvas, left, y - h / 2, w, h);
 }
-// Draw only the left fraction of a sprite (type-on / wipe reveal).
 function wipe(ctx, s, x, y, frac, alpha = 1, align = 'center') {
   if (!s || alpha <= 0 || frac <= 0) return;
   const f = clamp(frac), left = align === 'left' ? x - s.pad : align === 'right' ? x - s.w + s.pad : x - s.w / 2;
@@ -118,7 +112,6 @@ export class Sequences {
     this.reset(null);
   }
 
-  // New sortie or drill launched (called after the game has started).
   reset(game) {
     this.outroTime = 0; this.outroLength = 0; this.outro = null;
     this.stage = game?.stage || 0;
@@ -153,8 +146,6 @@ export class Sequences {
     };
   }
 
-  // Follow game state between frames. State changes are more reliable than event
-  // batches here: launch-time events are consumed before the first sequence frame.
   track(game) {
     if (game.stage !== this.stage) { this.stage = game.stage; this.snap = this.snapshot(game); this.down = null; }
     const boss = game.boss;
@@ -187,7 +178,6 @@ export class Sequences {
     }
   }
 
-  // Every play frame, after HUD.draw.
   draw(ctx, game, dt) {
     if (!ctx || !game) return;
     const step = clamp(Number(dt) || 0, 0, 0.1);
@@ -221,7 +211,6 @@ export class Sequences {
         this.drawInterlude(ctx, this.down, te, 1);
         if (this.down.actTwo) this.drawActTwo(ctx, te - ACT_TWO_CARD_START, interludeLength(game) - ACT_TWO_CARD_START);
       }
-      // Stingers step below the warning bands when a flagship warning is up.
       const lower = warn >= 0 || intro;
       if (this.lifeFx) this.drawLifeLost(ctx, game, this.lifeFx, lower);
       if (this.extendFx && inter < 0) this.drawExtend(ctx, this.extendFx, lower);
@@ -229,7 +218,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // The run just ended. Return how long the playfield should keep animating.
   beginOutro(game) {
     const won = game?.mode === 'victory', drill = !!game?.practiceStage;
     const length = drill ? (won ? OUTRO.drillVictory : OUTRO.drillGameover) : (won ? (game.stage===CAMPAIGN_STAGES?4.6:OUTRO.victory) : OUTRO.gameover);
@@ -246,9 +234,7 @@ export class Sequences {
     if (this.outro) this.outro.length = Math.min(this.outro.length, this.outro.t);
   }
 
-  // ---------- shared drawing ----------
 
-  // Cached text sprite. s.pad is the horizontal padding, so left/right anchors land on the glyphs.
   label(str, size, color, { family = LABEL, weight = 800, italic = false, spacing = 0, stroke = false, glow = null } = {}) {
     str = String(str);
     const key = [str, size, color, family, weight, italic, spacing, stroke, glow].join('|');
@@ -278,7 +264,6 @@ export class Sequences {
     return canvas;
   }
 
-  // Soft dark band, transparent at both ends and edges.
   band(ctx, cy, height, alpha, tint = '5,17,27') {
     if (alpha <= 0) return;
     const s = this.sprite('band:' + tint, 540, 96, (g, w, h) => {
@@ -310,7 +295,6 @@ export class Sequences {
     ctx.drawImage(s, 0, 0, W, H);
   }
 
-  // Thin horizontal light flare, white-hot in the middle.
   flare(ctx, cy, width, alpha, rgb = '255,217,139') {
     if (alpha <= 0 || width <= 0) return;
     const s = this.sprite('flare:' + rgb, 540, 9, (g, w, h) => {
@@ -325,7 +309,6 @@ export class Sequences {
     ctx.drawImage(s, 270 - width / 2, cy - 4.5, width, 9);
   }
 
-  // Scrolling hazard chevron strip across the full width.
   hazard(ctx, cy, open, offset, alpha) {
     if (alpha <= 0 || open <= 0) return;
     const s = this.sprite('hazard', 600, 20, (g, w, h) => {
@@ -342,13 +325,11 @@ export class Sequences {
     ctx.drawImage(s, sx + (270 - half), 0, half * 2, 20, 270 - half, cy - 10, half * 2, 20);
   }
 
-  // Phone layout: scale typography about an anchor.
   scaleGroup(ctx, cx, cy) {
     if (!this.compact) return;
     ctx.translate(cx, cy); ctx.scale(COMPACT_SCALE, COMPACT_SCALE); ctx.translate(-cx, -cy);
   }
 
-  // Draw a sprite with a gold highlight passing across its glyphs.
   shimmer(ctx, s, x, y, phase, alpha) {
     if (!s || alpha <= 0 || phase <= 0 || phase >= 1 || this.reducedEffects) return;
     let scratch = this.scratch;
@@ -366,9 +347,7 @@ export class Sequences {
     ctx.drawImage(scratch, 0, 0, s.w, s.h, x - s.w / 2, y - s.h / 2, s.w, s.h);
   }
 
-  // ---------- sector intro ----------
 
-  // Separate word sprites keep the act gap independent of letter tracking.
   actTitle(ctx, stage, size, color, x, y, alpha, scale = 1) {
     const options = { family: DISPLAY, weight: 900, spacing: size === 64 ? 10 : 14 };
     const words = ['ACT', stage >= ACT_TWO_STAGE ? 'II' : 'I'].map(word => this.label(word, size, color, options));
@@ -390,7 +369,6 @@ export class Sequences {
     if (a <= 0) return;
     const cy = this.compact ? 300 : 272;
     const rise = 6 * (1 - easeOut(t / .55)) - 12 * ramp(L - .62, L, t);
-    // Act II sectors arrive harder: a white-gold strike behind the card and gold rules.
     if (act2 && !this.reducedEffects && t < .5) {
       ctx.globalAlpha = .38 * (1 - t / .5); ctx.fillStyle = '#fff0c8'; ctx.fillRect(0, 0, W, H);
     }
@@ -412,7 +390,6 @@ export class Sequences {
     ctx.globalAlpha = a;
     const kicker = (actName(stage) + '  ·  ') + 'SECTOR ' + two(stage) + (stage===CAMPAIGN_STAGES?'':OF);
     wipe(ctx, this.label(kicker, 10, act2 ? C.coral : C.gold, { spacing: 2.4 }), 270, y - 59, ramp(.12, .62, t) * 1.02, a);
-    // Fold the act title into the launch card, clear before the first enemy at 2.8 s.
     const launch = stage === 1;
     const beat = launch ? 1 - ramp(.95, 1.2, t) : 0;
     if (beat > 0) {
@@ -435,7 +412,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- flagship warning ----------
 
   drawWarning(ctx, game, t) {
     const L = BOSS_WARNING_LEAD, stage = sectorOf(game.stage);
@@ -480,7 +456,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- flagship nameplate / drill intro ----------
 
   drawNameplate(ctx, game, age) {
     const stage = sectorOf(game.stage), drill = !!game.practiceStage;
@@ -510,7 +485,6 @@ export class Sequences {
     if (drill) {
       blit(ctx, this.label('ARRIVAL KIT  ·  CAMPAIGN RECORDS PRESERVED', 9, C.muted, { spacing: 1.6 }), 270, cy + 54, a * ramp(.5, .9, age));
     } else {
-      // Cosmetic hull scan that echoes the HUD flagship meter filling in.
       const fill = this.reducedEffects ? 1 : easeOut((age - .25) / .9);
       ctx.globalAlpha = a * .9;
       ctx.fillStyle = 'rgba(255,119,95,.16)'; ctx.fillRect(196, cy + 50, 148, 3);
@@ -522,7 +496,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- boss phase slash ----------
 
   drawPhase(ctx, fx) {
     const t = fx.t, L = PHASE_LENGTH, reduced = this.reducedEffects;
@@ -550,12 +523,10 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- flagship down + sector clear ----------
 
   drawInterlude(ctx, d, te, fade) {
     const reduced = this.reducedEffects;
     const cy = 318;
-    // Beat 1: FLAGSHIP DOWN impact.
     const ia = envelope(te, 1.32, .1, .32) * fade;
     if (ia > 0) {
       if (!reduced && te < .95) {
@@ -574,9 +545,6 @@ export class Sequences {
       blit(ctx, this.label(d.name + '  ·  ' + (FLAGSHIP_CLASSES[d.stage] || 'FLAGSHIP') + ' DESTROYED', 10, C.coral, { spacing: 2.6 }), 270, cy - 38, ia * ramp(.08, .3, te));
       ctx.restore();
     }
-    // Beat 2: tally card.
-    // HALCYON gets a beat longer to break apart; the card must still finish its
-    // count-ups and footer inside the 3.5 s interlude (last value settles ~1.55 s in).
     const tallyStart=d.stage>=5?1.6:1.05;
     const tt = te - tallyStart;
     const tallyEnd = d.actTwo ? ACT_TWO_TALLY_END : INTERLUDE_LENGTH;
@@ -590,7 +558,7 @@ export class Sequences {
     const mid = (top + bottom) / 2;
     const rise = reduced ? 0 : 14 * (1 - easeOut(tt / .42));
     ctx.save();
-    if (this.compact) ctx.translate(0, -46); // keep the scaled card and footer clear of the aircraft
+    if (this.compact) ctx.translate(0, -46);
     this.scaleGroup(ctx, 270, mid);
     ctx.translate(0, rise);
     notched(ctx, x0, top, x1 - x0, bottom - top, 11, `rgba(5,19,30,${.86 * ta})`, `rgba(135,244,231,${.3 * ta})`);
@@ -645,22 +613,17 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- act II ----------
 
-  // The Crown has fallen and the campaign continues: the whole game levels up. Drawn over the
-  // closing typhoon cloud deck (background.js) while the score hands off to Act II.
   drawActTwo(ctx, t, L) {
     if (t < 0 || L <= 0) return;
     const reduced = this.reducedEffects;
     const a = envelope(t, L, .18, .5);
     if (a <= 0) return;
-    // Storm dark settles over the field; letterbox bars slide in like a cutscene.
     ctx.globalAlpha = .5 * a; ctx.fillStyle = '#030807'; ctx.fillRect(0, 0, W, H);
     const bar = 64 * (reduced ? a : easeInOut(t / .6)) * (1 - ramp(L - .45, L, t));
     ctx.globalAlpha = .92; ctx.fillStyle = '#020605';
     ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
     ctx.globalAlpha = .45 * a; line(ctx, 0, bar, W, bar, C.gold); line(ctx, 0, H - bar, W, H - bar, C.gold);
-    // White-gold strike as the title lands, and a second smaller one a beat later.
     if (!reduced) for (const [at, k] of [[0, .62], [1.25, .28]]) {
       const age = t - at;
       if (age < 0 || age > .45) continue;
@@ -670,7 +633,6 @@ export class Sequences {
     const cy = this.compact ? 400 : 386;
     ctx.save();
     this.scaleGroup(ctx, 270, cy);
-    // Giant outlined numeral behind the title.
     blit(ctx, this.label('II', 300, 'rgba(255,217,139,.13)', { family: DISPLAY, weight: 900, stroke: true }), 270, cy - 10, a, 1 + .06 * (1 - easeOut(t / 2)));
     this.band(ctx, cy - 2, 210, .55 * a, '3,10,9');
     const open = reduced ? 1 : easeOut(t / .5), half = 200 * open;
@@ -691,7 +653,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- life lost ----------
 
   drawLifeLost(ctx, game, fx, lower = false) {
     const t = fx.t, L = LIFE_LENGTH, reduced = this.reducedEffects;
@@ -699,7 +660,6 @@ export class Sequences {
     if (a <= 0) return;
     const p = game.player || {};
     const px = Number(p.x) || 270, py = Number(p.y) || 750;
-    // Re-entry lock on the new airframe.
     for (const delay of reduced ? [0] : [0, .42]) {
       const rt = (t - delay) / .75;
       if (rt < 0 || rt > 1) continue;
@@ -724,7 +684,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- score extend ----------
 
   drawExtend(ctx, fx, lower = false) {
     const t = fx.t, L = EXTEND_LENGTH, reduced = this.reducedEffects;
@@ -750,7 +709,6 @@ export class Sequences {
     ctx.restore();
   }
 
-  // ---------- end-of-run outro ----------
 
   drawOutro(ctx, game) {
     const o = this.outro, t = o.t, L = Math.max(.01, o.length), reduced = this.reducedEffects;
@@ -770,7 +728,6 @@ export class Sequences {
       ctx.save();
       this.scaleGroup(ctx, 270, cy);
       this.band(ctx, cy, 200, .55 * ramp(.05, .5, t));
-      // Campaign victory after the last built sector; the copy points honestly at what lies beyond.
       const kicker = o.drill ? o.name + '  ·  UNRANKED' : (this.compact ? '' : SECTOR_NAMES[o.stage] + '  ·  ') + (FLAGSHIP_NAMES[o.stage] || 'FLAGSHIP') + (o.stage===CAMPAIGN_STAGES?' SHATTERED':o.stage===5?' BROKEN':' SUNK');
       wipe(ctx, this.label(kicker, 11, C.gold, { spacing: 3.2 }), 270, cy - 64, ramp(.15, .55, t) * 1.02, 1);
       const word = this.label(o.drill ? 'DRILL' : o.stage===CAMPAIGN_STAGES?'ACT II':'THE STORM', 46, C.pale, { family: DISPLAY, weight: 900, spacing: 6 });
@@ -784,7 +741,6 @@ export class Sequences {
       }
       ctx.restore();
     } else {
-      // Signal lost: drain colour, close in the dark, break the feed.
       const drain = ramp(0, .9, t);
       ctx.globalCompositeOperation = 'saturation';
       ctx.globalAlpha = .92 * drain; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H);
@@ -824,7 +780,6 @@ export class Sequences {
       ctx.fillStyle = C.coral; ctx.fillRect(190, cy + 110, 160 * ramp(.6, L - .35, t), 3);
       ctx.restore();
     }
-    // Hand off to the end screen through the dark.
     const out = ramp(L - .4, L, t);
     if (out > 0) { ctx.globalAlpha = out; ctx.fillStyle = '#07131b'; ctx.fillRect(0, 0, W, H); }
   }

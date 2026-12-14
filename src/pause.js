@@ -1,14 +1,12 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE } from './game.js';
-// Pause / holding-pattern screen presentation.
-// main.js calls these hooks; keep the exported API stable.
 import { SHIPS, SPECIAL_LABELS, shipShape } from './ships.js';
 import { SECTOR_NAMES, FLAGSHIP_NAMES, actName, interludeProgress } from './timeline.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
-const SCOPE_RANGE = 820; // world units from the hold fix to the scope rim
-const ORBIT_PERIOD = 14; // seconds per holding-pattern lap
-const SWEEP_SPEED = 1.05; // radians per second
+const SCOPE_RANGE = 820;
+const ORBIT_PERIOD = 14;
+const SWEEP_SPEED = 1.05;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const whole = v => Math.max(0, Math.floor(Number(v) || 0));
@@ -17,7 +15,6 @@ const clock = seconds => pad(whole(seconds) / 60, 2) + ':' + pad(whole(seconds) 
 
 function setText(el, value) { if (el && el.textContent !== value) el.textContent = value; }
 function setData(el, key, value) { if (el && el.dataset[key] !== value) el.dataset[key] = value; }
-// Small indicator rows (lives, hull, power ...). Rebuilt only when the counts change.
 function pips(el, total, filled, locked = total) {
   if (!el) return;
   const key = total + '/' + filled + '/' + locked;
@@ -33,7 +30,6 @@ function surface(width, height) {
   return c;
 }
 
-// What the pilot should know right now: flagship tactics, the next contact, or the resupply.
 function intelFor(game) {
   const stage = clamp(whole(game.stage) || 1, 1, CAMPAIGN_STAGES);
   const boss = game.boss, drill = whole(game.practiceStage);
@@ -108,8 +104,6 @@ function flavorFor(game, critical, intel) {
   return 'The storm can wait. Take a breath, read the pattern, and return to the sky.';
 }
 
-// Route position 0..1 along Operation Long Meridian. Each sector owns an equal share;
-// its flagship node sits at the centre of that share.
 function routePosition(game) {
   const stage = clamp(whole(game.stage) || 1, 1, CAMPAIGN_STAGES);
   const third = 1 / CAMPAIGN_STAGES;
@@ -121,8 +115,6 @@ function routePosition(game) {
   return (stage - 1) * third + p * third * 0.5;
 }
 
-// The scope: a radar of the frozen sortie around the hold fix, with the aircraft
-// flying a racetrack holding pattern. Static layers are cached per size.
 class Scope {
   constructor(canvas) {
     this.canvas = canvas;
@@ -148,7 +140,6 @@ class Scope {
     const face = g.createRadialGradient(c, c, r * 0.08, c, c, r);
     face.addColorStop(0, 'rgba(22,60,66,.95)'); face.addColorStop(0.7, 'rgba(9,32,40,.96)'); face.addColorStop(1, 'rgba(5,19,26,.98)');
     g.fillStyle = face; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill();
-    // Dot grid inside the face.
     g.save(); g.beginPath(); g.arc(c, c, r, 0, TAU); g.clip();
     g.fillStyle = 'rgba(160,220,210,.07)';
     const step = Math.max(10, s / 22);
@@ -161,7 +152,6 @@ class Scope {
     }
     g.strokeStyle = 'rgba(122,216,205,.12)';
     g.beginPath(); g.moveTo(c - r, c); g.lineTo(c + r, c); g.moveTo(c, c - r); g.lineTo(c, c + r); g.stroke();
-    // Bearing ticks: every 10 degrees, long every 30.
     for (let deg = 0; deg < 360; deg += 10) {
       const a = deg * Math.PI / 180 - Math.PI / 2, long = deg % 30 === 0;
       g.strokeStyle = long ? 'rgba(243,187,112,.55)' : 'rgba(168,189,186,.28)';
@@ -177,7 +167,6 @@ class Scope {
       g.fillStyle = deg === 0 ? 'rgba(243,187,112,.85)' : 'rgba(168,189,186,.45)';
       g.fillText(deg === 0 ? 'FWD' : String(deg).padStart(3, '0'), c + Math.cos(a) * rr, c + Math.sin(a) * rr);
     }
-    // Range marks sit just left of the aft axis, where contacts are rare.
     g.textAlign = 'right'; g.fillStyle = 'rgba(122,216,205,.48)';
     for (let i = 1; i <= 2; i++) g.fillText(i * 2 + ' NM', c - 5, c + r * i / 4 + font * 0.8);
     this.base = layer;
@@ -186,7 +175,6 @@ class Scope {
     const s = this.css, d = this.dpr, c = s / 2, r = s / 2 - 6;
     const layer = surface(s * d, s * d), g = layer.getContext('2d');
     g.scale(d, d); g.translate(c, c);
-    // A fading wedge trailing the sweep line, which points straight up before rotation.
     const slices = 48, span = 1.15;
     for (let i = 0; i < slices; i++) {
       const a1 = -Math.PI / 2 - (i / slices) * span, a0 = -Math.PI / 2 - ((i + 1) / slices) * span;
@@ -197,7 +185,6 @@ class Scope {
     g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r); g.stroke();
     this.sweep = layer;
   }
-  // Snapshot hostile contacts relative to the frozen aircraft position.
   capture(game) {
     const p = game.player || { x: 270, y: 750 };
     const plot = (x, y) => {
@@ -219,7 +206,6 @@ class Scope {
     return this.contacts.filter(item => item.kind !== 'pickup').length;
   }
   orbit(u, r) {
-    // Racetrack holding pattern around the fix: two legs joined by half turns.
     const leg = r * 0.42, turn = r * 0.15, half = leg / 2;
     const straight = leg, arc = Math.PI * turn, total = 2 * straight + 2 * arc;
     let d = ((u % 1) + 1) % 1 * total, x, y, hx, hy;
@@ -227,7 +213,6 @@ class Scope {
     else if ((d -= straight) < arc) { const a = d / turn; x = Math.cos(a) * turn; y = -half - Math.sin(a) * turn; hx = -Math.sin(a); hy = -Math.cos(a); }
     else if ((d -= arc) < straight) { x = -turn; y = -half + d; hx = 0; hy = 1; }
     else { d -= straight; const a = d / turn; x = -Math.cos(a) * turn; y = half + Math.sin(a) * turn; hx = Math.sin(a); hy = Math.cos(a); }
-    // Tilt the whole pattern a little so it reads as a drawn chart, not a UI shape.
     const tilt = -0.32, ct = Math.cos(tilt), st = Math.sin(tilt);
     return { x: x * ct - y * st, y: x * st + y * ct, hx: hx * ct - hy * st, hy: hx * st + hy * ct };
   }
@@ -246,13 +231,11 @@ class Scope {
       g.restore();
     }
     const scale = (r * 0.94) / SCOPE_RANGE;
-    // Contacts flare as the sweep passes, then fade over the rest of the turn.
     const glow = bearing => {
       if (!animate) return 0.85;
       const behind = ((sweep - bearing) % TAU + TAU) % TAU;
       return 0.16 + 0.84 * Math.exp(-behind * 1.3);
     };
-    // Hostile fire as faint dust.
     g.fillStyle = '#e97057';
     for (const b of this.dust) {
       if (b.dist > SCOPE_RANGE) continue;
@@ -271,7 +254,6 @@ class Scope {
         g.strokeStyle = '#e97057'; g.fillStyle = 'rgba(233,112,87,.32)'; g.lineWidth = 1.4;
         g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 8, y); g.lineTo(x, y + 8); g.lineTo(x - 8, y); g.closePath(); g.fill(); g.stroke();
         g.beginPath(); g.arc(x, y, 13, 0, TAU); g.globalAlpha = a * 0.45; g.stroke(); g.globalAlpha = a;
-        // Label on whichever side has room, kept inside the scope (small scopes skip it).
         if (s < 220) continue;
         const bearing = String(Math.round(item.bearing * 180 / Math.PI) % 360).padStart(3, '0');
         const label = (item.name || 'FLAGSHIP') + ' ' + bearing + '°', width = g.measureText(label).width;
@@ -288,7 +270,6 @@ class Scope {
       }
     }
     g.globalAlpha = 1;
-    // Holding pattern, the hold fix and the orbiting aircraft.
     const steps = 64;
     g.setLineDash([3, 5]); g.strokeStyle = 'rgba(243,187,112,.42)'; g.lineWidth = 1;
     g.beginPath();
@@ -335,8 +316,6 @@ export class PausePanel {
     }
   }
   get stillMotion() { return !!this.motion?.matches; }
-  // Called when the pause screen opens. game is the live (paused) Game.
-  // context: { shipId, ship (SHIPS entry), drill (0 or flagship drill number), career, compact }
   open(game, context = {}) {
     if (!game || !this.root) return;
     this.visible = true; this.dirty = true; this.craftKey = '';
@@ -357,13 +336,11 @@ export class PausePanel {
     setData(this.root, 'condition', condition);
     setData(this.root, 'kind', intel.kind);
 
-    // Header.
     setText($('holdSector'), actName(stage) + ' · ' + (drill ? 'DRILL' : 'SECTOR ' + pad(stage, 2)));
     setText($('holdSectorName'), drill ? FLAGSHIP_NAMES[drill] + ' / UNRANKED' : SECTOR_NAMES[stage]);
     setText($('holdClock'), clock(game.time) + ' IN FLIGHT');
     setText($('holdLine'), flavorFor(game, critical, intel));
 
-    // Snapshot.
     const score = whole(game.score);
     setText($('holdScore'), pad(score, 8));
     const best = whole(context.career?.ships?.[shipId]?.bestScore);
@@ -393,7 +370,6 @@ export class PausePanel {
     const wakeBar = $('holdWakeBar'); if (wakeBar) wakeBar.style.setProperty('--fill', wake.toFixed(3));
     setText($('holdGrazes'), String(whole(game.stats?.grazes)));
 
-    // Airframe.
     setText($('holdCraftName'), ship.name);
     setText($('holdCraftCode'), ship.code + ' / ' + ship.role);
     pips($('holdHullPips'), maxHp, hp);
@@ -405,7 +381,6 @@ export class PausePanel {
     setData($('holdAirframe'), 'condition', condition);
     this.craft = { shipId, condition };
 
-    // Intel.
     const intelEl = $('holdIntel');
     setData(intelEl, 'kind', intel.kind);
     setText($('holdIntelKicker'), intel.kicker);
@@ -421,7 +396,6 @@ export class PausePanel {
     setText($('holdTipHead'), intel.head);
     setText($('holdTip'), intel.tip);
 
-    // Route.
     const pos = routePosition(game);
     $('holdTrack')?.style.setProperty('--route', pos.toFixed(4));
     const interlude = interludeProgress(game) >= 0;
@@ -440,7 +414,6 @@ export class PausePanel {
     }
     setText($('holdRouteState'), drill ? 'DRILL / UNRANKED' : pad(stage, 2) + ' / ' + pad(CAMPAIGN_STAGES, 2) + ' · ' + Math.round(pos * 100) + '%');
 
-    // Scope.
     const hostiles = this.scope.capture(game);
     const flagship = this.scope.contacts.find(item => item.kind === 'boss');
     const bearing = flagship ? String(Math.round(flagship.bearing * 180 / Math.PI) % 360).padStart(3, '0') + '°' : '';
@@ -468,7 +441,6 @@ export class PausePanel {
     g.strokeStyle = 'rgba(243,187,112,.32)';
     g.beginPath(); g.arc(c, c, css * 0.44, -0.9, 0.9); g.stroke();
     g.beginPath(); g.arc(c, c, css * 0.44, Math.PI - 0.9, Math.PI + 0.9); g.stroke();
-    // Draw the airframe on its own layer so damage tint only touches the aircraft.
     const art = surface(css * dpr, css * dpr), a = art.getContext('2d');
     a.setTransform(dpr, 0, 0, dpr, 0, 0);
     shipShape(a, info.shipId, c, c, (css * 0.8) / 210, 0, true);
@@ -476,7 +448,6 @@ export class PausePanel {
       a.globalCompositeOperation = 'source-atop';
       a.fillStyle = info.condition === 'critical' ? 'rgba(233,112,87,.42)' : 'rgba(243,187,112,.2)';
       a.fillRect(0, 0, css, css);
-      // A few scorch marks across the hull.
       const marks = info.condition === 'critical' ? 7 : 3;
       for (let i = 0; i < marks; i++) {
         const x = c + Math.sin(i * 2.3 + 1) * css * 0.22, y = c + Math.cos(i * 1.7 + 0.4) * css * 0.18;
@@ -488,18 +459,15 @@ export class PausePanel {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(art, 0, 0);
   }
-  // ~30 fps while the pause screen is visible. t is seconds.
   update(t, game, force = false) {
     if (!this.visible) return;
     this.lastT = t;
     this.root?.classList.toggle('hold-reduced', !!this.reducedEffects);
     if (this.dirty) { if (this.scope.resize()) this.dirty = false; this.drawCraft(); }
     const animate = !this.stillMotion;
-    // Without motion the scope only needs one draw per layout change.
     if (!animate && !force && this.lastDraw >= 0) return;
     this.scope.draw(t, animate);
     this.lastDraw = t;
   }
-  // Called when leaving the pause screen.
   close() { this.visible = false; this.lastDraw = -1; }
 }

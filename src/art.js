@@ -1,4 +1,3 @@
-// Authored raster surfaces share one light direction and material palette.
 const craft = new Map();
 let coast = null;
 const coastTiles=[];
@@ -34,8 +33,6 @@ async function prepareArt(progress) {
     c.fillStyle=stage===2?'rgba(22,31,48,.1)':stage===3?'rgba(27,15,55,.1)':'rgba(3,24,37,.1)';
     c.fillRect(0,0,540,1080);coastTiles.push(tile);
   }
-  // Act II sheets are optional: they load after the Act I art and never hold up
-  // the boot bar or artLoaded.
   setTimeout(loadActTwoArt,0);
   if(!atlas)return false;
   for(const [id,rect] of Object.entries({...regions,...enemyRegions})) {
@@ -83,23 +80,11 @@ export function drawWreck(c,id,x,y,size,age,angle=0) {
   }
   return true;
 }
-// ---------------------------------------------------------------------------
-// Act II painted pieces (sectors 4-6). Contract: docs/design/act-two-art.md §5.
-// Each piece is a fixed cell of a sheet, painted at S source px per logical px,
-// drawn at 1/S around its pivot. Cells are never alpha-trimmed, so parts stay
-// registered to their parent hulls. Act II sheets load in the background after
-// the Act I art and are optional: hasPiece/drawPiece return false until (and
-// unless) the sheet arrives, and callers keep their procedural draw as fallback.
-// ---------------------------------------------------------------------------
-// Declared sheet sizes (source px). A runtime WebP of another resolution is
-// normalized by its actual size, like enemyRegions.
 export const actTwoSheets=Object.freeze({
   'act2-s4-fleet':[2048,1024],'act2-leviathan':[2048,1024],'act2-s5-skyforge':[2048,1024],
   'act2-halcyon':[2048,640],'act2-s6-meridian':[2048,640],'act2-sovereign':[2048,640]
 });
-// id: [sheet, x, y, w, h, S, pivotX=.5, pivotY=.5, optional=false]
 const PIECE_TABLE={
-  // act2-s4-fleet
   'hull-destroyer':['act2-s4-fleet',0,0,256,640,2],
   'hull-cruiser':['act2-s4-fleet',256,0,384,896,2],
   'gunboat':['act2-s4-fleet',640,0,256,256,3,.5,.5,true],
@@ -119,7 +104,6 @@ const PIECE_TABLE={
   'scorch-1':['act2-s4-fleet',1152,512,128,128,3,.5,.5,true],
   'scorch-2':['act2-s4-fleet',1280,512,128,128,3,.5,.5,true],
   'scorch-3':['act2-s4-fleet',1408,512,128,128,3,.5,.5,true],
-  // act2-leviathan
   'leviathan-hull':['act2-leviathan',0,0,1024,512,2],
   'leviathan-wreck':['act2-leviathan',1024,0,1024,512,2],
   'core-rotor-a':['act2-leviathan',0,512,256,256,2],
@@ -131,7 +115,6 @@ const PIECE_TABLE={
   'battery-barrels-r':['act2-leviathan',1152,512,128,128,4,.1,.5],
   'battery-block-l':['act2-leviathan',1280,512,128,128,4],
   'battery-barrels-l':['act2-leviathan',1408,512,128,128,4,.9,.5],
-  // act2-s5-skyforge
   'foundry-large':['act2-s5-skyforge',0,0,768,384,2],
   'foundry-small':['act2-s5-skyforge',768,0,640,320,2],
   'box-bomber':['act2-s5-skyforge',1408,0,512,320,3],
@@ -144,7 +127,6 @@ const PIECE_TABLE={
   'bay-dead':['act2-s5-skyforge',1280,384,192,192,3],
   'sky-turret-base':['act2-s5-skyforge',1472,384,128,128,3],
   'sky-turret-head-void':['act2-s5-skyforge',1600,384,256,256,3],
-  // act2-halcyon
   'halcyon-hull':['act2-halcyon',0,0,1024,384,2],
   'halcyon-broken':['act2-halcyon',1024,0,1024,384,2],
   'eye-closed':['act2-halcyon',0,384,192,192,2],
@@ -153,7 +135,6 @@ const PIECE_TABLE={
   'lattice-emitter':['act2-halcyon',640,384,64,64,3],
   'crack-l':['act2-halcyon',704,384,256,128,2,.5,.5,true],
   'crack-r':['act2-halcyon',960,384,256,128,2,.5,.5,true],
-  // act2-s6-meridian
   'gate-ring':['act2-s6-meridian',0,0,768,384,2],
   'gate-hub':['act2-s6-meridian',768,0,256,256,2],
   'station-turret-base':['act2-s6-meridian',1024,0,128,128,3],
@@ -164,7 +145,6 @@ const PIECE_TABLE={
   'satellite':['act2-s6-meridian',0,384,384,256,3],
   'satellite-arm':['act2-s6-meridian',384,384,128,128,3,.5,.75],
   'tether-node':['act2-s6-meridian',512,384,128,128,3,.5,.5,true],
-  // act2-sovereign
   'sovereign-hull':['act2-sovereign',0,0,896,384,2],
   'sovereign-fractured':['act2-sovereign',896,0,896,384,2,.5,.5,true],
   'sovereign-core':['act2-sovereign',0,384,128,256,2],
@@ -177,11 +157,10 @@ const PIECE_TABLE={
   'pod-reflector':['act2-sovereign',896,384,128,192,3,.5,.39,true],
   'pod-signature':['act2-sovereign',1024,384,128,192,3,.5,.39,true],
 };
-// Public, frozen: {sheet,x,y,w,h,s,px,py,optional}. x/y/w/h are declared sheet px.
 export const pieceRegions=Object.freeze(Object.fromEntries(Object.entries(PIECE_TABLE).map(([id,[sheet,x,y,w,h,s,px=.5,py=.5,optional=false]])=>
   [id,Object.freeze({sheet,x,y,w,h,s,px,py,optional})])));
-const actTwoImages=new Map();   // sheet -> {image,kx,ky}
-const pieceBakes=new Map();     // id -> {flash,wreck,outline,native,logical,tints:Map}
+const actTwoImages=new Map();
+const pieceBakes=new Map();
 let actTwoPromise;
 export const PIECE_WRECK_TINT='rgba(15,26,35,.62)';
 function pieceCell(id){
@@ -189,8 +168,6 @@ function pieceCell(id){
   const sheet=actTwoImages.get(r.sheet);if(!sheet)return null;
   return {r,image:sheet.image,sx:r.x*sheet.kx,sy:r.y*sheet.ky,sw:r.w*sheet.kx,sh:r.h*sheet.ky};
 }
-// Starts (once) the background load of every Act II sheet. Resolves to the list of
-// sheets that loaded; a missing or broken sheet is simply left out.
 export function loadActTwoArt(){
   if(actTwoPromise)return actTwoPromise;
   if(typeof Image==='undefined')return actTwoPromise=Promise.resolve([]);
@@ -204,18 +181,12 @@ export function loadActTwoArt(){
 }
 export function hasSheet(sheet){return actTwoImages.has(sheet);}
 export function hasPiece(id){const r=pieceRegions[id];return !!r&&actTwoImages.has(r.sheet);}
-// Logical metrics of a piece (from the table, available even before the sheet loads).
-// w/h are on-screen logical px of the whole cell; px/py the pivot in 0..1 of the cell.
 export function pieceInfo(id){
   const r=pieceRegions[id];if(!r)return null;
   return {sheet:r.sheet,w:r.w/r.s,h:r.h/r.s,s:r.s,px:r.px,py:r.py,optional:r.optional,loaded:actTwoImages.has(r.sheet)};
 }
 function bakesFor(id){let b=pieceBakes.get(id);if(!b)pieceBakes.set(id,b={tints:new Map()});return b;}
 function blankCanvas(w,h){const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w));canvas.height=Math.max(1,Math.round(h));return canvas;}
-// The cell as a standalone canvas. Default: native sheet resolution
-// (width = cell w * S source px). {logical:true}: downsampled once to on-screen size
-// (width = cell w / S), so existing 1:1 tile code (slicing tile.width/cols, drawing at
-// -tile.width/2) works unchanged. Pivot stays at (px*width, py*height) in both.
 export function pieceCanvas(id,{logical=false}={}){
   const cell=pieceCell(id);if(!cell)return null;
   const b=bakesFor(id),key=logical?'logical':'native';
@@ -225,7 +196,6 @@ export function pieceCanvas(id,{logical=false}={}){
   c.drawImage(cell.image,cell.sx,cell.sy,cell.sw,cell.sh,0,0,canvas.width,canvas.height);
   return b[key]=canvas;
 }
-// Tinted silhouettes are source-atop fills of the native cell, baked on first use.
 function tintedCell(id,color){
   const cell=pieceCell(id);if(!cell)return null;
   const tints=bakesFor(id).tints;let canvas=tints.get(color);
@@ -236,8 +206,6 @@ function tintedCell(id,color){
   c.globalCompositeOperation='source-atop';c.fillStyle=color;c.fillRect(0,0,canvas.width,canvas.height);
   tints.set(color,canvas);return canvas;
 }
-// Warm glow outline (the Act I `outlined` look) for small craft over dark fields.
-// Blur is ~2.5 logical px; the canvas is padded by `pad` source px on every side.
 function outlinedCell(id){
   const cell=pieceCell(id);if(!cell)return null;
   const b=bakesFor(id);if(b.outline)return b.outline;
@@ -247,12 +215,6 @@ function outlinedCell(id){
   c.drawImage(cell.image,cell.sx,cell.sy,cell.sw,cell.sh,pad,pad,cell.sw,cell.sh);
   return b.outline={canvas,pad};
 }
-// Draws piece `id` with its pivot at (x,y), rotated by `rot`, at 1/S logical scale
-// times `scaleMul` (a number, or [sx,sy] for non-uniform scaling about the pivot,
-// e.g. battery barrel length). `alpha` multiplies the current globalAlpha.
-// variant: undefined/'clean' | 'flash' (white silhouette) | 'wreck' (Act I wreck tint)
-//          | 'outline' (warm glow bake) | {tint:'css color'} (source-atop tint).
-// Returns false, drawing nothing, when the piece's sheet is not loaded.
 export function drawPiece(c,id,x,y,rot=0,scaleMul=1,alpha=1,variant){
   const cell=pieceCell(id);if(!cell)return false;
   const r=cell.r,lw=r.w/r.s,lh=r.h/r.s;
@@ -274,8 +236,6 @@ export function drawPiece(c,id,x,y,rot=0,scaleMul=1,alpha=1,variant){
 export function drawPieceFlash(c,id,x,y,rot=0,scaleMul=1,alpha=1){return drawPiece(c,id,x,y,rot,scaleMul,alpha,'flash');}
 export function drawPieceTinted(c,id,color,x,y,rot=0,scaleMul=1,alpha=1){return drawPiece(c,id,x,y,rot,scaleMul,alpha,{tint:color});}
 
-// Coarse water map of each authored coast tile, so ambient life (boats, glints,
-// foam, debris) only appears over water. 0 land, 1 shallows / foam, 2 open water.
 const WATER_CELL=10,WATER_COLS=54,WATER_ROWS=108;
 const waterMaps=[];
 function waterMap(stage){
@@ -297,10 +257,8 @@ function waterMap(stage){
   }
   waterMaps[stage]=map;return map;
 }
-// Sectors 1-3 are authored paintings; later sectors are procedural open sea.
 const PAINTED_STAGES=3;
 export function prepareWaterMaps(){for(let stage=1;stage<=PAINTED_STAGES;stage++)waterMap(stage);}
-// groundY is the screen y minus the coast travel (scroll * .29), so it is fixed to the terrain.
 export function coastWaterAt(stage,x,groundY){
   if(stage>PAINTED_STAGES)return 2;
   const map=waterMap(stage);
@@ -319,7 +277,6 @@ export function drawCoast(c,scroll,stage) {
   if(!coast)return false;
   const tile=coastTiles[stage-1],height=tile.height,travel=scroll*.29;
   c.save();
-  // Mirrored adjacent tiles share the same edge, without a visible loop seam.
   for(let index=Math.floor(-travel/height);index*height+travel<900;index++){
     const y=index*height+travel;c.save();c.translate(0,y);
     if(Math.abs(index)%2){c.translate(0,height);c.scale(1,-1);}
@@ -328,13 +285,6 @@ export function drawCoast(c,scroll,stage) {
   c.restore();return true;
 }
 
-// ---------------------------------------------------------------------------
-// Sector 4, Iron Monsoon: a procedural night-typhoon sea. Baked once into a
-// vertically seamless 540x1400 tile plus a lit twin that lightning reveals.
-// Wind blows toward the lower right; spindrift streaks run with it and the
-// swell crests lie across it. The base stays dark and desaturated so hostile
-// fire reads first; only lightning brings out the crest structure.
-// ---------------------------------------------------------------------------
 export const MONSOON_WIND=Object.freeze({x:.42,y:.91});
 const SEA_W=540,SEA_H=1400,CREST=Math.atan2(-MONSOON_WIND.x,MONSOON_WIND.y);
 let monsoon=null;
@@ -346,10 +296,8 @@ function seaCanvas(w,h){
 function bakeMonsoon(){
   const base=seaCanvas(SEA_W,SEA_H),lit=seaCanvas(SEA_W,SEA_H);
   const b=base.getContext('2d'),l=lit.getContext('2d');
-  // Draw f at y and, near an edge, again one tile away so the tile wraps cleanly.
   const wrap=(y,m,f)=>{f(0);if(y<m)f(SEA_H);if(y>SEA_H-m)f(-SEA_H);};
   b.fillStyle='#050e0d';b.fillRect(0,0,SEA_W,SEA_H);
-  // Broad swell masses: trough shadow and faint green lift, stretched along the crests.
   for(let i=0;i<46;i++){
     const x=mh(i*3.1)*SEA_W,y=mh(i*5.7)*SEA_H,r=90+mh(i*7.3)*170,dark=i%3!==0;
     wrap(y,r,dy=>{
@@ -360,7 +308,6 @@ function bakeMonsoon(){
       b.fillStyle=g;b.fillRect(-r,-r,r*2,r*2);b.restore();
     });
   }
-  // Long broken swell crests across the wind: dark trough, dim face, thin crest line.
   const cx=Math.cos(CREST),cy=Math.sin(CREST);
   for(let i=0;i<34;i++){
     const x0=mh(i*11.3)*SEA_W,y0=mh(i*13.9)*SEA_H,len=260+mh(i*2.9)*520,wob=6+mh(i*4.4)*10;
@@ -383,7 +330,6 @@ function bakeMonsoon(){
       stroke(l,0,dy,'rgba(255,252,236,.55)',.9);
     });
   }
-  // Spindrift: wind-torn foam streaks running downwind.
   for(let i=0;i<620;i++){
     const x=mh(i*1.7+3)*SEA_W,y=mh(i*2.3+9)*SEA_H,len=12+Math.pow(mh(i*3.9),2)*90;
     const ex=MONSOON_WIND.x*len,ey=MONSOON_WIND.y*len,a=.05+mh(i*5.1)*.1;
@@ -394,7 +340,6 @@ function bakeMonsoon(){
       l.strokeStyle='rgba(255,238,200,'+(a*2.6).toFixed(3)+')';l.lineWidth=i%7===0?1.3:.7;l.stroke();
     });
   }
-  // Breaking whitecaps: a ragged foam head across the wind and a torn tail downwind.
   for(let i=0;i<210;i++){
     const x=mh(i*6.7+1)*SEA_W,y=mh(i*8.3+2)*SEA_H,size=4+mh(i*9.1)*9;
     const lane=x>180&&x<360?.72:1,a=(.28+mh(i*4.3)*.34)*lane;
@@ -419,24 +364,19 @@ function bakeMonsoon(){
   return {base,lit};
 }
 export function monsoonSea(){return monsoon??=bakeMonsoon();}
-// Blit the seamless tile scrolled with the ground (same .29 rate as the painted coasts).
 function blitSea(c,tile,scroll){
-  // Covers -20..920 so camera shake never shows an edge; the canvas clips the rest.
   const off=((scroll*.29)%SEA_H+SEA_H)%SEA_H;
   if(off>-20)c.drawImage(tile,0,off-SEA_H);
   if(off<920)c.drawImage(tile,0,off);
 }
 export function drawMonsoonSea(c,scroll){blitSea(c,monsoonSea().base,scroll);}
-// Lightning reveals the swell and crest structure across the whole sea.
 export function drawMonsoonLit(c,scroll,alpha){
   if(alpha<=.004)return;
   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,alpha);
   blitSea(c,monsoonSea().lit,scroll);c.restore();
 }
 
-// SKYFORGE: cached dusk sky, three seamless cumulus decks and aerial platforms.
 let skyforge;
-// One bounded bake/raster slice per call. A completed cache is a constant-time no-op.
 function skyforgeCache(){
   if(skyforge)return skyforge;
   const s=skyforge={clouds:[],lobes:[],jobs:[],next:0,warmed:false};
@@ -495,7 +435,6 @@ function skyforgeCache(){
   });
   s.jobs.push(()=>{
     const platform=s.platform=seaCanvas(220,180),f=platform.getContext('2d');f.translate(110,80);
-    // A distant freight gantry: long, shallow hull and open trusses, no rotors or shadow.
     f.fillStyle='#5a4a6e';f.strokeStyle='#8a7395';f.lineWidth=2;
     f.beginPath();f.moveTo(-102,-7);f.lineTo(90,-17);f.lineTo(103,-6);f.lineTo(66,10);f.lineTo(-80,15);f.closePath();f.fill();f.stroke();
     f.beginPath();f.moveTo(-81,-9);f.lineTo(-81,-26);f.lineTo(62,-33);f.lineTo(62,-16);
@@ -512,8 +451,6 @@ export function warmSkyforge(){
   return s.warmed;
 }
 export function drawSkyforge(c,scroll=0,platforms=true){
-  // A cold stage-5 start (drill 5, QA hooks) finishes the bake before its first
-  // frame instead of drawing half-baked tiles; the campaign warms it during the climb.
   const s=skyforgeCache();while(!s.warmed)warmSkyforge();c.save();c.globalAlpha=1;if(s.sky)c.drawImage(s.sky,0,0);
   c.save();c.beginPath();c.rect(0,285,540,615);c.clip();
   for(let layer=0;layer<3;layer++){
@@ -534,7 +471,6 @@ export function drawSkyforge(c,scroll=0,platforms=true){
   c.restore();c.restore();
 }
 
-// ZERO MERIDIAN: 24 bounded raster slices. No image readback or full-frame noise.
 let zeroMeridian;
 export function warmZeroMeridian(){
   if(zeroMeridian?.done)return true;
@@ -551,14 +487,11 @@ export function warmZeroMeridian(){
   const sky=c.createLinearGradient(0,0,0,900);
   sky.addColorStop(0,'#02040d');sky.addColorStop(.65,'#060d20');sky.addColorStop(.85,'#14233c');sky.addColorStop(1,'#382a43');
   c.fillStyle=sky;c.fillRect(0,0,540,900);
-  // Low contrast eclipse, half occluded by the planetary horizon.
   const corona=c.createRadialGradient(470,780,24,470,780,112);
   corona.addColorStop(0,'rgba(226,210,188,.5)');corona.addColorStop(.17,'rgba(179,186,215,.16)');corona.addColorStop(1,'rgba(110,139,199,0)');
   c.fillStyle=corona;c.fillRect(350,660,240,240);
   c.fillStyle='#081223';c.beginPath();c.arc(470,780,25,0,Math.PI*2);c.fill();
-  // A hairline of light on the upper rim keeps the eclipse readable as a motif.
   c.strokeStyle='rgba(255,236,206,.55)';c.lineWidth=1.2;c.beginPath();c.arc(470,780,25.5,Math.PI*1.08,Math.PI*1.92);c.stroke();
-  // Large-radius planetary limb, with a thin atmosphere and a distant typhoon.
   c.fillStyle='#0a1c30';c.strokeStyle='#496b84';c.lineWidth=2;
   c.beginPath();c.ellipse(210,1210,780,458,0,0,Math.PI*2);c.fill();c.stroke();
   c.strokeStyle='rgba(115,149,171,.22)';c.lineWidth=.7;
@@ -568,9 +501,8 @@ export function warmZeroMeridian(){
   c.restore();c.getImageData(0,n*38,1,1);s.done=s.next>=24;return s.done;
 }
 export function drawZeroMeridian(c,scroll=0){
-  while(!warmZeroMeridian()){} // Cold entry completes before the first visible frame.
+  while(!warmZeroMeridian()){}
   c.drawImage(zeroMeridian.canvas,0,0);
-  // Two copies of the baked star tile wrap seamlessly; the limb stays distant.
   const drift=((scroll*.028)%900+900)%900;
   c.save();c.beginPath();c.rect(0,0,540,720);c.clip();
   c.drawImage(zeroMeridian.stars,0,drift);c.drawImage(zeroMeridian.stars,0,drift-900);c.restore();
@@ -583,7 +515,6 @@ export function drawZeroDawn(c,progress=1){
     glow.addColorStop(0,'rgba(255,238,204,.85)');glow.addColorStop(.16,'rgba(244,191,141,.24)');glow.addColorStop(.5,'rgba(174,124,156,.09)');glow.addColorStop(1,'rgba(174,124,156,0)');
     d.fillStyle=glow;d.fillRect(230,510,310,390);
     d.fillStyle='#ffe5b5';d.beginPath();d.arc(470,750,18,0,Math.PI*2);d.fill();
-    // The moon and the Earth remain in front as the sun clears their edges.
     d.fillStyle='#081223';d.beginPath();d.arc(470,780,25,0,Math.PI*2);d.fill();
     d.fillStyle='#0a1c30';d.strokeStyle='#71899a';d.lineWidth=2;
     d.beginPath();d.ellipse(210,1210,780,458,0,0,Math.PI*2);d.fill();d.stroke();

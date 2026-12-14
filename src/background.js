@@ -1,11 +1,7 @@
 import { auroraBarPhase } from './timeline.js';
-// Cached procedural sea, coast and cloud geography for Storm Atlas.
 import { coastWaterAt, drawZeroMeridian, drawZeroDawn, drawZeroAurora, drawSkyforge, drawMonsoonSea, drawMonsoonLit, MONSOON_WIND } from './art.js';
 import { lightningAt, bossWarningProgress, interludeProgress } from './timeline.js';
 import { CAMPAIGN_STAGES } from './game.js';
-// Sectors 1-3 share the painted-coast pipeline (render.js adds its own weather tile, light
-// shafts, flow lines and terrain lights). From sector 4 the world layer paints the whole sea
-// and its weather itself, so render.js skips that dressing when this returns true.
 export function worldPaintsStage(stage){return Number(stage)>=4;}
 const W=540,H=1400,TAU=Math.PI*2;
 const hash=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
@@ -33,7 +29,6 @@ function coastPoint(y,a,b,seed,side){const x=coastline(y,a,b,seed);return side<0
 function seaMaterial(c,stage){
   const lit=stage===1?'111,205,186':stage===2?'139,185,181':'115,151,198';
   const deep=stage===1?'2,34,51':stage===2?'5,30,48':'4,22,51';
-  // Soft water masses and grouped glints stay outside the central fire lane.
   c.save();c.beginPath();c.rect(0,0,191,H);c.rect(349,0,W-349,H);c.clip();
   for(let i=0;i<20;i++){
     const side=i%2===0?-1:1;
@@ -61,7 +56,6 @@ function seaMaterial(c,stage){
 }
 function coast(c,stage,side,a,b,seed) {
   const p=pal[stage-1],sign=side<0?1:-1;
-  // Shallow water widens and narrows independently from the land outline.
   coastPath(c,a,b,seed,side,y=>25+16*Math.sin(y*.019+seed*2)+11*Math.sin(y*.047));
   c.fillStyle=p.shelf;c.fill();
   coastPath(c,a,b,seed,side,y=>12+9*Math.sin(y*.022+seed));
@@ -71,7 +65,6 @@ function coast(c,stage,side,a,b,seed) {
   coastPath(c,a,b,seed,side);
   c.fillStyle=p.land;c.fill();
   c.save();coastPath(c,a,b,seed,side);c.clip();
-  // Broad sunward planes, stream valleys and forest clusters are inside land.
   for(let i=0;i<29;i++){
     const y=a+hash(i*21+seed*19)*(b-a),x=coastPoint(y,a,b,seed,side)-sign*(25+hash(i*29+seed)*100);
     const rx=20+hash(i*17+seed)*66,ry=12+hash(i*33+seed)*47;
@@ -91,7 +84,6 @@ function coast(c,stage,side,a,b,seed) {
     c.lineWidth=3;c.stroke();
   }
   c.restore();
-  // Narrow beach is discontinuous; gaps expose rock and mangrove roots.
   for(let i=0;i<42;i++){
     if(hash(i*27+seed*12)<.36)continue;
     const y=a+24+i*(b-a-48)/42;
@@ -101,7 +93,6 @@ function coast(c,stage,side,a,b,seed) {
     c.lineTo(x+sign*(1+hash(i*31+seed)*2),y+10);
     c.strokeStyle=i%5===0?p.foam:p.sand;c.lineWidth=i%7===0?2.2:1.2;c.stroke();
   }
-  // Surf follows short, separated stretches of the irregular coast.
   for(let i=0;i<78;i++){
     if(hash(i*23+seed*17)<.39)continue;
     const y=a+12+hash(i*47+seed*29)*(b-a-36);
@@ -173,7 +164,6 @@ export function drawAtlasScenery(c,stage){
   if(worldPaintsStage(stage)){drawMonsoonSea(c,0);return;}
   const p=pal[stage-1];
   seaMaterial(c,stage);
-  // Surface grain is baked once: broad currents, scattered foam and fine stipple.
   for(let i=0;i<18;i++){
     const y=i*93-25,x=hash(i*17+stage*7)*W;
     c.beginPath();c.moveTo(x-230,y-13);
@@ -187,7 +177,6 @@ export function drawAtlasScenery(c,stage){
     c.beginPath();c.moveTo(x,y);c.lineTo(x+len,y+(i%11===0?1:0));
     c.strokeStyle=i%9===0?p.foam:p.water;c.lineWidth=i%17===0?1.5:.65;c.stroke();
   }
-  // Intertidal broken ripples collect near land without tracing another ring.
   for(let i=0;i<230;i++){
     const y=hash(i*53+stage*3)*H;
     const left=y>50&&y<930;
@@ -199,8 +188,6 @@ export function drawAtlasScenery(c,stage){
     c.beginPath();c.moveTo(x,y);c.lineTo(x+length,y-1);
     c.strokeStyle=i%7===0?p.foam:p.water;c.lineWidth=i%13===0?1.2:.6;c.stroke();
   }
-  // A long landmass with a deep inlet arrives from the left, then recedes.
-  // Secondary coast on the right makes the travel seam into another sea reach.
   coast(c,stage,-1,50,930,1.3);
   coast(c,stage,1,970,1395,3.7);
   const isles=stage===1?[[427,330,45,39,1],[120,1070,37,26,2],[397,1150,24,41,3]]:
@@ -237,13 +224,11 @@ function largeCloud(c,x,y,rx,ry,stage,seed){
   const dark=stage===1?'21,58,72':stage===2?'45,49,65':'24,35,68';
   const mid=stage===1?'149,186,181':stage===2?'168,159,156':'135,148,178';
   const bright=stage===1?'235,248,235':stage===2?'240,225,203':'207,216,240';
-  // Airborne body casts a displaced shadow on the distant water.
   c.save();c.translate(x+18,y+ry*.62);c.scale(1,.55);
   const shade=c.createRadialGradient(0,0,rx*.18,0,0,rx*1.3);
   shade.addColorStop(0,'rgba('+dark+',.29)');
   shade.addColorStop(1,'rgba('+dark+',0)');
   c.fillStyle=shade;c.fillRect(-rx*1.3,-rx*1.3,rx*2.6,rx*2.6);c.restore();
-  // A blurred silhouette gives the mass an atmospheric edge.
   c.save();c.filter='blur(14px)';
   cloudOutline(c,x,y,rx,ry,seed);
   c.fillStyle='rgba('+mid+',.23)';c.fill();c.restore();
@@ -253,7 +238,6 @@ function largeCloud(c,x,y,rx,ry,stage,seed){
   body.addColorStop(.47,'rgba('+mid+','+(stage===1?.43:.36)+')');
   body.addColorStop(1,'rgba('+dark+','+(stage===1?.43:.37)+')');
   c.fillStyle=body;c.fill();
-  // Upper crowns are broad and uneven; each has its own lit top.
   for(let i=0;i<8;i++){
     const u=(i-3.5)/4,px=x+u*rx*.78;
     const py=y-ry*(.28+.15*Math.sin(i*1.7+seed));
@@ -261,7 +245,6 @@ function largeCloud(c,x,y,rx,ry,stage,seed){
     cloudLobe(c,px,py,lrx,ry*(.31+hash(i*13+seed)*.13),stage,
       stage===1?.56:stage===2?.43:.38);
   }
-  // Broken underbelly and a few wisps prevent an even capsule silhouette.
   for(let i=0;i<9;i++){
     const u=(i-4)/4,px=x+u*rx*.74;
     c.beginPath();c.ellipse(px,y+ry*(.28+.08*Math.sin(i*2.1+seed)),
@@ -276,21 +259,13 @@ function largeCloud(c,x,y,rx,ry,stage,seed){
 }
 export function drawAtlasClouds(c,stage){
   if(worldPaintsStage(stage))return;
-  // One large weather front per scroll tile moves faster than the shore.
   const x=stage===1?440:stage===2?438:455;
   const y=stage===1?1120:stage===2?1040:790;
   largeCloud(c,x,y,205,123,stage,stage*.9);
-  // Small distant scraps support scale without occupying the firing lane.
   cloudLobe(c,stage===2?80:64,stage===3?1190:360,62,22,stage,.14);
   cloudLobe(c,stage===1?490:18,stage===2?260:1320,75,25,stage,.13);
 }
 
-// ---------------------------------------------------------------------------
-// Living world ambience. Sector life, weather, lightning and sector transitions.
-// Everything here draws beneath enemies, bullets and the player, at low contrast,
-// so hostile fire and the player core stay the clearest things on the field.
-// Sprites are baked once; per-frame work is batched paths and cached blits.
-// ---------------------------------------------------------------------------
 const FW=540,FH=900,GROUND_RATE=.29;
 const noise=n=>{const v=Math.sin(n*91.345+47.853)*24634.6345;return v-Math.floor(v);};
 const ease=(a,b,v)=>{const x=Math.max(0,Math.min(1,(v-a)/(b-a)));return x*x*(3-2*x);};
@@ -313,8 +288,6 @@ function glowSprite(size,rgb,core=.55){
     c.fillStyle=g;c.fillRect(0,0,w,w);
   });
 }
-// Interlude cloud palettes: 1 Shallows, 2 Storm Wall, 3 The Crown, 4 Iron Monsoon typhoon deck,
-// 5 Skyforge dusk climb, 6 dawn after the final flagship.
 const COVER={
   1:{fog:'#8fc3c0',lit:'226,246,236',body:'120,170,172',shade:'52,96,108'},
   2:{fog:'#5c6a7c',lit:'196,208,222',body:'98,112,130',shade:'40,48,62'},
@@ -335,7 +308,6 @@ export class WorldAmbience {
   }
   rand(){this.rngState=(Math.imul(1664525,this.rngState)+1013904223)>>>0;return this.rngState/4294967296;}
   buildSprites(){
-    // Cloud shadows: broken soft lobes, darkest in the middle.
     this.shadows=[.82,.96,1.1].map((k,v)=>bake(Math.round(400*k),Math.round(290*k),c=>{
       c.scale(k,k);
       for(let i=0;i<9;i++){
@@ -348,7 +320,6 @@ export class WorldAmbience {
     this.glint=bake(16,8,c=>{softBlob(c,8,4,7.5,2.2,'255,246,222',.85,.3);softBlob(c,8,4,2.2,2.2,'255,253,244',1,.5);});
     this.ring=bake(32,32,c=>{c.strokeStyle='rgba(206,224,236,.9)';c.lineWidth=1.4;c.beginPath();c.arc(16,16,13.5,0,Math.PI*2);c.stroke();});
     this.wake=bake(70,170,c=>{
-      // Kelvin wake: two diverging foam arms and a churned centre line that thin out astern.
       for(let i=0;i<14;i++){
         const f=i/14,y=6+f*160,spread=5+f*28;
         c.globalAlpha=(1-f)*.55;
@@ -357,20 +328,19 @@ export class WorldAmbience {
       }
       c.globalAlpha=1;
     });
-    // Small craft, baked at 2x for clean edges. All point up (bow at -y).
     this.boatSprites=[0,1,2].map(kind=>bake(28,64,c=>{
       c.scale(2,2);c.translate(7,16);
       c.fillStyle='rgba(0,10,18,.35)';c.beginPath();c.ellipse(1.5,2,5.2,13,0,0,Math.PI*2);c.fill();
-      if(kind===0){ // trawler
+      if(kind===0){
         c.fillStyle='#d9d4c4';c.beginPath();c.moveTo(0,-13);c.quadraticCurveTo(5.5,-6,4.6,11);c.lineTo(-4.6,11);c.quadraticCurveTo(-5.5,-6,0,-13);c.fill();
         c.fillStyle='#3e5660';c.fillRect(-3.2,-2,6.4,11);c.fillStyle='#b8473a';c.fillRect(-2.6,-7,5.2,5.2);
         c.fillStyle='#f2efe2';c.fillRect(-1.6,-6.2,3.2,1.6);c.strokeStyle='#6d7a7c';c.lineWidth=.6;c.beginPath();c.moveTo(0,1);c.lineTo(0,9);c.stroke();
-      }else if(kind===1){ // sailboat with its sail cast to leeward
+      }else if(kind===1){
         c.fillStyle='#ece8dc';c.beginPath();c.moveTo(0,-12);c.quadraticCurveTo(4.4,-3,3.4,11);c.lineTo(-3.4,11);c.quadraticCurveTo(-4.4,-3,0,-12);c.fill();
         c.fillStyle='#8f7a5c';c.fillRect(-2,2,4,6);
         c.fillStyle='rgba(250,248,238,.92)';c.beginPath();c.moveTo(0,-9);c.quadraticCurveTo(8.5,-1,1,8);c.lineTo(0,8);c.closePath();c.fill();
         c.strokeStyle='rgba(60,70,72,.7)';c.lineWidth=.5;c.beginPath();c.moveTo(0,-9);c.lineTo(0,8);c.stroke();
-      }else{ // harbour tug
+      }else{
         c.fillStyle='#2b3438';c.beginPath();c.moveTo(0,-12);c.quadraticCurveTo(6,-6,5.4,10);c.lineTo(-5.4,10);c.quadraticCurveTo(-6,-6,0,-12);c.fill();
         c.fillStyle='#6e4a36';c.fillRect(-3.2,-5,6.4,7);c.fillStyle='#9d9585';c.fillRect(-2.2,-4,4.4,2);
         c.fillStyle='#1b1f22';c.beginPath();c.arc(0,5.5,1.8,0,Math.PI*2);c.fill();
@@ -394,7 +364,6 @@ export class WorldAmbience {
       for(let i=0;i<7;i++)softBlob(c,48+i*44,94-Math.sin(i/6*Math.PI)*30,38,22,'222,193,255',.8,.6);
     });
     this.skyStreak=bake(420,56,c=>{
-      // Feather both the ends and the edges; no discrete marks over the aircraft.
       const g=c.createLinearGradient(0,0,420,0);
       g.addColorStop(0,'rgba(190,174,211,0)');g.addColorStop(.3,'rgba(190,174,211,.14)');
       g.addColorStop(.65,'rgba(210,191,220,.2)');g.addColorStop(1,'rgba(190,174,211,0)');
@@ -432,9 +401,6 @@ export class WorldAmbience {
     this.coverPuffs={};
     for(const key of [1,2,3,4,5,6,7]){
       const p=COVER[key];
-      // Cumulus: a shaded base, firm lobes and sunlit crowns, so the deck reads as cloud, not haze.
-      // A broken cumulus bank seen from above: irregular lobes, shade only along the lower rim,
-      // sunlit crowns towards the upper left. Wide rather than round so the deck reads as cloud.
       this.coverPuffs[key]=[0,1].map(v=>bake(384,224,c=>{
         for(let i=0;i<11;i++){
           const x=58+i*27+(noise(i*3.1+v*7)-.5)*26,y=128+(noise(i*5.3+v*3)-.5)*46,r=30+noise(i*7.7+v)*34;
@@ -453,12 +419,10 @@ export class WorldAmbience {
       this.wisps[key]=bake(24,240,c=>softBlob(c,12,120,11,118,p.lit,.75,.35));
     }
   }
-  // Called once per frame before any ambient layer.
   begin(game,t,scroll,stage,step,reduced){
     if(game.stage===6)stage=6;
     this.reduced=!!reduced;this.game=game;this.gameT=t;this.scroll=scroll;
     const mode=game.mode||'playing';
-    // The world keeps breathing at a slower rate while the end-of-run outro holds the action.
     const rate=mode==='paused'?0:mode==='victory'||mode==='gameover'?.35:1;
     this.dt=step*rate;this.clock+=this.dt;
     const travel=scroll*GROUND_RATE;
@@ -471,7 +435,6 @@ export class WorldAmbience {
     this.strike=mode==='playing'||mode==='paused'?lightningAt(Number(game.time)||0,stage):null;
     this.updateTransition(game,stage);
   }
-  // Water-surface life and low air, drawn right after the terrain.
   drawSurface(c,stage){
     if(this.game?.stage===6)stage=6;
     c.save();
@@ -482,7 +445,6 @@ export class WorldAmbience {
     else this.drawMonsoonSurface(c);
     c.restore();
   }
-  // Weather above the surface (still beneath enemies and fire).
   drawAir(c,stage){
     if(this.game?.stage===6)stage=6;
     c.save();
@@ -495,7 +457,6 @@ export class WorldAmbience {
     if(this.strike)this.drawLightning(c,stage);
     c.restore();
   }
-  // World-level tint for the flagship warning and the sector-clear cloud transition.
   drawTransitions(c,stage){
     const game=this.game;
     c.save();
@@ -516,7 +477,6 @@ export class WorldAmbience {
       this.palette=stage===6?'zero-dawn':final?DAWN:Math.min(CAMPAIGN_STAGES,stage+1);
       cover=ease(.5,.95,ip)*(final?.6:1);lines=ease(.16,.7,ip);
     }else if(game.mode==='playing'&&!game.boss&&!game.practiceStage&&Number(game.stageTime)<1.25){
-      // A new sector opens out of the cloud deck the interlude ended in.
       this.palette=stage;const r=ease(0,1.15,Number(game.stageTime)||0);cover=1-r;lines=(1-r)*.85;
     }
     if(cover>=0){this.cover=cover;this.lines=lines;}
@@ -534,14 +494,12 @@ export class WorldAmbience {
     }
     const p=COVER[this.palette||1],puffs=this.coverPuffs[this.palette||1],cover=this.cover;
     if(cover>.004){
-      // The deck closes almost completely as the sector swaps underneath it.
       const c2=cover*cover;c.globalAlpha=cover*.46+c2*c2*.44;c.fillStyle=p.fog;c.fillRect(-20,-20,FW+40,FH+40);
       for(let j=0;j<16;j++){
         const span=FH+420,y=(noise(j*3.1)*span+this.flow*560*(.7+noise(j*1.9)*.6))%span-210;
         const x0=noise(j*5.7)*(FW+160)-80,x=270+(x0-270)*(1+(1-cover)*1.7),w=300+noise(j*9.3)*240,h=w*.58;
         c.globalAlpha=Math.min(1,cover*1.05);c.drawImage(puffs[j%2],x-w/2,y-h/2,w,h);
       }
-      // The typhoon deck flickers with lightning inside the cloud as the world dives into it.
       if(this.palette===4&&cover>.15){
         const m=this.monsoonSprites(),k=Math.floor(this.clock/.85),age=this.clock-k*.85;
         if(age<.3&&noise(k*2.7)>.25){
@@ -553,7 +511,6 @@ export class WorldAmbience {
       }
     }
     if(this.lines>.004){
-      // Cloud wisps streaming past give the dive its speed.
       const wisp=this.wisps[this.palette||1],base=this.lines*(this.reduced?.16:.42);
       for(let i=0;i<24;i++){
         const span=FH+520,len=(140+noise(i*6.1)*180)*(.45+this.lines*.8);
@@ -562,9 +519,7 @@ export class WorldAmbience {
       }
     }
   }
-  // --- Sector 1: The Shallows -------------------------------------------------
   drawGlints(c){
-    // Sun glitter concentrates under the moving light shaft drawn by the renderer.
     const t=this.clock,sun=FW*.52+Math.sin(this.gameT*.23)*85,cell=26,top=-this.travel;
     const first=Math.max(0,Math.floor((sun-150)/cell)),last=Math.min(20,Math.floor((sun+150)/cell));
     for(let r=Math.floor((top-cell)/cell);r<=Math.floor((top+FH)/cell);r++)for(let col=first;col<=last;col++){
@@ -579,7 +534,6 @@ export class WorldAmbience {
     }
   }
   drawFoam(c,stage){
-    // Whitecaps break briefly and drift downwind; densest along reef and dock edges.
     const t=this.clock,cell=34,top=-this.travel,max=stage===1?.36:.26;
     for(let r=Math.floor((top-cell)/cell);r<=Math.floor((top+FH)/cell);r++)for(let col=0;col<16;col++){
       const n=noise(r*17.9+col*3.7+stage*.31);if(n>.5)continue;
@@ -639,7 +593,6 @@ export class WorldAmbience {
     }
   }
   drawBirds(c){
-    // A loose V of gulls flying our way but slower, so we overtake them; shadows fall on the water.
     const t=this.clock,period=22,k=Math.floor(t/period),age=t-k*period-noise(k*3.3)*4;
     if(age<0||age>12)return;
     const drift=(noise(k*1.7)-.5)*60,leadX=90+noise(k*4.1)*360+drift*age,leadY=-60+(72+noise(k*5.3)*20)*age;
@@ -659,10 +612,8 @@ export class WorldAmbience {
       c.globalAlpha=pass?.85:.22;c.strokeStyle=pass?'#f1f6ee':'#021622';c.lineWidth=pass?1.7:1.6;c.stroke();
     }
   }
-  // --- Sector 2: Storm Wall ---------------------------------------------------
   gust(){const t=this.clock;return .5+.5*Math.sin(t*.31)*Math.sin(t*.83+.6);}
   drawRipples(c){
-    // Rain rings on open water, batched into two strokes by brightness.
     const t=this.clock,cell=30,top=-this.travel;
     c.strokeStyle='#cfdeea';c.lineWidth=1;
     for(let bucket=0;bucket<2;bucket++){
@@ -679,7 +630,6 @@ export class WorldAmbience {
     }
   }
   drawStacks(c){
-    // Foundry stacks on the docks: wind-torn smoke and short-lived sparks.
     const t=this.clock,cell=260,top=-this.travel;
     for(let r=Math.floor((top-200)/cell);r<=Math.floor((top+FH+120)/cell);r++)for(const side of [-1,1]){
       const n=noise(r*17.3+side*5.1);if(n>.42)continue;
@@ -723,7 +673,6 @@ export class WorldAmbience {
   }
   drawRain(c){
     const t=this.clock,g=this.gust();
-    // Far rain, then a nearer, heavier curtain; both slant with the wind.
     for(let layer=0;layer<2;layer++){
       const count=layer?50:84,speed=layer?1150:640,lenA=layer?24:9,lenB=layer?20:12;
       c.beginPath();
@@ -734,7 +683,6 @@ export class WorldAmbience {
       }
       c.globalAlpha=layer?.13+.15*g:.13+.08*g;c.strokeStyle=layer?'#c4d4e8':'#b0c4dc';c.lineWidth=layer?1.35:1;c.stroke();
     }
-    // A denser rain sheet sweeps diagonally across the field every few seconds.
     const k=Math.floor(t/4.6),age=t-k*4.6;
     if(age<3.4){
       const cy=-180+age/3.4*(FH+360);
@@ -746,7 +694,6 @@ export class WorldAmbience {
       c.globalAlpha=(.16+.12*g)*Math.sin(age/3.4*Math.PI);c.strokeStyle='#d0dcec';c.lineWidth=1.2;c.stroke();
     }
   }
-  // Called after the player and before bullets by Renderer.
   drawSkyforgeOver(c,game){
     if(game.stage===6){drawZeroAurora(c,Number(game.time)||0,auroraBarPhase(game),true,this.reduced);return;}
     if(game.stage!==5||this.reduced)return;
@@ -773,7 +720,6 @@ export class WorldAmbience {
     c.drawImage(gold?this.monsoonSprites().flash:red?this.flashRed:this.flashCool,lx-310,ly-270,620,540);
     c.globalCompositeOperation='source-over';
     if(l.age<.24&&l.distance<.78){
-      // Cloud-to-cloud bolt, deterministic per strike so every frame agrees.
       const f=l.flash*(this.reduced?.45:1);
       c.beginPath();
       let x=lx-50+noise(l.id*1.3)*100,y=ly-90;c.moveTo(x,y);
@@ -790,9 +736,7 @@ export class WorldAmbience {
     }
     if(!this.reduced){c.globalAlpha=l.flash*(gold?.1:red?.07:.085);c.fillStyle=gold?'#fff0c8':red?'#ff7896':'#d2deff';c.fillRect(-20,-20,FW+40,FH+40);}
   }
-  // --- Sector 3: The Crown ----------------------------------------------------
   drawPools(c){
-    // Bioluminescent blooms pulse in the dark water beneath the maelstrom.
     const t=this.clock,cell=110,top=-this.travel;
     for(let r=Math.floor((top-cell)/cell);r<=Math.floor((top+FH)/cell);r++)for(let col=0;col<5;col++){
       const n=noise(r*13.7+col*29.1);if(n>.42)continue;
@@ -823,7 +767,6 @@ export class WorldAmbience {
     }
   }
   drawSpiral(c){
-    // Foam arms of the maelstrom as vector strokes: cheap to rotate, no large blits.
     for(let i=0;i<2;i++){
       const x=270+Math.sin(this.gameT*.24+i*2.5)*45,y=(i*505+this.travel/GROUND_RATE*.28)%1350-225;
       if(y<-240||y>FH+240)continue;
@@ -835,7 +778,6 @@ export class WorldAmbience {
           let down=false;
           for(let s=0;s<=18;s++){
             const f=s/18*.92,seed=arm*31+s+i*7;
-            // Broken streaks: a few segments drop out so the arms read as torn foam.
             if(noise(seed*1.7)<.28){down=false;continue;}
             const a=rot+arm*Math.PI*.4+f*5+Math.sin(f*9+arm)*.08,r=24+f*200+(noise(seed*2.9)-.5)*14;
             const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.67;
@@ -849,7 +791,6 @@ export class WorldAmbience {
   drawEmbers(c){
     const t=this.clock;
     c.lineCap='round';
-    // Two brightness buckets keep embers batched while they flicker.
     for(let bucket=0;bucket<2;bucket++){
       c.beginPath();
       for(let i=0;i<28;i++){
@@ -871,11 +812,6 @@ export class WorldAmbience {
     }
     c.globalAlpha=.3;c.fillStyle='#b9abcb';c.fill();
   }
-  // --- Sector 4: Iron Monsoon -------------------------------------------------
-  // Night typhoon over the enemy battle line. The sea itself is a cached tile (art.js);
-  // here: breaking crests, the battle line steaming past far below with searchlights,
-  // flak in the far sky, racing scud, layered diagonal rain and white-gold lightning.
-  // Sprites bake on first use, so sectors 1-3 never pay for them.
   monsoonSprites(){return this.monsoon??=this.buildMonsoon();}
   buildMonsoon(){
     const wind=MONSOON_WIND,crest=Math.atan2(-wind.x,wind.y),m={};
@@ -884,7 +820,6 @@ export class WorldAmbience {
     m.lamp=glowSprite(24,'255,124,88',.9);
     m.spot=glowSprite(128,'226,234,214',.5);
     m.puff=bake(64,64,c=>softBlob(c,32,32,31,31,'74,78,76',.75,.45));
-    // Whitecap: a foam head across the wind and a torn tail downwind.
     m.crest=bake(56,56,c=>{
       c.translate(18,16);
       for(let j=0;j<5;j++){
@@ -898,7 +833,6 @@ export class WorldAmbience {
       }
       c.stroke();
     });
-    // Battleship seen from far above, bow down: the line steams south past the aircraft.
     const ship=lit=>bake(64,288,c=>{
       c.scale(2,2);c.translate(16,72);
       const hull=new Path2D();
@@ -918,7 +852,6 @@ export class WorldAmbience {
       for(const side of [-1,1])for(let k=0;k<3;k++)c.fillRect(side*8-1.5,-6+k*8,3,3);
     });
     m.ship=ship(false);m.shipLit=ship(true);
-    // Wake trailing up-screen from the stern: churned centre and two diverging arms.
     m.wake=bake(96,360,c=>{
       for(let i=0;i<22;i++){
         const f=i/22,y=354-f*350,spread=4+f*40;
@@ -928,13 +861,11 @@ export class WorldAmbience {
       }
       c.globalAlpha=1;
     });
-    // Searchlight cone with its origin at the left edge.
     m.beam=bake(480,90,c=>{
       const g=c.createLinearGradient(0,0,480,0);
       g.addColorStop(0,'rgba(232,238,220,.55)');g.addColorStop(.35,'rgba(214,224,206,.22)');g.addColorStop(1,'rgba(200,214,200,0)');
       c.fillStyle=g;c.beginPath();c.moveTo(0,43);c.lineTo(480,0);c.lineTo(480,90);c.lineTo(0,47);c.closePath();c.fill();
     });
-    // Racing storm scud: low rags torn out along the wind, and their lightning-lit twins.
     const windAngle=Math.atan2(wind.y,wind.x);
     const scud=(lit,v)=>bake(300,420,c=>{
       const body=lit?'255,236,200':'52,64,60',top=lit?'255,248,230':'78,92,86';
@@ -953,7 +884,6 @@ export class WorldAmbience {
   drawMonsoonSurface(c){
     const m=this.monsoonSprites(),strike=this.strike,flash=strike?strike.flash*(this.reduced?.35:1):0;
     this.drawMonsoonCrests(c,m);
-    // Lightning lights up every crest and swell on the sea at once.
     if(flash>.01)drawMonsoonLit(c,this.scroll,flash*.6);
     this.updateFleet();
     const ships=[];
@@ -979,7 +909,6 @@ export class WorldAmbience {
     this.drawFlak(c,m);
   }
   drawMonsoonCrests(c,m){
-    // Whitecaps break, tear downwind and collapse; quieter through the central fire lane.
     const t=this.clock,cell=44,top=-this.travel,wind=MONSOON_WIND;
     for(let r=Math.floor((top-cell)/cell);r<=Math.floor((top+FH)/cell);r++)for(let col=0;col<13;col++){
       const n=noise(r*19.7+col*4.3),gy=r*cell+noise(n*29)*cell,y=gy+this.travel;
@@ -993,7 +922,6 @@ export class WorldAmbience {
     }
   }
   updateFleet(){
-    // Columns of three or four battleships in line astern, steaming south in the outer lanes.
     const fleet=this.fleet??=[0,1].map(()=>({active:false}));
     let count=0;
     for(const f of fleet){
@@ -1007,14 +935,12 @@ export class WorldAmbience {
     const used=fleet.filter(x=>x.active).map(x=>x.x);
     const lanes=[84,456,142,398].filter(x=>!used.some(u=>Math.abs(u-x)<130));
     const x=lanes[Math.floor(this.rand()*lanes.length)]??84,n=this.rand()<.5?4:3,spacing=165+this.rand()*35;
-    // The first column of a sector is already in view, so the battle line reads at once.
     const lead=this.fleetFresh===false?-80:420;this.fleetFresh=false;
     Object.assign(f,{active:true,x,n,spacing,speed:10+this.rand()*8,run:0,phase:this.rand()*TAU,gy:lead-this.travel-(n-1)*spacing});
     this.fleetTimer=count?14+this.rand()*10:4+this.rand()*4;
   }
   drawSearchlights(c,m,ships){
     const t=this.clock,a=this.reduced?.06:.13,beams=[];
-    // One lamp per column (the lead ship), plus one ship beyond the frame sweeping the cloud deck.
     for(const [x,y,f,j] of ships)if(j===f.n-1)beams.push([x,y-8,f.phase+j*2.1]);
     beams.push(beams.length<2?[-40,760,1.3]:[FW+40,260,4.2]);
     for(const [x,y,ph] of beams){
@@ -1025,7 +951,6 @@ export class WorldAmbience {
     }
   }
   drawFlak(c,m){
-    // Distant flak in the outer lanes: a brief pinpoint pop, then a smoke puff drifting downwind.
     const t=this.clock,period=.55,k=Math.floor(t/period),wind=MONSOON_WIND;
     for(let s=k-3;s<=k;s++){
       if(noise(s*3.3+.5)<.35)continue;
@@ -1042,7 +967,6 @@ export class WorldAmbience {
   }
   drawMonsoonAir(c){
     const m=this.monsoonSprites(),t=this.clock,g=this.gust(),strike=this.strike,slant=.5;
-    // Torn scud racing along the wind below the aircraft; the whole deck lights with each strike.
     const lit=strike?strike.flash*(this.reduced?.3:1):0;
     for(let i=0;i<3;i++){
       const span=FH+520,spanX=FW+420,p=i*span/3+this.travel*1.5+t*(62+i*14);
@@ -1050,15 +974,12 @@ export class WorldAmbience {
       c.globalAlpha=.8;c.drawImage(m.scud[i],sx,sy);
       if(lit>.01){c.globalAlpha=lit*.7;c.drawImage(m.scudLit[i],sx,sy);}
     }
-    // Sheet lightning deep in the clouds between the main strikes.
     const k=Math.floor(t/1.7),age=t-k*1.7-noise(k*3.9)*.8;
     if(!strike&&age>0&&age<.22&&noise(k*6.1)>.35){
       const f=(age<.04?age/.04:1-(age-.04)/.18)*(this.reduced?.1:.26),left=noise(k*8.3)<.5;
       c.globalCompositeOperation='lighter';c.globalAlpha=f;
       c.drawImage(m.flash,left?-300:FW-320,noise(k*9.1)*520-60,620,540);c.globalCompositeOperation='source-over';
     }
-    // Two rain layers driven hard on the diagonal; lightning catches the near streaks.
-    // The storm eases once LEVIATHAN is down.
     const density=(this.reduced?.5:1)*(this.game?.mode==='victory'?.4:1);
     for(let layer=0;layer<2;layer++){
       const n=Math.round((layer?64:150)*density),speed=layer?1750:950,lenA=layer?30:9,lenB=layer?30:10,wrapX=FW+520;
@@ -1071,7 +992,6 @@ export class WorldAmbience {
       c.globalAlpha=layer?.15+.1*g:.13+.06*g;c.strokeStyle=layer?'#c3d2ca':'#8fa49c';c.lineWidth=layer?1.3:1;c.stroke();
       if(layer&&lit>.15){c.globalAlpha=lit*.35;c.strokeStyle='#fff0c8';c.stroke();}
     }
-    // Gust sheets: dense curtains of rain blown across the field.
     for(let b=0;b<2;b++){
       const P=3.8,local=t+b*1.9,k2=Math.floor(local/P),a2=local-k2*P;
       if(a2>3)continue;

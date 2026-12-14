@@ -32,7 +32,6 @@ try{
  assert.equal(await page.locator('#app').getAttribute('data-screen'),'play');assert.equal(await page.evaluate(()=>__qaCareerGame.practiceStage),1);
  await page.keyboard.down('Space');await page.waitForTimeout(4500);await page.keyboard.up('Space');await page.screenshot({path:new URL('vesper-drill-live.png',output).pathname});
  assert.equal(await page.evaluate(()=>localStorage.getItem('2026-career')),null,'live drills must not create campaign career records');
- // Technical terminal fixture proves isolation even with a huge practice score.
  await page.evaluate(()=>{const g=__qaCareerGame;g._awardScore(999999);g._killEnemy(g.boss);});
  await page.locator('#endScreen').waitFor({state:'visible'});await page.locator('#skipCinemaButton').click();
  assert.match(await page.locator('#personalRecord').textContent(),/UNRANKED/);
@@ -50,13 +49,11 @@ try{
  await page.setViewportSize({width:1440,height:1000});
  await page.locator('#retryButton').click();assert.equal(await page.evaluate(()=>__qaCareerGame.practiceStage),1);
  await button(9);assert.equal(await page.locator('#app').getAttribute('data-screen'),'pause');
- // Pause menu order: Resume, Manual / Options, Restart, Mute, Change aircraft.
  await button(13);assert.equal(await page.evaluate(()=>document.activeElement.id),'pauseOptionsButton');
  await button(13);assert.equal(await page.evaluate(()=>document.activeElement.id),'retryPauseButton');
  await button(12);assert.equal(await page.evaluate(()=>document.activeElement.id),'pauseOptionsButton');
  await button(0);assert.ok(await page.locator('#manualDialog').isVisible());await button(1);assert.ok(await page.locator('#manualDialog').isHidden());
  await page.locator('#changeShipPauseButton').click();await page.locator('#launchButton').click();assert.equal(await page.evaluate(()=>__qaCareerGame.practiceStage),0);
- // Assisted encounter unlock and campaign finish exercise the shipped entry.
  await page.evaluate(()=>{const g=__qaCareerGame;g.stage=2;g._spawnBoss();});await page.waitForTimeout(150);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('2026-career')).bossSeen),2);
  await page.evaluate(()=>{const g=__qaCareerGame;g._awardScore(60000);g.player.hp=1;g.player.lives=1;g.player.invuln=0;g._hurtPlayer(g.player.x,g.player.y);});
@@ -81,7 +78,6 @@ try{
  await page.locator('#changeShipPauseButton').click();await page.locator('#launchButton').click();assert.equal(await page.evaluate(()=>__qaCareerGame.practiceStage),0);
  await page.locator('#touchPause').click();await page.locator('#changeShipPauseButton').click();await page.locator('[data-ship="kestrel"]').focus();await page.keyboard.press('Enter');
  assert.equal(await page.evaluate(()=>__qaCareerGame.practiceStage),0);assert.equal(await page.locator('#app').getAttribute('data-screen'),'play');
- // Controlled other-tab writes exercise the actual stale in-memory career and result UI.
  report.checks.remoteBestDebriefs=[];
  for(const [remoteScore,score,expected] of [[50000,60000,'NEW KESTREL BEST / +10,000 POINTS'],[60000,60000,'KESTREL BEST / 00060000'],[90000,70000,'KESTREL BEST / 00090000']]){
   await page.evaluate(async({remoteScore,score})=>{
