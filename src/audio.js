@@ -1,53 +1,3 @@
-// Every sound in 2026 is synthesized at runtime. This file owns the AudioContext, the mixer and
-// the event routing. Sound designs live in sfx.js, the score in music.js and the ambience beds in
-// soundscape.js.
-//
-// MIXER
-//   combatBus ─> combatDuck ─┐                 repeated fire, hits and small kills (ceiling, ducked by big moments)
-//   alertBus ────────────────┤                 warnings that must cut through (never ducked)
-//   spaceReturn <─ space <─ spaceSend          shared effects reverb (ConvolverNode)
-//   fxBus (effects level) <──┘ ─> fxGate (silent while paused) ─┐
-//   uiBus (effects level) ──────────────────────────────────────┤  interface cues, never paused
-//   musicBus (music level) ────┐                                │
-//   ambienceBus (ambience lvl) ┴─> bedDuck ─> bedFilter ─> bedPause ─┤  low-passed and lowered while paused
-//                                                                    └─> glue ─> limiter ─> master (mute) ─> out
-//
-// SHARED STATE — built every update and passed to MusicDirector.update(state, now) and
-// Soundscape.update(state, now), where now = ctx.currentTime. A fresh object each call.
-//   screen       'title' | 'hangar' | 'play' | 'pause' | 'end'
-//   mode         game.mode: 'title' | 'playing' | 'paused' | 'victory' | 'gameover'
-//   time         game.time (seconds of flight; use with timeline.lightningAt)
-//   stage        1..CAMPAIGN_STAGES
-//   stageTime    seconds into the current sector
-//   bossWarning  0..1 progress through the pre-flagship warning, -1 when none
-//   boss         true while a flagship is alive
-//   bossName     timeline FLAGSHIP_NAMES[stage] ('VESPER' … 'LEVIATHAN', 'HALCYON') | null
-//   bossPhase    1..3, 0 when no flagship
-//   bossHp       0..1 remaining flagship hull (0 when none)
-//   interlude    0..1 progress through the sector-clear interlude, -1 when none
-//   actTwo       true during the long Crown → Iron Monsoon hand-off (other interludes are the normal length)
-//   interludeLength  actual transition length, seconds
-//   intensity    0..1 combat density (enemies, hostile bullets, flagship)
-//   critical     true when the player's hull is at 1 during play
-//   outcome      'victory' | 'gameover' | null (set from the run's end through the end screen)
-//   grade        'S'..'D' after a run, else null
-//   practice     flagship drill number, 0 for the campaign
-//   paused       true on the pause screen or while the game is paused (manual open)
-//   muted        true while sound is muted (the master is already silent)
-//   events       game events new this tick ([] when the batch was already seen)
-//   barPhase     0..1 through the score's current bar (MusicDirector.clock). Always a finite number:
-//                with no score running it follows game.time at 140 bpm, sector 6's tempo. The
-//                sector-6 aurora pulses on it; read it as audio.state.barPhase (audio.state is the
-//                latest state object, or null before the first update with audio unlocked).
-//                It is slewed: it advances by dt / barLength each tick and eases out its error to
-//                the score's clock over about 0.5 s, so a cue change never makes it jump.
-//   barLength    seconds per bar of that clock (60 / bpm * 4)
-//   bpm          tempo of that clock
-// SECTOR 6 LONG CUES — rotating satellite beams and phase-2 tether pulls follow game state, not
-// one event: sfx.syncLoops(t, game, live) starts, updates and stops them every tick. They are
-// tracked long cues, so pause, mute, effects at 0 and leaving play cut them, and they come back
-// for the time left when play resumes. A lost life, the run's end, a flagship's fall and a sector
-// change also cut them (sfx._cutLoops).
 import { CAMPAIGN_STAGES } from './game.js';
 import { SfxLibrary, PRIORITY_EVENTS, RECOVERY_FOLLOW_ON_EVENTS } from './sfx.js';
 import { MusicDirector } from './music.js';
@@ -59,10 +9,8 @@ const MASTER_LEVEL = 0.8;
 const FX_LEVEL = 0.9;
 const UI_LEVEL = 0.8;
 const COMBAT_CEILING = 0.78;
-// Repeated combat in HALCYON phase 3 (see _applyMix): -1.5 dB.
 const DENSE_COMBAT_TRIM = 0.84;
-const BAR_SLEW = 0.17;   // s, time constant of the published bar clock's catch-up (~95% in 0.5 s)
-// Sector 6's tempo: the bar clock's fallback when no score is running.
+const BAR_SLEW = 0.17;
 const FALLBACK_BPM = 140;
 const MAX_VOICES = 96;
 const MAX_COMBAT_VOICES = 40;
@@ -88,7 +36,6 @@ export class AudioEngine {
     }
   }
 
-  // Clears every context-bound field. Called on construction and whenever a context is discarded.
   _reset() {
     this.ctx = null;
     this.master = null; this.limiter = null; this.glue = null;
@@ -147,7 +94,6 @@ export class AudioEngine {
     }
   }
 
-  // Creates the mixer graph, shared buffers and the music / ambience directors.
   _build(ctx) {
     const gain = (value, to) => { const node = ctx.createGain(); node.gain.value = value; if (to) node.connect(to); return node; };
     const compressor = (threshold, knee, ratio, attack, release) => {
@@ -159,7 +105,6 @@ export class AudioEngine {
     this.master = gain(this.muted ? 0 : MASTER_LEVEL, ctx.destination);
     this.limiter = compressor(-2.5, 0, 20, 0.0015, 0.09);
     this.limiter.connect(this.master);
-    // A gentle glue stage binds the score, beds and effects without audible pumping.
     this.glue = compressor(-14, 10, 2.4, 0.012, 0.22);
     this.glue.connect(this.limiter);
 
@@ -222,7 +167,6 @@ export class AudioEngine {
       let last = 0;
       for (let i = 0; i < data.length; i++) { last = (last + 0.02 * random()) / 1.02; data[i] = last; }
     });
-    // Sparse decaying grains: debris, embers and electrical crackle.
     const crackle = make(data => {
       let level = 0;
       for (let i = 0; i < data.length; i++) {
@@ -271,7 +215,6 @@ export class AudioEngine {
       for (let i = 0; i < length; i++) {
         seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
         const position = i / length;
-        // The tail darkens as it decays, like a large open hangar over water.
         const smoothing = 0.15 + position * 0.75;
         low += ((seed / 2147483648 - 1) - low) * (1 - smoothing);
         const early = i < length * 0.04 ? 1.4 : 1;
@@ -299,7 +242,6 @@ export class AudioEngine {
     if (typeof console !== 'undefined') console.warn('[audio] ' + key + ' disabled:', error);
   }
 
-  // Keeps the score and ambience flowing while main.js stops its frame loop (manual dialog).
   _startPump() {
     if (this._pump || typeof window === 'undefined' || typeof setInterval === 'undefined') return;
     this._pump = setInterval(() => {
@@ -348,8 +290,6 @@ export class AudioEngine {
     this._applyMix(false);
   }
 
-  // Interface cue on the ui bus. Requests made while the first gesture is still unlocking audio
-  // are held briefly so the very first click is not silent.
   ui(name) {
     if (!this.ready || !this.ctx) {
       if (this._unlockPromise) this._pendingUi = { name, at: now() };
@@ -365,8 +305,6 @@ export class AudioEngine {
     if (pending && now() - pending.at < 450) this.ui(pending.name);
   }
 
-  // Voice accounting shared by every sfx voice. Combat voices have their own ceiling so dense
-  // fire can never starve warnings and milestones.
   claim(count, combat) {
     if (!this.ready || !this.ctx) return false;
     if (this.activeVoices + count > MAX_VOICES) return false;
@@ -391,8 +329,6 @@ export class AudioEngine {
     return true;
   }
 
-  // Ducks the score and ambience ('beds'), repeated combat sounds ('combat') or both ('all').
-  // Overlapping requests merge: the deepest floor and the latest release win.
   duck(target, floor, hold, release = 0.3, attack = 0.012) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -414,7 +350,6 @@ export class AudioEngine {
     }
   }
 
-  // Long cues (the flagship siren) can be cut when the player pauses, leaves or mutes.
   trackLongCue(cue, seconds = 4) {
     this.longCues.add(cue);
     if (typeof setTimeout !== 'undefined') {
@@ -519,9 +454,6 @@ export class AudioEngine {
     };
   }
 
-  // The published bar clock: advance by dt / barLength, then ease out the wrap-aware error to
-  // the score's clock (BAR_SLEW). Snaps on the first tick, after a gap of more than a second, and
-  // when the source switches between the score and the game-time fallback.
   _slewBar(target, length, now, scored) {
     const s = this._barSlew;
     if (!s || s.scored !== scored || !(now >= s.t) || now - s.t > 1 || !(length > 0)) {
@@ -532,21 +464,16 @@ export class AudioEngine {
     if (dt === 0) return s.phase;
     let phase = s.phase + dt / length;
     let err = target - phase;
-    err -= Math.round(err);   // wrap to [-0.5, 0.5]
+    err -= Math.round(err);
     phase += err * (1 - Math.exp(-dt / BAR_SLEW));
     phase = ((phase % 1) + 1) % 1;
     s.phase = phase; s.t = now;
     return phase;
   }
 
-  // Bus levels, the pause treatment and the mute fade. Writes only when something changed.
   _applyMix(force, state) {
     if (!this.ctx || !this.master) return;
     const paused = state ? state.paused : this.screen === 'pause' || this._lastGame?.mode === 'paused';
-    // HALCYON's eclipse protocol and THE SOVEREIGN's theft and ballet (stage 5 phase 3, stage 6
-    // phases 2-3) are the densest live mixes: void rows, lattices or shard curtains, EMP rings,
-    // tethers and a full kit's hits on the core. Repeated combat sits DENSE_COMBAT_TRIM lower there
-    // (about -1.5 dB), which keeps the limiter's input clear of its threshold.
     const dense = state ? state.boss && state.mode === 'playing' && ((state.stage >= 5 && state.bossPhase === 3) || (state.stage === 6 && state.bossPhase >= 2)) : Boolean(this._dense);
     this._dense = dense;
     const key = [this.musicLevel, this.effectsLevel, this.ambienceLevel, paused, this.muted, dense].join('|');
@@ -560,15 +487,12 @@ export class AudioEngine {
     set(this.fxBus?.gain, this.effectsLevel * FX_LEVEL, 0.03);
     set(this.uiBus?.gain, this.effectsLevel * UI_LEVEL, 0.03);
     set(this.combatBus?.gain, COMBAT_CEILING * (dense ? DENSE_COMBAT_TRIM : 1), 0.4);
-    // Pause: effects stop dead, the score and weather sink behind glass.
     set(this.fxGate?.gain, paused ? 0 : 1, paused ? 0.012 : 0.06);
     set(this.bedFilter?.frequency, paused ? 720 : 20000, paused ? 0.08 : 0.18);
     set(this.bedPause?.gain, paused ? 0.5 : 1, paused ? 0.1 : 0.25);
     if (changedPause && paused) this.stopLongCues();
   }
 
-  // Cues that come from game state rather than events: the flagship siren, the sector-clear
-  // stinger and the critical-hull pulse.
   _presentationCues(state, game) {
     if (!this.sfx || this.muted || this.effectsLevel === 0) {
       if (this.sfx?.loops?.size) this.sfx._cutLoops();
@@ -591,14 +515,11 @@ export class AudioEngine {
       }
     } else if (state.interlude < 0) this.cues.interlude = false;
 
-    // The EMP's dead hum is a long cue that pause and mute cut; if play resumes while the wing
-    // is still down (player.empTime > 0), it comes back for the time left.
     const empTime = Number(game?.player?.empTime) || 0;
     if (live && empTime > 0 && !this.sfx.empHum) {
       try { this.sfx.resumeEmpHum(t, empTime); } catch (error) { this._warn('empHum', error); }
     }
 
-    // Sector 6: rotating beams and tether pulls follow their hazards and enemies.
     try { this.sfx.syncLoops(t, game, live); } catch (error) { this._warn('loops', error); }
 
     if (live && state.critical && this.canPlay('criticalPulse', 1.3)) {

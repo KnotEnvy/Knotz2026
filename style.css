@@ -8,7 +8,6 @@
 
 @media (min-width:741px){.play-screen{padding-top:12px;padding-bottom:12px;align-items:center}.game-stack{width:min(540px,calc((100svh - 136px)*.6));max-width:100%}.briefing-panel{padding-top:0}}
 
-/* A short outcome-specific signal beat precedes the flight record. */
 .end-content{z-index:2;transition:opacity .72s ease,transform .72s ease}
 .end-screen.cinema-intro .end-content{opacity:0;transform:translateY(28px);pointer-events:none}
 .end-curtain{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,rgba(36,83,93,.82),rgba(3,13,22,.96) 66%);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .58s ease,visibility .58s}
@@ -34,7 +33,6 @@
 @keyframes cinema-scan{from{opacity:0;transform:translateY(-240px) scaleX(.1)}to{opacity:1;transform:translateY(190px) scaleX(1)}}
 @media (prefers-reduced-motion:reduce){.end-curtain:before,.end-curtain:after,.end-curtain-mark,.end-curtain-copy{animation:none}.end-curtain,.end-content{transition:none}}
 
-/* Player preferences remain available from every screen. */
 .flight-options{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:22px 0 26px;padding-top:18px;border-top:1px solid var(--line)}.flight-options h3{grid-column:1/-1;margin:0;color:var(--gold);font-size:11px;letter-spacing:.16em}.flight-options label{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--paper);font-size:12px;line-height:1.4}.flight-options label small{display:block;width:100%;padding-left:23px;color:#91b4b3;font-size:10px}.flight-options input{accent-color:var(--gold)}.flight-options .range-option{display:block}.range-option span{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em}.range-option input{width:100%;margin:10px 0 0}.flight-options input[type=checkbox]{width:16px;height:16px;margin:0}.touch-controls button{touch-action:none;user-select:none}.touch-controls{touch-action:none}@media(max-width:740px){.touch-controls button{min-height:44px}.flight-options{gap:14px}.manual-panel{max-height:calc(100dvh - 32px)}}
 
 .sortie-briefing{position:relative;max-width:1440px;margin:18px auto 0;padding:14px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#adc9c5;font-size:9px;letter-spacing:.06em}.sortie-briefing b{color:var(--gold);margin-right:6px}.sortie-briefing small{flex-basis:100%;color:#91afae;font-family:Georgia,serif;font-size:12px;letter-spacing:0}.hangar-screen{padding-top:25px}.hangar-heading h2{font-size:clamp(36px,4.2vw,60px)}.ship-card{min-height:135px}.blueprint{min-height:260px}.ship-detail{min-height:430px}.ship-detail canvas{max-height:280px}@media(max-width:740px){.hangar-screen{padding-top:20px}.sortie-briefing{gap:10px;font-size:8px}.sortie-briefing small{font-size:12px}.ship-card{min-height:112px}.ship-detail{min-height:380px}.blueprint{min-height:205px}}
@@ -47,7 +45,6 @@
 @media(max-width:360px){.compact-controls .mobile-hud{padding:6px 8px;line-height:1.2;left:5px;right:5px;top:5px}.compact-controls .mobile-hud-top strong{font-size:16px}.compact-controls .mobile-hud-row span{font-size:9px}.compact-controls .mobile-hud-row b{font-size:11px;margin-left:3px}.compact-controls .mobile-wake{padding:5px;font-size:9px;left:5px;right:5px;bottom:5px}}
 @media (max-height:540px) and (orientation:landscape){.compact-controls .game-frame{width:calc((100dvh - 12px)*.6)}.compact-controls .mobile-hud{line-height:1.2}.compact-controls .touch-controls{flex-wrap:nowrap}.flight-signal{flex-basis:auto;max-width:100px;min-height:24px;font-size:9px;line-height:1.5}.modal-panel{max-height:calc(100dvh - 24px)}}
 
-/* The maximum instrument stack must clear the forward collision core. */
 .compact-controls .mobile-hud-row{gap:4px}
 .compact-controls .mobile-hud-row span{white-space:nowrap}
 .compact-controls .mobile-hud #mobileBossRow{white-space:nowrap;line-height:1.15;margin-top:2px}
@@ -60,7 +57,6 @@
  .compact-controls .mobile-hud-row b{font-size:12px;margin-left:2px}
  .compact-controls .mobile-hud #mobileBossRow{font-size:10px}
 }
-/* Keep the flight controls available while returning brand chrome to the field. */
 @media(orientation:portrait){
  body.compact-controls:has(.app[data-screen="play"]) .identity{display:none}
  body.compact-controls:has(.app[data-screen="play"]) .masthead{height:44px}
@@ -77,14 +73,12 @@
 @media(max-width:740px){.career-summary{align-items:flex-start;flex-direction:column}.career-summary strong{font-size:13px}.training-deck{flex-direction:column;align-items:stretch;padding:13px;gap:14px}.training-deck p{max-width:none}.drill-button{padding:9px 7px;min-height:64px}.drill-button span{font-size:11px}.drill-button small{font-size:10px;line-height:1.4}.debrief-metrics{gap:10px}.debrief-metrics span{font-size:9px}.debrief-metrics b{font-size:12px;margin-left:3px}.flight-debrief{padding:12px}#flightAdvice{font-size:14px}.personal-record{line-height:1.5}.end-content{padding-bottom:85px}}
 .end-footer{position:relative;bottom:auto}
 
-/* Keep departure visible while the optional training deck can scroll. */
 .hangar-screen{padding-bottom:130px}
 .hangar-bottom{position:fixed;left:0;right:0;bottom:0;z-index:26;max-width:none;margin:0;padding:12px clamp(20px,4vw,70px);background:rgba(7,25,34,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px)}
 @media(max-width:740px){.hangar-screen{padding-bottom:112px}.hangar-bottom{padding:12px 13px}.hangar-bottom .mission-route{display:none}.ship-detail-bottom{grid-template-columns:minmax(0,1fr) 115px}.ship-detail-bottom>div{min-width:0}.ship-title-row{flex-wrap:wrap}}
 @media(max-width:440px){.grade-lockup{position:static;align-self:flex-start;display:flex;flex-direction:row;align-items:center;gap:14px;margin:4px 0 16px}.grade-lockup strong{font-size:44px;line-height:1}.grade-lockup span{font-size:8px}}
 @media(max-width:740px){.hangar-layout{flex-direction:column}}
 
-/* Arsenal instruments: one equipment line in portrait and short landscapes. */
 .mobile-equipment{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#9df3ef;font-size:10px;line-height:1.25;white-space:nowrap}
 .mobile-equipment label{display:flex;align-items:center;gap:3px;color:#c3a3ff}
 .mobile-equipment progress{width:30px!important;height:3px!important;accent-color:#c3a3ff}
@@ -97,7 +91,6 @@
 
 .mobile-equipment.reflector-low progress{accent-color:#ff806f}
 
-/* Three compact instrument lines leave a full recovery lane above the craft. */
 .compact-controls .mobile-hud{padding:3px 6px;line-height:1.05;top:4px;left:5px;right:5px}
 .compact-controls .mobile-hud-top{align-items:center;gap:4px;line-height:15px}
 .compact-controls .mobile-hud-top strong{font-size:14px;line-height:15px}
@@ -114,7 +107,6 @@
  .compact-controls .mobile-hud-row b{font-size:9px}
 }
 
-/* Act II: sector 4 onward. Gold-on-storm accents mark the second act in the hangar and title. */
 .title-act{max-width:440px;margin:-12px 0 26px;padding:9px 12px;border-left:2px solid var(--hot);background:linear-gradient(90deg,rgba(18,30,27,.78),rgba(18,30,27,0));color:#c8d3c6;font:italic 15px/1.45 Georgia,serif}
 .title-act b{margin-right:9px;color:var(--gold);font:normal 900 10px Arial,Helvetica,sans-serif;letter-spacing:.24em}
 .drill-button span em{margin-left:6px;padding:1px 5px;border:1px solid rgba(233,112,87,.6);color:#ffb39f;font-style:normal;font-size:8px;letter-spacing:.16em;vertical-align:2px}
@@ -127,11 +119,9 @@
 .manual-act b{color:var(--gold)}
 @media(max-width:740px){.drill-buttons{grid-template-columns:repeat(2,1fr)}.title-act{font-size:13px;margin:-6px 0 18px}}
 
-/* Act I drill badges use the cockpit cyan; Act II keeps the typhoon coral. */
 .drill-button:not(.act-two) span em{color:var(--cyan);border-color:rgba(118,246,235,.45)}
 @media(min-width:741px){.drill-buttons{grid-template-columns:repeat(var(--campaign-stages,5),minmax(0,1fr))}.drill-button{padding:10px 7px}.drill-button span{font-size:10px}}
 
-/* Keep each act badge with its drill name at compact desktop widths. */
 .drill-button span{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .drill-button span em{display:inline-block;flex:none;margin-left:0;white-space:nowrap}
 @media(min-width:741px) and (max-width:1500px){.drill-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}}

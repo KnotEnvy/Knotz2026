@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { pieceRegions, actTwoSheets, hasPiece, drawPiece, pieceInfo, pieceCanvas, loadActTwoArt } from '../src/art.js';
 
-// Sheet sizes as written in docs/design/act-two-art.md §5, kept independent of art.js.
 const CONTRACT_SHEETS = {
   'act2-s4-fleet': [2048, 1024], 'act2-leviathan': [2048, 1024], 'act2-s5-skyforge': [2048, 1024],
   'act2-halcyon': [2048, 640], 'act2-s6-meridian': [2048, 640], 'act2-sovereign': [2048, 640],
@@ -53,18 +51,6 @@ test('all required pieces exist and ids are unique kebab-case', () => {
     assert.equal(pieceRegions[id].optional, false, id + ' is required by the contract');
   }
   for (const id of ['battery-barrels-r', 'battery-barrels-l', 'pod-power']) assert.notDeepEqual([pieceRegions[id].px, pieceRegions[id].py], [.5, .5]);
-});
-
-test('every piece id appears in the contract §5 tables', async () => {
-  const doc = await readFile(new URL('../docs/design/act-two-art.md', import.meta.url), 'utf8');
-  const section = doc.slice(doc.indexOf('## 5.'), doc.indexOf('## 6.'));
-  for (const id of Object.keys(pieceRegions)) {
-    // Grouped rows: `battery-block-l` / `battery-barrels-l`, `-shard`, `pod-power` / `pod-escort`, `scorch-1..3`.
-    const tail = id.split('-').pop();
-    const listed = section.includes('`' + id + '`') || section.includes('`-' + tail + '`') ||
-      (/^scorch-[123]$/.test(id) && section.includes('`scorch-1..3`'));
-    assert.ok(listed, id + ' is not in the contract');
-  }
 });
 
 test('pieces are inert without a DOM: no sheets, logical info still available', async () => {

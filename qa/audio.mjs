@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-// Live-browser audio checks: bus routing, pause treatment, interface cues, presentation cues and
-// five in-flight recordings (12 s each for sectors 1-3 and LEVIATHAN phase 3 with a maxed kit, then
-// 30 s of HALCYON phase 3 with the sector-5 reference kit, metered before the limiter), plus the
-// EMP hum on pause and its return on resume.
-// These are measurements, not listening judgments.
 const origin=process.env.GAME_URL||'http://127.0.0.1:4173/';
 const output=new URL('../artifacts/audio/',import.meta.url);await mkdir(output,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
@@ -19,7 +14,6 @@ try{
  await page.goto(origin);await page.locator('#enterHangarButton').click();
  await page.waitForFunction(()=>window.__qaSound?.audio.ready);
  report.directors=await page.evaluate(()=>({music:!!__qaSound.audio.music,soundscape:!!__qaSound.audio.soundscape}));
- // Interface cues: every name creates voices on the ui bus.
  report.ui=await page.evaluate(()=>{
   const a=__qaSound.audio,result={};
   for(const name of ['focus','select','confirm','back','launch','pause','resume','open','close','tick','skip']){
@@ -53,7 +47,6 @@ try{
  assert.ok(routing.ambientZero<.00001&&routing.allZero<.00001,'zero controls must silence their routes');
  report.routing=routing;
  if(await page.locator('#resumeButton').isVisible())await page.locator('#resumeButton').click();
- // Presentation cue: the flagship siren starts once from game state and stops on pause.
  report.flagshipWarning=await page.evaluate(async()=>{
   const {audio:a,game:g}=__qaSound;a.setLevels(0,.8,.6);g._start();g.player.invuln=999;g._beatIndex=g._laneIndex=99;
   g.stageTime=g.stageGoal[1]-2.6;await new Promise(r=>setTimeout(r,250));
@@ -65,7 +58,6 @@ try{
   const a=__qaSound.audio,play=a.playEvent.bind(a);__qaSound.counts={};
   a.playEvent=(event,game)=>{const counts=__qaSound.counts;counts[event.type]=(counts[event.type]||0)+1;play(event,game);};
  });
- // Recording of the master bus (12 s by default) with peak, RMS and voice metering every 30 ms.
  const record=(ms=12000)=>page.evaluate(async(ms)=>{
    const a=__qaSound.audio,ctx=a.ctx,dest=ctx.createMediaStreamDestination(),meter=ctx.createAnalyser();meter.fftSize=2048;a.master.connect(dest);a.master.connect(meter);
    const chunks=[],samples=[],data=new Float32Array(meter.fftSize),recorder=new MediaRecorder(dest.stream,{mimeType:'audio/webm;codecs=opus'});
@@ -96,8 +88,6 @@ try{
   const file=`${ship}-sfx-ambience.webm`;await writeFile(new URL(file,output),Buffer.from(base64,'base64'));
   report.samples.push({ship,stage:index+1,file,duration:12,timeline:'0–1.8s ambience;1.8s fire/targets;5.8s special;7.8s roll;9s shield-break cue',...metrics});
  }
- // Drill 4: LEVIATHAN phase 3 (spirals, void spreads, scavengers) against a maxed Manta kit,
- // 12 s of movement and held fire. The densest live Act II mix.
  if(recordLegs){
   await page.evaluate(()=>{
    const {game:g,audio:a}=__qaSound;g.shipId='manta';g.startDrill(4);
@@ -120,11 +110,6 @@ try{
   const file='leviathan-p3-sfx-ambience.webm';await writeFile(new URL(file,output),Buffer.from(base64,'base64'));
   report.samples.push({ship:'manta',stage:4,drill:4,file,duration:12,timeline:'LEVIATHAN phase 3, maxed kit; fire held; strafing left/right every 1.4 s',...metrics});
  }
- // Drill 5: HALCYON phase 3 (void lattices, void rows, EMP rings, hangar drones) against the
- // sector-5 reference kit with music, effects and ambience all at full, for 30 s (round 3; was
- // 12 s), so several lattice frames and EMP pulses land. The glue stage feeds the limiter, so its
- // peak is the mix before limiting: it must stay under 0.75. Then an EMP catches the wing, a pause
- // must cut its dead hum, and resuming with the wing still down must bring the hum back.
  if(recordLegs){
   await page.evaluate(()=>{
    const {game:g,audio:a}=__qaSound;g.shipId='kestrel';g.startDrill(5);
@@ -132,7 +117,6 @@ try{
    g._syncEscortSlots();g._syncOrbitals();g._syncArsenal();g.threat=g._threatTarget();
    const boss=g.boss;for(const b of g.enemies.filter(e=>e.type==='foundryBay'))g._killEnemy(b,false,true);
    boss.age=Math.max(boss.age,6);boss.phase=3;boss.phaseStart=boss.age;boss.hp=Math.floor(boss.maxHp/3)-1;g._halcyonEnterPhase(boss);
-   // Hold HALCYON in phase 3 for the whole leg (the reference kit would otherwise kill it).
    const update=g.update.bind(g);g.update=(dt,input)=>{update(dt,input);if(g.boss){g.player.invuln=999;g.boss.hp=Math.max(g.boss.hp,g.boss.maxHp*.12);}};
    __qaSound.restoreUpdate=()=>{g.update=update;};
    a.setLevels(1,1,1);a.lastSound.clear();__qaSound.counts={};
@@ -153,7 +137,6 @@ try{
   assert.ok(metrics.events.shoot>40&&metrics.events.laserWarn>0&&metrics.events.empCharge>0,'the leg must exercise held fire, the void lattice and EMP rings');
   const file='halcyon-p3-sfx-ambience.webm';await writeFile(new URL(file,output),Buffer.from(base64,'base64'));
   report.samples.push({ship:'kestrel',stage:5,drill:5,file,duration:30,timeline:'HALCYON phase 3, sector-5 reference kit, all levels at full; fire held; strafing left/right every 1.4 s',gluePeak:p3.gluePeak,...metrics});
-  // EMP: a ring pulses on the still ship (no roll), the hum starts; pause cuts it.
   report.empPause=await page.evaluate(async()=>{
    const {game:g,audio:a}=__qaSound,p=g.player;p.roll=0;
    g.hazards.push({id:9e6,kind:'emp',x:p.x,y:p.y,r:120,charge:.95,chargeTime:1.2,age:1.15,state:'charge'});
@@ -161,7 +144,6 @@ try{
    const hum=a.sfx.empHum,started=!!hum&&!hum.stopped,empTime=p.empTime;
    a.setScreen('pause');a.update({...g,mode:'paused',events:[]},0);
    const stopped=!!hum?.stopped,cleared=a.sfx.empHum===null;
-   // Resume with the wing still down: the hum comes back for the time left.
    a.setScreen('play');a.update({...g,mode:'playing',events:[]},0);
    const back=a.sfx.empHum,resumed=!!back&&back!==hum&&!back.stopped&&p.empTime>0;
    __qaSound.restoreUpdate?.();

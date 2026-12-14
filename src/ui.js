@@ -1,5 +1,4 @@
 import { CAMPAIGN_STAGES } from './game.js';
-// Canvas-native cockpit UI. No fonts, icons, or images are loaded from outside the browser.
 const W = 540;
 const H = 900;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -106,8 +105,6 @@ export class HUD {
     this.time = 0;
     this.banner = "";
     this.bannerTime = 0;
-    // Sector, flagship, phase and extend moments are drawn by Sequences (src/sequences.js).
-    // Their banner text is still kept here for the phone flight-signal readout.
     this.bannerSequenced = false;
     this.deferSequencedBanners = true;
     this.encounterName = "";
@@ -171,7 +168,6 @@ export class HUD {
         this.banner = "HOSTILE FLAGSHIP";
         this.bannerTime = 2.3;
       } else if (event.type === "bossDown") {
-        // Reactor, lance and armor callouts go stale once the flagship is gone.
         if (!this.bannerSequenced) this.bannerTime = 0;
       } else if (event.type === "bossPhase") {
         this.banner = "PATTERN SHIFT";
@@ -215,7 +211,6 @@ export class HUD {
     this.wakeConvertTime = Math.max(0, this.wakeConvertTime - (Number(dt) || 1 / 60));
 
     this.hudClock += clamp(Number(dt) || 1 / 60, 0, 0.1);
-    // Keep the four weapon pips on the mobile boss row without adding HUD height.
     if (this.compact && typeof document !== 'undefined') {
       const host = document.getElementById('mobileBossRow');
       if (host && !this.mobileTurrets) {
@@ -238,7 +233,6 @@ export class HUD {
         }
       }
     }
-    // Mobile readouts run every frame, even when the canvas HUD reuses its layer.
     this.salvageCount=0;
     for(const item of game.pickups||[])if(item.salvage&&!item.dead)this.salvageCount++;
     if (this.layerCtx && this.layerReady && this.hudClock < 1 / 30) { ctx.drawImage(this.layer, 0, 0); return; }
@@ -305,7 +299,6 @@ export class HUD {
 
     this.lastPower = player.power;
     this.lastCombo = game.combo;
-    // Equipment stays in the same compact rail, including during flagships.
     panel(ctx,11,102,518,36,.9);
     text(ctx,'PWR '+Math.max(1,Number(player.level||player.power)||1),25,120,15,COLORS.gold,800);
     if(this.recoverTime>0&&this.recoveredType==='power')rule(ctx,25,129,82,129,'rgba(255,245,200,.8)');
@@ -333,8 +326,6 @@ export class HUD {
   }
 
   drawFleetStatus(ctx, game) {
-    // LEVIATHAN settles close to the top. Compress the cockpit so its 160 px
-    // deck and child guns stay visible at their actual collision coordinates.
     const p=game.player||{};
     panel(ctx,11,10,518,52,.94);
     text(ctx,'SCORE',25,23,9,COLORS.muted,700,'left',1.2);

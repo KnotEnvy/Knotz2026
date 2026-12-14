@@ -1,21 +1,12 @@
-// Environmental ambience for Storm Atlas: one procedural bed per screen and sector,
-// crossfaded as the flight moves on. Beds are built from a few shared noise buffers,
-// filters and slow LFOs; one-shots (gulls, clanks, thunder, groans, PA bursts) are scheduled
-// slightly ahead of the audio clock, and resume calmly after a frame stall instead of bursting.
-//
-// The engine owns the ambience bus it hands us: its level, mute and the pause filter.
-// Nodes are created only when a bed starts or a one-shot fires, never per frame.
 import { CAMPAIGN_STAGES } from './game.js';
 import { lightningAt } from './timeline.js';
 
-const FADE = 2.4;          // seconds for a bed crossfade to settle (time constant FADE / 3)
-const LOOKAHEAD = 0.3;     // one-shot scheduling horizon, seconds
-const RETIRE_AFTER = 7;    // a faded bed releases its nodes this long after it goes quiet
-const INTERLUDE = 3.5;     // sector-clear transition length (timeline.INTERLUDE_LENGTH)
-const DRONE_ROOT = 36.71;  // D1: the Crown drone and flagship pressure sit on D
+const FADE = 2.4;
+const LOOKAHEAD = 0.3;
+const RETIRE_AFTER = 7;
+const INTERLUDE = 3.5;
+const DRONE_ROOT = 36.71;
 const PRESSURE_BY_PHASE = [0, 0.55, 0.78, 1];
-// Buffers are generated one per frame (about 1-10 ms each) so starting audio never hitches.
-// The reverb is split: build its impulse on one frame, hand it to the convolver on the next.
 const WARMUP = ['pink', 'brown', 'white', 'irBuild', 'irLoad', 'patter'];
 const REVERB_SECONDS = 2;
 const NEEDS_PATTER = new Set(['sector2', 'sector4', 'endDefeat']);
@@ -33,7 +24,6 @@ function seeded(seed) {
   };
 }
 
-// Which bed a state calls for.
 function bedFor(s) {
   const screen = s.screen, mode = s.mode;
   if (screen === 'title') return 'title';
@@ -50,8 +40,6 @@ function bedFor(s) {
 }
 const inFlight = s => (s.screen === 'play' || s.screen === 'pause' || (!s.screen && (s.mode === 'playing' || s.mode === 'paused')));
 
-// A looping buffer whose overrun is crossfaded into its start, so the loop point is seamless.
-// Low-frequency material is generated at a reduced rate; the source node resamples it.
 function loopBuffer(ctx, seconds, channels, fill, rate = ctx.sampleRate) {
   const n = Math.max(8, Math.floor(seconds * rate));
   const x = Math.max(1, Math.min(Math.floor(rate * 0.3), Math.floor(n / 4)));
@@ -68,7 +56,6 @@ function loopBuffer(ctx, seconds, channels, fill, rate = ctx.sampleRate) {
   }
   return buffer;
 }
-// Remove DC and set a common RMS so layer gains mean the same thing for every colour of noise.
 function normalise(data, rms = 0.3) {
   let mean = 0;
   for (let i = 0; i < data.length; i++) mean += data[i];
@@ -94,7 +81,6 @@ class Bed {
     this.gain.gain.setTargetAtTime(level, now, tc);
     this.send.gain.setTargetAtTime(level, now, tc);
   }
-  // Schedule fn(at, state) every min..max seconds; the first call lands in first[0]..first[1].
   every(min, max, fn, first = [min * 0.3, min]) {
     const sc = this.scape;
     this.events.push({ min, max, fn, next: sc.now + sc.between(first[0], first[1]) });
@@ -104,7 +90,6 @@ class Bed {
     for (const ev of this.events) {
       let guard = 0;
       while (ev.next <= now + LOOKAHEAD && guard++ < 3) {
-        // After a long stall (manual open, tab hidden) pick up gently instead of firing a backlog.
         if (ev.next < now - 1) { ev.next = now + sc.between(ev.min * 0.25, ev.min * 0.8); continue; }
         ev.fn(Math.max(ev.next, now + 0.02), state);
         ev.next += sc.between(ev.min, ev.max);
@@ -120,7 +105,6 @@ class Bed {
 }
 
 export class Soundscape {
-  // ctx: AudioContext; out: GainNode (ambience bus). options.seed makes renders repeatable.
   constructor(ctx, out, options = {}) {
     this.ctx = ctx; this.out = out;
     this.r = seeded(Number.isFinite(options.seed) ? options.seed : Math.floor(Math.random() * 2 ** 32));
@@ -130,7 +114,6 @@ export class Soundscape {
     this.buffers = {}; this.targets = new WeakMap(); this.warmup = WARMUP.slice();
   }
 
-  // Called every frame on every screen with the shared audio state (see audio.js buildState).
   update(state, now) {
     if (this.stopped || this.failed || !this.ctx) return;
     try {
@@ -144,7 +127,6 @@ export class Soundscape {
         if (job === 'irBuild') this.impulse = this._impulse(REVERB_SECONDS);
         else if (job === 'irLoad') { this.reverb.buffer = this.impulse; this.impulse = null; }
         else this._buffer(job);
-        // Hold the first bed until its noise is ready; it then fades in normally.
         const waiting = this.warmup.some(j => !j.startsWith('ir') && (j !== 'patter' || NEEDS_PATTER.has(name)));
         if (!this.current && waiting) return;
       }
@@ -157,13 +139,11 @@ export class Soundscape {
       this._interlude(s, t);
       this._retire(t);
     } catch (error) {
-      // A broken ambience must never take the rest of the audio down with it.
       this.failed = true; this.error = error;
       try { this.master?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2); } catch (_) {}
     }
   }
 
-  // Fade out and release all nodes.
   stop() {
     if (this.stopped) return;
     this.stopped = true;
@@ -172,7 +152,6 @@ export class Soundscape {
     try { this.master.gain.setTargetAtTime(0, now, 0.12); } catch (_) {}
     const beds = this.beds.slice();
     this.beds = []; this.current = null; this.pressure = null;
-    // Let the fade finish, then release everything once the last tail has stopped.
     const end = this.ctx.createBufferSource();
     end.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
     end.onended = () => {
@@ -183,10 +162,8 @@ export class Soundscape {
     end.start(now + 0.7);
   }
 
-  // ---------------------------------------------------------------- infrastructure
   _init() {
     const ctx = this.ctx;
-    // A gentle 28 Hz high-pass keeps sub-rumble from eating headroom the score and effects need.
     this.master = ctx.createGain(); this.master.gain.value = 1;
     this.subCut = this._filter('highpass', 28, 0.6);
     this.master.connect(this.subCut); this.subCut.connect(this.out);
@@ -220,7 +197,6 @@ export class Soundscape {
         normalise(d);
       }, Math.min(ctx.sampleRate, 12000));
     } else if (name === 'patter') {
-      // Rain on the canopy: sparse drops, most tiny, a few heavy.
       buffer = loopBuffer(ctx, 4.7, 2, (d, ch, rate) => {
         const drops = Math.floor(d.length / rate * 140);
         for (let k = 0; k < drops; k++) {
@@ -237,7 +213,6 @@ export class Soundscape {
     this.buffers[name] = buffer;
     return buffer;
   }
-  // Stereo hall: decorrelated decaying noise that darkens as it fades.
   _impulse(seconds) {
     const ctx = this.ctx, rate = ctx.sampleRate, n = Math.max(8, Math.floor(seconds * rate));
     const buffer = ctx.createBuffer(2, n, rate), pre = Math.floor(0.021 * rate);
@@ -262,7 +237,6 @@ export class Soundscape {
     const p = this.ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); return p;
   }
   _chain(nodes) { for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]); return nodes[nodes.length - 1]; }
-  // Smooth a parameter toward a value, writing automation only when the target changes.
   _target(param, value, now, tc) {
     const last = this.targets.get(param);
     if (last !== undefined && Math.abs(last - value) < 1e-4) return;
@@ -284,7 +258,6 @@ export class Soundscape {
     return o;
   }
   _keep(bed, ...nodes) { bed.nodes.push(...nodes); }
-  // A one-shot destination: panned into the bed, with a reverb send.
   _spot(bed, pan, send) {
     const p = this._panner(pan), sg = this._gain(send);
     p.connect(bed.gain); p.connect(sg); sg.connect(bed.send);
@@ -293,7 +266,6 @@ export class Soundscape {
   _release(source, nodes) {
     source.onended = () => { for (const n of nodes) { try { n.disconnect(); } catch (_) {} } };
   }
-  // A one-shot noise source. It loops (seamlessly) so long tails never hit the end of the buffer.
   _burst(name, at, dur, rate = 1) {
     const s = this.ctx.createBufferSource();
     s.buffer = this._buffer(name); s.loop = true; s.playbackRate.value = rate;
@@ -301,7 +273,6 @@ export class Soundscape {
     return s;
   }
 
-  // ---------------------------------------------------------------- bed switching
   _switch(name, now) {
     if (this.current) {
       this.current.active = false;
@@ -317,7 +288,6 @@ export class Soundscape {
   _bedLevel(s) {
     let level = 1;
     if (inFlight(s)) {
-      // Sit under combat: thin out as the screen fills, and give flagships the floor.
       level *= 1 - 0.32 * clamp(Number(s.intensity) || 0, 0, 1);
       if (s.boss) level *= 0.82;
     }
@@ -343,16 +313,14 @@ export class Soundscape {
     else if (name === 'sector4') this._typhoon(bed);
     else if (name === 'sector5') this._skyforge(bed);
     else if (name === 'sector6') this._meridian(bed);
-    else if (/^sector\d+$/.test(name)) this._meridian(bed); // later sectors borrow the latest bed until scored
+    else if (/^sector\d+$/.test(name)) this._meridian(bed);
     else if (name === 'endVictory') this._calm(bed);
     else if (name === 'endDefeat') this._storm(bed);
     else if (name === 'pressure') this._pressureBed(bed);
     return bed;
   }
 
-  // ---------------------------------------------------------------- beds
   _title(bed) {
-    // Dawn over open ocean from the carrier's island: wind, swell, gulls, a deck at work far below.
     this._wind(bed, { level: 0.1, freq: 480, q: 0.8, gust: [2.5, 6.5], depth: 0.6, low: 0.05, whistle: 0.01, whistleFreq: 1150 });
     this._sea(bed, { level: 0.17, cutoff: 560, hiss: 0.09, every: [5.5, 9.5], width: 0.6 });
     bed.every(5, 13, at => this._gull(bed, at, this.between(0.35, 0.85)), [1.5, 4]);
@@ -361,7 +329,6 @@ export class Soundscape {
     bed.every(35, 70, at => this._whistle(bed, at), [16, 26]);
   }
   _hangar(bed) {
-    // A cavernous hangar deck: room tone, ventilation, mains hum, machinery and a muffled PA.
     const roomLp = this._filter('lowpass', 150), room = this._gain(0.1);
     this._chain([this._loop(bed, 'brown', 0.9), roomLp, room, bed.gain]);
     const vent = this._filter('bandpass', 340, 0.6), ventAmp = this._gain(0.035);
@@ -383,7 +350,6 @@ export class Soundscape {
     bed.every(18, 34, at => this._motor(bed, at), [6, 12]);
   }
   _shallows(bed) {
-    // Sector 01: soft canopy air, reef swell far below, the odd gull.
     const rush = this._rush(bed, { level: 0.075, cut: 2200 });
     this._sea(bed, { level: 0.075, cutoff: 380, hiss: 0.025, every: [6, 10], width: 0.5 });
     this._wind(bed, { level: 0.045, freq: 650, q: 0.7, gust: [3, 7], depth: 0.5, low: 0.02 });
@@ -391,7 +357,6 @@ export class Soundscape {
     this._flightModulation(bed, rush, 0.075);
   }
   _stormWall(bed) {
-    // Sector 02: rain on the canopy, gusting gale, foundry booms; thunder follows lightningAt().
     const rush = this._rush(bed, { level: 0.065, cut: 1900 });
     this._rain(bed, { level: 0.16, patter: 0.06 });
     this._wind(bed, { level: 0.13, freq: 420, q: 0.9, gust: [1.6, 4.5], depth: 0.9, low: 0.07, whistle: 0.028, whistleFreq: 880 });
@@ -399,7 +364,6 @@ export class Soundscape {
     this._flightModulation(bed, rush, 0.065);
   }
   _crown(bed) {
-    // Sector 03: the maelstrom. A D drone, a circling roar, hull groans and rare red thunder.
     const rush = this._rush(bed, { level: 0.055, cut: 1700 });
     this._drone(bed, { level: 0.1 });
     this._roar(bed, { level: 0.11, swirl: 0.05 });
@@ -417,9 +381,6 @@ export class Soundscape {
     this._flightModulation(bed, rush, 0.055);
   }
   _skyforge(bed) {
-    // Sector 05: dusk above the typhoon. Thin, bright air instead of rain; a far formation of
-    // piston engines beating against each other; factory platforms clanking out across the sky,
-    // their knocks thrown back off the cloud floor; thunder trapped in the cloud sea below.
     const rush = this._rush(bed, { level: 0.05, cut: 3200 });
     this._wind(bed, { level: 0.21, freq: 1250, q: 1.4, gust: [2.4, 6], depth: 0.75, low: 0.018, whistle: 0.055, whistleFreq: 2350 });
     this._wind(bed, { level: 0.08, freq: 3400, q: 2.2, gust: [3.5, 8], depth: 0.6 });
@@ -430,22 +391,16 @@ export class Soundscape {
     this._flightModulation(bed, rush, 0.042);
   }
   _meridian(bed) {
-    // Sector 06: the edge of space at eclipse. Near silence: thin canopy air, a high solar-wind
-    // hiss drifting across the field, faint radio static, and an aurora shimmer (D and A, very
-    // high and soft) that swells once per bar of the score (state.barPhase). No thunder:
-    // lightningAt(t, 6) has no strikes.
     const rush = this._rush(bed, { level: 0.045, cut: 2600 });
     const hissHp = this._filter('highpass', 3800, 0.6), hissBand = this._filter('bandpass', 7200, 0.9), hiss = this._gain(0.034), hissPan = this._panner(0);
     this._chain([this._loop(bed, 'white', this.between(0.97, 1.03)), hissHp, hissBand, hiss, hissPan, bed.gain]);
     this._lfo(bed, hissBand.frequency, 0.029, 1700);
     this._lfo(bed, hiss.gain, 0.047, 0.012);
     if (hissPan.pan) this._lfo(bed, hissPan.pan, 0.019, 0.6);
-    // A constant bed of static, barely there, band-limited like a far receiver.
     const staticBand = this._filter('bandpass', 2300, 1.6), staticAmp = this._gain(0.007);
     this._chain([this._loop(bed, 'white', 0.71), staticBand, staticAmp, bed.gain]);
     this._lfo(bed, staticAmp.gain, 0.13, 0.003);
     this._keep(bed, hissHp, hissBand, hiss, hissPan, staticBand, staticAmp);
-    // The aurora: a soft cluster on D6, A6 and E7 with slow chorus; each bar it swells and settles.
     const shimmer = this._gain(0), shimmerLp = this._filter('lowpass', 5200, 0.5), shimmerSend = this._gain(0.9);
     shimmer.connect(shimmerLp); shimmerLp.connect(bed.gain); shimmerLp.connect(shimmerSend); shimmerSend.connect(bed.send);
     for (const [f, a, pan] of [[1174.66, 0.5, -0.4], [1176.1, 0.35, 0.4], [1760, 0.32, 0.25], [2637, 0.12, -0.2]]) {
@@ -463,7 +418,6 @@ export class Soundscape {
     bed.modulate = (s, now) => {
       air(s, now);
       const phase = Number.isFinite(s.barPhase) ? s.barPhase : -1, bar = Number(s.barLength) > 0 ? s.barLength : 240 / 140;
-      // Swell on each downbeat (the phase wraps), settle across the bar.
       if (phase >= 0 && phase < last - 0.5) {
         const peak = s.mode === 'gameover' ? 0 : 0.017, floor = 0.004;
         shimmer.gain.cancelScheduledValues?.(now);
@@ -474,7 +428,6 @@ export class Soundscape {
     };
   }
   _radio(bed, at) {
-    // Faint radio static: a short band-limited crackle burst, chopped by a fast syllable-like gate.
     const dur = this.between(0.25, 0.9), noise = this._burst('white', at, dur + 0.1);
     const band = this._filter('bandpass', this.between(1600, 3200), this.between(2, 4)), am = this._gain(0.5), env = this._gain(0);
     const chop = this.ctx.createOscillator(); chop.type = 'square'; chop.frequency.value = this.between(9, 26);
@@ -487,7 +440,6 @@ export class Soundscape {
     this._release(noise, [noise, band, am, env, chop, depth, out, ...spot.nodes]);
   }
   _heterodyne(bed, at) {
-    // A distant carrier drifting through the band: a thin whistle that slides and fades.
     const dur = this.between(2.5, 4.5), f = this.between(700, 1300);
     const osc = this.ctx.createOscillator(), env = this._gain(0), out = this._gain(0.0045);
     osc.frequency.setValueAtTime(f, at); osc.frequency.linearRampToValueAtTime(f * this.between(1.15, 1.5), at + dur);
@@ -498,8 +450,6 @@ export class Soundscape {
     this._release(osc, [osc, env, out, ...spot.nodes]);
   }
   _engines(bed, o) {
-    // Distant multi-engine drone: four radial engines per side, a few cents apart, so the
-    // formation throbs slowly. Mostly below 300 Hz and low-passed, it sits under the score.
     const lp = this._filter('lowpass', 320, 0.7), amp = this._gain(o.level);
     for (const [base, pan] of [[61.7, -0.5], [74.3, 0.45]]) {
       const panner = this._panner(pan);
@@ -511,7 +461,6 @@ export class Soundscape {
       }
       panner.connect(lp); this._keep(bed, panner);
     }
-    // Prop wash: a band of noise that breathes with the engines.
     const wash = this._filter('bandpass', 210, 1.4), washAmp = this._gain(o.level * 0.7);
     this._chain([this._loop(bed, 'brown', 1.3), wash, washAmp, lp]);
     this._chain([lp, amp, bed.gain]);
@@ -520,8 +469,6 @@ export class Soundscape {
     this._keep(bed, lp, amp, wash, washAmp);
   }
   _flyover(bed, at) {
-    // A distant formation crossing high above: engines swell, pan across and drop a few cents
-    // as they pass (Doppler), then thin out into the wind.
     const dur = this.between(7, 10), side = this.r() < 0.5 ? -1 : 1, base = this.between(78, 96);
     const pan = this._panner(side * 0.75), send = this._gain(0.4), env = this._gain(0), lp = this._filter('lowpass', 520, 0.8), out = this._gain(0.034);
     if (pan.pan) { pan.pan.setValueAtTime(side * 0.8, at); pan.pan.linearRampToValueAtTime(-side * 0.8, at + dur); }
@@ -543,8 +490,6 @@ export class Soundscape {
     this._release(last, nodes);
   }
   _foundryClank(bed, at) {
-    // Factory platforms at work far off: a metal knock (sometimes a pair, a press stroke) and a
-    // softer copy thrown back off the cloud floor a third of a second later.
     const distance = this.between(0.78, 0.93), pitch = this.between(150, 300), heavy = this.r() < 0.45;
     this._clank(bed, at, { distance, pitch, heavy, level: 0.14, send: 0.75 });
     if (this.r() < 0.4) this._clank(bed, at + this.between(0.16, 0.24), { distance, pitch: pitch * 1.19, level: 0.1, send: 0.75 });
@@ -552,7 +497,6 @@ export class Soundscape {
     this._clank(bed, at + echo, { distance: Math.min(0.97, distance + 0.08), pitch: pitch * 0.995, heavy, level: 0.065, send: 0.95 });
   }
   _vent(bed, at) {
-    // A foundry vents steam: a pneumatic hiss that swells and dies, far away.
     const dur = this.between(1.4, 2.6), noise = this._burst('white', at, dur + 0.3);
     const band = this._filter('bandpass', this.between(2600, 3800), 1.6), env = this._gain(0), lp = this._filter('lowpass', 5200);
     env.gain.setValueAtTime(0, at); env.gain.linearRampToValueAtTime(1, at + 0.12); env.gain.setTargetAtTime(0, at + dur * 0.4, dur / 4);
@@ -574,22 +518,18 @@ export class Soundscape {
     this._release(nodes[nodes.length - 1], nodes);
   }
   _calm(bed) {
-    // Victory: calm sea at sunrise, light wind, gulls, a buoy bell far off.
     this._sea(bed, { level: 0.17, cutoff: 600, hiss: 0.08, every: [6, 10], width: 0.65 });
     this._wind(bed, { level: 0.05, freq: 520, q: 0.7, gust: [4, 8], depth: 0.4, low: 0.02 });
     bed.every(4, 10, at => this._gull(bed, at, this.between(0.25, 0.8)), [1, 3]);
     bed.every(16, 32, at => this._bell(bed, at), [5, 9]);
   }
   _storm(bed) {
-    // Defeat: night storm over rough water, rain and thunder.
     this._rain(bed, { level: 0.11, patter: 0.02 });
     this._wind(bed, { level: 0.12, freq: 400, q: 0.9, gust: [1.8, 5], depth: 0.9, low: 0.07, whistle: 0.024, whistleFreq: 820 });
     this._sea(bed, { level: 0.12, cutoff: 320, hiss: 0.05, every: [4, 7], width: 0.6 });
     bed.every(5, 12, at => this._thunder(bed, at, { distance: this.between(0.25, 0.9), pan: this.between(-0.7, 0.7) }), [1.5, 3.5]);
   }
   _pressureBed(bed) {
-    // Flagship pressure: a sub swell that pulses faster with each phase. Mostly unpitched so it
-    // never fights the score; a faint D1 underneath ties it to the Crown drone.
     const lp = this._filter('lowpass', 105, 0.9), trem = this._gain(0.65), amp = this._gain(0.16);
     this._chain([this._loop(bed, 'brown', 0.8), lp, trem, amp, bed.gain]);
     const sub = this.ctx.createOscillator(); sub.frequency.value = DRONE_ROOT;
@@ -607,7 +547,6 @@ export class Soundscape {
     };
   }
 
-  // ---------------------------------------------------------------- continuous layers
   _wind(bed, o) {
     const src = this._loop(bed, 'pink', this.between(0.95, 1.05));
     const band = this._filter('bandpass', o.freq, o.q), amp = this._gain(o.level * 0.6);
@@ -644,7 +583,6 @@ export class Soundscape {
       this._chain([this._loop(bed, 'white'), band, hiss, pan]);
       pan.connect(bed.gain);
       this._keep(bed, lp, body, band, hiss, pan);
-      // Each side breaks on its own clock, so the swell never pulses in lockstep.
       bed.every(o.every[0], o.every[1], at => {
         const rise = this.between(1.5, 2.8), fall = this.between(2.5, 4), peak = this.between(0.7, 1.3);
         body.gain.setTargetAtTime(o.level * 0.7 * peak, at, rise / 3);
@@ -657,7 +595,6 @@ export class Soundscape {
     }
   }
   _rush(bed, o) {
-    // Canopy air and airframe rumble: the steady sense of flight. Dark, so it never fatigues.
     const lp = this._filter('lowpass', o.cut, 0.5), amp = this._gain(o.level);
     this._chain([this._loop(bed, 'pink'), this._filter('highpass', 380), lp, amp]);
     const rumbleLp = this._filter('lowpass', 95), rumble = this._gain(o.level * 1.1);
@@ -668,7 +605,6 @@ export class Soundscape {
     this._keep(bed, lp, amp, rumbleLp, rumble, out);
     return out;
   }
-  // Air drops away when the aircraft is lost, and surges through the sector-clear transition.
   _flightModulation(bed, rush, level) {
     rush.gain.value = 1;
     bed.modulate = (s, now) => {
@@ -677,7 +613,6 @@ export class Soundscape {
     };
   }
   _rain(bed, o) {
-    // Kept darker than real rain above 4 kHz so effect and warning transients cut through.
     const hp = this._filter('highpass', 1400), lp = this._filter('lowpass', 5200, 0.5), hiss = this._gain(o.level * 0.4);
     this._chain([this._loop(bed, 'white'), hp, lp, hiss, bed.gain]);
     const band = this._filter('bandpass', 750, 0.55), body = this._gain(o.level * 0.6);
@@ -693,8 +628,6 @@ export class Soundscape {
     }, [1, 3]);
   }
   _drone(bed, o) {
-    // Partials are spread across the field and slightly detuned left against right, so the
-    // drone beats slowly and wraps around the listener instead of sitting in the centre.
     const lp = this._filter('lowpass', 240, 0.8), amp = this._gain(o.level);
     const partials = [[1, 'sine', -0.13, 0.3, -0.55], [1, 'sine', 0.13, 0.3, 0.55], [1.5, 'triangle', 0.27, 0.22, -0.35],
       [2, 'sine', -0.19, 0.2, 0.4], [3, 'triangle', 0.11, 0.05, -0.7]];
@@ -723,7 +656,6 @@ export class Soundscape {
     }, [2, 5]);
   }
 
-  // ---------------------------------------------------------------- one-shots
   _gull(bed, at, distance) {
     const ctx = this.ctx, yelps = 2 + Math.floor(this.r() * 4), base = this.between(780, 1050);
     const spot = this._spot(bed, this.between(-0.85, 0.85), 0.12 + distance * 0.5);
@@ -772,7 +704,6 @@ export class Soundscape {
     this._release(last, nodes);
   }
   _runUp(bed, at, distance) {
-    // A jet spooling up somewhere on the flight deck: rising whine and roar, then away.
     const ctx = this.ctx, dur = this.between(7, 10);
     const spot = this._spot(bed, this.between(-0.6, 0.6), 0.4);
     const lp = this._filter('lowpass', 2600), env = this._gain(0), out = this._gain(0.07 * (1 - distance * 0.6));
@@ -790,7 +721,6 @@ export class Soundscape {
     this._release(noise, [noise, band, whine, wg, env, lp, out, ...spot.nodes]);
   }
   _whistle(bed, at) {
-    // A bosun's pipe drifting up from the deck.
     const osc = this.ctx.createOscillator(), env = this._gain(0), lp = this._filter('lowpass', 3200);
     const spot = this._spot(bed, this.between(-0.5, 0.5), 0.6), out = this._gain(0.012);
     const f = this.between(1850, 2050), dur = this.between(1.6, 2.4);
@@ -822,7 +752,6 @@ export class Soundscape {
     this._release(last, nodes);
   }
   _hoist(bed, at) {
-    // Chain hoist: a rattling burst through a metal resonance.
     const dur = this.between(1.2, 2.2), noise = this._burst('white', at, dur);
     const band = this._filter('bandpass', this.between(900, 1300), 2.2), am = this._gain(0.4), env = this._gain(0);
     const rattle = this.ctx.createOscillator(); rattle.type = 'square'; rattle.frequency.value = this.between(14, 22);
@@ -845,8 +774,6 @@ export class Soundscape {
     this._release(noise, [noise, hp, lp, env, out, ...spot.nodes]);
   }
   _pa(bed, at) {
-    // Muffled public address: chime, then voice-shaped buzz and breath through a small horn.
-    // Syllable rhythm and formants only; there are no words.
     const ctx = this.ctx, spot = this._spot(bed, this.between(-0.4, 0.4), 0.95);
     const horn = this._filter('highpass', 450, 0.8), muffle = this._filter('lowpass', 2300, 0.9), out = this._gain(0.05);
     this._chain([horn, muffle, out, spot.input]);
@@ -882,7 +809,6 @@ export class Soundscape {
     this._release(last, nodes);
   }
   _motor(bed, at) {
-    // A deck compressor cycling on and off.
     const dur = this.between(5, 8), env = this._gain(0), lp = this._filter('lowpass', 180), out = this._gain(0.05);
     env.gain.setValueAtTime(0, at); env.gain.linearRampToValueAtTime(1, at + 1.2);
     env.gain.setValueAtTime(1, at + dur - 2); env.gain.linearRampToValueAtTime(0, at + dur);
@@ -898,7 +824,6 @@ export class Soundscape {
     this._release(last, nodes);
   }
   _thud(bed, at, distance) {
-    // A foundry drop hammer far across the water.
     const osc = this.ctx.createOscillator(), og = this._gain(0);
     osc.frequency.setValueAtTime(54, at); osc.frequency.exponentialRampToValueAtTime(32, at + 0.7);
     og.gain.setValueAtTime(0.6, at); og.gain.setTargetAtTime(0, at + 0.01, 0.22);
@@ -910,8 +835,6 @@ export class Soundscape {
     this._release(noise, [osc, og, noise, lp, ng, out, ...spot.nodes]);
   }
   _thunder(bed, at, o) {
-    // Near strikes crack and rip before the roll; distant ones are a soft, dark grumble.
-    // `below` is thunder trapped in the cloud sea under sector 5: no crack, dark, felt more than heard.
     const near = (1 - clamp(o.distance, 0, 1)) * (o.below ? 0.45 : 1), dark = o.dark ? 0.6 : o.below ? 0.42 : 1;
     const level = (0.042 + 0.15 * Math.pow(near, 1.4)) * (o.dark ? 0.8 : o.below ? 1.4 : 1);
     const cutoff = (140 + 1100 * near * near) * dark, dur = 3.5 + o.distance * 3 + this.r() * 2 + (o.below ? 1.5 : 0);
@@ -948,7 +871,6 @@ export class Soundscape {
     this._release(src, nodes);
   }
   _groan(bed, at, distance) {
-    // Hull stress in the maelstrom: a slow stick-slip pulse train ringing through metal resonances.
     const ctx = this.ctx, dur = this.between(2.2, 4.5), f = this.between(26, 44);
     const osc = ctx.createOscillator(); osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(f, at); osc.frequency.linearRampToValueAtTime(f * this.between(0.75, 1.25), at + dur);
@@ -969,7 +891,6 @@ export class Soundscape {
     this._release(osc, nodes);
   }
   _whoosh(at, length) {
-    // Sector-clear transition: a wide rush of air that peaks mid-way and settles into the next sector.
     const peak = at + length * 0.45, end = at + length + 0.4;
     const pan = this._panner(-0.7), send = this._gain(0.2), out = this._gain(0.13);
     if (pan.pan) { pan.pan.setValueAtTime(-0.7, at); pan.pan.linearRampToValueAtTime(0.7, end); }
@@ -984,17 +905,13 @@ export class Soundscape {
     this._release(air, [air, band, ae, low, lp, le, out, pan, send]);
   }
 
-  // ---------------------------------------------------------------- state-driven extras
   _weather(s, now) {
     const bed = this.current;
     if (!bed || !/^sector\d+$/.test(bed.name) || !inFlight(s)) return;
-    // Every sector asks the shared schedule; sectors without weather get null from lightningAt.
     const stage = Number(bed.name.slice(6));
     const strike = lightningAt(s.time, stage);
     if (!strike || strike.id === this.lastStrike) return;
     this.lastStrike = strike.id;
-    // Thunder lags the shared flash by distance, as the visuals and page ambience expect.
-    // From above the cloud floor (sector 5) the sound has further to climb, and arrives later.
     const below = stage === 5;
     const delay = Math.max(0.03, 0.3 + strike.distance * (below ? 2.8 : 2.2) + (below ? 0.4 : 0) - strike.age);
     this._thunder(bed, now + delay, { distance: strike.distance, pan: (strike.x * 1.6 - 0.8) * (below ? 0.6 : 1), dark: stage === 3, below });

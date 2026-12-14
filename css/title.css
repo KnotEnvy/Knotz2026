@@ -1,6 +1,3 @@
-/* Loading screen, title attract scene and hangar. Loaded after style.css. */
-
-/* ---------- Boot / loading ---------- */
 .asset-loading{gap:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#123344 0%,#0a1c27 38%,#07131b 70%)}
 .asset-loading:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(221,228,211,.022) 4px),repeating-linear-gradient(90deg,transparent 0 91px,rgba(221,228,211,.035) 92px)}
 .asset-loading>*{position:relative}
@@ -39,25 +36,20 @@
 .asset-warning button{padding:6px 12px;border:1px solid rgba(243,187,112,.6);color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.16em;text-decoration:none}
 .asset-warning button:hover{background:rgba(243,187,112,.14)}
 
-/* ---------- Title: attract scene ---------- */
 .title-atmosphere{background:#07131b;overflow:hidden}
 #titleScene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .title-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,12,19,.8) 0%,rgba(4,12,19,.6) 30%,rgba(4,12,19,.18) 52%,rgba(4,12,19,0) 66%)}
-/* Vignette lives in CSS so the compositor draws it, not the canvas. */
 .title-atmosphere:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 80% at 60% 50%,rgba(2,8,14,0) 45%,rgba(2,8,14,.5) 100%),linear-gradient(180deg,rgba(3,12,18,0) 82%,rgba(3,12,18,.45) 100%)}
 .title-atmosphere .title-grid{opacity:.55}
-/* Anamorphic glare across the rising sun; matches the canvas sun position. */
 .title-flare{position:absolute;left:var(--title-sun-x,78.5%);top:var(--title-sun-y,30.2%);width:min(56vw,820px);height:2px;transform:translate(-50%,-50%);background:linear-gradient(90deg,transparent,rgba(255,214,160,.12) 30%,rgba(255,236,206,.55) 50%,rgba(255,214,160,.12) 70%,transparent);mix-blend-mode:screen;animation:flare-breathe 7s ease-in-out infinite}
 .title-flare:after{content:"";position:absolute;left:50%;top:50%;width:26%;height:16px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,224,180,.28),transparent 70%)}
 @keyframes flare-breathe{0%,100%{opacity:.55;transform:translate(-50%,-50%) scaleX(.86)}50%{opacity:1;transform:translate(-50%,-50%) scaleX(1)}}
 
-/* Logo: specular light sweep across the lettering. */
 .title-content h1{text-shadow:none;filter:drop-shadow(0 12px 22px rgba(0,9,16,.5))}
 .title-year,.title-name{background-image:linear-gradient(100deg,#f4f0e4 0 41%,#ffd9a0 45%,#fff7e6 50%,#ffd9a0 55%,#f4f0e4 59% 100%);background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:logo-sweep 9s cubic-bezier(.45,0,.3,1) 2.4s infinite}
 .title-year span,.title-name em{background-image:linear-gradient(100deg,var(--gold) 0 41%,#ffe7c2 46%,#fffaf0 50%,#ffe7c2 54%,var(--gold) 59% 100%);background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:logo-sweep 9s cubic-bezier(.45,0,.3,1) 2.48s infinite}
 @keyframes logo-sweep{0%{background-position:100% 0}16%,100%{background-position:0 0}}
 
-/* First load: staged reveal. Returning to the title: a short settle. */
 .title-screen.is-first #titleScene{animation:scene-in 2.2s ease-out both}
 .title-screen.is-first .title-scrim{animation:scrim-in 1.6s ease-out both}
 .title-screen.is-first .chapter-line{animation:title-rise .7s cubic-bezier(.2,.8,.2,1) .25s both}
@@ -84,7 +76,6 @@
 @keyframes name-in{from{opacity:0;transform:translateX(-.18em);filter:blur(10px);letter-spacing:.04em}to{opacity:1;transform:none;filter:blur(0);letter-spacing:-.075em}}
 @keyframes foot-in{from{opacity:0}to{opacity:1}}
 
-/* Call to action. */
 #enterHangarButton{position:relative;overflow:hidden;isolation:isolate}
 #enterHangarButton:after{content:"";position:absolute;top:-20%;bottom:-20%;left:-45%;width:32%;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,250,236,.7),transparent);transform:translateX(0) skewX(-18deg);animation:cta-sheen 6s ease-in-out 3.4s infinite}
 @keyframes cta-sheen{0%{transform:translateX(0) skewX(-18deg)}17%,100%{transform:translateX(560%) skewX(-18deg)}}
@@ -94,7 +85,6 @@
 @keyframes hint-key{0%,100%{border-color:#729497;color:var(--paper);box-shadow:none}50%{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(243,187,112,.42)}}
 @media (pointer:coarse){.title-actions .key-hint{display:none}}
 
-/* Short desktop and landscape phones: keep the call to action on the first screen. */
 @media (max-height:960px) and (min-width:741px){
  .title-content{min-height:calc(100svh - 112px);padding-top:clamp(18px,4vh,40px);padding-bottom:72px}
  .chapter-line{margin-bottom:clamp(10px,2.4vh,26px)}
@@ -117,7 +107,6 @@
  .title-content{padding-top:14px;padding-bottom:16px;min-height:0}
 }
 
-/* Phones in portrait: aircraft fly the upper half, copy sits over the darkened sea. */
 @media (max-width:740px){
  .title-scrim{background:linear-gradient(180deg,rgba(4,12,19,0) 0,rgba(4,12,19,0) calc(var(--title-free,36%) - 30px),rgba(4,12,19,.6) calc(var(--title-free,36%) + 90px),rgba(4,12,19,.86) 100%)}
  .title-flare{left:var(--title-sun-x,74%);top:var(--title-sun-y,8%);width:62vw;opacity:.6}
@@ -125,7 +114,6 @@
  .title-deck{margin:16px 0 20px}
 }
 
-/* ---------- Hangar ---------- */
 .hangar-ambience{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .hangar-ambience span{position:absolute;display:block}
 .deck-haze{width:72vw;height:62vh;left:-12vw;top:8vh;border-radius:50%;background:radial-gradient(ellipse at center,rgba(122,216,205,.075),transparent 66%);animation:haze-drift 40s ease-in-out infinite alternate}
@@ -137,7 +125,6 @@
 @keyframes deck-chase{from{background-position:-20% 0}to{background-position:120% 0}}
 @keyframes beam-breathe{0%,100%{opacity:.5}50%{opacity:1}}
 
-/* Entry choreography; backwards fill so hover and selection styles stay in charge afterwards. */
 .hangar-heading{animation:title-settle .5s cubic-bezier(.2,.8,.2,1) backwards}
 .ship-list .ship-card{animation:card-in .5s cubic-bezier(.2,.8,.2,1) backwards}
 .ship-list .ship-card:nth-child(2){animation-delay:.06s}
@@ -150,7 +137,6 @@
 @keyframes card-sheen{0%{background-position:100% 0}40%,100%{background-position:0 0}}
 .ship-detail .blueprint{box-shadow:inset 0 0 60px rgba(4,16,24,.55)}
 
-/* Selection swap: name, copy and meters re-enter with the blueprint scan. */
 .ship-detail.is-swapping .ship-title-row strong{animation:swap-name .5s cubic-bezier(.2,.8,.2,1) backwards}
 .ship-detail.is-swapping .ship-title-row span,.ship-detail.is-swapping .ship-detail-top span:last-child{animation:swap-fade .4s ease-out backwards}
 .ship-detail.is-swapping #shipDescription{animation:swap-fade .5s ease-out .12s backwards}
@@ -161,8 +147,6 @@
 @keyframes swap-fade{from{opacity:0}to{opacity:1}}
 @keyframes meter-fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 
-/* ---------- Reduced effects (option) and reduced motion (system) ---------- */
-/* Id-qualified so they outrank the first-load reveal rules. */
 #titleScreen.fx-reduced .title-flare,#titleScreen.fx-reduced #enterHangarButton:after,#titleScreen.fx-reduced .key-hint,#titleScreen.fx-reduced .key-hint kbd,
 #titleScreen.fx-reduced .title-year,#titleScreen.fx-reduced .title-name,#titleScreen.fx-reduced .title-year span,#titleScreen.fx-reduced .title-name em,
 #hangarScreen.fx-reduced .deck-haze,#hangarScreen.fx-reduced .deck-lights:after,#hangarScreen.fx-reduced .deck-beam,#hangarScreen.fx-reduced .ship-card.selected:after{animation:none}

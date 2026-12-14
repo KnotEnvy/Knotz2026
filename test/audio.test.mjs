@@ -73,18 +73,15 @@ async function unlocked(run, Context = MockAudioContext) {
     const engine = new AudioEngine();
     await engine.unlock();
     assert.equal(engine.ready, true);
-    // The score and ambience modules have their own tests; these isolate the engine and effects.
     engine.music = null; engine.soundscape = null;
     await run(engine, engine.ctx);
   });
 }
-// Follows the first connection of each node until it reaches a bus we care about.
 function reaches(node, target, depth = 0) {
   if (node === target) return true;
   if (!node || depth > 12) return false;
   return (node.connections || []).some(next => reaches(next, target, depth + 1));
 }
-// Mock voices never end on their own; this plays every pending onended callback.
 function endVoices(ctx) {
   for (const source of [...ctx.oscillators, ...ctx.sources]) {
     if (!source.ended && source.onended) { source.ended = true; source.onended(); }
@@ -394,22 +391,19 @@ test('every gameplay event and interface cue plays without errors', async () => 
         'reactorBreak', 'pickup', 'drop', 'powerUp', 'graze', 'wakeReady', 'roll', 'wakeRoll', 'wakeConvert', 'rollStrike', 'shieldHit',
         'shieldBreak', 'shieldRestore', 'playerHit', 'lifeLost', 'bomb', 'bossEnter', 'bossPhase', 'bossGuard', 'bossGuardEnd', 'bossShot',
         'reactorOpen', 'lanceLock', 'lanceFire', 'lanceCancel', 'flank', 'wave', 'lane', 'extend', 'stage', 'bossDown', 'gameover', 'victory',
-        // Sector 5, SKYFORGE (all 15 events).
         'boxEnter', 'gunnerFire', 'skyAceDodge', 'flakMark', 'flakBurst', 'foundryEnter', 'foundryDown', 'bayDown', 'droneLaunch',
         'laserWarn', 'laserFire', 'empCharge', 'empPulse', 'empClear', 'wingBreak'];
       const values = { explode: ['scout', 'ace', 'carrier'], pickup: ['power', 'shield', 'bomb', 'life', 'score'], bomb: ['nova', 'barrier', 'storm'], bossPhase: [2, 3], powerUp: [3],
         boxEnter: ['climb', 'dive'], gunnerFire: [2, 3], skyAceDodge: [-1, 1], flakMark: [2], flakBurst: [0], foundryEnter: ['small', 'large'], foundryDown: ['small', 'large'],
         bayDown: ['foundry', 'boss'], droneLaunch: [0], laserWarn: [false, true], laserFire: [false, true], empCharge: [0], empPulse: [true, false], empClear: [undefined], wingBreak: [5] };
-      // Representative fields the sector-5 handlers read (docs/design/act-two.md, "Events and fields").
       const fields = { boxEnter: { xs: [196, 270, 344], lead: 1.2, count: 3 }, flakMark: { gaps: [150, 390], gapW: 80, warn: 1 }, flakBurst: { count: 30 },
         droneLaunch: { count: 2 }, laserWarn: { orient: 'v', pos: 140, count: 4, bars: [{ orient: 'v', pos: 140, from: 200, to: 900 }, { orient: 'v', pos: 268, from: 200, to: 900 }] },
         laserFire: { count: 4 }, empCharge: { r: 120 }, wingBreak: { w: 220, h: 70, angle: 0 }, bossDown: {} };
-      // The escorts' reboot chirp needs a wing to reboot.
       const games = { empClear: playingGame({ stage: 5, player: { ...playingGame().player, escorts: 6, empTime: 0 } }),
         empPulse: playingGame({ stage: 5, player: { ...playingGame().player, escorts: 6, empTime: 2 } }) };
       for (const type of types) {
         for (const value of values[type] || [1]) {
-          ctx.currentTime += 3.5;   // past every cue's throttle (wingBreak's is 3 s)
+          ctx.currentTime += 3.5;
           const created = sourcesDuring(ctx, () => engine.playEvent({ type, x: 300, y: 400, value, ...fields[type] }, games[type] || playingGame()));
           assert.ok(created.length > 0, type + ' (' + value + ') makes a sound');
           endVoices(ctx);
@@ -442,12 +436,10 @@ test('the EMP hum runs from empPulse until the wing reboots; a lost life, the ru
       assert.equal(hum.stopped, true, cutter + ' cuts the hum'); assert.equal(engine.sfx.empHum, null);
       endVoices(ctx);
     }
-    // Pause cuts it (the hum is a long cue).
     const hum = pulse();
     engine.setScreen('pause'); engine.update({ ...wing(), mode: 'paused', events: [] }, 0);
     assert.equal(hum.stopped, true, 'pause cuts the hum');
     engine.setScreen('play'); endVoices(ctx);
-    // empClear: the natural reboot chirps; a reset, or a wing that is gone, only stops the hum.
     for (const [value, escorts, chirps] of [[undefined, 6, true], ['reset', 6, false], [undefined, 0, false]]) {
       const h = pulse(); ctx.currentTime += 2;
       const created = sourcesDuring(ctx, () => engine.playEvent({ type: 'empClear', x: 270, y: 600, value }, wing(escorts, 0)));
@@ -466,10 +458,8 @@ test('the EMP hum comes back for the time left after a pause or an unmute, and o
     engine.update(wing(2, { events: [{ type: 'empPulse', x: 270, y: 600, value: true }] }), 1 / 60);
     const first = engine.sfx.empHum;
     assert.ok(first && !first.stopped, 'empPulse starts the hum');
-    // A further frame with the hum running starts nothing new.
     engine.update(wing(1.9), 1 / 60);
     assert.equal(engine.sfx.empHum, first);
-    // Pause cuts it and clears the handle; resuming with 1.2 s left brings it back for 1.2 s.
     engine.setScreen('pause'); engine.update(wing(1.4, { mode: 'paused' }), 0);
     assert.equal(first.stopped, true); assert.equal(engine.sfx.empHum, null, 'stopLongCues clears empHum');
     engine.update(wing(1.4, { mode: 'paused' }), 0);
@@ -481,7 +471,6 @@ test('the EMP hum comes back for the time left after a pause or an unmute, and o
     assert.ok(second && second !== first && !second.stopped, 'resume restarts the hum');
     assert.equal(resumed.length, 2, 'only the two hum voices: no second pulse');
     assert.ok(engine.longCues.has(second), 'the restarted hum is a long cue');
-    // Mute cuts it; unmuting with the wing still down brings it back.
     engine.toggleMute();
     assert.equal(second.stopped, true); assert.equal(engine.sfx.empHum, null);
     engine.update(wing(0.9), 1 / 60);
@@ -490,7 +479,6 @@ test('the EMP hum comes back for the time left after a pause or an unmute, and o
     engine.update(wing(0.8), 1 / 60);
     const third = engine.sfx.empHum;
     assert.ok(third && !third.stopped, 'unmute restarts the hum');
-    // The natural reboot ends it, and a pause and resume with the wing back up stays silent.
     engine.update(wing(0, { events: [{ type: 'empClear', x: 270, y: 600 }] }), 1 / 60);
     assert.equal(third.stopped, true); assert.equal(engine.sfx.empHum, null);
     engine.setScreen('pause'); engine.update(wing(0, { mode: 'paused' }), 0);

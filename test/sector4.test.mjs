@@ -1,6 +1,3 @@
-// Sector 4, IRON MONSOON: campaign flow, drills, Act II enemy behaviour,
-// LEVIATHAN, determinism and the bullet cap (docs/design/act-two.md,
-// "Sector 4 build contract").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP } from '../src/game.js';
@@ -12,7 +9,6 @@ const sortie = (ship = 'kestrel') => {
   game.update(0, { start: true }); game.update(1 / 60, {});
   return game;
 };
-// Sector 4 with no authored beats: a clean field for behaviour tests.
 const quietSector4 = (ship = 'kestrel') => {
   const game = sortie(ship);
   game.stage = 4; game.stageTime = 0; game._beatIndex = 999; game._laneIndex = 999; game.stageGoal = [...game.stageGoal]; game.stageGoal[4] = 1e9;
@@ -30,8 +26,6 @@ const step = (game, seconds, input = {}) => {
   return seen;
 };
 const count = (events, type) => events.filter(e => e.type === type).length;
-// Invulnerable boss tracker: collects drops, shoots deck turrets first, then
-// the core, fire held.
 const tracker = game => {
   const p = game.player;
   for (const i of game.pickups) if (!i.dead && i.y > 240 && Math.hypot(i.x - p.x, i.y - p.y) < 300)
@@ -63,7 +57,6 @@ test('the campaign runs the Crown, an ACT II interlude, sector 4, then LEVIATHAN
   game.events = []; game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0); assert.equal(game._transition, 3.5);
   const climb = step(game, 4);
-  // Sector 5 follows on an ordinary interlude; victory now comes after HALCYON (sector5.test.mjs).
   assert.equal(game.mode, 'playing'); assert.equal(game.stage, 5); assert.equal(game.summary, null);
   assert.ok(climb.some(e => e.type === 'stage' && e.value === 5));
 });
@@ -138,7 +131,7 @@ test('surface ships never hurt on contact; shots over a live turret strike the t
   assert.equal(count(game.events, 'playerHit'), 0); assert.equal(count(game.events, 'shieldHit'), 0);
   boat.dead = true; game._cleanup();
   const turret = game.enemies.find(e => e.type === 'hullTurret');
-  game.threat = .7; // a kitted ship: no weak-kit turret bonus
+  game.threat = .7;
   const hullHp = hull.hp, turretHp = turret.hp;
   game.shots.push({ x: turret.x, y: hull.y + hull.h * .8, vx: 0, vy: -900, r: 4, damage: 10, kind: 'shot', age: 0 });
   for (let i = 0; i < 40 && game.shots.length; i++) { game._updateShots(1 / 120); game._collide(); game._cleanup(); }
@@ -218,7 +211,6 @@ test('interceptor squadrons announce themselves, fly scripted paths, melt and pa
   assert.equal(squad.length, 6); assert.ok(squad.every(e => e.squad === squad[0].squad && e.path === 'loop'));
   const events = step(game, 6, { fire: true, pointerActive: true, pointerX: 120, pointerY: 720 });
   assert.equal(count(events, 'squadronBonus'), 1, 'the reference kit wipes the squadron');
-  // Rise squadrons start below the field, hidden, and climb.
   game._spawnSquadron('rise', -1, 5);
   const riser = game.enemies.find(e => e.path === 'rise');
   assert.ok(riser.hidden && riser.y > 900);
@@ -328,7 +320,6 @@ test('the authored sector plays every beat: hulls, squadrons, gunboats, minefiel
   let peak = 0;
   for (let f = 0; f < 60 * 96 && !game.boss; f++) {
     game.player.invuln = 99;
-    // Under the nearest armored target when one is on screen, else a slow sweep.
     let aim = 270 + Math.sin(f / 90) * 200;
     const armored = game.enemies.find(e => !e.dead && (e.type === 'hullTurret' || e.type === 'hull') && e.y > 0 && e.y < 600);
     if (armored) aim = armored.x;
@@ -345,7 +336,6 @@ test('the authored sector plays every beat: hulls, squadrons, gunboats, minefiel
   assert.ok(peak < ACT_TWO_BULLET_CAP);
 });
 
-// ---- Sector 4 round 2 (docs/design/act-two.md, "Simulation notes (sector 4, round 2)") ----
 
 const ARRIVAL = {
   kestrel: { level: 39, escorts: 6, sidewinder: 14, signature: 12, shield: 2 },
@@ -354,7 +344,6 @@ const ARRIVAL = {
 };
 const MID = { level: 12, escorts: 2, sidewinder: 1, signature: 1, shield: 1 };
 const BARE = { level: 2, escorts: 0, sidewinder: 0, signature: 0, shield: 0 };
-// A kitted quiet sector with threat already at the kit's level.
 const rankedSector4 = (ship, loadout) => {
   const game = quietSector4(ship); kit(game, loadout); game.threat = game._threatTarget();
   return game;
@@ -425,7 +414,6 @@ test('threat curve: 0 bare, ~0.25 mid, ~0.69 reference, 0.85-0.88 Crown arrival,
     const t = at({ level, escorts: 6, sidewinder: 4, signature: 4, shield: 3 });
     assert.ok(t >= last, 'monotone in the arsenal'); last = t;
   }
-  // Fire cadence: 1.8x slower bare, ~0.74 for the reference kit, ~0.62 for an arrival kit.
   game.threat = 0; assert.equal(game._pace(), 1.8);
   game.threat = ref; assert.ok(Math.abs(game._pace() - .74) < .02, 'reference pace ' + game._pace());
   game.threat = .87; assert.ok(Math.abs(game._pace() - .62) < .02, 'arrival pace ' + game._pace());
@@ -437,7 +425,7 @@ test('a scatter eases threat while the ship rebuilds, and recovering the salvage
   kit(game, REFERENCE); step(game, 8);
   const before = game.threat;
   p.invuln = 0; p.shield = 0; game._hurtPlayer(p.x, p.y);
-  game._scavengerCall = 0; // isolate the rank from the scavenger race
+  game._scavengerCall = 0;
   step(game, 1.5);
   assert.ok(game.threat < before - .4, `threat falls after the scatter: ${before.toFixed(2)} -> ${game.threat.toFixed(2)}`);
   for (const item of game.pickups) if (item.salvage && !item.dead) { item.dead = true; game._collect(item); }
@@ -622,7 +610,6 @@ test('a bomb damages LEVIATHAN in every phase, through the deck armor rule', () 
 });
 
 test('scavenger edge cases: stale targets, the interlude, stolen salvage across a sector change, and the stats', () => {
-  // The player collects the target first: the scavenger retargets with no phantom steal.
   const stale = quietSector4();
   stale.pickups.push({ id: 4242, x: 270, y: 600, r: 18, type: 'power', age: 3, vx: 0, vy: 0, salvage: true, value: 2, life: 9 });
   const hunter = stale._enemy('scavenger', 270, 200); hunter.targetPickupId = 4242;
@@ -630,14 +617,12 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   for (let i = 0; i < 120; i++) stale._updateScavenger(hunter, 1 / 60, stale.player);
   assert.ok(!hunter.carrying); assert.equal(count(stale.events, 'scavengerSteal'), 0);
 
-  // A carrier still alive when LEVIATHAN arrives takes its salvage along, counted once.
   const arrival = quietSector4();
   const carrier = arrival._enemy('scavenger', 270, 300); carrier.carrying = { type: 'power', value: 3, life: 6 };
   const lostBefore = arrival.stats.salvageLost;
   arrival._spawnBoss();
   assert.equal(arrival.stats.salvageLost, lostBefore + 3); assert.equal(arrival.boss.name, 'LEVIATHAN');
 
-  // An escape counts as lost exactly once.
   const escape = quietSector4();
   const thief = escape._enemy('scavenger', 270, 300); thief.carrying = { type: 'escort', value: 2, life: 6 };
   thief.vy = -400; thief.y = -29;
@@ -646,8 +631,6 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   assert.ok(thief.dead); assert.equal(count(escaped, 'scavengerEscape'), 1);
   assert.equal(escape.stats.salvageLost, lostEscape + 2);
 
-  // Shot down during the act break: the salvage falls back and the interlude
-  // collects it on the way into sector 4; nothing is lost or counted twice.
   const crown = sortie(); crown.player.invuln = 999; crown.stage = 3; crown._spawnBoss(); crown.boss.y = 285;
   const runner = crown._enemy('scavenger', 270, 400); runner.carrying = { type: 'signature', value: 2, life: 7 };
   crown._killEnemy(crown.boss);
@@ -661,7 +644,6 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   step(crown, 7);
   assert.equal(crown.stage, 4);
   assert.equal(crown.stats.salvageRecovered, recovered + 3, 'both pieces are collected by the interlude');
-  // +2 recovered, +1 from the Crown's Act I spoils (power x4, sidewinder, signature).
   assert.equal(crown.stats.salvageLost, lost); assert.equal(crown.player.signature, signature + 3);
 });
 

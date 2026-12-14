@@ -1,8 +1,3 @@
-// Sector 6, ZERO MERIDIAN: the campaign ending, drill 6, echoes, satellite
-// lances, shard rounds, the Meridian Gate, THE SOVEREIGN (reflection, theft,
-// ballet), kill times, the death pose, determinism, the drop schedule and
-// sectors 1-5's bit-identity (docs/design/act-two.md, "Sector 6 build contract"
-// and "Simulation notes (sector 6)").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -23,7 +18,6 @@ const kit = (game, loadout) => {
   if (loadout.shield != null) game.player.maxShield = Math.max(game.player.maxShield, loadout.shield);
   game._syncEscortSlots(); game._syncOrbitals(); game._syncArsenal();
 };
-// Sector 6 with no authored beats: a clean field for behaviour tests.
 const quiet6 = (ship = 'kestrel', loadout = REFERENCE6) => {
   const game = sortie(ship);
   game.stage = 6; game.stageTime = 0; game._beatIndex = 999; game._laneIndex = 999;
@@ -40,7 +34,6 @@ const step = (game, seconds, input = {}) => {
   return seen;
 };
 const count = (events, type) => events.filter(e => e.type === type).length;
-// Invulnerable flagship tracker: collects drops, shoots the mirror escorts first, then the core.
 const tracker = game => {
   const p = game.player;
   for (const i of game.pickups) if (!i.dead && i.y > 240 && Math.hypot(i.x - p.x, i.y - p.y) < 300)
@@ -50,7 +43,6 @@ const tracker = game => {
   if (esc) tx = esc.x;
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: 720 };
 };
-// The engaged no-hit collector (arsenal-r3 regression bot).
 const engaged = game => {
   const p = game.player;
   let tx = p.x, ty = 700, pick = null, best = 1e9;
@@ -68,7 +60,6 @@ const engaged = game => {
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
 };
 
-// ---- Campaign and drills --------------------------------------------------
 
 test('HALCYON hands over to sector 6 on an ordinary interlude with a full repair; THE SOVEREIGN ends Act II', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
@@ -143,13 +134,7 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
   assert.equal(readProgress({ getItem: () => JSON.stringify({ bossSeen: 99 }) }).bossSeen, 6);
 });
 
-// ---- Sectors 1-5 are untouched -------------------------------------------------
 
-// Golden fingerprints recorded on the pre-sector-6 code (commit ab6820f): sector 5
-// from campaign entry (three kits), drill 5, HALCYON as a campaign flagship, and
-// the engaged collector from launch through Act I, sector 4, sector 5 and HALCYON.
-// Each campaign run stops on the frame its last flagship dies, which is where the
-// 5-sector and 6-sector campaigns first differ.
 const GOLDEN = {
   's5-kestrel-ref': 'ef1ac0ae12ca6919 gameover boss:1 f:10137',
   'd5-kestrel-ref': '1ded749d33e45536 gameover boss:2',
@@ -210,7 +195,6 @@ test('sectors 1-5, LEVIATHAN and HALCYON are bit-identical to the pre-sector-6 c
   assert.deepEqual(seen, GOLDEN);
 });
 
-// ---- Echoes ------------------------------------------------------------------
 
 test('an echo replays the recorded path 2.5 s late, mirrored and up-field, and the replay is deterministic', () => {
   const fly = () => {
@@ -263,9 +247,7 @@ test('echoes are ghosts while they materialise, then die to a volley and fire a 
   }
 });
 
-// ---- Satellite lances ----------------------------------------------------------
 
-// x where a ray from (px, py) at `angle` crosses altitude y.
 const crossing = (h, y, angle) => h.pivotX + (y - h.pivotY) * Math.cos(angle) / Math.sin(angle);
 test('every satellite sweep leaves a reachable gap of 110 px or more at the ship altitude (80 px 60 px above or below)', () => {
   let sweeps = 0;
@@ -278,12 +260,11 @@ test('every satellite sweep leaves a reachable gap of 110 px or more at the ship
     game._satelliteSweep(sat, game.player); sweeps++;
     const h = game.hazards.at(-1);
     assert.ok(h.rotating && h.warn === .9 && h.state === 'warn');
-    for (const y of [py - 60, py, py + 60].filter(y => y >= 230 && y <= 820)) {   // where the ship can fly
+    for (const y of [py - 60, py, py + 60].filter(y => y >= 230 && y <= 820)) {
       const a = crossing(h, y, h.angle0), b = crossing(h, y, h.angle1), lo = Math.min(a, b) - h.width - 9, hi = Math.max(a, b) + h.width + 9;
       const gap = Math.max(lo - lo0, hi0 - hi);
       assert.ok(gap >= (y === py ? 110 : 80) - 1e-6, `gap ${gap.toFixed(0)} px at y ${y} (sat ${sx}, ship ${px},${py}, threat ${threat})`);
       if (y === py) {
-        // Reachable: the nearest clear x is within reach before the beam gets there.
         const near = Math.min(Math.abs(px - Math.max(lo0, Math.min(lo, hi0))), Math.abs(px - Math.min(hi0, Math.max(hi, lo0))));
         const reach = (h.warn + Math.abs(Math.atan2(py - h.pivotY, px - h.pivotX) - h.angle0) / Math.abs(h.sweep)) * 325;
         assert.ok(lo < lo0 || hi > hi0 || near <= reach, `reachable: ${near.toFixed(0)} px vs ${reach.toFixed(0)}`);
@@ -303,7 +284,6 @@ test('a satellite lance warns 0.9 s, then turns across its span; it hurts only w
   assert.ok(warn, 'it sweeps once over the field'); assert.ok(sat.anchored && sat.laserId);
   const h = game.hazards.find(x => x.id === sat.laserId);
   assert.deepEqual([warn.pivotX, warn.pivotY, warn.angle, warn.sweep, warn.orient], [h.pivotX, h.pivotY, h.angle0, h.sweep, 'r']);
-  // Harmless while warning, even standing on the line.
   p.invuln = 0; p.shield = 3;
   const onLine = () => { p.x = h.pivotX + Math.cos(h.angle) * 400; p.y = h.pivotY + Math.sin(h.angle) * 400; };
   onLine(); game.events = []; game._collide(); assert.equal(count(game.events, 'shieldHit'), 0);
@@ -316,7 +296,6 @@ test('a satellite lance warns 0.9 s, then turns across its span; it hurts only w
   assert.equal(count(game.events, 'satelliteDown'), 1); assert.ok(!game.hazards.includes(h), 'its laser ends with it');
 });
 
-// ---- Shards, the Gate ---------------------------------------------------------------
 
 test('a shard breaks on any player shot (spent unless it pierces); void studs do not; reflector and flak treat shards as ordinary', () => {
   const game = quiet6('kestrel'); const p = game.player;
@@ -332,11 +311,9 @@ test('a shard breaks on any player shot (spent unless it pierces); void studs do
   game.shots.push(rail); game._collide();
   assert.ok(s2.dead && !rail.dead, 'a rail carves on through');
   assert.equal(game._shard(0, 0, 0, 0).kind, 'shard'); assert.equal(game.bullets.at(-1).fragile, true);
-  // Reflector: an ordinary bullet.
   game.bullets.length = 0; game.shots.length = 0; p.reflector = 3; p.invuln = 0;
   const s3 = game._shard(p.x + 20, p.y, 0, 0); game.events = []; game._collide();
   assert.ok(s3.dead && count(game.events, 'reflect') === 1, 'the reflector turns shards back');
-  // Kestrel flak eats a shard near the wing.
   p.reflector = 0; p.invuln = 99; game.bullets.length = 0;
   const s4 = game._shard(p.x + 40, p.y - 60, 0, 0);
   game.shots.push({ x: p.x + 40, y: p.y - 60, vx: 0, vy: 0, r: 3.2, damage: 6, kind: 'flak', age: .05 });
@@ -355,7 +332,6 @@ test('shard curtains have no natural gap: every row is shards with void studs, a
     for (let i = 1; i < row.length; i++) assert.ok(row[i].x - row[i - 1].x <= 27.01, 'no gap of its own');
     assert.ok(row.some(b => b.kind === 'void') && row.filter(b => b.kind === 'shard').length > row.length * .7);
   }
-  // A bare Wraith rail opens its column through a whole row.
   const p = game.player, row = [...rows.values()][0], target = row.find(b => b.kind === 'shard' && b.x > 100 && b.x < 440);
   for (const b of game.bullets) { b.y += 500; b.vy = 0; }
   p.x = target.x; p.y = 760; p.invuln = 99;
@@ -389,7 +365,6 @@ test('the Meridian Gate: armored while turrets live, holds, then leaves; turrets
   assert.equal(leave.bullets.length, fired, 'its guns fall silent once it departs');
 });
 
-// ---- THE SOVEREIGN ---------------------------------------------------------------
 
 test('reflection: THE SOVEREIGN copies the weapon family and the escort count; mirror escorts armor the core and pay drops', () => {
   const game = new Game(); game.selectShip('manta'); game.startDrill(6);
@@ -399,7 +374,6 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   assert.equal(escorts.length, 6); assert.deepEqual(escorts.map(e => e.slot), [0, 1, 2, 3, 4, 5]);
   assert.ok(escorts.every(e => e.style === 'manta' && e.parentId === boss.id));
   assert.deepEqual(escorts.map(e => e.ox), [-118, 118, -154, 154, -190, 190]);
-  // A shot over a live escort hits it first.
   step(game, 4, () => { game.player.invuln = 99; return {}; });
   const e0 = escorts[0], ehp = e0.hp;
   game.shots.length = 0; game.shots.push({ x: e0.x, y: e0.y + 30, vx: 0, vy: -900, r: 4, damage: 10, kind: 'shot', age: 0 });
@@ -408,12 +382,10 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   game.events = []; game.pickups.length = 0; game._killEnemy(e0);
   assert.equal(count(game.events, 'mirrorEscortDown'), 1); assert.equal(boss.escortsAlive, 5);
   assert.ok(game.pickups.length >= 2 && game.pickups.some(i => i.type === 'power'), 'power plus a ladder item');
-  // The copied gun fires `mirror` rounds by the live power band.
   game.bullets.length = 0; game._sovereignMirror(boss);
   assert.equal(game.bullets.filter(b => b.kind === 'mirror' && b.style === 'missile' && b.fragile).length, 5, 'Manta at band 2: five mirror missiles');
   game.player.level = 10; game.bullets.length = 0; game._sovereignMirror(boss);
   assert.equal(game.bullets.length, 2, 'band 0: two');
-  // A bare ship has no escorts to copy.
   const bare = new Game(); bare.selectShip('kestrel'); bare.startDrill(6); kit(bare, BARE); bare.threat = 0; bare._spawnBoss();
   assert.equal(bare.boss.escortsAlive, 0); assert.equal(bare.boss.rank, 0);
   const k = new Game(); k.selectShip('kestrel'); k.startDrill(6); k._sovereignMirror(k.boss);
@@ -443,10 +415,8 @@ test('theft: a phase-2 hit sends the salvage up slow tethers instead of letting 
   const tethers = game.enemies.filter(e => e.type === 'tether');
   assert.equal(tethers.length, 4); assert.ok(tethers.every(t => t.progress === 0 && t.carrying && t.hp === 60));
   assert.equal(tethers.find(t => t.carrying.type === 'power').carrying.value, launches.find(e => e.value === 'power').amount);
-  // Slow: after 1.45 s each is half way up its curve.
   step(game, 1.45, () => { p.invuln = 99; return {}; });
   for (const t of tethers) assert.ok(Math.abs(t.progress - .5) < .02);
-  // In other phases the salvage floats as before.
   const p1 = new Game(); p1.selectShip('kestrel'); p1.startDrill(6); p1.player.shield = 0; p1.player.invuln = 0; p1.pickups.length = 0;
   p1.events = []; p1._hurtPlayer(270, 700);
   assert.equal(count(p1.events, 'tetherLaunch'), 0); assert.ok(p1.pickups.some(i => i.salvage));
@@ -470,10 +440,8 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.equal(game.boss.weapons.length, 3); assert.equal(game.boss.grown, 3);
   assert.deepEqual(game.boss.weapons.map(w => w.ox), [-150, 150, -80]);
   assert.ok(seen.filter(e => e.type === 'sovereignGrow').map(e => e.count).join() === '1,2,3');
-  // Grown weapons fire.
   game.bullets.length = 0; for (const w of game.boss.weapons) w.fireAt = 0;
   game._sovereignGrown(game.boss, 1); assert.ok(game.bullets.length > 0);
-  // Mounts cap at four; later landings still count as grown.
   for (let i = 0; i < 3; i++) game._sovereignGrow(game.boss, 'power');
   assert.equal(game.boss.weapons.length, 4); assert.equal(game.boss.grown, 6);
 });
@@ -487,7 +455,6 @@ test('the ballet: void rings, shard rows and the copied gun in phase 3, then the
   for (let f = 0; f < 60 * 6; f++) { game.player.invuln = 99; game.update(1 / 60, {}); for (const b of game.bullets) kinds.add(b.kind); }
   assert.ok(kinds.has('void') && kinds.has('shard') && kinds.has('mirror'), [...kinds].join());
   assert.ok(boss.ballet > 0);
-  // The guard floor: shard rows with two open lanes replace the layers.
   boss.guard = true; boss.curtainAt = 0; game.bullets.length = 0; game._sovereignFire(boss, 1 / 120);
   const row = game.bullets.filter(b => b.kind === 'shard').map(b => b.x).sort((a, b) => a - b);
   let gaps = 0; for (let i = 1; i < row.length; i++) if (row[i] - row[i - 1] > 80) gaps++;
@@ -562,7 +529,6 @@ test('sector 6 pays rescue power below threat 0.65; THE SOVEREIGN\'s rescue echo
   assert.ok(!echoes[0].squad, 'no squadron bonus'); assert.ok(boss.echoAt - boss.age < 6, 'a stripped ship meets them often');
 });
 
-// ---- Determinism, drops ----------------------------------------------------------
 
 test('identical seeded runs through sector 6 and THE SOVEREIGN stay identical', () => {
   const run = () => {
@@ -587,7 +553,7 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
     const got = {}, first = {};
     const mark = k => { first[k] ??= game.stageTime; };
     const echo = game._echoFire.bind(game), turret = game._stationTurretFire.bind(game);
-    game._echoFire = (e, p) => { mark('echo@' + Math.floor(game.stageTime - e.age)); return echo(e, p); };   // keyed by spawn second
+    game._echoFire = (e, p) => { mark('echo@' + Math.floor(game.stageTime - e.age)); return echo(e, p); };
     game._stationTurretFire = (e, p) => { mark('gate'); return turret(e, p); };
     for (let f = 0; f < 60 * 92 && !game.boss; f++) {
       game.player.invuln = 99;
@@ -595,8 +561,6 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
       for (const e of game.events) {
         if (e.type === 'pickup' && e.tag) got[e.tag] ??= game.stageTime;
         if (e.type === 'laserFire' && e.rotating) mark('lance');
-        // The curtain's first row reaches the ship's band (y 520) at its fall speed,
-        // whether or not the kit has carved it by then.
         if (e.type === 'shardCurtain') first.curtain ??= game.stageTime + 520 / e.speed;
       }
       if (game.stageTime > 84 && game.bullets.some(b => b.kind === 'cyan')) mark('remixAces');

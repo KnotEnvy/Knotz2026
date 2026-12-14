@@ -1,6 +1,3 @@
-// Act I retune (docs/design/act-two.md, Part 3): the authored kit ledger,
-// threat in every sector, rescue drops, flavour-only generated drops, the HP
-// curve, opening timing, drills and the act fields presentation reads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf } from '../src/game.js';
@@ -27,8 +24,6 @@ const authored = stage => {
   return out;
 };
 const tally = list => list.reduce((m, t) => (m[t] = (m[t] || 0) + 1, m), {});
-// The ledger's flagship-arrival rows (and sector 4's reference kit): a sector's
-// whole entitlement, so no recovery or mercy applies.
 const ARRIVAL = [null, { level: 8, escorts: 2, sidewinder: 1, signature: 1 }, { level: 15, escorts: 4, sidewinder: 2, signature: 2 },
   { level: 20, escorts: 6, sidewinder: 3, signature: 3 }, { level: 25, escorts: 6, sidewinder: 4, signature: 4 }];
 
@@ -38,19 +33,16 @@ test('the authored drop schedule carries one escort pair, sidewinder and signatu
   assert.deepEqual([two.escort, two.sidewinder, two.signature, two.shield ?? 0], [1, 1, 1, 0], 'sector 2 (Vesper spoils bring its shield)');
   assert.deepEqual([three.escort, three.sidewinder ?? 0, three.signature, three.shield, three.reflector], [1, 0, 1, 1, 1],
     'sector 3 (Aurelia spoils bring its sidewinder)');
-  // Power: authored drops plus rescue leads, which a ledger kit meets below RESCUE_THREAT.
   const rescues = s => STAGE_BEATS[s].filter(([, , d]) => d?.rescue).length;
   assert.equal(one.power + rescues(1), 6, 'sector 1 authors P2 -> P8');
   assert.equal(two.power + rescues(2), 6, 'sector 2 authors P9 -> P15 (Vesper spoils included in P9)');
   assert.equal(three.power + rescues(3), 4, 'sector 3: four levels (its late rescue lead lapses once the rank passes 0.5)');
   assert.equal(three.bomb, 1, '... plus the closing bomb, a power level for a full bay');
-  // Wraith's overrides move items between beats, never add or remove them.
   const wraith = stage => tally(STAGE_BEATS[stage].flatMap(([, , d]) => {
     const w = d?.wraith ? { ...d, ...d.wraith } : d;
     return [].concat(w?.lead || [], w?.heavy || []);
   }));
   for (const s of [1, 2, 3]) assert.deepEqual(wraith(s), tally(authored(s)), 'Wraith flies sector ' + s + ' on the same ledger');
-  // Drop -> attack: every escort pair is followed by a flank within two beats.
   for (const s of [1, 2, 3]) {
     const beats = STAGE_BEATS[s], i = beats.findIndex(([, , d]) => [].concat(d?.heavy || [], d?.lead || []).includes('escort'));
     assert.ok(beats.slice(i + 1, i + 3).some(([, pattern]) => pattern === 'flank'), 'sector ' + s + ': the escort pair meets side entries next');
@@ -75,7 +67,7 @@ test('Act I flagship spoils follow the ledger and the Crown carries the kit acro
 test('threat runs in Act I on the Act II curve, resets on each new sector, and drills start at the kit rank', () => {
   const game = sortie();
   assert.equal(game.threat, 0);
-  kit(game, { level: 14, escorts: 4, sidewinder: 2, signature: 2, shield: 2 });  // Aurelia's ledger row
+  kit(game, { level: 14, escorts: 4, sidewinder: 2, signature: 2, shield: 2 });
   const target = game._threatTarget();
   assert.ok(target > .35 && target < .45, 'Aurelia ledger rank ~0.4: ' + target);
   game._beatIndex = 999; game._laneIndex = 999;
@@ -107,7 +99,6 @@ test('Act I fire reads the rank: slower and smaller for a stripped ship, bigger 
   assert.ok(Math.abs(bare.cool / full.cool - (1 + 1.3 * .6)) < 1e-6, 'pace 1.45/(1+1.3t)');
   assert.ok(full.speed > bare.speed && full.speed / bare.speed < 1.1, 'bullets +7% at 0.6');
   assert.deepEqual(['bomber', 'turret', 'carrier', 'mini'].map(t => volley(t, 0).n < volley(t, .6).n), [true, true, true, true]);
-  // Sector 4's borrowed curtain craft keep their authored fire.
   const act2 = quiet('kestrel', 4); act2.threat = .8;
   const w = act2._enemy('wing', 270, 200, { fireAt: 0, vy: 0, fireRate: 2 }); act2.bullets.length = 0; act2._updateEnemies(1/120);
   assert.equal(act2.bullets.length, 5);
@@ -125,7 +116,6 @@ test('rescue leads drop power below RESCUE_THREAT (0.5) in Act I, and nothing ge
   assert.deepEqual(drops(0), ['power'], 'a stripped ship rebuilds');
   assert.deepEqual(drops(.45), ['power']);
   assert.deepEqual(drops(.55), [], 'a kit above the rank gate gets no rescue power');
-  // The old flat warm-up is gone: sector-1 leads carry only what a beat authors.
   const game = quiet('kestrel', 1); game._spawnWave('split'); game._spawnWave('bomber');
   assert.ok(game.enemies.every(e => !e.drop && !e.rescue));
 });
@@ -206,9 +196,6 @@ test('entering Act II opens the bonus ladder on its equipment cycle', () => {
   assert.equal(game.threat < .05, true, 'sector 4 still opens at threat ~0, as before');
 });
 
-// ---- Round 2: drop timing at collection, recovery, mercy, comeback ---------
-// Engaged no-hit pilot (the arsenal-r3 regression bot): fire held, lines up
-// under the lowest enemy, detours to pickups within 300 px.
 const pilot = game => {
   const p = game.player;
   let tx = p.x, ty = 700, pick = null, best = 1e9;
@@ -225,10 +212,6 @@ const pilot = game => {
   }
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
 };
-// The attack that shows each key item off: its beat time (enemies open fire
-// ~1.5 s later). Wraith takes its sector-1 signature and sidewinder in swapped
-// beats. Shields: sector 1's first lane sweep spawns at 19.5 s and reaches the
-// ship ~5 s later; sector 3's shield meets the 22 s curtain.
 const SHOWS = {
   1: { escort: 29, sidewinder: 46.5, signature: 57.5, shield: 24.5 },
   2: { signature: 20.5, escort: 33.5, sidewinder: 51 },
@@ -262,12 +245,11 @@ test('key drops are in hand before the attack that shows them off (measured at c
 });
 
 test('a recovery lead replaces a missing ledger item once, and only when nothing matching is still in play', () => {
-  // Sector 2, just past the escort pair's beat (24 s bomber lead).
   const at = (ship = 'kestrel') => {
     const game = quiet(ship, 2), beats = STAGE_BEATS[2];
     game._beatIndex = beats.findIndex(([t]) => t > 24);
-    game.threat = .6;  // above RESCUE_THREAT: no rescue power in the way
-    kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });  // the pair never arrived
+    game.threat = .6;
+    kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });
     return game;
   };
   const tokens = game => {
@@ -285,13 +267,10 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   assert.deepEqual(tokens(salvage), [], 'floating salvage counts');
   const clean = at(); kit(clean, { level: 14, escorts: 4, sidewinder: 1, signature: 2 });
   assert.deepEqual(tokens(clean), [], 'a kit on its entitlement gets nothing');
-  // One equipment token per opportunity, escorts first (Wraith: orbitals first).
   const bare = at(); kit(bare, { level: 14, escorts: 0, sidewinder: 0, signature: 0 });
   assert.deepEqual(tokens(bare), ['escort']);
   const ghost = at('wraith'); kit(ghost, { level: 14, escorts: 0, sidewinder: 0, signature: 0 });
   assert.deepEqual(tokens(ghost), ['signature']);
-  // Power: nothing within ACT_ONE_RECOVER_SLACK (3) of the entitlement, then a
-  // level per 2 levels short, up to 4.
   const power = level => {
     const game = at(); kit(game, { level, escorts: 4, sidewinder: 1, signature: 2 });
     game._spawnStageBeat('drift', { recover: 1 });
@@ -302,7 +281,6 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   };
   const owed = power(14)[0] + 14;
   assert.deepEqual([3, 4, 5, 6, 7, 12].map(short => power(owed - short)[1]), [0, 1, 1, 2, 2, 4]);
-  // Not in drills: Act I flagship drills fly the ledger kit as-is.
   const drill = new Game(); drill.startDrill(2); assert.deepEqual(drill._actOneRecovery({ recover: true }, []), []);
 });
 
@@ -316,11 +294,8 @@ test('Act I mercy: a short kit meets softer craft and flagships; a ledger kit, d
     assert.equal(full, [0, 26, 50, 84][stage], 'sector ' + stage + ': the authored HP for a kit on its entitlement');
     assert.ok(bare < full && bare >= full * .4 - 1e-9, `sector ${stage}: softer for a bare ship, floor 40%: ${bare}`);
   }
-  // 4.5% per arsenal level short: a sector-2 kit two power levels short.
   assert.ok(Math.abs(wing(2, { ...ARRIVAL[2], level: 13 }) - 50 * (1 - .045 * 2)) < 1e-9);
-  // Directly spawned craft (tests, sector 4's borrowed curtain) keep their HP.
   assert.equal(quiet('kestrel', 3)._enemy('wing', 0, 0).maxHp, 84);
-  // Flagships read the whole sector's entitlement on arrival; drills never soften.
   const boss = (stage, loadout) => { const g = quiet('kestrel', stage); kit(g, loadout); g._spawnBoss(); return g.boss.maxHp; };
   assert.equal(boss(2, ARRIVAL[2]), 9000);
   assert.ok(boss(2, { ...ARRIVAL[2], level: 10 }) < 9000);
@@ -350,7 +325,7 @@ test('Act I comeback: a pilot stripped four times with its salvage lost still re
       game.player.invuln = 99;
       if (next < HITS.length && game.stage === HITS[next][0] && game.stageTime >= HITS[next][1] && !game.boss) {
         game._scatterArsenal(game.player.x, game.player.y);
-        for (const item of game.pickups) if (item.salvage) item.dead = true;  // every token lost
+        for (const item of game.pickups) if (item.salvage) item.dead = true;
         next++;
       }
       const hadBoss = !!game.boss;

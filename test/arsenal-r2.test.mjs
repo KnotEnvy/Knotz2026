@@ -1,5 +1,3 @@
-// Arsenal round 2: boss guard clock, ramp, squadron bonus, scatter tuning,
-// caps that convert to power, ship reset, event hygiene and determinism.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game.js';
@@ -27,8 +25,6 @@ const give = (game, type, extra = {}) => {
   game._collide();
 };
 const types = game => game.events.map(e => e.type);
-// Engaged no-hit pilot: fire held, lines up under the lowest enemy on screen
-// and detours to nearby pickups. Invulnerability keeps the run hit-free.
 const pilot = game => {
   const p = game.player;
   let tx = p.x, ty = 700, pick = null, best = 1e9;
@@ -45,7 +41,6 @@ const pilot = game => {
   }
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
 };
-// Invulnerable boss duel: track the flagship's x with fire held.
 const duel = (ship, stage, loadout) => {
   const game = new Game(); game.selectShip(ship); game.startDrill(stage); kit(game, loadout);
   const boss = game.boss, starts = [0], guards = [], ends = [];
@@ -59,7 +54,6 @@ const duel = (ship, stage, loadout) => {
   assert.equal(game.mode, 'victory');
   return { time: boss.age, starts, guards, ends, boss };
 };
-// Act I retune: the Vesper drill kit is the ledger's arrival row.
 const DRILL_VESPER = { level: 8, escorts: 2, sidewinder: 1, signature: 1 };
 const MAXED = { level: 15, escorts: 6, sidewinder: 4, signature: 4 };
 const REFERENCE = { level: 25, escorts: 6, sidewinder: 4, signature: 4 };
@@ -150,8 +144,6 @@ test('a bomb pickup with a full bay (4) becomes +1 power', () => {
 });
 
 test('the sector-1 ramp follows the Act I ledger: slower, authored growth', () => {
-  // docs/design/act-two.md, Part 3: power 4 no earlier than ~12 s, the first
-  // escort pair no earlier than ~25 s (round 3 had 9 s and 8-14 s).
   for (const ship of SHIPS) {
     const game = sortie(ship), at = {};
     for (let f = 0; f < 60 * 50; f++) {
@@ -168,7 +160,6 @@ test('the sector-1 ramp follows the Act I ledger: slower, authored growth', () =
 });
 
 test('wiping a whole formation drops one equipment item (never power); one escapee spoils it', () => {
-  // Act II rules (sector 4's drift); Act I wipes are flavour (test/act-one.test.mjs).
   const wipe = quiet(); wipe.stage = 4; wipe.stageTime = 30;
   wipe._spawnStageBeat('drift');
   const squad = wipe.enemies.filter(e => e.squad);
@@ -247,7 +238,7 @@ test('a stage advance counts uncollected salvage as lost before clearing it', ()
   game._spawnBoss(); game.boss.y = 280;
   p.invuln = 0; game._hurtPlayer(80, 300);
   const tokens = game.pickups.filter(t => t.salvage);
-  const parked = tokens[0]; parked.y = -30; parked.vy = 0; parked.vx = 0;  // off screen: the interlude skips it
+  const parked = tokens[0]; parked.y = -30; parked.vy = 0; parked.vx = 0;
   game._killEnemy(game.boss);
   for (let i = 0; i < 240 && game.stage === 1; i++) { p.invuln = 99; game.update(1/60, {}); }
   assert.equal(game.stage, 2);
@@ -290,7 +281,6 @@ test('two seeded sorties with live beats, bullets and real scatters replay ident
       kit(game, { level: 9, escorts: 4, sidewinder: 2, signature: 3, reflector: 2, shield: 0 });
       const log = [];
       for (let i = 0; i < 60 * 58 && game.mode === 'playing'; i++) {
-        // Sweeps the field without dodging, so fire lands and salvage is chased.
         const input = { fire: i % 300 < 270, left: i % 240 < 60, right: i % 240 >= 120 && i % 240 < 180, focus: i % 200 < 40, roll: i % 420 === 0 };
         game.update(1/60, input);
         for (const e of game.events) if (['arsenalScatter', 'salvageRecover', 'salvageExpire', 'squadronBonus', 'reflect', 'orbitalEat',

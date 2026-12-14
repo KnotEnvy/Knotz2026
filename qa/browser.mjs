@@ -72,8 +72,6 @@ try{
   await device.screenshot({path:new URL(`touch-${viewport.width}x${viewport.height}.png`,out).pathname});
   const cases=[];
   for(const ship of ['kestrel','manta','wraith']){
-   // Frozen layout fixture: maximum score/combo, critical hull, full shields,
-   // longest boss name and legal forward clamp. This is not a player clear.
    await device.evaluate(ship=>{
     const g=__qaLayoutGame;g.shipId=ship;g._start();g.stage=3;g._spawnBoss();
     g.player.y=230;g.player.hp=1;g.player.shield=g.player.maxShield;g.player.invuln=0;
@@ -89,14 +87,12 @@ try{
    await device.screenshot({path:new URL(`touch-${viewport.width}x${viewport.height}-${ship}-boss-staged.png`,out).pathname});
   }
   await device.locator('#touchPause').tap();assert.equal(await device.locator('#app').getAttribute('data-screen'),'pause');
-  // Measure after the panel's short entrance slide settles; mid-animation boxes are offset.
   await device.locator('.modal-panel').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished)));
   const modal=await device.locator('.modal-panel').boundingBox();assert.ok(modal.y>=0&&modal.y+modal.height<=viewport.height,'pause panel must fit viewport');
   const resumeBox=await device.locator('#resumeButton').boundingBox();assert.ok(resumeBox.y>=0&&resumeBox.y+resumeBox.height<=viewport.height,'resume must be visible without scrolling');
   report.checks['touch-'+viewport.width+'x'+viewport.height]={...bounds,stagedHudCases:cases,modal};await device.close();
  }
 
- // Short desktop windows need the complete field before the first input too.
  for(const viewport of [{width:844,height:390},{width:1280,height:540}]){
   const short=await fresh({viewport});await short.locator('#enterHangarButton').click();await short.locator('#launchButton').click();
   const bounds=await short.locator('#game').boundingBox();
@@ -111,8 +107,6 @@ try{
   await short.screenshot({path:new URL(`short-desktop-${viewport.width}x${viewport.height}.png`,out).pathname});await short.close();
  }
 
- // Exercise the shipped entry with an in-memory, test-only state adapter.
- // The response body is the actual build; the adapter only exposes its Game.
  report.checks.terminalFlows=[];
  for(const outcome of ['defeat','victory']){
   const terminal=await browser.newPage({viewport:{width:1440,height:900}});const terminalErrors=[];
@@ -148,8 +142,6 @@ try{
   assert.ok(record.saved>=record.score);await terminal.locator('#retryButton').click();assert.equal(await terminal.locator('#app').getAttribute('data-screen'),'play');
   assert.deepEqual(terminalErrors,[]);report.checks.terminalFlows.push({outcome,...record,errors:terminalErrors});await terminal.close();
  }
- // A conversion can land with two power upgrades in one event batch. Assert
- // the actual drawn text remains distinct and in the field, including edges.
  const reward=await fresh({},true);await reward.locator('#enterHangarButton').click();await reward.locator('[data-ship="wraith"]').click();await reward.locator('#launchButton').click();
  await reward.evaluate(()=>{
   const c=document.getElementById('game').getContext('2d'),draw=c.fillText.bind(c);
@@ -163,8 +155,6 @@ try{
   await reward.evaluate(position=>{
    window.__qaRewardLabels={};__qaLayoutRenderer.impacts.length=0;const g=__qaLayoutGame;g._start();Object.assign(g.player,position);g.score=2500;
    for(let i=0;i<100;i++)g._bullet(50+i*4,100,Math.PI/2,100,'amber',5);
-   // Score no longer buys power (uncapped arsenal), so the fixture collects two
-   // power levels in the same batch as the conversion.
    let first=true;g.update=dt=>{if(first){g._bomb();g._increasePower();g._increasePower();first=false;}else g.events=[];g._updateParticles(dt);};
   },position);await reward.waitForTimeout(200);
   const labels=await reward.evaluate(()=>Object.values(__qaRewardLabels));

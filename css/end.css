@@ -1,13 +1,10 @@
-/* End-of-sortie cinematic and flight record. Loaded after style.css. */
 .end-screen{--mast:76px;--bar:clamp(40px,9.5vh,88px);--ease:cubic-bezier(.16,.84,.24,1);background:#02070b}
 @media(max-width:740px){.end-screen{--mast:58px;--bar:clamp(34px,7vh,56px)}}
 
-/* Cinematic plate: full frame during the curtain, shaded once the record arrives. */
 .end-shade{opacity:1;transition:opacity 1s ease .15s;background:linear-gradient(90deg,rgba(3,11,16,.96) 0%,rgba(4,15,22,.88) 30%,rgba(5,19,27,.5) 52%,rgba(5,19,27,.08) 70%,rgba(5,19,27,0) 82%)}
 .end-screen.lost .end-shade{background:linear-gradient(90deg,rgba(3,7,11,.96) 0%,rgba(4,9,14,.88) 30%,rgba(5,11,17,.5) 52%,rgba(5,11,17,.08) 70%,rgba(5,11,17,0) 82%)}
 .end-screen.cinema-intro .end-shade{opacity:0;transition-delay:0s}
 
-/* Letterbox bars. The top bar (timecode) sits outside the live region. */
 .letterbox{position:fixed;left:0;right:0;z-index:5;height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(18px,4vw,70px);background:#010306;color:#6f8b8f;font-size:9px;font-weight:800;letter-spacing:.22em;pointer-events:none;transition:transform .8s cubic-bezier(.7,0,.2,1)}
 .letterbox-top{top:var(--mast);transform:translateY(calc(-100% - var(--mast)));z-index:6;box-shadow:0 1px 0 rgba(176,220,211,.08)}
 .letterbox-bottom{bottom:0;transform:translateY(101%);justify-content:flex-end;box-shadow:0 -1px 0 rgba(176,220,211,.08)}
@@ -24,7 +21,6 @@
 .end-screen.lost .curtain-progress{background:linear-gradient(90deg,rgba(233,112,87,.2),var(--hot))}
 .end-screen.cinema-intro .curtain-progress{animation:curtain-progress 2.6s linear both}
 
-/* Curtain: transparent, so the cinematic plays full frame behind a lower-third title card. */
 .end-curtain{display:block;opacity:1;background:none;transition:visibility 0s linear .85s}
 .end-screen.lost .end-curtain{background:none}
 .end-screen.cinema-intro .end-curtain{visibility:visible;transition:none}
@@ -48,7 +44,6 @@
 .end-screen.cinema-intro .end-curtain-copy small{animation:curtain-rise .8s var(--ease) .9s both}
 .end-curtain-skip{position:relative;right:auto;bottom:auto;pointer-events:auto;padding:10px 14px;background:rgba(10,24,30,.7);border-color:rgba(239,227,194,.32);font-size:9px}
 
-/* Flight record reveal. */
 .end-content{transition:opacity .5s ease,transform .7s var(--ease)}
 .end-screen.record-in #endEyebrow{animation:rec-slide .7s var(--ease) .05s both}
 .end-screen.record-in #endHeading{animation:rec-wipe 1s var(--ease) .12s both}
@@ -72,7 +67,6 @@
 .score-cell:has(.best-flag:not([hidden])) strong{color:var(--gold)}
 .end-screen.record-in .best-flag{animation:best-flag 1.6s ease 1.7s both}
 
-/* Grade stamp. */
 .grade-lockup{display:grid;grid-template-areas:"label" "grade";justify-items:center;row-gap:8px}
 .grade-lockup span{grid-area:label}
 .grade-lockup strong{grid-area:grade;position:relative;display:grid;place-items:center;width:126px;height:126px;font-size:84px;letter-spacing:-.04em;transform:rotate(-7deg);text-shadow:0 0 28px rgba(243,187,112,.28)}
@@ -90,7 +84,6 @@
 .end-screen.record-in .grade-lockup strong{animation:grade-stamp .62s cubic-bezier(.3,1.5,.5,1) .55s both}
 .end-screen.record-in .grade-ring{animation:grade-burst .9s ease-out .68s both}
 
-/* Commendation ribbons. */
 .medal-row{width:min(700px,100%);margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
 .medal-row[hidden]{display:none}
 .medal{--c1:var(--gold);--c2:#5a3a1c;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:3px;align-items:center;padding:8px 13px 8px 9px;border:1px solid rgba(176,220,211,.2);background:rgba(6,24,33,.9)}
@@ -147,11 +140,9 @@
   .end-screen *,.end-screen *:before,.end-screen *:after{animation:none!important}
   .end-screen.cinema-intro .curtain-progress{transform:scaleX(1)}
 }
-/* Portrait phones crop the 16:9 plate; keep each scene's subject in frame. */
 @media(max-width:740px) and (orientation:portrait){
   .end-screen[data-scene="victory"]>canvas,.end-screen[data-scene="defeat"]>canvas{object-position:84% center}
   .end-screen[data-scene="range"]>canvas{object-position:74% center}
 }
-/* Let the NEW BEST tag wrap under the label without overlapping it in narrow cells. */
 .score-cell>span{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;line-height:1.35}
 .score-cell>span .best-flag{margin-left:0;vertical-align:0}

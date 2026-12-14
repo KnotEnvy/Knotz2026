@@ -44,9 +44,6 @@ const runtimeFiles = [
   'assets/brand/apple-touch-icon.png',
   'assets/brand/og-image.png',
 ];
-// Act II painted sheets (docs/design/act-two-art.md §5) are optional at runtime: the
-// game falls back to procedural art without them. Ship each one that exists; set
-// REQUIRE_ACT_TWO_ART=1 to fail the build when any is missing.
 const actTwoSheets = [
   'assets/act2-s4-fleet.webp',
   'assets/act2-leviathan.webp',

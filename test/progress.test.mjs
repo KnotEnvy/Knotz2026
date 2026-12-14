@@ -7,7 +7,6 @@ test('flagship drills use sector weapons, end after one boss and preserve campai
   for(const stage of [1,2,3]){
     const g=new Game();g.selectShip('manta');g.best=23000;g.startDrill(stage);
     assert.equal(g.mode,'playing');assert.equal(g.practiceStage,stage);assert.ok(g.boss);
-    // Act I drills start on the kit ledger's arrival rows; Manta adds its +2 shield (cap 3).
     assert.equal(g.player.level,[0,8,14,20][stage]);assert.equal(g.player.power,g.player.level);
     assert.equal(g.player.escorts,[0,2,4,6][stage]);assert.equal(g.player.sidewinder,[0,1,2,3][stage]);
     assert.equal(g.player.signature,[0,1,2,3][stage]);assert.equal(g.player.shield,3);

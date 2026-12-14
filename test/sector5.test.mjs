@@ -1,6 +1,3 @@
-// Sector 5, SKYFORGE: campaign flow, drill 5, the new enemies and hazards,
-// the EMP, HALCYON, the drop schedule and sector 4's bit-identity
-// (docs/design/act-two.md, "Sector 5 build contract" and "Simulation notes (sector 5)").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -20,7 +17,6 @@ const kit = (game, loadout) => {
   if (loadout.shield != null) game.player.maxShield = Math.max(game.player.maxShield, loadout.shield);
   game._syncEscortSlots(); game._syncOrbitals(); game._syncArsenal();
 };
-// Sector 5 with no authored beats: a clean field for behaviour tests.
 const quietSector5 = (ship = 'kestrel', loadout = REFERENCE5) => {
   const game = sortie(ship);
   game.stage = 5; game.stageTime = 0; game._beatIndex = 999; game._laneIndex = 999;
@@ -37,7 +33,6 @@ const step = (game, seconds, input = {}) => {
   return seen;
 };
 const count = (events, type) => events.filter(e => e.type === type).length;
-// Invulnerable boss tracker: collects drops, shoots bays first, then the core.
 const tracker = game => {
   const p = game.player;
   for (const i of game.pickups) if (!i.dead && i.y > 240 && Math.hypot(i.x - p.x, i.y - p.y) < 300)
@@ -47,7 +42,6 @@ const tracker = game => {
   if (bay) tx = bay.x;
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: 700 };
 };
-// The engaged no-hit collector (arsenal-r3 regression bot).
 const engaged = game => {
   const p = game.player;
   let tx = p.x, ty = 700, pick = null, best = 1e9;
@@ -65,7 +59,6 @@ const engaged = game => {
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
 };
 
-// ---- Campaign and drills --------------------------------------------------
 
 test('LEVIATHAN hands over to sector 5 on an ordinary interlude; HALCYON hands over to sector 6', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
@@ -132,10 +125,7 @@ test('drill 5 starts HALCYON with the sector-5 reference kit; career and drill r
   assert.equal(readProgress({ getItem: () => JSON.stringify({ bossSeen: 99 }) }).bossSeen, CAMPAIGN_STAGES);
 });
 
-// ---- Sector 4 is untouched -------------------------------------------------
 
-// Golden fingerprints recorded on the pre-sector-5 code (commit 73f9a75):
-// sector 4 from campaign entry and drill 4 (LEVIATHAN), each ship, three kits.
 const GOLDEN = {
   's4-kestrel-ref': '15c7418296121b0b gameover boss:1', 'd4-kestrel-ref': '0505e9b9d56eaf2d playing boss:3',
   's4-kestrel-bare': 'ef7e70a36ea1adab gameover boss:-', 'd4-kestrel-bare': '0505e9b9d56eaf2d playing boss:3',
@@ -164,7 +154,6 @@ test('sector 4 and LEVIATHAN are bit-identical to the pre-sector-5 code from the
   assert.deepEqual(seen, GOLDEN);
 });
 
-// ---- Enemies ----------------------------------------------------------------
 
 test('a climbing bomber box warns 1.2 s ahead, enters from below, and its tail gunners fire only once above the ship', () => {
   const game = quietSector5(); const p = game.player; p.x = 270; p.y = 700;
@@ -199,7 +188,6 @@ test('tail gunners shield their bomber, die with it, never hurt on contact; bomb
   game.events = []; game._killEnemy(lead);
   assert.ok(game.enemies.filter(e => e.type === 'tailGunner' && e.parentId === lead.id).every(g => g.dead));
   assert.equal(lead.gunnersAlive, 0);
-  // Contact: a live gunner over the ship does nothing; a bomber body hurts.
   p.invuln = 0; p.shield = 0;
   const other = game.enemies.find(e => e.type === 'boxBomber' && !e.dead);
   const og = game.enemies.find(e => e.type === 'tailGunner' && e.parentId === other.id);
@@ -227,7 +215,6 @@ test('a sky ace sidesteps a main-gun column on a cooldown, ignores homing, and l
   const x0 = ace.x; step(game, .5); assert.ok(ace.x < x0 - 80, 'the sidestep moves it ' + (x0 - ace.x).toFixed(0) + ' px');
   game.shots = [{ x: ace.x, y: 600, vx: 0, vy: 0, r: 4, damage: 0, kind: 'shot', age: 0 }];
   game.update(1 / 60, {}); assert.ok(ace.dodgeCool > 0 && ace.dodge === 0, 'cooldown: not immortal');
-  // Leading: with the ship moving right, the burst aims right of it.
   game.shots = []; game.bullets = []; ace.fireAt = 0; ace.dodge = 0;
   for (let i = 0; i < 6; i++) game.update(1 / 60, { right: true });
   const b = game.bullets[0]; assert.ok(b, 'the ace fired');
@@ -276,7 +263,6 @@ test('sector-5 heavies scale with the rank (stripped ship x1.35, reference kit x
   assert.equal(s4._enemy('interceptor', 0, 0, {}).maxHp, 55); assert.equal(s4._enemy('hullTurret', 0, 0, { parent: { id: 1, x: 0, y: 0, turrets: [], turretsAlive: 0 }, ox: 0, oy: 0, gun: 'triple' }).maxHp, 1100);
 });
 
-// ---- Hazards -----------------------------------------------------------------
 
 test('a flak band marks its altitude, bursts into short-lived shrapnel outside its gaps, then clears', () => {
   const game = quietSector5(); const p = game.player;
@@ -292,7 +278,6 @@ test('a flak band marks its altitude, bursts into short-lived shrapnel outside i
   step(game, .7);
   assert.equal(game.bullets.filter(b => b.ttl !== undefined).length, 0, 'shrapnel is short-lived');
   assert.equal(game.hazards.length, 0, 'the band is gone after its burst');
-  // A ship waiting in a gap is not hit.
   const safe = quietSector5(); const q = safe.player; q.invuln = 0; q.shield = 3;
   const b2 = safe._spawnFlakBand(q.y, 1, q.x);
   assert.equal(b2.gaps[0], q.x);
@@ -315,7 +300,6 @@ test('a laser warns, fires, then goes off; it hurts only while live and never wh
   const seen = step(game, .95);
   assert.equal(bar.state, 'fire'); assert.equal(count(seen, 'laserFire'), 1);
   assert.equal(count(seen, 'playerHit'), 1, 'a live beam hurts through reflector and orbitals');
-  // Rolling through a live beam is safe.
   const roller = quietSector5(); const r = roller.player; r.invuln = 0; r.shield = 0;
   const live = roller._laserBar(1, 'h', r.y, 0, 540, { warn: 0 }); roller.update(1 / 60, {});
   assert.equal(live.state, 'fire');
@@ -328,7 +312,6 @@ test('an EMP ring charges 1.2 s, then disables the escorts for 2 s unless the sh
   const game = quietSector5(); const p = game.player;
   game.boss = { id: -1 }; game.events = []; game._halcyonEmp({ x: 270, y: 200 }); game.boss = null;
   const emp = game.hazards[0];
-  // Round 3: the reference kit (threat ~0.86) meets the full 170 px ring.
   assert.deepEqual([emp.kind, emp.state, emp.chargeTime, emp.r], ['emp', 'charge', 1.2, 170]);
   assert.equal(count(game.events, 'empCharge'), 1);
   step(game, .6); assert.ok(emp.charge > .45 && emp.charge < .55);
@@ -342,7 +325,6 @@ test('an EMP ring charges 1.2 s, then disables the escorts for 2 s unless the sh
   const clear = step(game, 1.6, { fire: true });
   assert.equal(count(clear, 'empClear'), 1); assert.equal(p.empTime, 0);
   step(game, .3, { fire: true }); assert.ok(game.shots.some(s => s.kind === 'escort'), 'the wing is back');
-  // A roll during the pulse protects the escorts; so does leaving the ring.
   for (const dodge of ['roll', 'leave']) {
     const g = quietSector5(); g.boss = { id: -1 }; g._halcyonEmp({}); g.boss = null;
     if (dodge === 'leave') g.player.x = g.hazards[0].x + 200;
@@ -373,7 +355,6 @@ test('an EMP ring leads the ship 0.6 s: a steady drift is caught, a turn escapes
   assert.ok(Math.abs(straight.emp.x - (straight.x0 + 190 * .6)) < 1, 'the ring is centred 0.6 s ahead: ' + straight.emp.x);
   assert.equal(straight.hit, true, 'flying straight is caught');
   assert.equal(fly(.3).hit, false, 'turning back escapes');
-  // A still ship gets the ring on itself, as before.
   const still = quietSector5(); still.player.x = 200; still.player.y = 600; step(still, 1 / 60, {});
   still.boss = { id: -1 }; still._halcyonEmp({}); still.boss = null;
   assert.deepEqual([still.hazards[0].x, still.hazards[0].y], [200, 600]);
@@ -381,28 +362,22 @@ test('an EMP ring leads the ship 0.6 s: a steady drift is caught, a turn escapes
 
 test('a scatter, a lost life, HALCYON\'s death and a sector change reset a disabled wing (empClear "reset")', () => {
   const resets = events => events.filter(e => e.type === 'empClear' && e.value === 'reset').length;
-  // Scatter: the escorts are gone, and so is the EMP.
   const g = quietSector5(); const p = g.player; p.invuln = 0; p.shield = 0; p.empTime = 1.5; g.events = [];
   g._hurtPlayer(p.x, p.y);
   assert.equal(p.empTime, 0); assert.equal(resets(g.events), 1);
-  // A lost life (its first scatter resets the wing before lifeLost).
   const d = quietSector5(); d.player.invuln = 0; d.player.shield = 0; d.player.hp = 1; d.player.empTime = 1.5; d.events = [];
   d._hurtPlayer(d.player.x, d.player.y);
   const types = d.events.map(e => e.type);
   assert.equal(d.player.empTime, 0); assert.equal(resets(d.events), 1);
   assert.ok(types.indexOf('empClear') < types.indexOf('lifeLost'));
-  // HALCYON's death.
   const h = new Game(); h.selectShip('kestrel'); h.startDrill(5); h.player.empTime = 1.2; h.events = [];
   h._killEnemy(h.boss);
   assert.equal(h.player.empTime, 0); assert.equal(resets(h.events), 1);
-  // A sector change.
   const s = quietSector5(); s.stage = 4; s.player.empTime = .8; s.events = [];
   s._advanceStage();
   assert.equal(s.stage, 5); assert.equal(s.player.empTime, 0); assert.equal(resets(s.events), 1);
-  // Nothing to reset: no event (sectors 1-4 never see one).
   const q = quietSector5(); q.player.invuln = 0; q.player.shield = 0; q.events = [];
   q._hurtPlayer(q.player.x, q.player.y); assert.equal(count(q.events, 'empClear'), 0);
-  // The natural reboot carries no reset flag.
   const n = quietSector5(); n.player.empTime = .1; const out = step(n, .2);
   assert.equal(count(out, 'empClear'), 1); assert.notEqual(out.find(e => e.type === 'empClear').value, 'reset');
 });
@@ -435,13 +410,11 @@ test('a bomb clears flak bands and lasers, but EMP rings stay', () => {
   assert.deepEqual(game.hazards.map(h => h.kind), ['emp']);
 });
 
-// ---- HALCYON -------------------------------------------------------------------
 
 test('HALCYON: three bays armor the core x0.25 and launch squadrons, then the lattice, then the eclipse protocol', () => {
   const game = new Game(); game.selectShip('manta'); game.startDrill(5);
   const boss = game.boss;
   const hp = boss.hp; game._damageEnemy(boss, 400); assert.equal(hp - boss.hp, 100, 'core x0.25 while a bay lives');
-  // Left alone, each bay launches a three-craft interceptor squadron (no squadron bonus).
   const quiet = new Game(); quiet.selectShip('manta'); quiet.startDrill(5);
   const launched = step(quiet, 9, () => { quiet.player.invuln = 99; return {}; });
   assert.ok(count(launched, 'squadronEnter') >= 3 && launched.filter(e => e.type === 'squadronEnter').every(e => e.value === 3));
@@ -487,7 +460,6 @@ test('HALCYON meets a short campaign kit with less HP (never in drills); its bay
   assert.equal(bare.hp, .55 * 240000, 'the floor');
   const drill = new Game(); drill.selectShip('kestrel'); drill.startDrill(5);
   assert.equal(drill.boss.maxHp, 240000, 'drills have no mercy');
-  // Bays: x2.6 more HP from threat .7 to .84 (the reference kit), none for a sector-4 kit.
   assert.ok(Math.abs(ref.bay - 1800 * 2.2 * 2.6) < 1e-6, 'reference bays ' + ref.bay);
   assert.ok(bare.bay === 1800 * 1.35 && p25.bay < 1800 * 2.2, 'weak-kit bays ' + p25.bay);
 });
@@ -509,7 +481,7 @@ test('sector 5 pays rescue power below threat 0.6 (sector 4 keeps 0.5), and the 
 test('HALCYON holds a bare ship roughly three times longer than the reference kit', () => {
   const game = new Game(); game.selectShip('kestrel'); game.startDrill(5);
   kit(game, { level: 2, escorts: 0, sidewinder: 0, signature: 0, shield: 0 }); game.threat = 0;
-  game._spawnBoss();   // respawn at the bare kit's rank (bays read it at spawn); a drill has no mercy
+  game._spawnBoss();
   for (let f = 0; f < 60 * 400 && game.mode === 'playing'; f++) { game.player.invuln = 99; game.update(1 / 60, tracker(game)); }
   assert.equal(game.mode, 'victory');
   assert.ok(game.time >= 190 && game.time <= 290, 'bare kill time ' + game.time.toFixed(1));
@@ -548,7 +520,6 @@ test('HALCYON lattice frames always leave a gap of 96 px or more', () => {
   }
 });
 
-// ---- Determinism, drops ----------------------------------------------------------
 
 test('identical seeded runs through sector 5 and HALCYON stay identical', () => {
   const run = () => {

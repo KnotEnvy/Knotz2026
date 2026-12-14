@@ -1,5 +1,3 @@
-// Page-level ambience around the playfield: masthead, side panels and site backdrop.
-// Everything here is presentation. It reads the game and writes the DOM only when a value changes.
 import { SECTOR_NAMES, FLAGSHIP_NAMES, FLAGSHIP_CLASSES, actName, threatName, ACT_TWO_STAGE, bossWarningProgress, interludeProgress, lightningAt, actTwoInterlude } from './timeline.js';
 import { CAMPAIGN_STAGES } from './game.js';
 
@@ -61,7 +59,6 @@ export class Ambience {
     if (this._reduced && this.ready) this._style('consoleFlash', 'opacity', '0');
   }
 
-  // Screen change: 'title' | 'hangar' | 'play' | 'pause' | 'end'.
   setScreen(screen) {
     this.screen = screen;
     if (!this.ready) return;
@@ -75,7 +72,6 @@ export class Ambience {
     }
   }
 
-  // New sortie or drill launched.
   reset(game) {
     if (!this.ready) return;
     this.lastStage = 0; this.lastPhase = 0; this.lastStrike = -1; this.warned = false; this.critical = false;
@@ -88,7 +84,6 @@ export class Ambience {
     this._applySector(game, true);
   }
 
-  // Every play frame. Cheap: no layout reads, write only on change.
   update(game, dt) {
     if (!this.ready || !game) return;
     dt = Math.min(0.1, Math.max(0, Number(dt) || 0));
@@ -106,9 +101,6 @@ export class Ambience {
     this._attr('interlude', interlude >= 0 ? (actTwoInterlude(game) ? 'act2' : '1') : null);
     this._attr('drill', game.practiceStage ? '1' : null);
     this._events(game, stage, boss, warning, critical);
-    // Adaptive quality: if play runs under ~40 fps for two seconds, freeze the backdrop's
-    // continuous drift. Software-rendered browsers repaint those large masked layers every
-    // frame. Flashes and alerts keep working. Once on, it stays on for the session.
     if (!this.lite && playing && dt > 0) {
       this.perfTime += dt; this.perfFrames++;
       if (this.perfTime >= 2) {
@@ -117,7 +109,6 @@ export class Ambience {
       }
     }
 
-    // Instruments only exist on the wide layout; the compact layout skips all of this.
     const wide = !this.body.classList.contains('compact-controls') && (!this.compactQuery || this.compactQuery.matches);
     if (!wide) return;
     this._meter(game, stage, boss, interlude);
@@ -243,7 +234,6 @@ export class Ambience {
     const strike = lightningAt(game.time, stage);
     if (strike && strike.id !== this.lastStrike) {
       this.lastStrike = strike.id;
-      // Strike in one of the open gutters between the panels and the playfield, where the bolt can be seen.
       const gutters = this.gutters || (this.gutters = this._measureGutters());
       const x = gutters.length ? gutters[Math.min(gutters.length - 1, Math.floor(strike.x * gutters.length))] + 'px' : Math.round(12 + strike.x * 76) + '%';
       this._style('consoleFlash', '--lx', x);
@@ -252,7 +242,6 @@ export class Ambience {
     this._style('consoleFlash', 'opacity', strike ? (Math.round(strike.flash * (stage===5?.12:1) * 50) / 50).toString() : '0');
   }
 
-  // One layout read per screen entry or resize, never per frame.
   _measureGutters() {
     const width = document.documentElement.clientWidth || 0;
     const boxes = ['.left-panel', '#gameFrame', '.right-panel']
@@ -301,10 +290,8 @@ export class Ambience {
     this._text('teleHdg', pad(hdg, 3) + '°');
     this._text('teleAlt', (Math.round(s.alt / 10) * 10).toLocaleString('en-US'));
     this._text('teleIas', String(Math.round(s.ias + Math.sin(t * 9.3))));
-    // Storms dent the command link briefly after each strike.
     this.signalDip = Math.max(0, this.signalDip - dt);
     let level = SECTORS[stage].signal - (this.signalDip > 0 ? 1 : 0) - (game.boss && stage >= 3 ? 1 : 0);
-    // Typhoon jamming: the link drops out in short bursts and readouts scramble.
     if (SECTORS[stage].jam) {
       this.jamClock += dt;
       if (this.jamClock >= 0.5) { this.jamClock = 0; if (Math.random() < (game.boss ? .3 : .16)) this.jamUntil = t + .4 + Math.random() * .8; }
@@ -330,7 +317,6 @@ export class Ambience {
     this._text('consoleClock', 'UTC ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()));
   }
 
-  // Radar: a cached scope face, a cached sweep wedge and live blips for every hostile in range.
   _prepareRadar() {
     const canvas = this.el('consoleRadar');
     if (!canvas || !canvas.getContext) return;
@@ -408,7 +394,6 @@ export class Ambience {
     c.globalAlpha = 1;
   }
 
-  // DOM writes, each cached so unchanged values cost nothing.
   _attr(name, value) {
     if (this.attrs[name] === value) return;
     this.attrs[name] = value;
