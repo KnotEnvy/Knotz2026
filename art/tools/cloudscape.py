@@ -104,6 +104,13 @@ def floor(m):
                 plates.append((py, px, r, rng.uniform(7, 15)))
     for py, px, r, h in sorted(plates, key=lambda p: p[3]):
         m.dome(px, py, r, h, .62, 1.2, 7)
+        if r > 25:
+            m.owner = py
+            turn = rng.uniform(2, 3)
+            for k in range(rng.choice((0, 1, 2, 3))):
+                a, wide = turn + k * .62, r * (.62, .44, .34)[k]
+                m.dome(px + np.cos(a) * (r - wide) * .8, py + np.sin(a) * (r - wide) * .5, wide, h + 2.6 - k * .5, .62, 1.2, 7)
+            m.owner = None
     open_ = m.high < .8
     slit = open_ & ~brush.whole(open_, 700)
     m.high[slit], m.home[slit] = 1.5, m.home[tuple(ndimage.distance_transform_edt(open_, return_distances=False, return_indices=True)[:, slit])]
