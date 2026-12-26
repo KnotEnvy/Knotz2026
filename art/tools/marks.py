@@ -1,19 +1,17 @@
 """The small signs of the playfield, drawn: darts that point where craft will come from, shells that hang with their
-fuses burning before a flak band goes off, the glint on a gun about to fire, short lengths of lightning for tethers and
-stunned wingmen, and the two edges of THE CROWN's lance as strings of prisms."""
+fuses burning before a flak band goes off, the glint on a gun about to fire, the sparks a heavy gun throws sideways,
+short lengths of lightning for tethers and stunned wingmen."""
 import numpy as np
 
 import aseio
 import palette
-from beams import runs
 from palette import ART, rgb
 
-LONG = 32
-INKS = [(f"{r} {i}", c) for r in ("danger", "fire", "violet", "amber", "scarlet", "oxblood") for i, c in enumerate(palette.RAMPS[r])]
+INKS = [(f"{r} {i}", c) for r in ("danger", "fire", "violet", "amber", "scarlet", "oxblood", "azure", "ivory") for i, c in enumerate(palette.RAMPS[r])]
 
 
-def save(path, frames, tags, ms, pivot):
-    aseio.write(ART / f"{path}.aseprite", frames[0].shape[1::-1], [("art", frames)], [ms] * len(frames), tags, [("pivot", [(0, *pivot)])], INKS)
+def save(path, frames, tags, ms, pivot, layer="art"):
+    aseio.write(ART / f"{path}.aseprite", frames[0].shape[1::-1], [(layer, frames)], [ms] * len(frames), tags, [("pivot", [(0, *pivot)])], INKS)
 
 
 def stamp(rows, key):
@@ -39,19 +37,54 @@ def tell():
     save("fx/tell", side + down + [i[::-1].copy() for i in down], [("side", 0, 2), ("down", 3, 5), ("up", 6, 8)], 90, (4, 4))
 
 
-FUSES = (
-    (".....", ".....", ".....", ".ba..", ".cb..", ".....", ".....", ".....", "....."),
-    (".....", ".....", ".....", ".bc..", ".ab..", ".....", ".....", ".....", "....."),
-    (".....", ".....", "..b..", "..d..", ".cdb.", "..c..", "..a..", ".....", "....."),
-    (".....", ".....", "..c..", ".cdb.", "..eb.", "..c..", "..b..", ".....", "....."),
-    ("..c..", "..c..", "..d..", ".ded.", ".dwd.", ".cdc.", "..d..", "..c..", "..b.."),
-    ("..d..", "..d..", ".ded.", ".ewe.", ".dwe.", ".ded.", "..d..", "..d..", "..c.."),
+EMBERS = (
+    ((".b.",), (".c.",)),
+    ((".b.", ".c."), (".b.", ".b.", ".c.")),
+    ((".cb",), (".c.", ".cb")),
+    ((".b.", ".c.", ".c."), (".b.", ".c.", ".d.")),
 )
+FLAMES = (
+    ((".b.", ".c.", ".d."), (".b.", ".cb", ".e.")),
+    (("..b..", "..c..", "..c..", ".cd..", ".ded.", ".ded.", "..d.."), ("...b.", "..c..", "..dc.", ".ded.", ".cec.", "..d..")),
+    (("..b..", "..c..", ".cd..", ".de..", "..d.."), ("..b..", "..dc.", "..ed.", "..d..")),
+    ((".b.", ".c.", ".d.", ".d.", "ce.", ".c."), ("..b", ".c.", ".d.", ".e.", ".dc", ".c.")),
+)
+BURSTS = (
+    (("..d..", ".cwc.", "..d..", "..b.."), ("..c..", ".dwd.", "..d..", "..c..")),
+    (("..c..", "..c..", "..d..", ".ded.", ".dwd.", ".cdc.", "..d..", "..c..", "..b.."), ("..d..", "..d..", ".ded.", ".ewe.", ".dwe.", ".ded.", "..d..", "..d..", "..c..")),
+    (("..c..", "..d..", ".dwd.", ".cdc.", "..d..", "..b.."), ("..d..", ".ded.", ".ewd.", ".ded.", "..d..", "..c..")),
+    (("..d..", ".cwd.", ".cdc.", "..d..", "..b.."), ("..c..", "..d..", ".dwd.", "..d..", "..c..")),
+)
+SEAT, HEART = 8, ((1, 1), (4, 4), (2, 2), (1, 2))
+
+
+def shell(kind, stage, flick):
+    """One flak shell's fuse, alight where it will burst: a flame standing on that spot, no two the same size or height.
+    At the last it flares on the spot itself."""
+    look = (EMBERS, FLAMES, BURSTS)[stage][kind][flick]
+    top = SEAT - HEART[kind][flick] if stage == 2 else SEAT - len(look) + 1
+    rows = ["....."] * top + [row.ljust(5, ".") if len(row) == 5 else f".{row}." for row in look]
+    return rows + ["....."] * (13 - len(rows))
 
 
 def fuse():
     key = dict(a=("amber", 0), b=("amber", 1), c=("amber", 2), d=("amber", 3), e=("amber", 4), w=("fire", 6))
-    save("fx/flak_fuse", [stamp(rows, key) for rows in FUSES], [("far", 0, 1), ("near", 2, 3), ("last", 4, 5)], 90, (2, 4))
+    frames = [stamp(shell(kind, stage, flick), key) for stage in range(3) for kind in range(4) for flick in range(2)]
+    save("fx/flak_fuse", frames, [("far", 0, 7), ("near", 8, 15), ("last", 16, 23)], 90, (2, SEAT))
+
+
+SPARKS = (("..3.", "w4..", "...."), ("....", "w43.", "...2"), ("..43.", "ww4..", "....2"), ("...3.", "w44..", "..3.2"))
+
+
+def spark():
+    """What a heavy gun throws sideways from its muzzle as it fires, for the right-hand side."""
+    key = {"w": ("ivory", 5), "4": ("azure", 4), "3": ("azure", 3), "2": ("azure", 2)}
+    frames = []
+    for rows in SPARKS:
+        img = np.zeros((3, 5, 4), np.uint8)
+        img[:, :len(rows[0])] = stamp(rows, key)
+        frames.append(img)
+    save("fx/muzzle_spark", frames, [("two", 0, 1), ("three", 2, 3)], 33, (0, 1), "glow")
 
 
 GLINTS = (
@@ -116,49 +149,7 @@ def stun():
     save("fx/stun_arc", frames, [("arc", 0, 3)], 70, (6, 4))
 
 
-EDGES = {"aim": (("violet", 1), ("violet", 2), ("violet", 3), ("violet", 4)),
-         "lock": (("danger", 1), ("danger", 2), ("danger", 3), ("danger", 4)),
-         "late": (("danger", 2), ("danger", 3), ("danger", 4), ("danger", 4))}
-
-
-def prisms(state, frame, seed=5):
-    """One edge of the lance, the deadly side to the right: a string that carries prisms down it, each catching the light."""
-    rng = np.random.default_rng(seed)
-    img = np.zeros((LONG, 7, 4), np.uint8)
-    line, lit, glass, hot = EDGES[state]
-    shift = frame * (LONG // 4) if state != "late" else 0
-
-    def put(r, x, ink):
-        img[(r + shift) % LONG, x] = (*rgb(*ink), 255)
-
-    whole = runs(rng, LONG, (5, 11), (1, 3) if state == "aim" else (1, 1))
-    for r in range(LONG):
-        if state == "late":
-            put(r, 0, hot if frame == 0 else lit)
-            put(r, 1, lit if frame == 0 else line)
-        elif whole[r]:
-            put(r, 0, lit if state == "lock" else line)
-            if state == "lock":
-                put(r, 1, line)
-    at = int(rng.integers(0, 4))
-    while at < LONG - 5:
-        size = 2 + (state != "aim") + int(rng.integers(0, 2))
-        for k in range(size):
-            for x in range(1, size - k + 1):
-                put(at + k, x, hot if k == 0 and x == 1 else glass if x <= 2 and k < 2 else lit)
-        at += size + int(rng.integers(*((6, 12) if state == "aim" else (3, 7))))
-    return img
-
-
-def lance():
-    frames, tags = [], []
-    for state, count in (("aim", 4), ("lock", 4), ("late", 2)):
-        tags.append((state, len(frames), len(frames) + count - 1))
-        frames += [prisms(state, f) for f in range(count)]
-    save("bosses/crown_lance", frames, tags, 70, (0, 0))
-
-
 TETHER = (((1.5, ("violet", 1)), (1.0, ("violet", 2)), (.5, ("violet", 4))),)
 FEED = (((1.2, ("violet", 1)), (.6, ("violet", 3))), ((1.5, ("violet", 2)), (.6, ("danger", 4))))
-JOBS = {"marks/tell": tell, "marks/fuse": fuse, "marks/glint": glint, "marks/stun": stun, "marks/lance": lance,
+JOBS = {"marks/tell": tell, "marks/fuse": fuse, "marks/glint": glint, "marks/stun": stun, "marks/spark": spark,
         "marks/tether": lambda: arcs("enemies/mirror_arc", TETHER, 83), "marks/feed": lambda: arcs("bosses/crown_arc", FEED, 91)}
