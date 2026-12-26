@@ -140,6 +140,13 @@ void main(){
       next.g+=over*smoothstep(.05,.0,abs(w.x))*.1;
     }
   }
+  if(uRoll.z>.9&&uCap<4.){
+    vec2 w=train(world,1.);
+    vec4 torn=texelFetch(uLace,ivec2(floor(world*vec2(.7,.9)))&127,0);
+    float over=max(0.,w.y*uRoll.z-.86-torn.r*.3);
+    if(w.x<.022&&w.x>-.018) next.r+=over*(torn.g>.42?1.3:.2);
+    else if(w.x<0.&&w.x>-.11&&torn.g>.66) next.r+=over*.5;
+  }
   if(uRoll.z>0.){
     vec4 floor_=texelFetch(uTerrain,min(cell,textureSize(uTerrain,0)-1),0);
     float breaks=float(marks(floor_.b)>>3&7)/7.;
@@ -367,7 +374,7 @@ void main(){
   }
 
   float surf=0.,bare=0.;
-  if(uRoll.z>0.&&shore>0.&&shore<14.){
+  if(uRoll.w>0.&&shore>0.&&shore<14.){
     float clock=fract(crest.x+.5+midUp*.03),up=clock<.5?smoothstep(.36,.5,clock):1.-smoothstep(.5,1.,clock);
     if((marks(texelFetch(uTerrain,here,0).b)&64)>0){
       float edge=mix(6.6,.4,up*(.55+.45*crest.y))+midUp*1.1+smallUp*.8;
@@ -380,10 +387,11 @@ void main(){
       if(shore<reach+.5) surf=1.-shore*.05;
       else if(shore<reach*2.+1.) surf=bare_*(.2+.4*up);
     }
-  } else if(uRoll.z<=0.&&shore<uShore.y&&shore>0.){
+  } else if(uRoll.w<=0.&&shore<uShore.y&&shore>0.){
     vec2 away=vec2(shoreAt(here+ivec2(3,0))-shoreAt(here-ivec2(3,0)),shoreAt(here+ivec2(0,3))-shoreAt(here-ivec2(0,3)))/6.;
     float exposed=clamp(.52-dot(away,uWind)*.55,.1,1.)*uShore.x;
     float breath=.5+.5*sin(uTime*.9+world.x*.05+world.y*.03+midUp*.9);
+    if(uRoll.z>0.) breath=mix(breath,clamp(back*1.3,0.,1.),.7*min(1.,uRoll.z));
     float reach=.6+uShore.z*exposed*(.35+.65*breath)+smallUp*1.2;
     float second=reach+(uShore.w*exposed)*(1.35-breath*.7)+midUp*1.5;
     if(shore<reach+.6) surf=1.05-shore*.05;

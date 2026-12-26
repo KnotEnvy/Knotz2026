@@ -20,19 +20,24 @@ export const lagoon = {
 };
 
 export const harbour = {
-  wind: .62, drift: 6, swellSpeed: 3, bob: 1.3, ripple: .11,
-  swell: [[84, .4, 0, 1.4], [58, .3, .4, 1.1], [120, .3, -.3, 1.5], [41, .16, .8, .9]],
-  mid: { short: 15, long: 36, spread: .35, fan: .6, speed: 14 },
-  small: { short: 6, long: 14, spread: .6, fan: .8, speed: 10 },
-  chop: { count: 560, lengths: [4, 5, 6, 7, 7, 9, 11, 14], lie: -.32, cover: .4, speed: 11 },
-  rollers: { count: 58, lengths: [20, 24, 28, 34], thick: 1, bow: 1.2, lie: -.3, cover: .22, speed: 15 },
-  strength: [.42, .3, 0, 1.6], sun: [.5, .8], depthNoise: .05, shoal: [.05, 0],
-  ramp: ['#0f151e', '#16202b', '#1f2e3a', '#2a3f4a', '#3a545e', '#506e74', '#6f8e8c', '#98afa6'],
-  level: [4.2, 2.5],
-  foam: ['#7f9894', '#b0c2b9', '#e2e8d8'], spark: '#fff0c4', shade: '#7480a0',
-  lustre: .3, glint: [0, 0], shore: [1.5, 28, 5, 12], caustic: [0, 0],
-  roll: null, dawn: null,
-  caps: [9, 0], fade: [.011, .014], cloud: { speed: .06, cover: 1.9, dark: .7 }, wash: 1.2, rain: [.5, 1.6],
+  wind: .62, drift: 8, swellSpeed: 3.4, bob: 1.3, ripple: .11,
+  swell: [[84, .4, 0, 1.4], [58, .3, .4, 1.1], [120, .34, -.3, 1.5], [41, .18, .8, .9]],
+  mid: { short: 15, long: 38, spread: .35, fan: .6, speed: 16 },
+  small: { short: 6, long: 14, spread: .6, fan: .8, speed: 11 },
+  chop: { count: 560, lengths: [4, 5, 6, 7, 7, 9, 11, 14], lie: -.32, cover: .26, speed: 12 },
+  rollers: { count: 58, lengths: [20, 24, 28, 34], thick: 1, bow: 1.2, lie: -.3, cover: .14, speed: 16 },
+  strength: [.42, .34, 0, 1.6], sun: [.5, .8], depthNoise: .05, shoal: [.085, .01], streak: .55,
+  ramp: ['#090e14', '#0f171f', '#16232c', '#1f313a', '#2d454e', '#446067', '#678582', '#9ab2a8'],
+  level: [4.6, 2.6],
+  foam: ['#6d8886', '#a7bcb4', '#e2eadc'], spark: '#fff0c4', shade: '#6a7698',
+  lustre: .8, glint: [0, 0], shore: [1.5, 28, 5, 12], caustic: [0, 0],
+  roll: { length: 118, heading: .62, speed: 25, height: 1, lag: 0 },
+  dawn: {
+    ramp: ['#101a28', '#172838', '#20394a', '#2c4e5a', '#40666a', '#61827c', '#8fa28c', '#c8c49c'],
+    foam: ['#8c9c90', '#c8ceb4', '#f8eccc'], spark: '#ffe6b0', shade: '#7480a4', cool: '#ffffff',
+    light: '#b88a68', warmth: [.3, 0], gild: ['#a8845e', '#ffdc9c'], path: [24, 10, 250, .74, 0],
+  },
+  caps: [2.2, .1], fade: [.012, .014], cloud: { speed: .09, cover: 1.7, dark: .8 }, wash: 1.2, rain: [.5, 1.7, .3, .3],
 };
 
 export const maelstrom = {
