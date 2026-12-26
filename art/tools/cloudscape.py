@@ -9,6 +9,7 @@ WIDE, TALL, STRIPS, FOOT = 304, 7680, 8, 32
 MARGIN, REACH = 80, 256
 SHEET = Sheet(WIDE + 2 * MARGIN, TALL, -17 - MARGIN)
 SLANT = .5
+LAST = 26
 RAMPS = ("gilt", "rosy", "plum", "soot", "high", "kiln")
 
 WELLS = [
@@ -20,8 +21,8 @@ WELLS = [
     [(206, 3280), (292, 3260), (292, 3350), (238, 3372)], [(20, 3490), (84, 3470), (104, 3540), (60, 3600), (6, 3570)],
     [(150, 3700), (220, 3690), (236, 3770), (180, 3820), (136, 3780)], [(56, 3930), (130, 3900), (150, 3990), (98, 4060), (44, 4020)], [(180, 4130), (292, 4110), (292, 4230), (214, 4240)],
     [(84, 4450), (160, 4420), (184, 4520), (150, 4640), (112, 4600)], [(-20, 4860), (44, 4840), (70, 4940), (20, 5010), (-20, 4990)], [(150, 5120), (292, 5100), (292, 5200), (190, 5210)],
-    [(-40, 5360), (320, 5380), (320, 5560), (190, 5600), (176, 5760), (206, 5900), (184, 6080), (150, 6200), (170, 6360), (200, 6480), (150, 6600), (112, 6500), (100, 6340), (82, 6180), (112, 6020), (120, 5860), (92, 5700), (60, 5600), (-40, 5560)],
-    [(60, 6800), (160, 6770), (222, 6860), (216, 6990), (140, 7060), (60, 7000), (40, 6890)], [(150, 7150), (206, 7200), (186, 7320), (120, 7400), (150, 7500), (320, 7540), (320, 7740), (-40, 7740), (-40, 7540), (60, 7480), (74, 7360), (112, 7230)],
+    [(-40, 5360), (320, 5380), (320, 5560), (216, 5610), (196, 5760), (214, 5900), (196, 6060), (186, 6190), (206, 6320), (214, 6460), (188, 6590), (130, 6640), (84, 6560), (74, 6420), (60, 6290), (70, 6130), (84, 5980), (96, 5840), (72, 5700), (50, 5610), (-40, 5560)],
+    [(76, 6730), (168, 6700), (214, 6800), (220, 6940), (190, 7060), (196, 7180), (206, 7300), (184, 7400), (196, 7500), (320, 7540), (320, 7740), (-40, 7740), (-40, 7540), (56, 7490), (78, 7370), (66, 7230), (84, 7090), (58, 6960), (50, 6820)],
 ]
 FORGES = [(40, 4640, 120), (232, 4900, 120), (222, 4400, 46), (246, 4690, 46), (24, 5060, 46), (135, 5240, 70)]
 
@@ -49,6 +50,24 @@ class Sky(Mass):
             a += rng.uniform(-.3, .3)
             self.dome(x + np.cos(a) * r * out, y + np.sin(a) * r * out * .84, r * s, tall * rng.uniform(1.04, 1.14), .9, 1.6, 3)
         self.owner = mine
+
+    def bud(self, x, y, r):
+        """A knuckle swelling out of whatever cloud is already there."""
+        at, dx, dy = self.sheet.window(x, y + self.base, r, r)
+        d = (dx / r) ** 2 + (dy / (r * .9)) ** 2
+        self.high[at] += np.where((d < 1) & (self.high[at] > 4), r * .4 * np.clip(1 - d, 0, 1) ** .5, 0)
+
+    def massif(self, x, y, r, turn=1):
+        """A cumulus mountain: a summit, shoulders stepping down toward the light, and small heads crowding at its foot. turn: -1 mirrors it."""
+        self.owner = y
+        for k, (u, v, s, h) in enumerate(((.34, .5, .52, .5), (-.46, .46, .5, .46), (.74, .06, .44, .36), (.04, .02, .74, .86), (-.6, -.12, .56, .56), (.44, -.44, .5, .44), (-.14, -.56, .58, .5), (-.7, -.7, .34, .26), (.2, -.94, .36, .26), (.84, -.54, .28, .2))):
+            self.dome(x + turn * u * r, y + v * r * .84, s * r, h * r * .74, .86, 2.4, 2.6)
+        rng = np.random.default_rng(300 + round(y))
+        for size, count in ((.42, 6), (.27, 8), (.18, 3)):
+            for _ in range(count):
+                a, out = rng.uniform(.4, 5.2), rng.uniform(.1, 1) ** .6
+                self.bud(x + np.cos(a) * out * r * .95, y + np.sin(a) * out * r * .95, r * size * rng.uniform(.75, 1.25))
+        self.owner = None
 
     def rampart(self, points, r, tall, gap=1.15):
         """A cliff of cloud along a line, its heads no two alike."""
@@ -109,7 +128,7 @@ def floor(m):
     for y in np.arange(-60, 7600, 21):
         for x in np.arange(-30, 310, 44):
             px, py = x + rng.uniform(-15, 15) + (y // 21 % 2) * 22, y + rng.uniform(-8, 8)
-            r = rng.uniform(21, 40) * np.interp(py, (0, 1200, 4200, 4500, 5300, 5700), (1.1, 1, 1, 1.05, 1.05, 1.25))
+            r = rng.uniform(21, 40) * np.interp(py, (0, 1200, 4200, 4500, 5300, 5700), (1.1, 1, 1, 1.05, 1.05, 1))
             cell = s.cell(np.array([np.clip(px, -16, 286)]), np.array([py + FOOT]))
             r *= np.interp(swell[cell][0], (.3, .5, .7), (.84, .98, 1.22)) * rng.choice((.8, 1, 1, 1.5))
             if not inside[cell][0]:
@@ -126,7 +145,7 @@ def floor(m):
             brink, side = over[cell][0], np.clip((abs(px - 135) - 66) / 44, 0, 1)
             if brink > 7 and rng.random() < .26 * side * thick[cell][0] + (.15 if brink < 26 else 0):
                 m.heap(px, py, rng.uniform(15, 33), 7 + 5 * rng.random())
-    for x, y, r in ((64, 6592, 34), (212, 6566, 27), (146, 6742, 30), (92, 6700, 20), (188, 6480, 24), (252, 6590, 30), (92, 6468, 27), (14, 6604, 26), (40, 2130, 30), (220, 3530, 26), (30, 3400, 30)):
+    for x, y, r in ((146, 6680, 22), (98, 6672, 26), (200, 6664, 24), (40, 2130, 30), (220, 3530, 26), (30, 3400, 30)):
         m.heap(x, y, r, 9)
     open_ = m.high < .8
     slit = open_ & ~brush.whole(open_, 700)
@@ -138,10 +157,7 @@ CROWNS = [
     (140, 4800, 62, 58, ((1, .11, 2.4), (2, .06, 0), (3, .07, 1)), 51), (262, 1560, 40, 40, ((1, .1, 2), (3, .08, 1)), 53),
 ]
 HEARTS = [(round(x - r * .16), round(y + r * .1 + (lift + 12) * SLANT), round(r * .56)) for x, y, r, lift, *_ in CROWNS]
-LENSES = [
-    (34, 5720, 66, 30, 3), (258, 5690, 44, 22, 2), (250, 6010, 72, 34, 3), (18, 6030, 46, 20, 2), (22, 6350, 78, 36, 4), (270, 6310, 40, 20, 2), (256, 6660, 72, 32, 3), (30, 6660, 46, 22, 2),
-    (4, 6920, 56, 28, 3), (276, 6920, 56, 28, 3), (238, 7110, 58, 24, 2), (24, 7170, 68, 34, 3), (252, 7350, 74, 36, 4), (20, 7430, 48, 22, 2),
-]
+LENSES = [(262, 5930, 58, 32, 3), (16, 6240, 62, 34, 3), (262, 6410, 52, 26, 2), (12, 6790, 56, 30, 3), (258, 7230, 60, 34, 3), (22, 7110, 44, 24, 2)]
 
 
 def crown(x, y, r, lobes, seed):
@@ -209,10 +225,11 @@ def standing():
     m.rampart([(292, 5010), (266, 5080), (290, 5130)], 22, 1.2); m.rampart([(-8, 5180), (22, 5262), (2, 5330)], 23, 1.2); m.turret(264, 5290, 28, 34, 6, 56)
     for x, y, far, wide in ((34, 5152, 190, 17), (56, 4700, 120, 13), (-30, 4580, 170, 15), (60, 4950, 150, 14), (150, 4500, 120, 13), (150, 5320, 120, 12)):
         m.smoke(x, y, far, wide)
-    for k, (wide, dip) in enumerate(((13, 0), (11, 5), (8, 2))):
-        y = 6236 + k * 40
-        m.roll([(-30, y + 20 + dip), (50, y + 6), (135, y), (220, y + 7 + dip), (310, y + 24)], (wide * .8, wide, wide * 1.1, wide, wide * .8), wide * 1.5)
-    for x, y, half, rows in ((236, 5780, 44, 5), (40, 5830, 40, 6), (30, 6090, 46, 5), (262, 6170, 50, 7), (44, 6480, 48, 7), (268, 6420, 34, 5), (250, 6800, 40, 4), (26, 7010, 34, 5), (262, 7200, 44, 6), (54, 7270, 34, 5)):
+    for x, y, r, turn in ((26, 5712, 60, 1), (250, 5690, 48, -1), (236, 6124, 70, -1), (14, 5970, 50, 1), (34, 6536, 68, 1), (258, 6540, 46, -1), (234, 6850, 70, -1), (14, 6960, 54, 1), (256, 7090, 42, -1), (32, 7336, 66, 1), (262, 7400, 44, -1)):
+        m.massif(x, y, r, turn)
+    for y, wide, sag in ((6262, 12, 5), (6300, 8, 9)):
+        m.roll([(-30, y + 22), (50, y + 8 + sag), (135, y), (220, y - 6 + sag), (310, y - 26)], (wide * .8, wide, wide * 1.1, wide, wide * .8), wide * 1.6)
+    for x, y, half, rows in ((40, 5830, 40, 5), (46, 6120, 38, 5), (226, 6330, 36, 5), (54, 6700, 36, 4), (232, 7160, 36, 4)):
         m.billows(x, y, half, rows)
     return m
 
@@ -238,7 +255,8 @@ def warmth(tone, body, home):
     """Which ramp each cell takes: the evening moves up the sheet form by form, and sunward cloud keeps its colour longest."""
     late = home + (np.modf(np.sin(home * 12.9898) * 4375.85)[0]) * 60
     sunward = np.clip(body, 0, 90) * 1.5 + (tone - 3) * 45
-    return np.digitize(late - sunward, (1150, 2550)) + np.digitize(home, (4175, 5450))
+    ramp = np.digitize(late - sunward, (1150, 2550)) + np.digitize(home, (4175, 5450))
+    return np.where((ramp == 4) & (tone >= 5 - (body > LAST + 14)) & (body > LAST), 1, ramp)
 
 
 def kilns(tone, ramp, body, x, y):
@@ -353,22 +371,24 @@ def kindled(boiling, x, y, r, half=48):
     return np.clip(core, -1, 3), np.clip(full, -1, 2)
 
 
-def wisp(seed, frame, frames=6, size=(125, 39)):
-    """A shred of cloud on the wind: a few threads that part and close as it goes, thick in the middle, combed thin at both ends."""
+def wisp(kind, frame, frames=6, size=(125, 39)):
+    """Cloud torn off and carried: a bent heap of puffs coming apart into a few fingers down wind, loose scraps ahead of them. A lit back and an under side, no more."""
     w, h = size
-    rng, turn = np.random.default_rng(seed), 2 * np.pi * frame / frames
-    tone = np.full((h, w), -1)
-    for k in range(7):
-        x0, x1 = w * rng.uniform(.02, .34), w * rng.uniform(.62, .98)
-        y0, sway, at, fat = h * (.5 + rng.uniform(-.24, .24)), rng.uniform(1, 2.6), rng.uniform(0, 6), rng.uniform(1.4, 3.8)
-        for x in np.arange(x0, x1):
-            u = (x - x0) / (x1 - x0)
-            wide = fat * np.sin(np.pi * u ** .8) * (.72 + .28 * np.sin(u * 17 + at + turn)) - .35
-            y = y0 - (x - w / 2) * .16 + sway * np.sin(u * 5 + at + .5 * np.sin(turn))
-            for r in range(int(np.round(y - wide)), int(np.round(y + wide)) + 1 if wide > 0 else 0):
-                if 0 <= r < h:
-                    tone[r, int(x)] = max(tone[r, int(x)], 4 if r < y - wide * .35 else 3 if r < y + wide * .4 else 2)
-    return tone
+    puffs, fingers, scraps = (
+        (((16, 13, 3), (23, 17, 5), (32, 18, 7.5), (43, 22, 9), (55, 21, 8), (65, 22, 6.5), (74, 20, 4.5), (40, 14, 5), (52, 28, 5)),
+         ([(60, 24), (80, 28), (98, 34)], [(66, 20), (84, 18), (97, 20)], [(48, 14), (62, 9), (72, 8)]), ((105, 22, 2.4), (111, 23, 1.6), (82, 9, 2))),
+        (((20, 22, 3), (26, 23, 5), (33, 20, 6.5), (42, 21, 7.5), (52, 19, 9), (62, 21, 8), (71, 20, 6), (79, 22, 4), (46, 14, 5), (57, 28, 5)),
+         ([(66, 24), (84, 30), (104, 31)], [(72, 18), (88, 15), (100, 17)], [(38, 26), (50, 33), (64, 35)]), ((108, 20, 2.2), (92, 23, 1.8), (114, 21, 1.4))),
+    )[kind]
+    rng, turn, blow = np.random.default_rng(kind + 40), 2 * np.pi * frame / frames, lambda x: (x / w) ** 2
+    m = Mass(Sheet(w, h, 0), kind)
+    for k, finger in enumerate(fingers):
+        m.plume([(x, y + 3 * blow(x) * np.sin(turn + k * 1.9)) for x, y in finger], (4.4, 3, .5), 5, 1.2)
+    for k, (x, y, r) in enumerate(puffs + scraps):
+        m.dome(x + 1.6 * blow(x) * np.cos(turn + k), y + 1.8 * blow(x) * np.sin(turn + k), r * (1 + .06 * np.sin(turn + k * 2)), r * 1.05, .78, 2.2, 3)
+    solid = brush.whole(m.high > .9, 4)
+    face = brush.leaning(np.where(solid, m.high, 0.0), .8)
+    return np.where(solid, np.where(brush.tidy((face > .32).astype(int), solid, 7) > 0, 4, 3), -1)
 
 
 def steam(seed, frame, frames=10, size=(37, 37)):

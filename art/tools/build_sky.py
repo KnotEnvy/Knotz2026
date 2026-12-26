@@ -36,7 +36,7 @@ def sky():
 
 def vapours():
     ramps = ("plum", "soot", "high")
-    write("wisp", [("art", [cloud.ink(t, t >= 0, ramp) for ramp in ramps for seed in (3, 8) for t in (cloudscape.wisp(seed, k) for k in range(6))])], [420] * 36, [(f"{ramp} {n}", 6 * (2 * i + n), 6 * (2 * i + n) + 5) for i, ramp in enumerate(ramps) for n in (0, 1)])
+    write("wisp", [("art", [cloud.ink(t, t >= 0, ramp) for ramp in ramps for seed in (0, 1) for t in (cloudscape.wisp(seed, k) for k in range(6))])], [420] * 36, [(f"{ramp} {n}", 6 * (2 * i + n), 6 * (2 * i + n) + 5) for i, ramp in enumerate(ramps) for n in (0, 1)])
     write("steam", [("art", [cloud.ink(t, t >= 0, "soot") for seed in (1, 2, 3) for t in (cloudscape.steam(seed, k) for k in range(10))])], [100] * 30)
 
 
