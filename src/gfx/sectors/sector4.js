@@ -6,6 +6,7 @@ import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
 import { surge } from './place.js';
 import { along, drawStage } from './stage.js';
+import { interludeProgress } from '../../timeline.js';
 
 const STAGE = layout('world/sector4');
 const FLAMES = [art('world/sea_fire'), art('world/sea_fire_small')];
@@ -102,13 +103,14 @@ const OWN = {
     view.sea.vessel(e.sprite, e.sprite.at(view.time * 1.2 + e.x), x, y, { vx: view.flow.across, vy: -7, wash: 0.8, wake: 0.5, reach: 0.9 });
   },
   fire(view, e, x, y) {
-    const { sea: water, light, dt, time } = view;
+    const { sea: water, light, dt, time } = view, left = 1 - Math.min(1, Math.max(0, interludeProgress(view.game)) * 2.8);
+    if (left <= 0) return;
     for (let i = 0; i < 2; i++)
       water.splat(x + view.fx.random(-1.2, 1.2) * e.reach, y + view.fx.random(-0.7, 1.1) * e.reach, view.fx.random(6, 20), view.fx.random(4, 11), {
-        oil: dt * 5,
+        oil: dt * 5 * left,
       });
-    light.add(x, y, e.reach * 3, EMBER, 0.36 + 0.05 * Math.sin(time * 9 + e.x));
-    for (let i = 0; i < e.count; i++) {
+    light.add(x, y, e.reach * 3, EMBER, (0.36 + 0.05 * Math.sin(time * 9 + e.x)) * left);
+    for (let i = 0; i < e.count * left; i++) {
       const a = i * 2.4 + e.x, r = e.reach * 0.8 * Math.sqrt(i / e.count), fx = Math.round(x + Math.cos(a) * r),
         fy = Math.round(y + Math.sin(a) * r * 0.7);
       flame(view, fx, fy + water.bob(fx, fy).y, i + e.x, true);
