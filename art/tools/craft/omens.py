@@ -8,7 +8,7 @@ import palette
 from palette import ART, rgb
 
 PASS_SIZE, PASS_MID, PASS_STEPS, OVER = 185, 92, 9, 6
-SHADE = rgb("tarnish", 0)
+SHADE = rgb("teal", 0)
 
 
 def vesper_pass():
@@ -44,7 +44,7 @@ def vesper_pass():
         image[mask] = (*SHADE, 255)
         frames.append(image)
     aseio.write(ART / "bosses" / "vesper_omen.aseprite", (PASS_SIZE, PASS_SIZE), [("art", frames)], [60] * PASS_STEPS, [("turn", 0, PASS_STEPS - 1)], [("pivot", [(0, PASS_MID, PASS_MID)])],
-                [(f"tarnish {i}", c) for i, c in enumerate(palette.RAMPS["tarnish"])])
+                [(f"teal {i}", c) for i, c in enumerate(palette.RAMPS["teal"])])
 
 
 GLINT_SIZE, GLINT_MID = 37, 18
