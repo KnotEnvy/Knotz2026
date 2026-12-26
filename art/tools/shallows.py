@@ -509,7 +509,7 @@ def tiles():
             row = LOOP[1] - e["y"]
             solid[row - h // 2:row + h // 2, max(0, e["x"] - w // 2):e["x"] + w // 2] = True
     stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json"),
-                    sea=dict(kinds=[[k, sea.PERIOD[k[0]]] for k in sea.KINDS], marks=sea.plan(waves), creep=list(sea.CREEP), beat=sea.LEAF_MS / 1000)), ART / "world/sector1.json")
+                    sea=dict(kinds=[[k, sea.PERIOD[k[0]]] for k in sea.KINDS], marks=sea.plan(waves), creep=list(sea.SWELLS.creep), beat=sea.SWELLS.ms / 1000)), ART / "world/sector1.json")
 
 
 JOBS = {"world/shallows": tiles}

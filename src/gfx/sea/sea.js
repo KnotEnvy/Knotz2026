@@ -169,7 +169,7 @@ export class Sea {
         for (let x = -wrap(across - right, sprite.w) - sprite.w; x < FIELD_W + MARGIN; x += sprite.w) layer.sprite(sprite, frame, x, y);
     };
     tiled(this.froth, lace);
-    tiled(marks, net);
+    if (net) tiled(marks, net);
     const beat = Math.floor(time / sea.beat), turn = Math.floor(beat / leaf.frames.length);
     tiled(this.leaf, leaf, beat - turn * leaf.frames.length, wrap(turn * sea.creep[0], leaf.w), wrap(turn * sea.creep[1], leaf.h));
     const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
@@ -464,6 +464,7 @@ export class Sea {
       cool: at('#ffffff', dawn?.cool),
       gild: list(2, i => rgb(dawn?.gild?.[i] || '#000000')),
       warm: list(3, i => rgb(dawn?.warm?.[i] || '#000000')),
+      sheen: list(3, i => rgb(state.drawn?.sheen?.[i] || '#000000')),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
     };
   }
@@ -566,7 +567,9 @@ export class Sea {
     gl.uniform3fv(u.uCool, k.cool);
     gl.uniform1f(u.uWash, state.wash);
     gl.uniform4fv(u.uPath, this.flash?.path || k.path);
-    gl.uniform3fv(u.uWarm, k.warm);
+    gl.uniform3fv(u.uWarm, this.flash ? [...this.flash.gild.slice(0, 3), ...this.flash.gild] : k.warm);
+    gl.uniform4f(u.uWater, state.drawn.floor || 0, state.drawn.chop || 1, state.drawn.quay || 0, 0);
+    gl.uniform3fv(u.uSheen, k.sheen);
     gl.uniform1fv(u.uSurf, SURF);
     this.flash = null;
     gpu.fill();

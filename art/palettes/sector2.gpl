@@ -49,3 +49,23 @@ Columns: 6
  46 106 106	teal 2
  86 146 132	teal 3
 146 190 164	teal 4
+ 12  21  25	harbour 0
+ 18  31  35	harbour 1
+ 26  43  46	harbour 2
+ 36  57  58	harbour 3
+ 47  73  71	harbour 4
+ 61  91  86	harbour 5
+ 80 111 103	harbour 6
+104 133 122	harbour 7
+134 160 145	harbour 8
+169 187 169	harbour 9
+ 10  18  21	harbour between 0
+ 15  26  30	harbour between 1
+ 22  37  40	harbour between 2
+ 31  50  52	harbour between 3
+ 42  65  64	harbour between 4
+ 54  82  78	harbour between 5
+ 70 101  94	harbour between 6
+ 92 122 112	harbour between 7
+119 146 134	harbour between 8
+152 174 157	harbour between 9
