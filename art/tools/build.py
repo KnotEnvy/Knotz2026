@@ -14,7 +14,7 @@ import forge
 import lettering
 import palette
 import pixels
-from craft import act1, monsoon
+from craft import act1, monsoon, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -127,7 +127,7 @@ def lettering_sheets():
 
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
 JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
-JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **bullets.jobs(plain)})
+JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **bullets.jobs(plain), **zero.jobs(craft), **tether.jobs(plain)})
 
 
 def run(job):
