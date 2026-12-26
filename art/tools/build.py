@@ -14,6 +14,7 @@ import palette
 import pixels
 import sector1
 import water
+from craft import act1
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -77,28 +78,6 @@ def scout():
     craft("scout", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "canopy", "markings"])
 
 
-EMBERS = [((34, 18), ["..2..", ".343.", ".2542", "1354.", ".243.", "..32.", "...1."]), ((7, 19), ["1..", "23.", ".42", "343", ".32", "..1"])]
-
-
-def bomber():
-    mod = importlib.import_module("craft.bomber")
-    single = mod.frames
-    mod.frames = lambda: (lambda f: [f[0]] + [forge.render(mod.model(True), mod.SIZE, forge.spin(heading=180), centre=(25.5, 25)) for _ in range(3)])(single())
-
-    def burn(lit, bare):
-        for k in range(1, 4):
-            for (x, y), rows in EMBERS:
-                shift = [0, 1, -1][k - 1]
-                hot = {c: ("fire", min(5, max(1, int(c) + shift))) for c in "12345"}
-                for r in (lit[k], bare[k]):
-                    keep = r.ramp.copy()
-                    forge.touch(r, rows, (x, y), hot, layer="glow")
-                    gone = keep == ""
-                    r.ramp[gone] = ""
-    craft("bomber", "enemies", [120, 90, 90, 90], [("level", 0, 0), ("damaged", 1, 3)], ["hull", "damage", "canopy", "markings", "glow"], finish=burn)
-    mod.frames = single
-
-
 def gunboat():
     from craft.gunboat import MOUNT
     x, y = project((*MOUNT, 6.4), forge.spin(180), (18.5, 40))
@@ -156,7 +135,8 @@ def world():
         plain(f"world/{name}", [image], [100], colours=LAND)
 
 
-JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world)
+JOBS = dict(kestrel=kestrel, scout=scout, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world,
+            **act1.jobs(craft))
 
 if __name__ == "__main__":
     for job in sys.argv[1:] or JOBS:
