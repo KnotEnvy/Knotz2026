@@ -790,6 +790,27 @@ test('THE SOVEREIGN pays a stripped pilot at every memory and phase, what is mis
   assert.deepEqual(paid(REFERENCE6), []);
 });
 
+test('a pilot stripped bare in the second phase of THE SOVEREIGN is paid again and again until a kit stands', () => {
+  const game = new Game();
+  game.selectShip('wraith');
+  game.startDrill(6);
+  kit(game, REFERENCE6);
+  game._spawnBoss();
+  const boss = game.boss, bot = tracker(game);
+  while (boss.phase < 2) {
+    boss.hp = Math.min(boss.hp, boss.maxHp * 0.7);
+    game.player.invuln = 99;
+    game.update(1 / 60, bot);
+  }
+  kit(game, BARE);
+  for (let f = 0; f < 60 * 30; f++) {
+    game.player.invuln = 99;
+    game.update(1 / 60, tracker(game));
+  }
+  assert.ok(game.player.arsenal >= 22, 'kit after 30 s ' + game.player.arsenal);
+  assert.ok(game.player.escorts && game.player.signature && game.player.sidewinder);
+});
+
 test('ready ghosts take a copied rail for WRAITH and are spent by it; the next one hurts', () => {
   const game = quiet6('wraith'), p = game.player;
   p.shield = 0;

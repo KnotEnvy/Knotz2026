@@ -10,7 +10,7 @@ const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_FADE = 0.12, SOVEREIGN_GIVE = 0.4, SOVEREIGN_FRAIL = 6, SOVEREIGN_FRAIL_FULL = 30;
 const SOVEREIGN_TOLL = 0.03;
 const MEMORIES = 5, MEMORY_STAY = 2.8;
-const KEEPSAKE_BELOW = 60, KEEPSAKE_SHARE = 12;
+const KEEPSAKE_BELOW = 60, KEEPSAKE_SHARE = 12, KEEPSAKE_BARE = 30, KEEPSAKE_EVERY = 9;
 const SOVEREIGN_ECHO_CYCLE = 10;
 const SOVEREIGN_RANK_FROM = 0.45, SOVEREIGN_RANK_FULL = 0.84;
 export const SOVEREIGN_RANK_HP = 0.3;
@@ -62,6 +62,7 @@ export const sovereign = {
       fullRank: this._sovereignRank(),
       arrived: Math.max(1, p.arsenal),
       brittle: 1,
+      keepsakeAt: KEEPSAKE_EVERY,
       voidFrom: SOVEREIGN_VOID_FROM[p.shipId],
       thirdFrom: SOVEREIGN_THIRD_FROM[p.shipId],
       studScale: SOVEREIGN_STUD_SCALE[p.shipId],
@@ -120,6 +121,7 @@ export const sovereign = {
   },
   _sovereignKeepsake(e) {
     const p = this.player, short = KEEPSAKE_BELOW - p.arsenal, held = { signature: p.signature, escort: p.escorts / 2, sidewinder: p.sidewinder };
+    e.keepsakeAt = e.age + KEEPSAKE_EVERY;
     if (short <= 0) return;
     const least = Object.keys(held).reduce((a, b) => (held[b] < held[a] ? b : a));
     this._dropMany(e.x, e.y + SOVEREIGN_SILL, [
@@ -185,6 +187,7 @@ export const sovereign = {
     if (!e.copied && e.age >= 3.4) this._sovereignCopy(e);
     if (e.age < 3.6) return;
     this._sovereignFade(e, h);
+    if (this.player.arsenal < KEEPSAKE_BARE && e.age >= e.keepsakeAt) this._sovereignKeepsake(e);
     const desperate = e.phase === 3 && e.guard;
     if (!desperate && e.age >= e.echoAt) {
       const pair =
