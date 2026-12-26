@@ -1,18 +1,13 @@
+import { SECTORS as BOOK, STAGES } from '../campaign.js';
+import { ACT_TWO_STAGE, CAMPAIGN_STAGES } from '../game.js';
+import { BOSS_WARNING_LEAD } from '../timeline.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
-const LOOKAHEAD = 0.7, WARNING_LEAD = 3.2, LAST_STAGE = 6, OPENING = 6, BREATH = 2.9, CHORD = 3, DAWN = 1.9, DECODE_LEAD = 6,
-  TAIL = 2;
-export const SECTORS = {
-  1: { field: 'sector1', boss: 'vesper' },
-  2: { field: 'sector2', boss: 'aurelia' },
-  3: { field: 'sector3', boss: 'crown' },
-  4: { field: 'sector4', boss: 'leviathan' },
-  5: { field: 'sector5', boss: 'halcyon' },
-  6: { field: 'sector6', boss: 'sovereign' },
-};
-const finale = s => s.practice || s.stage >= LAST_STAGE;
-const ACT_END = 3, resting = piece => piece === 'interlude' || piece === 'actbreak',
+const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 3, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
+export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
+const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
+const ACT_END = ACT_TWO_STAGE - 1, resting = piece => piece === 'interlude' || piece === 'actbreak',
   restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude');
 const LEVEL = {
   title: -4.5,
@@ -41,12 +36,7 @@ const LEVEL = {
 const FIELD = { calm: { core: -1, fire: -14 }, engaged: { core: 0, fire: -2.5 }, full: { core: 0.5, fire: 1.5 } };
 const MIX = {
   title: { title: { air: 0, pulse: -60 }, hangar: { air: -2.5, pulse: 0 } },
-  sector1: FIELD,
-  sector2: FIELD,
-  sector3: FIELD,
-  sector4: FIELD,
-  sector5: FIELD,
-  sector6: FIELD,
+  ...Object.fromEntries(STAGES.map(stage => [SECTORS[stage].field, FIELD])),
 };
 export const keysOf = (piece, section, chunk = 0) => {
   const { file, sections } = MANIFEST.music[piece], c = sections[section].chunks[chunk];
@@ -56,7 +46,7 @@ const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
 export const filesFor = stage => {
   const s = SECTORS[stage];
   return [
-    ...(stage >= LAST_STAGE ? ['dawn', 'victory', 'ending'] : [restOf(stage), 'clear']),
+    ...(stage >= CAMPAIGN_STAGES ? ['dawn', 'victory', 'ending'] : [restOf(stage), 'clear']),
     'warning',
     'phase',
     ...(s ? [s.field, s.boss] : []),
@@ -229,13 +219,13 @@ export class Score {
         if (s.boss && this.phase !== s.bossPhase) want(keysOf(sector.boss, phases[s.bossPhase][0]));
       }
       want(opening('phase'));
-      want(opening(s.stage >= LAST_STAGE ? 'dawn' : finale(s) ? 'victory' : 'clear'));
+      want(opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : 'clear'));
       if (!s.boss) want(opening('warning'));
       return keys;
     }
     if (s.interlude >= 0 && this.wasBoss && finale(s)) {
       want(opening('victory'));
-      if (s.stage >= LAST_STAGE && !this.risen) want(opening('dawn'));
+      if (s.stage >= CAMPAIGN_STAGES && !this.risen) want(opening('dawn'));
       return keys;
     }
     if (s.interlude >= 0) {
@@ -286,7 +276,7 @@ export class Score {
     this.deck.blend(MIX[this.deck.piece]?.[this.level], this.deck.boundary(t, up ? 1 : 4), up ? 0.05 : 0.35);
   }
   after(s) {
-    return s.outcome === 'victory' && !s.practice && s.stage >= LAST_STAGE ? 'ending' : 'interlude';
+    return s.outcome === 'victory' && !s.practice && s.stage >= CAMPAIGN_STAGES ? 'ending' : 'interlude';
   }
   drift(at, t, piece = 'interlude') {
     if (this.deck?.piece !== piece && t >= this.rest && this.loaded(piece)) this.to(piece, at, { fade: 0.4 });
@@ -361,7 +351,7 @@ export class Score {
         this.cued = this.cleared = true;
         this.risen = false;
       }
-      if (s.stage >= LAST_STAGE && !this.risen && now >= DAWN) {
+      if (s.stage >= CAMPAIGN_STAGES && !this.risen && now >= DAWN) {
         this.sting('dawn', at);
         this.risen = true;
       }
@@ -377,10 +367,10 @@ export class Score {
     this.wasBoss = this.cleared = this.cued = false;
     this.phase = 0;
     if (s.warning >= 0) {
-      const offset = s.warning * WARNING_LEAD;
+      const offset = s.warning * BOSS_WARNING_LEAD;
       if (!sector || !this.loaded('warning')) return;
       if (playing !== 'warning') {
-        if (offset < WARNING_LEAD - 0.15) {
+        if (offset < BOSS_WARNING_LEAD - 0.15) {
           this.to('warning', at, { fade: 0.14, offset: offset > 0.05 ? offset : 0 });
           this.deck.next = null;
         }

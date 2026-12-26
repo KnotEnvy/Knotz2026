@@ -6,7 +6,7 @@ export function actOf(stage) {
 export const INTERLUDE = 3.5;
 export const BOSS_WARNING_LEAD = 3.2;
 export const ACT_TWO_INTERLUDE = 8.5;
-export const BOSS_INTERLUDE = [0, 5.6, 6, 7, 6.5, 6, 9.5];
+const BOSS_INTERLUDE = [0, 5.6, 6, 7, 6.5, 6, 9.5];
 export function interludeAfter(stage) {
   return BOSS_INTERLUDE[stage] || INTERLUDE;
 }

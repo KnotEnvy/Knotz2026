@@ -12,6 +12,7 @@ import { drawSides, sidesKey } from './sides.js';
 import { actorFor, sectorFor, allSectors } from './registry.js';
 import { Quality } from './quality.js';
 import { lightningAt } from '../timeline.js';
+import { SCROLL_RATE } from '../sim/constants.js';
 import { Camera } from './camera.js';
 import './actors/index.js';
 import './fx/index.js';
@@ -135,7 +136,7 @@ export class Renderer {
   }
 
   runOf(game) {
-    const units = 112 + game.stage * 25, ahead = Math.min(STEP, Math.max(0, game._acc || 0)) * units;
+    const units = SCROLL_RATE(game.stage), ahead = Math.min(STEP, Math.max(0, game._acc || 0)) * units;
     return Math.floor((game.scroll + ahead) * (this.sector.pace / units) + 1e-4);
   }
 

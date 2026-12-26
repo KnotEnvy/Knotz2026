@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
-import { BOSS_INTERLUDE } from '../src/sim/constants.js';
+import { interludeAfter } from '../src/sim/constants.js';
+import { STAGES } from '../src/campaign.js';
 
 const root = resolve(import.meta.dirname, '..'), RATE = 48000;
 const names = Object.keys(MANIFEST.files), fetched = [];
@@ -14,11 +15,12 @@ globalThis.fetch = async url => {
 };
 const { AudioEngine } = await import('../src/audio.js');
 const { CUES } = await import('../src/audio/cues.js');
-const { HANDLERS, PRIORITY, QUIET } = await import('../src/audio/events.js');
+const { HANDLERS, PRIORITY } = await import('../src/audio/handlers.js');
 const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');
 const { SECTORS, filesFor, keysOf } = await import('../src/audio/score.js');
 const { findStart } = await import('../src/audio/bank.js');
-const { FLOCKS, criesAt } = await import('../src/audio/flocks.js');
+const { criesAt } = await import('../src/audio/flocks.js');
+const { arrange } = await import('../src/gfx/core/atlas.js');
 const listen = e => {
   const heard = [], play = e.audio.voices.play;
   e.audio.voices.play = function (name, ...rest) {
@@ -205,6 +207,10 @@ test('sounds that repeat constantly have several takes and never play the same o
   }
 });
 
+const QUIET = new Set([
+  'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
+  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
+]);
 test('every event the game emits is voiced or deliberately silent', () => {
   const source = [
       'src/game.js',
@@ -677,42 +683,42 @@ test('near misses are placed beside the ship, medals climb, and repeated hits st
 });
 
 test('a boss comes apart in stages on the game clock, ends on one great blast, and leaves room before the fanfare', async () => {
-  for (const [stage, length] of BOSS_INTERLUDE.slice(0, 6).entries())
-    if (stage) {
-      const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play;
-      await e.run(game, 1);
-      game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
-      await e.run(game, 1);
-      e.audio.voices.play = function (name, ...rest) {
-        if (name !== 'thunder') heard.push([name, length - game._transition]);
-        return play.call(this, name, ...rest);
-      };
-      game.boss = null;
-      game._transitionLength = game._transition = length;
-      send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 });
-      e.step(game, 1);
-      assert.deepEqual(
-        heard.map(h => h[0]),
-        ['boom.boss'],
-        'held while the game holds',
-      );
-      let clear = null;
-      while (game._transition > 0.1) {
-        game._transition -= 1 / 60;
-        e.step(game);
-        await e.audio.settle();
-        if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition;
-      }
-      const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'),
-        after = Math.max(end, ...bursts);
-      assert.ok(bursts.length >= 4 && (stage === 4 || end > 1.1));
-      assert.ok(heard.length > bursts.length + 2, 'and in its own way');
-      assert.deepEqual(
-        heard.map(h => h[1]),
-        heard.map(h => h[1]).sort((a, b) => a - b),
-      );
-      assert.ok(clear - after > 1.2 && clear < length - 2.4, 'then quiet, then a fanfare that has time to finish');
+  for (const stage of STAGES.slice(0, 5)) {
+    const length = interludeAfter(stage);
+    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play;
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 1);
+    e.audio.voices.play = function (name, ...rest) {
+      if (name !== 'thunder') heard.push([name, length - game._transition]);
+      return play.call(this, name, ...rest);
+    };
+    game.boss = null;
+    game._transitionLength = game._transition = length;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 });
+    e.step(game, 1);
+    assert.deepEqual(
+      heard.map(h => h[0]),
+      ['boom.boss'],
+      'held while the game holds',
+    );
+    let clear = null;
+    while (game._transition > 0.1) {
+      game._transition -= 1 / 60;
+      e.step(game);
+      await e.audio.settle();
+      if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition;
     }
+    const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'),
+      after = Math.max(end, ...bursts);
+    assert.ok(bursts.length >= 4 && (stage === 4 || end > 1.1));
+    assert.ok(heard.length > bursts.length + 2, 'and in its own way');
+    assert.deepEqual(
+      heard.map(h => h[1]),
+      heard.map(h => h[1]).sort((a, b) => a - b),
+    );
+    assert.ok(clear - after > 1.2 && clear < length - 2.4, 'then quiet, then a fanfare that has time to finish');
+  }
   const e = await engine(), game = field();
   game.boss = null;
   game._transition = game._transitionLength = 3.5;
@@ -872,8 +878,7 @@ test('stamps land in the voice of what they stamp, and medals finish a route wit
 test('gulls cry where the flocks are drawn, and over the ending with the sea', async () => {
   const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json')));
   for (const stage of [1, 2]) {
-    const { loop, life } = layouts['world/sector' + stage];
-    assert.deepEqual(FLOCKS[stage], { loop, at: life.filter(l => l.sprite === 'gull').map(l => [l.x, l.y]) });
+    arrange('world/sector' + stage, layouts['world/sector' + stage]);
   }
   assert.deepEqual([criesAt(3, 0), criesAt(1, 0).length, criesAt(1, 1000).length], [[], 1, 0]);
   const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e);

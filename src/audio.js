@@ -1,10 +1,12 @@
-import { bossWarningProgress, interludeProgress, interludeLength } from './timeline.js';
+import { STORMS, bossWarningProgress, interludeProgress, interludeLength } from './timeline.js';
+import { SHIP_IDS } from './game.js';
 import { MANIFEST } from './audio/manifest.js';
 import { Bank, prefetch } from './audio/bank.js';
 import { Mixer } from './audio/mixer.js';
 import { Voices } from './audio/voices.js';
 import { Events } from './audio/events.js';
-import { Score, filesFor } from './audio/score.js';
+import { MIDBOSS } from './audio/tells.js';
+import { SECTORS, Score, filesFor } from './audio/score.js';
 import { Scape, placeFiles } from './audio/scape.js';
 
 const STAMPS = {
@@ -20,19 +22,8 @@ const STAMPS = {
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
-const GUNS = new Set(['kestrel', 'manta', 'wraith']);
-const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'],
-  BOSS_FILES = {
-    1: ['sfx-vesper'],
-    2: ['sfx-aurelia'],
-    3: ['sfx-crown', 'sfx-crown-wide'],
-    4: ['sfx-leviathan'],
-    5: ['sfx-halcyon'],
-    6: ['sfx-sovereign'],
-  },
-  MIDBOSS_FILES = { 1: ['sfx-grapnel'], 2: ['sfx-dropforge'], 3: ['sfx-rod'] },
-  WEATHER_FILES = Object.fromEntries([2, 3, 4, 5].map(stage => [stage, ['sfx-weather']])),
-  BOSS_LEAD = 10;
+const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_LEAD = 10;
+const bank = name => (name ? ['sfx-' + name, `sfx-${name}-wide`].filter(file => MANIFEST.files[file]) : []);
 
 export class AudioEngine {
   constructor() {
@@ -60,7 +51,7 @@ export class AudioEngine {
         },
         { capture: true, passive: true },
       );
-    for (const file of ['sfx-ui', 'music-title', ...EFFECT_FILES.slice(1), 'sfx-boss', ...[...GUNS].map(g => 'sfx-gun-' + g)]) prefetch(file);
+    for (const file of ['sfx-ui', 'music-title', ...EFFECT_FILES.slice(1), 'sfx-boss', ...SHIP_IDS.map(g => 'sfx-gun-' + g)]) prefetch(file);
   }
 
   async unlock() {
@@ -118,10 +109,10 @@ export class AudioEngine {
       ...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'),
       'sfx-gun-' + (this.ship ?? 'kestrel'),
       ...placeFiles(flying ? stage : 1, this.near),
-      ...(flying ? [...(WEATHER_FILES[stage] ?? []), ...(MIDBOSS_FILES[stage] ?? [])] : []),
+      ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank(MIDBOSS[stage])] : []),
       ...((flying ? stage < 3 : this.screen === 'end') ? ['sfx-gull'] : []),
       ...(this.near || !flying ? ['sfx-boss'] : []),
-      ...(this.near ? (BOSS_FILES[stage] ?? []) : []),
+      ...bank(this.near && SECTORS[stage]?.boss),
     ];
   }
   _chapter(state) {
@@ -133,7 +124,7 @@ export class AudioEngine {
     }
     const music = this.score.needs(state);
     this.near = state.near;
-    this.ship = GUNS.has(state.ship) ? state.ship : 'kestrel';
+    this.ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
     const signature = [this.ship, this.screen, this.near, ...[...music].sort()].join();
     if (this.music && signature === this.signature) return;
     this.music = music;

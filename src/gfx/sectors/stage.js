@@ -10,7 +10,7 @@ export function* along(list, loop, scroll, reach) {
     const last = span && item.y >= loop[0] ? Math.floor((base + room) / span) : 0;
     for (let lap = span ? Math.max(0, Math.min(last, Math.ceil((base - BOTTOM - room) / span))) : 0; lap <= last; lap++) {
       const y = base - lap * span;
-      if (y > -room && y < BOTTOM + room) yield { item, y };
+      if (y > -room && y < BOTTOM + room) yield { item, y, lap };
     }
   }
 }

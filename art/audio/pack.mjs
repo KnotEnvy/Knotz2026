@@ -87,6 +87,7 @@ function packLoop(name) {
 }
 export const packUnit = ({ part, name }) => part === 'music' ? packMusic(name) : part === 'bank' ? packBank(name) : packLoop(name);
 export const packUnits = async () => [...Object.keys(await loadPieces()).map(name => ({ part: 'music', name })), ...Object.keys(takes()).map(name => ({ part: 'bank', name })), ...Object.keys(loops).map(name => ({ part: 'loop', name }))];
+const printed = (value, depth = 0) => depth > 1 && !value.sections ? JSON.stringify(value) : `{\n${Object.entries(value).map(([key, inner]) => ' '.repeat(depth + 1) + JSON.stringify(key) + ': ' + (Object(inner) === inner && !Array.isArray(inner) ? printed(inner, depth + 1) : JSON.stringify(inner))).join(',\n')}\n${' '.repeat(depth)}}`;
 export function writePack(units, results) {
   const manifest = { sync: SYNC, files: {}, music: {}, cues: {}, ambience: {} }, report = [];
   mkdirSync(assets, { recursive: true }); for (const f of readdirSync(assets)) if (f.endsWith('.mp3')) rmSync(join(assets, f));
@@ -94,7 +95,7 @@ export function writePack(units, results) {
     const r = results[i]; writeFileSync(join(assets, r.file + '.mp3'), r.bytes); manifest.files[r.file] = { ...r.info, bytes: r.bytes.length };
     if (part === 'music') { manifest.music[name] = r.entry; report.push(r.report); } else if (part === 'bank') Object.assign(manifest.cues, r.entry); else manifest.ambience[name] = r.entry;
   });
-  writeFileSync(join(root, 'src/audio/manifest.js'), 'export const MANIFEST = ' + JSON.stringify(manifest, null, 1).replace(/\n\s+(?=-?\d|\])/g, ' ') + ';\n');
+  writeFileSync(join(root, 'src/audio/manifest.js'), `export const MANIFEST = ${printed(manifest)};\n`);
   console.table(report); console.table(Object.fromEntries(Object.entries(manifest.files).map(([k, v]) => [k, { s: v.seconds, kB: Math.round(v.bytes / 1024) }])));
   console.log('total MB', (Object.values(manifest.files).reduce((a, f) => a + f.bytes, 0) / 1048576).toFixed(2));
 }
