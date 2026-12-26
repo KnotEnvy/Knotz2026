@@ -55,7 +55,6 @@ export const threat = {
   },
   _voidVolley() {
     if (!this._voidAware()) return 'red';
-    this._voidCount = (this._voidCount || 0) + 1;
-    return this._voidCount % 3 === 0 ? 'void' : 'red';
+    return ++this._voidCount % 3 === 0 ? 'void' : 'red';
   },
 };

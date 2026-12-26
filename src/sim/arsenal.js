@@ -63,7 +63,7 @@ export const arsenal = {
     p.shield = Math.min(p.shield, SHIELD_CAP);
     p.maxShield = Math.min(p.maxShield, SHIELD_CAP);
     p.arsenal = p.level - 1 + p.escorts + p.sidewinder * 1.5 + p.signature * 1.5 + p.shield;
-    if (this.stats) this.stats.arsenalPeak = Math.max(this.stats.arsenalPeak || 0, p.arsenal);
+    this.stats.arsenalPeak = Math.max(this.stats.arsenalPeak, p.arsenal);
   },
   _syncOrbitals() {
     const p = this.player, count = p.shipId === 'wraith' ? Math.min(ORBITALS_SHOWN, p.signature) : 0;

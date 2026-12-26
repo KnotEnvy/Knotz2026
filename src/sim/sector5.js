@@ -70,12 +70,18 @@ export const VOID_BATTERY_WIDE_THREAT_S5 = 0.75;
 const FLAK_ROWS = [[-120, FLAK_WARN], [0, FLAK_WARN + 0.35], [120, FLAK_WARN + 0.7]];
 export const ACE_PAIR = [150, 390],
   ACE_WING = [80, 175, 270, 365, 460];
+const BOXES = { boxClimb: [true, 3], boxClimb4: [true, 4], boxDive: [false, 3], boxWest: [true, 3, 130], boxEast: [true, 3, 410], boxCore: [true, 4, 270] };
 const BOX_SLOTS = [[0, 0], [-74, 56], [74, 56], [0, 112]];
 
 export const sectorFive = {
   _spawnSectorFiveBeat(pattern, drops) {
     const p = this.player, lead = drops?.lead;
     if (this._spawnSquads(pattern, lead)) return;
+    if (BOXES[pattern]) {
+      const [climb, count, x = p.x] = BOXES[pattern];
+      this._spawnBox(climb, x, count, lead);
+      return;
+    }
     switch (pattern) {
       case 'acePair':
         this._spawnAces(ACE_PAIR, lead);
@@ -83,24 +89,6 @@ export const sectorFive = {
       case 'aceWing':
         this._spawnAces(ACE_WING, lead, 0.3, !!drops?.rescue);
         this._queueFlak([[1.6, 0, 2]]);
-        break;
-      case 'boxClimb':
-        this._spawnBox(true, p.x, 3, lead);
-        break;
-      case 'boxClimb4':
-        this._spawnBox(true, p.x, 4, lead);
-        break;
-      case 'boxWest':
-        this._spawnBox(true, 130, 3, lead);
-        break;
-      case 'boxEast':
-        this._spawnBox(true, 410, 3, lead);
-        break;
-      case 'boxCore':
-        this._spawnBox(true, 270, 4, lead);
-        break;
-      case 'boxDive':
-        this._spawnBox(false, p.x, 3, lead);
         break;
       case 'flakCorridor':
         this._spawnFlakSet(FLAK_ROWS);
@@ -116,7 +104,7 @@ export const sectorFive = {
         this._spawnFoundry('large', 270, [[-104, 0], [-36, 36], [36, 36], [104, 0]], [[-62, -46, 'void'], [62, -46, 'void']], drops);
     }
   },
-  _spawnBox(climb, cx, count = 3, lead = null) {
+  _spawnBox(climb, cx, count, lead) {
     const box = this._newSquad(), xs = [];
     cx = this._clamp(cx, 130, 410);
     this._tell(cx, climb ? 874 : 26, 0, climb ? -1 : 1, BOX_LEAD, 120);

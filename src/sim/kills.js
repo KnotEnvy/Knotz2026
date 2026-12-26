@@ -10,6 +10,12 @@ const ACT_ONE_SQUAD_POINTS = 150;
 const ACT_ONE_SPOILS = [null, ['power', 'shield'], ['power', 'sidewinder'], ['power', 'power', 'power', 'power', 'sidewinder', 'signature']];
 const FORMATION_TYPES = new Set(['scout', 'wing', 'interceptor', 'echo']);
 
+const SINKS = { hull: 0.3, foundry: 0.3, station: 0.32, boxBomber: 0 };
+const LOSSES = {
+  hull: ['hullDown', 'hullClass'], foundry: ['foundryDown', 'foundryClass'], station: ['stationDown'], satellite: ['satelliteDown'],
+  hullTurret: ['turretDown', 'gun'], stationTurret: ['stationTurretDown', 'gun'], mirrorEscort: ['mirrorEscortDown', 'slot'],
+};
+
 export const CHAIN_TIME = 4;
 const CHAIN_TOP = 8, CHAIN_HASTE = 0.8;
 
@@ -126,57 +132,15 @@ export const kills = {
     if (e.tag) for (const item of this.pickups.slice(before)) if (authored.includes(item.type)) item.tag = e.tag;
   },
   _actTwoKill(e) {
-    switch (e.type) {
-      case 'hull':
-        this._sink(e, 0.3);
-        this._event('hullDown', e.x, e.y, e.hullClass);
-        break;
-      case 'foundry':
-        this._sink(e, 0.3);
-        this._event('foundryDown', e.x, e.y, e.foundryClass);
-        break;
-      case 'station':
-        this._sink(e, 0.32);
-        this._event('stationDown', e.x, e.y, 0);
-        break;
-      case 'boxBomber':
-        this._sink(e, 0);
-        break;
-      case 'hullTurret':
-        this._childLost(e);
-        this._event('turretDown', e.x, e.y, e.gun);
-        break;
-      case 'stationTurret':
-        this._childLost(e);
-        this._event('stationTurretDown', e.x, e.y, e.gun);
-        break;
-      case 'foundryBay': {
-        const boss = this._childLost(e)?.type === 'boss';
-        if (boss) this.flash = Math.max(this.flash, 0.25);
-        this._event('bayDown', e.x, e.y, boss ? 'boss' : 'foundry');
-        break;
-      }
-      case 'mirrorEscort':
-        this._childLost(e);
-        this.flash = Math.max(this.flash, 0.2);
-        this._event('mirrorEscortDown', e.x, e.y, e.slot);
-        break;
-      case 'tailGunner':
-        this._childLost(e);
-        break;
-      case 'satellite':
-        this._dropOwnedHazards(e.id);
-        this._event('satelliteDown', e.x, e.y, 0);
-        break;
-      case 'echo':
-        this._dropOwnedHazards(e.id);
-        break;
-      case 'scavenger':
-        this._releaseCarried(e);
-        break;
-      case 'tether':
-        this._cutTether(e);
-    }
+    const { type, x, y } = e, boss = CHILD_TYPES.has(type) && this._childLost(e)?.type === 'boss';
+    if (type in SINKS) this._sink(e, SINKS[type]);
+    else if (type === 'satellite' || type === 'echo') this._dropOwnedHazards(e.id);
+    else if (type === 'scavenger') this._releaseCarried(e);
+    else if (type === 'tether') this._cutTether(e);
+    else if (type === 'foundryBay' && boss) this.flash = Math.max(this.flash, 0.25);
+    else if (type === 'mirrorEscort') this.flash = Math.max(this.flash, 0.2);
+    if (type === 'foundryBay') this._event('bayDown', x, y, boss ? 'boss' : 'foundry');
+    else if (LOSSES[type]) this._event(LOSSES[type][0], x, y, e[LOSSES[type][1]] ?? 0);
   },
   _sink(e, flash) {
     this.flash = Math.max(this.flash, flash);

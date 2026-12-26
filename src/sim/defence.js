@@ -106,7 +106,7 @@ export const defence = {
     this._shot({ x: b.x, y: b.y, vx: Math.cos(angle) * 760, vy: Math.sin(angle) * 760, r: 4, damage, kind: 'reflect', age: 0 });
   },
   _flakScreen() {
-    let eaten = 0, ex = 0, ey = 0;
+    let eaten = 0, first = null;
     const bullets = this.bullets;
     for (const shot of this.shots) {
       if (shot.dead || shot.kind !== 'flak' || shot.age > FLAK_SCREEN_TIME) continue;
@@ -119,19 +119,16 @@ export const defence = {
         if (dx * dx + dy * dy < r * r) {
           b.dead = true;
           if (--shot.eats <= 0) shot.dead = true;
-          if (!eaten) {
-            ex = b.x;
-            ey = b.y;
-          }
+          first ||= b;
           eaten++;
           break;
         }
       }
     }
-    this._screened(eaten, ex, ey);
+    this._screened(eaten, first);
   },
   _torpedoBow() {
-    let eaten = 0, ex = 0, ey = 0;
+    let eaten = 0, first = null;
     for (const shot of this.shots) {
       if (shot.dead || shot.kind !== 'torpedo') continue;
       for (const b of this.bullets) {
@@ -139,22 +136,19 @@ export const defence = {
         if (b.dead || b.kind === 'void' || (b.x - shot.x) ** 2 + (b.y - shot.y) ** 2 >= (TORPEDO_BOW + b.r) ** 2) continue;
         b.dead = true;
         shot.eaten = (shot.eaten || 0) + 1;
-        if (!eaten) {
-          ex = b.x;
-          ey = b.y;
-        }
+        first ||= b;
         eaten++;
       }
     }
     if (eaten) this._chargeWake(BOW_WAKE * eaten);
-    this._screened(eaten, ex, ey);
+    this._screened(eaten, first);
   },
-  _screened(eaten, ex, ey) {
+  _screened(eaten, first) {
     if (!eaten) return;
     this.stats.flakEats += eaten;
     const existing = this.events.find(event => event.type === 'flakEat');
     if (existing) existing.value += eaten;
-    else this._event('flakEat', ex, ey, eaten);
+    else this._event('flakEat', first.x, first.y, eaten);
   },
   _breakFragile() {
     const cols = (this._shardCols ||= Array.from({ length: 25 }, () => []));
