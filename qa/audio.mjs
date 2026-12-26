@@ -1,29 +1,22 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
-import * as playwright from 'playwright';
+import { writeFile } from 'node:fs/promises';
+import { engine, origin, session } from './session.mjs';
 
-const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/',
-  output = new URL('../artifacts/audio/', import.meta.url);
-await mkdir(output, { recursive: true });
-const engine = process.env.BROWSER || 'chromium',
-  browser = await playwright[engine].launch(
-    engine === 'chromium'
-      ? { args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] }
-      : engine === 'firefox'
-        ? { firefoxUserPrefs: { 'media.autoplay.default': 0 } }
-        : { executablePath: process.env.BROWSER_PATH },
-  );
-const report = { origin, errors: [], warnings: [] };
-const watch = page => {
-  page.on('pageerror', e => report.errors.push(e.message));
+const { browser, report, file, open } = await session('audio', {
+  flags: ['--autoplay-policy=no-user-gesture-required'],
+  firefoxUserPrefs: engine === 'firefox' ? { 'media.autoplay.default': 0 } : undefined,
+  details: { warnings: [] },
+});
+const listen = async hooks => {
+  const page = await open({}, hooks);
   page.on('console', m => {
     if (m.text().includes('[audio]')) report.warnings.push(m.text());
   });
   return page;
 };
 const blank = async () => {
-  const page = watch(await browser.newPage());
+  const page = await listen();
   await page.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>audio</title>' }));
   await page.goto(origin + 'blank');
   return page;
@@ -169,7 +162,7 @@ async function record(
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64');
   delete result.pcm;
-  const f32 = new URL(name + '.f32', output).pathname, wav = new URL(name + '.wav', output).pathname;
+  const f32 = file(name + '.f32'), wav = file(name + '.wav');
   await writeFile(f32, pcm);
   spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f32, '-c:a', 'pcm_s24le', wav]);
   const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr,
@@ -177,7 +170,7 @@ async function record(
   result.lufs = Number(/I:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   result.range = Number(/LRA:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   result.peak = Number(/Peak:\s+(-?[\d.]+)/.exec(tail)?.[1]);
-  await writeFile(new URL(name + '.json', output), JSON.stringify(result));
+  await writeFile(file(name + '.json'), JSON.stringify(result));
   return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
 }
 
@@ -341,7 +334,7 @@ function hierarchy(music, effects, from, to) {
 }
 
 async function live() {
-  const page = watch(await browser.newPage());
+  const page = await listen('window.__audio=audio;window.__game=game;');
   await page.goto(origin);
   await page.waitForFunction(() => window.__audio);
   await page.locator('#enterHangarButton').dispatchEvent('click');
@@ -551,9 +544,8 @@ try {
   await browser.close();
   if (report.engine) for (const k of Object.keys(report.engine)) if (typeof report.engine[k] === 'number') report.engine[k] = db(report.engine[k]);
   await writeFile(
-    new URL(
+    file(
       'report-' + engine + '-' + (only || 'all') + (process.argv[3] && only === 'mask' ? '-' + process.argv[3].replace(/\W+/g, '_') : '') + '.json',
-      output,
     ),
     JSON.stringify(report, null, 2),
   );

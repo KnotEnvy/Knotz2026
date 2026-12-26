@@ -46,7 +46,7 @@ jobs:
         run: npm run build
       - name: Smoke-test the public build
         run: |
-          PORT=4176 node scripts/preview.mjs &
+          PORT=4176 node server.mjs dist &
           GAME_URL=http://127.0.0.1:4176/ npm run qa
           GAME_URL=http://127.0.0.1:4176/ QA_AUDIO_RECORD=0 npm run qa:audio
           GAME_URL=http://127.0.0.1:4176/ npm run qa:career

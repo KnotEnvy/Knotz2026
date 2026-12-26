@@ -1,28 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { chromium, firefox } from 'playwright';
 import { CAMPAIGN_STAGES } from '../src/game.js';
-const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/';
-const out = new URL(process.env.QA_OUTPUT || '../artifacts/current/', import.meta.url);
-await mkdir(out, { recursive: true });
-const browserType = process.env.QA_BROWSER === 'firefox' ? firefox : chromium;
-const browser = await browserType.launch({
-  headless: true,
-  executablePath: process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE || undefined,
-  args: browserType === chromium ? ['--no-sandbox'] : [],
-});
-const report = { origin, browser: browserType.name(), errors: [], checks: {}, stagedCaptures: [] };
+import { engine, origin, session } from './session.mjs';
+
+const { browser, report, file, open, run } = await session('current', { details: { stagedCaptures: [] } });
 async function fresh(options = {}, adaptLayout = false) {
-  const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
-  p.on('pageerror', e => report.errors.push(e.message));
-  p.on('response', r => {
-    if (r.status() >= 400) report.errors.push(`${r.status()} ${r.url()}`);
-  });
-  if (adaptLayout)
-    await p.route('**/src/main.js', async route => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: (await response.text()) + '\nwindow.__qaLayoutGame=game;window.__qaLayoutRenderer=renderer;' });
-    });
+  const p = await open(
+    { viewport: { width: 1440, height: 900 }, ...options },
+    adaptLayout && 'window.__qaLayoutGame=game;window.__qaLayoutRenderer=renderer;',
+  );
   await p.goto(origin);
   await p.locator('#enterHangarButton').waitFor();
   return p;
@@ -43,9 +28,9 @@ async function options(p, opener, tab = 'sound') {
 const parts = {
   async desktop() {
     const p = await fresh({}, true);
-    await p.screenshot({ path: new URL('title.png', out).pathname });
+    await p.screenshot({ path: file('title.png') });
     await p.locator('#enterHangarButton').click();
-    await p.screenshot({ path: new URL('hangar.png', out).pathname });
+    await p.screenshot({ path: file('hangar.png') });
     for (const id of ['kestrel', 'manta', 'wraith']) {
       await p.locator(`[data-ship="${id}"]`).click();
       await takeOff(p, 'click');
@@ -129,7 +114,7 @@ const parts = {
       await p.keyboard.down('Space');
       await p.waitForTimeout(8000);
       await p.keyboard.up('Space');
-      await p.screenshot({ path: new URL('combat-live.png', out).pathname });
+      await p.screenshot({ path: file('combat-live.png') });
       for (let stage = 1; stage <= CAMPAIGN_STAGES; stage++) {
         await p.evaluate(stage => {
           const g = __game;
@@ -152,7 +137,7 @@ const parts = {
         await p.keyboard.down('Space');
         await p.waitForTimeout(2300);
         await p.keyboard.up('Space');
-        await p.locator('#game').screenshot({ path: new URL(`boss-${stage}-staged.png`, out).pathname });
+        await p.locator('#game').screenshot({ path: file(`boss-${stage}-staged.png`) });
         report.stagedCaptures.push(await p.evaluate(() => ({ stage: __game.stage, bullets: __game.bullets.length, mode: __game.mode })));
       }
       await p.locator('#pauseButton').click();
@@ -182,7 +167,7 @@ const parts = {
     }));
     assert.equal(layout.width, layout.content);
     assert.ok(layout.buttons.every(h => h >= 44));
-    await mobile.screenshot({ path: new URL('mobile.png', out).pathname });
+    await mobile.screenshot({ path: file('mobile.png') });
     await mobile.locator('#touchPause').tap();
     assert.equal(await mobile.locator('#app').getAttribute('data-screen'), 'pause');
     report.checks.mobile = layout;
@@ -194,7 +179,7 @@ const parts = {
       const bounds = await device.locator('#gameFrame').boundingBox();
       assert.ok(bounds.y + bounds.height <= viewport.height, 'playfield must fit viewport');
       for (const id of ['touchFocus', 'touchBomb', 'touchRoll', 'touchPause']) assert.ok(await device.locator('#' + id).isVisible());
-      await device.screenshot({ path: new URL(`touch-${viewport.width}x${viewport.height}.png`, out).pathname });
+      await device.screenshot({ path: file(`touch-${viewport.width}x${viewport.height}.png`) });
       const cases = [];
       for (const ship of ['kestrel', 'manta', 'wraith']) {
         await device.evaluate(ship => {
@@ -233,7 +218,7 @@ const parts = {
           'HUD text must stay inside the field',
         );
         cases.push({ ship, hudBottom, coreTop, clearance: coreTop - hudBottom });
-        await device.screenshot({ path: new URL(`touch-${viewport.width}x${viewport.height}-${ship}-boss-staged.png`, out).pathname });
+        await device.screenshot({ path: file(`touch-${viewport.width}x${viewport.height}-${ship}-boss-staged.png`) });
       }
       await device.locator('#touchPause').tap();
       assert.equal(await device.locator('#app').getAttribute('data-screen'), 'pause');
@@ -271,7 +256,7 @@ const parts = {
       const resized = await short.locator('#gameFrame').boundingBox();
       assert.ok(resized.y + resized.height <= viewport.height);
       report.checks['short-desktop-' + viewport.width + 'x' + viewport.height] = { initial: bounds, resized };
-      await short.screenshot({ path: new URL(`short-desktop-${viewport.width}x${viewport.height}.png`, out).pathname });
+      await short.screenshot({ path: file(`short-desktop-${viewport.width}x${viewport.height}.png`) });
       await short.close();
     }
   },
@@ -293,7 +278,7 @@ const parts = {
         await terminal.waitForFunction(() => window.__qaTerminalAudio.ready, null, { timeout: 3000 });
       } catch (error) {
         const context = await terminal.evaluate(() => ({ state: __qaTerminalAudio.ctx?.state, time: __qaTerminalAudio.ctx?.currentTime }));
-        if (browserType !== firefox || context.state !== 'suspended' || context.time !== 0) throw error;
+        if (engine !== 'firefox' || context.state !== 'suspended' || context.time !== 0) throw error;
         terminalAudioReady = false;
         report.audioLimitation =
           'This host also leaves a bare Firefox AudioContext.resume pending at time0. Terminal music is verified in Chromium; Firefox flow checks continue without an audio-output claim.';
@@ -383,15 +368,14 @@ const parts = {
       assert.equal(labels.length, 1, 'a pickup is named once, the first time');
       for (const label of labels) assert.ok(label.x >= 0 && label.x + label.w <= 270 && label.y < 450, 'reward labels must stay inside the field');
       report.checks.rewardLabels.push({ position, labels });
-      await reward.locator('#game').screenshot({ path: new URL(`rewards-${position.x}-${position.y}-staged.png`, out).pathname });
+      await reward.locator('#game').screenshot({ path: file(`rewards-${position.x}-${position.y}-staged.png`) });
     }
     await reward.close();
   },
   async motion() {
     report.checks.systemReducedMotion = [];
     for (const failure of ['denied', 'malformed']) {
-      const motion = await browser.newPage({ reducedMotion: 'reduce' });
-      motion.on('pageerror', e => report.errors.push(e.message));
+      const motion = await open({ reducedMotion: 'reduce' });
       await motion.addInitScript(failure => {
         if (failure === 'denied')
           Storage.prototype.getItem = () => {
@@ -407,12 +391,4 @@ const parts = {
     }
   },
 };
-const chosen = process.argv.slice(2);
-try {
-  for (const [name, run] of Object.entries(parts)) if (!chosen.length || chosen.includes(name)) await run();
-  assert.deepEqual(report.errors, []);
-} finally {
-  await browser.close();
-  await writeFile(new URL(['qa', ...chosen].join('-') + '.json', out), JSON.stringify(report, null, 2));
-}
-console.log(JSON.stringify(report, null, 2));
+await run(parts);

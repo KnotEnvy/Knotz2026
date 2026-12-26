@@ -1,25 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { chromium, firefox } from 'playwright';
-const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/',
-  output = new URL(process.env.QA_OUTPUT || '../artifacts/career/', import.meta.url);
-await mkdir(output, { recursive: true });
-const type = process.env.QA_BROWSER === 'firefox' ? firefox : chromium;
-const browser = await type.launch({
-  headless: true,
-  executablePath: process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE || undefined,
-  args: type === chromium ? ['--no-sandbox'] : [],
-});
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } }),
-  report = { origin, browser: type.name(), errors: [], checks: {} };
-page.on('pageerror', e => report.errors.push(e.message));
-page.on('response', r => {
-  if (r.status() >= 400) report.errors.push(`${r.status()} ${r.url()}`);
-});
-await page.route('**/src/main.js', async route => {
-  const response = await route.fetch();
-  await route.fulfill({ response, body: (await response.text()) + '\nwindow.__qaCareerGame=game;' });
-});
+import { origin, session } from './session.mjs';
+
+const { report, file, open, run } = await session('career');
+const page = await open({ viewport: { width: 1440, height: 1000 } }, 'window.__qaCareerGame=game;');
 await page.addInitScript(() => {
   if (localStorage.getItem('2026-high-score') === null) localStorage.setItem('2026-high-score', '87654');
 });
@@ -35,7 +18,7 @@ async function takeOff() {
   await page.keyboard.press('Enter');
   await airborne();
 }
-try {
+async function career() {
   await page.goto(origin);
   await page.locator('#enterHangarButton').click();
   report.checks.hangarLayouts = [];
@@ -56,9 +39,9 @@ try {
       );
       assert.ok(layout.metrics.right <= layout.card.right - 8 && layout.metrics.x >= layout.card.x, 'performance gauges must fit the aircraft card');
       report.checks.hangarLayouts.push({ viewport, ship, ...layout });
-      if (viewport.width === 320 && ship === 'kestrel') await page.screenshot({ path: new URL('hangar-kestrel-320.png', output).pathname });
+      if (viewport.width === 320 && ship === 'kestrel') await page.screenshot({ path: file('hangar-kestrel-320.png') });
     }
-    if (viewport.width === 320) await page.screenshot({ path: new URL('hangar-320.png', output).pathname });
+    if (viewport.width === 320) await page.screenshot({ path: file('hangar-320.png') });
   }
   await resize({ width: 1440, height: 1000 });
   await page.evaluate(() => scrollTo(0, 0));
@@ -66,7 +49,7 @@ try {
   assert.ok(await page.locator('[data-drill="2"]').isDisabled());
   assert.ok(await page.locator('[data-drill="3"]').isDisabled());
   await page.locator('[data-ship="wraith"]').click();
-  await page.screenshot({ path: new URL('hangar-drills.png', output).pathname });
+  await page.screenshot({ path: file('hangar-drills.png') });
   await page.evaluate(() => {
     window.__pad = { connected: true, index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [__pad] });
@@ -87,7 +70,7 @@ try {
   await page.keyboard.down('Space');
   await page.waitForTimeout(4500);
   await page.keyboard.up('Space');
-  await page.screenshot({ path: new URL('vesper-drill-live.png', output).pathname });
+  await page.screenshot({ path: file('vesper-drill-live.png') });
   assert.equal(await page.evaluate(() => localStorage.getItem('2026-career')), null, 'live drills must not create campaign career records');
   await page.evaluate(() => {
     const g = __qaCareerGame;
@@ -109,7 +92,7 @@ try {
   if (drill.summary.hitsTaken === 0) assert.match(await page.locator('#endNarrative').textContent(), /No-hit clear/);
   report.checks.practiceIsolation = true;
   await page.waitForTimeout(900);
-  await page.screenshot({ path: new URL('drill-result-assisted.png', output).pathname });
+  await page.screenshot({ path: file('drill-result-assisted.png') });
   await resize({ width: 320, height: 568 });
   assert.ok(
     await page.locator('#endHeading').evaluate(el => {
@@ -178,9 +161,9 @@ try {
     'mobile heading, kicker and grade must follow one another without overlap',
   );
   report.checks.mobileResultHeader = header;
-  await page.screenshot({ path: new URL('debrief-mobile-top-assisted.png', output).pathname });
+  await page.screenshot({ path: file('debrief-mobile-top-assisted.png') });
   await page.locator('#retryButton').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: new URL('debrief-mobile-assisted.png', output).pathname });
+  await page.screenshot({ path: file('debrief-mobile-assisted.png') });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.locator('#changeShipButton').click();
   assert.ok(await page.locator('[data-drill="2"]').isEnabled());
@@ -270,9 +253,5 @@ try {
   }
   report.checks.unlockAndRecordPersistence = true;
   report.checks.controllerDrillAndPauseOptions = true;
-  assert.deepEqual(report.errors, []);
-} finally {
-  await browser.close();
-  await writeFile(new URL(`${type.name()}-report.json`, output), JSON.stringify(report, null, 2));
 }
-console.log(JSON.stringify(report, null, 2));
+await run({ career });

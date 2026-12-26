@@ -1,31 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { chromium, firefox } from 'playwright';
-const type = process.env.QA_BROWSER === 'firefox' ? firefox : chromium;
-const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/',
-  out = new URL('../artifacts/lance/', import.meta.url);
-await mkdir(out, { recursive: true });
-const browser = await type.launch({
-  headless: true,
-  executablePath: process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE || undefined,
-  args: type === chromium ? ['--no-sandbox'] : [],
+import { engine, origin, session } from './session.mjs';
+
+const { report, file, open, run } = await session('lance', {
+  details: {
+    method:
+      'Assisted bossSeen3 access only for ordinary Manta Crown drill. Actual pointer/fire/Shift controls, normal timing/damage/resources/collision. Read-only telemetry guides lane escape; this is not human validation. Separate stopped-clock critical layout fixtures are labeled.',
+    samples: [],
+  },
 });
-const report = {
-  origin,
-  browser: type.name(),
-  errors: [],
-  method:
-    'Assisted bossSeen3 access only for ordinary Manta Crown drill. Actual pointer/fire/Shift controls, normal timing/damage/resources/collision. Read-only telemetry guides lane escape; this is not human validation. Separate stopped-clock critical layout fixtures are labeled.',
-  samples: [],
-  checks: {},
-};
-async function open(options) {
-  const page = await browser.newPage(options);
-  page.on('pageerror', e => report.errors.push(e.message));
-  await page.route('**/src/main.js', async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()) + '\nwindow.lanceGame=game;window.lanceAtlas=renderer.atlas;' });
-  });
+async function drill(options) {
+  const page = await open(options, 'window.lanceGame=game;window.lanceAtlas=renderer.atlas;');
   await page.addInitScript(() => {
     localStorage.setItem('2026-career', JSON.stringify({ bossSeen: 3 }));
     localStorage.setItem('2026-settings', JSON.stringify({ music: 0, effects: 80, ambience: 60 }));
@@ -38,7 +22,7 @@ async function open(options) {
 }
 const parts = {
   async fight() {
-    const page = await open({ viewport: { width: 1440, height: 1000 } });
+    const page = await drill({ viewport: { width: 1440, height: 1000 } });
     const box = await page.locator('#gameFrame').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + (box.height * 750) / 900);
     await page.mouse.down();
@@ -65,11 +49,11 @@ const parts = {
         else if (Math.abs(x - l.x) < 75) x = Math.max(52, Math.min(488, l.x + (s.player.x < l.x ? -105 : 105)));
         if (l.locked && !locked) {
           locked = true;
-          await page.locator('#game').screenshot({ path: new URL(type.name() + '-locked-ordinary-input.png', out).pathname });
+          await page.locator('#game').screenshot({ path: file(engine + '-locked-ordinary-input.png') });
         }
         if (l.active && !fired) {
           fired = true;
-          await page.locator('#game').screenshot({ path: new URL(type.name() + '-firing-ordinary-input.png', out).pathname });
+          await page.locator('#game').screenshot({ path: file(engine + '-firing-ordinary-input.png') });
         }
         if (l.locked && !paused) {
           await page.mouse.up();
@@ -109,7 +93,7 @@ const parts = {
     await page.close();
   },
   async critical() {
-    const page = await open({ viewport: { width: 320, height: 568 }, hasTouch: true, ...(type === chromium ? { isMobile: true } : {}) });
+    const page = await drill({ viewport: { width: 320, height: 568 }, hasTouch: true, ...(engine === 'chromium' ? { isMobile: true } : {}) });
     for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(viewport);
       await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, viewport);
@@ -144,7 +128,7 @@ const parts = {
       assert.ok(layout.canvas.bottom <= viewport.height);
       assert.ok(layout.buttons.length === 4 && layout.buttons.every(b => b.height >= 44 && b.bottom <= viewport.height));
       report.checks['criticalLocked-' + viewport.width] = layout;
-      await page.screenshot({ path: new URL(`${type.name()}-${viewport.width}-critical-locked-assisted.png`, out).pathname });
+      await page.screenshot({ path: file(`${engine}-${viewport.width}-critical-locked-assisted.png`) });
       await page.evaluate(() => {
         const b = lanceGame.boss;
         b.age = b.lance.firesAt;
@@ -152,16 +136,8 @@ const parts = {
       });
       await page.waitForTimeout(80);
       assert.match(await page.locator('#flightSignal').textContent(), /LANCE FIRING/);
-      await page.screenshot({ path: new URL(`${type.name()}-${viewport.width}-critical-firing-assisted.png`, out).pathname });
+      await page.screenshot({ path: file(`${engine}-${viewport.width}-critical-firing-assisted.png`) });
     }
   },
 };
-const chosen = process.argv.slice(2);
-try {
-  for (const [name, run] of Object.entries(parts)) if (!chosen.length || chosen.includes(name)) await run();
-  assert.deepEqual(report.errors, []);
-} finally {
-  await browser.close();
-  await writeFile(new URL([type.name(), ...chosen, 'report'].join('-') + '.json', out), JSON.stringify(report, null, 2));
-}
-console.log(JSON.stringify({ browser: report.browser, errors: report.errors, checks: report.checks }, null, 2));
+await run(parts);
