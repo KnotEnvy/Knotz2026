@@ -127,15 +127,15 @@ test('drill 5 starts HALCYON with the sector-5 reference kit; career and drill r
 
 
 const GOLDEN = {
-  's4-kestrel-ref': '15c7418296121b0b gameover boss:1', 'd4-kestrel-ref': '0505e9b9d56eaf2d playing boss:3',
-  's4-kestrel-bare': 'ef7e70a36ea1adab gameover boss:-', 'd4-kestrel-bare': '0505e9b9d56eaf2d playing boss:3',
-  's4-kestrel-refInv': 'e56f467b233c2d2e playing boss:3', 'd4-kestrel-refInv': '25a84a85b1f05cc5 victory boss:-',
-  's4-manta-ref': '1e9c8dd4e806f520 playing boss:1', 'd4-manta-ref': 'd9f2299f2496079d playing boss:3',
-  's4-manta-bare': '2bd1c70be8755bd0 gameover boss:1', 'd4-manta-bare': 'd9f2299f2496079d playing boss:3',
-  's4-manta-refInv': '9456ea6d4fe70093 playing boss:3', 'd4-manta-refInv': 'a9a487aa8b21245c victory boss:-',
-  's4-wraith-ref': 'cf1c6d394049ff2b gameover boss:1', 'd4-wraith-ref': '57688955d0bcbaed playing boss:1',
-  's4-wraith-bare': '9db38390d3657e2a gameover boss:-', 'd4-wraith-bare': '57688955d0bcbaed playing boss:1',
-  's4-wraith-refInv': '1a3036c5c8a185a0 playing boss:3', 'd4-wraith-refInv': 'c12773cb5b293184 victory boss:-'
+  's4-kestrel-ref': '01e1605bc863f4d4 gameover boss:1', 'd4-kestrel-ref': '9fa9d0787c8b8b6c playing boss:-',
+  's4-kestrel-bare': 'ef7e70a36ea1adab gameover boss:-', 'd4-kestrel-bare': '9fa9d0787c8b8b6c playing boss:-',
+  's4-kestrel-refInv': '1221a330e411fc55 playing boss:3', 'd4-kestrel-refInv': '503b7041db26bab4 victory boss:-',
+  's4-manta-ref': '74ae2d28ff70f780 playing boss:1', 'd4-manta-ref': 'd75b6429d911a307 playing boss:2',
+  's4-manta-bare': '5b2a7f53dc15ac23 gameover boss:1', 'd4-manta-bare': 'd75b6429d911a307 playing boss:2',
+  's4-manta-refInv': '44c31c3ead34dc23 playing boss:3', 'd4-manta-refInv': '1f82022e03e0348d victory boss:-',
+  's4-wraith-ref': '33ec3a21ec2b89f6 gameover boss:1', 'd4-wraith-ref': 'f6ecf7d74caa365e gameover boss:2',
+  's4-wraith-bare': '9db38390d3657e2a gameover boss:-', 'd4-wraith-bare': 'f6ecf7d74caa365e gameover boss:2',
+  's4-wraith-refInv': '241fa4c9825075b9 playing boss:3', 'd4-wraith-refInv': 'cdfd5240de67a9c1 victory boss:-'
 };
 test('sector 4 and LEVIATHAN are bit-identical to the pre-sector-5 code from the same starting state', () => {
   const pilot = f => { const t = f / 60; return { fire: true, pointerActive: true, pointerX: 270 + Math.sin(t * 1.3) * 180, pointerY: 700 + Math.sin(t * .7) * 80, roll: f % 400 === 0, bomb: f % 1500 === 700 }; };

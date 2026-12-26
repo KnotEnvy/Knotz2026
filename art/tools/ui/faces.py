@@ -1,4 +1,4 @@
-"""The three faces: Atlas Text, Atlas Numerals and Atlas Display. Drawn here, written to art/ui/font_*.aseprite, read back for layout."""
+"""The faces: Atlas Text, Atlas Numerals, Atlas Display and Atlas Titling. Drawn here, written to art/ui/font_*.aseprite, read back for layout."""
 import json
 from functools import lru_cache
 
@@ -6,6 +6,7 @@ import numpy as np
 
 import ase
 import glyphs
+import titling
 from draw import ROUND, rounded
 from palette import ART
 from tone import SWATCHES, c
@@ -155,7 +156,7 @@ def label_face():
     return {**f, "name": "label", "glyphs": out, "space": 4}
 
 
-FACES = (text_face, label_face, numeral_face, display_face)
+FACES = (text_face, label_face, numeral_face, display_face, titling.titling_face)
 
 
 def build():

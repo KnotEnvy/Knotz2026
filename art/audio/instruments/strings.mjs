@@ -1,4 +1,4 @@
-import { SR, TAU, Biquad, Drift, Ladder, OnePole, Osc, Svf, adsr, clamp, eq, exp, fadeEdges, hz, noise, oversampled, rng, secs, shape } from '../lib/dsp.mjs';
+import { SR, TAU, Drift, OnePole, Osc, clamp, eq, exp, fadeEdges, hz, noise, oversampled, secs } from '../lib/dsp.mjs';
 
 export function pluck({ f, dur, v = 0.8, r, bright = 0.6, decay = 3, pick = 0.13, mute = 0, body = null, release = 0.06, bend = null }) {
   const n = secs(dur + release * 5 + 0.05), out = new Float32Array(n), size = Math.ceil(SR / f * 1.3) + 8, line = new Float32Array(size);
@@ -30,20 +30,21 @@ export function legatoString(notes, seconds, { r, vibrato = 0.0055, rate = 5.4, 
   const n = secs(seconds), out = new Float32Array(n), size = 2048, line = new Float32Array(size), lp = new OnePole(4200);
   const drift = new Drift(r, 3, 0.0012);
   let w = 0, last = 0, f = notes.length ? hz(notes[0].p) : 220, at = 0, held = 0, burst = 0, gate = 0, dc = 0, target = f, vibPhase = 0, start = 0, vel = 1, exSeed = 1;
-  let glide = 0.0009;
+  let glide = 0.0009, bend = 0, bendTime = 0.1, depth = vibrato, delay = 0.17, drop = 0;
   for (let i = 0; i < n; i++) {
     const t = i / SR;
     while (at < notes.length && t >= notes[at].t) {
-      const note = notes[at], legato = at > 0 && note.t - (notes[at - 1].t + notes[at - 1].d) < 0.03 && !note.pick;
+      const note = notes[at], legato = at > 0 && !note.tongue && note.t - (notes[at - 1].t + notes[at - 1].d) < 0.03 && !note.pick;
       target = hz(note.p); vel = note.v ?? 0.9; start = note.t; held = note.t + note.d;
-      glide = note.slide ? 1 - Math.exp(-1 / (note.slide * SR)) : legato ? 1 - Math.exp(-1 / (0.007 * SR)) : 1;
-      if (note.scoop) { f = target * Math.pow(2, -note.scoop / 12); glide = 1 - Math.exp(-1 / (0.045 * SR)); }
+      bend = note.bend || 0; bendTime = note.bendTime || 0.1; depth = note.vib ? note.vib / 12 * 0.6931 : vibrato; delay = note.vibDelay ?? 0.17; drop = note.fall || 0;
+      glide = note.glide > 0.018 && legato ? 1 - Math.exp(-1 / (note.glide * SR)) : note.slide ? 1 - Math.exp(-1 / (note.slide * SR)) : legato ? 1 - Math.exp(-1 / (0.007 * SR)) : 1;
+      if (note.scoop && !note.bend) { f = target * Math.pow(2, -note.scoop / 12); glide = 1 - Math.exp(-1 / (0.045 * SR)); }
       burst = legato ? Math.round(SR / target * 0.6) : Math.round(SR / target * 1.6); exSeed = legato ? 0.35 : 1; at++;
     }
     f += glide * (target - f);
-    const age = t - start, vib = clamp((age - 0.17) / 0.3, 0, 1);
+    const age = t - start, vib = clamp((age - delay) / 0.3, 0, 1), u = clamp(age / (bendTime * 1.6), 0, 1), left = held - t, tilt = bend * (1 - u * u * (3 - 2 * u)) - (drop && left < 0.12 ? drop * clamp((0.12 - left) / 0.2, 0, 1) : 0);
     vibPhase += rate * (1 + 0.05 * Math.sin(t * 1.7)) / SR;
-    const pitch = f * (1 + vibrato * vib * Math.sin(TAU * vibPhase) + drift.step());
+    const pitch = f * Math.pow(2, tilt / 12) * (1 + depth * vib * Math.sin(TAU * vibPhase) + drift.step());
     const damp = 0.24, d = SR / pitch - damp;
     let p = w - d; while (p < 0) p += size;
     const k = Math.floor(p), a = p - k, y0 = line[(k + size - 1) % size], y1 = line[k], y2 = line[(k + 1) % size], y3 = line[(k + 2) % size];
@@ -71,7 +72,7 @@ export function amp(buf, { gain = 28, tone = 0.5, low = 110, level = 0.55, tight
   return buf;
 }
 
-const SECTION = {
+export const SECTION = {
   violins: { voices: 12, body: [['hp', 190, 0.7], ['pk', 290, 1.6, 2.5], ['pk', 460, 1.8, 2], ['pk', 950, 1.4, -2.5], ['pk', 2300, 0.9, 1.5], ['pk', 3400, 1, -2.5], ['lp', 7200, 0.6]], bow: 0.03 },
   violas: { voices: 9, body: [['hp', 120, 0.7], ['pk', 230, 1.5, 2.5], ['pk', 370, 1.6, 2], ['pk', 1100, 1, 1], ['pk', 2900, 0.9, -3], ['lp', 5600, 0.6]], bow: 0.025 },
   celli: { voices: 8, body: [['hp', 60, 0.7], ['pk', 130, 1.4, 2], ['pk', 240, 1.6, 2.5], ['pk', 620, 1.3, -2], ['pk', 1500, 1, 1.5], ['lp', 4600, 0.6]], bow: 0.03 },

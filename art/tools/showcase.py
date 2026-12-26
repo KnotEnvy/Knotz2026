@@ -74,7 +74,7 @@ def scene(phase):
     if phase > 1:
         s.put(frames("bosses/vesper_burn")[(phase - 2) * 4], bx, by)
     if cast["fire"]:
-        ball = frames("fx/shot_round")
+        ball = frames("fx/bullet_amber")
         for ring, reach in enumerate((30, 62, 94, 126)):
             for k in range(7):
                 a = np.radians(90 + (k - 3) * 15 + ring * 5)

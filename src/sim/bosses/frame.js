@@ -19,7 +19,7 @@ const BOSS_HP = [0, 3800, 9000, 10500, LEVIATHAN_HP, HALCYON_HP, SOVEREIGN_HP];
 const BOSS_GUARD_SMOOTH = .4;
 const BOSS_CADENCE = [null,[.9,.68,.6],[.78,.58,.5],[.8,.6,.52]];
 const ACT_ONE_BOSS_PACE_BASE = 1.5, ACT_ONE_BOSS_PACE_K = .6;
-const BOSS_SHAPES = [null, [{x:0,y:6,w:48,h:84},{x:0,y:-20,w:124,h:40}]];
+const BOSS_SHAPES = [null, [[0,6,48,84],[0,-20,124,40]]];
 const BOSS_TELL = .5;
 export const LEVIATHAN_ARMOR = .25;
 

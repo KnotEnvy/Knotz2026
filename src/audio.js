@@ -10,7 +10,8 @@ import { Scape, placeFiles } from './audio/scape.js';
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
-const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'];
+const GUNS = new Set(['kestrel', 'manta', 'wraith']);
+const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_FILES = { 2: ['sfx-aurelia'] }, WEATHER_FILES = { 2: ['sfx-weather'] }, BOSS_LEAD = 10;
 
 export class AudioEngine {
   constructor() {
@@ -19,7 +20,7 @@ export class AudioEngine {
     if (typeof document === 'undefined') return;
     document.addEventListener('visibilitychange', () => this._visibility());
     for (const type of ['pointerup', 'touchend', 'click']) window.addEventListener(type, () => { if (this.ctx?.state !== 'running') this.unlock(); }, { capture: true, passive: true });
-    for (const file of ['sfx-ui', 'music-title', ...EFFECT_FILES.slice(1)]) prefetch(file);
+    for (const file of ['sfx-ui', 'music-title', ...EFFECT_FILES.slice(1), 'sfx-boss', ...[...GUNS].map(g => 'sfx-gun-' + g)]) prefetch(file);
   }
 
   async unlock() {
@@ -48,10 +49,10 @@ export class AudioEngine {
     this.music = first; await this.bank.hold(new Set([...EFFECT_FILES.slice(0, 2), ...first])); await this.bank.hold(new Set([...this._files(this.stage), ...(this.music ?? [])]));
     for (const f of [...filesFor(stage), 'music-gameover']) prefetch(f);
   }
-  _files(stage) { return [...EFFECT_FILES, ...placeFiles(1), ...placeFiles(stage)]; }
+  _files(stage) { const flying = this.screen === 'play' || this.screen === 'pause'; return [...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'), 'sfx-gun-' + (this.ship ?? 'kestrel'), ...placeFiles(flying ? stage : 1, this.near), ...(flying ? WEATHER_FILES[stage] ?? [] : []), ...(this.near || !flying ? ['sfx-boss'] : []), ...(this.near ? BOSS_FILES[stage] ?? [] : [])]; }
   _chapter(state) {
     if (state.stage !== this.stage) { this.stage = state.stage; this.bank.retry(); this.music = null; for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1), ...(state.stage >= 6 ? ['music-victory'] : [])]) prefetch(f); }
-    const music = this.score.needs(state), signature = [...music].sort().join();
+    const music = this.score.needs(state); this.near = state.near; this.ship = GUNS.has(state.ship) ? state.ship : 'kestrel'; const signature = [this.ship, this.screen, this.near, ...[...music].sort()].join();
     if (this.music && signature === this.signature) return;
     this.music = music; this.signature = signature; this.bank.hold(new Set([...this._files(this.stage), ...music]));
   }
@@ -74,7 +75,7 @@ export class AudioEngine {
   ui(name) {
     const cue = 'ui.' + name;
     if (!MANIFEST.cues[cue]) return;
-    if (!this.ready || !this.bank.has(['sfx-ui', 'sfx-ui-wide'])) { this.pendingUi = { name, at: wall() }; return; }
+    if (!this.ready || !this.bank.has([MANIFEST.cues[cue].file])) { this.pendingUi = { name, at: wall() }; return; }
     if (name === 'focus' && this.now - (this.lastUi ?? -9) < 0.12) return;
     this.lastUi = this.now; this.voices.play(cue, this.now);
   }
@@ -86,8 +87,8 @@ export class AudioEngine {
     if (!this.ready || !game) return;
     const t = this.now, batch = fresh && Array.isArray(game.events) && game.events !== this.events ? game.events : [];
     if (fresh) this.events = game.events;
-    const s = this.state = this.read(game, dt);
-    this.mixer.setPaused(s.paused, t); this.voices.tick(t);
+    const s = this.state = this.read(game, dt); if (fresh && dt > 0) this.still = s.live && s.time === this.time; s.still = this.still;
+    this.voices.heat = { calm: 0, engaged: 0.35, full: 1 }[this.score.level]; this.mixer.setPaused(s.paused, t); this.voices.tick(t);
     if (s.time < this.time - 0.001) { this.voices.silence(t); this.score.restart(t); }
     this.time = s.time;
     if (s.paused && !this.wasPaused) this.voices.silence(t);
@@ -103,7 +104,7 @@ export class AudioEngine {
     let near = 0, heavies = 0; for (const e of enemies) if (e.y > -40 && e.y < 780 && !e.dead) { near++; if (HEAVIES.has(e.type)) heavies++; }
     return {
       screen: this.screen, mode, paused, live, outcome: inside ? outcome : null, time: Number(g.time) || 0, stage: Math.max(1, Math.floor(Number(g.stage) || 1)), warning: bossWarningProgress(g), interlude: interludeProgress(g), interludeLength: interludeLength(g),
-      boss: Boolean(boss), bossPhase: boss ? Math.min(3, Math.max(1, Number(boss.phase) || 1)) : 0, bossAge: Number(boss?.age) || 0, enemies: near, heavies, bullets: g.bullets?.length || 0, player, ship: player?.shipId, practice: Boolean(g.practiceStage), critical: live && player?.hp === 1, hurt: player?.hp <= 1, muted: this.muted,
+      near: Boolean(boss) || (Number(g._transition) || 0) > 0 || (g.stageGoal?.[g.stage] ?? 0) - (Number(g.stageTime) || 0) < BOSS_LEAD, boss: Boolean(boss), bossPhase: boss ? Math.min(3, Math.max(1, Number(boss.phase) || 1)) : 0, bossAge: Number(boss?.age) || 0, enemies: near, heavies, bullets: g.bullets?.length || 0, player, ship: player?.shipId, practice: Boolean(g.practiceStage), critical: live && player?.hp === 1, hurt: player?.hp <= 1, muted: this.muted,
       thrust: dt > 0 ? Math.min(1, Math.hypot(player?.vx || 0, player?.vy || 0) / 460) : 0,
     };
   }

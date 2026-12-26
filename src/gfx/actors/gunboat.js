@@ -4,26 +4,28 @@ import { effect } from '../registry.js';
 import { hot, sail } from './common.js';
 import { blast, embers, flotsam, slick, smoulder, splash } from '../fx/combat.js';
 
-const BOAT = art('enemies/gunboat_north');
-const GUN = art('enemies/deck_turret');
+const fleet = (boat, gun, debris) => ({ boat: art(`enemies/${boat}`), gun: art(`enemies/${gun}`), debris });
+const RED = fleet('gunboat_north', 'deck_turret', 'oxblood');
+const FLEETS = { 2: fleet('gunboat_harbour', 'deck_turret_harbour', 'steel'), 3: fleet('gunboat_crown', 'deck_turret_crown', 'steel') };
+const of = view => FLEETS[view.game.stage] || RED;
 const BLAST = art('fx/blast_ship');
 const SWAP = .33, FOUNDER = 1.5, SINKING = 4.2;
 
 export function gunboat(e, view) {
-  const hurt = e.hp < e.maxHp * .5, frame = BOAT.at(e.age + e.seed * 1.5, hurt ? 'damaged' : 'level');
-  const at = sail(BOAT, frame, e, view, { reach: .6 }), [mx, my] = BOAT.point('turret', frame), p = view.game.player;
-  const turn = GUN.dir(Math.atan2(p.x - e.x, e.y - p.y));
-  view.sea.surface.sprite(GUN, turn, at.x + mx, at.y + my, 0, WHITE, hot(e));
+  const { boat, gun } = of(view), hurt = e.hp < e.maxHp * .5, frame = boat.at(e.age + e.seed * 1.5, hurt ? 'damaged' : 'level');
+  const at = sail(boat, frame, e, view, { reach: .6 }), [mx, my] = boat.point('turret', frame), p = view.game.player;
+  const turn = gun.dir(Math.atan2(p.x - e.x, e.y - p.y));
+  view.sea.surface.sprite(gun, turn, at.x + mx, at.y + my, 0, WHITE, hot(e));
   if (hurt && view.fx.random() < view.dt * 4) smoulder(view, at.x + view.fx.random(-5, 5), at.y + view.fx.random(4, 18), view.fx.random() < .8);
   if (hurt) view.light.add(at.x + 3, at.y + 2, 26, '#ff8a3c', .35 + .1 * Math.sin(view.time * 23 + e.id));
 }
 
-export function founder(view, sprite, gun, x, y) {
+function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y) {
   const { fx } = view, speed = 13;
   fx.play(BLAST, x, y, { sea: true });
   view.light.flash(x, y, 130, '#ff9a48', .9, 1.7, true);
   fx.ring(x, y, { from: 10, to: 84, life: 1, foam: .75, up: .2, width: 5 });
-  fx.after(.28, (v, sx, sy) => { blast(v, sx + 4, sy + 9, 0, true, 'oxblood'); splash(v, sx - 12, sy - 8, 1); }, x, y);
+  fx.after(.28, (v, sx, sy) => { blast(v, sx + 4, sy + 9, 0, true, debris); splash(v, sx - 12, sy - 8, 1); }, x, y);
   fx.after(.5, (v, sx, sy) => { slick(v, sx + 2, sy + 6, 2, 11); flotsam(v, sx, sy, 5, 20); }, x, y);
   embers(view, x, y, 8, 14);
   const wreck = sprite.tag('wreck')[0], start = sprite.tag('damaged')[0], [mx, my] = sprite.point('turret', start);
@@ -34,7 +36,7 @@ export function founder(view, sprite, gun, x, y) {
     if (k >= 1.2) return false;
     if (w.age < SWAP) {
       const bob = sea.vessel(sprite, start, px, py, { wake: .6, vy: -speed });
-      sea.surface.sprite(GUN, gun, px + mx, py + bob.y + my);
+      sea.surface.sprite(turret, gun, px + mx, py + bob.y + my);
       return true;
     }
     if (k < 1) sea.vessel(sprite, wreck, px, py, { wake: 0, sunk: Math.max(0, k), reach: .5 });
@@ -51,5 +53,7 @@ export function founder(view, sprite, gun, x, y) {
 }
 
 effect('explode', (e, view, x, y) => {
-  if (e.value === 'turret' && view.sector.sea) founder(view, BOAT, GUN.dir(Math.atan2(view.game.player.x - e.x, e.y - view.game.player.y)), x, y);
+  if (e.value !== 'turret' || !view.sector.sea) return;
+  const boat = of(view), p = view.game.player;
+  founder(view, boat, boat.gun.dir(Math.atan2(p.x - e.x, e.y - p.y)), x, y);
 });
