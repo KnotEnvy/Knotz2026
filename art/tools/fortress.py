@@ -72,7 +72,7 @@ def arena(c):
 
 RACE = [(238, 3050), (241, 3026), (222, 3008), (198, 2992), (192, 2966), (212, 2948), (242, 2936), (250, 2910), (230, 2888), (200, 2876), (184, 2850), (192, 2822), (210, 2800), (200, 2774), (176, 2756), (146, 2732)]
 STEPS = [(0, 48), (.17, 37), (.4, 25), (.65, 14), (.86, 5)]
-BRANCH = [(247, 2922), (256, 2892), (240, 2860), (252, 2828), (236, 2794), (246, 2760), (262, 2734), (250, 2700), (258, 2664), (246, 2624)]
+BRANCH = [(246, 2922), (249, 2892), (230, 2862), (240, 2830), (224, 2796), (232, 2762), (248, 2734), (236, 2700), (244, 2664), (232, 2620)]
 FLUME = [(256, 3634), (250, 3608), (232, 3600), (216, 3590), (208, 3572), (216, 3550), (222, 3530), (212, 3510), (208, 3490), (224, 3474), (240, 3462), (232, 3440), (212, 3426), (206, 3400)]
 SPILL = [(242, 3466), (258, 3446), (252, 3420), (264, 3396)]
 
@@ -348,6 +348,34 @@ def east_shore(c):
     wreck(c, crown.hulk("stern", 84, 26), 218, 3914, 184, 3, 0, 2)
 
 
+TERRACE, KEEP = 4040, 4060
+
+
+def buttresses(c):
+    """Battered piers holding the two great terraces up against the water."""
+    for y, height, spots in ((TERRACE, 54, (12, 78)), (KEEP, 56, (184, 232))):
+        for x in spots:
+            c.box(x - 6, y - 10, x + 6, y + 1, height * .34, tone=2)
+            c.box(x - 4, y - 6, x + 4, y + 1, height * .8, tone=3)
+
+
+def dress(c):
+    """What a wall shows when it has stood in the wet for a century: a string course, blind arches, drains with their stains, a window where somebody is still in."""
+    c.string(TERRACE, -30, 96, 40)
+    c.string(KEEP, 168, 262, 42)
+    for x in (32, 56):
+        c.arch(x, TERRACE, 8, 27)
+    c.window(32, TERRACE, 13)
+    c.drain(94, TERRACE, 29)
+    c.drain(67, TERRACE, 33)
+    c.drain(206, KEEP, 31)
+    for x in (246, 253):
+        c.window(x, KEEP, 24)
+    c.arch(216, KEEP, 7, 22)
+    c.drain(238, 3500, 13)
+    c.drain(28, 3452, 11)
+
+
 def north_wall(c):
     """West of the span the wall still stands behind its great tower. East of it the sea has the upper hand."""
     c.deck([(-30, 4440), (90, 4440), (90, 4660), (-30, 4660)], 78, skin=BANNER, wall=4)
@@ -385,11 +413,12 @@ def build():
     heat = c.heat.copy()
     c.columns()
     c.heat = heat * (c.rise > 0)
-    for part in (gate, shore, west_shore, east_shore, north_wall, lanterns):
+    for part in (gate, shore, west_shore, east_shore, buttresses, north_wall, lanterns):
         part(c)
     c.widen(8, 570, 4840)
     c.light()
     c.paint()
+    dress(c)
     for sunk, x, y in c.wrecks:
         c.sink(sunk, x, y)
     c.stand()
