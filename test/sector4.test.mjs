@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP } from './support/steady.js';
+import { actBreak } from '../src/timeline.js';
 import { readProgress, markEncounter, recordFlight, readDrillRecords, recordDrill, drillClearTier } from '../src/progress.js';
 
 const REFERENCE = { level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 };
@@ -42,8 +43,8 @@ test('the campaign runs the Crown, an ACT II interlude, sector 4, then LEVIATHAN
   game.stage = 3; game._spawnBoss(); game.boss.y = 285;
   game.events = []; game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 1, 'the ACT II card fires once, with the Crown');
-  assert.equal(game._transition, 6.5); assert.equal(game._transitionLength, 6.5);
-  const interlude = step(game, 6);
+  assert.equal(game._transition, 8.5); assert.equal(game._transitionLength, 8.5); assert.ok(actBreak(game), 'the ACT II painting gets its turn');
+  const interlude = step(game, 8);
   assert.equal(game.stage, 3, 'the act break is longer than an ordinary interlude');
   assert.equal(count(interlude, 'actTwo'), 0);
   const arrival = step(game, 1);
@@ -641,7 +642,7 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   const late = crown._enemy('scavenger', 200, 420); late.carrying = { type: 'escort', value: 1, life: 6 };
   crown.events = []; crown._killEnemy(late);
   assert.equal(count(crown.events, 'scavengerDrop'), 1, 'killed during the interlude, it drops its salvage');
-  step(crown, 7);
+  step(crown, 9);
   assert.equal(crown.stage, 4);
   assert.equal(crown.stats.salvageRecovered, recovered + 3, 'both pieces are collected by the interlude');
   assert.equal(crown.stats.salvageLost, lost); assert.equal(crown.player.signature, signature + 3);

@@ -185,76 +185,116 @@ def crane(pal):
 
 
 def throat(pal):
-    """The furnace mouth: fire seen from above, and the two-leaved bell that slides shut over it while the armour cycles."""
+    """The furnace mouth: fire seen from above, and the two-leaved bell that slides shut over it while the armour cycles. Shut, it is a grate: the fire shows through its slots and round its rim."""
     size, c, r = 25, 12, 10.6
     yy, xx = np.mgrid[0:size, 0:size]
-    mouth = np.hypot(xx - c, yy - c) < r
+    d = np.hypot(xx - c, yy - c)
+    mouth = d < r
     steel, brass = pal.ramp("steel"), pal.ramp("brass")
     s = Sheet("bosses", "aurelia_throat", size, size, pal)
 
     def frame(k, shut, ms):
         gap = r * (1 - shut)
-        open_part = mouth & (np.abs(xx - c) < gap)
-        leaf = mouth & ~open_part
-        glow, door = melt(open_part, k, pal) if open_part.any() else blank(size, size), blank(size, size)
-        door[leaf] = (*steel[2], 255)
-        door[leaf & (yy - c < -xx + c - 1)] = (*steel[3], 255)
-        door[leaf & (yy - c > -xx + c + 9)] = (*steel[1], 255)
-        door[leaf & (np.abs(np.abs(xx - c) - gap) < 1)] = (*brass[3], 255)
-        door[leaf & ((yy - c) % 5 == 0) & (np.abs(xx - c) > gap + 2)] = (*steel[1], 255)
+        off = np.abs(xx - c) - gap
+        leaf = mouth & (off >= 0) & (d < r - 1.7 * shut)
+        slot = leaf & (off >= 2.5) & (off < 7.5) & (np.abs(np.abs(yy - c) - 4.5) < 1.2) & (d < r - 3.4)
+        slot |= leaf & (off >= 3.5) & (off < 8.5) & (yy == c)
+        fire = mouth & ~(leaf & ~slot)
+        glow, door = melt(fire, k, pal, cool=1 if shut >= 1 else 0, core=(c, c)) if fire.any() else blank(size, size), blank(size, size)
+        iron = leaf & ~slot
+        door[iron] = (*steel[2], 255)
+        door[iron & (yy - c < -xx + c - 1)] = (*steel[3], 255)
+        door[iron & (yy - c > -xx + c + 9)] = (*steel[1], 255)
+        door[iron & (off < 1)] = (*brass[3], 255)
+        under = np.zeros_like(slot)
+        under[1:] = slot[:-1]
+        door[iron & under] = (*steel[0], 255)
         if shut >= 1:
-            door[mouth & (xx == c)] = (*brass[4], 255)
-            door[mouth & (xx == c + 1)] = (*steel[0], 255)
+            door[iron & (xx == c)] = (*brass[4], 255)
+            door[iron & (xx == c + 1)] = (*steel[0], 255)
+            for bx, by in ((c - 6, c - 8), (c + 6, c - 8), (c - 6, c + 8), (c + 6, c + 8)):
+                door[by, bx] = (*brass[4], 255)
         s.frame({"hull": door, "glow": glow}, ms)
 
     for k in range(4):
         frame(k, 0, 110)
     for shut in (.34, .67):
         frame(1, shut, 70)
-    frame(0, 1, 200)
+    for k in range(4):
+        frame(k, 1, 130)
     s.tag("fire", 0, 3)
     s.tag("closing", 4, 5)
-    s.tag("shut", 6, 6)
+    s.tag("shut", 6, 9)
     return s
 
 
-def billow(size, lobes, grow, pal, bites=(), bite=0, dim=0):
+def billow(size, lobes, grow, pal, bites=(), bite=0, tones=("ivory5", "ivory4", "ivory3", "ivory2"), rim=-.62):
     """A puff built of round lobes, each lit from the upper left and falling to violet shade at its lower right."""
     c = size // 2
     yy, xx = np.mgrid[0:size, 0:size]
     img = blank(size, size)
-    tones = [pal[f"ivory{5 - dim - i}"] for i in range(4)]
     for dx, dy, r in lobes:
         lx, ly, lr = c + dx * grow, c + dy * grow, r * grow * .78
         here = np.hypot(xx - lx, yy - ly) < lr
         turn = ((xx - lx) + (yy - ly)) / max(lr, 1)
-        step = np.digitize(turn, [-.62, .42, 1.02])
+        step = np.digitize(turn, [rim, .42, 1.02])
         for i, tone in enumerate(tones):
-            img[here & (step == i)] = (*tone, 255)
+            img[here & (step == i)] = (*pal[tone], 255)
     for dx, dy, r in bites:
         img[np.hypot(xx - c - dx * grow, yy - c - dy * grow) < r * grow * bite] = 0
     return img
 
 
+DUSK = ("ivory3", "ivory2", "ivory2", "ivory1")
+
+
 def steam(pal):
-    """Steam: a breath that swells, lifts and comes apart; four standing billows that make a wall of it; three rags of what is left."""
+    """Steam: a bright breath that swells, lifts and comes apart; standing billows in dusk tones that a wall is built of, three rags of what is left, and the same breath in dusk."""
     size = 23
     lobes = [(0, 0, 1.0), (-.55, .3, .7), (.5, .35, .75), (.1, -.6, .7), (-.3, -.35, .6)]
     bites = ((.15, .1, .5), (-.5, -.25, .32), (.55, -.3, .3), (-.2, .6, .3), (.6, .5, .25))
+    breath = ((2.2, 0), (4.0, 0), (5.6, 0), (6.8, 0), (7.6, .5), (8.2, .8), (8.6, 1.05))
     s = Sheet("bosses", "aurelia_steam", size, size, pal)
-    for grow, bite in ((2.2, 0), (4.0, 0), (5.6, 0), (6.8, 0), (7.6, .5), (8.2, .8), (8.6, 1.05)):
+    for grow, bite in breath:
         s.frame({"art": billow(size, lobes, grow, pal, bites, bite)}, 90)
     walls = ([(.1, .5, .8), (-.6, .1, .75), (.6, 0, .7), (0, -.45, .85), (-.35, -.2, .6)],
              [(-.3, .5, .75), (.5, .45, .7), (.55, -.2, .8), (-.5, -.3, .8), (0, 0, .7)],
              [(0, .55, .7), (.6, .2, .75), (-.6, .3, .7), (-.2, -.5, .8), (.4, -.45, .65), (0, 0, .6)],
              [(.4, .5, .8), (-.5, .45, .65), (-.55, -.25, .75), (.3, -.4, .85), (0, .05, .6)])
-    for lobes in walls:
-        s.frame({"art": billow(size, lobes, 8.2, pal, dim=1)}, 120)
-    for k, lobes in enumerate(walls[:3]):
-        s.frame({"art": billow(size, lobes, 8.2, pal, [(dx * 1.1, dy * 1.1, r) for dx, dy, r in bites] + [((k - 1) * .3, .2 - k * .2, .42)], .9 + k * .12, dim=1)}, 120)
+    for shape in walls:
+        s.frame({"art": billow(size, shape, 8.2, pal, tones=DUSK, rim=-.76)}, 120)
+    for k, shape in enumerate(walls[:3]):
+        torn = [(dx * 1.1, dy * 1.1, r) for dx, dy, r in bites] + [((k - 1) * .3, .2 - k * .2, .42)]
+        s.frame({"art": billow(size, shape, 8.2, pal, torn, .9 + k * .12, tones=DUSK, rim=-.76)}, 120)
+    for grow, bite in breath:
+        s.frame({"art": billow(size, lobes, grow, pal, bites, bite, tones=DUSK, rim=-.76)}, 90)
     s.tag("rise", 0, 6)
     s.tag("wall", 7, 10)
     s.tag("rag", 11, 13)
+    s.tag("drift", 14, 20)
+    return s
+
+
+WISPS = [(9, 3, 8, 2), (31, 7, 10, 3), (16, 13, 7, 2), (36, 18, 8, 2), (8, 22, 9, 3), (25, 27, 10, 2), (40, 30, 5, 2), (20, 20, 5, 1), (3, 12, 4, 1)]
+
+
+def curtain(pal):
+    """The thin of the steam between its billows: flat wisps lying one over another with the water showing between, thick, then thinner, then the last of it."""
+    w, h = 45, 32
+    yy, xx = np.mgrid[0:h, 0:w]
+    s = Sheet("bosses", "aurelia_curtain", w, h, pal)
+    for count, slim in ((9, 0), (6, 0), (4, 1)):
+        img = blank(w, h)
+        for x, y, reach, half in WISPS[:count]:
+            dy = (yy - y + h // 2) % h - h // 2
+            dx = xx - x
+            here = np.abs(dy) / (half - slim * .5 + .5) + (dx / (reach - 2 * slim)) ** 2 < 1
+            img[here] = (*pal["ivory1"], 255)
+            img[here & (dx < 2) & ~np.roll(here, 1, 0)] = (*pal["ivory2"], 255)
+        s.frame({"art": img}, 200)
+    s.tag("thick", 0, 0)
+    s.tag("thin", 1, 1)
+    s.tag("last", 2, 2)
     return s
 
 
@@ -277,8 +317,15 @@ def well(pal):
 POOL = [(0, 0, 30, 17), (-18, 6, 17, 11), (20, -5, 18, 10), (8, 10, 19, 9), (-10, -9, 16, 8), (32, 4, 9, 5), (-31, -1, 9, 5), (-4, 17, 9, 5)]
 
 
+PLATES = [(0, 1), (15, -3), (-16, 5), (7, 11), (-8, -8),
+          (26, -7), (27, 4), (-27, 1), (-22, 12), (-3, 14), (4, -13), (-19, -5), (19, -12), (18, 10),
+          (35, 3), (36, -3), (33, 9), (-35, -1), (-33, 5), (-30, -6), (-10, -16), (-17, -12), (12, -15), (28, -13),
+          (-6, 20), (0, 22), (12, 17), (-29, 16), (-14, 17), (25, 14), (-3, -14), (-37, 3), (40, 5), (-24, -9)]
+BIG, MIDDLING = 5, 14
+
+
 def spill(pal):
-    """The furnace's whole charge let go on the water: it spreads white, boils, then skins over in plates with the fire showing in the joints."""
+    """The furnace's whole charge let go on the water: it spreads white, boils, skins over from its edge, cracks into plates large and small with the fire in the joints, and goes down plate by plate."""
     w, h = 87, 59
     yy, xx = np.mgrid[0:h, 0:w]
     fire = pal.ramp("fire")
@@ -290,34 +337,46 @@ def spill(pal):
             d = np.maximum(d, 1 - ((xx - w // 2 - cx * scale) / (rx * scale)) ** 2 - ((yy - h // 2 - cy * scale) / (ry * scale)) ** 2)
         return d
 
-    seeds = [(8 + 11 * i + (5 if j % 2 else 0) + (i * 7 + j * 3) % 4, 5 + 9 * j + (i * 5 + j) % 3) for j in range(7) for i in range(8)]
-    far = np.stack([np.hypot(xx - x, (yy - y) * 1.25) for x, y in seeds])
-    near, plate = np.sort(far, 0), np.argmin(far, 0)
-    joint = near[1] - near[0] < 1.3
+    far = np.stack([np.hypot(xx - w // 2 - x, yy - h // 2 - y) for x, y in PLATES])
+    order = np.argsort(far, 0)
+    near = np.sort(far, 0)
+    plate, next_plate, gap = order[0], order[1], near[1] - near[0]
+    wide = (plate < MIDDLING) & (next_plate < MIDDLING)
+    crack = gap < np.where(wide, 2.0, 1.0)
+    lit = np.zeros_like(crack)
+    lit[1:, 1:] = crack[:-1, :-1] & ~crack[1:, 1:]
 
     for scale in (.42, .7, .9):
         s.frame({"glow": melt(depth(scale) > 0, 0, pal)}, 80)
     full = depth(1)
+    pool = full > 0
     for k in range(4):
-        img = melt(full > 0, k, pal)
-        img[(full > 0) & (full < .16)] = (*fire[3], 255)
+        img = melt(pool, k, pal)
+        img[pool & (full < .16)] = (*fire[3], 255)
         s.frame({"glow": img}, 110)
-    for stage, (skin, core) in enumerate(((.3, 0), (.62, 1), (2, 2), (2, 3))):
-        img = melt(full > 0, stage, pal, cool=core)
-        crust = (full > 0) & (full < skin)
+    stages = ((.22, .08, 0, 4, 3, range(99)), (.45, .22, 1, 4, 3, range(99)), (.8, .45, 1, 4, 3, range(99)),
+              (2, 2, 2, 4, 2, range(99)), (2, 2, 3, 2, 1, range(MIDDLING + 6)), (2, 2, 3, 1, 1, (0, 1, 3, 6, 8, 11)))
+    for k, (skin, broken, cool, hot, dull, afloat) in enumerate(stages):
+        img = melt(pool, k, pal, cool=cool)
+        crust = pool & (full < skin)
         img[crust] = (*fire[0], 255)
-        img[crust & joint] = (*fire[3 if stage < 2 else 2 if stage == 2 else 1], 255)
-        if stage == 2:
-            img[crust & joint & (full > .55)] = (*fire[4], 255)
-        if stage == 3:
-            img[crust & ((plate % 3 != 0) | (full < .2))] = 0
-        s.frame({"glow": img}, 450)
+        img[crust & lit & (plate < MIDDLING)] = (*fire[1], 255)
+        open_crack = crust & crack & (full < broken)
+        img[open_crack] = (*fire[dull], 255)
+        img[open_crack & wide] = (*fire[hot], 255)
+        edge = pool & ~crust
+        rim = edge & ~(np.roll(edge, 1, 0) & np.roll(edge, -1, 0) & np.roll(edge, 1, 1) & np.roll(edge, -1, 1))
+        img[rim] = (*fire[5], 255)
+        img[pool & ~np.isin(plate, list(afloat))] = 0
+        if k >= 4:
+            img[pool & (full < .12 * (k - 3))] = 0
+        s.frame({"glow": img}, 380)
     s.tag("spread", 0, 2)
     s.tag("boil", 3, 6)
-    s.tag("crust", 7, 10)
+    s.tag("crust", 7, 12)
     return s
 
 
 def build():
     pal = Palette(*PALETTE)
-    return [crucible(pal), crown(pal), turret("aurelia_tap", tap_gun, pal, 2.0), crane(pal), throat(pal), steam(pal), well(pal), spill(pal)]
+    return [crucible(pal), crown(pal), turret("aurelia_tap", tap_gun, pal, 2.0), crane(pal), throat(pal), steam(pal), curtain(pal), well(pal), spill(pal)]
