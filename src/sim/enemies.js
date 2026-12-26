@@ -1,6 +1,6 @@
 import { ACT_TWO_STAGE, BOSS_WARNING_LEAD } from './constants.js';
 import { LOW_THREAT } from './threat.js';
-import { ACT_ONE_HP } from './act-one.js';
+import { ACT_ONE_HP, MID_BOSS } from './act-one.js';
 import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
 import { SECTOR_FIVE_SPECS, FOUNDRY_CLASSES } from './sector5.js';
 import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
@@ -18,7 +18,7 @@ const POPCORN_HP_SCALE = [1,1,1,1,1,1.35,1.6];
 const POPCORN_TYPES = new Set(["interceptor","scavenger","mine","torpedoEnemy","drone","echo"]);
 const oval = (w,h,x=0,y=0) => [x,y,w,h];
 const SHAPES = {scout:[oval(24,20)],wing:[oval(28,24)],ace:[oval(30,32)],bomber:[oval(46,24),oval(20,44)],
-  turret:[oval(24,54)],carrier:[oval(54,42)],mini:[oval(56,50)],interceptor:[oval(24,24)],gunboat:[oval(24,54)],
+  turret:[oval(24,54)],carrier:[oval(54,42)],interceptor:[oval(24,24)],gunboat:[oval(24,54)],
   boxBomber:[oval(60,24),oval(22,50)],satellite:[oval(46,22)],skyAce:[oval(30,28)],echo:[oval(30,36)]};
 const POINT_BLANK = 150;
 const HEAVY_FULL_THREAT = .84, HEAVY_EASE = 1.6;
@@ -53,6 +53,7 @@ export const enemies = {
       flash:0,angle:0,seed:this._rand(),value,drop:o.drop||null};
     if(o.hold)Object.assign(e,{holdY:o.hold[0],holdFor:o.hold[1]});
     e.shapes=SHAPES[type];
+    if(type==="mini"){const m=MID_BOSS[this.stage]||MID_BOSS[1];e.r=m.r;e.shapes=m.shapes;e.volley=0;}
     if(o.squad){e.squad=o.squad;const squad=this._squads.get(o.squad);if(squad)squad.total++;}
     this.enemies.push(e);return e;
   },
