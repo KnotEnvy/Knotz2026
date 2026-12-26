@@ -29,14 +29,14 @@ def strips():
 
 
 def kindled(masses, x, y, r, half=48):
-    """Lightning behind the cloud: first in the folds at the core alone, then out of every fold near, catching the flank beside it."""
+    """Lightning behind the cloud: first in the folds at the core alone, then out of every fold near, catching the bank beside it."""
     row, col = TALL - FOOT - y, x + 17
     near = np.full((2 * half + 1, 2 * half + 1), -1)
     left, right = max(0, col - half), min(WIDE, col + half + 1)
     near[:, left - col + half:right - col + half] = masses[row - half:row + half + 1, left:right]
     v, u = np.mgrid[-half:half + 1, -half:half + 1]
     d = np.hypot(u, v) / r
-    fold, flank = near == 0, near == 1
+    fold, flank = near == 0, near >= 1
     wall = lambda far: flank & np.any([cumulus.moved(fold, k, round(k * .3)) for k in range(1, far + 1)], 0)
     core = np.where(fold & (d < .62), 3, np.where(wall(3) & (d < .5), 1, -1))
     full = np.where(fold & (d < 1.05), 2, np.where(wall(5) & (d < .9), 1, np.where(wall(13) & (d < .8), 0, -1)))
