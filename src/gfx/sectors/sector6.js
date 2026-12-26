@@ -18,8 +18,8 @@ const HOURS = [
   { at: 3900, top: 112, radius: 378, air: 1, thin: .1, aurora: 1, dawn: .02, litter: .8 },
   { at: 4700, top: 142, radius: 356, air: .9, thin: .25, aurora: .6, dawn: .24, litter: 1 },
   { at: 5400, top: 176, radius: 332, air: .75, thin: .45, aurora: .3, dawn: .4, litter: .5 },
-  { at: 6300, top: 232, radius: 300, air: .6, thin: .6, aurora: .1, dawn: .46, litter: .2 },
-  { at: 10500, top: 240, radius: 290, air: .55, thin: .7, aurora: .05, dawn: 1, litter: .2 },
+  { at: 6300, top: 232, radius: 300, air: .6, thin: .97, aurora: .1, dawn: .46, litter: .2 },
+  { at: 10500, top: 240, radius: 290, air: .55, thin: .97, aurora: .05, dawn: 1, litter: .2 },
 ];
 const KEYS = Object.keys(HOURS[0]).slice(1);
 const NIGHT = [.86, .9, 1], DAY = [1, .95, .9], ambient = [...NIGHT];
