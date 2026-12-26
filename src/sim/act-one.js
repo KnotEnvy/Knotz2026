@@ -118,7 +118,8 @@ export const actOne = {
       return;
     }
     if (e.wheel) this._rideWheel(e, h);
-    if (e.ring) this._rideRing(e, h);
+    if (e.age >= e.peelAt) this._peelOff(e, h);
+    else if (e.ring) this._rideRing(e, h);
     else if (e.course) this._flyCourse(e);
     else if (!e.wheel) {
       if (e.lee) this._slipOut(e);
