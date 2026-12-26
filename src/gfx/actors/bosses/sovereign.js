@@ -30,7 +30,7 @@ const SUNRISE = ['#e08058', '#f6b46e', '#ffe2aa'].map(c => color(c));
 const GHOST = ['#4a2a9a', '#8a5ad8', '#e4d8ff'].map(c => color(c)), SHADE = color('#44548e'), MIRRORED = color('#8e96cc'),
   BEYOND = color('#6e7cae'), CORE = [-66, 77];
 const FOUND = 3.4, SCAN = 0.9;
-const WIPE = 0.45, DRIFT_PACE = 9, DRIFT_MOST = 46;
+const WIPE = 0.45, DRIFT_PACE = 5, DRIFT_MOST = 18;
 const DANCERS = 5, SHAPES = 'abcac', RING = [100, 34], PACE = 0.26, TILT = -16;
 const DRIFT = [[0, 7, -52], [1, 2.2, -72]];
 const BREAK = 1.6, RISE = 4.8;
