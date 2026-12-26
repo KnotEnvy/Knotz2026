@@ -604,8 +604,8 @@ test('a tail gunner emits one gunnerFire per burst, with value = the rounds it f
   game.player.x = 270;
   game.player.y = 800;
   let cur = null;
-  const upd = game._updateSectorFiveEnemy.bind(game), spread = game._spread.bind(game), ev = game._event.bind(game);
-  game._updateSectorFiveEnemy = (e, h, p) => {
+  const upd = game._updateTailGunner.bind(game), spread = game._spread.bind(game), ev = game._event.bind(game);
+  game._updateTailGunner = (e, h, p) => {
     cur = e;
     upd(e, h, p);
     cur = null;
@@ -884,4 +884,23 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
     assert.ok(got['39.6:reflector'] <= 49.1 - 2, `${ship} reflector ${got['39.6:reflector']} collected before the ace wing`);
     assert.ok(got['34.0:signature'] <= 48.1 - 2, `${ship} foundry signature ${got['34.0:signature']} before the 45.5 s box gunners`);
   }
+});
+
+test('HALCYON\'s burnt pinions let shots through; an ace on edge is a narrow mark', () => {
+  const g = quietSector5();
+  g._spawnBoss();
+  const b = g.boss, hit = (e, x, y) => g._shotTouches(e, { x: e.x + x, y: e.y + y, r: 4 });
+  assert.deepEqual([hit(b, -200, 30), hit(b, 200, 30)], [true, true]);
+  b.phase = 2;
+  g._halcyonEnterPhase(b);
+  assert.deepEqual([hit(b, -200, 30), hit(b, 200, 30)], [true, false], 'the right pinion burns first');
+  b.phase = 3;
+  g._halcyonEnterPhase(b);
+  assert.deepEqual([hit(b, -200, 30), hit(b, 200, 30), hit(b, 0, 60), hit(b, 90, -40)], [false, false, true, true]);
+  const ace = g._enemy('skyAce', 270, 200, { hoverY: 200, dodgeCool: 9 });
+  g._updateAce(ace, 1 / 60, g.player);
+  assert.ok(hit(ace, 24, 0));
+  ace.dodge = 0.3;
+  g._updateAce(ace, 1 / 60, g.player);
+  assert.ok(!hit(ace, 24, 0) && hit(ace, 0, 0));
 });

@@ -2,40 +2,40 @@
  "kestrel": {
   "runs": {
    "mash": {
-    "end": "7200 playing stage 1 score 23346",
-    "marks": "1d88a76c29 ad2e515f5e 8d4dc9c086 c795d386f5 d8fa68bd0a 5a86c2844d a2c4e143aa 8a9e68b588 be01b57756 9954f24eb4 eac9e6a005 f07ce28048 0449f6f8bf"
+    "end": "7200 playing stage 1 score 133120",
+    "marks": "1d88a76c29 ad2e515f5e 8d4dc9c086 c795d386f5 b370fc8be4 fd84bf58ca fbbc1737a0 5245ac7f9b 69df8696f1 f673b76a09 8120eeaa49 334db331c1 9e75deb7a7"
    },
    "campaign": {
-    "end": "44502 victory stage 6 score 6292564",
-    "marks": "20b55b08de f53397110f 504f3d66b6 e4f5981fa8 8af82f27dd 372d8a8e38 a2da0d27e3 94bde16ba0 5f7a7168af 6067540947 7c3366532f b2e3c2d53d c860a3c6b8 89ee410430 1ed5365975 31c818306e 48f6e6d477 3ae7e9c892 5582ddf405 76e8cbc023 f62c49b333 9ec59c9fea d5b85ffecc 282475d09a eba3d9e951 3ec37c47d6 c7334cf798 485d531dc9 3e60ec881d 4ce0071d12 7590a71212 1472af8d0c 3284cacb56 66cc398c3b 0633b21b8a 06b398de55 8f98794d14 8f24c83db4 d26387c8f5 6e5c4110fa 8700624989 927ef6356c d8cfe5d751 4c51ef3b5b 1cf5fe1792 c5de360ddb 64a70e5dae e98d21f42a 36eef389d1 03be33922a 2920601020 2fc4817fc1 56e4d8270e dce237734b 50f3acbe61 9aecf5b355 5d03fa0ab8 965f39c645 77e92563a0 da188947fb 8124d00076 8289012fd6 2880447502 ea996b7cc6 05ed7f89c8 9f11b7b3f2 849366a506 3072c13958 c2b7b4c6c2 3250350273 5c1131874f 8547abee56 d4780760e7 ea99625b98 b536426d72"
+    "end": "44292 victory stage 6 score 6404892",
+    "marks": "20b55b08de f53397110f 504f3d66b6 b5c9a571fa 68f075f89e e1a885c4c6 6db34ac014 54ae796659 e386eee9ee 5d945b250a 3a49019fe5 a78c30d87a 81a71c513f 42cdfef554 6dd9c869e0 66809384b2 a561025768 008f2011a0 bd11122bba 6f13b616a3 ed88ff97f0 c51f7f0e3c c4c60f98fa eeb1b87436 e1a1f2cf01 1d86a635bd 27f6ab8617 96cd762247 d2d1075a28 8e94167a64 34be661eea 940ec3e35f 184db7046d 13711d9378 87b2344727 4db59ffc3a 5f54ba11af 8bc9d974d6 85bd265c10 55ad52ee1a be8460fb43 5913e550dd 466af89f55 55234cdd6d 8187f177da d0620e1c6e 5c956963cb 6bbdf41bd9 f50ec8004b 228bc13e4f 5f2818589e 57e1f55741 c06267dbf5 70e2e3aa8a fba9e70345 912d3bfa88 095a5a28f6 d61e60463f bc0555acb5 14def90015 4780ba208e 58170b92e2 0876e86769 b95703e816 8de2c01d1d d498750168 1cd017776e 226b23ac00 7a326b5578 0153eb10f5 6be58acbd2 a23eb2bfc0 f48ddb6550 5b4f47ced9"
    },
    "sector1-mid": {
-    "end": "5220 playing stage 2 score 130932",
-    "marks": "26fedf0885 63504d31b0 ab54ee7200 d620d06f17 2ec0744e70 753dde8553 ee413e5009 807743ab1b 3f28c68dfc"
+    "end": "5220 playing stage 2 score 133918",
+    "marks": "26fedf0885 63504d31b0 ab54ee7200 d620d06f17 167d91dea5 c6ea01856b 22cfa8cf8c 839c79eee0 193d1f7f19"
    },
    "drill1": {
     "end": "1157 victory stage 1 score 16891",
     "marks": "358fe676bc 9dd0595f20"
    },
    "sector2-full": {
-    "end": "5880 playing stage 3 score 237777",
-    "marks": "f2410c509e 553cd2c406 a14cee478c 90fb36c6bc aa90a42ac6 4b7f97dbf9 badfaead00 9dd5cdefa1 4ad10ecf7b 90cbec79f7"
+    "end": "5880 playing stage 3 score 235846",
+    "marks": "f2410c509e e33bfeab98 3ad402efa1 7bb7645d4a bb960ba0be 3416de5e3a 6cf8fc9b52 11839f841f c9857d5ddf 58dc3e4275"
    },
    "drill2": {
     "end": "1457 victory stage 2 score 40992",
     "marks": "624f6ddc76 85349127ee 2e65a3c2a3"
    },
    "sector3-bare": {
-    "end": "6420 playing stage 4 score 184742",
-    "marks": "ac3cff325b 4e60c2fe2b 156129fe41 8692d4f004 566208efe9 96c6b3f4f7 3e16439165 5b73be7bad 8ef05cb691 4fc3a4a7c2 b517d64d41"
+    "end": "6420 playing stage 4 score 208277",
+    "marks": "ac3cff325b 4e60c2fe2b 67c2812d65 6edeba7943 5323727f54 8d8f029ff7 50146407a9 ab14cc5368 5c0c0ddaa8 efc97934dd 26f27b3b80"
    },
    "drill3": {
     "end": "1564 victory stage 3 score 63680",
     "marks": "05f42de6a1 de1eab4bdf cbc7a21b9f"
    },
    "sector4-mid": {
-    "end": "7200 playing stage 5 score 441020",
-    "marks": "9c9d3b026a f297d6aae5 da99612ff2 9da75283d7 8fc1c0ec36 2cc4a4d3ac e897c120d0 b53dc7792f e06df18478 830afc4c9d 01f1adb420 40c2924b60 521f6ef6c7"
+    "end": "7200 playing stage 5 score 441904",
+    "marks": "9c9d3b026a f297d6aae5 da99612ff2 9da75283d7 8fc1c0ec36 2cc4a4d3ac e897c120d0 717fb44f99 0a2aa599e2 fd38a7bce3 a2600197af c69963351c aecba6c838"
    },
    "drill4": {
     "end": "4289 victory stage 4 score 89790",
@@ -43,19 +43,19 @@
    },
    "sector5-full": {
     "end": "7500 playing stage 6 score 306486",
-    "marks": "bff40ce51d 81bb90e9c5 1342ccab74 f771ef3e64 07ea7446b0 7f31dd1716 a3351c963e 58e7950449 a9c21feaf1 b83daa07b6 4fbae65b4f 6ae3f45c12 654732b665"
+    "marks": "2a383e6ee0 2a271ee20e 55469d776a a954fc9676 66f6c03a87 53128a1b5b 8874bcc005 4000885524 529a024793 092e51d021 292e7d788d c7081c8cb6 f8bb88ff52"
    },
    "drill5": {
-    "end": "4487 victory stage 5 score 488232",
-    "marks": "ece8919df1 8aa3cee254 532ebe4d1b e87a0bd8e4 73cfef91b2 c5953cd47e a54d97c6d2 0ecdb9e9b6"
+    "end": "4489 victory stage 5 score 512764",
+    "marks": "266d8db73f 6afae76e6d 1b331d0a7a 13ced48f2c 4ea666f72c bdc5827328 b7338c65ae f9ae85838c"
    },
    "sector6-bare": {
     "end": "7800 playing stage 1 score 20050",
-    "marks": "302745a3fe 151bd84e62 6cc5999d71 34d76f8901 329b08bb9c 500a505390 82631800f6 90a3498c30 0a5b493cfa bae36488fa c8e136ce8f e7cc9c0d67 f615ff5a26 47b521b886"
+    "marks": "302745a3fe 151bd84e62 67ccbacb38 f48d1bbcbd c44ee2aaca b6f13f3626 b0939c7137 e45b76ccfe 79c51fde2b f6899d52aa 910ab83f6b c3c66b5146 3fd11ea7d1 2658f72d37"
    },
    "drill6": {
-    "end": "4912 victory stage 6 score 239500",
-    "marks": "eaff2742e1 19d878c33b a4c9c968aa 9ca85c826d a10d52aae7 2e502a5489 71bc7c644b 1546f37826 078825265a"
+    "end": "4914 victory stage 6 score 239113",
+    "marks": "eaff2742e1 19d878c33b a4c9c968aa 9ca85c826d 5b53b23669 04b2d08d98 26d4e213f0 d6ba440248 97900ca5d0"
    },
    "raid1": {
     "end": "1323 victory stage 1 score 17068",
@@ -75,73 +75,73 @@
    },
    "raid5": {
     "end": "4935 victory stage 5 score 106408",
-    "marks": "64e60ad17d 8be39e5e72 a632f1a86a b0f47927ee f1bed9e8e6 a61c55b297 48b5d3fc60 8ab0bd6d0d 6cec515737"
+    "marks": "7e460bae44 c9c1e6b056 7c32e9f61a 384c050a9e 77263a2990 fd0ab97eb8 2714b6e6bd 4d2bae82e9 fb92ff137b"
    },
    "raid6": {
     "end": "5261 victory stage 6 score 120547",
     "marks": "100d3a6508 dd070f6ec6 04a9e73ac1 81b326aa52 54d349e734 00e7018d5e 08ad9ed5ba 0178c20f7a 1fe894466b"
    },
    "ghost4": {
-    "end": "7200 playing stage 4 score 260918",
-    "marks": "eb5fb6c848 d345772440 e6b55fee23 0a8e326357 8a4d80c59d f03f3a01a8 6b05dfcd56 085ce6d5a4 2d589fc8dc be031213a1 f5f9bf87a3 faa75ae5c4 c333a2cc25"
+    "end": "7200 playing stage 4 score 233446",
+    "marks": "eb5fb6c848 d345772440 e6b55fee23 0a8e326357 8a4d80c59d f03f3a01a8 6b05dfcd56 00588d9120 8cdc4101c8 2bf599f977 c84facabf7 e030136c47 de63142b23"
    },
    "ghost5": {
     "end": "7500 playing stage 5 score 196012",
-    "marks": "a600ac2cfe 2f960ce5b5 d62117822a 62e03c4cea 33d0595efb b37a6e385f afb1ab982e 7670107cd7 df696e2b45 98efeaa18d 82f73fb9d9 5edc08262d 0c24269888"
+    "marks": "a978134b4d 58ba6966f8 4956dac3b4 c3aa5bc9fd cbc89fcfa7 7d13a9d90a ccb6880793 5b1454d771 1fc29ec7fa 31bee5fe25 0b9b75edaf d8f4c1cba3 5d65a6e93b"
    },
    "ghost6": {
     "end": "7800 playing stage 6 score 171007",
-    "marks": "797c5df544 f1bd537fda 9b6b4f0eb5 baef4668b1 f4cdc1ae9f bf51c85019 e3afa74fa3 b76e28e47d ea322b9ab4 a86d8ac0e5 26609d47bb 760cd6069d 3bfdd98d30 ffac975022"
+    "marks": "797c5df544 f1bd537fda 6f0d689bae 770d22d963 0cf2c1b619 d4a774066b 51614ce3ee 80d402267e f4565d4123 3f45f01fb9 0a4817e89c 5424a40bb1 b68dd1cff6 383886ee71"
    },
    "flood4": {
     "end": "1350 playing stage 4 score 511758",
     "marks": "9860078cc1 ed60e8c0c2 ad10151eb4"
    },
    "flood6": {
-    "end": "1350 playing stage 6 score 428417",
-    "marks": "d01b696686 61be5a9f1f 0a374740f2"
+    "end": "1350 playing stage 6 score 429935",
+    "marks": "a3f60e8f1f 0ae647de41 7ba0ec52c0"
    }
   },
-  "events": "actTwo actTwoComplete arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortJoin explode extend flakBurst flakEat flakMark flank foundryDown foundryEnter fuse gameover graze gunnerFire hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit pause pickup plateBreak plateCrack playerHit powerUp railHit reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike routeBonus salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut tetherLaunch tetherLost torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
+  "events": "actTwo actTwoComplete arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortJoin explode extend flakBurst flakEat flakMark flank foundryDown foundryEnter fuse gameover graze gunnerFire hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit missileLaunch pause pickup plateBreak plateCrack playerHit powerUp reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike routeBonus salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldRestore shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut tetherLaunch tetherLost torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
   "phases": "1.1 1.2 1.3 2.1 2.2 2.3 3.1 3.2 3.3 4.1 4.2 4.3 5.1 5.2 5.3 6.1 6.2 6.3"
  },
  "manta": {
   "runs": {
    "mash": {
-    "end": "7200 playing stage 2 score 374121",
-    "marks": "10e2b3d92d e46c2f948b bb1412ceb9 04fdd7e85a 4929201e48 2e783c906d f62585214d 1eb52fb8e0 197b11d3db 442e6e95bb 351862cf5a aaefcfb4f5 88272f76b2"
+    "end": "7200 playing stage 2 score 288329",
+    "marks": "10e2b3d92d e46c2f948b bb1412ceb9 04fdd7e85a 7cb84d1a91 ca9cab3c51 92996644ac 301039caa8 a621d21609 04e0b662c4 6c489c8202 d9e5ff97bd ea04d5c32f"
    },
    "campaign": {
-    "end": "44011 victory stage 6 score 6028720",
-    "marks": "50f10041c9 9bb18365b3 0f99650e14 f33c6561dc b748d17e2a 8c87bc5249 af537de31c 50b716d8dc 8ddff6931c 342966a650 40911aa1af 5ae35b80ef 743786f642 cb059ed7ba 9331cfbe76 12e641d6ae ea6f8e1ccd 7e4d8aae62 4dfd9a017c 67c251b686 db102adbf7 71389c7f6c cb77a8287f 9d16e1d3a3 b856b934d1 207f96c03e a69cf12c8d b14a2177ab a9ea4cfea5 2708b0b909 7dab1a1094 97c555bd15 3f129a74f3 9ca315d9ed 94886d02e3 1739df5bd1 32b5b1d9a4 3f52e699dd 335e01829a 92f648ff94 4d3749ecd9 e171b85ca6 1cf83da23a 8b8155d71e ddd91c2504 5586bd848b ae09fbd5d1 ca421aa360 1fa8b9180c 5e20a683de ff4c68d71b ee7f298025 ef5df6b507 3fb0d6413f 94f0508d68 8ef2b1edab 19b88e9772 a24aad63ee 153f27b00b ca7dd36a61 3a39af167f 49776b2fe9 e759f62f22 dd6fd0f5ce 9e89ffe30e 8b3cf84e1a d1e6866ced 713cb5c537 f9ab448b95 2fbbb7a989 eeb48be448 16c9d2e2d6 f20ec323ad f0f012382b"
+    "end": "44026 victory stage 6 score 6039398",
+    "marks": "50f10041c9 9bb18365b3 0f99650e14 a5685143e5 297042f7cc 62429480c3 c50a62a1f2 5cb95a83fa 9f32ab55d1 300c93c3ab 9d8977e644 e07381446d 1ddf177a01 711a4612d7 010237ed1d 909ac006fb 184d73f21f 1a7577c973 2ebf6fc283 9998b0ea17 78bb12622f 74bc255a10 a71bd6f395 e244953380 d6d0472378 579b702d87 fae6447091 6882aa586e 5188973038 aa19bbc7da 5039652c01 5dd44016a0 bc5712b8eb aa2235cd23 b2c5e67cc2 f5499a21c1 8d6f3b586e c3e5369dac 41e9ee32dc 6906d9da05 8319c44f8f a9d9130e39 9a5b6f01b6 50582f94ef 11856ec9e9 eccad312ef ef27e8c48c 2dd9c4a5b5 cdab527805 aec1e554f4 3cf914d0a4 f2049d7d76 8e73cbb3ab 08f21055a7 2aa24d1da3 30dafb4ada befc5ded74 be3147a43b 6c223380de ea0a6f5dc8 a58c0828c8 1c9b498716 7f10050167 9cc4dbf34b 0a3ff70e8c 30c02912e8 6fe9a8274b 88657af355 ace04fa6d4 50d917e1fc caf59b6c8c d927f8cd76 8fad46584d dc4088ac00"
    },
    "sector1-full": {
-    "end": "5220 playing stage 2 score 134364",
-    "marks": "8604853e1b 660c52af99 a4650779af 5db86a9dad ea6bdf66cb 2311508eb6 6c82db53a5 6ad5d58e0d 8f2bdd8697"
+    "end": "5220 playing stage 2 score 129720",
+    "marks": "8604853e1b 660c52af99 a4650779af 5db86a9dad baefc6c9e8 a0c8352467 5772da6ad8 e8e85918ef f0f531f13e"
    },
    "drill1": {
     "end": "1222 victory stage 1 score 19339",
     "marks": "85736a2dc0 a4c200e207 92e47f58f8"
    },
    "sector2-bare": {
-    "end": "5880 playing stage 3 score 213940",
-    "marks": "3cde2a0170 204196ab54 49682975a3 91c61e9881 cae907fd55 e1659c762c 4d9972f84b 73741a2d39 1eee98186e ca2bc11b0f"
+    "end": "5880 playing stage 3 score 183174",
+    "marks": "3cde2a0170 d5345e81b6 8c2f033f09 5b76654c05 991a65414c b576dacf20 09ae1bf9de 71dfbc3489 f834d21fb2 1d097157a0"
    },
    "drill2": {
     "end": "1558 victory stage 2 score 43596",
     "marks": "b3104be453 b21873cd55 2ad006fd2b"
    },
    "sector3-mid": {
-    "end": "6420 playing stage 4 score 258086",
-    "marks": "fd62611ffd 57b9e85f69 950fac8267 28ce74433d 9fdcc3dc12 293aedf285 95333ef7a7 04124a5858 35a0c2f213 b1b6feb864 e9385eccf0"
+    "end": "6420 playing stage 4 score 273935",
+    "marks": "fd62611ffd 57b9e85f69 398e0aeb14 2d3cc10a55 f2b4907ab9 ffe161c0db 88182eae44 87356e3400 c20362ae01 a50feb73d7 6022af7319"
    },
    "drill3": {
     "end": "1679 victory stage 3 score 53264",
     "marks": "e35492322f 9f412a7bf3 04fbbe3e23"
    },
    "sector4-full": {
-    "end": "7200 playing stage 5 score 488227",
-    "marks": "a38aecacfd 0f7963e203 39026eba57 46d03316ba feb4325ac6 ed78b6bca5 95fc594b70 1888244198 8db803c6e3 78ea0d6f6c b1f38788d4 632ab8e436 32393f193d"
+    "end": "7200 playing stage 5 score 487513",
+    "marks": "a38aecacfd 0f7963e203 39026eba57 46d03316ba feb4325ac6 ed78b6bca5 95fc594b70 2486f86ee9 efdf22dac4 99aae541cf 3aa2fa0f83 a38b61bf5a dbc9cebea1"
    },
    "drill4": {
     "end": "4365 victory stage 4 score 90240",
@@ -149,19 +149,19 @@
    },
    "sector5-bare": {
     "end": "7500 playing stage 6 score 296952",
-    "marks": "08ff99de5f e65bb64fe2 64b772f788 e32058f4d3 68f15876c6 6b5e692e38 6a5417cb57 de70369357 a969005f11 cc3493c143 edf6d6920e 9a0bc1f72e 1e311815f1"
+    "marks": "130f8daec2 847d92e8c1 acb7453919 f94bb14f4d 46625f9f06 1263e8f037 f0d72c907b f95d0fbc9e 6a99522541 c8c832256c 716b0139cc 01da49180b f7ace08ba3"
    },
    "drill5": {
-    "end": "4477 victory stage 5 score 251959",
-    "marks": "4ccfddbde1 e2210427e9 8fc328d0b8 91963fe512 4e3f35abf3 cb9197d0fa 7123e26be1 b84f22f98d"
+    "end": "4477 victory stage 5 score 246452",
+    "marks": "724c09b414 ddbf9d30b6 a2092caab0 139e9d21ef 30d03b54f2 3459569572 667e145d15 c7c1e48856"
    },
    "sector6-mid": {
     "end": "7800 playing stage 1 score 18416",
-    "marks": "398f99db9f 1a6fd56af6 0fcc174d23 8eb8c67020 3845d48218 a2e5528e2b 86a7165c4c 91ef346d96 7d543d1e16 2847512f62 1080ffa03c c32ce69d28 7e9fed1313 783e7e30e2"
+    "marks": "398f99db9f 1a6fd56af6 58198742bf 8ecdcf1260 35c804f37c f020f88746 8105de7f60 8f2f2bea28 0eb32b4589 ec988b8739 7739672450 fc02b8a0f5 3b1e05e209 35466aaae8"
    },
    "drill6": {
-    "end": "4917 victory stage 6 score 116099",
-    "marks": "d1e9d2c2bc 514aceaa0f 8a2db0291b eb7f063466 bce8bb23b1 7c8b3282fe 2ec2dd0bec ccf51659eb 0f39f4bcc1"
+    "end": "4917 victory stage 6 score 120270",
+    "marks": "d1e9d2c2bc 514aceaa0f 8a2db0291b eb7f063466 528b99d6da 4972964826 59d246e12e 8f6738e949 8a8d4b343f"
    },
    "raid1": {
     "end": "1323 victory stage 1 score 14345",
@@ -180,32 +180,32 @@
     "marks": "444870ca7d 9ad1c48ce6 6c479be8d4 78c4743951 8e4e4c4f7e e1e2134682 686d15d5dc e8c6e3eefc 678fb009fd"
    },
    "raid5": {
-    "end": "4935 victory stage 5 score 88903",
-    "marks": "32138e93f1 9d252661c5 d5f4fbfa36 65b0ccf9d0 6fa0e903f4 fbac2dbffe 47f3a59fac d5ac9d8dd0 c5c45bbd76"
+    "end": "4935 victory stage 5 score 88899",
+    "marks": "acb6394300 ebfdcddd34 76e6e24f71 f051c0e694 9c14acf5d5 f07f935d0f 7285e3208f 4a820bc73e cf2ca970d4"
    },
    "raid6": {
     "end": "5261 victory stage 6 score 122364",
     "marks": "22d659dcd0 3d89c8a93f fc0af9e9bb 73c083e6c2 9e78b9abcd e5b4877b28 004c1545ca 2ec9684fa6 74316304ed"
    },
    "ghost4": {
-    "end": "7200 playing stage 4 score 284849",
-    "marks": "ea821e3af8 dcc3b7824c a1d90992a9 407c20b21d 57c2d7faf6 87a35ff1df 65f082a18c d4c44ee1ad fd45982bb9 09f22f876d 4867c9718d 1dc78015e1 3619028974"
+    "end": "7200 playing stage 4 score 256334",
+    "marks": "ea821e3af8 dcc3b7824c a1d90992a9 407c20b21d 57c2d7faf6 87a35ff1df 65f082a18c 673f029cec 0441deb313 b3a265a4e3 a2cc7d54cb ae91bbcfc2 ea9402e573"
    },
    "ghost5": {
     "end": "7500 playing stage 5 score 225340",
-    "marks": "f174781515 1a72b02c92 972ef0eead 5af85190c9 7bf1fc1917 d3bdb8c525 fa89b018fc 40f4b966ce 15a094af80 d724f37cfb b2cc98f869 97ed3bd3b0 389a615e3e"
+    "marks": "f3d64d9d24 70fc57e72b 47d35df1fd a5ed859358 6f2e1afe20 c01367f61e e10df65e24 fd27d7e086 30cd2cc975 c31483dae0 d5532e794c 0822dd751d 24d6dda447"
    },
    "ghost6": {
     "end": "7800 playing stage 6 score 143271",
-    "marks": "a86a54cc29 ff380efb81 4b91cf054a f55faf166c 6e11e51825 5ad01c1651 96edc723d7 3060d4bcd5 ee07b1cb57 57e2b3b7dd a1ef49fd2c 4c39abb2ee 055bd0cf96 a629b9ce56"
+    "marks": "a86a54cc29 ff380efb81 e6d7ab6359 78c17db769 186b8a8485 8586bed1af 44ea1d4150 7157088213 d572cd8488 228a995ddd 55f9c58d06 2361f179db 74e2edc6fa 03973fa39a"
    },
    "flood4": {
     "end": "1350 playing stage 4 score 551882",
     "marks": "0f43d0d549 969d6e1bf8 3f1a780687"
    },
    "flood6": {
-    "end": "1350 playing stage 6 score 524636",
-    "marks": "1ca9ba0d38 a55783454e b557215e07"
+    "end": "1350 playing stage 6 score 516200",
+    "marks": "c6dc857048 02bb8f8262 ce47466b10"
    }
   },
   "events": "actTwo actTwoComplete arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortJoin explode extend flakBurst flakEat flakMark flank foundryDown foundryEnter fuse graze gunnerFire hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit missileLaunch pause pickup plateBreak plateCrack playerHit powerUp reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldRestore shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut tetherLaunch tetherLost torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
@@ -214,60 +214,60 @@
  "wraith": {
   "runs": {
    "mash": {
-    "end": "7200 playing stage 1 score 9146",
-    "marks": "74e3ffb31e 6595af2d8e 6e3ec69281 2b0ecae8bb 96090b0f59 4fec3b189a 09f942f3c4 1ede4a644c 99f5df1f80 05f98baa5c aea60ac917 2e8f1da0c5 1a57b416de"
+    "end": "7200 playing stage 1 score 12314",
+    "marks": "74e3ffb31e 6595af2d8e 6e3ec69281 2b0ecae8bb 8e2ce09118 7c5bb274c2 73faf20457 d6cd7c2a31 fe0ab6c68f 2ad0827952 ea9dd6a702 14583a6438 b7efebaecd"
    },
    "campaign": {
-    "end": "44058 victory stage 6 score 6002662",
-    "marks": "752ca094ea 9e3a0f2f05 cdb6f85d20 20717cde51 5176d9c7c1 76aec12f91 51fad5dff6 64b1cf7e91 0952569950 309cd77640 616e64fcc7 2e64de3256 f524757763 b80de31e7a ccb8c643c4 4f64210e46 3caecafade 31bdb33655 00930d4bdf 04723bd503 1a2815bfb0 3c0a42d488 8e377f8f82 f23aa75824 a48153cbba 028cdfb1ba ac6ee92eb3 9c5af40a1c 80d473587d 8aafbb3c4b 74c068c8f6 72594b5d41 a0b2074dfd 3c61947448 66c3bb2adf a6b039cdad c50a1c89e0 d5098e14a2 b6a660603b 7f91ccb2c3 849ef5a24e 0565c0c988 af18d1edd6 f42d8836d9 88adce164b c3484e6f25 f6cd34a24a c8ddc161f9 92b5bc87ad 9600a0cddb d286a92afb a83dd8c763 db7df4aaaa 14bf0dbf33 7d3de5cbb6 9036a7fa68 2188eba75c 22f4f5cfcf b70a028281 9b41567dce 9774444e2f 27036bfa6d 86c8b89073 1ad4baf4b3 c86ab8afc1 0e360b0c9b 56d2a1a6ad 285e00e021 f3fe951cdf aa7e45e8ea 4a9200f938 cb427dacad 9bddc561e1 d6a464b4c9"
+    "end": "43951 victory stage 6 score 6415027",
+    "marks": "752ca094ea 9e3a0f2f05 cdb6f85d20 231eddc829 9cf93a40f5 b815fbeed4 58d1dea926 bb1bc80dd2 975e002f7f 9c74d4daf0 5d1539fd52 e940281a54 06007a8937 a0a9ae4935 ae8f4bc50c 0a119c9b55 027bb180d3 14c3b8f1de 3a93aaf2ef aa60875636 daaa66a18e 57ebc18eb5 45ae53db11 97f592075d bb717c2e18 b36faa6b1e 6a51b6b978 d957c55165 162985da8b 7cb0f72189 f9e45ead93 992b507af1 37cae16032 746e8d1707 07acfc9fcb dcf4694c89 4710df3f29 2961c1b314 406b71bc7c 9d9f45b79b d8ae77f4a4 c68c5badde 8534bfe337 a16d9a89be cd2a4fe8c7 8c9ccbcece 32c50f1905 34c4c48a85 2e48d7818c e6fe649a70 c07aa52723 29ae8e69ee c7c0ad8d62 28205864a5 c14379c06f b0e0fe1aae 989bc21113 343105b29c c429c4a114 1cf4d9bd6e e6cdd00192 8815ba3003 254df3d695 6e0b900850 4c44a08e48 c84dfdde05 843752c4fc ef62072a3f 5898860a52 496258d2d8 2923747d94 c1524d5f48 158ac12040 4462ce66de"
    },
    "sector1-bare": {
-    "end": "5220 playing stage 2 score 122225",
-    "marks": "90ba87b106 2842dec392 b0681e4d2f 512e41829e cfefe0883f e3a0a23d21 1e097ce157 48a695fae0 1522a2e1c1"
+    "end": "5220 playing stage 2 score 128946",
+    "marks": "90ba87b106 2842dec392 b0681e4d2f 512e41829e b16762a6d5 e56ac54b9a c77081c275 2c28b3799d a518609223"
    },
    "drill1": {
     "end": "1215 victory stage 1 score 19122",
     "marks": "0c35126d62 b9bc5e9206 34d689a054"
    },
    "sector2-mid": {
-    "end": "5880 playing stage 3 score 198787",
-    "marks": "b975ae9d5e ad7cb435cb 369b7b9cb6 93551f44db 410df7d942 64df90e16a 7703b66148 994cf70821 b6e25a33b8 47dd6aa746"
+    "end": "5880 playing stage 3 score 214324",
+    "marks": "b975ae9d5e e05881121a c69fed8a0d 3f7b4b874f 2aacd5468f 43398dcf85 fd9b58a425 80d1f87589 6f806bb014 a80bca87f8"
    },
    "drill2": {
     "end": "1572 victory stage 2 score 42035",
     "marks": "dea375d3e9 822c6d6b20 83d66821a1"
    },
    "sector3-full": {
-    "end": "6420 playing stage 4 score 245135",
-    "marks": "f20e21a446 e5213ff679 dcc1d0bd62 0f1531a17f 9549585e6b 12cc87ff0b bbced4c18b 5d182306d3 b56bab8e03 3fc4e1f2dd 0fb163cb55"
+    "end": "6420 playing stage 4 score 257731",
+    "marks": "f20e21a446 e5213ff679 97868c0890 d1ccd72ff8 ae1256d042 a3906bfc65 7b7c3e1714 b3c8488f84 bd0a4112e7 7e18a0c178 a4f6573339"
    },
    "drill3": {
     "end": "1672 victory stage 3 score 70523",
     "marks": "d99df42aad ad6552ae81 4bb5894b0d"
    },
    "sector4-bare": {
-    "end": "7200 playing stage 5 score 362686",
-    "marks": "28791c5e27 5ed2521f24 a03944148b aac81149fe 222648e11b 722787a167 821844057d 60b7ae2227 504e21a9bf c5037f24e0 9d5a219b15 ec3b5b4293 589723ec2d"
+    "end": "7200 playing stage 5 score 344717",
+    "marks": "28791c5e27 5ed2521f24 a03944148b aac81149fe 222648e11b 722787a167 821844057d a62743a60e 9d24e504bd 4694da12d7 b67f6f4f99 8a5b1e525e 8463f87377"
    },
    "drill4": {
     "end": "4371 victory stage 4 score 135572",
     "marks": "31caf7a348 0ad920a867 75fd043e3f 2c6143e22f aaff9e6fc3 441e05fa83 7e2eee06a3 27d252d5ff"
    },
    "sector5-mid": {
-    "end": "7500 playing stage 6 score 240328",
-    "marks": "054130f20f 6656f18226 b53d5ca52c 42f6d7d34a e8b922ad88 cb6930dc36 3605d19468 d7725c196c 401a0ffb3d 2159270c54 eb6150dc49 5b3c6bfac2 75fc33d758"
+    "end": "7500 playing stage 6 score 235973",
+    "marks": "72670a5841 b7f236d6cd ea1bacc09e ac4beb5e66 860d8b75a9 8cdbed2793 79cab6a809 83dd09fc32 8fdd9c5628 2906c95c11 b668dc5622 b033199aea 2090df5e5d"
    },
    "drill5": {
-    "end": "4478 victory stage 5 score 384783",
-    "marks": "6631f2d129 cd492caf9d 58bbf4433c fb55dc526b fe76c70974 59a233dd95 13273914be 98848eddb7"
+    "end": "4491 victory stage 5 score 371283",
+    "marks": "677e3b7aa6 a41ef90f96 4695512da5 9ec568a907 0b8ea9178d 5c458b82ce 1cbfcf1329 c142f9af52"
    },
    "sector6-full": {
-    "end": "7800 playing stage 1 score 17930",
-    "marks": "b37f75a862 5d69fa9873 e288b432ed b1e6e8e7df e7c8bd947b 129be6d255 9c9a1b7eea b96ae7cb39 1c44b5a137 e1bc20eac2 510e987c51 d35ae7146a 4881e4c88e 79058c1740"
+    "end": "7800 playing stage 1 score 11184",
+    "marks": "b37f75a862 5d69fa9873 a357e589a7 1a21401344 e6be57684d 0ef930a833 3dddbcb299 90d3d9f65d d615d87fb9 06fa04787e 244f80f395 05aaba726c 7847b94246 c413e873f9"
    },
    "drill6": {
-    "end": "4882 victory stage 6 score 119728",
-    "marks": "7d568d201a 9a8663d206 47d6dda9ea f8300414f6 085e6099d6 8c04bd876f 612f693356 2f80654f8b 6e57b39c1a"
+    "end": "4881 victory stage 6 score 119768",
+    "marks": "7d568d201a 9a8663d206 47d6dda9ea f8300414f6 71c52f6e72 c6b02da8c6 83c6c7a586 1f5a152df0 3f53fca47c"
    },
    "raid1": {
     "end": "1323 victory stage 1 score 24086",
@@ -286,32 +286,32 @@
     "marks": "6127a564c0 b419d36cf1 1de3090851 404a70bd4e cb5439020a f6bce06e12 a77fb5a01b 5b7a0e17a4 6cdff7c626"
    },
    "raid5": {
-    "end": "4935 victory stage 5 score 118268",
-    "marks": "be097df27a e5840be2d2 dfef85bdcd e857cf4543 8371207f2b 1613550cea d9804c2503 d3f9bb83b8 6c6ee56e7b"
+    "end": "4935 victory stage 5 score 116960",
+    "marks": "1b7ae8115c 6e7ba7be75 1fa5c0af8e 5da6540f30 7c705ab8b3 04350b24a8 38904e5941 feec972974 5bf88ca771"
    },
    "raid6": {
     "end": "5528 victory stage 6 score 134804",
     "marks": "1c91a1528e 238efafa37 2b93d53074 3d57ca7fdc 250383aabb 27e935cde6 8c003bed46 c8fb2aaf5f ae1557fe36 44d24aaf2f"
    },
    "ghost4": {
-    "end": "7200 playing stage 4 score 222602",
-    "marks": "6af901fa19 f2251ec65b b1014e4605 6d3be7ef81 ae224db125 d8cabeb109 edde3536e3 0ce160efb3 40eaaca248 364a3a31f9 e16bb8b5a4 dcb24032f2 ab765150fd"
+    "end": "7200 playing stage 4 score 197073",
+    "marks": "6af901fa19 f2251ec65b b1014e4605 6d3be7ef81 ae224db125 d8cabeb109 edde3536e3 e41690916f b5da43bee4 e85e84f8ab 4064f7518d 214f083b38 1a3152171f"
    },
    "ghost5": {
     "end": "7500 playing stage 5 score 151427",
-    "marks": "d1f309bba2 a6ccdfeab8 61caa339d2 1b68dab50f e2d4a1e832 c6cd8072f6 76cf419b85 1824653f4d ab5c2ea875 9da93c3dd6 d825859062 9e6ce8de5d 8595a3c738"
+    "marks": "61c8d96093 c23b89637e 0265580811 851e186399 b1ad67b88a 818c849112 aa67649638 01d6b9389e b5dfb6d3d7 00d56faf76 71e7fcabff 59565a549f 012d6fe89e"
    },
    "ghost6": {
     "end": "7800 playing stage 6 score 52442",
-    "marks": "978af5ce46 92e2176528 937c37b01f 25cd06afcb 3e15ff2214 a8ebf222cb 5cf3b78f0a f92bde5cfd f380393233 26e8205296 35dd787d8f 133a494dd2 050464aabd 77c5982211"
+    "marks": "978af5ce46 92e2176528 395f45d12b 362bc63059 f9150e772f 9578879419 05bd0ecc36 6449001a2b 9961fa8e2a 1afb2a6780 c192315f96 99eb3598f8 2457b5849a bcb2e717cd"
    },
    "flood4": {
     "end": "1350 playing stage 4 score 628809",
     "marks": "e42107bffb b381d8e4df e5def406a9"
    },
    "flood6": {
-    "end": "1350 playing stage 6 score 484772",
-    "marks": "9f29fddb93 0d610af7c3 9f74bffa44"
+    "end": "1350 playing stage 6 score 487502",
+    "marks": "e0d9105529 b0dc252c11 bb90e84584"
    }
   },
   "events": "actTwo actTwoComplete arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortJoin explode extend flakBurst flakMark flank foundryDown foundryEnter fuse gameover graze gunnerFire hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit orbitalEat pause pickup plateBreak plateCrack playerHit powerUp railHit reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut tetherLaunch tetherLost torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",

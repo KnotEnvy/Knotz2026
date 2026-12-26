@@ -766,7 +766,7 @@ test('gunboats add a re-aimed follow-up burst for a kitted ship only', () => {
 
 test('the cruiser fires torpedo pairs every 3.2 s; mines fuse in 3.5-5.0 s', () => {
   const game = quietSector4();
-  game._spawnActTwoBeat('cruiser');
+  game._spawnSectorFourBeat('cruiser');
   const cruiser = game.enemies.find(e => e.type === 'hull');
   assert.ok(game.enemies.filter(e => e.parentId === cruiser.id).every(t => t.maxHp === 1600));
   const launches = [];
@@ -778,9 +778,9 @@ test('the cruiser fires torpedo pairs every 3.2 s; mines fuse in 3.5-5.0 s', () 
   assert.ok(Math.abs(launches[1] - launches[0] - 3.2) < 0.02, 'cycle ' + (launches[1] - launches[0]).toFixed(3));
 
   const field = quietSector4();
-  field._spawnActTwoBeat('minefield');
+  field._spawnSectorFourBeat('minefield');
   field.stageTime = 60;
-  field._spawnActTwoBeat('minefield');
+  field._spawnSectorFourBeat('minefield');
   const fuses = field.enemies.filter(e => e.type === 'mine').map(e => e.fuse);
   assert.ok(
     fuses.length >= 12 && fuses.every(f => f >= 3.5 && f <= 5.0),
