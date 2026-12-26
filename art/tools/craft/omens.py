@@ -7,19 +7,19 @@ import aseio
 import palette
 from palette import ART, rgb
 
-PASS_SIZE, PASS_MID, PASS_STEPS, OVER = 185, 92, 17, 6
+PASS_SIZE, PASS_MID, PASS_STEPS, OVER = 185, 92, 9, 6
 SHADE = rgb("teal", 0)
 
 
 def vesper_pass():
-    """Her own outline from above, wheeling from north through west to south and leaning into the turn; the last is the hull's own shadow."""
+    """Her own outline from above, turning from west to south and leaning into the turn; the last is the hull's own shadow. Drawn mirrored it is a turn from the east."""
     hull = aseio.read(ART / "bosses" / "vesper.aseprite")[0][..., 3] > 0
     ys, xs = np.nonzero(hull)
     cy, cx = (ys.min() + ys.max() + 1) / 2, (xs.min() + xs.max() + 1) / 2
     side = PASS_SIZE * OVER
     frames = []
     for step in range(PASS_STEPS):
-        heading = 360 - 180 * step / (PASS_STEPS - 1)
+        heading = 270 - 90 * step / (PASS_STEPS - 1)
         lean = 1 - .22 * np.sin(np.pi * step / (PASS_STEPS - 1))
         yy, xx = (np.mgrid[0:side, 0:side] + .5) / OVER - PASS_MID
         turn = np.radians(heading)
