@@ -188,6 +188,11 @@ export const HANDLERS = {
   satelliteEnter: p('flyby.heavy'),
   boxEnter: p('flyby.heavy'),
   squadronEnter: p('flyby.light'),
+  sluice: (c, e) => {
+    c.play('flyby.heavy', { x: e.x });
+    c.play('water.large', { x: e.x, delay: 1.2, gain: 2 });
+  },
+  fuse: p('sidewinder', { gain: -5 }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),
   droneLaunch: home(5, 'halcyon.hatch', p('sidewinder', { gain: -3 })),
   hullDown: (c, e) => {
@@ -212,6 +217,7 @@ export const HANDLERS = {
   },
   sovereignGrow: p('sovereign.grow'),
   mirrorCopy: p('mirror.copy'),
+  shades: p('reflector.up', { gain: -4, rate: 0.6 }),
   mirrorMemory: (c, e) => {
     c.play('mirror.wipe', { x: 270 });
     c.play('place.' + e.value, { x: 270, delay: 0.3, gain: -4 });

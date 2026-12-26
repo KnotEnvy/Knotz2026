@@ -44,6 +44,6 @@ function sunrise(b) {
 }
 export default {
   ...SECTOR, bpm: 150, key: 'Dm', loudness: -14.8,
-  sections: { silence: { bars: 8, play: sector(silence) }, aurora: { bars: 8, play: sector(aurora) }, wreckage: { bars: 8, play: sector(wreckage) }, ascent: { bars: 8, play: sector(ascent) }, limb: { bars: 8, play: sector(limb) }, sunrise: { bars: 16, play: sector(sunrise) } },
+  sections: { silence: { bars: 8, skip: 5, play: sector(silence) }, aurora: { bars: 8, play: sector(aurora) }, wreckage: { bars: 8, play: sector(wreckage) }, ascent: { bars: 8, play: sector(ascent) }, limb: { bars: 8, play: sector(limb) }, sunrise: { bars: 16, play: sector(sunrise) } },
   form: { order: ['silence', 'aurora', 'wreckage', 'ascent', 'limb', 'sunrise'], loop: 3 },
 };

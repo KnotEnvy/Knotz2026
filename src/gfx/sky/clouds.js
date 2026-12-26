@@ -60,8 +60,8 @@ vec3 below(ivec2 p,vec3 s){
     if(deep.a>.5) col=deep.rgb;
     bolt*=.4;
   }
-  float level=floor(bolt*(.55+c.a*.75)*5.+.25)/5.;
-  col=mix(col,uBolt*min(1.,dot(col,vec3(1.1,1.3,.9))+.12),min(level,1.));
+  float fold=dot(col,vec3(.3,.6,.1)),level=floor(bolt*clamp(fold*7.-.75,0.,1.3)*3.+.2)/3.;
+  col=mix(col,uBolt*min(1.,fold*2.6+.1),min(level,1.));
   vec2 far=mask(p-ivec2(13,21));
   if(far.x>.5) col*=mix(vec3(1.),uShade,.5);
   return col;

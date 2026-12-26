@@ -31,6 +31,12 @@ export function show(
     layer.put(view.x + x0 - view.ox + dx, y0 + dy, x1 - x0, y1 - y0, f.page, f.u + x0 - f.ox, f.v + y0 - f.oy, flags, alpha, WHITE, 0);
 }
 
+export function drift(layer, sprite, index, view, by, options = {}) {
+  const dx = ((by % sprite.w) + sprite.w) % sprite.w;
+  show(layer, sprite, index, view, { ...options, dx });
+  show(layer, sprite, index, view, { ...options, dx: dx - sprite.w });
+}
+
 export function deepen(layer, sprite, index, view, h, { dy = 0, alpha = 255, ...rest } = {}) {
   for (let y = sprite.h; y + dy < h; y += REPEAT)
     show(layer, sprite, index, view, {

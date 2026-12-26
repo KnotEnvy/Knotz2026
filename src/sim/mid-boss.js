@@ -3,6 +3,8 @@ export const MID_BOSS = [
   null,
   {
     r: 46,
+    arrive: 1.5,
+    lost: [[0], [0, 1]],
     guns: [[-79, 62], [79, 62]],
     heavy: [0, -13],
     shapes: [
@@ -18,6 +20,8 @@ export const MID_BOSS = [
   },
   {
     r: 44,
+    arrive: 1.6,
+    lost: [[0], [0]],
     guns: [[-63, -31], [63, -31]],
     heavy: [0, 65],
     shapes: [
@@ -36,28 +40,56 @@ export const MID_BOSS = [
   },
   {
     r: 40,
+    arrive: 1.3,
+    lost: [[0], [0]],
     guns: [[-31, -57], [31, -57]],
     heavy: [0, 21],
     shapes: [part(0, -48, 14, 56), part(0, -88, 38, 14), part(0, 32, 50, 44), part(0, 88, 14, 28)],
   },
 ];
-const MID_BOSS_ECHO = 0.3;
+const MID_BOSS_ECHO = 0.3, REEL = 0.7, WINGS = [-110, 650], DROP = 480, LAND = 0.8;
+const settle = k => 1 - (1 - k) ** 2;
 
 export const midBoss = {
+  _midBossSpawn(e) {
+    const m = MID_BOSS[this.stage] || MID_BOSS[1];
+    Object.assign(e, { r: m.r, shapes: m.shapes, volley: 1, hurt: 0, reel: 0, braced: 1, arrive: m.arrive, fromY: e.y, fromX: WINGS[+(e.baseX >= 270)] });
+    if (!e.holdY) Object.assign(e, { holdY: 185, holdFor: 9 });
+    e.fireAt = Math.max(e.fireAt, m.arrive + 0.2);
+    if (this.stage === 1) e.phasing = true;
+    this._midBossStep(e, 0);
+  },
+  _midBossStep(e, h) {
+    if (e.age < e.arrive) {
+      const t = e.age / e.arrive, k = settle(t);
+      if (this.stage === 3) e.y = e.fromY + (e.holdY - e.fromY) * k;
+      else e.y = e.holdY - (this.stage === 1 ? DROP * Math.max(0, 1 - (t / LAND) ** 2) : 0);
+      if (this.stage === 2) e.x += (e.fromX - e.baseX) * (1 - k);
+      return;
+    }
+    e.phasing = false;
+    if (e.reel > 0) e.reel -= h;
+    else if (e.hp <= e.maxHp * (1 - (e.hurt + 1) / 3) && e.hurt < 2) {
+      e.hurt++;
+      e.reel = REEL;
+    }
+    e.braced = e.reel > 0 ? 1 : 0;
+  },
   _midBossFire(e, p, speed, big, small) {
     const {
         guns,
+        lost,
         heavy: [hx, hy],
       } = MID_BOSS[this.stage] || MID_BOSS[1],
       x = e.x + hx,
       y = e.y + hy;
     e.volley = (e.volley || 0) + 1;
     if (e.volley % 2) {
-      const both = big || this.stage > 1;
-      e.gun = both ? 2 : (e.volley >> 1) % 2;
-      guns.forEach(([gx, gy], i) => {
-        if (both || i === e.gun) this._spread(e.x + gx, e.y + gy, p.x, p.y, big ? 5 : 3, 0.12, speed + 25, 'red', 5);
-      });
+      const left = [0, 1].filter(i => !e.hurt || !lost[e.hurt - 1].includes(i)), turn = (e.volley >> 1) % 2;
+      const firing = big || this.stage > 1 || left.length < 2 ? left : [turn];
+      e.gun = firing.reduce((mask, i) => mask | (1 << i), 0);
+      for (const i of firing) this._spread(e.x + guns[i][0], e.y + guns[i][1], p.x, p.y, big ? 5 : 3, 0.12, speed + 25, 'red', 5);
+      if (!firing.length) this._spread(x, y, p.x, p.y, 3, 0.12, speed + 25, 'red', 5);
       return;
     }
     const count = big ? 16 : small ? 9 : 12, turn = e.age * 0.5, step = Math.PI / count;

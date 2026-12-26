@@ -75,7 +75,7 @@ test('gunboats keep to the clear water of the sector 1 stage', async () => {
     game.update(1 / 60, {});
     for (const e of game.enemies) {
       const row = e.y / 2;
-      if (e.type !== 'turret' || row < -40 || row > 490) continue;
+      if (e.type !== 'turret' || e.lee || row < -40 || row > 490) continue;
       seen.add(e.id);
       const at = (game.scroll * pace) / 137 + 450 - row, lane = lanes.find(l => at >= l.from && at < l.to);
       assert.ok(

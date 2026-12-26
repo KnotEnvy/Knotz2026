@@ -104,22 +104,23 @@ def project(point, heading, centre):
     return navy.project(point, heading, centre)
 
 
-def render(livery, model, size, centre, heading=0.0, **kw):
-    r = forge.render(model, size, forge.spin(heading=heading), centre=centre, **kw)
+def render(livery, model, size, centre, heading=0.0, bank=0.0, **kw):
+    r = forge.render(model, size, forge.spin(heading=heading, bank=bank), centre=centre, **kw)
     navy.tidy(r)
     livery.edge(r)
     return r
 
 
-def headings(livery, model, size, centre, after=None, **kw):
-    """Sixteen headings, tidied and rimmed, then handed to after(render, frame index) for the hand pass."""
-    out = []
-    for k in range(16):
-        r = render(livery, model(), size, centre, heading=k * 22.5, **kw)
+def headings(livery, model, size, centre, after=None, banks=navy.BANKS, **kw):
+    """Sixteen headings level, then banked left and right, tidied and rimmed, each handed to after(render, heading index) for the hand pass."""
+    def draw(k, turn):
+        r = forge.render(model(), size, turn, centre=centre, **kw)
+        navy.tidy(r)
+        livery.edge(r)
         if after:
             after(r, k)
-        out.append(r)
-    return out
+        return r
+    return navy.banked(banks, draw)
 
 
 def glint(r, level=3):

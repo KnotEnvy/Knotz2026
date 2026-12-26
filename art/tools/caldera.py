@@ -10,8 +10,8 @@ import palette
 from chart import CODE, EDGE, SUN, Chart, Coat
 
 REACH = 1.15
-STEP = 4
-ROCK, COURSED, PLATED, PILLARS, LIT, PORTAL, BANNER, CURVED, SEAM = range(9)
+SIZES = (6.6, 9, 13.5, 25, 4.6)
+ROCK, COURSED, PLATED, PILLARS, LIT, PORTAL, BANNER, CURVED, SEAM, FLUTED = range(10)
 
 
 def scatter(a, b, salt=0):
@@ -56,6 +56,23 @@ class Caldera(Chart):
         self.rise = np.where(bed & (self.rise > 0), floor, self.rise)
         return bed & (self.rise > 0), near / np.maximum(wide, 1), along
 
+    def stream(self, points, wide, levels, spread=1.7):
+        """A river of lava stepping down: a wide pool under every fall, skinning over toward the next lip. levels: (how far along, height)."""
+        near, along = self.course(points)
+        starts, heights = np.array(levels).T
+        at = np.searchsorted(starts, along, "right") - 1
+        since = (along - starts[at]) / (np.append(starts, 1.0)[at + 1] - starts[at])
+        with self.aside(500):
+            wide = wide * (.75 + .5 * self.noise(14)) * (1 + (spread - 1) * np.exp(-((since - .3) / .28) ** 2))
+        land, floor = self.rise > 0, heights[at]
+        bank = land & (near < wide + 8)
+        self.rise = np.where(bank, np.minimum(self.rise, floor + 3 + ((near - wide) / 8).clip(0, 1) * 30), self.rise)
+        bed = land & (near < wide)
+        self.rise[bed] = floor[bed]
+        self.skin[bed] = ROCK
+        self.pour(bed, near / np.maximum(wide, 1) * .7, 1.02 - since * .42)
+        return bed
+
     def course(self, points):
         """Distance to a run of points and how far along it."""
         from chart import curve
@@ -66,33 +83,90 @@ class Caldera(Chart):
         near[keep], at[keep] = d, i / (len(q) - 1)
         return near, at
 
-    def columns(self, size=8.5):
-        """Settle the rock into jointed columns that share heights in steps."""
+    def terraces(self, tread=18):
+        """Rock breaks along levels: broad treads, sheer risers, and clefts that part it into masses."""
+        land = self.rise > 0
+        with self.aside(900):
+            lift = self.rise / tread + (self.fractal(44, 2) - .5) * 1.5
+            seam = self.fractal(46, 2, stretch=1.7, tilt=35) > .5
+            wide = self.noise(17)
+        step = np.floor(lift)
+        rise = (step + np.clip((lift - step - .78) / .22, 0, 1)) * tread + 4
+        edge = seam != ndimage.binary_erosion(seam)
+        cleft = ndimage.distance_transform_edt(~edge) < .8 + wide * 3.2
+        rise = np.where(cleft & (rise > 15), rise * .45, rise)
+        self.rise = np.where(land, np.maximum(rise, 3), 0)
+
+    def columns(self):
+        """Settle the rock into jointed columns, thick and thin by district, with massive beds between them and scree at the foot of the risers."""
         rng = np.random.default_rng(self.seed * 13 + 5)
-        rows, cols = int(self.h / (size * .82)) + 3, int(self.w / size) + 3
-        gy, gx = np.mgrid[-1:rows - 1, -1:cols - 1].astype(float)
-        cx = ((gx + .5 * (gy % 2)) * size + rng.uniform(-size * .2, size * .2, gx.shape)).ravel()
-        cy = (gy * size * .82 + rng.uniform(-size * .16, size * .16, gx.shape)).ravel()
-        _, cell = cKDTree(np.stack([cx, cy], 1)).query(np.stack([self.c.ravel(), self.r.ravel()], 1))
-        n, weight = len(cx), np.bincount(cell, minlength=len(cx)).clip(1)
+        bed = (self.heat > .1) & ~self.bare
+        floor = self.rise.copy()
+        self.terraces()
+        with self.aside(910):
+            place = self.rank(self.fractal(38, 2))
+        kind = np.digitize(place, (.26, .6, .78))
+        low = ndimage.gaussian_filter(self.rise, 6) - self.rise
+        kind[(low > 3.2) & (self.rise < 34)] = 4
+        spots, kinds = [], []
+        for k, (size, loose) in enumerate(zip(SIZES, (.18, .2, .16, .42, .45))):
+            rows, cols = int(self.h / (size * .82)) + 3, int(self.w / size) + 3
+            gy, gx = np.mgrid[-1:rows - 1, -1:cols - 1].astype(float)
+            x = ((gx + .5 * (gy % 2)) * size + rng.uniform(-size * loose, size * loose, gx.shape)).ravel()
+            y = (gy * size * .82 + rng.uniform(-size * loose * .8, size * loose * .8, gx.shape)).ravel()
+            here = kind[y.clip(0, self.h - 1).astype(int), x.clip(0, self.w - 1).astype(int)] == k
+            spots.append(np.stack([x, y], 1)[here])
+            kinds.append(np.full(here.sum(), k))
+        spots, kinds = np.concatenate(spots), np.concatenate(kinds)
+        _, cell = cKDTree(spots).query(np.stack([self.c.ravel(), self.r.ravel()], 1))
+        n, weight = len(spots), np.bincount(cell, minlength=len(spots)).clip(1)
         mean = lambda f: np.bincount(cell, f.ravel(), n) / weight
         share = mean((self.rise > 0).astype(float))
-        height = mean(self.rise) / share.clip(.01)
-        height = np.round((height + rng.uniform(-.4, .4, n) * STEP) / STEP) * STEP + rng.integers(0, 2, n)
-        height = np.where(share > .5, height.clip(2), 0)
-        self.cell = cell.reshape(self.shape)
-        self.local = self.c - cx[self.cell]
+        at = tuple(spots[:, ::-1].round().astype(int).clip(0, np.array(self.shape) - 1).T)
+        height = np.round(np.where((kinds < 4) & (self.rise[at] > 0), self.rise[at], mean(self.rise) / share.clip(.01)))
+        odd = rng.random(n)
+        stagger = np.select([kinds == 4, kinds == 3], [rng.integers(-2, 4, n), rng.integers(0, 2, n) * 2], np.select([odd < .7, odd < .88, odd < .94], [0, 1, -2], rng.integers(-7, 6, n)))
+        height = np.where(share > .5, (height + stagger).clip(2), 0)
+        self.cell, self.kinds, self.own = cell.reshape(self.shape), kinds, rng.random(n)
+        self.local = self.c - spots[:, 0][self.cell]
+        rough = self.rise
         self.rise = height[self.cell]
-        slope = mean(self.relief(ndimage.gaussian_filter(self.rise, 7), 1))
-        crown = height - mean(ndimage.gaussian_filter(self.rise, 14))
-        tone = 2 + (slope > .35) + (crown > 9) - (slope < -.5) + (rng.random(n) < .1) - (rng.random(n) < .12)
+        slope = mean(self.relief(ndimage.gaussian_filter(rough, 8), 1))
+        crown = height - mean(ndimage.gaussian_filter(self.rise, 17))
+        tone = 2 + (slope > .3) + (crown > 7) - (slope < -.45) - (crown < -8) - (rng.random(n) < .05)
         self.tone = tone.clip(1, 4)
-        self.own = rng.random(n)
-        self.top_coat.lay(self.rise > 0, "crag", self.tone[self.cell])
+        coat, rock = self.top_coat, self.rise > 0
+        coat.lay(rock, "crag", self.tone[self.cell])
+        kind = kinds[self.cell]
+        massive = rock & (kind >= 3)
+        coat.lay(massive, "forged", self.tone[self.cell])
         edge = np.zeros(self.shape, bool)
         for dr, dc in ((1, 0), (0, 1)):
             edge |= (np.roll(self.cell, (dr, dc), (0, 1)) != self.cell) & (np.roll(self.rise, (dr, dc), (0, 1)) >= self.rise - 1)
-        self.top_coat.shift(edge & (self.rise > 0), -1)
+        coat.shift(edge & rock, -1)
+        self.weather(rock, kind)
+        self.rise = np.where(bed & rock, floor, self.rise)
+        self.levee(bed & rock)
+
+    def weather(self, rock, kind):
+        """Cracks and flow lines over the massive beds, weed where the swell reaches."""
+        with self.aside(920):
+            crack, band = self.fractal(13, 2) > .5, self.fractal(26, 2, stretch=2.4, tilt=28)
+            patch = self.fractal(9, 2)
+        coat, slab = self.top_coat, rock & (kind == 3)
+        lines = np.floor(band * 26)
+        coat.shift(slab & (lines != np.roll(lines, 1, 0)) & (patch > .5), 1)
+        coat.shift(slab & (crack != np.roll(crack, 1, 1)) & (patch < .6), -1)
+        tide = rock & (self.rise < 8) & (ndimage.distance_transform_edt(rock) < 3 + patch * 16)
+        coat.lay(tide & (patch > .5), "kelp", 0)
+        coat.lay(tide & (patch > .62), "kelp", 1)
+
+    def levee(self, bed):
+        """Cooled lips either side of a stream, thrown up a little above it."""
+        near, at = ndimage.distance_transform_edt(~bed, return_indices=True)
+        lip = (near > 0) & (near < 3.4) & (self.rise > 0)
+        self.rise[lip] = (self.rise[tuple(at)] + 4 - (near > 2) * 2)[lip]
+        self.top_coat.lay(lip, "crag", np.where(near > 2, 1, 2))
 
     # what people built
     def plan(self, points):
@@ -120,6 +194,26 @@ class Caldera(Chart):
             self.rise[rim] = height + np.where(np.floor(self.x + self.y) % 10 < 3, max(1, wall - 3), wall)[rim]
             self.top_coat.lay(rim, ramp, tone + 1)
         return m
+
+    def flood(self, points):
+        """Take the ground away and let the sea in."""
+        m = self.mask(points)
+        self.rise[m], self.heat[m] = 0, 0
+
+    def fallen(self, x0, y0, x1, y1, radius, z=0, ramp="hewn"):
+        """A shaft on its side, come apart at the joints."""
+        length = np.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / length, (y1 - y0) / length
+        t, off = (self.x - x0) * ux + (self.y - y0) * uy, -(self.x - x0) * uy + (self.y - y0) * ux
+        drum = np.floor(t / (radius * 2.6))
+        slip = off + (scatter(drum, length) - .5) * radius * .7
+        m = (t > 0) & (t < length) & (np.abs(slip) < radius) & (t % (radius * 2.6) > 1.2)
+        up = z + np.sqrt((radius ** 2 - slip ** 2).clip(0)) * 1.1 + 1
+        light = -slip * uy * -.8 + slip * ux * .5
+        self.rise[m] = np.maximum(self.rise, up)[m]
+        self.skin[m], self.stuff[m], self.heat[m] = CURVED, CODE[ramp], 0
+        self.top_coat.lay(m, ramp, np.clip(np.floor(2.6 + light / radius * 2.2), 1, 5))
+        self.top_coat.shift(m & (np.floor(slip) % 3 == 0), -1)
 
     def inlay(self, points, ramp, step):
         m = self.plan(points)
@@ -284,7 +378,10 @@ class Caldera(Chart):
         dark = self.cast > rise + np.where(curved, 7, 1)
         grain = self.fractal(7, 2)
         bright = rim & ~dark
-        step = step + np.where(bright, 2 - (grain < .42), 0)[at] - (dark[at] & (step > 0)) * 1
+        rock = (self.skin == ROCK) & (rise > 0)
+        sheer = np.maximum(rise - np.roll(rise, 1, 0), rise - np.roll(rise, 1, 1)) > 7
+        gleam = np.where(rock & ~sheer, 1, 2 - (grain < .42))
+        step = step + np.where(bright, gleam, 0)[at] - (dark[at] & (step > 0)) * 1
         out.ramp[flat], out.step[flat] = ramp[flat], step[flat].clip(0, 6)
         self.faces(out, wall)
         self.blaze(out, flat, wall)
@@ -295,15 +392,25 @@ class Caldera(Chart):
         n, x, foot = h - k, np.floor(self.x[wall]).astype(int), np.floor(self.y[r, c]).astype(int)
         skin, ramp = self.skin[r, c], self.stuff[r, c].copy()
         step = np.zeros(len(r), int)
+        foot_wet = np.zeros(self.shape, bool)
+        foot_wet[:-1] = self.rise[1:] <= 0
         # jointed rock
         rock = skin == ROCK
         cell = self.cell[r, c]
-        along = self.local[r, c] / 8.5 + .5
+        kind, own = self.kinds[cell], self.own[cell]
+        along = self.local[r, c] / np.array(SIZES)[kind] + .5
         level = np.where(along < .24, 2, np.where(along < .68, 1, 0)) + (n < 2) - (k < h * .3) * (along < .68)
-        level += (self.own[cell] > .72) & (n < h * .5)
-        notch = (n + (self.own[cell] * 11).astype(int)) % 11 == 0
-        level -= notch & (along < .7)
-        step[rock], ramp[rock] = level[rock], CODE["crag"]
+        level += (own > .72) & (n < h * .5)
+        level -= ((n + (own * 11).astype(int)) % 11 == 0) & (along < .7)
+        # massive beds: strata with broken ends
+        lift = n + np.round(np.sin(x * .13 + own * 9) * 1.6).astype(int)
+        block = scatter((x + lift // 6 * 7) // 13, lift // 6, 9)
+        bedded = 1 + (n < 2) + (lift % 6 == 0) - (lift % 6 == 5) - (k < h * .25) + (block > .7) - (block < .2)
+        level = np.where(kind == 3, bedded, np.where(kind == 4, 1 + (n < 2) - (k < 2), level))
+        weed = (k < 3 + own * 4) & (foot_wet[r, c])
+        step[rock] = level[rock]
+        ramp[rock] = np.where(kind >= 3, CODE["forged"], CODE["crag"])[rock]
+        step[rock & weed], ramp[rock & weed] = np.where(along < .5, 1, 0)[rock & weed], CODE["kelp"]
         # masonry
         course, brick = n // 6, 11
         shift = x + (course % 2) * 5
@@ -324,7 +431,9 @@ class Caldera(Chart):
         turn = self.round[r, c]
         level = np.where(turn < 0, 3, 1) + (np.abs(turn) > .8) - (n % 17 == 16)
         step[skin == SEAM] = level[skin == SEAM]
-        step += ((turn != 0) & (skin != SEAM)) * ((turn < -.45).astype(int) - (turn > .3) - (turn > .75))
+        level = np.where(turn < -.55, 3, np.where(turn < .15, 2, np.where(turn < .65, 1, 0))) - (np.round(turn * 5) % 3 == 0) * (turn > -.5) - (n % 13 == 12) + (n < 2)
+        step[skin == FLUTED] = level[skin == FLUTED]
+        step += ((turn != 0) & (skin != SEAM) & (skin != FLUTED)) * ((turn < -.45).astype(int) - (turn > .3) - (turn > .75))
         curved = skin == CURVED
         step[curved], ramp[curved] = self.top_coat.step[r, c][curved], self.top_coat.ramp[r, c][curved]
         out.ramp[wall], out.step[wall] = ramp, step.clip(0, 6)
@@ -334,7 +443,7 @@ class Caldera(Chart):
         glow = np.zeros((len(x), 4), np.uint8)
         put = lambda m, ramp, step: glow.__setitem__(m, (*palette.rgb(ramp, step), 255))
         storey = (n - 6) // 13
-        inside = (n >= 6) & ((n - 6) % 13 < 6) & (k > 4)
+        inside = (n >= 6) & ((n - 6) % 13 < 6) & (k > 9 - (n - 6) % 13)
         slot = x // 8
         on = (skin == LIT) & inside & (x % 8 < 3) & (scatter(slot, storey + foot) < .62)
         put(on, "fire", 3)
@@ -363,7 +472,12 @@ class Caldera(Chart):
         block = block[at] - .5
         lit = np.where(wall, self.warm_wall * 1.5 + warm * .35, warm) * (1 + block * .5)
         molten = heat > .1
-        shine = self.land & ~molten & (lit > .26)
+        source = (self.heat > .1).astype(float)
+        lava = (ndimage.gaussian_filter(source * self.rise, 14) + 1e-9) / (ndimage.gaussian_filter(source, 14) + 1e-9)
+        over = self.up - lava[at]
+        near = ndimage.gaussian_filter(source, 14)[at] > .004
+        lit = np.where(near, lit * np.clip(1.25 - over / 44, .25, 1.1), lit)
+        shine = self.land & ~molten & (lit > np.where(wall, .3, .5))
         base = out.step.astype(int)
         tone = np.round(base * .55 + np.minimum(lit, 1.5) * 2 - .5)
         out.lay(shine, "scorch", tone.clip(0, np.where(lit > 1.15, 4, 3)))
@@ -418,7 +532,9 @@ class Caldera(Chart):
         for c in np.nonzero(fall.any(0))[0]:
             rows = np.nonzero(fall[:, c])[0]
             for run in np.split(rows, np.nonzero(np.diff(rows) > 1)[0] + 1):
-                if len(run) > 7:
+                if len(run) > 3:
                     foot = run[-1] + 1
-                    out.append([int(c - EDGE), int(self.top - run[0]), int(self.top - foot), int(foot < self.h and not self.land[foot, c])])
+                    wet = foot < self.h and not self.land[foot, c]
+                    if wet or len(run) > 7:
+                        out.append([int(c - EDGE), int(self.top - run[0]), int(self.top - foot), int(wet)])
         return out
