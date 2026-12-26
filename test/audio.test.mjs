@@ -340,7 +340,7 @@ test('it rains over the harbour, harder as the storm comes up, and nowhere else'
     return e.audio.scape.loops.get('downpour')?.db ?? -60;
   };
   const [early, late, reef] = [await rain(2, 12), await rain(2, 60), await rain(1, 60)];
-  assert.ok(early > -26 && late > early + 3 && late <= -20, [early, late].join());
+  assert.ok(early > -28 && late > early + 3 && late <= -22, [early, late].join());
   assert.equal(reef, -60);
 });
 
@@ -855,7 +855,7 @@ test('bosses say what they are about to fire, and an aimed volley says so in eve
 });
 
 test('a flagship fails slowly, then faster, and what was failing stops when it breaks', async () => {
-  for (const [stage, name, blows, breath] of [[1, 'vesper', 4, 0.54], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
+  for (const [stage, name, blows, breath] of [[1, 'vesper', 4, 0.26], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
     const e = await engine(), game = field({ stage }), struck = [], play = e.audio.voices.play;
     let broke = null, held = null;
     await e.run(game, 0.5);

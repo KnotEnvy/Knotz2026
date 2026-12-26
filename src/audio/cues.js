@@ -164,7 +164,7 @@ export const CUES = {
   ),
   ...Object.fromEntries(['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => [name + '.arrive', { level: -7, bus: 'player', max: 1 }])),
   'vesper.wire': { level: -13, bus: 'player', max: 2, jitter: 0.03 },
-  'vesper.keel': { level: -9, bus: 'player', max: 1 },
+  'vesper.wash': { level: -10.5, bus: 'player', max: 4, jitter: 0.03 },
   'water.plunge': { level: -9, bus: 'player', max: 4, jitter: 0.03 },
   'halcyon.shear': { level: -9, bus: 'player', max: 2 },
   ...Object.fromEntries(['vesper', 'aurelia', 'crown', 'halcyon', 'sovereign'].map(name => [name + '.blow', { level: -12, bus: 'player', max: 6, jitter: 0.03 }])),
