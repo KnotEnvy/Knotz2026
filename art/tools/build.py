@@ -119,6 +119,7 @@ SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesp
 JOBS = {
     **{k: sculpted(k) for k in SCULPTED},
     **{k: sculpted(k) for k in ("aurelia", "aurelia_parts")},
+    **{k: sculpted(k) for k in ("crown", "crown_parts")},
     "scout": scout,
     "gunboat": gunboat,
     "gunboat_north": gunboat_north,
