@@ -68,11 +68,11 @@ def darkened(image):
 
 def weather():
     write("waterspout", [("art", [ocean.spout(k) for k in range(12)])], [70] * 12, [("turn", 0, 11)])
-    for name, size, seed in (("sea_fire", (37, 41), 0), ("sea_fire_small", (25, 27), 3)):
+    for name, size, seed in (("sea_fire", (41, 25), 0), ("sea_fire_small", (27, 17), 3)):
         write(name, [("glow", [ocean.blaze(k, 8, size, seed) for k in range(8)])], [80] * 8, [("burn", 0, 7)])
 
-    puffs = [darkened(i) for seed in (5, 19) for i in spray.puffs(43, 11, 9, 13, seed)[:8]]
-    write("pall", [("art", puffs)], [150] * 16, [("a", 0, 7), ("b", 8, 15)])
+    puffs = [darkened(i) for seed in (5, 19) for i in spray.puffs(43, 11, 9, 13, seed)[:8]] + [darkened(i) for seed in (7, 23) for i in spray.puffs(43, 5, 5, 13, seed)[:8]]
+    write("pall", [("art", puffs)], [150] * 32, [("a", 0, 7), ("b", 8, 15), ("low_a", 16, 23), ("low_b", 24, 31)])
 
 
 JOBS = {**{f"ocean/{n}": partial(ship, n) for n in SHIPS}, "ocean/rig": rig, "ocean/lost": lost, "ocean/whales": whales, "ocean/weather": weather}

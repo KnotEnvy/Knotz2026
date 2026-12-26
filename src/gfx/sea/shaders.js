@@ -141,9 +141,9 @@ void main(){
     next.r+=max(0.,crest-uCap)*uCapGain;
     if(uMount.y>0.){
       vec3 w=mount(world);
-      float over=max(0.,w.y+(m.r-.5)*.9-uMount.w),torn=texelFetch(uLace,ivec2(floor(vec2(w.z*.8,world.y*.12)))&127,0).g;
+      float over=max(0.,w.y+(m.r-.5)*.9-uMount.w),torn=texelFetch(uLace,ivec2(floor(vec2(w.z*.11,world.y*.04)))&127,0).g;
       if(abs(w.x-.004)<.016) next.r+=over*(.35+torn);
-      else if(w.x<0.&&w.x>-.09&&torn>.62) next.r+=over*.34;
+      else if(w.x<0.&&w.x>-.07) next.r+=over*.3*smoothstep(.4,.7,torn);
       next.g+=over*smoothstep(.05,.0,abs(w.x))*.1;
     }
   }
@@ -471,7 +471,9 @@ void main(){
     float under_=texelFetch(uMask,here,0).r;
     bool hull=mask.g>.99;
     vec3 day=(hull?uHull:uAmbient*(1.-gloom*uCloud.z*.13)*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,under_)*(hull?.45:.8));
-    result=min(surface.rgb/surface.a*(day+lamp*1.1)+lamp*surface.rgb*surface.rgb*.3,1.);
+    vec3 paint=surface.rgb/surface.a,near=min(lamp,.4),over=lamp-near;
+    vec3 lit=paint*(day+near*1.1)+near*surface.rgb*surface.rgb*.3,more=1.+over*(1.1+paint*.3)/(day+near*1.1);
+    result=min(lit*more/(1.+lit*(more-1.)),1.);
   }
   if(uRain.w>0.){
     float lane=float(here.x)-floor(float(here.y)*.22),own=hash(vec2(lane,3.)),long_=70.+own*90.;
@@ -671,8 +673,9 @@ void main(){
 
   float lapHull=0.,wash=texelFetch(uLace,(cell+ivec2(beat*3.,beat*2.))&127,0).b-.5;
   if(mask.g>.1&&surface.a<.5) lapHull=clamp((mask.g-.62+wash*.5)*2.6,0.,1.)*uWash;
-  float density=max(clamp(froth.r*(rolling?.8:1.)+lapHull*(.55+froth.r),0.,1.15),collar);
+  float density=max(clamp(froth.r-(rolling?.08:0.)+lapHull*(.55+froth.r),0.,1.15),collar);
   float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+ivec2(beat*.5,beat*.25))&127,0).g;
+  if(port) need=clamp(need+(texelFetch(uLace,ivec2(floor(vec2(world.x*.3+world.y*.04,world.y*.09)))&127,0).g-.45)*.9*smoothstep(.3,.6,froth.r),.04,1.2);
   float foam=density>need?density-need>.3?2.:1.:0.;
   float keep=surface.a;
   if(surface.a>.5&&mask.b>.4){
@@ -691,7 +694,7 @@ void main(){
         vec4 heap=texelFetch(uFroth,ivec2((here.x+int(wave.w)*23+6400)%64+64,(here.y+int(wave.w)*37-int(mod(uMount.z/(uMount.x*uMountDir.y)+uTime*7.,64.))+6400)%64+64),0);
         int lit=int(heap.g*4.2+.5);
         float under=reach+(heap.b-.5)*.36;
-        if(lit>0&&heap.b>max((reach-.5)*2.,float(-row-1)/6.)) lump=max(0,lit-1-int(under>.3)-int(under>.68));
+        if(lit>0&&heap.b>max((reach-.5)*2.,float(-row-1)/6.)) lump=min(max(0,lit-1-int(under>.3)-int(under>.68)),here.y+int(heap.b*24.)>270?2:3);
       }
       if(row>0&&lump<0){
         float lane=float(here.x)-floor(float(here.y)*.46),own=hash(vec2(lane,7.)),tall=22.+own*30.,flight=float(here.y)-floor(uTime*(120.+own*80.))+own*300.;
@@ -720,7 +723,9 @@ void main(){
     lamp=floor(lamp*6.+dither*.45+.2)/6.;
     bool hull=mask.g>.99;
     vec3 day=(hull?uHull:uAmbient*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,mask.r)*(hull?.45:.8));
-    result=min(surface.rgb/surface.a*(day+lamp*1.1)+lamp*surface.rgb*surface.rgb*.3,1.);
+    vec3 paint=surface.rgb/surface.a,near=min(lamp,.4),over=lamp-near;
+    vec3 lit=paint*(day+near*1.1)+near*surface.rgb*surface.rgb*.3,more=1.+over*(1.1+paint*.3)/(day+near*1.1);
+    result=min(lit*more/(1.+lit*(more-1.)),1.);
   }
   if(uWater.w>0.){
     float lane=float(here.x)-floor(float(here.y)*.22),own=hash(vec2(lane,3.)),tall=70.+own*90.;
