@@ -88,7 +88,7 @@ async touch(){
     g.player.y=230;g.player.hp=1;g.player.shield=g.player.maxShield;g.player.invuln=0;
     g.score=99999999;g.combo=8;g.boss.age=3;g.boss.phase=3;g.boss.y=285;
     g.update=()=>{g.events=[]};
-   },ship);await device.waitForTimeout(100);
+   },ship);await device.waitForFunction(()=>__qaLayoutRenderer.atlas.has(['play','sector3']));await device.waitForTimeout(100);
    const hud=await device.evaluate(()=>__qaLayoutRenderer.words.map(w=>({...w})));
    const radius=ship==='manta'?9:ship==='wraith'?7:8,top=hud.filter(w=>w.y<100),hudBottom=Math.max(...top.map(w=>w.y+9)),coreTop=(230-radius)/2;
    assert.ok(top.some(w=>w.text==='THE CROWN'),'boss name must be on the field');
