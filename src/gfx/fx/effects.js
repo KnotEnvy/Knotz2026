@@ -1,10 +1,8 @@
 import { effectsFor } from '../registry.js';
-import { color, rgba } from '../core/batch.js';
-import { write, measure } from '../core/text.js';
+import { color } from '../core/batch.js';
 
 const PARTICLES = 900;
 const ANIMS = 140;
-const LABELS = 12;
 const FIELDS = 11;
 const RAMPS = [];
 
@@ -29,7 +27,6 @@ export class Effects {
     this.landed = [];
     this.salvo = 0;
     this.pool = [];
-    this.labels = [];
     this.rings = [];
     this.wrecks = [];
     this.tasks = [];
@@ -44,7 +41,7 @@ export class Effects {
     this.count = 0;
     this.cursor = 0;
     this.pool.push(...this.anims);
-    this.anims.length = this.labels.length = this.rings.length = this.wrecks.length = this.tasks.length = this.breakers.length = 0;
+    this.anims.length = this.rings.length = this.wrecks.length = this.tasks.length = this.breakers.length = 0;
   }
 
   random(a = 1, b) {
@@ -77,12 +74,6 @@ export class Effects {
     Object.assign(a, { sprite, x, y, tag, layer, sea, vx, vy, drag, age: -delay, flags, speed, life, follow, then });
     this.anims.push(a);
     return a;
-  }
-
-  label(text, x, y, tint, life = 0.9, way = -1) {
-    if (this.labels.length >= LABELS) this.labels.shift();
-    for (const l of this.labels) if (Math.abs(l.x - x) < 60 && Math.abs(l.y - y) < 12) y = l.y + 13 * way;
-    this.labels.push({ text, x, y, tint: typeof tint === 'string' ? color(tint) : tint, age: 0, life, way });
   }
 
   ring(x, y, { from = 4, to = 60, life = 0.8, foam = 0.8, up = 0.1, width = 4 } = {}) {
@@ -209,16 +200,5 @@ export class Effects {
       fx.rect(Math.round(p[k]), Math.round(p[k + 1]), size, size, ramp[Math.min(ramp.length - 1, (old * ramp.length) | 0)]);
     }
     this.count = live;
-    this.labels = this.labels.filter(l => {
-      l.age += dt;
-      const rise = Math.round(Math.min(1, l.age * 4) * 7) * -l.way;
-      const half = measure(l.text) / 2 + 4;
-      const dim = l.age > l.life * 0.7;
-      write(layers.over, l.text, Math.max(half, Math.min(270 - half, l.x)), l.y - rise, {
-        tint: dim ? rgba((l.tint & 255) * 0.55, ((l.tint >> 8) & 255) * 0.55, ((l.tint >> 16) & 255) * 0.6) : l.tint,
-        align: 0.5,
-      });
-      return l.age < l.life;
-    });
   }
 }
