@@ -303,6 +303,7 @@ def sea(frame=0):
     lean = XX + 150 * depth + jitter * (50 + 120 * depth)
     side = np.clip(1.08 - (lean - 120) / 560, 0, 1)
     spread = lambda x, d: np.exp(-((x - SUN) / (22 + 78 * d)) ** 2)
+    path_of = lambda x, d: np.exp(-((x - SUN) / (20 + 26 * d)) ** 2) * np.clip((1.75 - d) / .5, 0, 1)
     value = 1.5 + 3.0 * side * (1 - .4 * np.minimum(depth, 1.3)) + 1.3 * spread(XX + jitter * 30, depth) * (1 - .3 * np.minimum(depth, 1.3))
     step = np.clip(np.round(value), 1, 6).astype(int)
     shape = np.zeros((H, W), int)
@@ -349,10 +350,11 @@ def sea(frame=0):
                 block[face] = -1
                 block[core] = -2
                 block[crest] = 1
-                sun = spread(cx, d)
+                sun = path_of(cx, d)
                 if sun > .3 and (d < .8 or n % 3 != j % 3):
                     reach = (.95 if d < .3 else .8) * shine * min(1, sun * 1.3)
                     lit = (np.abs(dx + .1) < reach) & (dy > -(line + (d > .3)) * np.sqrt(arch)) & (dy <= 0)
+                    lit &= np.abs(dx) * half < 34 + 14 * d
                     flake[y0:y1, x0:x1][lit] = 3 if sun > .8 and d < .45 else 2 if sun > .55 else 1
                     if d > .5:
                         flake[y0:y1, x0:x1][(np.abs(dx - .62) < .14 * shine) & (dy > -line - 2) & (dy <= -line)] = 1
