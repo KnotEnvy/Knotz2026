@@ -259,6 +259,13 @@ export class Sea {
     if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
   }
 
+  deck(solid, x, y) {
+    const land = (this.lands[this.landCount++] ||= {});
+    land.solid = solid;
+    land.x = x;
+    land.y = y;
+  }
+
   landAt(x, y) {
     for (let i = 0; i < this.landCount; i++) {
       const { solid, x: cx, y: cy } = this.lands[i], col = Math.floor((x - cx - solid.left) / CELL),
