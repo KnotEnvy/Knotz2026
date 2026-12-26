@@ -99,6 +99,7 @@ DECK = [
 ]
 TRIM = [(7, 52), (151, 52)]
 RAILS = ((63, 65, 76), (93, 95, 57))
+SOOT = [(x + d, 31, top) for x in (23, 42, 103, 124) for d, top in ((0, 38), (1, 46))]
 WOUNDS = {
     1: dict(
         gone=["top21"],
@@ -312,6 +313,11 @@ def deck(f, pal, phase):
             for dx, ch in enumerate(row):
                 if ch != "." and whole[y0 + dy, x0 + dx]:
                     f.touch[(x0 + dx, y0 + dy)] = pal[KEY[ch]]
+    stain = pal.ramp("umber")
+    for x, y0, y1 in SOOT:
+        for y in range(y0, y1):
+            if whole[y, x] and f.names[f.mat[y, x]] == "plate" and (x, y) not in f.touch:
+                f.touch[(x, y)] = tuple(stain[max(0, min(f.tone[y, x], 3) - 1)])
     retouch(f, pal, [(x, y, "x") for x, y in TRIM], KEY)
 
 
