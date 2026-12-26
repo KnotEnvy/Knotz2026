@@ -8,10 +8,11 @@ const SALVAGE_MAX_TOKENS = 10;
 export const SALVAGE_GRACE = .8;
 const SALVAGE_BURST = [200,340];
 export const SALVAGE_BOUNDS = {left:24,right:516,top:70,bottom:860};
-const SALVAGE_MAGNET = 64;
-const SALVAGE_MAGNET_FOCUS = 100;
-const PICKUP_MAGNET = 70;
-const PICKUP_MAGNET_FOCUS = 105;
+const SALVAGE_MAGNET = 84;
+const SALVAGE_MAGNET_FOCUS = 130;
+const PICKUP_MAGNET = 130;
+const PICKUP_MAGNET_FOCUS = 170;
+const PICKUP_DRIFT = 38;
 export const ROLL_MAGNET_TIME = .35;
 const ROLL_MAGNET_SCALE = 1.8;
 const SCATTER_BURN = .2;
@@ -84,12 +85,11 @@ export const pickups = {
         item.life-=h;
         if(item.life<=0) {
           item.dead=true;this.stats.salvageLost+=item.value||1;
-          this._burst(item.x,item.y,8,"white",70,"fizzle");
           this._event("salvageExpire",item.x,item.y,item.type);
           continue;
         }
       } else {
-        item.y+=item.vy*h;item.x+=Math.sin(item.age*2.2)*h*14;
+        item.y+=item.vy*h;item.x+=this._clamp(dx,-1,1)*Math.min(Math.abs(dx),PICKUP_DRIFT*h);
         if(item.vx){item.x=this._clamp(item.x+item.vx*h,24,516);item.vx*=1-Math.min(1,h*3);}
       }
       if(item.salvage&&item.age<SALVAGE_GRACE)continue;
@@ -114,7 +114,6 @@ export const pickups = {
     else if(item.type==="bomb") {
       if(p.bombs>=MAX_BOMBS){this._increasePower(1);reported="power";}else p.bombs++;
     }
-    this._burst(item.x,item.y,22,"gold",140,"pickup");
     if(item.salvage){this.stats.salvageRecovered+=value;this.events.push({type:"salvageRecover",x:item.x,y:item.y,value:item.type,amount:value});}
     else this._event("pickup",item.x,item.y,reported);
     if(item.tag)this.events[this.events.length-1].tag=item.tag;
@@ -148,14 +147,13 @@ export const pickups = {
         vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,salvage:true,value:token.value,life:SALVAGE_LIFE});
     });
     const dropped=tokens.reduce((sum,token)=>sum+token.value,0);
-    p.level=p.power=1;p.escorts=0;p.escortSlots.length=0;p.sidewinder=0;p.signature=0;p.drones=0;
+    p.level=p.power=1;p.escorts=0;p.escortSlots.length=0;p.sidewinder=0;p.signature=0;
     this._resetEmp();
     this._syncOrbitals();this._syncArsenal();
     this.stats.scatters++;
     if(this.stage>=ACT_TWO_STAGE&&!this.boss&&this._transition<=0) {
       this._scavengerCall=this.time+SCAVENGER_CALL;this._scavengerFlank=this.threat>=RESCUE_THREAT;
     }
-    this._burst(x,y,30,"gold",240,"scatter");
     this.events.push({type:"arsenalScatter",x,y,value:dropped,tokens:tokens.length,burned});
     return tokens.length;
   },

@@ -7,6 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 import aseio
+import arms
 import bullets
 import build_fx
 import build_ocean
@@ -134,6 +135,7 @@ JOBS = {
     **zero.jobs(craft),
     **tether.jobs(plain),
     **bullets.jobs(plain),
+    **arms.jobs(plain),
 }
 
 

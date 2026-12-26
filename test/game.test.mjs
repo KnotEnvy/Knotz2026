@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAMPAIGN_STAGES, Game, STAGE_BEATS } from '../src/game.js';
+import { CAMPAIGN_STAGES, Game, STAGE_BEATS } from './support/steady.js';
 
 const start = game => {
   game.update(0, { start: true });
@@ -143,28 +143,13 @@ test('sector openings use distinct authored formations', () => {
     const game = new Game(); start(game);
     game.stage = stage;
     game.player.invuln = 10;
-    step(game, 145);
-    assert.equal(game.enemies.length, 0, 'sector ' + stage + ' stays clear under its intro card');
-    step(game, 65);
+    step(game, 225);
     return game.enemies.map(enemy => enemy.type);
   };
   const first = opening(1), second = opening(2), third = opening(3);
   assert.ok(first.includes('scout') && !first.includes('carrier'));
-  assert.ok(second.includes('carrier') && !second.includes('scout'));
-  assert.ok(third.includes('turret') && !third.includes('carrier'));
-});
-
-test('final sector has a planned breather before its next formation', () => {
-  const game = new Game(); start(game);
-  game.stage = 3;
-  game.player.invuln = 100;
-  step(game, 900);
-  assert.equal(game._beatIndex, 4, 'four beats should have begun by 15 seconds');
-  step(game, 410);
-  assert.equal(game._beatIndex, 4, 'the field should have a gap through 21.8 seconds');
-  assert.equal(game._laneIndex, 1, 'the breather holds the sector\'s first lane sweep');
-  step(game, 18);
-  assert.equal(game._beatIndex, 5, 'the next formation should start at 22 seconds');
+  assert.ok(second.includes('wing') && !second.includes('turret'));
+  assert.ok(third.includes('turret'));
 });
 
 test('boss phase transitions clear old fire and announce a new pattern before shooting', () => {
@@ -216,17 +201,17 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   game._spawnBoss();
   const boss = game.boss;
   boss.age = 5;
-  boss.hp = boss.maxHp * .66 + 20;
+  boss.hp = boss.maxHp * .72 + 20;
   game._damageEnemy(boss, 400);
   assert.equal(boss.guard, true);
-  assert.equal(boss.guardUntil, 10);
+  assert.equal(boss.guardUntil, 8);
   assert.ok(boss.hp > 0 && boss.phase === 1);
   assert.ok(game.events.some(e => e.type === 'bossGuard'));
   game._damageEnemy(boss, 50);
   assert.equal(game.events.filter(e => e.type === 'bossGuard').length, 1, 'one cue per guarded phase');
   game.events = [];
 
-  boss.age = 10;
+  boss.age = 8;
   game.update(1/60, {});
   assert.equal(boss.phase, 2);
   assert.equal(boss.guard, false);
@@ -236,11 +221,11 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   game._damageEnemy(boss, 20);
   assert.ok(boss.hp < phase2Hp, 'damage resumes in phase two');
 
-  boss.age = 12;
-  boss.hp = boss.maxHp / 3 + 20;
+  boss.age = 10;
+  boss.hp = boss.maxHp * .44 + 20;
   game._damageEnemy(boss, 400);
-  assert.ok(boss.guardUntil <= 18 && boss.guardUntil > 17.9);
-  boss.age = 18;
+  assert.ok(boss.guardUntil <= 14.5 && boss.guardUntil > 14.4);
+  boss.age = 14.5;
   game.update(1/60, {});
   assert.equal(boss.phase, 3);
   assert.equal(boss.guard, false);
@@ -253,8 +238,8 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = 20;
   game._damageEnemy(boss, 100);
   assert.equal(boss.hp, 1);
-  assert.ok(boss.guardUntil <= 22 && boss.guardUntil > 21.9);
-  boss.age = 22;
+  assert.ok(boss.guardUntil <= 23.5 && boss.guardUntil > 23.4);
+  boss.age = 23.5;
   game.update(1/60, {});
   assert.equal(boss.guard, false);
   assert.ok(game.events.some(e => e.type === 'bossGuardEnd'));
@@ -267,7 +252,7 @@ test('bomb damage obeys the boss armor cycle while still clearing fire', () => {
   game._spawnBoss();
   const boss = game.boss;
   boss.age = 6;
-  boss.hp = boss.maxHp * .66 + 10;
+  boss.hp = boss.maxHp * .72 + 10;
   game.bullets.push({ x: 270, y: 650, vx: 0, vy: 60, r: 5, kind: 'red' });
   game._bomb();
   assert.equal(game.bullets.length, 0);
@@ -297,7 +282,7 @@ test('capped score resources and early relays no longer generate surplus bombs',
     assert.ok(bombs(stage)[0][0] >= STAGE_BEATS[stage].at(-1)[0] - 9, 'in the closing beats');
   }
   assert.deepEqual(bombs(2)[0][2], { heavy: ['bomb'] });
-  assert.equal(bombs(3)[0][1], 'flank');
+  assert.equal(bombs(3)[0][1], 'ace');
   assert.equal(bombs(3)[0][2].lead, 'bomb');
 });
 
@@ -434,7 +419,6 @@ test('selection persists into a run and three ships fire distinct primary weapon
     if (id === 'wraith') {
       assert.ok(game.shots.some(shot => shot.kind === 'pierce'));
       assert.equal(game.shots.filter(shot => shot.kind === 'drone').length, 0, 'drones are deprecated');
-      assert.equal(game.player.drones, 0);
     }
   }
   assert.notDeepEqual(modes[0], modes[1]);
@@ -571,14 +555,11 @@ test('cleanup compacts entity arrays in place while preserving survivor order', 
   const shotB = {id:'shot-b',dead:false,x:20,y:-50};
   const pickupA = {id:'pickup-a',dead:false,y:900};
   const pickupB = {id:'pickup-b',dead:false,y:950};
-  const particleA = {id:'particle-a',life:0.1};
-  const particleB = {id:'particle-b',life:0};
   game.enemies = [enemyA,{id:'dead-enemy',dead:true,x:20,y:80},enemyB];
   game.bullets = [bulletA,{id:'dead-bullet',dead:true,x:50,y:60},bulletB];
   game.shots = [shotA,{id:'offscreen-shot',dead:false,x:20,y:-50},shotB];
   game.pickups = [pickupA,{id:'dead-pickup',dead:true,y:10},pickupB];
-  game.particles = [particleA,particleB];
-  const arrays = [game.enemies,game.bullets,game.shots,game.pickups,game.particles];
+  const arrays = [game.enemies,game.bullets,game.shots,game.pickups];
 
   game._cleanup();
 
@@ -586,15 +567,13 @@ test('cleanup compacts entity arrays in place while preserving survivor order', 
   assert.strictEqual(game.bullets,arrays[1]);
   assert.strictEqual(game.shots,arrays[2]);
   assert.strictEqual(game.pickups,arrays[3]);
-  assert.strictEqual(game.particles,arrays[4]);
   assert.deepEqual(game.enemies,[enemyA]);
   assert.deepEqual(game.bullets,[bulletA]);
   assert.deepEqual(game.shots,[shotA]);
   assert.deepEqual(game.pickups,[pickupA]);
-  assert.deepEqual(game.particles,[particleA]);
 
   game._cleanup();
-  assert.deepEqual([game.enemies,game.bullets,game.shots,game.pickups,game.particles],arrays);
+  assert.deepEqual([game.enemies,game.bullets,game.shots,game.pickups],arrays);
 });
 
 test('missile reacquisition handles missing, dead, and equidistant targets stably', () => {

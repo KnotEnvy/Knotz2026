@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Game, STAGE_BEATS } from '../src/game.js';
+import { SCROLL_RATE } from '../src/sim/constants.js';
+import { STOPS } from '../src/sim/tempo.js';
+
+const FRAME = 1 / 60;
+const flying = (ship = 'kestrel') => {
+  const game = new Game(); game.selectShip(ship); game.update(0, { start: true }); game.update(FRAME, {});
+  game.stageTime = 6; game._beatIndex = game._laneIndex = 99; game._reserveAt = 1e9; game.enemies.length = 0; game.player.invuln = 0;
+  return game;
+};
+const frozen = game => { let n = 0; for (let was = game.time; n < 60; n++, was = game.time) { game.update(FRAME, {}); if (game.time > was + 1e-9) break; } return n; };
+const down = (type, setup) => { const game = flying(), e = game._enemy(type, 270, 300, {}); setup?.(game); game._killEnemy(e); return frozen(game); };
+
+test('a kill stops the world by its weight: small craft never, heavies two frames, capital ships five', () => {
+  assert.equal(down('scout'), 0); assert.equal(down('interceptor'), 0);
+  assert.ok(Math.abs(down('bomber') - STOPS.heavy) <= 1);
+  assert.ok(Math.abs(down('mini') - STOPS.capital) <= 1);
+  assert.equal(down('mini', game => { game.steady = true; }), 0, 'reduced effects never stop');
+});
+
+test('heavies falling together share one stop', () => {
+  const game = flying(); let held = 0;
+  for (let i = 0; i < 6; i++) { game._killEnemy(game._enemy('bomber', 270, 300, {})); held += frozen(game); }
+  assert.ok(held <= STOPS.heavy + 1, 'held ' + held);
+});
+
+test('a stop never swallows a roll or a bomb', () => {
+  const game = flying(), p = game.player; game._hold('life');
+  game.update(FRAME, { roll: true }); assert.ok(p.roll > 0 || game._rollWanted > 0);
+  for (let i = 0; i < 4; i++) game.update(FRAME, {});
+  assert.ok(game.stats.rolls === 1, 'the roll starts inside or right after the stop');
+  const other = flying(), bombs = other.player.bombs; other._hold('life'); other.update(FRAME, { bomb: true });
+  assert.equal(other.player.bombs, bombs - 1);
+});
+
+test('a roll asked for just before the cooldown ends still comes out', () => {
+  const game = flying(); game.player.rollCooldown = .15;
+  game.update(FRAME, { roll: true }); assert.equal(game.stats.rolls, 0);
+  for (let i = 0; i < 12; i++) game.update(FRAME, {});
+  assert.equal(game.stats.rolls, 1);
+});
+
+test('a flagship kill slows time and returns to full speed within a second and a half', () => {
+  const game = flying(); game._spawnBoss(); game._killEnemy(game.boss);
+  const before = game.time; for (let i = 0; i < 45; i++) game.update(FRAME, {});
+  assert.ok(game.time - before < .45, 'slowed: ' + (game.time - before).toFixed(2));
+  for (let i = 0; i < 60; i++) game.update(FRAME, {});
+  assert.equal(game.tempo, 1);
+});
+
+test('every sector starts its scroll at the first chart', () => {
+  const game = flying(); game.scroll = 9000; game._transition = .001; game.update(FRAME, {});
+  assert.equal(game.stage, 2); assert.ok(game.scroll < SCROLL_RATE(2) * .1);
+});
+
+test('gunboats sail inside the water of sectors 1 to 4', () => {
+  for (let stage = 1; stage <= 4; stage++) for (const [at, pattern] of STAGE_BEATS[stage]) {
+    if (!/turret|flotilla|gunboats/.test(pattern)) continue;
+    const game = flying(); game.stage = stage; game.stageTime = at; game.scroll = at * SCROLL_RATE(stage);
+    game._spawnStageBeat(pattern, {});
+    const boats = game.enemies.filter(e => e.type === 'turret' || e.type === 'gunboat'); assert.ok(boats.length, stage + pattern);
+    for (let f = 0; f < 60 * 12; f++) {
+      game.player.invuln = 9; game.update(FRAME, {}); game.enemies = game.enemies.filter(e => boats.includes(e));
+      for (const e of boats) if (!e.dead && e.y > 0 && e.y < 860) {
+        const [left, right] = game._channel(game.scroll * 60 / SCROLL_RATE(stage) + 450 - e.y / 2, game.scroll * 60 / SCROLL_RATE(stage) + 450 - e.y / 2);
+        assert.ok(e.x / 2 > left - 1 && e.x / 2 < right + 1, `sector ${stage} ${pattern} at ${at}: ${(e.x / 2).toFixed(0)} outside ${left}-${right}`);
+      }
+    }
+  }
+});
+
+test('squadrons pay in medals that fly home and grow with the chain', () => {
+  const pay = combo => {
+    const game = flying(), squad = game._newSquad(); let last = null;
+    for (let i = 0; i < 5; i++) last = game._enemy('scout', 200 + i * 20, 300, { squad });
+    game.combo = combo; for (const e of game.enemies) game._killEnemy(e);
+    const medals = game.medals.length, tiers = []; let f = 0;
+    while (game.medals.length && f++ < 240) { game.player.invuln = 9; game.update(FRAME, {}); for (const e of game.events) if (e.type === 'medal') tiers.push(e.value); }
+    assert.equal(tiers.length, medals); assert.ok(f < 120, 'home within two seconds'); return [medals, tiers[0]];
+  };
+  assert.deepEqual(pay(1), [5, 1]); assert.deepEqual(pay(6.5), [5, 4]);
+});
+
+test('the channels boats keep to are the ones measured from the world art', () => {
+  for (let stage = 1; stage <= 4; stage++) {
+    const { lanes } = JSON.parse(readFileSync(new URL(`../art/world/sector${stage}.json`, import.meta.url)));
+    const game = flying(); game.stage = stage;
+    for (const { from, to, x } of lanes) assert.deepEqual(game._channel(from + 1, to - 1), x, `sector ${stage} at ${from}`);
+  }
+});
+
+test('reserves never fly into the breath before a boss', () => {
+  for (let stage = 1; stage <= 6; stage++) {
+    const game = flying(), called = []; game.stage = stage; game.stageTime = game.stageGoal[stage] - 20; game._reserveAt = 0;
+    game._spawnPatrol = game._spawnSquadron = () => { called.push(game.stageTime); };
+    for (let f = 0; f < 60 * 19; f++) { game.stageTime += 1 / 60; game.enemies.length = game.bullets.length = 0; game._callReserves(1 / 60, []); }
+    assert.ok(called.length > 0, `sector ${stage} fills an empty field`);
+    assert.ok(called.every(t => t <= game.stageGoal[stage] - 7.5), `sector ${stage} rests from ${game.stageGoal[stage] - 7.5}: ${called.at(-1)}`);
+  }
+});
+
+test('the chain waits while there is nothing to shoot, and the guns rest under the warning', () => {
+  const game = flying(); game.stageTime = game.stageGoal[1] - 3; game.combo = 6; game._comboClock = .1; game.shots.length = 0;
+  for (let f = 0; f < 60 * 3 && !game._targets(); f++) { game.update(FRAME, { fire: true }); assert.equal(game.combo, 6); assert.equal(game.shots.length, 0); }
+  while (!game._targets()) game.update(FRAME, { fire: true });
+  assert.ok(game.boss, 'the flagship opens the guns again');
+  for (let f = 0; f < 60; f++) { game.player.invuln = 9; game.update(FRAME, { fire: true }); }
+  assert.ok(game.shots.length > 0 && game.combo < 6);
+  const calm = flying(); calm.combo = 5; calm._comboClock = 0; calm._transition = 2;
+  for (let f = 0; f < 60; f++) calm.update(FRAME, {});
+  assert.equal(calm.combo, 5, 'nor does it run down between sectors');
+});

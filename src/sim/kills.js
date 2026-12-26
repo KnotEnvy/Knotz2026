@@ -16,9 +16,7 @@ export const kills = {
     if(e.type==="boss") {
       this.stats.bossesDefeated++;
       this._awardScore(Math.round(e.value*this.combo));
-      this._burst(e.x,e.y,130,"gold",360,"boss");
-      this._particle(e.x,e.y,0,0,.75,16,"gold","ring");
-      this.shake=18;this.flash=1;this.bullets.length=0;
+      this.flash=1;this._hold("flagship");this._drag("flagship");this.bullets.length=0;
       const actBreak=!this.practiceStage&&this.stage===ACT_TWO_STAGE-1&&CAMPAIGN_STAGES>=ACT_TWO_STAGE;
       this.boss=null;this._transition=this._transitionLength=actBreak?ACT_TWO_INTERLUDE:interludeAfter(this.stage);
       const liveBays=e.halcyon?this.enemies.filter(o=>o.type==="foundryBay"&&o.parentId===e.id&&!o.dead).map(o=>({ox:o.ox,oy:o.oy})):null;
@@ -30,9 +28,9 @@ export const kills = {
         else if(other.type==="tether"){this._cutTether(other,true);other.dead=true;}
         else {
           this._releaseCarried(other);other.dead=true;
-          this._burst(other.x,other.y,8,"amber",120,"explode");
         }
       }
+      this._payMedals(e);
       this._dropMany(e.x,e.y,this.stage<ACT_TWO_STAGE?ACT_ONE_SPOILS[this.stage]:["power",this._bonusDropType()]);
       this._event("bossDown",e.x,e.y,this.stage);
       if(e.leviathan)Object.assign(this.events[this.events.length-1],
@@ -49,16 +47,13 @@ export const kills = {
       if(actBreak)this._event("actTwo",e.x,e.y,ACT_TWO_STAGE);
     } else if(silent) {
       this.stats.kills++;this._awardScore(Math.round(e.value*.5));
-      this._burst(e.x,e.y,12,"amber",140,"explode");
       if(e.type==="hullTurret")this._turretLost(e);
       else if(CHILD_TYPES.has(e.type))this._childLost(e);
     } else {
       this.stats.kills++;
       this.combo=Math.min(8,this.combo+(e.type==="mini"?.45:.13));
       this._comboClock=4;this._awardScore(Math.round(e.value*this.combo));
-      this._burst(e.x,e.y,e.type==="mini"?32:e.type==="bomber"||e.type==="carrier"?16:8,
-        e.type==="ace"?"cyan":"amber",e.type==="mini"?220:130,"explode");
-      this.shake=Math.max(this.shake,e.type==="mini"?7:e.type==="bomber"?4:2);
+      this._killStop(e);
       const drops=[],actOne=this.stage<ACT_TWO_STAGE;
       const formation=e.squad&&FORMATION_TYPES.has(e.type);
       const rescued=e.rescue&&this.threat<this._rescueThreat();
@@ -79,6 +74,7 @@ export const kills = {
           if(bonusDrops)drops.push(this._rollTable(ACT_ONE_SQUAD_FLAVOUR));
         } else for(let i=0;i<SQUADRON_BONUS_DROPS;i++)drops.push(this._randomDropType(true));
       }
+      this._payMedals(e,wiped);
       if(recovery.length)drops.push(...recovery);
       const before=this.pickups.length;
       if(drops.length)this._dropMany(e.dropBand?this._clamp(e.x,e.dropBand[0],e.dropBand[1]):e.x,e.y,drops);
@@ -95,27 +91,24 @@ export const kills = {
       this._turretLost(e);
       this._event("turretDown",e.x,e.y,e.gun);
     } else if(e.type==="hull") {
-      this._burst(e.x,e.y,40,"gold",260,"explode");
-      this._particle(e.x,e.y,0,0,.6,12,"amber","ring");
-      this.shake=Math.max(this.shake,9);this.flash=Math.max(this.flash,.3);
+      this.flash=Math.max(this.flash,.3);
       for(const t of this.enemies)if(t.type==="hullTurret"&&t.parentId===e.id&&!t.dead)this._killEnemy(t,false,true);
       this._event("hullDown",e.x,e.y,e.hullClass);
     } else if(e.type==="scavenger") this._releaseCarried(e);
     else if(e.type==="foundryBay") {
       this._childLost(e);
       const parent=this._enemyById(e.parentId);
-      if(parent?.type==="boss"){this.shake=Math.max(this.shake,7);this.flash=Math.max(this.flash,.25);}
+      if(parent?.type==="boss")this.flash=Math.max(this.flash,.25);
       this._event("bayDown",e.x,e.y,parent?.type==="boss"?"boss":"foundry");
     } else if(e.type==="tailGunner") this._childLost(e);
     else if(e.type==="station") {
-      this._burst(e.x,e.y,44,"gold",270,"explode");this._particle(e.x,e.y,0,0,.6,12,"amber","ring");
-      this.shake=Math.max(this.shake,10);this.flash=Math.max(this.flash,.32);
+      this.flash=Math.max(this.flash,.32);
       for(const t of this.enemies)if(t.type==="stationTurret"&&t.parentId===e.id&&!t.dead)this._killEnemy(t,false,true);
       this._event("stationDown",e.x,e.y,0);
     } else if(e.type==="stationTurret") {
       this._childLost(e);this._event("stationTurretDown",e.x,e.y,e.gun);
     } else if(e.type==="mirrorEscort") {
-      this._childLost(e);this.shake=Math.max(this.shake,6);this.flash=Math.max(this.flash,.2);
+      this._childLost(e);this.flash=Math.max(this.flash,.2);
       this._event("mirrorEscortDown",e.x,e.y,e.slot);
     } else if(e.type==="satellite"||e.type==="echo") {
       this._dropOwnedHazards(e.id);
@@ -123,8 +116,7 @@ export const kills = {
     } else if(e.type==="tether") this._cutTether(e);
     else if(e.type==="foundry"||e.type==="boxBomber") {
       if(e.type==="foundry") {
-        this._burst(e.x,e.y,40,"gold",260,"explode");this._particle(e.x,e.y,0,0,.6,12,"amber","ring");
-        this.shake=Math.max(this.shake,9);this.flash=Math.max(this.flash,.3);
+        this.flash=Math.max(this.flash,.3);
       }
       for(const t of this.enemies)if(CHILD_TYPES.has(t.type)&&t.parentId===e.id&&!t.dead)this._killEnemy(t,false,true);
       if(e.type==="foundry")this._event("foundryDown",e.x,e.y,e.foundryClass);
@@ -133,7 +125,7 @@ export const kills = {
   _turretLost(t) {
     const parent=this._enemyById(t.parentId);
     if(parent&&parent.turretsAlive>0)parent.turretsAlive--;
-    if(parent?.type==="boss"){this.shake=Math.max(this.shake,7);this.flash=Math.max(this.flash,.25);}
+    if(parent?.type==="boss")this.flash=Math.max(this.flash,.25);
   },
   _childLost(t) {
     const parent=this._enemyById(t.parentId);if(!parent)return;

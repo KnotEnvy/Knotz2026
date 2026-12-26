@@ -14,7 +14,7 @@ const round = (v, k = 1e4) => Math.round(v * k) / k;
 
 const GLOSS = [['pk', 340, 0.7, -2.2], ['hs', 4200, 0.7, 4]];
 function finish(name, chans) {
-  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$/.test(name)) eq(chans, ...GLOSS);
+  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(crown|leviathan|halcyon|sovereign|mirror)\.|^(alert\.boss|boss\.phase|brush|medal|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
   let top = 0; for (const c of chans) for (const v of c) top = Math.max(top, Math.abs(v));
   if (top > 0.89) for (const c of chans) scale(c, 0.89 / top);
   return chans;
@@ -42,6 +42,13 @@ function chunks(section, bars, beat) {
     return { at: round(from / SR, 1e6), seconds: round(last ? bars * 4 * beat - from / SR : size / SR, 1e9), data: section.map(c => { const x = c.slice(from, to); for (let k = 0; k < seam; k++) { if (i) x[k] *= k / seam; if (!last) x[x.length - 1 - k] *= k / seam; } return x; }) };
   });
 }
+const peakDb = x => 20 * Math.log10(x.reduce((a, c) => c.reduce((m, v) => Math.max(m, Math.abs(v)), a), 1e-9));
+function trimTail(mix, stems, length) {
+  const w = secs(0.02); let end = mix[0].length;
+  while (end - w > length + secs(0.3) && peakDb(mix.map(c => c.subarray(end - w, end))) < -43) end -= w;
+  const cut = c => { const x = c.slice(0, end); if (end < c.length) for (let i = 0; i < 4 * w; i++) x[end - 1 - i] *= i / (4 * w); return x; };
+  return [mix.map(cut), stems.map(s => s.map(cut))];
+}
 async function packMusic(name) {
   const p = (await loadPieces())[name], names = Object.keys(p.sections), data = {}, file = 'music-' + name, parts = []; let offset = 0;
   for (const s of names) data[s] = Object.fromEntries(p.stems.map(k => { const x = readF32(join(cache, `${name}.${s}.${k}.f32`)); return [k, p.master ? eq(x, ...p.master) : x]; }));
@@ -52,8 +59,9 @@ async function packMusic(name) {
   for (const s of names) {
     for (const c of mixes[s]) scale(c, gain); const g = limiterGain(mixes[s], db(-1.5)); reduction = Math.min(reduction, 20 * Math.log10(g.reduce((a, b) => Math.min(a, b), 1)));
     for (const k of p.stems) { for (const c of data[s][k]) scale(c, gain); applyGain(data[s][k], g); } applyGain(mixes[s], g);
-    const { bars } = p.sections[s], cut = Object.fromEntries(p.stems.map(k => [k, chunks(data[s][k], bars, beat)]));
-    entry.sections[s] = { bars, seconds: round(bars * 4 * beat, 1e9), chunks: cut[p.stems[0]].map((c, i) => ({ at: c.at, seconds: c.seconds, full: round(c.data[0].length / SR, 1e6), bytes: Object.fromEntries(p.stems.map(k => { const { out } = layout([cut[k][i].data], 2), bytes = mp3(out, p.stems.length > 1 ? 6 : 5), place = [offset, bytes.length]; parts.push(bytes); offset += bytes.length; return [k, place]; })) })) };
+    const { bars } = p.sections[s], [mix, trimmed] = trimTail(mixes[s], p.stems.map(k => data[s][k]), secs(bars * 4 * beat)); mixes[s] = mix; p.stems.forEach((k, i) => { data[s][k] = trimmed[i]; });
+    const cut = Object.fromEntries(p.stems.map(k => [k, chunks(data[s][k], bars, beat)]));
+    entry.sections[s] = { bars, seconds: round(bars * 4 * beat, 1e9), chunks: cut[p.stems[0]].map((c, i) => ({ at: c.at, seconds: c.seconds, full: round(c.data[0].length / SR, 1e6), bytes: Object.fromEntries(p.stems.filter(k => peakDb(cut[k][i].data) > -70).map(k => { const { out } = layout([cut[k][i].data], 2), bytes = mp3(out, p.stems.length > 1 ? 6 : 5), place = [offset, bytes.length]; parts.push(bytes); offset += bytes.length; return [k, place]; })) })) };
     f32(join(cache, `${name}.${s}.master.f32`), mixes[s]);
   }
   return { file, bytes: Buffer.concat(parts), info: { channels: 2, seconds: round(names.reduce((a, s) => a + mixes[s][0].length / SR, 0) * p.stems.length) }, entry, report: { name, loudness: integrated(joined()).toFixed(1), limiter: reduction.toFixed(1) } };
@@ -66,11 +74,12 @@ function takes() {
   }
   return banks;
 }
+const RATES = { weather: 24000, wide: 32000, combat: 32000 };
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};
   items.forEach((x, k) => { const cue = entry[x.name] ||= { file, takes: [] }, chans = b.channels === 1 ? [x.data[0], x.data[0]].map(d => scale(Float32Array.from(d), Math.SQRT1_2)) : x.data; if (x.loop) cue.loop = true; cue.takes.push([round(places[k] + (x.loop ? LEAD : 0), 1e6), round(x.data[0].length / SR, 1e6), round(-punch(chans), 100)]); });
-  return { ...encode(file, out, b.channels === 1 ? 3 : 4, bank === 'weather' ? 24000 : undefined), entry };
+  return { ...encode(file, out, b.channels === 1 ? 3 : 4, RATES[bank]), entry };
 }
 function packLoop(name) {
   const x = readF32(join(cache, `amb.${name}.f32`)), n = x[0].length, pad = secs(0.3), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i - pad + n * 2) % n] * Math.min(1, i / 480); return o; });

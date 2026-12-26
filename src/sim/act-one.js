@@ -2,60 +2,68 @@ import { ACT_TWO_STAGE } from './constants.js';
 import { RESCUE_THREAT } from './threat.js';
 
 export const ACT_ONE_BEATS = [
-  [[2.8,"split",{rescue:1}],[7,"drift"],
+  [[1.2,"vee"],
+   [3.2,"split",{rescue:1}],[7,"drift"],
    [10,"wing",{lead:"power"}],
    [14.5,"bomber",{lead:"shield"}],
-   [21.5,"drift",{lead:"escort"}],
-   [24.5,"wing",{rescue:1}],
+   [21.5,"file",{lead:"escort"}],
+   [25,"wing",{rescue:1}],
    [29,"flank"],
-   [33,"split",{recover:1}],
-   [37.5,"turret",{lead:"sidewinder",heavy:["power"],
+   [32.5,"swarm",{recover:1}],
+   [37.5,"flotilla",{lead:"sidewinder",heavy:["power"],
      wraith:{lead:"signature"}}],
-   [41.5,"mini",{heavy:["power"]}],
-   [46.5,"ace",{recover:1}],
+   [42.5,"mini",{heavy:["power"]}],
+   [47,"ace",{recover:1}],
    [50.5,"drift",{lead:"signature",
      wraith:{lead:"sidewinder"}}],
    [52.5,"cross",{heavy:["power"]}],
-   [57.5,"bomber",{recover:1}]],
-  [[2.6,"wing",{heavy:["power"],
+   [55.5,"file",{recover:1}]],
+  [[1.2,"vee"],
+   [3,"wing",{heavy:["power"],
      wraith:{heavy:["signature"]}}],
-   [6.5,"drift",{rescue:1}],
+   [7,"file",{rescue:1}],
    [10.5,"turret",{heavy:["signature"],
      wraith:{heavy:["power"]}}],
    [15,"mini",{heavy:["power"]}],
    [20.5,"ace",{recover:1}],
    [24,"bomber",{lead:"escort"}],
    [28.5,"relay",{lead:"power"}],
-   [33.5,"flank"],[37.5,"pincer",{rescue:1}],
-   [42.5,"drift",{lead:"sidewinder",recover:1}],
-   [45.5,"mini",{heavy:["power"]}],
+   [33,"flank"],
+   [36,"turret",{rescue:1}],
+   [40.5,"swarm",{lead:"sidewinder",recover:1}],
+   [44,"twins",{heavy:["power"]}],
    [51,"pincer",{recover:1}],
    [55,"wing",{recover:1}],
-   [60,"relay",{heavy:["bomb"]}],[64.5,"turret",{recover:1}],[68.5,"flank",{recover:1}]],
-  [[2.6,"curtain"],
-   [7,"pincer",{rescue:1}],
-   [11,"drift",{lead:"shield"}],
+   [59.5,"relay",{heavy:["bomb"]}],
+   [63,"turret",{recover:1}],[66,"file",{recover:1}]],
+  [[1.2,"curtain"],
+   [6,"pincer",{rescue:1}],
+   [10.5,"file",{lead:"shield"}],
    [14,"relay",{recover:1}],
+   [18,"climb"],
    [22,"curtain",{lead:"signature"}],
    [26.5,"mini"],
    [32,"ace",{recover:1}],
    [36,"wing",{lead:"escort",heavy:["power"]}],
    [41,"relay",{recover:1}],
-   [46,"flank"],
-   [50,"pincer",{lead:"reflector",rescue:1}],
-   [55.5,"mini",{heavy:["power"]}],
-   [61,"curtain",{recover:1}],
-   [65.5,"drift",{recover:1}],[69,"ace"],[72.5,"turret"],
-   [75.5,"flank",{lead:"bomb",recover:1}],
-   [79,"relay"]]
+   [45.5,"flank",{recover:1}],
+   [49,"pincer",{lead:"reflector",rescue:1}],
+   [53.5,"twins",{heavy:["power"]}],
+   [59,"turret",{recover:1}],
+   [62.5,"gate"],[64.5,"drift",{recover:1}],
+   [69.5,"ace",{lead:"bomb"}],
+   [72.5,"climb"],
+   [74,"wing",{recover:1}]]
 ];
 export const ACT_ONE_LANES = [
-  [[19.5,150],[32,390],[49,175]],
-  [[9,385],[23,155],[41,365],[59,185]],
-  [[21,380],[39.5,180],[53.5,360],[67.5,155],[77.5,375]]
+  [[19,150],[35.5,390],[49,175]],
+  [[9,385],[23,155],[49,365],[57,185]],
+  [[20.5,380],[39.5,180],[56.5,360]]
 ];
 export const ACT_ONE_HP = {scout:[18,36,60],wing:[26,50,84],ace:[50,85,150],bomber:[85,250,600],
   turret:[115,420,760],carrier:[150,650,1100],mini:[450,2000,3200]};
+const EDGE = 26, FLANK_LEAD = .7, HOVER = .06;
+const LANE_OPEN = 68, LANE_WARN = .8, GATE_BEAT = 1.05;
 const ACT_ONE_STAGE_PACE = [0, 1.15, 1.1, 1];
 const ACT_ONE_PACE_BASE = 1.45, ACT_ONE_PACE_K = 1.3, ACT_ONE_SPEED = .12;
 const ACT_ONE_GATES = {ace:.4,carrier:.45,wing:.5,turret:.5,mini:.5,bomber:.55,scout:.6};
@@ -81,7 +89,9 @@ export const actOne = {
     this.wave++;
     const s=this.stage;
     let lead=null,heavy=null;
-    if(pattern==="split") {
+    const patrol=this._spawnPatrol(pattern);
+    if(patrol)[lead,heavy]=patrol;
+    else if(pattern==="split") {
       const squad=this._newSquad();
       for(let i=0;i<8+s;i++) {
         const x=46+i*(448/(7+s));
@@ -98,11 +108,11 @@ export const actOne = {
           {vx:(270-x)*.11,amp:22,phase:i*.54,fireAt:1.4,squad});
         if(i===centre)lead=e;
       }
-      heavy=this._enemy("carrier",270,-125,{fireAt:1.75});
+      heavy=this._enemy("carrier",270,-125,{fireAt:1.75,hold:[170,5]});
     } else if(pattern==="bomber") {
       const squad=this._newSquad();
-      lead=this._enemy("bomber",132,-42,{amp:42,fireRate:2.05,fireAt:1.35,squad});
-      heavy=this._enemy("bomber",408,-88,{amp:-42,phase:2,fireRate:2.05,fireAt:1.6,squad});
+      lead=this._enemy("bomber",132,-42,{amp:42,fireRate:2.05,fireAt:1.35,squad,hold:[250,3]});
+      heavy=this._enemy("bomber",408,-88,{amp:-42,phase:2,fireRate:2.05,fireAt:1.6,squad,hold:[180,4]});
       for(let i=0;i<5+s;i++)
         this._enemy("scout",58+i*(424/(4+s)),-80-i*21,{amp:i%2?32:-32,phase:i*.7,fireAt:1.55,squad});
     } else if(pattern==="ace") {
@@ -112,8 +122,9 @@ export const actOne = {
       for(let i=0;i<5+s;i++)
         this._enemy("wing",65+i*(410/(4+s)),-90-i*24,{fireAt:1.6,squad});
     } else if(pattern==="turret") {
+      const {xs,step}=this._berths(3);
       for(let i=0;i<3;i++) {
-        const e=this._enemy("turret",95+i*175,-45-i*48,{fireRate:1.9});
+        const e=this._enemy("turret",xs[i],-45-i*step,{fireRate:1.9});
         if(i===1)heavy=e;
       }
       for(let i=0;i<6+s;i++) {
@@ -121,7 +132,7 @@ export const actOne = {
         if(!i)lead=e;
       }
     } else if(pattern==="mini") {
-      heavy=this._enemy("mini",this._range(170,370),-85,{fireRate:1.35});
+      heavy=this._enemy("mini",this._range(170,370),-85,{fireRate:1.35,amp:36,freq:.8,hold:[185,9]});
       for(let i=0;i<6+s;i++)
         this._enemy("scout",50+i*(440/(5+s)),-45-i*27,{amp:i%2?33:-33,fireAt:1.6});
     } else if(pattern==="cross") {
@@ -132,8 +143,12 @@ export const actOne = {
           {vx:-side*95,turnAt:2,turnVx:side*135,amp:side*23,fireAt:1.55+i*.08,squad});
         if(!i)lead=e;
       }
-      heavy=this._enemy("carrier",270,-205,{});
+      heavy=this._enemy("carrier",270,-205,{hold:[160,5]});
+    } else if(pattern==="gate") {
+      const start=270+(this.wave%2?60:-60);
+      this._markLane([start,start-70,start+10,start+85,start+20,start-60,start]);
     } else if(pattern==="pincer") {
+      for(const side of [-1,1]) this._tell(side<0?EDGE:540-EDGE,60,-side,1);
       for(const side of [-1,1])
         for(let i=0;i<3;i++) {
           const e=this._enemy("ace",side<0?-25:565,-30-i*70,
@@ -147,14 +162,14 @@ export const actOne = {
           {vx:-side*38,amp:side*26,fireAt:1.45+i*.13,fireRate:2.75});
         if(!i)lead=e;
       }
-      heavy=this._enemy("carrier",270,-440,{fireAt:2.3,fireRate:3.2});
+      heavy=this._enemy("carrier",270,-440,{fireAt:2.3,fireRate:3.2,hold:[170,5]});
     } else if(pattern==="curtain") {
       for(let i=0;i<7;i++) {
         const e=this._enemy("wing",55+i*72,-28-i*57,
           {amp:i%2?18:-18,fireAt:1.35+i*.12,fireRate:2.65});
         if(i===3)lead=e;
       }
-      heavy=this._enemy("turret",270,-500,{fireAt:2.2,fireRate:2.8});
+      heavy=this._enemy("turret",this._berths(1).xs[0],-500,{fireAt:2.2,fireRate:2.8});
     }
     this._authorDrops(lead,heavy,drops);
   },
@@ -167,23 +182,34 @@ export const actOne = {
   },
   _spawnFlank(drops) {
     const y=310+this._range(-30,35);
-    const lead=this._enemy("ace",-28,y,{vy:92,vx:126,turnAt:2.5,turnVx:-165,
-      amp:10,fireAt:1.65,fireRate:3.5});
-    this._enemy("ace",568,y+35,{vy:92,vx:-126,turnAt:2.5,turnVx:165,
-      amp:-10,fireAt:1.85,fireRate:3.5});
+    this._tell(EDGE,y+30,1,0,1);this._tell(540-EDGE,y+65,-1,0,1);
+    const lead=this._enemy("ace",-28-FLANK_LEAD*126,y-FLANK_LEAD*92,{vy:92,vx:126,turnAt:2.5+FLANK_LEAD,turnVx:-165,
+      amp:10,fireAt:1.65+FLANK_LEAD,fireRate:3.5});
+    this._enemy("ace",568+FLANK_LEAD*126,y+35-FLANK_LEAD*92,{vy:92,vx:-126,turnAt:2.5+FLANK_LEAD,turnVx:165,
+      amp:-10,fireAt:1.85+FLANK_LEAD,fireRate:3.5});
     this._authorDrops(lead,null,drops);
     this._event("flank",270,y,0);
   },
+  _markLane(gaps) {
+    this.hazards.push({id:++this._hazardId,kind:"lane",state:"mark",age:0,warn:LANE_WARN,gaps,sent:0,open:LANE_OPEN});
+  },
+  _updateLane(lane) {
+    if(lane.age<lane.warn+lane.sent*GATE_BEAT)return true;
+    if(lane.gaps.length===1){this._spawnLaneSweep(lane.gaps[0]);return false;}
+    const gap=lane.gaps[lane.sent++];
+    this._laneRow(gap,-20);
+    this.events.push({type:"lane",x:gap,y:-20,value:lane.gaps[lane.sent]??gap,speed:this._laneSpeed(),rows:[{x:gap,y:-20}]});
+    return lane.sent<lane.gaps.length;
+  },
+  _laneSpeed() { return 138+this.stage*11; },
+  _laneRow(gap,y) {
+    const color=this.stage===1?"amber":this.stage===3?"magenta":"rose",speed=this._laneSpeed();
+    for(let x=24;x<=516;x+=28)if(Math.abs(x-gap)>LANE_OPEN)this._bullet(x,y,Math.PI/2,speed,color,5.2);
+  },
   _spawnLaneSweep(gap) {
-    const color=this.stage>=4?"rose":this.stage===3?"magenta":this.stage===2?"rose":"amber";
-    const speed=138+this.stage*11;
+    const speed=this._laneSpeed();
     const next=this._clamp(gap+(gap<270?90:-90),95,445);
-    for(let row=0;row<2;row++) {
-      const opening=row?next:gap,y=row?-165:-40;
-      for(let x=24;x<=516;x+=28)
-        if(Math.abs(x-opening)>68)
-          this._bullet(x,y,Math.PI/2,speed,color,5.2);
-    }
+    this._laneRow(gap,-40);this._laneRow(next,-165);
     this.events.push({type:"lane",x:gap,y:-40,value:next,speed,rows:[{x:gap,y:-40},{x:next,y:-165}]});
   },
   _authorDrops(lead,heavy,drops) {
@@ -195,9 +221,11 @@ export const actOne = {
   },
   _updateActOneEnemy(e,h,p) {
     e.x=e.baseX+e.vx*e.age+e.turnVx*Math.max(0,e.age-e.turnAt)+e.amp*Math.sin(e.age*e.freq+e.phase);
-    e.y+=e.vy*h;
+    const hovering=e.holdFor>0&&e.y>=e.holdY;
+    if(hovering)e.holdFor-=h;
+    e.y+=e.vy*h*(hovering?HOVER:1);
     e.angle=Math.atan2(e.vx+(e.age>e.turnAt?e.turnVx:0)+e.amp*e.freq*Math.cos(e.age*e.freq+e.phase),e.vy)*.35;
-    if(e.age>=e.fireAt&&e.y>20&&e.y<680) {
+    if(e.age>=e.fireAt&&e.y<680&&this._mayFire(e,p)) {
       this._enemyFire(e,p);
       e.fireAt=e.age+e.fireRate*(this.stage<ACT_TWO_STAGE?ACT_ONE_STAGE_PACE[this.stage]*this._actOnePace():1-(this.stage-1)*.08);
     }

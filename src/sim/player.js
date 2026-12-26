@@ -11,6 +11,11 @@ export const SHIELD_CAP = 3;
 export const MAX_BOMBS = 4;
 export const SORTIE_POWER = 2;
 const SCATTER_INVULN = 2;
+const PACE = {kestrel:[[395,470],[200,215]],manta:[[355,430],[180,190]],wraith:[[440,510],[215,235]]};
+export const HULL_RADIUS = {kestrel:6,manta:8,wraith:6};
+const ROLL_SPEED = 740, ROLL_TIME = .25, ROLL_TIME_CHARGED = .34;
+const ROLL_REST = 1.6, ROLL_REST_CHARGED = 1.8;
+const ROLL_TAIL = .12;
 
 export const player = {
   selectShip(id) {
@@ -19,9 +24,9 @@ export const player = {
     const p=this.player;
     p.shipId=id;p.weaponType=this.selectedShip.weapon;p.specialType=this.selectedShip.special;
     p.shield=id==="manta"?1:0;p.maxShield=id==="manta"?1:0;p.shieldCap=SHIELD_CAP;
-    p.r=id==="manta"?9:7;
+    p.r=HULL_RADIUS[id];
     p.level=p.power=SORTIE_POWER;p.escorts=0;p.escortSlots=[];p.sidewinder=0;p.signature=0;
-    p.reflector=0;p.orbitals=[];p.drones=0;p.magnetBoost=0;
+    p.reflector=0;p.orbitals=[];p.magnetBoost=0;
     this._syncEscortSlots();this._syncOrbitals();this._syncArsenal();
     this._event("shipSelect",p.x,p.y,id);
     return true;
@@ -39,26 +44,21 @@ export const player = {
       const analogLength=Math.hypot(dx,dy);
       if(analogLength>1){dx/=analogLength;dy/=analogLength;}
     }
-    if (p.roll>0) { p.x+=p.rollX*740*h; p.y+=p.rollY*740*h; }
+    if (p.roll>0) { const speed=ROLL_SPEED*(1.42-.84*(1-p.roll/p.rollTime)); p.x+=p.rollX*speed*h; p.y+=p.rollY*speed*h; }
     else if (input.pointerActive&&Number.isFinite(input.pointerX)&&Number.isFinite(input.pointerY)) {
       const tx=this._clamp(input.pointerX,edge,540-edge),ty=this._clamp(input.pointerY,230,820);
       const dist=Math.hypot(tx-p.x,ty-p.y);
-      const speed=p.shipId==="manta"?(p.focus?185:420):p.shipId==="wraith"?(p.focus?230:500):(p.focus?210:460);
+      const speed=PACE[p.shipId][p.focus?1:0][1];
       const t=dist?Math.min(1,speed*h/dist):1;
       p.x+=(tx-p.x)*t; p.y+=(ty-p.y)*t;
-    } else { const speed=p.shipId==="manta"?(p.focus?170:325):p.shipId==="wraith"?(p.focus?205:405):(p.focus?190:360); p.x+=dx*speed*h; p.y+=dy*speed*h; }
+    } else { const speed=PACE[p.shipId][p.focus?1:0][0]; p.x+=dx*speed*h; p.y+=dy*speed*h; }
     p.x=this._clamp(p.x,edge,540-edge); p.y=this._clamp(p.y,230,820);
     if(Math.hypot(p.x-oldX,p.y-oldY)>.01){p.headingX=p.x-oldX;p.headingY=p.y-oldY;}
     p.vx=(p.x-oldX)/h;p.vy=(p.y-oldY)/h;
     p.bank=(p.bank||0)+(this._clamp((p.x-oldX)/(h*360),-1,1)-(p.bank||0))*Math.min(1,h*10);
-    p.trail.push({x:p.x,y:p.y,life:.3});
-    if (p.trail.length>20) p.trail.shift();
-    for (const q of p.trail) q.life-=h;
-    if (this._rand()<h*(p.focus?15:32))
-      this._particle(p.x+this._range(-8,8),p.y+22,this._range(-12,12),this._range(60,150),.32,this._range(2,5),"cyan","engine");
   },
   _roll(input) {
-    const p=this.player; if (p.rollCooldown>0||p.roll>0) return;
+    const p=this.player; if (p.rollCooldown>0||p.roll>0) return false;
     let dx=Number(!!input.right)-Number(!!input.left),dy=Number(!!input.down)-Number(!!input.up);
     if(!dx&&!dy){dx=Number(input.moveX)||0;dy=Number(input.moveY)||0;}
     if(!dx&&!dy&&input.pointerActive){
@@ -69,16 +69,15 @@ export const player = {
     const charged=p.wake>=.5;
     if(charged)p.wake-=.5;
     this.stats.rolls++;this._rollSerial++;
-    p.rollCharged=charged;p.rollX=dx;p.rollY=dy;p.roll=charged?.34:.25;
-    p.rollCooldown=charged?2.6:2.2;p.invuln=Math.max(p.invuln,charged?.45:.36);
-    this.shake=Math.max(this.shake,charged?5:3);this._burst(p.x,p.y,charged?38:18,"cyan",charged?170:110,"roll");
+    p.rollCharged=charged;p.rollX=dx;p.rollY=dy;p.roll=p.rollTime=charged?ROLL_TIME_CHARGED:ROLL_TIME;
+    p.rollCooldown=charged?ROLL_REST_CHARGED:ROLL_REST;p.rollReady=false;p.invuln=Math.max(p.invuln,p.roll+ROLL_TAIL);
     this._event("roll",p.x,p.y);if(charged)this._event("wakeRoll",p.x,p.y,p.wake);
+    return true;
   },
   _hurtPlayer(x,y) {
     const p=this.player;if(p.invuln>0)return;
     if(p.shield>0) {
-      p.shield--;this.stats.hitsTaken++;p.invuln=.65;this.shake=8;this.flash=.3;
-      this._burst(p.x,p.y,22,"cyan",150,"shield");
+      p.shield--;this.stats.hitsTaken++;p.invuln=.9;this._hold("shield");
       this._event("shieldHit",x,y,p.shield);
       if(p.shield===0)this._event("shieldBreak",p.x,p.y,0);
       this._syncArsenal();
@@ -86,17 +85,17 @@ export const player = {
     }
     this._scatterArsenal(x,y);
     p.hp--;this.stats.hitsTaken++;p.invuln=SCATTER_INVULN;this.combo=1;this._comboClock=0;
-    this.shake=13;this.flash=.5;this._burst(p.x,p.y,32,"cyan",220,"damage");
+    this.flash=.5;this._hold("hit");
     this._event("playerHit",x,y,p.hp);
     if(p.hp<=0) {
-      p.lives--;this.stats.livesLost++;this._event("lifeLost",p.x,p.y,p.lives);
+      p.lives--;this.stats.livesLost++;this._event("lifeLost",p.x,p.y,p.lives);this._hold("life");if(p.lives===1)this._drag("last");
       if(p.lives<=0) {
         this.mode="gameover";if(!this.practiceStage)this.best=Math.max(this.best,this.score);
         this._finishRun("defeat");
         this._event("gameover",p.x,p.y,this.score);
       } else {
         this._scatterArsenal(p.x,p.y);
-        p.hp=p.maxHp;p.level=p.power=1;p.drones=0;
+        p.hp=p.maxHp;p.level=p.power=1;
         p.shield=p.maxShield=p.shipId==="manta"?1:0;p.shieldCap=SHIELD_CAP;
         p.x=270;p.y=750;p.invuln=3.2;
         this.bullets=this.bullets.filter(b=>Math.hypot(b.x-p.x,b.y-p.y)>190);

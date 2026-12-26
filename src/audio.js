@@ -11,7 +11,7 @@ const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
 const GUNS = new Set(['kestrel', 'manta', 'wraith']);
-const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_FILES = { 2: ['sfx-aurelia'] }, WEATHER_FILES = { 2: ['sfx-weather'] }, BOSS_LEAD = 10;
+const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_FILES = { 2: ['sfx-aurelia'], 3: ['sfx-crown'], 4: ['sfx-leviathan'], 5: ['sfx-halcyon'], 6: ['sfx-sovereign'] }, WEATHER_FILES = Object.fromEntries([2, 3, 4, 5].map(stage => [stage, ['sfx-weather']])), BOSS_LEAD = 10;
 
 export class AudioEngine {
   constructor() {
@@ -51,7 +51,7 @@ export class AudioEngine {
   }
   _files(stage) { const flying = this.screen === 'play' || this.screen === 'pause'; return [...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'), 'sfx-gun-' + (this.ship ?? 'kestrel'), ...placeFiles(flying ? stage : 1, this.near), ...(flying ? WEATHER_FILES[stage] ?? [] : []), ...(this.near || !flying ? ['sfx-boss'] : []), ...(this.near ? BOSS_FILES[stage] ?? [] : [])]; }
   _chapter(state) {
-    if (state.stage !== this.stage) { this.stage = state.stage; this.bank.retry(); this.music = null; for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1), ...(state.stage >= 6 ? ['music-victory'] : [])]) prefetch(f); }
+    if (state.stage !== this.stage) { this.stage = state.stage; this.bank.retry(); this.music = null; for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1)]) prefetch(f); }
     const music = this.score.needs(state); this.near = state.near; this.ship = GUNS.has(state.ship) ? state.ship : 'kestrel'; const signature = [this.ship, this.screen, this.near, ...[...music].sort()].join();
     if (this.music && signature === this.signature) return;
     this.music = music; this.signature = signature; this.bank.hold(new Set([...this._files(this.stage), ...music]));
@@ -87,7 +87,7 @@ export class AudioEngine {
     if (!this.ready || !game) return;
     const t = this.now, batch = fresh && Array.isArray(game.events) && game.events !== this.events ? game.events : [];
     if (fresh) this.events = game.events;
-    const s = this.state = this.read(game, dt); if (fresh && dt > 0) this.still = s.live && s.time === this.time; s.still = this.still;
+    const s = this.state = this.read(game, dt); if (fresh && dt > 0) this.still = s.live && s.time === this.time && game.tempo !== 0; s.still = this.still;
     this.voices.heat = { calm: 0, engaged: 0.35, full: 1 }[this.score.level]; this.mixer.setPaused(s.paused, t); this.voices.tick(t);
     if (s.time < this.time - 0.001) { this.voices.silence(t); this.score.restart(t); }
     this.time = s.time;

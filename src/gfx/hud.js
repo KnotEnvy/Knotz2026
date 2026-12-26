@@ -19,9 +19,9 @@ function marker(hud, name, x, y) {
   place(hud, MARKER, index, x, y);
 }
 
-function score(hud, game) {
+function score(hud, game, wide) {
   write(hud, String(Math.floor(game.score)).padStart(8, '0'), 5, 4, { size: 'numeral' });
-  if (game.combo < 1.05) return;
+  if (wide || game.combo < 1.05) return;
   const x = write(hud, '×' + game.combo.toFixed(1), 5, 16, { size: 'numeral', tint: amber[3] });
   write(hud, 'CHAIN', x + 4, 16, { tint: DIM });
   hud.rect(x + 4, 24, 27, 2, DROP);
@@ -33,15 +33,16 @@ function stock(hud, p) {
   for (let k = 0; k < p.bombs; k++) place(hud, BOMB, 0, 259 - k * 8, 16);
 }
 
-function flagship(hud, boss, time) {
-  const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, health = Math.max(0, boss.hp / boss.maxHp) * 3 - (2 - phase);
+function flagship(hud, boss, time, game) {
+  const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, foot = game._bossGate(phase + 1), health = (boss.hp / boss.maxHp - foot) / (game._bossGate(phase) - foot);
   write(hud, boss.name, 135, 3, { align: .5, track: 1 });
   place(hud, BAR, 0, 74, 11);
   for (let k = 0; k < 3; k++) {
     const live = k === phase, fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, health)), CELL)) : 0;
-    const guard = live && boss.guard && time % .4 < .2;
-    hud.rect(75 + k * 40, 12, fill, 5, guard ? ivory[3] : live ? oxblood[4] : oxblood[2]);
-    hud.rect(75 + k * 40, 12, fill, 1, guard ? ivory[5] : live ? oxblood[5] : oxblood[3]);
+    const guard = live && boss.guard, at = 75 + k * 40;
+    hud.rect(at, 12, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[2]);
+    hud.rect(at, 12, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[3]);
+    if (guard) for (let x = Math.floor(time * 10) % 6; x < fill - 1; x += 6) hud.rect(at + x, 13, 2, 4, ivory[3]);
   }
 }
 
@@ -69,10 +70,11 @@ function loadout(hud, p, y) {
   hud.rect(x + 9, y + 2, Math.ceil(13 * Math.min(1, (p.reflector || 0) / 6)), 3, glass[3]);
 }
 
-function vitals(hud, p, time, hurt) {
+function vitals(hud, p, time, hurt, wide) {
   const y = 438, low = p.hp <= 1 && time % .5 < .25;
   let x = write(hud, 'HULL', 5, y, { tint: low ? oxblood[5] : DIM }) + 4;
   for (let k = 0; k < p.maxHp; k++) place(hud, HULL, tagged(HULL, k < p.hp ? low ? 'hit' : 'full' : k < p.hp + hurt ? 'hit' : 'empty'), x + k * 8, y);
+  if (wide) return;
   const charged = p.wake >= .5, lit = step(p.wake, VANES), left = 264 - VANES * 5;
   write(hud, 'WAKE', left - 5, y, { align: 1, tint: DIM });
   for (let k = 0; k < VANES; k++) place(hud, VANE, tagged(VANE, k < lit ? charged ? 'charged' : 'fill' : 'empty'), left + k * 5 + (k >= VANES / 2 ? 2 : 0), y);
@@ -93,16 +95,13 @@ function warning(layer, game, progress, reduced) {
   write(layer, 'FLAGSHIP SIGHTED: ' + sectorAt(game.stage).flagship, 135, BAND + 37, { shade: oxblood[2], align: .5, track: 1 });
 }
 
-function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, reduced) {
-  const [edge, ink] = TONES[tone], full = Math.max(measure(text), note ? measure(note, 'text') : 0) + 20, open = reduced ? 1 : age < .04 || left < .04 ? .35 : 1;
-  const w = Math.round(full * open / 2) * 2, x = 135 - w / 2, h = note ? 25 : 15;
-  hud.rect(x + 2, 119, w, h, DROP);
-  hud.rect(x, 117, w, h, NIGHT);
-  hud.rect(x, 117, w, 1, edge);
-  hud.rect(x, 116 + h, w, 1, edge);
+function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduced) {
+  const [edge, ink] = TONES[tone], w = measure(text) + (note ? measure(note, 'text') + 7 : 0), open = reduced ? 1 : Math.min(1, age / .1, left / .1), x = 135 - (w >> 1), half = Math.round((w / 2 + 7) * open);
+  hud.rect(135 - half, y + 9, half * 2, 1, edge);
   if (open < 1) return;
-  write(hud, text, 135, 121, { align: .5, tint: ink });
-  if (note) write(hud, note, 135, 132, { align: .5, tint: DIM, size: 'text' });
+  hud.rect(135 - half, y - 3, half * 2, 12, NIGHT);
+  const next = write(hud, text, x, y, { tint: ink });
+  if (note) write(hud, note, next + 6, y, { tint: BRIGHT, size: 'text' });
 }
 
 function tally(hud, game, slip, reduced) {
@@ -123,14 +122,14 @@ function tally(hud, game, slip, reduced) {
 export function drawHud(view) {
   const { game, hud, model, time, reduced } = view, p = game.player, act = bossWarningProgress(game);
   if (game.mode === 'playing' || game.mode === 'paused') {
-    score(hud, game);
+    score(hud, game, model.wide);
     stock(hud, p);
-    if (game.boss) flagship(hud, game.boss, time);
+    if (game.boss) flagship(hud, game.boss, time, game);
     else if (!game.practiceStage) rail(hud, game);
     if (!model.wide) loadout(hud, p, game.boss ? 20 : 17);
-    vitals(hud, p, time, model.hurt || 0);
+    vitals(hud, p, time, model.hurt || 0, model.wide);
   }
   if (act >= 0) warning(view.wash, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
-  else if (model.strip) strip(hud, model.strip, reduced);
+  else if (model.strip) strip(hud, model.strip, model.wide ? 25 : 32, reduced);
 }

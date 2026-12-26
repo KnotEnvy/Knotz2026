@@ -18,8 +18,13 @@ test('the whole field fits every window on one pixel grid', () => {
 });
 
 test('common windows get whole pixels, or the scale that fills the height', () => {
-  assert.equal(compose({ width: 1920, height: 1080 }).scale, 2);
+  assert.equal(compose({ width: 1920, height: 1080 }).scale, 2.4);
+  assert.equal(compose({ width: 1920, height: 960 }).scale, 2);
   assert.equal(compose({ width: 390, height: 844, ratio: 3, coarse: true }).scale, 4);
+  for (const [width, height] of [[1440, 1000], [1500, 1000]]) {
+    const box = compose({ width, height }); assert.ok(box.wide, `${width}x${height} keeps the desktop layout`); assert.ok(450 * box.scale >= height * .88);
+  }
+  assert.ok(450 * compose({ width: 1024, height: 768 }).scale > 750, 'a 4:3 window still fills its height');
   const laptop = compose({ width: 1366, height: 768 });
   assert.deepEqual([laptop.w, laptop.h], [800, 450]);
 });

@@ -150,7 +150,7 @@ v .X.|.X.|.X.|XXX|.X.
 """
 
 NUMERAL = r"""
-0 .XXXXX.|XXX..XX|XXX..XX|XXX..XX|XXX..XX|XXX..XX|XXX..XX|XXX..XX|.XXXXX.
+0 .XXXXX.|XX...XX|XX...XX|XX...XX|XX...XX|XX...XX|XX...XX|XX...XX|.XXXXX.
 1 ..XXX..|.XXXX..|..XXX..|..XXX..|..XXX..|..XXX..|..XXX..|..XXX..|..XXX..
 2 .XXXXX.|XX..XXX|....XXX|....XXX|...XXX.|..XXX..|.XXX...|XXX....|XXXXXXX
 3 XXXXXX.|....XXX|....XXX|..XXXX.|....XXX|....XXX|....XXX|XX..XXX|.XXXXX.
@@ -158,7 +158,7 @@ NUMERAL = r"""
 5 XXXXXXX|XXX....|XXX....|XXXXXX.|....XXX|....XXX|....XXX|XX..XXX|.XXXXX.
 6 .XXXXX.|XXX..XX|XXX....|XXXXXX.|XXX..XX|XXX..XX|XXX..XX|XXX..XX|.XXXXX.
 7 XXXXXXX|....XXX|....XXX|...XXX.|...XXX.|..XXX..|..XXX..|..XXX..|..XXX..
-8 .XXXXX.|XXX..XX|XXX..XX|.XXXXX.|XXX..XX|XXX..XX|XXX..XX|XXX..XX|.XXXXX.
+8 .XXXXX.|XXX..XX|XXX..XX|.XXXXX.|.XXXXX.|XXX..XX|XXX..XX|XXX..XX|.XXXXX.
 9 .XXXXX.|XXX..XX|XXX..XX|XXX..XX|XXX..XX|.XXXXXX|....XXX|XX..XXX|.XXXXX.
 . ..|..|..|..|..|..|..|XX|XX
 , ...|...|...|...|...|...|.XX|.XX|XX.

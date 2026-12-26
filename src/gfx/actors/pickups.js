@@ -1,7 +1,9 @@
 import { art } from '../core/atlas.js';
 import { actor } from '../registry.js';
+import { CYAN } from '../fx/effects.js';
 
 const KINDS = Object.fromEntries(['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb', 'life'].map(kind => [kind, art('fx/pickup_' + kind)]));
+const MEDAL = art('fx/medal'), METALS = ['steel', 'steel', 'ivory', 'azure', 'aqua'];
 
 actor('pickups', (list, view) => {
   for (const item of list) {
@@ -10,5 +12,11 @@ actor('pickups', (list, view) => {
     const sprite = KINDS[item.type] || KINDS.power, x = view.px(item.x), y = view.px(item.y);
     view.pickups.whole(sprite, sprite.at(item.age + item.id * .29), x, y);
     if (view.sector.sea) view.sea.shadow(sprite, 0, x, y, 8);
+  }
+  for (const [i, medal] of view.game.medals.entries()) {
+    if (medal.age < 0) continue;
+    const x = view.px(medal.x), y = view.px(medal.y);
+    view.pickups.whole(MEDAL, MEDAL.at(medal.age + i * .05, METALS[medal.tier]), x, y);
+    if (medal.age > .5 && view.fx.random() < view.dt * 12) view.fx.particle(x, y, 0, 0, .25, CYAN);
   }
 });

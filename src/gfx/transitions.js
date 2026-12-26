@@ -1,16 +1,15 @@
 import { art } from './core/atlas.js';
-import { keycap, measure, wrap, write } from './core/text.js';
+import { keycap, wrap, write } from './core/text.js';
 import { brass, ivory, oxblood, graticule, INK, panel, piece, place, table } from './kit.js';
-import { backdrop } from './backdrop.js';
+import { deepen, look, mount, show } from './picture.js';
 import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
 const chart = (name, w, h, x, across) => ({ x, across, h, ...Object.fromEntries(['sheet', 'route', 'inked', 'lit'].map(layer => [layer, art(name + '#' + layer, w, h)])) });
-const LOGO = art('ui/logo_compact'), PICTURE = art('title/interlude', 800, 450);
+const LOGO = art('ui/logo_compact'), GATE = Object.fromEntries(['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow'].map(name => [name, art('title/interlude#' + name)]));
+const BOLTS = [.9, 2.05], WORDS = .5;
 const WIDE = chart('ui/chart_route', 800, 450, 22, 126), TALL = chart('ui/chart_route_phone', 270, 284, 9, 42);
-export const CARD_TIME = 2.4;
+export const CARD_TIME = 3.4;
 export const ACT_PAGE = 3;
-
-const head = (text, room) => measure(text, 'titling') <= room ? 'titling' : 'display';
 
 function headline(layer, text, x, y, room, options) {
   const lines = wrap(text, room, 'titling');
@@ -36,7 +35,7 @@ function voyage(layer, { sheet, route, inked, lit, x: from, across, h }, stage, 
   return left;
 }
 
-export function sectorCard(layer, w, h, stage, age, { still = false, touch = false } = {}) {
+export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > .12;
   const slip = still || age > .17 ? 0 : 3, heading = act.name + '   ' + act.title;
   graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
@@ -48,7 +47,7 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
     write(layer, 'SECTOR ' + two(stage), right, oy + 42, { align: 1, size: 'display', depth: 2, tint: oxblood[4] });
     write(layer, sector.line, right, oy + 62, { align: 1, size: 'text', tint: ivory[4] });
     flagTag(layer, right - 148, oy + 76, sector.flagship);
-    if (!touch) write(layer, keycap('ENTER') + ' fly on', right - 12, oy + 426, { align: 1, size: 'text', tint: ivory[3] });
+    if (waiting || !touch) write(layer, waiting ? 'Loading the sector' : keycap('ENTER') + ' fly on', right - 12, oy + 426, { align: 1, size: 'text', tint: ivory[3] });
     return;
   }
   const cx = w >> 1, lines = wrap(sector.name, 262, 'titling').length, top = Math.max(8, (h - 366 - lines * 32) >> 1);
@@ -59,16 +58,41 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
   voyage(layer, TALL, stage, w, y, age, still);
   write(layer, sector.line, cx, y + 288, { align: .5, size: 'text', tint: ivory[4] });
   flagTag(layer, cx - 75, y + 300, sector.flagship);
+  if (waiting) write(layer, 'Loading the sector', cx, y + 326, { align: .5, size: 'text', tint: ivory[3] });
 }
 
-export function actPage(layer, w, h, stage, age, { still = false } = {}) {
-  const act = actAt(stage), wide = w >= 700, landed = still || age > .15, x = wide ? 40 : w >> 1, align = wide ? 0 : .5, y = wide ? h - 128 : 300, size = head(act.title, w - 16), low = size === 'titling' ? 0 : 1;
-  if (PICTURE.standing) backdrop(layer, w, h, { time: age, still, strike: true, away: false });
-  else { graticule(layer, 0, 0, w, h); layer.sprite(PICTURE, PICTURE.at(still ? 0 : age), w >> 1, h >> 1); }
-  layer.rect(0, y - 14, w, 84, table[0]);
-  layer.rect(0, y - 14, w, 1, brass[2]);
-  layer.rect(0, y + 69, w, 1, brass[2]);
-  write(layer, act.name, x, y - 2 + low * 3, { align, size: 'display', depth: 2, tint: oxblood[4] });
-  if (landed) write(layer, act.title, x, y + 18 + low * 4 - (still || age > .2 ? 0 : 3), { align, size, depth: 2 });
-  write(layer, act.line, x, y + 54 - low * 7, { align, size: 'text', tint: ivory[4] });
+export function waitPage(layer, w, h) {
+  graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
+  write(layer, 'Loading the chart', w >> 1, h >> 1, { align: .5, size: 'text', tint: ivory[3] });
+}
+
+function through(layer, w, h, age, still) {
+  const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w), k = still ? .35 : Math.min(1, age / ACT_PAGE), push = k * k * .7 + k * .3;
+  const [first] = glow.tag('sea'), [flash, after] = glow.tag('strike'), since = still ? 9 : Math.min(...BOLTS.map(at => age >= at ? age - at : 9));
+  const wave = still ? first : sea.at(age, 'sea'), lit = since < .06 ? flash : since < .17 ? after : since > .24 && since < .3 ? flash : wave;
+  const climb = Math.round((1 - k) * 22) - 6, near = { dx: -Math.round(push * 80), dy: Math.round(push * 20) }, far = { dx: Math.round(push * 44), dy: Math.round(push * 9) }, away = { dx: Math.round(k * 5), dy: climb };
+  const middle = Math.round(sky.w * .53), level = glow.points.horizon[0][1] + 10, craft = flight.frames[0], plume = { from: craft.ox - 16, to: craft.ox + craft.w + 5, top: craft.oy - 8, bottom: craft.oy + craft.h + 14 };
+  show(layer, sky, 0, view);
+  show(layer, glow, lit, view, { bottom: plume.top });
+  show(layer, glow, lit, view, { top: plume.top, bottom: level, from: plume.to });
+  show(layer, fleet, 0, view, { dx: Math.round(k * 3) });
+  show(layer, sea, wave, view);
+  deepen(layer, sea, wave, view, h);
+  show(layer, flight, 0, view, away);
+  show(layer, glow, lit, view, { ...plume, ...away });
+  show(layer, gate, 0, view, { from: middle, ...far });
+  show(layer, gate, 0, view, { to: middle, ...near });
+  show(layer, wreck, wave, view, near);
+  show(layer, glow, lit, view, { top: level, to: middle, ...near });
+  mount(layer, view, w, h);
+}
+
+export function actPage(layer, w, h, stage, age, { still = false, top = 0 } = {}) {
+  const act = actAt(stage), cx = w >> 1, y = top + (w >= 700 ? 26 : 20), style = { align: .5, depth: 2 };
+  through(layer, w, h, age, still);
+  if (!still && age <= WORDS) return;
+  write(layer, act.name, cx, y, { ...style, tint: brass[4] });
+  if (!still && age <= WORDS + .15) return;
+  const under = headline(layer, act.title, cx, y + 15 - (still || age > WORDS + .2 ? 0 : 3), w - 16, style);
+  write(layer, act.line, cx, under, { align: .5, size: 'text', tint: ivory[4] });
 }

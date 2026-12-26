@@ -124,7 +124,7 @@ export const sovereign = {
     } else {
       const n=[1,2,4][band],frame=++this._hazardId,bars=[];
       const xs=n===1?[p.x]:n===2?[p.x,p.x+(p.x<270?120:-120)]:[p.x-60,p.x+60,p.x-180,p.x+180];
-      for(const x of xs)bars.push(this._mirrorRail(x,e.y+e.h*.6,.75,.3,e.id,frame));
+      for(const x of xs)bars.push(this._mirrorRail(x,e.y+e.h*.6,1,.22,e.id,frame));
       bars[0].lead=true;bars[0].count=bars.length;
       this.events.push({type:"laserWarn",x:bars[0].pos,y:450,orient:"v",pos:bars[0].pos,value:false,mirror:true,count:bars.length,
         bars:bars.map(b=>({orient:"v",pos:b.pos,from:b.from,to:b.to}))});
@@ -168,7 +168,7 @@ export const sovereign = {
     }
   },
   _mirrorEscortFire(e,p) {
-    if(e.style==="kestrel")for(const dx of [-4,4])this._bullet(e.x+dx,e.y+10,Math.PI/2+e.side*.04,this._vel(240),"mirror",4.2);
+    if(e.style==="kestrel")for(const dx of [-9,9])this._bullet(e.x+dx,e.y+10,Math.PI/2+e.side*.04,this._vel(240),"mirror",4.2);
     else if(e.style==="manta")this._aimed(e.x,e.y+10,p.x,p.y,this._vel(205),"mirror",5);
     else for(let i=0;i<2;i++)this._bullet(e.x,e.y+10+i*16,Math.PI/2,this._vel(320),"mirror",4);
   },

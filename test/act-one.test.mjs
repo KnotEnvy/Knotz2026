@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf } from '../src/game.js';
+import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf } from './support/steady.js';
 
 const sortie = (ship = 'kestrel') => {
   const game = new Game(); game.selectShip(ship);
@@ -152,16 +152,16 @@ test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curta
   assert.ok(hp('scout', 1) <= 21, 'a power-2 Kestrel volley (3 x 7) deletes a sector-1 scout');
   assert.ok(hp('mini', 3) / hp('scout', 3) > 40, 'heavies take sustained fire');
   assert.ok(Math.abs(hp('wing', 4) - 30 * 1.66) < 1e-9 && Math.abs(hp('turret', 4) - 90 * 1.66) < 1e-9, 'sector 4 curtain unchanged');
-  assert.deepEqual([1, 2, 3, 4].map(s => { const g = quiet('kestrel', s); kit(g, ARRIVAL[s]); g._spawnBoss(); return g.boss.maxHp; }), [3800, 9000, 10500, 145000],
+  assert.deepEqual([1, 2, 3, 4].map(s => { const g = quiet('kestrel', s); kit(g, ARRIVAL[s]); g._spawnBoss(); return g.boss.maxHp; }), [4400, 10800, 12600, 145000],
     'a flagship meets an arrival-ledger kit with its authored HP');
 });
 
-test('every opening beat lands after its intro card (2.5 s or later)', () => {
+test('the first formation arrives within two seconds and fires nothing in the first second', () => {
   for (let stage = 1; stage <= 4; stage++) {
-    assert.ok(STAGE_BEATS[stage][0][0] >= 2.5, 'sector ' + stage + ' opens at ' + STAGE_BEATS[stage][0][0]);
+    assert.ok(STAGE_BEATS[stage][0][0] >= 1 && STAGE_BEATS[stage][0][0] <= 2, 'sector ' + stage + ' opens at ' + STAGE_BEATS[stage][0][0]);
     const game = sortie(); game.stage = stage; game.player.invuln = 99;
-    for (let i = 0; i < 148; i++) game.update(1/60, {});
-    assert.equal(game.enemies.length, 0, 'nothing flies under the sector ' + stage + ' card');
+    for (let i = 0; i < 60; i++) game.update(1/60, {});
+    assert.equal(game.enemies.length, 0);
     assert.ok(!game.bullets.length);
   }
 });
@@ -297,11 +297,11 @@ test('Act I mercy: a short kit meets softer craft and flagships; a ledger kit, d
   assert.ok(Math.abs(wing(2, { ...ARRIVAL[2], level: 13 }) - 50 * (1 - .045 * 2)) < 1e-9);
   assert.equal(quiet('kestrel', 3)._enemy('wing', 0, 0).maxHp, 84);
   const boss = (stage, loadout) => { const g = quiet('kestrel', stage); kit(g, loadout); g._spawnBoss(); return g.boss.maxHp; };
-  assert.equal(boss(2, ARRIVAL[2]), 9000);
-  assert.ok(boss(2, { ...ARRIVAL[2], level: 10 }) < 9000);
+  assert.equal(boss(2, ARRIVAL[2]), 10800);
+  assert.ok(boss(2, { ...ARRIVAL[2], level: 10 }) < 10800);
   assert.equal(boss(4, { level: 2 }), 145000, 'LEVIATHAN never softens');
   const drill = new Game(); drill.startDrill(3); Object.assign(drill.player, { level: 2, escorts: 0 }); drill._spawnBoss();
-  assert.equal(drill.boss.maxHp, 10500, 'drills fly the authored flagship');
+  assert.equal(drill.boss.maxHp, 12600, 'drills fly the authored flagship');
 });
 
 test('an Act I flagship phase break is a recovery opportunity for a short kit only', () => {

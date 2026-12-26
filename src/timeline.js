@@ -1,7 +1,7 @@
 import { ACT_TWO_STAGE } from './game.js';
-import { INTERLUDE, interludeAfter } from './sim/constants.js';
+import { BOSS_WARNING_LEAD, INTERLUDE, interludeAfter } from './sim/constants.js';
 
-export const BOSS_WARNING_LEAD = 3.2;
+export { BOSS_WARNING_LEAD };
 export const INTERLUDE_LENGTH = INTERLUDE;
 export function interludeLength(game) {
   const length = Number(game?._transitionLength);
