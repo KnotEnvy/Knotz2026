@@ -626,6 +626,29 @@ def signal(turn):
 
 WING = dict(kestrel=(1.3, (112, 46)), manta=(1.05, (58, 80)), wraith=(.95, (160, 88)))
 HEADING, BANK = 52, -5
+INK = dict(k=("slate", 4), j=("slate", 3), h=("slate", 1), q=("oxblood", 5), p=("oxblood", 4), e=("ivory", 4), f=("ivory", 5), E=("amber", 4), Q=("fire", 6), d=("ivory", 3),
+           C=("amber", 2), i=("slate", 2), g=("slate", 0))
+TOUCHES = dict(kestrel=[(85, 37, "kkjjjjjjk"), (84, 38, "kkjhhhhhh"), (92, 39, "h"), (124, 28, "EQE"), (123, 29, "EEQ")],
+               manta=[(64, 65, "EQE"), (62, 66, "EEQ")], wraith=[(162, 77, "EQ"), (161, 78, "EEQ")])
+KEEL = [("ivory", 5, 2), ("ivory", 4, 2), ("ivory", 3, 1), ("ivory", 2, 1), ("slate", 4, 2), ("slate", 3, 1), ("slate", 2, 1), ("steel", 4, 1), ("steel", 3, 1), ("steel", 2, 0)]
+CREST = [("ivory", 3, 5), ("ivory", 4, 5), ("ivory", 2, 4)]
+
+
+def finish(image, name):
+    """The last pass at final size, by hand: the holes closed, the glass given its glint, a keel of shadow along
+    every under edge so the hull stands off the bright water, and the sun along the top of the pale parts."""
+    out = image.copy()
+    for x, y, row in TOUCHES[name]:
+        for n, ink in enumerate(row):
+            out[y, x + n] = c(*INK[ink])
+    solid = out[..., 3] > 0
+    under, over = solid & ~shift(solid, 0, -1), solid & ~shift(solid, 0, 1)
+    done = out.copy()
+    for ramp, tone, to in KEEL:
+        done[under & (out == c(ramp, tone)).all(-1)] = c(ramp, to)
+    for ramp, tone, to in CREST:
+        done[over & ~under & (out == c(ramp, tone)).all(-1)] = c(ramp, to)
+    return done
 
 
 def flight():
@@ -638,6 +661,7 @@ def flight():
     for name in ("wraith", "manta", "kestrel"):
         k, centre = WING[name]
         image, lamps = title.rendered(name, k, (220, 130), centre, HEADING, BANK)
+        image = finish(image, name)
         for state, (length, width) in enumerate(((1.0, 1.0), (1.25, .9), (.8, 1.1))):
             g = Art(220, 130)
             for p in title.NOZZLES[name]:
