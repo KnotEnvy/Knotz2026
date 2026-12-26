@@ -228,7 +228,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, tetherLaunch: 6, sovereignGrow: 6 }[type],
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -718,6 +718,9 @@ test('a boss comes apart in stages on the game clock, ends on one great blast, a
       heard.map(h => h[1]).sort((a, b) => a - b),
     );
     assert.ok(clear - after > 1.2 && clear < length - 2.4, 'then quiet, then a fanfare that has time to finish');
+    if (stage === 4)
+      for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.flood', 1.1], ['leviathan.close', 6.2], ['water.large', 6.9]])
+        assert.ok(Math.abs(heard.find(h => h[0] === name)[1] - at) < 0.04, 'the ship goes down with the picture: ' + name);
   }
   const e = await engine(), game = field();
   game.boss = null;
@@ -861,12 +864,76 @@ test('only the heavy volleys have a signature, and not every one in a row', asyn
   assert.equal(count('shot.volley'), 2, 'the lane warning has the floor');
 });
 
+test('each sector is named once in its own material, and the deck answers what is seen on it', async () => {
+  for (const stage of STAGES) {
+    const e = await engine({ stage }), game = field({ stage, time: 0, stageTime: 0 }), { count } = listen(e),
+      hold = () => {
+        game.stageTime = -1 / 60;
+        e.step(game);
+      };
+    hold();
+    await e.audio.settle();
+    for (let i = 0; i < 90; i++) hold();
+    assert.equal(count('place.' + stage), 0, 'silent while the card holds the clock');
+    await e.run(game, 2);
+    assert.equal(count('place.' + stage), 1);
+    e.audio.setScreen('title');
+    e.step(game);
+    await e.audio.settle();
+    e.audio.setScreen('play');
+    Object.assign(game, { time: 0, stageTime: 0, practiceStage: stage });
+    e.step(game);
+    assert.equal(count('place.' + stage), 1, 'not in a drill');
+    delete game.practiceStage;
+    e.step(game);
+    assert.equal(count('place.' + stage), 2, 'and again on a new flight');
+  }
+  const e = await engine(), game = field(), { count } = listen(e);
+  for (let i = 0; i < 40; i++) {
+    send(e, game, { type: 'explode', x: 200, y: 300, value: 'scout' });
+    e.step(game, 0.2);
+  }
+  assert.ok(count('water.small') > 10 && count('water.small') < 35 && !count('hull.quench'), 'most small craft leave a half that falls in the sea');
+  send(e, game, { type: 'explode', x: 200, y: 300, value: 'gunboat' });
+  assert.equal(count('hull.quench'), 1);
+});
+
+test('LEVIATHAN slides past between phases, is holed as she weakens, and beats only once the core is out', async () => {
+  const e = await engine({ stage: 4 }), boss = { x: 270, y: 150, hp: 100, maxHp: 100, age: 9, phase: 2, core: 0 },
+    game = field({ stage: 4, stageTime: 60, boss });
+  await e.run(game, 0.5);
+  const { count } = listen(e);
+  send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 3 });
+  assert.equal(count('leviathan.pass'), 1);
+  boss.phase = 3;
+  e.step(game, 0.5);
+  assert.equal(count('leviathan.beat'), 0);
+  boss.core = 1;
+  e.step(game, 0.5);
+  assert.equal(count('leviathan.beat'), 1);
+  for (const hp of [25, 19, 13, 8, 4]) {
+    boss.hp = hp;
+    e.step(game, 0.4);
+  }
+  assert.equal(count('boss.burst'), 5);
+});
+
+test('the mirror wipes to the sector it remembers', async () => {
+  const e = await engine({ stage: 6 }), game = field({ stage: 6, stageTime: 60, boss: { x: 270, y: 150, hp: 100, age: 9, phase: 1 } });
+  await e.run(game, 0.5);
+  const { count } = listen(e);
+  send(e, game, { type: 'mirrorMemory', x: 270, y: 150, value: 2 });
+  assert.equal(count('mirror.wipe') + count('place.2'), 2);
+  send(e, game, { type: 'mirrorEscortDown', x: 100, y: 150, value: 0 });
+  assert.equal(count('mirror.break'), 1);
+});
+
 test('stamps land in the voice of what they stamp, and medals finish a route with their own call', async () => {
   const e = await engine(), game = field(), rates = {};
   for (const name of ['cleared', 'new-record', 'lost', 'grade-s', 'grade-a', 'grade-b', 'grade-c', 'grade-d']) {
     e.audio.stamped(name);
-    rates[name] = e.audio.voices.live.at(-1).source.playbackRate.value;
-    assert.equal(e.audio.voices.live.at(-1).name, 'stamp');
+    const stamp = e.audio.voices.live.findLast(voice => voice.name === 'stamp');
+    rates[name] = stamp.source.playbackRate.value;
     e.step(game, 0.6);
   }
   assert.ok(rates['grade-s'] < rates['grade-b'] && rates['grade-b'] < rates['grade-d'] && rates.lost < rates.cleared);

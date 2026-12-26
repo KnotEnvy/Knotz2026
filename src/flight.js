@@ -32,9 +32,7 @@ export class Flight {
     this.lesson =
       !this.drill && career.ships[ship] && !Object.values(career.ships).some(record => record.sorties) ? { age: 0, tried: new Set() } : null;
     this.leafed = 9;
-    this.readout.quiet = card;
     this.readout.update(game, 0);
-    this.readout.quiet = false;
     this.card = card && !this.drill ? { stage: game.stage, age: 0 } : null;
     if (firing) controls.hold('Space');
   }
@@ -134,9 +132,7 @@ export class Flight {
     game.update(dt, input);
     const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE && renderer.atlas.has(['act']);
     if (paged && tapped && left < ACT_PAGE - 0.3) this.depart();
-    this.readout.quiet = game.stage !== stage;
     this.readout.update(game, dt);
-    this.readout.quiet = false;
     if (this.readout.stamped) this.shell.audio.stamped?.('cleared');
     if (game.boss && !game.practiceStage && markEncounter(career, game.stage)) saveProgress(career);
     if (game.stage !== stage && game.mode === 'playing') {
