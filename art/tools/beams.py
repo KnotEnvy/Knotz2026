@@ -294,4 +294,30 @@ def arcs(seed=57):
     save("bosses/halcyon_emp", frames, [("gather", 0, 15), ("live", 16, 31), ("pulse", 32, 47)], [80] * 48, (8, 8))
 
 
-JOBS = {"beams/halcyon": lambda: lattice("halcyon_beam", ROSE), "beams/void": lambda: lattice("halcyon_void", VOID, seed=31), "beams/mirror": mirror, "beams/emp": arcs}
+def underglow():
+    """Fire under cloud: the undersides of the billows catch it, nearest first and hottest, then the light draws back and is gone."""
+    from spray import Plate
+    for name, (w, h), count, seed in (("small", (97, 65), 9, 5), ("large", (193, 121), 22, 9)):
+        rng = np.random.default_rng(seed)
+        lobes = sorted(((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(7, 15)) for _ in range(count * 3)), key=lambda l: np.hypot(l[0], l[1]))
+        lobes = [l for l in lobes if np.hypot(l[0], l[1]) < 1][:count]
+        frames = []
+        for reach, power in ((.4, .6), (.7, .85), (1, 1), (1, .9), (1, .7), (.9, .5), (.75, .32), (.55, .18)):
+            p = Plate(w, h)
+            for ux, uy, size in lobes:
+                far = np.hypot(ux, uy)
+                if far > reach:
+                    continue
+                cx, cy = ux * (w / 2 - 15), uy * (h / 2 - 15)
+                heat = power * (1 - far / (reach + .25))
+                inside = np.hypot(p.x - cx, p.y - cy) < size
+                cap = inside & (p.y - cy > size * (1 - .9 * heat - .12))
+                p.paint(cap, ("fire", 1))
+                p.paint(cap & (np.hypot(p.x - cx, p.y - cy) > size - 1.6 - heat * 2), ("fire", 2))
+                if heat > .45:
+                    p.paint(cap & (np.hypot(p.x - cx, p.y - cy) > size - 1.2) & (np.abs(p.x - cx) < size * .7), ("fire", 4 if heat > .7 else 3))
+            frames.append(p.image())
+        save(f"bosses/halcyon_glow_{name}", frames, [("burn", 0, 7)], [60, 60, 80, 90, 110, 130, 150, 170], (w // 2, h // 2))
+
+
+JOBS = {"beams/halcyon": lambda: lattice("halcyon_beam", ROSE), "beams/void": lambda: lattice("halcyon_void", VOID, seed=31), "beams/mirror": mirror, "beams/emp": arcs, "beams/underglow": underglow}
