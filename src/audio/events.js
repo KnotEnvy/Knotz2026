@@ -12,7 +12,6 @@ const SHOT = {
   rose: 'shot.fan',
   cyan: 'shot.fast',
   magenta: 'shot.heavy',
-  violet: 'shot.heavy',
   void: 'shot.heavy',
 };
 const SPELL = 0.5, LETTER = 0.09;

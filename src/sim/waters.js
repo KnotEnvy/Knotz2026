@@ -46,8 +46,8 @@ const SLIP = { time: 1.8, away: 104 };
 const VIEW = 450, AHEAD = 60, BESIDE = 14, LENGTH = 60, ABREAST = 60, ASTERN = 135;
 
 export const waters = {
-  _lurk(row, from, to, { out = 110, squad = 0, fireRate = 2.2 } = {}) {
-    const y = AHEAD * 2 * this.stageTime + (VIEW - row) * 2, e = this._enemy('turret', from * 2, y, { vy: AHEAD * 2, fireAt: Infinity, fireRate, squad });
+  _lurk(row, from, to, out = 110) {
+    const y = AHEAD * 2 * this.stageTime + (VIEW - row) * 2, e = this._enemy('turret', from * 2, y, { vy: AHEAD * 2, fireAt: Infinity, fireRate: 2.2 });
     return Object.assign(e, { lee: { from: from * 2, to: to * 2, at: (out * 2 - y) / (AHEAD * 2) }, phasing: true, bare: true });
   },
   _slipOut(e) {

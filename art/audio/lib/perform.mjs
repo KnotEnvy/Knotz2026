@@ -8,17 +8,17 @@ function phrases(notes) {
   return out;
 }
 
-export function perform(notes, beat, { bend = 1, lean = 1, depth = 1, falls = 1, glide = 1 } = {}) {
+export function perform(notes, beat, { bend = 1, falls = 1, glide = 1 }) {
   const r = rng('take' + notes.map(n => n.b.toFixed(2) + n.p % 12).join()), ms = v => v / 1000 / beat, out = [];
   for (const phrase of phrases(notes)) {
     const top = phrase.reduce((k, n, i) => (n.p >= phrase[k].p ? i : k), 0), from = phrase[0].b, crest = Math.max(0.01, phrase[top].b - from), last = phrase.at(-1), span = Math.max(0.01, last.b - from - crest);
     phrase.forEach((n, i) => {
       const size = n.full ?? n.d, before = phrase[i - 1], after = phrase[i + 1], at = n.b - from, climb = at <= crest ? at / crest : 1 - (at - crest) / span, leap = before ? n.p - before.p : 0, long = size * beat > 0.42, short = size <= 0.5, clipped = n.d < size * 0.7;
       const arc = 0.7 + 0.3 * Math.sin(Math.PI / 2 * clamp(climb, 0, 1)), stress = n.b % 4 < 0.01 ? 0.05 : n.b % 1 > 0.01 ? -0.06 : 0, weight = short ? -0.07 : long ? 0.03 : 0;
-      const v = clamp((n.v / 0.86) * (1 - depth + depth * (arc + stress + weight + r.gauss() * 0.035)), 0.2, 1.15);
+      const v = clamp((n.v / 0.86) * (arc + stress + weight + r.gauss() * 0.035), 0.2, 1.15);
       const late = (i ? 0 : 7) + (i === top && long ? 11 : 0) + (short ? (n.b % 1 > 0.3 ? 5 : -3) : 0) + r.gauss() * 4;
       const again = after && after.p === n.p, joined = after && after.b - n.b - size < 0.05 && !clipped, tongue = !before || before.p === n.p || n.v >= 1 || before.b + (before.full ?? before.d) < n.b - 0.05 || !long && r() < 0.35;
-      const g = { ...n, b: Math.max(0, n.b + ms(late) * lean), v, tongue, glide: 0.009, bend: 0, bendTime: 0.1, vib: 0, vibDelay: 0.2, swell: 0, fall: 0 };
+      const g = { ...n, b: Math.max(0, n.b + ms(late)), v, tongue, glide: 0.009, bend: 0, bendTime: 0.1, vib: 0, vibDelay: 0.2, swell: 0, fall: 0 };
       g.d = clipped ? n.d : joined ? size * (again ? 0.84 : 1.01) : size * (size > 1.5 ? 0.9 : 0.93);
       if (leap >= 4 && !g.tongue) g.glide = 0.022 + 0.012 * r(); else if (Math.abs(leap) <= 2 && before) g.glide = 0.012;
       if (i === top && size * beat > 0.5) { g.bend = -2 * bend; g.bendTime = 0.11 + 0.07 * r(); } else if (long && (!i || leap >= 5)) { g.bend = -(0.7 + 0.6 * r()) * bend; g.bendTime = 0.055 + 0.03 * r(); } else if (!short && r() < 0.3) { g.bend = -0.4 * bend; g.bendTime = 0.04; }
