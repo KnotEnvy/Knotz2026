@@ -6,7 +6,8 @@ import { fly, hot, lost, mounted, put } from './common.js';
 import { charge, exhaust, flight, leaning, wound } from './life.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
-const GUNNER = art('enemies/tail_gunner');
+const BOMBERS = { 6: { dive: art('enemies/mirror_box_bomber'), climb: art('enemies/mirror_box_bomber_north') } };
+const GUNNERS = { 6: art('enemies/mirror_tail_gunner') }, GUNNER = art('enemies/tail_gunner');
 const ACES = { 6: art('enemies/mirror_sky_ace') }, SKY_ACE = art('enemies/sky_ace');
 const DRONE = art('enemies/drone');
 const FOUNDRY = { small: art('enemies/foundry_small'), large: art('enemies/foundry_large') };
@@ -18,17 +19,18 @@ const ACE_ROLL = 0.42, LIFT = 28, DUSK = [48, 40, 84], FALLS = 2.8;
 const smoke = (view, x, y, speed = 0.7) => view.fx.play(PUFF, x, y, { layer: 'air', vx: view.fx.random(-4, 8), vy: view.fx.random(-26, -14), speed });
 
 actor('boxBomber', (e, view) => {
-  const sprite = e.climb ? BOMBER.climb : BOMBER.dive, worn = e.hp < e.maxHp * 0.5;
+  const fleet = BOMBERS[view.game.stage] || BOMBER, gunner = GUNNERS[view.game.stage] || GUNNER;
+  const sprite = e.climb ? fleet.climb : fleet.dive, worn = e.hp < e.maxHp * 0.5;
   const at = fly(sprite, sprite.at(e.age, worn ? 'damaged' : 'level'), e, view, { lift: 22 });
-  for (const { x, y } of lost(e, at, view.game)) put(view.air, GUNNER, GUNNER.tag('stump')[0], x, y);
+  for (const { x, y } of lost(e, at, view.game)) put(view.air, gunner, gunner.tag('stump')[0], x, y);
   if (worn && view.fx.random() < view.dt * 7) smoke(view, at.x + view.fx.random(-20, 20), at.y, 1);
 });
 
 actor('tailGunner', (e, view) => {
-  const at = mounted(e, view);
-  const frame = GUNNER.dir(e.aim + Math.PI / 2);
-  put(view.air, GUNNER, frame, at.x, at.y, hot(e));
-  charge(view, GUNNER, frame, e, at.x, at.y, e.round || 'red');
+  const at = mounted(e, view), gunner = GUNNERS[view.game.stage] || GUNNER;
+  const frame = gunner.dir(e.aim + Math.PI / 2);
+  put(view.air, gunner, frame, at.x, at.y, hot(e));
+  charge(view, gunner, frame, e, at.x, at.y, e.round || 'red');
 });
 
 actor('skyAce', (e, view) => {

@@ -11,7 +11,7 @@ ANCHORS = {"nose": (0, -11.4, 1.3), "nozzle": (0, 11.0, 1.6)}
 
 def model():
     m = Model()
-    m.wing([(2, -1.5, 7.5, 1, 1.5), (7.5, -4.5, 2.6, 1.6, 1.2), (13.2, -10.5, -5.6, 2.6, .5)], "oxblood", "wing", crest=.36, base=3.1, gain=4.4)
+    m.wing([(2, -1.5, 7.5, 1, 1.5), (7.5, -5.0, 3.6, 1.6, 1.2), (13.2, -10.5, -3.0, 2.6, .5)], "oxblood", "wing", crest=.36, base=3.1, gain=4.4)
     m.loft([(-9.2, 0, 1.2, 2.7, 2.8), (-6, 0, 1, 3.3, 4), (1, 0, 1, 3.2, 4.4), (7, 0, 1.2, 2.3, 3.2)], "oxblood", "body", profile=SPINE, base=3.3, gain=4)
     m.loft([(-11, 0, 1.3, 2.2, 2.2), (-8.8, 0, 1.2, 2.9, 3)], "steel", "ring", profile=SPINE, base=4.4, gain=3)
     m.loft([(6.6, 0, 1.3, 2.4, 3), (10.6, 0, 1.6, 1.5, 1.8)], "steel", "nozzle", profile=SPINE, base=2.4, gain=3.4)
