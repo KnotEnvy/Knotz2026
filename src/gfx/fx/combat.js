@@ -23,7 +23,8 @@ const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
-const variant = (fx, size) => size < 2 ? pick(fx, 'burst', 'burst_b') : 'burst';
+const LOOKS = ['burst', 'burst_b', 'burst_c'];
+const variant = (fx, sprite) => pick(fx, ...LOOKS.filter(tag => sprite.tags[tag]));
 export const wet = (view, x, y) => !!view.sector.sea && !view.sea.landAt(x, y);
 
 export function splash(view, x, y, size = 0) {
@@ -58,8 +59,8 @@ export function smoulder(view, x, y, wisp = true, sea = false) {
 
 function vacuum(view, x, y, size, kind) {
   const { fx, light } = view, delay = Math.min(.2, fx.salvo++ * .035);
-  fx.play(SHELL[size], x, y, { tag: variant(fx, size), delay, speed: fx.random(.9, 1.1) });
-  if (size > 1) for (let i = 0; i < 2; i++) fx.play(SHELL[0], x + fx.random(-36, 36), y + fx.random(-30, 30), { tag: variant(fx, 0), delay: .16 + i * .14 });
+  fx.play(SHELL[size], x, y, { tag: variant(fx, SHELL[size]), delay, speed: fx.random(.9, 1.1) });
+  if (size > 1) for (let i = 0; i < 2; i++) fx.play(SHELL[0], x + fx.random(-36, 36), y + fx.random(-30, 30), { tag: variant(fx, SHELL[0]), delay: .16 + i * .14 });
   light.flash(x, y, [70, 130, 220][size], '#fff0d0', [.12, .18, .3][size], [1.6, 2, 2.6][size]);
   fx.burst(x, y, [4, 8, 18][size], [70, 105, 150][size], [.7, 1, 1.6][size], SPARK, { drag: 0 });
   debris(view, x, y, [2, 5, 12][size], [55, 80, 120][size], kind);
@@ -68,8 +69,8 @@ function vacuum(view, x, y, size, kind) {
 export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   if (view.sector.airless) { vacuum(view, x, y, size, kind); return; }
   const { fx, light } = view, lift = afloat ? 0 : 14, delay = Math.min(.2, fx.salvo++ * .035);
-  fx.play(BLAST[size], x, y, { tag: variant(fx, size), sea: afloat, delay, speed: fx.random(.9, 1.12) });
-  if (size > 1) for (let i = 0; i < 2; i++) fx.play(BLAST[0], x + fx.random(-34, 34), y + fx.random(-30, 30), { tag: variant(fx, 0), delay: .2 + i * .17, sea: afloat, speed: fx.random(.9, 1.1) });
+  fx.play(BLAST[size], x, y, { tag: variant(fx, BLAST[size]), sea: afloat, delay, speed: fx.random(.9, 1.12) });
+  if (size > 1) for (let i = 0; i < 2; i++) fx.play(BLAST[0], x + fx.random(-34, 34), y + fx.random(-30, 30), { tag: variant(fx, BLAST[0]), delay: .2 + i * .17, sea: afloat, speed: fx.random(.9, 1.1) });
   light.flash(x + lift * .4, y + lift, [54, 96, 170][size], '#ff9a48', [.35, .6, 1][size], [1, 1.3, 1.8][size], afloat);
   fx.burst(x, y, [3, 6, 16][size], [80, 120, 190][size], [.35, .5, .8][size], SPARK, { drag: 2.4 });
   debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
@@ -151,10 +152,13 @@ effect('explode', (e, view, x, y) => {
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
   if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
 });
-effect('bossDown', (e, view, x, y) => { if (e.value > 4) return;
-  for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
-  view.fx.after(1.5, v => blast(v, x, y, 2));
+const TOLL = [[0, -56, -14, 1], [.12, 44, 24, 0], [.3, 58, -18, 2], [.52, -30, 34, 0], [.66, -78, 12, 1], [.9, 26, -38, 0], [1.02, 48, 32, 1], [1.28, -56, -22, 2], [1.5, 82, 4, 0], [1.62, -20, 42, 1]];
+effect('bossDown', (e, view, x, y) => {
+  if (e.value > 4) return;
+  const side = view.fx.random() < .5 ? -1 : 1;
+  for (const [delay, dx, dy, size] of TOLL) view.fx.after(delay, v => blast(v, x + side * dx + v.fx.random(-8, 8), y + dy + v.fx.random(-6, 6), size));
 });
+
 function glint(view, x, y, radius, tint, power) {
   const { fx, time } = view;
   if (time >= fx.glinted && time - fx.glinted < .075) return;
@@ -165,7 +169,7 @@ effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => glint(view, x, y - 3, 3
 const spark = (view, metal, x, y) => view.fx.play(SPARKS[metal], x, y, { tag: pick(view.fx, 'a', 'b') });
 effect(['chipHit', 'railHit'], (e, view, x, y) => spark(view, PLATED.has(e.value) ? 'hull' : 'steel', x + Math.round(view.fx.random(-2, 2)), y + Math.round(view.fx.random(-2, 2))));
 effect('bossCoreHit', (e, view, x, y) => { spark(view, 'core', x, y); glint(view, x, y, 34, '#ffb060', .7); });
-effect('missileHit', (e, view, x, y) => { view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: variant(view.fx, 0) }); glint(view, x, y, 34, '#ffb060', .7); });
+effect('missileHit', (e, view, x, y) => { view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: variant(view.fx, BLAST[0]) }); glint(view, x, y, 34, '#ffb060', .7); });
 effect('bossArmorHit', (e, view, x, y) => spark(view, 'armour', x, y));
 effect('medal', (e, view, x, y) => view.fx.burst(x, y, 2 + e.value, 50, .25, CYAN));
 effect('mineBurst', (e, view, x, y) => { blast(view, x, y, 1, true); splash(view, x, y, 1); });
