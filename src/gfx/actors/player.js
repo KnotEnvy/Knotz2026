@@ -27,6 +27,7 @@ function pose(sprite, p) {
 const SPARK = rgba(146, 198, 255), GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
+const rings = { shield: 0, reflector: 0 }, SHOWN = 1.1, FADING = 0.35, LAST_CHARGE = [2.4, 0.4];
 
 function afterimages(craft, frame, p, x, y, view) {
   const { dt, hero, fx } = view, rolling = p.roll > 0;
@@ -58,6 +59,10 @@ function afterimages(craft, frame, p, x, y, view) {
   });
   if (p.wake >= 0.5 && !rolling && fx.random() < dt * (14 + p.wake * 16))
     fx.particle(x + (fx.random() < 0.5 ? -1 : 1) * fx.random(9, 15), y + fx.random(2, 9), 0, 46, 0.3, CYAN);
+}
+
+function ring(sprite, left, held, { hero, time }, x, y) {
+  if (left > 0 || held) hero.whole(sprite, sprite.at(time), x, y, 0, held ? 255 : 255 * Math.min(1, left / FADING));
 }
 
 actor('player', (p, view) => {
@@ -99,11 +104,18 @@ actor('player', (p, view) => {
       if (heft > 1 && p.firePulse > 0.7) for (const side of [-1, 1]) hero.rect(x + dx + side * 4 - (side < 0 ? heft - 1 : 0), y + dy, heft, 1, SPARK);
     }
   for (const o of p.orbitals) hero.sprite(ORBITAL, 0, view.px(o.x), view.px(o.y), 0, o.cool > 0 ? 0xff707070 : WHITE);
-  if (p.shield > 0) hero.whole(SHIELD.idle, SHIELD.idle.at(time), x, y);
-  if (p.reflector > 0 && (p.reflector > 1.5 || time % 0.2 < 0.1)) hero.whole(REFLECT.idle, REFLECT.idle.at(time + 0.2), x, y);
+  for (const kind in rings) rings[kind] = Math.max(0, rings[kind] - view.dt);
+  if (p.shield > 0) ring(SHIELD.idle, rings.shield, p.focus || (p.shield === 1 && time % LAST_CHARGE[0] < LAST_CHARGE[1]), view, x, y);
+  if (p.reflector > 0) ring(REFLECT.idle, rings.reflector, p.focus || (p.reflector < 1.5 && time % 0.2 < 0.1), view, x, y);
   if (p.focus || view.showHitbox) over.whole(CORE, CORE.at(time), x, y);
 });
 
+effect(['shieldUp', 'shieldRestore', 'shieldHit'], () => {
+  rings.shield = SHOWN;
+});
+effect(['reflectorUp', 'reflect'], () => {
+  rings.reflector = SHOWN;
+});
 effect('rollReady', () => {
   roll.glint = READY;
 });

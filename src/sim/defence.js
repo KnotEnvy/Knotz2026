@@ -117,7 +117,7 @@ export const defence = {
         const dy = b.y - sy;
         if (dx * dx + dy * dy < r * r) {
           b.dead = true;
-          shot.dead = true;
+          if (--shot.eats <= 0) shot.dead = true;
           if (!eaten) {
             ex = b.x;
             ey = b.y;

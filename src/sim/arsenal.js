@@ -4,11 +4,13 @@ import { SHIELD_CAP } from './player.js';
 const STREAM_CEILING = 8;
 const OVERPOWER_DAMAGE = 0.06;
 export const MAX_ESCORTS = 6;
+export const ESCORT_BERTH = { kestrel: 44, manta: 52, wraith: 42 };
 const ORBIT_RADIUS = 46;
 export const ORBITAL_COOL = 0.6;
 const ORBITALS_SHOWN = 6;
-const BOLTS = [[5, 12, 25], [6, 10, 14], [7, 10, 7], [5, 10, 4], [3, 10, 2], [2, 8, 0]];
-const HEFT_STRETCH = [1, 1, 1.15, 1.3], RAIL_GAP = [12, 12, 15, 18];
+const BOLTS = [[2, 30, 25], [3, 22, 14], [4, 14, 7], [5, 10, 4], [3, 10, 2], [2, 8, 0]];
+const CRESCENTS = [[2, 38, 25], [3, 24, 14], [4, 13, 5], [3, 13, 3], [2, 13, 0]], RAILS = [[2, 24, 14], [3, 12, 6], [2, 18, 3], [1, 0, 0]];
+const HEFT_STRETCH = [1, 1.1, 1.3, 1.6];
 const FLAK_REACH = 0.5;
 export function overpowerGrowth(over) {
   return over > 0 ? 1.6 * Math.log1p(over / 6) : 0;
@@ -132,6 +134,9 @@ export const arsenal = {
   _fireStretch() {
     return HEFT_STRETCH[this._heft()];
   },
+  _battery(sizes) {
+    return sizes.find(([, , from]) => this.player.level >= from);
+  },
   _fire() {
     const p = this.player, level = p.level, structural = Math.min(level, STREAM_CEILING), heft = this._heft(),
       stretch = this._fireStretch();
@@ -139,7 +144,7 @@ export const arsenal = {
       grow = overpowerGrowth(over);
     const hitGrow = grow * 0.5;
     if (p.weaponType === 'spread') {
-      const [n, gap] = BOLTS.find(b => level >= b[2]), center = (n - 1) / 2, r = level >= 4 ? 4.5 : 3.5;
+      const [n, gap] = this._battery(BOLTS), center = (n - 1) / 2, r = level >= 4 ? 4.5 : 3.5;
       const damage = ((structural + 1) / n) * (p.focus ? 8 : 7) * scale;
       for (let i = 0; i < n; i++) {
         const off = i - center, edge = Math.abs(off) > center - 1 && n > 3 ? Math.sign(off) : 0;
@@ -157,17 +162,17 @@ export const arsenal = {
         });
       }
     } else if (p.weaponType === 'missile') {
-      const n = Math.min(4, 1 + Math.ceil(structural / 2)), center = (n - 1) / 2;
+      const [n, gap] = this._battery(CRESCENTS), center = (n - 1) / 2, full = Math.min(4, 1 + Math.ceil(structural / 2));
       for (let i = 0; i < n; i++) {
         const off = i - center;
         this._shot({
-          x: p.x + off * 13,
+          x: p.x + off * gap,
           y: p.y - 20,
           vx: off * (p.focus ? 12 : 48),
           vy: -880,
           r: 3.8 + grow,
           hitR: 3.8 + hitGrow,
-          damage: (p.focus ? 8 : 7) * scale,
+          damage: ((p.focus ? 8 : 7) * scale * full) / n,
           kind: 'shot',
           heft,
           age: 0,
@@ -194,8 +199,8 @@ export const arsenal = {
         this._event('missileLaunch', p.x, p.y, p.shipId);
       }
     } else {
-      const n = structural >= 6 ? 3 : structural >= 3 ? 2 : 1, damage = ((p.focus ? 14 : 12) + (structural - 1) * 1.6) * scale;
-      const gap = n === 2 ? 18 : RAIL_GAP[heft];
+      const [n, gap] = this._battery(RAILS), full = structural >= 6 ? 3 : n;
+      const damage = (((p.focus ? 14 : 12) + (structural - 1) * 1.6) * scale * full) / n;
       for (let i = 0; i < n; i++)
         this._shot({
           x: p.x + (i - (n - 1) / 2) * gap,
@@ -219,13 +224,14 @@ export const arsenal = {
   _fireEscorts(stretch = 1) {
     const p = this.player;
     if (!p.escorts || p.empTime > 0) return;
-    const scale = (1 + (p.level - 1) * 0.04) * stretch;
     p.escortBeat = !p.escortBeat;
+    if (!p.escortBeat) return;
+    const scale = 2 * (1 + (p.level - 1) * 0.04) * stretch;
     for (const slot of p.escortSlots) {
       const spread = p.focus ? 0 : slot.side * (0.035 + slot.rank * 0.02);
       if (p.shipId === 'kestrel')
         this._shot({
-          x: slot.x + (p.escortBeat ? 3 : -3),
+          x: slot.x,
           y: slot.y - 12,
           vx: spread * 870,
           vy: -960,
@@ -256,8 +262,8 @@ export const arsenal = {
   _fireSupport() {
     const p = this.player;
     if (p.sidewinder > 0 && this._sidewinderClock <= 0) {
-      const count = 2 * Math.min(p.sidewinder, 3);
-      const damage = 14 * (1 + Math.max(0, p.sidewinder - 3) * 0.25);
+      const count = 2 * Math.min(p.sidewinder, 2);
+      const damage = ((14 * Math.min(p.sidewinder, 3)) / (count / 2)) * (1 + Math.max(0, p.sidewinder - 3) * 0.25);
       for (let i = 0; i < count; i++) {
         const side = i % 2 ? 1 : -1, rank = Math.floor(i / 2);
         this._shot({
@@ -282,7 +288,7 @@ export const arsenal = {
   },
   _fireFlak() {
     const p = this.player, sig = p.signature, pairs = Math.min(4, sig);
-    const damage = 6 * (1 + Math.max(0, sig - 4) * 0.1);
+    const damage = 12 * (1 + Math.max(0, sig - 4) * 0.1);
     const mounts = [[0.38, 20], [Math.PI - 0.5, 12], [0.72, 28], [Math.PI - 0.2, 6]];
     for (let k = 0; k < pairs; k++) {
       const [angle, wing] = mounts[k];
@@ -296,12 +302,13 @@ export const arsenal = {
           r: 3.2,
           damage,
           kind: 'flak',
+          eats: 2,
           ttl: FLAK_REACH,
           age: 0,
         });
       }
     }
-    this._signatureClock = Math.max(0.1, 0.3 - sig * 0.025);
+    this._signatureClock = Math.max(0.2, 0.6 - sig * 0.05);
   },
   _fireTorpedoes() {
     const p = this.player, sig = p.signature, count = Math.min(3, 1 + Math.floor((sig - 1) / 2));
@@ -331,8 +338,8 @@ export const arsenal = {
     }
     this._syncEscortSlots();
     for (const slot of p.escortSlots) {
-      const tx = p.focus ? p.x + slot.side * (20 + slot.rank * 13) : p.x + slot.side * (42 + slot.rank * 30);
-      const ty = p.focus ? p.y - 8 - slot.rank * 12 : p.y + 14 + slot.rank * 16;
+      const tx = p.focus ? p.x + slot.side * (20 + slot.rank * 13) : p.x + slot.side * (ESCORT_BERTH[p.shipId] + slot.rank * 22);
+      const ty = p.focus ? p.y - 8 - slot.rank * 12 : p.y + 12 + slot.rank * 26;
       const k = Math.min(1, h * (10 - slot.rank * 2));
       slot.x += (this._clamp(tx, 12, 528) - slot.x) * k;
       slot.y += (ty - slot.y) * k;
@@ -348,8 +355,8 @@ export const arsenal = {
         o.cool = Math.max(0, o.cool - h * haste);
         o.fire = Math.max(0, (o.fire || 0) - h);
         if (firing && o.fire <= 0) {
-          this._shot({ x: o.x, y: o.y - 6, vx: 0, vy: -960, r: 3, damage: 6 * scale, kind: 'orbital', age: 0 });
-          o.fire = 0.32 / haste;
+          this._shot({ x: o.x, y: o.y - 6, vx: 0, vy: -960, r: 3, damage: 12 * scale, kind: 'orbital', age: 0 });
+          o.fire = 0.64 / haste;
         }
       });
     }

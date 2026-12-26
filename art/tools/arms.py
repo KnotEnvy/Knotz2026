@@ -68,17 +68,40 @@ def medal(metal, face):
     return out
 
 
-def hoop(face):
-    size, centre = 21, 10
-    y, x = np.mgrid[:size, :size] - centre
-    far, lit = np.hypot(x, y), -(x + y)
-    out = np.zeros((size, size, 4), np.uint8)
-    out[(far > 7.5) & (far < 10.5)] = (*rgb("steel", 0), 255)
-    for least, step in ((-99, 1), (-7, 2), (2, 3), (9, 4)):
-        out[(far > 8.5) & (far < 9.5) & (lit >= least)] = (*rgb("aqua", step), 255)
-    star = medal("aqua", face)
-    inner = out[5:16, 5:16]
-    inner[star[..., 3] > 0] = star[star[..., 3] > 0]
+AWARD = """
+.kkkkkkkkkkk.
+.kBbbwwwbbBk.
+.kBbbwwwbbBk.
+..kBbbwbbBk..
+...kBbwbBk...
+....kkykk....
+.....kYk.....
+.....kYk.....
+kkkkkYYykkkkk
+kYYYYYWyyyyok
+.kyYYWWyyyok.
+..kkyYyyokk..
+...kyYyyok...
+...kYyyyok...
+..kYyykyook..
+..kyykkkook..
+.kyykk.kkook.
+.kkkk...kkkk.
+"""
+
+
+def award(k):
+    """A gold star on a striped ribbon; a glint crosses it from upper left to lower right."""
+    gold = "oyY"
+    keys = {"k": ("steel", 0), "B": ("cobalt", 1), "b": ("cobalt", 2), "w": ("ivory", 4), "o": ("amber", 1), "y": ("amber", 2), "Y": ("amber", 3), "W": ("ivory", 5)}
+    rows = AWARD.strip("\n").splitlines()
+    out = np.zeros((len(rows), len(rows[0]), 4), np.uint8)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in gold and k and abs(x + (y - 5) * .6 - k * 3.4) < 1.6:
+                ch = "W" if ch == "Y" else "Y"
+            if ch in keys:
+                out[y, x] = (*rgb(*keys[ch]), 255)
     return out
 
 
@@ -90,6 +113,6 @@ def jobs(plain):
         plain("fx/medal", frames, [60] * len(frames), [(metal, k * 4, k * 4 + 3) for k, metal in enumerate(METALS)], "glow", colours=colours)
 
     def route():
-        plain("fx/route", [hoop(face) for face in FACES], [110] * 4, [("spin", 0, 3)], "glow", colours=colours)
+        plain("fx/route", [award(k) for k in range(6)], [420] + [60] * 5, [("shine", 0, 5)], "glow", colours=colours)
 
     return {"arms/medals": medals, "arms/route": route}
