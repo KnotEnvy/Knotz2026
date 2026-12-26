@@ -2,27 +2,54 @@ export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
 const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 1.5;
 
 const BOSSES = {
-  1: (w, b) => w.aiming(b, tell => { if (tell.includes('b')) w.call('vesper.main', b.x); if (/[lr]/.test(tell)) w.call('vesper.side', b.x); return b.phase === 1 ? tell.length > 1 : tell.includes('a'); }),
-  2: (w, b) => w.aiming(b, tell => { w.call('aurelia.tell', b.x); return tell.includes('t'); }),
+  1: (w, b) =>
+    w.aiming(b, tell => {
+      if (tell.includes('b')) w.call('vesper.main', b.x);
+      if (/[lr]/.test(tell)) w.call('vesper.side', b.x);
+      return b.phase === 1 ? tell.length > 1 : tell.includes('a');
+    }),
+  2: (w, b) =>
+    w.aiming(b, tell => {
+      w.call('aurelia.tell', b.x);
+      return tell.includes('t');
+    }),
   3: (w, b) => {
     if (b.age >= 2.1 && b.age < 2.5 && w.once('wake', true)) w.say('crown.wake', b.x);
-    w.aiming(b, tell => { w.call('crown.tell', b.x); return tell.includes('s'); });
+    w.aiming(b, tell => {
+      w.call('crown.tell', b.x);
+      return tell.includes('s');
+    });
     if (w.once('lance', b.lance) && b.lance && !b.lance.locked && !b.lance.cancelled) w.say('crown.seek', b.lance.x);
   },
   4: (w, b) => {
-    if (b.phase === 1 && w.near('fireAt', 0.45)) { w.say('leviathan.tell', b.x); if (!b.turretsAlive && b.salvo % 2) w.aim(b.x); }
+    if (b.phase === 1 && w.near('fireAt', 0.45)) {
+      w.say('leviathan.tell', b.x);
+      if (!b.turretsAlive && b.salvo % 2) w.aim(b.x);
+    }
     if (b.phase === 2 && w.near('wallAt', 0.6)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
     if (b.phase > 1 && w.near('voidAt', 0.5)) w.aim(b.x);
-    if (b.phase === 3 && b.age >= (w.beat ?? 0)) { w.beat = b.age + (b.guard ? 0.8 : 1.05); w.say('leviathan.beat', b.x); }
+    if (b.phase === 3 && b.age >= (w.beat ?? 0)) {
+      w.beat = b.age + (b.guard ? 0.8 : 1.05);
+      w.say('leviathan.beat', b.x);
+    }
   },
   5: (w, b) => {
-    if (b.phase === 1 && w.near('fireAt', 0.5)) { w.say('halcyon.tell', b.x); if (!b.baysAlive || b.salvo % 2) w.aim(b.x); }
+    if (b.phase === 1 && w.near('fireAt', 0.5)) {
+      w.say('halcyon.tell', b.x);
+      if (!b.baysAlive || b.salvo % 2) w.aim(b.x);
+    }
     if (b.phase === 3 && w.near('rowAt', 0.55)) w.say('halcyon.tell', b.x, { rate: 0.8 });
     if (b.phase > 1 && !(b.phase === 3 && b.guard) && w.near('aimAt', 0.5)) w.aim(b.x);
   },
   6: (w, b) => {
-    if (b.phase === 1 && (b.rank > 0 || !b.escortsAlive) && w.near('aimAt', 0.5)) w.aim(b.x);
-    if (b.phase < 3 || !b.guard) { if (w.near('mirrorAt', 0.55)) { const next = b.phase === 2 ? ((b.volley2 || 0) + 1) % 3 : 1; w.say(['sovereign.eye', 'sovereign.tell', 'sovereign.crack'][next], b.x); if (!next) w.aim(b.x); } }
+    if (b.phase === 1 && (b.memory || b.rank > 0 || !b.escortsAlive) && w.near('aimAt', 0.5)) w.aim(b.x);
+    if (b.phase < 3 || !b.guard) {
+      if (w.near('mirrorAt', 0.55)) {
+        const next = b.phase === 2 ? ((b.volley2 || 0) + 1) % 3 : 1;
+        w.say(['sovereign.eye', 'sovereign.tell', 'sovereign.crack'][next], b.x);
+        if (!next) w.aim(b.x);
+      }
+    }
     if (b.phase < 3) return;
     if (w.near('ringAt', 0.58)) w.say('sovereign.eye', b.x);
     if (w.near(b.guard ? 'curtainAt' : 'rowAt', 0.56)) w.say('sovereign.crack', b.x);
@@ -30,27 +57,71 @@ const BOSSES = {
 };
 
 export class Tells {
-  constructor(sounds) { this.sounds = sounds; this.boss = null; this.last = new Map(); this.minis = new WeakMap(); this.marks = new WeakSet(); this.called = this.aimed = -9; this.hushed = false; }
-  say(name, x, options) { return this.sounds.play(name, { x, ...options, gain: (options?.gain ?? 0) - (options?.ease ?? EASE) * this.sounds.tire(name, 0.22, 4) }); }
-  aim(x) { this.say('alert.aim', x, { ease: 2.5 }); }
-  once(key, value) { if (this.last.get(key) === value) return false; this.last.set(key, value); return true; }
-  near(key, lead) { const { age } = this.boss, at = Math.max(this.boss[key] || 0, 3.6); return at > age && at - age <= lead && this.once(key, this.boss[key]); }
-  call(name, x) { if (!this.hushed) this.say(name, x); }
+  constructor(sounds) {
+    this.sounds = sounds;
+    this.boss = null;
+    this.last = new Map();
+    this.minis = new WeakMap();
+    this.marks = new WeakSet();
+    this.called = this.aimed = -9;
+    this.hushed = false;
+  }
+  say(name, x, options) {
+    return this.sounds.play(name, { x, ...options, gain: (options?.gain ?? 0) - (options?.ease ?? EASE) * this.sounds.tire(name, 0.22, 4) });
+  }
+  aim(x) {
+    this.say('alert.aim', x, { ease: 2.5 });
+  }
+  once(key, value) {
+    if (this.last.get(key) === value) return false;
+    this.last.set(key, value);
+    return true;
+  }
+  near(key, lead) {
+    const { age } = this.boss, at = Math.max(this.boss[key] || 0, 3.6);
+    return at > age && at - age <= lead && this.once(key, this.boss[key]);
+  }
+  call(name, x) {
+    if (!this.hushed) this.say(name, x);
+  }
   aiming(boss, voice) {
     if (!this.once('tell', boss.tell || null) || !boss.tell) return;
-    this.hushed = boss.phase > 1 && boss.age - this.called < SPACE; if (!this.hushed) this.called = boss.age;
+    this.hushed = boss.phase > 1 && boss.age - this.called < SPACE;
+    if (!this.hushed) this.called = boss.age;
     if (!voice(boss.tell) || (boss.phase > 1 && boss.age - this.aimed < AIM_SPACE)) return;
-    this.aimed = boss.age; this.aim(boss.x);
+    this.aimed = boss.age;
+    this.aim(boss.x);
   }
   mini(e, stage) {
-    const name = MIDBOSS[stage], volley = e.volley || 0; let m = this.minis.get(e); if (!m) { this.minis.set(e, m = { volley, told: -1 }); this.say(name + '.tell', e.x, { rate: 0.7, gain: -3 }); }
-    if (volley % 2 && m.told !== volley && e.y < 680 && e.fireAt - e.age < HEAVY) { m.told = volley; this.say(name + '.tell', e.x); }
-    if (volley !== m.volley) { m.volley = volley; if (volley && volley % 2 === 0) this.say(name + '.fire', e.x); }
+    const name = MIDBOSS[stage], volley = e.volley || 0;
+    let m = this.minis.get(e);
+    if (!m) {
+      this.minis.set(e, (m = { volley, told: -1 }));
+      this.say(name + '.tell', e.x, { rate: 0.7, gain: -3 });
+    }
+    if (volley % 2 && m.told !== volley && e.y < 680 && e.fireAt - e.age < HEAVY) {
+      m.told = volley;
+      this.say(name + '.tell', e.x);
+    }
+    if (volley !== m.volley) {
+      m.volley = volley;
+      if (volley && volley % 2 === 0) this.say(name + '.fire', e.x);
+    }
   }
   watch(game, s) {
-    for (const mark of game.tells ?? []) if (!this.marks.has(mark)) { this.marks.add(mark); this.say(mark.dy < 0 ? 'alert.climb' : mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x); }
+    for (const mark of game.tells ?? [])
+      if (!this.marks.has(mark)) {
+        this.marks.add(mark);
+        this.say(mark.dy < 0 ? 'alert.climb' : mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x);
+      }
     if (MIDBOSS[s.stage]) for (const e of game.enemies ?? []) if (e.type === 'mini' && !e.dead) this.mini(e, s.stage);
-    const boss = s.boss ? game.boss : null; if (boss !== this.boss) { this.boss = boss; this.last.clear(); this.beat = 0; this.called = this.aimed = -9; }
+    const boss = s.boss ? game.boss : null;
+    if (boss !== this.boss) {
+      this.boss = boss;
+      this.last.clear();
+      this.beat = 0;
+      this.called = this.aimed = -9;
+    }
     if (boss) BOSSES[s.stage]?.(this, boss);
   }
 }

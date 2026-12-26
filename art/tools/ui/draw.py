@@ -131,28 +131,3 @@ class Art:
 
     def scaled(self, k):
         return np.repeat(np.repeat(self.a, k, 0), k, 1)
-
-
-def tint(image, colour):
-    """Every opaque pixel in one colour."""
-    out = np.zeros_like(image)
-    out[image[..., 3] > 0] = colour
-    return out
-
-
-def nine(image, box, w, h):
-    """Stretch a nine-slice: box is the centre (x, y, w, h); edges and centre tile."""
-    cx, cy, cw, ch = box
-    ih, iw = image.shape[:2]
-    left, top, right, bottom = cx, cy, iw - cx - cw, ih - cy - ch
-    out = np.zeros((h, w, 4), np.uint8)
-    cols = [(0, left, 0, left), (left, w - right, cx, cx + cw), (w - right, w, iw - right, iw)]
-    rows = [(0, top, 0, top), (top, h - bottom, cy, cy + ch), (h - bottom, h, ih - bottom, ih)]
-    for y0, y1, sy0, sy1 in rows:
-        for x0, x1, sx0, sx1 in cols:
-            if y1 <= y0 or x1 <= x0:
-                continue
-            tile = image[sy0:sy1, sx0:sx1]
-            reps = (-(-(y1 - y0) // tile.shape[0]), -(-(x1 - x0) // tile.shape[1]), 1)
-            out[y0:y1, x0:x1] = np.tile(tile, reps)[:y1 - y0, :x1 - x0]
-    return out

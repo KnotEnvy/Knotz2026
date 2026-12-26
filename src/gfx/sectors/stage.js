@@ -10,7 +10,7 @@ export function* along(list, loop, scroll, reach) {
     const last = span && item.y >= loop[0] ? Math.floor((base + room) / span) : 0;
     for (let lap = span ? Math.max(0, Math.min(last, Math.ceil((base - BOTTOM - room) / span))) : 0; lap <= last; lap++) {
       const y = base - lap * span;
-      if (y > -room && y < BOTTOM + room) yield { item, y };
+      if (y > -room && y < BOTTOM + room) yield { item, y, lap };
     }
   }
 }
@@ -19,15 +19,20 @@ const tall = piece => (piece.sprite.h >> 1) + 12;
 const roaming = () => 110;
 
 const LIFE = {
-  under(e, x, y, view) { view.sea.under.sprite(e.sprite, e.sprite.at(view.time + e.x * .13), x, y); },
-  sea(e, x, y, view) {
-    view.sea.vessel(e.sprite, e.sprite.at(view.time + e.x * .37), x, y, { vx: e.vx || 0, vy: -(e.vy || 0), wash: .8, reach: .5 });
+  under(e, x, y, view) {
+    view.sea.under.sprite(e.sprite, e.sprite.at(view.time + e.x * 0.13), x, y);
   },
-  shore(e, x, y, view) { view.low.sprite(e.sprite, e.sprite.at(view.time + e.x * .77 + e.y * .31, e.tag), x, y); },
+  sea(e, x, y, view) {
+    view.sea.vessel(e.sprite, e.sprite.at(view.time + e.x * 0.37), x, y, { vx: e.vx || 0, vy: -(e.vy || 0), wash: 0.8, reach: 0.5 });
+  },
+  shore(e, x, y, view) {
+    view.low.sprite(e.sprite, e.sprite.at(view.time + e.x * 0.77 + e.y * 0.31, e.tag), x, y);
+  },
   air(e, x, y, view) {
     for (let i = 0; i < e.count; i++) {
       const [dx, dy] = FLOCK[i % FLOCK.length], sway = Math.round(Math.sin(view.time * 1.3 + i * 2.1) * 2);
-      const frame = e.sprite.at(view.time + i * .31 + e.x, e.tag), bx = x + dx + sway, by = y + dy + Math.round(Math.sin(view.time * .9 + i) * 2);
+      const frame = e.sprite.at(view.time + i * 0.31 + e.x, e.tag), bx = x + dx + sway,
+        by = y + dy + Math.round(Math.sin(view.time * 0.9 + i) * 2);
       view.low.sprite(e.sprite, frame, bx, by, LIT);
       view.sea.shadow(e.sprite, frame, bx, by, 13);
     }

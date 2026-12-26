@@ -23,7 +23,7 @@ export function rng(seed) {
   return next;
 }
 
-export function mixInto(dst, src, at = 0, gain = 1) {
+function mixInto(dst, src, at = 0, gain = 1) {
   const n = Math.min(src.length, dst.length - at);
   for (let i = Math.max(0, -at); i < n; i++) dst[at + i] += src[i] * gain;
   return dst;
@@ -116,7 +116,7 @@ export class OnePole {
   hp(x) { return x - this.step(x); }
 }
 
-export function blep(t, dt) {
+function blep(t, dt) {
   if (t < dt) { t /= dt; return t + t - t * t - 1; }
   if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
   return 0;

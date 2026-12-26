@@ -1,7 +1,7 @@
 """SKYCRANE garrison carrier, nose down the screen: four ducted lift rotors on two booms and a gantry, drones slung in the open frame between."""
 import numpy as np
 
-from forge import Model, SPINE, ngon, rect
+from forge import Model, SPINE, rect
 
 from craft import navy, squadron as sq
 

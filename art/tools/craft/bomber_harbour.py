@@ -50,10 +50,6 @@ def render():
     return sq.render(INK, model(), SIZE, CENTRE, heading=HEADING)
 
 
-GLAZING = ["..dddd..",
-           ".dVvVNd.",
-           ".vNvNnv.",
-           "..cccc.."]
 TURRET = ["...ee...",
           ".eeddcc.",
           "eeddcccb",

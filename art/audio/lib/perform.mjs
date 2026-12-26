@@ -2,7 +2,7 @@ import { SR, TAU, clamp, exp, rng, secs } from './dsp.mjs';
 
 export const solo = notes => notes.length > 1 && notes.every((n, i) => !i || n.b >= notes[i - 1].b + (notes[i - 1].full ?? notes[i - 1].d) - 0.02);
 
-export function phrases(notes) {
+function phrases(notes) {
   const out = [[]];
   notes.forEach((n, i) => { out.at(-1).push(n); const next = notes[i + 1], size = n.full ?? n.d; if (next && (next.b - n.b - size > 0.2 || (size >= 2.5 && out.at(-1).length > 1))) out.push([]); });
   return out;

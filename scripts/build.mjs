@@ -10,10 +10,9 @@ if (dirname(distRoot) !== projectRoot || distRoot === projectRoot) {
 }
 
 const sources = await runtimeFiles();
-const { pending, stale, missing } = await inspectAtlas();
+const { stale, missing } = await inspectAtlas();
 if (missing.length) throw new Error('Missing sprites: ' + missing.join(', ') + '. Draw them and run npm run art.');
 if (stale) throw new Error('assets/atlas does not match the .aseprite sources. Run npm run art.');
-if (pending.length) console.warn(pending.length + ' sprites still use stand-ins or placeholders: ' + pending.join(', '));
 
 function stripMarkedBlock(source, startMarker, endMarker, label) {
   const start = source.indexOf(startMarker);

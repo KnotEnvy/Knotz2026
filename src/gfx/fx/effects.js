@@ -8,7 +8,10 @@ const LABELS = 12;
 const FIELDS = 11;
 const RAMPS = [];
 
-export function particleRamp(...hexes) { RAMPS.push(hexes.map(h => color(h))); return RAMPS.length - 1; }
+export function particleRamp(...hexes) {
+  RAMPS.push(hexes.map(h => color(h)));
+  return RAMPS.length - 1;
+}
 export const FIRE = particleRamp('#fff8dc', '#ffe28a', '#ffb347', '#f2762e', '#b83c2c', '#5a2a35');
 export const SPARK = particleRamp('#ffffff', '#fff0b0', '#ffc45a', '#e2742c');
 export const FOAM = particleRamp('#fbfff4', '#d6f0e2', '#8cc9c4', '#4f9ba4');
@@ -42,29 +45,33 @@ export class Effects {
     this.cursor = 0;
     this.pool.push(...this.anims);
     this.anims.length = this.labels.length = this.rings.length = this.wrecks.length = this.tasks.length = this.breakers.length = 0;
-    this.trauma = 0;
   }
 
   random(a = 1, b) {
-    this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0;
-    const v = ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296;
+    this.seed = (Math.imul(this.seed ^ (this.seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) | 0;
+    const v = ((this.seed ^ (this.seed >>> 13)) >>> 0) / 4294967296;
     return b === undefined ? v * a : a + (b - a) * v;
   }
 
   particle(x, y, vx, vy, life, ramp, { size = 1, drag = 1.5, fall = 0, sea = false } = {}) {
-    const i = (this.count < PARTICLES ? this.count++ : this.cursor = (this.cursor + 1) % PARTICLES) * FIELDS;
+    const i = (this.count < PARTICLES ? this.count++ : (this.cursor = (this.cursor + 1) % PARTICLES)) * FIELDS;
     this.p.set([x, y, vx, vy, life, life, ramp, size, drag, fall, sea ? 1 : 0], i);
   }
 
   burst(x, y, count, speed, life, ramp, options) {
     count = Math.ceil(count * this.thin);
     for (let i = 0; i < count; i++) {
-      const a = this.random(Math.PI * 2), s = speed * (.25 + this.random() * .75);
-      this.particle(x, y, Math.cos(a) * s, Math.sin(a) * s, life * (.5 + this.random() * .6), ramp, options);
+      const a = this.random(Math.PI * 2), s = speed * (0.25 + this.random() * 0.75);
+      this.particle(x, y, Math.cos(a) * s, Math.sin(a) * s, life * (0.5 + this.random() * 0.6), ramp, options);
     }
   }
 
-  play(sprite, x, y, { tag, layer = 'bursts', sea = false, vx = 0, vy = 0, drag = 0, delay = 0, flags = 0, speed = 1, life = 0, follow = null, then = null } = {}) {
+  play(
+    sprite,
+    x,
+    y,
+    { tag, layer = 'bursts', sea = false, vx = 0, vy = 0, drag = 0, delay = 0, flags = 0, speed = 1, life = 0, follow = null, then = null } = {},
+  ) {
     if (this.anims.length >= ANIMS) this.pool.push(this.anims.shift());
     const a = this.pool.pop() || {};
     Object.assign(a, { sprite, x, y, tag, layer, sea, vx, vy, drag, age: -delay, flags, speed, life, follow, then });
@@ -72,15 +79,13 @@ export class Effects {
     return a;
   }
 
-  label(text, x, y, tint, life = .9, way = -1) {
+  label(text, x, y, tint, life = 0.9, way = -1) {
     if (this.labels.length >= LABELS) this.labels.shift();
     for (const l of this.labels) if (Math.abs(l.x - x) < 60 && Math.abs(l.y - y) < 12) y = l.y + 13 * way;
     this.labels.push({ text, x, y, tint: typeof tint === 'string' ? color(tint) : tint, age: 0, life, way });
   }
 
-  unlabel(pattern) { this.labels = this.labels.filter(l => !pattern.test(l.text)); }
-
-  ring(x, y, { from = 4, to = 60, life = .8, foam = .8, up = .1, width = 4 } = {}) {
+  ring(x, y, { from = 4, to = 60, life = 0.8, foam = 0.8, up = 0.1, width = 4 } = {}) {
     if (this.rings.length > 16) this.rings.shift();
     this.rings.push({ x, y, from, to, life, foam, up, width, age: 0 });
   }
@@ -91,56 +96,102 @@ export class Effects {
   }
 
   breaker(x, y) {
-    this.breakers.push({ x, y, age: 0, size: this.random(.6, 1.2) });
+    this.breakers.push({ x, y, age: 0, size: this.random(0.6, 1.2) });
   }
 
-  after(delay, run, x = 0, y = 0) { if (this.tasks.length < 80) this.tasks.push({ delay, run, x, y }); }
+  after(delay, run, x = 0, y = 0) {
+    if (this.tasks.length < 80) this.tasks.push({ delay, run, x, y });
+  }
 
   update(view) {
     const { dt, slide, drift, game, layers, sea } = view;
-    if (this.seen !== game.events) for (const event of game.events) {
-      const plays = effectsFor(event.type);
-      if (plays) for (const play of plays) play(event, view, view.px(event.x || 0), view.px(event.y || 0));
-    }
+    if (this.seen !== game.events)
+      for (const event of game.events) {
+        const plays = effectsFor(event.type);
+        if (plays) for (const play of plays) play(event, view, view.px(event.x || 0), view.px(event.y || 0));
+      }
     this.seen = game.events;
     let n = 0;
     const due = this.tasks;
     this.tasks = [];
-    for (const task of due) { task.x += drift; task.y += slide; if ((task.delay -= dt) <= 0) task.run(view, task.x, task.y); else this.tasks.push(task); }
-    this.wrecks = this.wrecks.filter(w => { w.age += dt; if (w.sea) { w.y += slide; w.x += drift; } return w.draw(w, view) !== false && w.y < 560; });
+    for (const task of due) {
+      task.x += drift;
+      task.y += slide;
+      if ((task.delay -= dt) <= 0) task.run(view, task.x, task.y);
+      else this.tasks.push(task);
+    }
+    this.wrecks = this.wrecks.filter(w => {
+      w.age += dt;
+      if (w.sea) {
+        w.y += slide;
+        w.x += drift;
+      }
+      return w.draw(w, view) !== false && w.y < 560;
+    });
     this.rings = this.rings.filter(r => {
       r.age += dt;
       r.y += slide;
       r.x += drift;
       const k = Math.min(1, r.age / r.life), radius = r.from + (r.to - r.from) * (1 - (1 - k) ** 2);
-      if (view.sector.sea) sea.splat(r.x, r.y, radius, radius * .86, { ring: r.width, foam: r.foam * (1 - k) ** 2 * 12 * dt, air: r.foam * (1 - k) * 9 * dt, up: r.up * (1 - k) * 60 * dt });
+      if (view.sector.sea)
+        sea.splat(r.x, r.y, radius, radius * 0.86, {
+          ring: r.width,
+          foam: r.foam * (1 - k) ** 2 * 12 * dt,
+          air: r.foam * (1 - k) * 9 * dt,
+          up: r.up * (1 - k) * 60 * dt,
+        });
       return k < 1;
     });
     this.breakers = this.breakers.filter(b => {
       b.age += dt;
       b.y += slide;
       b.x += drift;
-      if (b.age < .25) for (let i = 0; i < 3; i++) this.particle(b.x + this.random(-7, 7) * b.size, b.y, this.random(-14, 22), this.random(-62, -20) * b.size, this.random(.35, .75), FOAM, { size: this.random() < .4 ? 2 : 1, drag: 1, fall: 90, sea: true });
+      if (b.age < 0.25)
+        for (let i = 0; i < 3; i++)
+          this.particle(b.x + this.random(-7, 7) * b.size, b.y, this.random(-14, 22), this.random(-62, -20) * b.size, this.random(0.35, 0.75), FOAM, {
+            size: this.random() < 0.4 ? 2 : 1,
+            drag: 1,
+            fall: 90,
+            sea: true,
+          });
       sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: 30 * dt * Math.max(0, 1 - b.age * 2), up: 3 * dt });
-      return b.age < .5;
+      return b.age < 0.5;
     });
     const landed = this.landed;
     this.salvo = 0;
     for (const a of this.anims) {
       a.age += dt * a.speed;
-      if (a.sea) { a.y += slide; a.x += drift; }
-      if (a.age < 0) { this.anims[n++] = a; continue; }
-      if (a.drag) { const k = Math.max(0, 1 - a.drag * dt); a.vx *= k; a.vy *= k; }
+      if (a.sea) {
+        a.y += slide;
+        a.x += drift;
+      }
+      if (a.age < 0) {
+        this.anims[n++] = a;
+        continue;
+      }
+      if (a.drag) {
+        const k = Math.max(0, 1 - a.drag * dt);
+        a.vx *= k;
+        a.vy *= k;
+      }
       a.x += a.vx * dt;
       a.y += a.vy * dt;
       const frame = a.life && a.age > a.life ? -1 : a.sprite.at(a.age, a.tag, a.life > 0);
-      if (frame < 0) { if (a.then) landed.push(a); else this.pool.push(a); continue; }
+      if (frame < 0) {
+        if (a.then) landed.push(a);
+        else this.pool.push(a);
+        continue;
+      }
       this.anims[n++] = a;
       const at = a.follow;
       layers[a.layer].whole(a.sprite, frame, Math.round(a.x) + (at ? view.px(at.x) : 0), Math.round(a.y) + (at ? view.px(at.y) : 0), a.flags);
     }
     this.anims.length = n;
-    for (const a of landed) { a.then(view, Math.round(a.x), Math.round(a.y)); a.then = null; this.pool.push(a); }
+    for (const a of landed) {
+      a.then(view, Math.round(a.x), Math.round(a.y));
+      a.then = null;
+      this.pool.push(a);
+    }
     landed.length = 0;
     const p = this.p, fx = layers.bursts;
     let live = 0;
@@ -155,14 +206,18 @@ export class Effects {
       if (live !== i) p.copyWithin(live * FIELDS, k, k + FIELDS);
       live++;
       const ramp = RAMPS[p[k + 6]], old = 1 - p[k + 4] / p[k + 5], size = p[k + 7];
-      fx.rect(Math.round(p[k]), Math.round(p[k + 1]), size, size, ramp[Math.min(ramp.length - 1, old * ramp.length | 0)]);
+      fx.rect(Math.round(p[k]), Math.round(p[k + 1]), size, size, ramp[Math.min(ramp.length - 1, (old * ramp.length) | 0)]);
     }
     this.count = live;
     this.labels = this.labels.filter(l => {
       l.age += dt;
       const rise = Math.round(Math.min(1, l.age * 4) * 7) * -l.way;
       const half = measure(l.text) / 2 + 4;
-      write(layers.over, l.text, Math.max(half, Math.min(270 - half, l.x)), l.y - rise, { tint: l.tint, align: .5, alpha: l.age > l.life * .7 ? 255 * (1 - (l.age - l.life * .7) / (l.life * .3)) : 255 });
+      write(layers.over, l.text, Math.max(half, Math.min(270 - half, l.x)), l.y - rise, {
+        tint: l.tint,
+        align: 0.5,
+        alpha: l.age > l.life * 0.7 ? 255 * (1 - (l.age - l.life * 0.7) / (l.life * 0.3)) : 255,
+      });
       return l.age < l.life;
     });
   }

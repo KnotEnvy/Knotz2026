@@ -3,7 +3,7 @@ funnel behind the gun ring, a towing winch on the stern."""
 import numpy as np
 
 import forge
-from forge import Model, SPINE, ngon, rect
+from forge import Model, ngon, rect
 
 from craft import gunboat, squadron as sq
 

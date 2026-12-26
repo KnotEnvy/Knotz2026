@@ -9,7 +9,6 @@ from craft.halcyon import BAYS, H, PIVOT, RX, RY, W, XX, YY
 
 PART = "bays"
 SIZE = halcyon.SIZE
-TRAVEL = (5, 10, 15)
 TURNS = ((0, 1.0), (11, .88), (24, .72))
 BAY_FRAMES = ["closed", "warn", 5, 10, 15, "open", "destroyed"]
 PIECES = {

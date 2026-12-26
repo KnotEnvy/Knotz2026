@@ -1,5 +1,5 @@
 """CORMORANT garrison fighter: two long floats carry the guns under a broad square wing, a round radial nose between them. Sixteen headings."""
-from forge import Model, SPINE, ngon, rect
+from forge import Model, SPINE, rect
 
 from craft import navy, squadron as sq
 

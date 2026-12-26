@@ -1,11 +1,24 @@
-export const UNITS = { base: 0, play: 1, sector1: 2, sector2: 3, sector3: 2, sector4: 3, sector5: 2, sector6: 3, title: 4, route: 5, act: 6, ending: 6 };
+export const UNITS = {
+  base: 0,
+  play: 1,
+  sector1: 2,
+  sector2: 3,
+  sector3: 2,
+  sector4: 3,
+  sector5: 2,
+  sector6: 3,
+  title: 4,
+  route: 5,
+  act: 6,
+  ending: 6,
+};
 
 const RULES = [
-  [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'],
-  [/^ui\/chart_route/, 'route'], [/^ui\/chart_sector(\d)/, 'sector$1'], [/^ui\//, 'base'],
-  [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
-  [/^enemies\/(cruiser|destroyer|launch|scavenger)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber)$/, 'sector5'], [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'],
-  [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'], [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
+  [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'], [/^ui\/chart_route/, 'route'],
+  [/^ui\/chart_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
+  [/^enemies\/(cruiser|destroyer|launch|scavenger)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber)$/, 'sector5'],
+  [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
+  [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
 ];
 const OWN = {
   sector1: ['sea_marks', 'sea_net'],
@@ -17,8 +30,13 @@ const OWN = {
 };
 
 export function grouping(layouts) {
-  const homes = new Map(), at = (name, group) => { if (!homes.has(name)) homes.set(name, new Set()); homes.get(name).add(group); };
-  for (const { name, plan } of layouts) for (const s of [...plan.pieces.map(p => p.chunk), ...(plan.life || []).map(e => e.sprite)]) at('world/' + s, name.split('/')[1]);
+  const homes = new Map(),
+    at = (name, group) => {
+      if (!homes.has(name)) homes.set(name, new Set());
+      homes.get(name).add(group);
+    };
+  for (const { name, plan } of layouts)
+    for (const s of [...plan.pieces.map(p => p.chunk), ...(plan.life || []).map(e => e.sprite)]) at('world/' + s, name.split('/')[1]);
   for (const [group, names] of Object.entries(OWN)) for (const name of names) at('world/' + name, group);
   return name => {
     const own = homes.get(name);

@@ -33,10 +33,6 @@ def plan(points, z=DECK):
     return [at(x, y, z)[:2] for x, y in points]
 
 
-def pixel(sx, sy):
-    return PIVOT[0] + int(np.floor(sx)), PIVOT[1] + int(np.floor(sy))
-
-
 def octagon(cx, cy, r, ry=None):
     ry = ry or r
     k = .414

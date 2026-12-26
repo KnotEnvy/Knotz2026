@@ -21,7 +21,7 @@ local function dump(source, index)
   local info = { name = source.name, w = sprite.width, h = sprite.height, tags = {}, durations = {}, layers = {} }
   for i, frame in ipairs(sprite.frames) do info.durations[i] = math.floor(frame.duration * 1000 + 0.5) end
   for _, tag in ipairs(sprite.tags) do
-    info.tags[#info.tags + 1] = { name = tag.name, from = tag.fromFrame.frameNumber - 1, to = tag.toFrame.frameNumber - 1, dir = tag.aniDir }
+    info.tags[#info.tags + 1] = { name = tag.name, from = tag.fromFrame.frameNumber - 1, to = tag.toFrame.frameNumber - 1 }
   end
   info.sliced = #sprite.slices > 0
   local special = {}

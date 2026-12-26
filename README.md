@@ -38,10 +38,22 @@ Requires Node.js 20.11 or newer.
 npm run dev            # play at http://127.0.0.1:4173/
 npm test               # game and audio tests
 npm run build          # public build in dist/
-PORT=4176 npm run preview
+npm run preview        # serve dist/ (PORT and BASE_PATH apply to both servers)
+npm run art            # pack the .aseprite drawings into assets/
+npm run replay:update  # record the replays again after a deliberate change of play
 ```
 
-Browser checks need `npm ci` and `npx playwright install chromium`, then `npm run qa` (also `qa:audio`, `qa:career`, `qa:reactors`, `qa:lance`).
+Browser checks run against a server that is already up, at `GAME_URL` (port 4173 by default). They need `npm ci` and `npx playwright install chromium`, then `npm run qa` (also `qa:audio`, `qa:career`, `qa:reactors`, `qa:lance`).
+
+| Folder | What is in it |
+| --- | --- |
+| `src/sim` | The rules: one `Game`, stepped at 120 Hz, with no drawing or sound |
+| `src/gfx` | Drawing in WebGL 2 from what the simulation holds |
+| `src/audio` | Music, effects and weather, driven by the simulation's events |
+| `src/ui` | Menus, instruments and settings |
+| `art` | Pixel art sources, their builders and the sound renderer |
+| `assets` | What the game loads, written by the tools in `art` |
+| `test`, `qa` | Tests in Node, checks in a browser |
 
 Pushes to `main` are tested and deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
