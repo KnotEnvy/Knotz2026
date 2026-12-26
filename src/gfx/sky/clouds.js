@@ -45,6 +45,7 @@ vec3 stir(ivec2 p){ return texelFetch(uStir,clamp(p,ivec2(0),ivec2(${270 + MARGI
 vec2 mask(ivec2 p){ return texelFetch(uMask,clamp(p,ivec2(0),textureSize(uMask,0)-1),0).rg; }
 vec3 lit(ivec2 p){ return texelFetch(uLight,clamp(p>>1,ivec2(0),textureSize(uLight,0)-1),0).rgb; }
 float shine(ivec2 p){ return dot(lit(p),vec3(1.)); }
+float facing(vec2 slope,vec2 way){ return clamp(dot(slope,way/(length(way)+.02))*9.-.3,0.,1.); }
 float gap(ivec2 p,vec3 s){ return .02+max(0.,s.r-.3)*(.5+1.4*drift(p+uDeckOn,19.)); }
 float crest(ivec2 p){ return deck(p).a; }
 
@@ -102,11 +103,12 @@ void main(){
     }
   }
   vec3 lamp=lit(p);
-  if(dot(lamp,vec3(1.))>.03){
+  if(dot(lamp,vec3(1.))>.03||s.g>.02){
+    vec2 slope=vec2(crest(p-ivec2(2,0))-crest(p+ivec2(2,0)),crest(p-ivec2(0,2))-crest(p+ivec2(0,2)));
     vec2 way=vec2(shine(p+ivec2(5,0))-shine(p-ivec2(5,0)),shine(p+ivec2(0,5))-shine(p-ivec2(0,5)));
-    vec2 slope=vec2(crest(p-ivec2(1,0))-crest(p+ivec2(1,0)),crest(p-ivec2(0,1))-crest(p+ivec2(0,1)));
-    float face=clamp(dot(slope,way/(length(way)+.02))*14.,0.,1.);
-    lamp=floor(lamp*(.8+face*8.)+.2)/4.;
+    vec2 from=vec2(stir(p+ivec2(6,0)).g-stir(p-ivec2(6,0)).g,stir(p+ivec2(0,6)).g-stir(p-ivec2(0,6)).g);
+    lamp=floor(lamp*(.3+facing(slope,way)*8.)+.2)/4.;
+    if(solid) s.g*=.22+facing(slope,from)*1.7;
   }
   col=col*uAmbient+lamp*(glow*.42+.06)+lamp*col*.6;
   float heat=s.g*(glow+.25)+(c.a-.5)*.25*step(.02,s.g);
@@ -205,8 +207,7 @@ export class Clouds {
     const depth = this.options.depth?.(e, this.view) || 0;
     this.sink(sprite, frame, x, y, depth, flags);
     const wide = Math.min(56, Math.max(sprite.w, sprite.h));
-    if (e.vx || e.vy || depth)
-      this.wash(e.id ?? e.name ?? 'craft', x + Math.round(lift * 0.4), y + Math.round(lift * 0.5), wide * 0.8 + 12, depth ? 0.14 : 0.16);
+    if (depth > 0.02) this.wash(e.id ?? e.name ?? 'craft', x + Math.round(lift * 0.4), y + Math.round(lift * 0.5), wide * 0.8 + 12, 0.14);
   }
 
   burst(x, y, size, heat = true) {
