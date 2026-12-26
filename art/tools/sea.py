@@ -1112,6 +1112,104 @@ def harbour(land, top, loop):
     return dict(kinds=[[k, SQUALLS[k][2], *run(k)] for k in kinds], marks=[v for m in out for v in m], creep=list(CHOP.creep), beat=CHOP.ms / 1000, run=100)
 
 
+# the typhoon of sector 4. The game sets the great rollers down itself and lifts the pattern by their height, so the leaves
+# here only have to be long and to lie along a crest: a lit line over a dark lens, their rows a third as steep as they
+# are long. With them goes one sheet of foam in three channels. Red is old foam, the net a broken sea leaves on the back
+# of a roller, round holes drawn out down the wind: how thick the foam must lie to show. Green is the avalanche on a
+# breaking crest, lumps of tumbling water lit from the upper left, by how bright they stand; blue is each lump's own
+# number, by which the game lets them thin out down the face
+ROLL = Leafage(
+    size=(144, 128), row=(18, -6), next=(9, 5),
+    leaves=(
+        ((2, 3, 4, 5, 5), 2, 3), ((1, 2, 3, 4, 6, 6), 2, 3), ((3, 4, 5), 1, 2), ((2, 3, 3), 1, 2), ((1, 2, 4, 5, 6, 7, -3), 2, 4), ((2, 4, 5, 6), 2, 3),
+        ((1, 3, 4, 4, -2), 1, 2), ((2, 3, 5, 6, 6, -2), 2, 3), ((3, 5, 6), 1, 3), ((1, 2, 3, 5), 1, 2), ((2, 2, 4, 5, 7), 2, 3), ((2, 4, 4), 1, 2),
+        ((1, 2, 3, 4, 5, 6, 5, -3), 3, 4), ((3, 4, 6, 6), 2, 3),
+    ),
+    flecks=(((2, 3), 1, 0), ((3,), 1, 0), ((2, 2), 0, 1), ((1, 2), 1, 0), ((4,), 0, 1), ((2,), 1, 0)),
+    calm=((30, 24, 12, 5), (104, 80, 14, 6)),
+    mended={},
+    wander=(3, 2.2, 2.4), reach=(10, 4.2), creep=(1, 2), ms=80, miss=11,
+)
+GALE = (.46, 1.)       # down the wind, as the foam lies
+
+
+def gale_frames(count=8):
+    size = LACE
+    rng = np.random.default_rng(41)
+    y, x = np.mgrid[0:size, 0:size].astype(float)
+    turn = lambda px, py: (px - GALE[0] * py, py * GALE[0])
+    homes = [(i * 10.67 + rng.uniform(-3, 3) + (j % 2) * 5, j * 21.33 + rng.uniform(-6, 6), rng.uniform(0, 2 * np.pi)) for i in range(6) for j in range(3)]
+    torn = ndimage.gaussian_filter(rng.standard_normal((size, size)), (3.2, 1.6), mode="wrap")
+    torn = np.clip(torn / torn.std(), -.6, 2.4) * .8
+    sway = 2.2 * np.sin(2 * np.pi * (y / 16 + x / 32)), 3 * np.sin(2 * np.pi * (x / 16 + y / 64))
+    lumps = [(rng.uniform(0, size), rng.uniform(0, size), float(rng.choice((2.4, 3.4, 4.6, 6.4), p=(.26, .32, .28, .14))), int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)) for _ in range(190)]
+    bare = np.ones((size, size), bool)
+    over = lambda ly, lx, r: (((x + .5 - lx + size / 2) % size - size / 2) / (r - 1)) ** 2 + (((y + .5 - ly + size / 2) % size - size / 2) / (r * .82 - 1)) ** 2 < 1
+    for ly, lx, r, *_ in lumps:
+        bare &= ~over(ly, lx, r)
+    while bare.any():       # a heap has no holes: what the scatter left open gets a lump of its own
+        ly, lx = (int(v) for v in np.argwhere(bare)[rng.integers(0, bare.sum())])
+        lumps.append((ly + .5, lx + .5, 3.4, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
+        bare &= ~over(ly + .5, lx + .5, 3.4)
+    lumps.sort(reverse=True)    # the upper lump lies on the lower, so its shaded side shows
+    frames = []
+    for f in range(count):
+        a = f / count * 2 * np.pi
+        p, q = turn(x + sway[0], y + sway[1])
+        d = []
+        for hx, hy, own in homes:
+            hp, hq = turn(hx + 1.2 * np.cos(a + own), hy + 1.5 * np.sin(a + own))
+            for ox, oy in ((0, 0), (size, 0), (-size, 0), (0, size), (0, -size), (size, size), (-size, -size), (size, -size), (-size, size)):
+                op, oq = turn(ox, oy)
+                d.append(np.hypot(p - hp - op, q - hq - oq))
+        d = np.sort(np.array(d), 0)
+        edge = d[1] - d[0] + torn
+        need = np.array(LACE_LEVELS + (255,))[np.where(edge < .5, 0, np.where(edge < .9, 1, np.where(edge < 1.3, 2, np.where(edge < 1.8, 3, np.where(edge < 2.4, 4, 5)))))]
+        shade, number = np.zeros((size, size), int), np.zeros((size, size), int)
+        for ly, lx, r, own, phase in lumps:
+            cx, cy, rr = lx + .8 * np.cos(a + phase), ly + .6 * np.sin(a + phase), r * (1 + .12 * np.sin(a * 2 + phase))
+            u, v = ((x + .5 - cx + size / 2) % size - size / 2) / rr, ((y + .5 - cy + size / 2) % size - size / 2) / (rr * .82)
+            on = u * u + v * v < 1
+            lit = -.62 * u - .74 * v
+            shade[on] = np.where(lit > -.08, 4, np.where(lit > -.52, 3, 2))[on]
+            number[on] = own
+        frames.append(np.dstack([need, shade * 60, ndimage.median_filter(number, 3, mode="wrap"), np.full((size, size), 255)]).astype(np.uint8))
+    return frames
+
+
+# the small seas that run on the backs of the great ones, one in three of them just gone over
+CAPS = {
+    "a0": (inked(steep(11, 3, 1, seed=2)), SEA_MS, 4.4, 12), "a1": (inked(steep(8, 2, 1, seed=5)), SEA_MS, 3.6, 12), "a2": (inked(steep(13, 3, 1, .5, seed=9)), SEA_MS, 5.2, 12),
+    "a3": (inked(steep(9, 2, 1, .6, seed=12)), SEA_MS, 4.0, 12),
+}
+FIELD = 620     # the typhoon is wider than the screen: LEVIATHAN's water goes round
+
+
+def write_typhoon():
+    frames, durations, tags = [], [], []
+    for kind, (drawn, ms, *_) in CAPS.items():
+        tags.append((kind, len(frames), len(frames) + len(drawn) - 1))
+        frames += drawn
+        durations += ms
+    aseio.write(ART / "world/typhoon_marks.aseprite", SQUALL, [("marks", frames)], durations, tags, [("pivot", [(0, 0, 0)])])
+    aseio.write(ART / "world/typhoon_lace.aseprite", (LACE, LACE), [("lace", gale_frames())], [125] * 8, [("lace", 0, 7)], [("pivot", [(0, 0, 0)])])
+    ROLL.write("typhoon_leaf")
+
+
+def typhoon(land, top, loop):
+    """What the layout of sector 4 carries of its water: the small seas, in no rows, over the whole width of the field."""
+    rng = np.random.default_rng(44)
+    lo, hi = loop
+    kinds, out = list(CAPS), []
+    for row, y in enumerate(range(120, hi, 47)):
+        for x in range(-170 + (row * 37) % 71, FIELD - 170, 71):
+            if rng.random() < .55 and not y + 8 >= lo > y - SQUALL[1] - 60:
+                out.append((x + int(rng.integers(-22, 23)) - SEA_AT[0], y + int(rng.integers(-16, 17)), int(rng.integers(0, len(kinds))), int(rng.integers(0, 256))))
+    out.sort(key=lambda m: m[1])
+    run = lambda k: [round(float(v) * CAPS[k][3], 2) for v in GALE]
+    return dict(kinds=[[k, CAPS[k][2], *run(k)] for k in kinds], marks=[int(v) for m in out for v in m], creep=list(ROLL.creep), beat=ROLL.ms / 1000, run=70, wide=FIELD)
+
+
 def plan(marks):
     """The waves as the layout carries them: x, y of the sprite's corner, kind, phase in 256ths."""
     return [v for kind, x, y, phase in marks for v in (int(x), int(y), KINDS.index(kind), int(phase * 256) % 256)]
@@ -1124,6 +1222,7 @@ def write():
     SWELLS.write("sea_leaf")
     write_wash()
     write_harbour()
+    write_typhoon()
 
 
 JOBS = {"world/sea": write}
