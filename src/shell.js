@@ -200,6 +200,7 @@ export class Shell {
     this.drill = drill;
     this.go('play');
     this.flight.launch({ ship: this.ship, drill, firing, card });
+    this.screens.play.update();
     this.audio.update(this.game, 0);
     this.repaint();
     this.sweep();

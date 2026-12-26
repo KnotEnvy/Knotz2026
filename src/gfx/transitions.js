@@ -25,7 +25,7 @@ export function routeMarks(layer, x, y, step, current, { ink = INK, soft = INK_S
 }
 
 export function sectorCard(layer, w, h, stage, age, { still = false, touch = false } = {}) {
-  const sector = sectorAt(stage), act = actAt(stage), wide = w >= 700, route = wide ? WIDE : TALL;
+  const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, route = wide ? WIDE : TALL;
   const inked = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .25) / 1.1) * 16) / 16, landed = still || age > .12;
   graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
   const oy = Math.max(0, (h - (wide ? 450 : 480)) >> 1), ox = wide ? (w - 800) >> 1 : (w - 270) >> 1;

@@ -27,7 +27,7 @@ export class Hangar {
       h('div.ratings', {}, this.meters), h('p.special.label', {}, 'Special', this.special));
     this.root = h('section', { id: 'hangarScreen', 'aria-label': 'Hangar', hidden: true }, h('div.page', {},
       icon('logo-dark'),
-      h('header', {}, h('h2.display', { text: 'Flight line' }), h('p.text', { text: 'Three aircraft. Pick the one that suits the storm.' })),
+      h('header', {}, h('h2.display', { text: 'Flight line' }), h('p.text', { text: 'Pick the one that suits the storm.' })),
       h('div.selector', {}, cycle('Previous aircraft', '◀', -1), h('div.cards', { role: 'radiogroup', 'aria-label': 'Aircraft' }, this.cards), cycle('Next aircraft', '▶', 1)),
       this.plate, h('div.best.tag', {}, this.best),
       h('div.drills', {}, h('h3.label', { text: 'Flagship drills' }), this.note, h('div.range', {}, this.badges)),

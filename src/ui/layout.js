@@ -1,6 +1,11 @@
 export const FIELD = { w: 270, h: 450 };
-export const WIDE = 700;
+export const WIDE = 720;
 const TOUCH_SILL = 44;
+
+export function flank(x) {
+  const room = x - 3, panel = Math.min(232, room - 10);
+  return { panel, gap: Math.min(16, room - panel - 5) };
+}
 
 export function compose({ width, height, ratio = 1, coarse = false, inset = { top: 0, right: 0, bottom: 0, left: 0 } }) {
   const across = width * ratio, tall = height * ratio, safe = (height - inset.top - inset.bottom) * ratio;
@@ -34,8 +39,9 @@ export class Layout {
     Object.assign(this.box, next);
     const { style, dataset } = this.stage, b = this.box;
     style.transform = `scale(${b.css})`;
-    for (const [name, value] of Object.entries({ w: b.w, h: b.h, fx: b.x, fy: b.y, top: b.top, bottom: b.bottom, right: b.right, below: b.below })) style.setProperty('--' + name, value + 'px');
+    for (const [name, value] of Object.entries({ w: b.w, h: b.h, fx: b.x, fy: b.y, top: b.top, bottom: b.bottom, right: b.right, below: b.below, ...flank(b.x) })) style.setProperty('--' + name, value + 'px');
     dataset.wide = b.wide;
+    dataset.snug = b.wide && b.w < 792;
     dataset.touch = b.coarse;
     dataset.sill = b.sill;
     dataset.tall = !b.wide && b.h - b.top - b.bottom >= 600;

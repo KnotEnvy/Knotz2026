@@ -78,6 +78,16 @@
 #hangarScreen:not(:has(.key:focus,.key:hover,.badge:focus)) #launchButton{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}
 #launchButton:active{border-image-source:url(../assets/ui/key-pressed.png)!important}
 #hangarScreen .hints{position:absolute;left:18px;bottom:15px}
+[data-snug=true] #hangarScreen .page{--page:704px}
+[data-snug=true] .cards{left:8px}
+[data-snug=true] .card{width:194px}
+[data-snug=true] .card .art{left:3px}
+[data-snug=true] .card b,[data-snug=true] .card .label,[data-snug=true] .card .text{left:38px}
+[data-snug=true] .plate{left:226px;width:270px}
+[data-snug=true] .plate .roundel{left:48px}
+[data-snug=true] .best{left:226px;width:266px}
+[data-snug=true] .drills{left:502px;width:198px}
+[data-snug=true] .deck{left:501px;width:198px;grid-template-columns:95px 95px}
 
 [data-wide=false] #hangarScreen .page{--page:270px;top:var(--top);height:calc(var(--h) - var(--top) - var(--bottom))}
 [data-wide=false] #hangarScreen .logo-dark{left:60px;top:6px}
@@ -126,13 +136,13 @@
 [data-tall=true] #hangarScreen .best{top:509px}
 
 #playScreen[data-page]>*{visibility:hidden}
-#pauseButton{position:absolute;left:calc(var(--fx) + 286px);top:calc(var(--fy) + 412px);width:232px;height:26px}
+#pauseButton{position:absolute;left:calc(var(--fx) + 270px + var(--gap));top:calc(var(--fy) + 412px);width:var(--panel);height:26px}
 .touch-controls{display:none}
 [data-wide=false] #pauseButton{left:calc(var(--fx) + 281px);top:calc(var(--fy) + 8px);width:52px}
 [data-touch=true] #pauseButton{display:none}
 [data-touch=true] .touch-controls{display:grid;position:absolute;right:max(8px,var(--right));bottom:calc(var(--bottom) + 8px);width:min(232px,var(--w) - var(--fx) - 286px);grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
 [data-touch=true] .touch{height:max(60px,var(--thumb))}
-[data-touch=true][data-wide=true] .touch-controls{left:min(100% - var(--right) - 240px,var(--fx) + 286px);right:auto;width:232px;grid-template-columns:1fr 1fr}
+[data-touch=true][data-wide=true] .touch-controls{left:calc(var(--fx) + 270px + var(--gap));right:auto;width:var(--panel);grid-template-columns:1fr 1fr}
 [data-touch=true] #touchRoll,[data-touch=true] #touchBomb{order:1}
 [data-sill=true] .touch-controls{left:calc(var(--fx) + 5px);right:auto;width:260px;bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,60px);grid-template-columns:78px 1fr 1fr 78px;gap:4px}
 [data-sill=true] .touch{height:var(--pad)}
