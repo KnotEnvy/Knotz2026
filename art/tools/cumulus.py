@@ -151,7 +151,7 @@ STRETCHES = [
               ("knob", 190, 22, "e")]),
     dict(top=1150, tall=550, era=EVENING, base="sea",
          cut=[("floe", "hook", -40, 400, "m", (1.2, 1)), ("floe", "tatter", 120, 430, (1, 1.1)), ("floe", "field", 40, 180, (1, 1.2)), ("floe", "scrap", 250, 330, (.7, .7)),
-              ("floe", "tatter", -90, 60, (1.2, 1.1)), ("floe", "raft", 190, 40), ("floe", "scrap", 120, 10, (.6, .6)), ("rift", "pool", 180, 226, (.5, .5))],
+              ("floe", "tatter", -90, 60, (1.2, 1.1)), ("floe", "raft", 190, 40), ("floe", "scrap", 120, 10, (.6, .6)), ("rift", "pool", 228, 236, (.5, .5))],
          put=[("clump", 200, 56), ("bank", -30, 420), ("ridge", 150, 440), ("billow", 200, 484, "e"), ("pile", -30, 90), ("bank", 30, 96), ("low", 200, 330), ("ridge", 40, 176), ("bank", 20, 270),
               ("swell", 150, 300, "e"), ("billow", -20, 480, "e")]),
     dict(top=1700, tall=550, era=NIGHT, base="sea", lean=-.2,
