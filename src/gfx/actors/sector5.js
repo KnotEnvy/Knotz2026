@@ -32,17 +32,20 @@ actor('tailGunner', (e, view) => {
 });
 
 actor('skyAce', (e, view) => {
-  const ACE = ACES[view.game.stage] || SKY_ACE, angle = Math.PI + e.angle, state = flight(e, view, angle), way = ACE.dir(angle),
+  const sprite = ACES[view.game.stage] || SKY_ACE, angle = Math.PI + e.angle, state = flight(e, view, angle), way = sprite.dir(angle),
     rolling = e.dodge > 0;
-  let frame = leaning(ACE, angle, state);
+  let frame = leaning(sprite, angle, state);
   if (rolling) {
-    const [from, to] = ACE.tag('roll'), step = Math.min(to - from, Math.floor((1 - e.dodge / ACE_ROLL) * (to - from + 1)));
+    const [from, to] = sprite.tag('roll'), step = Math.min(to - from, Math.floor((1 - e.dodge / ACE_ROLL) * (to - from + 1)));
     frame = e.dodgeDir > 0 ? to - step : from + step;
   }
-  const at = fly(ACE, frame, e, view, { lift: 15, under: (x, y) => rolling || exhaust(view, ACE, frame, x, y, way, state.power, e.id) });
+  const at = fly(sprite, frame, e, view, {
+    lift: 15,
+    under: (x, y) => rolling || exhaust(view, sprite, frame, x, y, way, state.power, e.id),
+  });
   if (rolling) return;
   wound(view, e, at.x, at.y, angle, 5, state);
-  charge(view, ACE, frame, e, at.x, at.y, 'cyan');
+  charge(view, sprite, frame, e, at.x, at.y, 'cyan');
 });
 
 actor('drone', (e, view) => {

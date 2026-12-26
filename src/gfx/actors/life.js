@@ -4,7 +4,7 @@ import { smoulder, wet } from '../fx/combat.js';
 const JET = art('enemies/jet'), JETS = { 3: art('enemies/jet_crown'), 6: art('enemies/mirror_jet') };
 const TELL = art('enemies/tell'), WOUND = art('enemies/wound');
 const LEANS = ['left', 'dir', 'right'], POWERS = ['idle', 'cruise', 'burn'];
-const TURN = 1.1, CHARGE = 0.36, RECENT = 0.1;
+const TURN = 1.1, CHARGE = 0.36, RECENT = 0.1, JUMP = 1200;
 const GLOW = { red: '#ff5a3c', amber: '#ffb842', rose: '#ff2c8a', cyan: '#b8ec5c', magenta: '#e060ff', void: '#965ae0', mirror: '#a4b6d8', shard: '#ff2c8a' };
 
 const flights = new WeakMap();
@@ -31,11 +31,12 @@ export function flight(e, view, angle) {
   const dt = view.dt;
   if (!(dt > 0)) return f;
   const turn = Math.atan2(Math.sin(angle - f.angle), Math.cos(angle - f.angle)) / dt, speed = Math.hypot(e.x - f.x, e.y - f.y) / dt;
+  if (speed > JUMP) return Object.assign(f, { x: e.x, y: e.y, angle });
   const ease = Math.min(1, dt * 6);
   f.bank += (Math.max(-1, Math.min(1, turn / TURN)) - f.bank) * ease;
   f.pull += ((speed - f.speed) / dt - f.pull) * Math.min(1, dt * 4);
   f.speed += (speed - f.speed) * ease;
-  f.top = Math.max(f.top, f.speed);
+  f.top = Math.max(f.top * (1 - dt * 0.1), f.speed);
   if (Math.abs(f.bank) > 0.5) f.lean = Math.sign(f.bank);
   else if (Math.abs(f.bank) < 0.28) f.lean = 0;
   if (f.speed < f.top * 0.45 || f.pull < -90) f.power = 0;
