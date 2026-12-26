@@ -40,6 +40,8 @@ jobs:
           for file in $(find src scripts art -name '*.js' -o -name '*.mjs') server.mjs; do
             node --check "$file"
           done
+      - name: Check for undefined and unused names
+        run: npm run lint
       - name: Run game and audio tests
         run: npm test
       - name: Build public game

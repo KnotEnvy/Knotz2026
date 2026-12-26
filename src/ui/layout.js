@@ -64,17 +64,21 @@ export class Layout {
     this.coarse.addEventListener('change', again);
   }
 
+  shrink() {
+    return compose({ ...this.view, even: true }).scale / compose({ ...this.view, even: false }).scale;
+  }
+
   refresh() {
     const pad = getComputedStyle(this.probe), side = name => parseFloat(pad['padding' + name]) || 0;
-    const next = compose({
+    this.view = {
       width: innerWidth,
       height: innerHeight,
       ratio: Math.min(devicePixelRatio || 1, 4),
       coarse: this.coarse.matches,
       even: this.even,
       inset: { top: side('Top'), right: side('Right'), bottom: side('Bottom'), left: side('Left') },
-    });
-    Object.assign(this.box, next);
+    };
+    Object.assign(this.box, compose(this.view));
     const { style, dataset } = this.stage, b = this.box;
     style.transform = `scale(${b.css})`;
     for (const [name, value] of Object.entries({

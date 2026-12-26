@@ -158,7 +158,7 @@ export class Readout {
   }
 
   hear(event, game) {
-    const sector = sectorAt(game.stage), { type, value } = event;
+    const { type, value } = event;
     if (type === 'stage') {
       this.open(game);
       this.slip = null;

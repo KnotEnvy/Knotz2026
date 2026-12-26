@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { LIT, WHITE, rgba } from '../core/batch.js';
+import { LIT, rgba } from '../core/batch.js';
 import { blast } from '../fx/combat.js';
 import { actor, actorFor, effect } from '../registry.js';
 import { fly, hot, lost, mounted, put } from './common.js';

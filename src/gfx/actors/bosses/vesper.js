@@ -301,7 +301,7 @@ effect('bossDown', (e, view) => {
         const [cx, cy] = HULL.point('core', 2);
         blast(v, parts[0].x + cx, parts[0].y + cy, 1);
         v.light.flash(parts[0].x, parts[0].y, 260, '#fff2cc', 0.7, 1.8);
-        for (const [key, point, sprite] of GUNS) {
+        for (const [, point, sprite] of GUNS) {
           const [gx, gy] = HULL.point(point, 2), a = v.fx.random(TAU);
           v.fx.play(sprite, parts[0].x + gx, parts[0].y + gy, {
             tag: 'dir',

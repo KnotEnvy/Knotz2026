@@ -4,7 +4,6 @@ export const CARD_LAYERS = ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scu
 
 export const NINES = {
   key: ['ui/button', ['rest', 'focus', 'pressed']],
-  tab: ['ui/tab', ['active', 'idle']],
   paper: ['ui/panel_paper'],
   chart: ['ui/panel_chart'],
   tag: ['ui/panel_tag'],
@@ -23,6 +22,9 @@ export const SPRITES = {
   grade: ['ui/stamp_grade', ['grade_s', 'grade_a', 'grade_b', 'grade_c', 'grade_d']],
   clip: ['ui/clip'],
   logo: ['ui/logo_compact', ['dark']],
+  'arms-kestrel': ['ui/arms_kestrel', ['guns', 'signature', 'special']],
+  'arms-manta': ['ui/arms_manta', ['guns', 'signature', 'special']],
+  'arms-wraith': ['ui/arms_wraith', ['guns', 'signature', 'special']],
   'figure-flying': ['ui/figure_flying'],
   'figure-wake': ['ui/figure_wake'],
   'pickup-power': ['fx/pickup_power#glow'],

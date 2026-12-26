@@ -216,6 +216,7 @@ FULL = (0, W)
 
 INKED = {INK: 9, INK_SOFT: 3, RED_DEEP: 9}
 GAP = np.ones((3, 5), bool)
+STAMP = [(-68, -4), (-68, -4), (-68, -4), (8, 27), (-68, -4), (-68, -14)]
 
 
 def lettering(text, font):
@@ -261,7 +262,7 @@ class Plate(Art):
         at = distance_transform_edt(~flat, return_distances=False, return_indices=True)
         self.a[m] = self.a[tuple(at)][m]
 
-    def settle(self, route, title):
+    def settle(self, route, title, stamp):
         lo, hi = self.window
         (sx, sy), (fx, fy) = route[0], route[-1]
         self.clear((np.hypot(XX - sx, YY - sy - 4) < 6) | ((abs(XX - fx) < 6) & (abs(YY - fy + 5) < 6)))
@@ -271,6 +272,8 @@ class Plate(Art):
         busy = near(plan(route).solid() | inked(route, 1).solid(), 2)
         if self.window == FULL:
             busy[:19, :title + 6] = True
+            x, y = fx + stamp[0], fy + stamp[1]
+            busy[y - 1:y + 20, x - 1:x + 61] = True
         for x, y, text, font, ink, slack in sorted(self.words, key=lambda word: word[3] == "tiny"):
             if hi - lo < 60 and font != "tiny":
                 continue
@@ -437,7 +440,7 @@ def crown(window=FULL):
     for dx, dy in ((-2, -2), (11, -2), (-2, 9), (11, 9)):
         a.box(fort[0] + dx, fort[1] + dy, 4, 4, INK)
     a.mask(dots(near(inside([(84, 169), (101, 169), (101, 184), (84, 184)], W, H), 5), 2), INK_SOFT)
-    for x, y, tall, tx, ty in ((40, 104, "412", 43, 95), (142, 132, "377", 137, 136), (70, 76, "290", 65, 80)):
+    for x, y, tall, tx, ty in ((40, 104, "412", 56, 108), (142, 132, "377", 118, 136), (70, 76, "290", 66, 97)):
         a.poly([(x - 3, y + 2), (x, y - 3), (x + 4, y + 2)], INK)
         if window[0] < x < window[1]:
             a.say(tx, ty, tall, "tiny", INK, (1, 1))
@@ -445,8 +448,8 @@ def crown(window=FULL):
     rose(a, 26, 214, 11)
     scale_bar(a, 136, 226)
     a.say(106, 186, "The Gate", "text", INK_SOFT)
-    a.say(60, 132, "Black", "text", INK, (3, 1))
-    a.say(60, 141, "Water", "text", INK, (3, 1))
+    a.say(65, 131, "Black", "text", INK, (3, 1))
+    a.say(65, 140, "Water", "text", INK, (3, 1))
     return a, [(92, 224), (92, 200), (92, 178), (98, 158), (106, 138), (107, 114), (104, 96), (108, 76), (105, 50), (100, 28)]
 
 
@@ -499,10 +502,11 @@ def monsoon(window=FULL):
     a.say(cx + 56, cy - 4, "2", "tiny", INK_SOFT, (4, 5))
     soundings(a, [(14, 40, "210"), (150, 104, "186"), (52, 172, "240"), (132, 176, "224")])
     rose(a, 152, 210, 11)
-    a.say(cx - 7 - face("label").width("LEVIATHAN"), cy + 14, "LEVIATHAN", "label", INK)
+    if window == FULL:
+        a.say(cx - 7 - face("label").width("LEVIATHAN"), cy + 14, "LEVIATHAN", "label", INK)
+        a.say(34, 222, "Typhoon", "text", INK)
     a.say(16, 120, "Screen", "text", INK_SOFT)
-    a.say(104, 142, "Rain", "text", INK_SOFT)
-    a.say(34, 222, "Typhoon", "text", INK)
+    a.say(136, 176, "Rain", "text", INK_SOFT)
     return a, [(96, 224), (100, 204), (108, 184), (106, 162), (98, 142), (94, 122), (96, 108), (96, 98)]
 
 
@@ -565,7 +569,7 @@ def skyforge(window=FULL):
             a.say(11, 22 + k * 14, f"{42 - k * 3:02d}", "tiny", INK_SOFT, (0, 0))
     rose(a, 156, 204, 10)
     a.say(24, 222, "Lower Works", "text", INK_SOFT)
-    a.say(132, 26, "Crucible", "text", INK_SOFT)
+    a.say(136, 20, "Crucible", "text", INK_SOFT)
     a.say(110, 124, "Anvil", "text", INK_SOFT)
     return a, [(90, 224), (86, 204), (92, 182), (102, 160), (106, 136), (98, 112), (90, 90), (94, 66), (102, 46), (98, 26)]
 
@@ -619,7 +623,7 @@ def meridian(window=FULL):
     scale_bar(a, 12, 226)
     a.say(104, 27, "Station", "text", INK_SOFT)
     a.say(116, round(ey - world) - 34, "Limit of air", "text", INK_SOFT)
-    a.say(16, 56, "High orbit", "text", INK_SOFT)
+    a.say(28, 58, "High orbit", "text", INK_SOFT)
     a.say(96, 150, "Meridian", "text", INK)
     return a, [(84, 224), (80, 204), (86, 184), (96, 164), (100, 142), (94, 120), (87, 98), (91, 80), (89, 66), (89, 53)]
 
@@ -635,7 +639,7 @@ CLIMB = [2, 3, 3, 3, 8, 15, 24]
 
 def printed(k, window=FULL):
     plate, route = PLATES[k][1](window)
-    return plate.settle(route, face("label").width(f"{k + 1:02d} {SECTORS[k]}") + 14), route
+    return plate.settle(route, face("label").width(f"{k + 1:02d} {SECTORS[k]}") + 14, STAMP[k]), route
 
 
 def dimmed(image):

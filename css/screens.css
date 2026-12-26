@@ -34,6 +34,14 @@
 #hangarScreen header{position:absolute;left:18px;top:42px;color:var(--ivory);display:grid;gap:6px}
 #hangarScreen header p{color:var(--dim)}
 #hangarScreen header,.drills h3,.drills .label,#drillNote,#hangarScreen .hints{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+.logbook{position:absolute;left:16px;top:318px;width:219px;height:87px}
+.logbook>*{position:absolute}
+.logbook h3{left:4px;top:5px}
+.logbook>.label:not(h3){right:4px;top:5px;color:var(--soft)}
+.logbook .rule-double{left:4px;right:4px;top:15px}
+.logbook .route{left:0;right:0;top:25px}
+.logbook .text{left:4px;top:54px}
+.logbook .text:last-child{top:65px;color:var(--soft)}
 .cards{position:absolute;left:16px;top:86px;display:grid;gap:9px}
 .turn{display:none}
 .card{position:relative;width:219px;height:67px;color:var(--soft)}
@@ -48,7 +56,7 @@
 .card[aria-checked=true] .label{color:var(--deep)}
 .card:focus .cursor{visibility:visible}
 @media (hover:hover){.card:hover{color:var(--ink)}}
-.plate{position:absolute;left:270px;top:26px;width:299px;height:315px}
+.plate{position:absolute;left:270px;top:26px;width:299px;height:352px}
 .plate>*{position:absolute}
 .plate .number{left:6px;top:6px;color:var(--soft)}
 .plate .role{right:6px;top:6px}
@@ -56,15 +64,16 @@
 .roundel{left:62px;top:40px;width:145px;height:145px;border-radius:0;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
 .roundel i{position:absolute;left:73px;top:73px}
 .roundel [data-cut=phone]{display:none}
-.plate .text{left:6px;right:6px;top:195px}
-.plate .rule-pencil{left:6px;right:6px;top:218px}
-.ratings{left:6px;top:227px;display:grid;gap:6px}
+.plate .rule-pencil{left:6px;right:6px;top:193px}
+.plate>.text{left:106px;right:6px;top:203px}
+.arms{left:6px;right:6px;top:244px;display:flex;justify-content:space-between}
+.arms figure{width:74px;display:grid;gap:4px}
+.arms .text{color:var(--soft)}
+.ratings{left:6px;top:203px;display:grid;gap:6px}
 .ratings div{display:flex;gap:0;height:7px}
 .ratings .label{width:44px;color:var(--soft)}
-.special{right:6px;top:227px;display:grid;gap:7px;justify-items:end;color:var(--soft)}
-.special b{color:var(--deep)}
 .plate.dealt{animation:land .1s steps(1,end)}
-.best{position:absolute;left:270px;top:352px;width:295px;height:19px}
+.best{position:absolute;left:270px;top:386px;width:295px;height:19px}
 .best p{display:flex;justify-content:space-between;padding-left:6px}
 .best em{color:var(--soft)}
 .drills{position:absolute;left:582px;top:30px;width:204px;color:var(--dim)}
@@ -80,14 +89,15 @@
 .badge:disabled{color:var(--faint);cursor:default}
 .badge:focus::before,.badge:enabled:hover::before{content:"";position:absolute;left:4px;top:1px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
 .badge:focus{color:var(--ivory)}
-.deck{position:absolute;left:580px;top:328px;width:204px;display:grid;grid-template-columns:98px 98px;gap:6px 8px}
+.deck{position:absolute;left:580px;top:341px;width:204px;display:grid;grid-template-columns:98px 98px;gap:6px 8px}
 #launchButton{grid-column:span 2;height:36px;font:16px/14px "Atlas Display"}
 #hangarScreen:not(:has(.key:focus,.key:hover,.badge:focus)) #launchButton{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}
 #launchButton:active{border-image-source:url(../assets/ui/key-pressed.png)!important}
 #hangarScreen .hints{position:absolute;left:18px;bottom:15px}
 [data-snug=true] #hangarScreen .page{--page:704px}
 [data-snug=true] .cards{left:8px}
-[data-snug=true] .card{width:194px}
+[data-snug=true] .card,[data-snug=true] .logbook{width:194px}
+[data-snug=true] .logbook{left:8px}
 [data-snug=true] .card .art{left:3px}
 [data-snug=true] .card b,[data-snug=true] .card .label,[data-snug=true] .card .text{left:38px}
 [data-snug=true] .plate{left:226px;width:270px}
@@ -96,18 +106,20 @@
 [data-snug=true] .drills{left:502px;width:198px}
 [data-snug=true] .deck{left:501px;width:198px;grid-template-columns:95px 95px}
 
-[data-wide=false] #hangarScreen .page{--page:270px;top:var(--top);height:calc(var(--h) - var(--top) - var(--bottom))}
+[data-wide=false] #hangarScreen .page{--page:270px;--slack:max(0px,round(down,(var(--h) - var(--top) - var(--bottom) - 448px)/4,1px));top:var(--top);height:calc(var(--h) - var(--top) - var(--bottom))}
 [data-wide=false] #hangarScreen .logo-dark{left:60px;top:6px}
 [data-wide=false] #hangarScreen header{display:none}
 [data-wide=false] #hangarScreen .plate{left:6px;top:30px;width:267px;height:251px}
-[data-wide=false] #hangarScreen .roundel{left:69px;top:36px;width:101px;height:101px;background:url(../assets/ui/roundel-small.png) 0 0/101px 101px}
+[data-wide=false] #hangarScreen .plate .role{left:6px;right:auto;top:37px;width:112px;white-space:normal;line-height:9px}
+[data-wide=false] #hangarScreen .roundel{left:127px;top:5px;width:101px;height:101px;background:url(../assets/ui/roundel-small.png) 0 0/101px 101px}
 [data-wide=false] #hangarScreen .roundel i{left:51px;top:51px}
 [data-wide=false] #hangarScreen .roundel [data-cut=phone]{display:block}
-[data-wide=false] #hangarScreen .roundel [data-cut=wide]{display:none}
-[data-wide=false] #hangarScreen .plate .text{top:147px}
-[data-wide=false] #hangarScreen .plate .rule-pencil{top:170px}
-[data-wide=false] #hangarScreen .ratings,[data-wide=false] #hangarScreen .special{top:179px}
-[data-wide=false] #hangarScreen .selector{position:absolute;left:8px;right:8px;top:286px;display:flex;justify-content:space-between}
+[data-wide=false] #hangarScreen .roundel [data-cut=wide],[data-wide=false] .logbook{display:none}
+[data-wide=false] #hangarScreen .ratings{top:66px}
+[data-wide=false] #hangarScreen .plate .rule-pencil{top:110px}
+[data-wide=false] #hangarScreen .plate>.text{left:6px;top:119px}
+[data-wide=false] #hangarScreen .arms{top:143px}
+[data-wide=false] #hangarScreen .selector{position:absolute;left:8px;right:8px;top:calc(286px + var(--slack));display:flex;justify-content:space-between}
 [data-wide=false] .turn{display:grid;width:34px;height:34px}
 [data-wide=false] .cards{position:static;display:flex;gap:12px}
 [data-wide=false] .card{width:34px;height:34px;border:0;background:none;position:relative;left:auto}
@@ -116,39 +128,42 @@
 [data-wide=false] .card[aria-checked=true]{left:auto}
 [data-wide=false] .card[aria-checked=true] .art{top:1px}
 [data-wide=false] .card[aria-checked=true]::before{left:9px;top:32px;width:15px;height:2px}
-[data-wide=false] #hangarScreen .drills{left:8px;right:8px;top:334px;width:auto}
+[data-wide=false] #hangarScreen .drills{left:8px;right:8px;top:calc(334px + var(--slack)*2);width:auto}
 [data-wide=false] #drillNote{left:auto;right:0;top:0}
 [data-wide=false] #hangarScreen .range{top:11px;grid-template-columns:repeat(6,42px);gap:0}
 [data-wide=false] #hangarScreen .badge{height:32px}
 [data-wide=false] #hangarScreen .badge .art{left:8px;top:3px}
 [data-wide=false] #hangarScreen .badge :is(.label,.text),[data-wide=false] #hangarScreen .badge::after{display:none}
 [data-wide=false] #hangarScreen .badge:focus::before,[data-wide=false] #hangarScreen .badge:enabled:hover::before{left:5px;top:0}
-[data-wide=false] #hangarScreen .best{left:6px;top:380px;width:261px}
+[data-wide=false] #hangarScreen .best{left:6px;top:calc(380px + var(--slack)*3);width:261px}
 [data-wide=false] .deck{left:8px;top:auto;bottom:8px;width:254px;grid-template-columns:54px 192px;align-items:end}
 [data-wide=false] #hangarOptionsButton{display:none}
 [data-wide=false] #hangarBackButton{order:-1;height:36px}
 [data-wide=false] #launchButton{grid-column:auto}
 
+[data-tall=true] #hangarScreen .page{--slack:round(down,(var(--h) - var(--top) - var(--bottom) - 600px)/4,1px)}
 [data-tall=true] #hangarScreen .plate{top:36px;height:299px}
-[data-tall=true] #hangarScreen .roundel{left:47px;top:38px;width:145px;height:145px;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
+[data-tall=true] #hangarScreen .plate .role{width:64px}
+[data-tall=true] #hangarScreen .roundel{left:83px;top:6px;width:145px;height:145px;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
 [data-tall=true] #hangarScreen .roundel i{left:73px;top:73px}
 [data-tall=true] #hangarScreen .roundel [data-cut=phone]{display:none}
 [data-tall=true] #hangarScreen .roundel [data-cut=wide]{display:block}
-[data-tall=true] #hangarScreen .plate .text{top:192px}
-[data-tall=true] #hangarScreen .plate .rule-pencil{top:215px}
-[data-tall=true] #hangarScreen .ratings,[data-tall=true] #hangarScreen .special{top:225px}
-[data-tall=true] #hangarScreen .selector{top:343px}
-[data-tall=true] #hangarScreen .drills{top:393px}
+[data-tall=true] #hangarScreen .ratings{top:114px}
+[data-tall=true] #hangarScreen .plate .rule-pencil{top:157px}
+[data-tall=true] #hangarScreen .plate>.text{top:166px}
+[data-tall=true] #hangarScreen .arms{top:191px}
+[data-tall=true] #hangarScreen .selector{top:calc(345px + var(--slack))}
+[data-tall=true] #hangarScreen .drills{top:calc(398px + var(--slack)*2)}
 [data-tall=true] #hangarScreen .range{top:16px;left:18px;grid-template-columns:repeat(3,73px);gap:6px 0}
 [data-tall=true] #hangarScreen .badge{height:42px}
 [data-tall=true] #hangarScreen .badge .art{left:24px;top:3px}
 [data-tall=true] #hangarScreen .badge .label{display:block;left:-10px;right:-10px;top:31px;text-align:center}
 [data-tall=true] #hangarScreen .badge:focus::before,[data-tall=true] #hangarScreen .badge:enabled:hover::before{left:21px}
-[data-tall=true] #hangarScreen .best{top:509px}
+[data-tall=true] #hangarScreen .best{top:calc(517px + var(--slack)*3)}
 
 #playScreen[data-page]>*{visibility:hidden}
 #playScreen[inert]{visibility:hidden}
-[data-sill=true] #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
+[data-sill=true][data-deck=false] #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
 #pauseButton{position:absolute;left:calc(var(--fx) + 270px + var(--gap));top:calc(var(--fy) + 412px);width:var(--panel);height:26px}
 .touch-controls{display:none}
 [data-wide=false] #pauseButton{left:calc(var(--fx) + 276px);top:calc(var(--fy) + 8px);width:min(52px,var(--w) - var(--fx) - 280px)}
@@ -182,6 +197,9 @@
 .pause-board nav{position:relative;display:grid;gap:4px;margin-bottom:4px}
 .pause-board nav .cursor{display:none}
 .pause-board [class^=rule]{margin:2px 0}
+#pauseScreen .stores{display:none}
+[data-deck=true] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 70px)/2);gap:5px 12px;color:var(--ivory)}
+[data-deck=true] #pauseScreen .stores .text{color:var(--dim)}
 .route-head{display:flex;justify-content:space-between;margin:2px 0 4px}
 .pause-board .act{position:static;text-shadow:none}
 .pause-board .lines{margin:2px 0 0}
@@ -199,19 +217,15 @@
 .folder{position:relative;width:250px}
 .folder .paper{position:relative;display:grid;gap:8px;padding:10px 9px 8px 10px;min-height:236px;align-content:start}
 .folder .key{margin-top:4px}
-.tabs{display:flex;gap:2px;padding-left:8px;margin-bottom:-2px}
-.tab{height:22px;padding:0 6px;display:grid;place-items:center;border-style:solid;border-width:5px 6px;border-image:url(../assets/ui/tab-idle.png) 20 24 fill stretch;color:var(--soft)}
-.tab[aria-selected=true]{border-image-source:url(../assets/ui/tab-active.png);color:var(--deep);position:relative;z-index:1}
-.tab:focus span{text-decoration:none;box-shadow:0 3px 0 -1px var(--red)}
 .leaf{display:grid;gap:9px;align-content:start;min-height:150px}
 #optionsSheet .setting:has(.text){display:grid;grid-template-columns:1fr auto;gap:5px 8px}
-#optionsSheet .setting .text{grid-row:2;color:var(--soft)}
+#optionsSheet .setting .text{grid-row:2;color:var(--soft);line-height:9px;margin:-1px 0}
 #optionsSheet .setting .switch{grid-row:1/span 2;grid-column:2}
 #optionsSheet .key,#manualDialog #manualDoneButton{justify-self:end;width:90px}
 .count{position:absolute;right:0;top:18px;color:var(--soft)}
 #manualDialog .folder{width:262px}
 #manualDialog .leaf{min-height:194px;gap:11px}
-#manualDialog.touch .leaf{min-height:216px}
+[data-touch=true] #manualDialog .leaf{min-height:196px}
 #manualDialog .paper{grid-template-columns:1fr auto}
 #manualDialog .paper>*{grid-column:1/-1}
 #manualDialog #manualNextButton{grid-column:1}
@@ -221,9 +235,9 @@
 .stores .art{grid-row:1/span 2}
 .stores .text{color:var(--soft)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:9px 8px;align-items:center}
+[data-touch=true] .keys{row-gap:12px}
 .keys dd{text-align:right;color:var(--soft)}
 .keys dt i{display:inline;margin-left:8px;color:var(--soft)}
-.keys dt em{display:none}
 
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}

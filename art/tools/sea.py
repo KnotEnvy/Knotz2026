@@ -816,8 +816,8 @@ PAW_LIFE = (.3, .6, .85, 1, 1, .85, .6, .3)
 
 
 def paw(long, wide, count, seed):
-    """A cat's-paw: streaks of ruffled water along the wind, each torn into runs, the pack ragged at both ends. It grows
-    at its head and dies at its tail, and the game drives it on."""
+    """A cat's-paw: one patch of ruffled water lying along the wind, a few broad tongues run together, ragged at both ends.
+    It grows at its head and dies at its tail, and the game drives it on."""
     w, h = SQUALL
     y, x = np.mgrid[0:h, 0:w].astype(float)
     s, t = (x - w / 2) * WIND[0] + (y - h / 2) * WIND[1], -(x - w / 2) * WIND[1] + (y - h / 2) * WIND[0]
@@ -830,8 +830,8 @@ def paw(long, wide, count, seed):
             reach = long * (.45 + .55 * ((k * 5 + seed) % 7) / 6)
             head = (n / 11 - .5) * long * .5 + reach / 2 + (f - 4) * 1.4
             tail = head - reach * full
-            thick = wide / count * (.5 + ((k + seed) % 3) * .14) * np.clip(np.minimum(s - tail, head - s) / (reach * .3) + .22, 0, 1)
-            gap = (((s + k * 5 + seed) // 4 + k) % 9 == 0) & (np.abs(t - off) > .8)
+            thick = wide / count * (.62 + ((k + seed) % 3) * .1) * np.clip(np.minimum(s - tail, head - s) / (reach * .34) + .12, 0, 1) ** .5
+            gap = (((s + k * 5 + seed) // 5 + k) % 7 == 0) & (np.abs(t - off) > thick * .5)
             body |= (s > tail) & (s < head) & (np.abs(t - off) < thick) & ~gap
         frames.append(np.where(ndimage.binary_erosion(body), 9, body * 7))
     return frames
@@ -957,7 +957,7 @@ SQUALLS = {
     "b0": (inked(steep(23, 7, 2, .5, seed=2)), SEA_MS, *BIG), "b1": (inked(steep(19, 6, 2, .4, seed=5)), SEA_MS, *BIG), "b2": (inked(steep(27, 8, 2, .6, seed=8)), SEA_MS, *BIG),
     "e0": (inked(steep(15, 4, 1, .3, 1, 4)), SEA_MS, *TURNED), "e1": (inked(steep(20, 6, 2, .4, 1, 7)), SEA_MS, *TURNED),
     "w0": (inked(steep(15, 4, 1, .3, -1, 9)), SEA_MS, *TURNED), "w1": (inked(steep(20, 6, 2, .4, -1, 11)), SEA_MS, *TURNED),
-    "c0": (inked(paw(66, 40, 8, 1)), [400] * 8, 6.1, 24), "c1": (inked(paw(52, 28, 6, 4)), [360] * 8, 5.3, 28), "c2": (inked(paw(76, 52, 10, 7)), [440] * 8, 7.7, 22),
+    "c0": (inked(paw(66, 30, 3, 1)), [400] * 8, 6.1, 24), "c1": (inked(paw(52, 20, 2, 4)), [360] * 8, 5.3, 28), "c2": (inked(paw(76, 36, 3, 7)), [440] * 8, 7.7, 22),
     "r0": (inked(ring(2), RING_INK), [90, 110, 150, 190], 1.1, 0), "r1": (inked(ring(3), RING_INK), [90, 110, 140, 170, 200], 1.5, 0), "r2": (inked(ring(2), RING_INK), [80, 100, 130, 160], .9, 0),
     "q0": (inked(slap(10, 3, 2)), SLAP_MS, 3.1, 0), "q1": (inked(slap(16, 5, 5)), SLAP_MS, 3.7, 0), "q2": (inked(slap(24, 7, 9)), SLAP_MS, 4.3, 0),
     "v0": (inked(slap(12, 3, 3, True)), SLAP_MS + [200] * 3, 3.4, 0), "v1": (inked(slap(20, 5, 8, True)), SLAP_MS + [200] * 3, 4.1, 0),
@@ -1130,50 +1130,63 @@ ROLL = Leafage(
     mended={},
     wander=(3, 2.2, 2.4), reach=(10, 4.2), creep=(1, 2), ms=80, miss=11,
 )
-GALE = (.46, 1.)       # down the wind, as the foam lies
+GALE = (.46, 1.)       # down the wind
+LIE = (.949, -.316)    # along the crests, as the foam lies on the back of a roller
 
 
 def gale_frames(count=8):
+    """Red: how much foam a pixel needs before it shows, a net of long meshes lying along the crest that tears into islands at its knots.
+    Green and blue: the billows of a heap, each with its lit top and shaded underside, and the number by which a billow leaves the heap."""
     size = LACE
     rng = np.random.default_rng(41)
     y, x = np.mgrid[0:size, 0:size].astype(float)
-    turn = lambda px, py: (px - GALE[0] * py, py * GALE[0])
-    homes = [(i * 10.67 + rng.uniform(-3, 3) + (j % 2) * 5, j * 21.33 + rng.uniform(-6, 6), rng.uniform(0, 2 * np.pi)) for i in range(6) for j in range(3)]
-    torn = ndimage.gaussian_filter(rng.standard_normal((size, size)), (3.2, 1.6), mode="wrap")
-    torn = np.clip(torn / torn.std(), -.6, 2.4) * .8
-    sway = 2.2 * np.sin(2 * np.pi * (y / 16 + x / 32)), 3 * np.sin(2 * np.pi * (x / 16 + y / 64))
-    lumps = [(rng.uniform(0, size), rng.uniform(0, size), float(rng.choice((2.4, 3.4, 4.6, 6.4), p=(.26, .32, .28, .14))), int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)) for _ in range(190)]
+    wrapped = lambda v: (v + size / 2) % size - size / 2
+    homes = []
+    while len(homes) < 11:
+        hx, hy = rng.uniform(0, size, 2)
+        if all(min(np.hypot((hx - ox + i) * LIE[0] + (hy - oy + j) * LIE[1], ((hy - oy + j) * LIE[0] - (hx - ox + i) * LIE[1]) * 2.1) for i in (-size, 0, size) for j in (-size, 0, size)) > 13 for ox, oy, *_ in homes):
+            homes.append((hx, hy, rng.uniform(-2.2, 2.6), rng.uniform(0, 2 * np.pi)))
+    torn = ndimage.gaussian_filter(rng.standard_normal((size, size)), (1.5, 3.4), mode="wrap")
+    torn = np.clip(torn / torn.std(), -1.2, 2.2)
+    sway = 1.6 * np.sin(2 * np.pi * (y / 32 + x / 64)), 1.2 * np.sin(2 * np.pi * (x / 32 - y / 64))
+    lumps = []
+    for _ in range(4000):
+        ly, lx, r = rng.uniform(0, size), rng.uniform(0, size), float(rng.choice((9, 11, 13, 15), p=(.2, .34, .3, .16)))
+        if all(np.hypot(wrapped(lx - ox), wrapped(ly - oy) / .72) > (r + orr) * .6 for oy, ox, orr, *_ in lumps):
+            lumps.append((ly, lx, r, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
     bare = np.ones((size, size), bool)
-    over = lambda ly, lx, r: (((x + .5 - lx + size / 2) % size - size / 2) / (r - 1)) ** 2 + (((y + .5 - ly + size / 2) % size - size / 2) / (r * .82 - 1)) ** 2 < 1
+    over = lambda ly, lx, r: (wrapped(x + .5 - lx) / (r - .6)) ** 2 + (wrapped(y + .5 - ly) / (r * .72 - .6)) ** 2 < 1
     for ly, lx, r, *_ in lumps:
         bare &= ~over(ly, lx, r)
-    while bare.any():       # a heap has no holes: what the scatter left open gets a lump of its own
+    while bare.any():       # a heap has no holes: what the scatter left open gets a billow of its own
         ly, lx = (int(v) for v in np.argwhere(bare)[rng.integers(0, bare.sum())])
-        lumps.append((ly + .5, lx + .5, 3.4, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
-        bare &= ~over(ly + .5, lx + .5, 3.4)
-    lumps.sort(reverse=True)    # the upper lump lies on the lower, so its shaded side shows
+        lumps.append((ly + .5, lx + .5, 6, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
+        bare &= ~over(ly + .5, lx + .5, 6)
+    lumps.sort()    # the lower billow lies on the upper one
     frames = []
     for f in range(count):
         a = f / count * 2 * np.pi
-        p, q = turn(x + sway[0], y + sway[1])
         d = []
-        for hx, hy, own in homes:
-            hp, hq = turn(hx + 1.2 * np.cos(a + own), hy + 1.5 * np.sin(a + own))
-            for ox, oy in ((0, 0), (size, 0), (-size, 0), (0, size), (0, -size), (size, size), (-size, -size), (size, -size), (-size, size)):
-                op, oq = turn(ox, oy)
-                d.append(np.hypot(p - hp - op, q - hq - oq))
+        for hx, hy, big, own in homes:
+            px, py = x + sway[0] - hx - 1.2 * np.cos(a + own), y + sway[1] - hy - 1.1 * np.sin(a + own)
+            d.append(np.min([np.hypot((px + ox) * LIE[0] + (py + oy) * LIE[1], ((py + oy) * LIE[0] - (px + ox) * LIE[1]) * 2.1) for ox in (-size, 0, size) for oy in (-size, 0, size)], 0) - big)
         d = np.sort(np.array(d), 0)
-        edge = d[1] - d[0] + torn
-        need = np.array(LACE_LEVELS + (255,))[np.where(edge < .5, 0, np.where(edge < .9, 1, np.where(edge < 1.3, 2, np.where(edge < 1.8, 3, np.where(edge < 2.4, 4, 5)))))]
+        strand, knot = d[1] - d[0] + torn, d[2] - d[0] + torn * 1.1
+        worth = np.maximum(strand, (knot - 2.2) * .5)
+        if not f:       # near the crest only the hearts of the meshes are open; far off only the knots are left
+            steps = np.quantile(worth, (.3, .56, .76, .9))
+        need = np.array(LACE_LEVELS + (255,))[np.where(knot < 4.6, 0, 1 + np.searchsorted(steps, worth))]
         shade, number = np.zeros((size, size), int), np.zeros((size, size), int)
         for ly, lx, r, own, phase in lumps:
-            cx, cy, rr = lx + .8 * np.cos(a + phase), ly + .6 * np.sin(a + phase), r * (1 + .12 * np.sin(a * 2 + phase))
-            u, v = ((x + .5 - cx + size / 2) % size - size / 2) / rr, ((y + .5 - cy + size / 2) % size - size / 2) / (rr * .82)
+            cx, cy, rr = lx + .8 * np.cos(a + phase), ly + .6 * np.sin(a + phase), r * (1 + .08 * np.sin(a * 2 + phase))
+            u, v = wrapped(x + .5 - cx) / rr, wrapped(y + .5 - cy) / (rr * .72)
             on = u * u + v * v < 1
-            lit = -.62 * u - .74 * v
-            shade[on] = np.where(lit > -.08, 4, np.where(lit > -.52, 3, 2))[on]
+            lit = -.4 * u - .9 * v
+            shade[on] = np.where(lit > .16, 4, 3)[on]
             number[on] = own
-        frames.append(np.dstack([need, shade * 60, ndimage.median_filter(number, 3, mode="wrap"), np.full((size, size), 255)]).astype(np.uint8))
+        foot = number != np.roll(number, -1, 0)     # where one billow ends on the next, its underside is in shade
+        shade[foot | (np.roll(foot, -1, 0) & (number == np.roll(number, -1, 0)))] = 2
+        frames.append(np.dstack([need, shade * 60, number, np.full((size, size), 255)]).astype(np.uint8))
     return frames
 
 

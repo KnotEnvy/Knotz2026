@@ -14,7 +14,7 @@ function stamp(r) {
 }
 function launch(r) {
   const p = new Patch(2.3, r, 2); click(p, 0.6); thunk(p, 0.9, 0.05); p.tone(t => 46 + 70 * Math.min(1, t / 1) ** 2, hump(0.9, 0.35), { gain: 0.6, wave: 2.4 }); p.hiss(hump(0.85, 0.32), [['hp', 90, 0.7]], { gain: 2.2, colour: 'pink', wide: true, sweep: ['bp', t => 190 + 1700 * Math.min(1, t / 0.9) ** 2.2, 0.35] });
-  for (const [m, pan] of [['D3', 0], ['A3', -0.4], ['D4', 0.4], ['E4', -0.2], ['A4', 0.25]]) p.add(brass({ kind: 'horns', p: note(m), dur: 0.75, v: 0.9, r, swell: 0.95, attack: 0.05 }), 0.4, 0.12); p.tone(fall(120, 42, 0.06), pop(0.3), { gain: 1, at: 0.86 });
+  for (const m of ['D3', 'A3', 'D4', 'E4', 'A4']) p.add(brass({ kind: 'horns', p: note(m), dur: 0.75, v: 0.9, r, swell: 0.95, attack: 0.05 }), 0.4, 0.12); p.tone(fall(120, 42, 0.06), pop(0.3), { gain: 1, at: 0.86 });
   return p.drive(1.3).room('hall', 0.14).eq(['hp', 34, 0.7], ['pk', 3300, 1, -2]).out(0.6);
 }
 function curtain(r) { const p = new Patch(1.2, r, 2); toll(p, r, { tau: 0.34, bright: 3.2, notes: ['D2', 'A2', 'D3', 'E3'], crack: 1.3, metal: 0.9 }); p.hiss(hump(0.03, 0.16), [['hp', 200, 0.6], ['lp', 3200, 0.6]], { gain: 0.8, colour: 'pink', wide: true }); return p.drive(2).room('field', 0.24).eq(['hp', 46, 0.7], ['pk', 300, 0.7, 2], ['lp', 6000, 0.6]).out(0.35); }

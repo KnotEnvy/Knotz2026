@@ -1,5 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises';
-import { dirname, join, posix } from 'node:path';
+import { join, posix } from 'node:path';
 
 export const root = join(import.meta.dirname, '..');
 const TEXT = /\.(html|js|css|json|svg)$/;
