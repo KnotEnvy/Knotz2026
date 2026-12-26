@@ -101,3 +101,15 @@ test('reserves never fly into the breath before a boss', () => {
     assert.ok(called.every(t => t <= game.stageGoal[stage] - 10), `sector ${stage} rests from ${game.stageGoal[stage] - 10}: ${called.at(-1)}`);
   }
 });
+
+test('the chain waits while there is nothing to shoot, and the guns rest under the warning', () => {
+  const game = flying(); game.stageTime = game.stageGoal[1] - 3; game.combo = 6; game._comboClock = .1; game.shots.length = 0;
+  for (let f = 0; f < 60 * 3 && !game._targets(); f++) { game.update(FRAME, { fire: true }); assert.equal(game.combo, 6); assert.equal(game.shots.length, 0); }
+  while (!game._targets()) game.update(FRAME, { fire: true });
+  assert.ok(game.boss, 'the flagship opens the guns again');
+  for (let f = 0; f < 60; f++) { game.player.invuln = 9; game.update(FRAME, { fire: true }); }
+  assert.ok(game.shots.length > 0 && game.combo < 6);
+  const calm = flying(); calm.combo = 5; calm._comboClock = 0; calm._transition = 2;
+  for (let f = 0; f < 60; f++) calm.update(FRAME, {});
+  assert.equal(calm.combo, 5, 'nor does it run down between sectors');
+});

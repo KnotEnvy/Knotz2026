@@ -2,6 +2,7 @@ export const CAMPAIGN_STAGES = 6;
 export const ACT_TWO_STAGE = 4;
 export function actOf(stage) { return stage>=ACT_TWO_STAGE?2:1; }
 export const INTERLUDE = 3.5;
+export const BOSS_WARNING_LEAD = 3.2;
 export const BULLET_CAP = 700;
 export const ACT_TWO_BULLET_CAP = 900;
 export const SCROLL_RATE = stage => 112+stage*25;
