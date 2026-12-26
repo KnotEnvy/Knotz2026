@@ -3,160 +3,572 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as playwright from 'playwright';
 
-const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/', output = new URL('../artifacts/audio/', import.meta.url);
+const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/',
+  output = new URL('../artifacts/audio/', import.meta.url);
 await mkdir(output, { recursive: true });
-const engine = process.env.BROWSER || 'chromium', browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] } : engine === 'firefox' ? { firefoxUserPrefs: { 'media.autoplay.default': 0 } } : { executablePath: process.env.BROWSER_PATH });
+const engine = process.env.BROWSER || 'chromium',
+  browser = await playwright[engine].launch(
+    engine === 'chromium'
+      ? { args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] }
+      : engine === 'firefox'
+        ? { firefoxUserPrefs: { 'media.autoplay.default': 0 } }
+        : { executablePath: process.env.BROWSER_PATH },
+  );
 const report = { origin, errors: [], warnings: [] };
-const watch = page => { page.on('pageerror', e => report.errors.push(e.message)); page.on('console', m => { if (m.text().includes('[audio]')) report.warnings.push(m.text()); }); return page; };
-const blank = async () => { const page = watch(await browser.newPage()); await page.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>audio</title>' })); await page.goto(origin + 'blank'); return page; };
+const watch = page => {
+  page.on('pageerror', e => report.errors.push(e.message));
+  page.on('console', m => {
+    if (m.text().includes('[audio]')) report.warnings.push(m.text());
+  });
+  return page;
+};
+const blank = async () => {
+  const page = watch(await browser.newPage());
+  await page.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>audio</title>' }));
+  await page.goto(origin + 'blank');
+  return page;
+};
 
-async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, levels = [0.8, 0.8, 0.6], only = null, except = null, god = true, level = 0, ending = 0, seed = 0, stage = 0, turn = 0, burst = null, at = 0, wear = [] }) {
+async function record(
+  name,
+  {
+    seconds,
+    ship = 'kestrel',
+    drill = 0,
+    from = 0,
+    levels = [0.8, 0.8, 0.6],
+    only = null,
+    except = null,
+    god = true,
+    level = 0,
+    ending = 0,
+    seed = 0,
+    stage = 0,
+    turn = 0,
+    burst = null,
+    at = 0,
+    wear = [],
+  },
+) {
   const page = await blank();
-  const result = await page.evaluate(async o => {
-    const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio.js'), { MANIFEST } = await import('/src/audio/manifest.js');
-    if (o.turn) for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) { const m = MANIFEST.music[p]; m.order = [...m.order.slice(o.turn), ...m.order.slice(m.loop, o.turn)]; m.loop = 0; }
-    const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil((o.seconds + o.ending) * rate), rate), audio = new AudioEngine(), game = new Game(), log = [], plays = [], states = [];
-    audio.setLevels(...o.levels); audio.screen = 'hangar'; await audio.attach(ctx, { manualClock: true }); audio.setScreen('play');
-    const play = audio.voices.play.bind(audio.voices);
-    audio.voices.play = (cue, now, options = {}) => { const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))), v = play(cue, now, mute ? { ...options, gain: -200 } : options); if (v && mute) v.base = -200; if (v) plays.push([+v.start.toFixed(3), cue]); return v; };
-    game.shipId = o.ship; if (o.drill) game.startDrill(o.drill); else { game.update(0, {}); game.update(0, { start: true }); }
-    if (o.seed) game._seed = o.seed >>> 0; if (o.stage) { game.stage = o.stage; game.stageTime = o.at; }
-    if (o.level) { game.player.level = game.player.power = o.level; game._syncArsenal(); }
-    let tx = 270, ty = 720, peak = 0;
-    const bot = () => {
-      const p = game.player; let gx = 270, gy = 720, near = 300;
-      for (const i of game.pickups) { const d = Math.hypot(i.x - p.x, i.y - p.y); if (!i.dead && i.y > 260 && i.y < 830 && d < near) { near = d; gx = i.x; gy = Math.min(810, i.y); } }
-      if (near === 300) { const e = game.boss || game.enemies.filter(q => q.y > 0 && q.y < 560).sort((a, b) => b.y - a.y)[0]; if (e) gx = e.x; }
-      let push = 0; for (const b of game.bullets) { const dx = p.x - b.x, dy = p.y - b.y; if (Math.abs(dx) < 34 && dy > -10 && dy < 130) push += (dx >= 0 ? 1 : -1) * (150 - dy) * 0.35; }
-      tx += (Math.max(50, Math.min(490, gx + push)) - tx) * 0.2; ty += (gy - ty) * 0.12;
-      return { fire: !o.burst || game.time % (o.burst[0] + o.burst[1]) < o.burst[0], pointerActive: true, pointerX: tx, pointerY: ty, roll: Math.floor(game.time * 60) % 660 === 600, bomb: game.boss && Math.floor(game.boss.age * 60) === 840 };
-    };
-    const total = o.seconds + o.ending, chunk = 0.5; let left = Math.round(o.from * 60), done = 0, stage = 0, card = 0;
-    while (left-- > 0) { if (o.god) game.player.invuln = 1; game.update(1 / 60, bot()); }
-    const advance = until => {
-      for (; done < Math.round(until * 60); done++) {
-        if (o.god && game.player.hp < 3) game.player.hp = 3; for (const [age, left] of o.wear) if (game.boss?.age > age) game.boss.hp = Math.min(game.boss.hp, Math.max(1, game.boss.maxHp * left));
-        if (stage && game.stage !== stage) card = 144; stage = game.stage;
-        if (card > 0) card--; else game.update(1 / 60, game.mode === 'playing' ? bot() : {}); if (!card) for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
-        audio.update(game, 1 / 60); peak = Math.max(peak, audio.voices.live.length);
-        if (done % 30 === 0) states.push([done / 60, audio.state.piece, audio.state.section, audio.state.music]);
+  const result = await page.evaluate(
+    async o => {
+      const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio.js'),
+        { MANIFEST } = await import('/src/audio/manifest.js');
+      if (o.turn)
+        for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) {
+          const m = MANIFEST.music[p];
+          m.order = [...m.order.slice(o.turn), ...m.order.slice(m.loop, o.turn)];
+          m.loop = 0;
+        }
+      const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil((o.seconds + o.ending) * rate), rate),
+        audio = new AudioEngine(), game = new Game(), log = [], plays = [], states = [];
+      audio.setLevels(...o.levels);
+      audio.screen = 'hangar';
+      await audio.attach(ctx, { manualClock: true });
+      audio.setScreen('play');
+      const play = audio.voices.play.bind(audio.voices);
+      audio.voices.play = (cue, now, options = {}) => {
+        const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))),
+          v = play(cue, now, mute ? { ...options, gain: -200 } : options);
+        if (v && mute) v.base = -200;
+        if (v) plays.push([+v.start.toFixed(3), cue]);
+        return v;
+      };
+      game.shipId = o.ship;
+      if (o.drill) game.startDrill(o.drill);
+      else {
+        game.update(0, {});
+        game.update(0, { start: true });
       }
-    };
-    let memory = 0; advance(1 / 60); await audio.settle(); advance(chunk * 2); await audio.settle();
-    for (let at = chunk; at < total - chunk; at += chunk) ctx.suspend(at).then(async () => { advance(Math.min(total, at + chunk * 2)); await audio.settle(); memory = Math.max(memory, audio.bank.bytes); return ctx.resume(); });
-    const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1), pcm = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { pcm[2 * i] = l[i]; pcm[2 * i + 1] = r[i]; }
-    const bytes = new Uint8Array(pcm.buffer), text = []; for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
-    return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
-  }, { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear });
+      if (o.seed) game._seed = o.seed >>> 0;
+      if (o.stage) {
+        game.stage = o.stage;
+        game.stageTime = o.at;
+      }
+      if (o.level) {
+        game.player.level = game.player.power = o.level;
+        game._syncArsenal();
+      }
+      let tx = 270, ty = 720, peak = 0;
+      const bot = () => {
+        const p = game.player;
+        let gx = 270, gy = 720, near = 300;
+        for (const i of game.pickups) {
+          const d = Math.hypot(i.x - p.x, i.y - p.y);
+          if (!i.dead && i.y > 260 && i.y < 830 && d < near) {
+            near = d;
+            gx = i.x;
+            gy = Math.min(810, i.y);
+          }
+        }
+        if (near === 300) {
+          const e = game.boss || game.enemies.filter(q => q.y > 0 && q.y < 560).sort((a, b) => b.y - a.y)[0];
+          if (e) gx = e.x;
+        }
+        let push = 0;
+        for (const b of game.bullets) {
+          const dx = p.x - b.x, dy = p.y - b.y;
+          if (Math.abs(dx) < 34 && dy > -10 && dy < 130) push += (dx >= 0 ? 1 : -1) * (150 - dy) * 0.35;
+        }
+        tx += (Math.max(50, Math.min(490, gx + push)) - tx) * 0.2;
+        ty += (gy - ty) * 0.12;
+        return {
+          fire: !o.burst || game.time % (o.burst[0] + o.burst[1]) < o.burst[0],
+          pointerActive: true,
+          pointerX: tx,
+          pointerY: ty,
+          roll: Math.floor(game.time * 60) % 660 === 600,
+          bomb: game.boss && Math.floor(game.boss.age * 60) === 840,
+        };
+      };
+      const total = o.seconds + o.ending, chunk = 0.5;
+      let left = Math.round(o.from * 60), done = 0, stage = 0, card = 0;
+      while (left-- > 0) {
+        if (o.god) game.player.invuln = 1;
+        game.update(1 / 60, bot());
+      }
+      const advance = until => {
+        for (; done < Math.round(until * 60); done++) {
+          if (o.god && game.player.hp < 3) game.player.hp = 3;
+          for (const [age, left] of o.wear) if (game.boss?.age > age) game.boss.hp = Math.min(game.boss.hp, Math.max(1, game.boss.maxHp * left));
+          if (stage && game.stage !== stage) card = 144;
+          stage = game.stage;
+          if (card > 0) card--;
+          else game.update(1 / 60, game.mode === 'playing' ? bot() : {});
+          if (!card) for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
+          audio.update(game, 1 / 60);
+          peak = Math.max(peak, audio.voices.live.length);
+          if (done % 30 === 0) states.push([done / 60, audio.state.piece, audio.state.section, audio.state.music]);
+        }
+      };
+      let memory = 0;
+      advance(1 / 60);
+      await audio.settle();
+      advance(chunk * 2);
+      await audio.settle();
+      for (let at = chunk; at < total - chunk; at += chunk)
+        ctx.suspend(at).then(async () => {
+          advance(Math.min(total, at + chunk * 2));
+          await audio.settle();
+          memory = Math.max(memory, audio.bank.bytes);
+          return ctx.resume();
+        });
+      const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1),
+        pcm = new Float32Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) {
+        pcm[2 * i] = l[i];
+        pcm[2 * i + 1] = r[i];
+      }
+      const bytes = new Uint8Array(pcm.buffer), text = [];
+      for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
+      return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
+    },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear },
+  );
   await page.close();
-  const pcm = Buffer.from(result.pcm, 'base64'); delete result.pcm;
-  const f32 = new URL(name + '.f32', output).pathname, wav = new URL(name + '.wav', output).pathname; await writeFile(f32, pcm);
+  const pcm = Buffer.from(result.pcm, 'base64');
+  delete result.pcm;
+  const f32 = new URL(name + '.f32', output).pathname, wav = new URL(name + '.wav', output).pathname;
+  await writeFile(f32, pcm);
   spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f32, '-c:a', 'pcm_s24le', wav]);
-  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr, tail = m.slice(m.lastIndexOf('Summary'));
-  result.lufs = Number(/I:\s+(-?[\d.]+)/.exec(tail)?.[1]); result.range = Number(/LRA:\s+(-?[\d.]+)/.exec(tail)?.[1]); result.peak = Number(/Peak:\s+(-?[\d.]+)/.exec(tail)?.[1]);
+  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr,
+    tail = m.slice(m.lastIndexOf('Summary'));
+  result.lufs = Number(/I:\s+(-?[\d.]+)/.exec(tail)?.[1]);
+  result.range = Number(/LRA:\s+(-?[\d.]+)/.exec(tail)?.[1]);
+  result.peak = Number(/Peak:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   await writeFile(new URL(name + '.json', output), JSON.stringify(result));
   return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
 }
 
 const LEGS = {
-  'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 }, 'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
-  'actbreak-kestrel': { stage: 3, at: 76, from: 34, level: 6, seconds: 40, seed: 305, wear: [[7, 0.65], [14, 0.32], [22, 0]] },
-  'sector4-manta': { stage: 4, ship: 'manta', level: 6, seconds: 80, seed: 212 }, 'leviathan-wraith': { drill: 4, ship: 'wraith', level: 4, burst: [3, 2], seconds: 66, seed: 38, wear: [[21, 0.65], [39, 0.32]] },
-  'sector5-kestrel': { stage: 5, level: 7, seconds: 76, seed: 1207 }, 'halcyon-manta': { drill: 5, ship: 'manta', level: 3, burst: [3.5, 2.5], seconds: 62, seed: 64, wear: [[19, 0.65], [36, 0.32]] },
-  'sector6-wraith': { stage: 6, ship: 'wraith', level: 8, seconds: 96, seed: 733 }, 'sovereign-kestrel': { drill: 6, level: 4, burst: [4, 3], seconds: 94, seed: 19, wear: [[27, 0.65], [41, 0.32]] }, 'ending-manta': { stage: 6, at: 99, from: 72, ship: 'manta', level: 9, seconds: 36, ending: 78, seed: 27, wear: [[7, 0.65], [14, 0.32], [24, 0]] },
-  sector1: { seconds: 62, ending: 34, seed: 11 }, 'sector1-late-wraith': { from: 34, ship: 'wraith', seconds: 28, level: 9, seed: 402, turn: 4 }, 'vesper-manta': { drill: 1, ship: 'manta', level: 2, burst: [3, 3], seconds: 60, seed: 77 },
-  'sector2-manta': { stage: 2, ship: 'manta', level: 4, seconds: 73, ending: 30, seed: 31 }, 'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 }, 'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
+  'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 },
+  'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
+  'actbreak-kestrel': {
+    stage: 3,
+    at: 76,
+    from: 34,
+    level: 6,
+    seconds: 40,
+    seed: 305,
+    wear: [[7, 0.65], [14, 0.32], [22, 0]],
+  },
+  'sector4-manta': { stage: 4, ship: 'manta', level: 6, seconds: 80, seed: 212 },
+  'leviathan-wraith': {
+    drill: 4,
+    ship: 'wraith',
+    level: 4,
+    burst: [3, 2],
+    seconds: 66,
+    seed: 38,
+    wear: [[21, 0.65], [39, 0.32]],
+  },
+  'sector5-kestrel': { stage: 5, level: 7, seconds: 76, seed: 1207 },
+  'halcyon-manta': {
+    drill: 5,
+    ship: 'manta',
+    level: 3,
+    burst: [3.5, 2.5],
+    seconds: 62,
+    seed: 64,
+    wear: [[19, 0.65], [36, 0.32]],
+  },
+  'sector6-wraith': { stage: 6, ship: 'wraith', level: 8, seconds: 96, seed: 733 },
+  'sovereign-kestrel': {
+    drill: 6,
+    level: 4,
+    burst: [4, 3],
+    seconds: 94,
+    seed: 19,
+    wear: [[27, 0.65], [41, 0.32]],
+  },
+  'ending-manta': {
+    stage: 6,
+    at: 99,
+    from: 72,
+    ship: 'manta',
+    level: 9,
+    seconds: 36,
+    ending: 78,
+    seed: 27,
+    wear: [[7, 0.65], [14, 0.32], [24, 0]],
+  },
+  sector1: { seconds: 62, ending: 34, seed: 11 },
+  'sector1-late-wraith': { from: 34, ship: 'wraith', seconds: 28, level: 9, seed: 402, turn: 4 },
+  'vesper-manta': { drill: 1, ship: 'manta', level: 2, burst: [3, 3], seconds: 60, seed: 77 },
+  'sector2-manta': { stage: 2, ship: 'manta', level: 4, seconds: 73, ending: 30, seed: 31 },
+  'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 },
+  'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
 };
 const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
 function bandpass(x, lo, hi) {
-  const f = Math.sqrt(lo * hi), w = 2 * Math.PI * f / 48000, al = Math.sin(w) / (2 * f / (hi - lo)), c = -2 * Math.cos(w), n = x.length / 2, out = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-  for (let i = 0; i < n; i++) { const v = (x[2 * i] + x[2 * i + 1]) / 2, y = (al * (v - x2) - c * y1 - (1 - al) * y2) / (1 + al); x2 = x1; x1 = v; y2 = y1; y1 = y; out[i] = y * y; }
+  const f = Math.sqrt(lo * hi), w = (2 * Math.PI * f) / 48000, al = Math.sin(w) / ((2 * f) / (hi - lo)), c = -2 * Math.cos(w),
+    n = x.length / 2, out = new Float32Array(n);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const v = (x[2 * i] + x[2 * i + 1]) / 2, y = (al * (v - x2) - c * y1 - (1 - al) * y2) / (1 + al);
+    x2 = x1;
+    x1 = v;
+    y2 = y1;
+    y1 = y;
+    out[i] = y * y;
+  }
   return out;
 }
 function prominence(solo, rest, times, frames = 6) {
   const bands = BANDS.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
-  for (const t of times) { let best = -99; for (const [s, r] of bands) for (let at = Math.round(t * 48000), k = 0; k < frames; k++, at += 960) { let p = 1e-12, q = 1e-9; for (let i = at; i < at + 1920 && i < s.length; i++) { p += s[i]; q += r[i]; } best = Math.max(best, 10 * Math.log10(p / q)); } values.push(best); }
-  values.sort((a, b) => a - b); return { n: values.length, median: +values[values.length >> 1]?.toFixed(1), low: +values[Math.floor(values.length * 0.1)]?.toFixed(1) };
+  for (const t of times) {
+    let best = -99;
+    for (const [s, r] of bands)
+      for (let at = Math.round(t * 48000), k = 0; k < frames; k++, at += 960) {
+        let p = 1e-12, q = 1e-9;
+        for (let i = at; i < at + 1920 && i < s.length; i++) {
+          p += s[i];
+          q += r[i];
+        }
+        best = Math.max(best, 10 * Math.log10(p / q));
+      }
+    values.push(best);
+  }
+  values.sort((a, b) => a - b);
+  return { n: values.length, median: +values[values.length >> 1]?.toFixed(1), low: +values[Math.floor(values.length * 0.1)]?.toFixed(1) };
 }
 
 async function decoding() {
   const page = await blank();
   const result = await page.evaluate(async () => {
-    const { MANIFEST } = await import('/src/audio/manifest.js'), { Bank, findStart } = await import('/src/audio/bank.js'), { keysOf } = await import('/src/audio/score.js'), out = [], problems = [];
-    const keys = Object.keys(MANIFEST.files).filter(f => !f.startsWith('music-')); for (const [p, m] of Object.entries(MANIFEST.music)) for (const [s, { chunks }] of Object.entries(m.sections)) chunks.forEach((_, c) => keys.push(...keysOf(p, s, c)));
+    const { MANIFEST } = await import('/src/audio/manifest.js'), { Bank, findStart } = await import('/src/audio/bank.js'),
+      { keysOf } = await import('/src/audio/score.js'), out = [], problems = [];
+    const keys = Object.keys(MANIFEST.files).filter(f => !f.startsWith('music-'));
+    for (const [p, m] of Object.entries(MANIFEST.music))
+      for (const [s, { chunks }] of Object.entries(m.sections)) chunks.forEach((_, c) => keys.push(...keysOf(p, s, c)));
     for (const rate of [48000, 44100]) {
-      const ctx = new OfflineAudioContext(1, 1, rate), bank = new Bank(ctx, (file, error) => problems.push(file + ' ' + error)); 
-      for (const file of keys) { const e = await bank.load(file); if (e) out.push({ file, rate, start: e.start, seconds: e.buffer.duration }); bank.hold(new Set()); }
+      const ctx = new OfflineAudioContext(1, 1, rate), bank = new Bank(ctx, (file, error) => problems.push(file + ' ' + error));
+      for (const file of keys) {
+        const e = await bank.load(file);
+        if (e) out.push({ file, rate, start: e.start, seconds: e.buffer.duration });
+        bank.hold(new Set());
+      }
     }
     const seams = [];
-    for (const rate of [48000, 44100]) for (const [name, a] of Object.entries(MANIFEST.ambience)) {
-      const ctx = new OfflineAudioContext(1, 1, rate), b = await ctx.decodeAudioData(await (await fetch('/assets/audio/' + a.file + '.mp3')).arrayBuffer()), d = b.getChannelData(0), start = Math.round((findStart(d, rate) + a.at) * rate), n = Math.round(a.seconds * rate);
-      let jump = 0, usual = 0, drift = 0, energy = 0; jump = Math.abs(d[start] - d[start + n - 1]); for (let i = 1; i < 2000; i++) { usual = Math.max(usual, Math.abs(d[start + i] - d[start + i - 1])); drift += (d[start + i] - d[start + n + i]) ** 2; energy += d[start + i] ** 2; }
-      seams.push({ name, rate, jump, usual, error: 10 * Math.log10(drift / energy) });
-    }
+    for (const rate of [48000, 44100])
+      for (const [name, a] of Object.entries(MANIFEST.ambience)) {
+        const ctx = new OfflineAudioContext(1, 1, rate),
+          b = await ctx.decodeAudioData(await (await fetch('/assets/audio/' + a.file + '.mp3')).arrayBuffer()),
+          d = b.getChannelData(0), start = Math.round((findStart(d, rate) + a.at) * rate), n = Math.round(a.seconds * rate);
+        let jump = 0, usual = 0, drift = 0, energy = 0;
+        jump = Math.abs(d[start] - d[start + n - 1]);
+        for (let i = 1; i < 2000; i++) {
+          usual = Math.max(usual, Math.abs(d[start + i] - d[start + i - 1]));
+          drift += (d[start + i] - d[start + n + i]) ** 2;
+          energy += d[start + i] ** 2;
+        }
+        seams.push({ name, rate, jump, usual, error: 10 * Math.log10(drift / energy) });
+      }
     return { out, seams, problems };
   });
-  await page.close(); return result;
+  await page.close();
+  return result;
 }
 
-const K = [[1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585], [1, -2, 1, -1.99004745483398, 0.99007225036621]];
+const K = [
+  [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
+  [1, -2, 1, -1.99004745483398, 0.99007225036621],
+];
 function seconds(x) {
   let y = Float64Array.from({ length: x.length / 2 }, (_, i) => (x[2 * i] + x[2 * i + 1]) / 2);
-  for (const [b0, b1, b2, a1, a2] of K) { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; y = y.map(v => { const o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; return o; }); }
-  return Array.from({ length: Math.floor(y.length / 48000) }, (_, k) => { let p = 1e-9; for (let i = k * 48000; i < (k + 1) * 48000; i++) p += y[i] ** 2; return 10 * Math.log10(p / 24000) - 0.691; });
+  for (const [b0, b1, b2, a1, a2] of K) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    y = y.map(v => {
+      const o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = v;
+      y2 = y1;
+      y1 = o;
+      return o;
+    });
+  }
+  return Array.from({ length: Math.floor(y.length / 48000) }, (_, k) => {
+    let p = 1e-9;
+    for (let i = k * 48000; i < (k + 1) * 48000; i++) p += y[i] ** 2;
+    return 10 * Math.log10(p / 24000) - 0.691;
+  });
 }
 function hierarchy(music, effects, from, to) {
-  const m = seconds(music).slice(from, to), e = seconds(effects).slice(from, to), gap = m.map((v, i) => v - e[i]).sort((a, b) => a - b), at = q => +gap[Math.floor(q * (gap.length - 1))].toFixed(1);
+  const m = seconds(music).slice(from, to), e = seconds(effects).slice(from, to),
+    gap = m.map((v, i) => v - e[i]).sort((a, b) => a - b), at = q => +gap[Math.floor(q * (gap.length - 1))].toFixed(1);
   return { median: at(0.5), low: at(0.1), high: at(0.9), leads: +(gap.filter(v => v > 0).length / gap.length).toFixed(2) };
 }
 
 async function live() {
   const page = watch(await browser.newPage());
-  await page.goto(origin); await page.waitForFunction(() => window.__audio); await page.locator('#enterHangarButton').dispatchEvent('click'); await page.waitForFunction(() => window.__audio.ready); await page.evaluate(() => __audio.loaded);
+  await page.goto(origin);
+  await page.waitForFunction(() => window.__audio);
+  await page.locator('#enterHangarButton').dispatchEvent('click');
+  await page.waitForFunction(() => window.__audio.ready);
+  await page.evaluate(() => __audio.loaded);
   const result = await page.evaluate(async () => {
     const a = __audio, ctx = a.ctx, wait = ms => new Promise(r => setTimeout(r, ms));
-    const level = async (node, ms = 700) => { const m = ctx.createAnalyser(); m.fftSize = 32768; node.connect(m); await wait(ms); const d = new Float32Array(m.fftSize); m.getFloatTimeDomainData(d); node.disconnect(m); return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length); };
+    const level = async (node, ms = 700) => {
+      const m = ctx.createAnalyser();
+      m.fftSize = 32768;
+      node.connect(m);
+      await wait(ms);
+      const d = new Float32Array(m.fftSize);
+      m.getFloatTimeDomainData(d);
+      node.disconnect(m);
+      return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length);
+    };
     const out = { state: ctx.state, hangar: await level(a.mixer.master) };
-    document.getElementById('launchButton').click(); await wait(1500); for (let i = 0; i < 40 && (a.state?.piece !== 'sector1' || a.scape.loops.size < 2); i++) await wait(250);
-    __game.player.invuln = 999; out.play = await level(a.mixer.master); out.piece = a.state.piece;
-    a.setLevels(0, 0, 0); await wait(400); out.zero = await level(a.mixer.master); a.setLevels(0, 0, 1); await wait(500); out.ambience = await level(a.mixer.master); out.musicOff = await level(a.mixer.music); a.setLevels(0.8, 0.8, 0.6);
-    a.toggleMute(); await wait(300); out.muted = await level(a.mixer.master); a.toggleMute();
-    document.getElementById('pauseButton').click(); await wait(500); out.screen = a.screen; out.pausedEffects = await level(a.mixer.gate); out.pausedMusic = await level(a.mixer.music);
+    document.getElementById('launchButton').click();
+    await wait(1500);
+    for (let i = 0; i < 40 && (a.state?.piece !== 'sector1' || a.scape.loops.size < 2); i++) await wait(250);
+    __game.player.invuln = 999;
+    out.play = await level(a.mixer.master);
+    out.piece = a.state.piece;
+    a.setLevels(0, 0, 0);
+    await wait(400);
+    out.zero = await level(a.mixer.master);
+    a.setLevels(0, 0, 1);
+    await wait(500);
+    out.ambience = await level(a.mixer.master);
+    out.musicOff = await level(a.mixer.music);
+    a.setLevels(0.8, 0.8, 0.6);
+    a.toggleMute();
+    await wait(300);
+    out.muted = await level(a.mixer.master);
+    a.toggleMute();
+    document.getElementById('pauseButton').click();
+    await wait(500);
+    out.screen = a.screen;
+    out.pausedEffects = await level(a.mixer.gate);
+    out.pausedMusic = await level(a.mixer.music);
     return out;
   });
-  await page.close(); return result;
+  await page.close();
+  return result;
 }
 
 const db = v => +(20 * Math.log10(Math.max(1e-9, v))).toFixed(1), only = process.argv[2];
 try {
   if (!only || only === 'check') {
-    const [codec, result] = engine === 'webkit' ? [await decoding(), await live()] : await Promise.all([decoding(), live()]); report.codec = codec; report.engine = result;
-    assert.deepEqual(codec.problems, []); for (const f of codec.out) { const twin = codec.out.find(o => o.file === f.file && o.rate !== f.rate); assert.ok(Math.abs(f.start) < 0.12 && Math.abs(f.start - twin.start) < 0.0001, 'sync pulse in ' + f.file + ': ' + f.start); }
+    const [codec, result] = engine === 'webkit' ? [await decoding(), await live()] : await Promise.all([decoding(), live()]);
+    report.codec = codec;
+    report.engine = result;
+    assert.deepEqual(codec.problems, []);
+    for (const f of codec.out) {
+      const twin = codec.out.find(o => o.file === f.file && o.rate !== f.rate);
+      assert.ok(Math.abs(f.start) < 0.12 && Math.abs(f.start - twin.start) < 0.0001, 'sync pulse in ' + f.file + ': ' + f.start);
+    }
     for (const s of codec.seams) assert.ok(s.jump < s.usual * 1.5 && s.error < -12, 'loop seam ' + JSON.stringify(s));
-    assert.equal(result.state, 'running'); assert.ok(result.hangar > 0.005 && result.play > 0.02 && result.piece === 'sector1'); assert.ok(result.zero < 1e-4 && result.muted < 1e-4, 'silence controls'); assert.ok(result.ambience > 0.001 && result.musicOff < 1e-4, 'ambience is separate'); assert.equal(result.screen, 'pause'); assert.ok(result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
+    assert.equal(result.state, 'running');
+    assert.ok(result.hangar > 0.005 && result.play > 0.02 && result.piece === 'sector1');
+    assert.ok(result.zero < 1e-4 && result.muted < 1e-4, 'silence controls');
+    assert.ok(result.ambience > 0.001 && result.musicOff < 1e-4, 'ambience is separate');
+    assert.equal(result.screen, 'pause');
+    assert.ok(result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
   }
   if (!only || only === 'record') {
     const takes = Object.entries(LEGS), first = LEGS.sector1;
-    const queue = [...takes, ['sector-music', { ...first, levels: [0.8, 0, 0] }], ['sector-effects', { ...first, levels: [0, 0.8, 0] }], ['sector-ambience', { ...first, levels: [0, 0, 0.6] }]], all = [];
-    await Promise.all(Array.from({ length: 5 }, async (_, k) => { for (let i = k; i < queue.length; i += 5) all[i] = await record(...queue[i]); }));
-    report.mixes = Object.fromEntries([...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [n, { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, memory: all[i].memory, mode: all[i].mode }]));
-    report.hierarchy = hierarchy(all[takes.length].samples, all[takes.length + 1].samples, 2, 58); assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play'); assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
-    for (const m of all.slice(0, takes.length)) { assert.ok(m.peak < 0, 'mix stays under full scale'); assert.ok(m.voices <= 48); assert.ok(m.memory <= 83, 'decoded audio stays small: ' + m.memory); }
+    const queue = [
+        ...takes,
+        ['sector-music', { ...first, levels: [0.8, 0, 0] }],
+        ['sector-effects', { ...first, levels: [0, 0.8, 0] }],
+        ['sector-ambience', { ...first, levels: [0, 0, 0.6] }],
+      ],
+      all = [];
+    await Promise.all(
+      Array.from({ length: 5 }, async (_, k) => {
+        for (let i = k; i < queue.length; i += 5) all[i] = await record(...queue[i]);
+      }),
+    );
+    report.mixes = Object.fromEntries(
+      [...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [
+        n,
+        { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, memory: all[i].memory, mode: all[i].mode },
+      ]),
+    );
+    report.hierarchy = hierarchy(all[takes.length].samples, all[takes.length + 1].samples, 2, 58);
+    assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play');
+    assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
+    for (const m of all.slice(0, takes.length)) {
+      assert.ok(m.peak < 0, 'mix stays under full scale');
+      assert.ok(m.voices <= 48);
+      assert.ok(m.memory <= 83, 'decoded audio stays small: ' + m.memory);
+    }
   }
   if (only === 'take') {
-    const jobs = process.argv.slice(3).map(a => { const [name, options] = a.split(/=(.*)/s); return [name, JSON.parse(options)]; });
-    report.takes = Object.fromEntries(await Promise.all(jobs.map(async ([name, o]) => { const { lufs, range, peak, voices, memory, plays, states } = await record(name, o), counts = {}; for (const [, c] of plays) counts[c] = (counts[c] || 0) + 1; return [name, { lufs, range, peak, voices, memory, counts, sections: [...new Set(states.map(x => x[1] + '.' + x[2]))] }]; })));
+    const jobs = process.argv.slice(3).map(a => {
+      const [name, options] = a.split(/=(.*)/s);
+      return [name, JSON.parse(options)];
+    });
+    report.takes = Object.fromEntries(
+      await Promise.all(
+        jobs.map(async ([name, o]) => {
+          const { lufs, range, peak, voices, memory, plays, states } = await record(name, o), counts = {};
+          for (const [, c] of plays) counts[c] = (counts[c] || 0) + 1;
+          return [name, { lufs, range, peak, voices, memory, counts, sections: [...new Set(states.map(x => x[1] + '.' + x[2]))] }];
+        }),
+      ),
+    );
   }
   if (!only || only === 'mask') {
-    const first = { seconds: 62, ending: 20 }, second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], medal: ['medal'], brush: ['brush'], phase: ['boss.phase'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.'], charge: ['alert.charge'], furnace: ['aurelia.shot'], 'reactor open': ['reactor.open'], 'reactor break': ['reactor.break'], crown: ['crown.'], leviathan: ['leviathan.'], halcyon: ['halcyon.'], sovereign: ['sovereign.', 'mirror.'], aim: ['alert.aim'], tells: ['crown.tell', 'crown.seek', 'crown.lock'], dives: ['alert.dive', 'alert.climb', 'alert.flank'], 'mid-boss': ['dropforge.'], 'mid-boss tell': ['dropforge.tell'], lance: ['crown.seek', 'crown.lock'], volleys: ['shot.volley'], armour: ['plate.crack', 'plate.break'], drain: ['plate.hit'] };
-    const chosen = process.argv[3]?.split(','), pairs = await Promise.all(Object.entries(groups).filter(([k]) => !chosen || chosen.includes(k)).map(async ([k, list]) => { const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')), leg = k === 'charge' ? LEGS['sector6-wraith'] : k === 'aim' ? LEGS['sovereign-kestrel'] : /tells|lance/.test(k) ? LEGS['crown-kestrel'] : /armour|drain/.test(k) ? { drill: 1, level: 6, seconds: 36, seed: 77 } : k === 'dives' ? LEGS['sector5-kestrel'] : k.startsWith('mid-boss') ? { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] } : boss ? LEGS[boss] : /reactor|furnace/.test(k) ? second : first, [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, k === 'gun' ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27) : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]), /^(tells|dives|lance|mid-boss.*)$/.test(k) ? 32 : 6)]; }));
+    const first = { seconds: 62, ending: 20 },
+      second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' },
+      groups = {
+        gun: ['gun.'],
+        hits: ['hit.'],
+        'boom.small': ['boom.small'],
+        'boom.medium': ['boom.medium'],
+        'boom.large': ['boom.large', 'boom.huge'],
+        pickups: ['pick.', 'power.up'],
+        squadron: ['squadron'],
+        medal: ['medal'],
+        brush: ['brush'],
+        phase: ['boss.phase'],
+        lane: ['alert.lane'],
+        siren: ['alert.boss'],
+        'enemy fire': ['shot.'],
+        charge: ['alert.charge'],
+        furnace: ['aurelia.shot'],
+        'reactor open': ['reactor.open'],
+        'reactor break': ['reactor.break'],
+        crown: ['crown.'],
+        leviathan: ['leviathan.'],
+        halcyon: ['halcyon.'],
+        sovereign: ['sovereign.', 'mirror.'],
+        aim: ['alert.aim'],
+        tells: ['crown.tell', 'crown.seek', 'crown.lock'],
+        dives: ['alert.dive', 'alert.climb', 'alert.flank'],
+        'mid-boss': ['dropforge.'],
+        'mid-boss tell': ['dropforge.tell'],
+        lance: ['crown.seek', 'crown.lock'],
+        volleys: ['shot.volley'],
+        armour: ['plate.crack', 'plate.break'],
+        drain: ['plate.hit'],
+      };
+    const chosen = process.argv[3]?.split(','),
+      pairs = await Promise.all(
+        Object.entries(groups)
+          .filter(([k]) => !chosen || chosen.includes(k))
+          .map(async ([k, list]) => {
+            const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
+              leg =
+                k === 'charge'
+                  ? LEGS['sector6-wraith']
+                  : k === 'aim'
+                    ? LEGS['sovereign-kestrel']
+                    : /tells|lance/.test(k)
+                      ? LEGS['crown-kestrel']
+                      : /armour|drain/.test(k)
+                        ? { drill: 1, level: 6, seconds: 36, seed: 77 }
+                        : k === 'dives'
+                          ? LEGS['sector5-kestrel']
+                          : k.startsWith('mid-boss')
+                            ? { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }
+                            : boss
+                              ? LEGS[boss]
+                              : /reactor|furnace/.test(k)
+                                ? second
+                                : first,
+              [solo, rest] = await Promise.all([
+                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }),
+                record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
+              ]);
+            return [
+              k,
+              prominence(
+                solo.samples,
+                rest.samples,
+                k === 'gun'
+                  ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
+                  : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
+                /^(tells|dives|lance|mid-boss.*)$/.test(k) ? 32 : 6,
+              ),
+            ];
+          }),
+      );
     report.prominence = Object.fromEntries(pairs);
-    const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9, furnace: -9, medal: -3, drain: -8, crown: -9, leviathan: -9, halcyon: -9, sovereign: -9 };
+    const floor = {
+      gun: -14,
+      hits: -12,
+      'boom.small': -7,
+      'boom.medium': -5,
+      'enemy fire': -9,
+      furnace: -9,
+      medal: -3,
+      drain: -8,
+      crown: -9,
+      leviathan: -9,
+      halcyon: -9,
+      sovereign: -9,
+    };
     for (const [k, v] of pairs) assert.ok(v.median > (floor[k] ?? 0), k + ' is masked: ' + JSON.stringify(v));
   }
-  assert.deepEqual(report.errors, []); assert.deepEqual(report.warnings, []);
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.warnings, []);
 } finally {
   await browser.close();
   if (report.engine) for (const k of Object.keys(report.engine)) if (typeof report.engine[k] === 'number') report.engine[k] = db(report.engine[k]);
-  await writeFile(new URL('report-' + engine + '-' + (only || 'all') + (process.argv[3] && only === 'mask' ? '-' + process.argv[3].replace(/\W+/g, '_') : '') + '.json', output), JSON.stringify(report, null, 2)); console.log(JSON.stringify({ ...report, codec: report.codec && { starts: [...new Set(report.codec.out.map(o => Math.round(o.start * 48000) + '@' + o.rate))].join(', '), count: report.codec.out.length, seams: report.codec.seams } }, null, 1));
+  await writeFile(
+    new URL(
+      'report-' + engine + '-' + (only || 'all') + (process.argv[3] && only === 'mask' ? '-' + process.argv[3].replace(/\W+/g, '_') : '') + '.json',
+      output,
+    ),
+    JSON.stringify(report, null, 2),
+  );
+  console.log(
+    JSON.stringify(
+      {
+        ...report,
+        codec: report.codec && {
+          starts: [...new Set(report.codec.out.map(o => Math.round(o.start * 48000) + '@' + o.rate))].join(', '),
+          count: report.codec.out.length,
+          seams: report.codec.seams,
+        },
+      },
+      null,
+      1,
+    ),
+  );
 }

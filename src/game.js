@@ -30,16 +30,58 @@ import { sovereign } from './sim/bosses/sovereign.js';
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, SHIP_DEFS, STAGE_BEATS };
 
 export class Game {
-  constructor() { this.width = 540; this.height = 900; this.best = 0; this.steady = false; this.shipId="kestrel"; this.reset(); }
-  get highScore() { return this.best; }
-  get act() { return actOf(this.stage); }
-  get bestScore() { return this.best; }
-  get progress() { return this.boss ? Math.max(0,1-this.boss.hp/this.boss.maxHp) :
-    Math.min(1,this.stageTime/this.stageGoal[this.stage]); }
-  get bulletCap() { return this.stage>=ACT_TWO_STAGE?ACT_TWO_BULLET_CAP:BULLET_CAP; }
+  constructor() {
+    this.width = 540;
+    this.height = 900;
+    this.best = 0;
+    this.steady = false;
+    this.shipId = 'kestrel';
+    this.reset();
+  }
+  get highScore() {
+    return this.best;
+  }
+  get act() {
+    return actOf(this.stage);
+  }
+  get bestScore() {
+    return this.best;
+  }
+  get progress() {
+    return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.min(1, this.stageTime / this.stageGoal[this.stage]);
+  }
+  get bulletCap() {
+    return this.stage >= ACT_TWO_STAGE ? ACT_TWO_BULLET_CAP : BULLET_CAP;
+  }
 }
-Object.assign(Game.prototype,
-  core, tempo, reserves, patrols, waters, medals, player, arsenal, pickups, projectiles, hazards, collisions, kills, enemies, threat, stages,
-  actOne, sectorFour, sectorFive, sectorSix, bossFrame, vesper, aurelia, crown, leviathan, halcyon,
-  sovereign);
+Object.assign(
+  Game.prototype,
+  core,
+  tempo,
+  reserves,
+  patrols,
+  waters,
+  medals,
+  player,
+  arsenal,
+  pickups,
+  projectiles,
+  hazards,
+  collisions,
+  kills,
+  enemies,
+  threat,
+  stages,
+  actOne,
+  sectorFour,
+  sectorFive,
+  sectorSix,
+  bossFrame,
+  vesper,
+  aurelia,
+  crown,
+  leviathan,
+  halcyon,
+  sovereign,
+);
 export default Game;

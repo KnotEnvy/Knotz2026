@@ -14,8 +14,10 @@ import { along } from '../src/gfx/sectors/stage.js';
 import { inspectAtlas } from '../art/tools/atlas.mjs';
 import { runtimeFiles } from '../scripts/runtime.mjs';
 
-const ENEMIES = ['scout', 'wing', 'ace', 'bomber', 'carrier', 'turret', 'mini', 'interceptor', 'gunboat', 'hull', 'hullTurret', 'scavenger', 'mine', 'torpedoEnemy',
-  'boxBomber', 'tailGunner', 'skyAce', 'foundry', 'foundryBay', 'drone', 'echo', 'mirrorEscort', 'satellite', 'station', 'stationTurret', 'tether'];
+const ENEMIES = [
+  'scout', 'wing', 'ace', 'bomber', 'carrier', 'turret', 'mini', 'interceptor', 'gunboat', 'hull', 'hullTurret', 'scavenger', 'mine', 'torpedoEnemy',
+  'boxBomber', 'tailGunner', 'skyAce', 'foundry', 'foundryBay', 'drone', 'echo', 'mirrorEscort', 'satellite', 'station', 'stationTurret', 'tether',
+];
 
 test('every sprite the code asks for is in the atlas, and the atlas matches its sources', async () => {
   const { missing, stale } = await inspectAtlas();
@@ -44,7 +46,11 @@ test('sea states share one shape', () => {
   const [first, ...rest] = Object.entries(states);
   const needed = Object.keys(first[1]);
   for (const [name, state] of rest) for (const key of needed) assert.ok(key in state, name + ' lacks ' + key);
-  for (const [name, state] of Object.entries(states)) { assert.ok(state.ramp.length <= 12, name); assert.equal(state.swell.length, 4, name); assert.equal(state.foam.length, 3, name); }
+  for (const [name, state] of Object.entries(states)) {
+    assert.ok(state.ramp.length <= 12, name);
+    assert.equal(state.swell.length, 4, name);
+    assert.equal(state.foam.length, 3, name);
+  }
 });
 
 test('scenery repeats without gaps and moves with the scroll', () => {
@@ -71,8 +77,11 @@ test('gunboats keep to the clear water of the sector 1 stage', async () => {
       const row = e.y / 2;
       if (e.type !== 'turret' || row < -40 || row > 490) continue;
       seen.add(e.id);
-      const at = game.scroll * pace / 137 + 450 - row, lane = lanes.find(l => at >= l.from && at < l.to);
-      assert.ok(at < loop[1] && lane?.x && e.x / 2 >= lane.x[0] && e.x / 2 <= lane.x[1], 'gunboat at ' + Math.round(e.x / 2) + ' meets land ' + Math.round(at) + ' up the stage');
+      const at = (game.scroll * pace) / 137 + 450 - row, lane = lanes.find(l => at >= l.from && at < l.to);
+      assert.ok(
+        at < loop[1] && lane?.x && e.x / 2 >= lane.x[0] && e.x / 2 <= lane.x[1],
+        'gunboat at ' + Math.round(e.x / 2) + ' meets land ' + Math.round(at) + ' up the stage',
+      );
     }
   }
   assert.ok(seen.size >= 3);
@@ -93,46 +102,67 @@ test('the frame pacer turns jittery 60 Hz callbacks into even steps and keeps re
   let total = 0, real = 0;
   const steps = [];
   for (let i = 0; i < 600; i++) {
-    const gap = 1000 / 60 + (i % 3 - 1) * 1.4;
+    const gap = 1000 / 60 + ((i % 3) - 1) * 1.4;
     real += gap / 1000;
     const dt = pacer.step(gap, true);
     total += dt;
     if (i > 120) steps.push(dt);
   }
-  assert.ok(Math.abs(total - real) < .05);
-  assert.ok(Math.max(...steps) - Math.min(...steps) < .0012);
+  assert.ok(Math.abs(total - real) < 0.05);
+  assert.ok(Math.max(...steps) - Math.min(...steps) < 0.0012);
 });
 
-const feed = (quality, gap, seconds) => { for (let t = 0; t < seconds * 1000; t += gap(quality.level)) quality.step(gap(quality.level)); return quality.level; };
+const feed = (quality, gap, seconds) => {
+  for (let t = 0; t < seconds * 1000; t += gap(quality.level)) quality.step(gap(quality.level));
+  return quality.level;
+};
 
 test('quality steps down when frames run long, stays put when they do not, and climbs back', () => {
   const quality = new Quality();
-  assert.equal(feed(quality, () => 16.7, 30), 0);
-  assert.equal(feed(quality, level => level ? 17 : 34, 6), 1, 'one step is enough here');
-  assert.equal(feed(quality, () => 16.7, 27), 0, 'back up after a calm spell');
-  assert.equal(feed(quality, () => 50, 8), 2);
+  assert.equal(
+    feed(quality, () => 16.7, 30),
+    0,
+  );
+  assert.equal(
+    feed(quality, level => (level ? 17 : 34), 6),
+    1,
+    'one step is enough here',
+  );
+  assert.equal(
+    feed(quality, () => 16.7, 27),
+    0,
+    'back up after a calm spell',
+  );
+  assert.equal(
+    feed(quality, () => 50, 8),
+    2,
+  );
   quality.step(5000);
   assert.equal(quality.level, 2, 'a hidden tab says nothing about speed');
 });
 
 test('a display that only refreshes slowly keeps full quality', () => {
-  assert.equal(feed(new Quality(), () => 33.3, 40), 0);
+  assert.equal(
+    feed(new Quality(), () => 33.3, 40),
+    0,
+  );
 });
 
 test('a sector can swing the flow sideways and it eases back when released', () => {
   const renderer = Object.create(Renderer.prototype), sector = { pace: 60 }, view = { scroll: 0, across: 0 };
   const flow = { ahead: 60, across: 0, wantAhead: 60, wantAcross: 0, x: 0, y: 0 };
   Object.assign(renderer, { sector, view, flow, lastRun: 0 });
-  const game = { stage: 4, scroll: 0, _acc: 0 }, run = (seconds, steer) => {
-    let most = 0;
-    for (let i = 0; i < seconds * 60; i++) {
-      if (steer) Object.assign(flow, { wantAhead: 0, wantAcross: 60 });
-      game.scroll += (112 + 100) / 60;
-      renderer.travel(game);
-      most = Math.max(most, Math.abs(view.slide), Math.abs(view.drift));
-    }
-    return most;
-  };
+  const game = { stage: 4, scroll: 0, _acc: 0 },
+    run = (seconds, steer) => {
+      let most = 0;
+      for (let i = 0; i < seconds * 60; i++) {
+        if (steer) Object.assign(flow, { wantAhead: 0, wantAcross: 60 });
+        game.scroll += (112 + 100) / 60;
+        renderer.travel(game);
+        most = Math.max(most, Math.abs(view.slide), Math.abs(view.drift));
+      }
+      return most;
+    };
   run(2);
   assert.ok(Math.abs(view.scroll - 120) <= 1 && view.across === 0);
   assert.ok(run(6, true) <= 1, 'never jumps more than a pixel a frame');
@@ -144,8 +174,12 @@ test('a sector can swing the flow sideways and it eases back when released', () 
 test('a big target under steady fire shows its painting; a phase change still flashes it whole', () => {
   const boss = { w: 98, h: 55, r: 70, age: 0, flash: 0, phaseStart: 0 }, alpha = () => hot(boss) >>> 24;
   let lit = 0;
-  for (let i = 0; i < 600; i++) { boss.age += 1 / 60; boss.flash = .5; if (alpha() > 0) lit++; }
-  assert.ok(lit / 600 < .12, 'washed out for ' + lit + ' of 600 frames');
+  for (let i = 0; i < 600; i++) {
+    boss.age += 1 / 60;
+    boss.flash = 0.5;
+    if (alpha() > 0) lit++;
+  }
+  assert.ok(lit / 600 < 0.12, 'washed out for ' + lit + ' of 600 frames');
   boss.phaseStart = boss.age;
   boss.age += 1 / 60;
   assert.ok(alpha() > 200);
@@ -153,6 +187,10 @@ test('a big target under steady fire shows its painting; a phase change still fl
 
 test('the public file list follows the code', async () => {
   const files = [...(await runtimeFiles()).keys()];
-  for (const file of ['index.html', 'src/main.js', 'src/gfx/renderer.js', 'src/gfx/sectors/sector6.js', 'assets/atlas/atlas.json', 'assets/atlas/page-0.png', 'css/screens.css', 'assets/ui/kit.png', 'assets/fonts/text.woff2', 'assets/brand/og-image.png']) assert.ok(files.includes(file), file);
+  for (const file of [
+    'index.html', 'src/main.js', 'src/gfx/renderer.js', 'src/gfx/sectors/sector6.js', 'assets/atlas/atlas.json', 'assets/atlas/page-0.png',
+    'css/screens.css', 'assets/ui/kit.png', 'assets/fonts/text.woff2', 'assets/brand/og-image.png',
+  ])
+    assert.ok(files.includes(file), file);
   assert.ok(files.every(file => !/^(art|test|qa|scripts)\//.test(file)));
 });
