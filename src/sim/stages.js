@@ -1,4 +1,4 @@
-import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, INTERLUDE } from './constants.js';
+import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, INTERLUDE, SCROLL_RATE } from './constants.js';
 import { SHIELD_CAP, MAX_BOMBS } from './player.js';
 import { BONUS_LADDER } from './pickups.js';
 import { ACT_ONE_BEATS, ACT_ONE_LANES } from './act-one.js';
@@ -25,11 +25,12 @@ export const stages = {
     const p=this.player,kit=DRILL_LOADOUTS[stage];
     p.level=p.power=kit.level;p.escorts=kit.escorts;p.sidewinder=kit.sidewinder;p.signature=kit.signature;
     const manta=p.shipId==="manta";
-    p.drones=0;p.shield=p.maxShield=stage<ACT_TWO_STAGE&&manta?Math.min(SHIELD_CAP,kit.shield+2):kit.shield;
+    p.shield=p.maxShield=stage<ACT_TWO_STAGE&&manta?Math.min(SHIELD_CAP,kit.shield+2):kit.shield;
     this._syncEscortSlots();for(const slot of p.escortSlots){slot.x=p.x+slot.side*(42+slot.rank*30);slot.y=p.y+14;}
     this._syncOrbitals();this._syncArsenal();
     p.invuln=2;this.stats.powerPeak=p.level;
     this.threat=this._threatTarget();
+    this.scroll=this.stageTime*SCROLL_RATE(stage);
     this.events=[];this._spawnBoss();return true;
   },
   _stageBeats() { return STAGE_BEATS[this.stage]; },
@@ -60,15 +61,15 @@ export const stages = {
       this._event("victory",270,320,this.score);return;
     }
     for(const item of this.pickups)if(item.salvage&&!item.dead)this.stats.salvageLost+=item.value||1;
-    this.pickups.length=0;this._squads.clear();this._scavengerCall=0;this._transitionLength=INTERLUDE;
-    this.stage++;this.stageTime=0;this.wave=0;this._beatIndex=0;this._laneIndex=0;
+    this.pickups.length=0;this.medals.length=0;this._squads.clear();this._scavengerCall=0;this._transitionLength=INTERLUDE;
+    this.stage++;this.stageTime=0;this.scroll=0;this.wave=0;this._beatIndex=0;this._laneIndex=0;
     this.threat=0;
     if(this.stage===ACT_TWO_STAGE)this._bonusIndex=Math.max(this._bonusIndex,BONUS_LADDER.length);
     this._awardScore(0);
     this.enemies.length=0;this.bullets.length=0;this._clearHazards();
     this.player.hp=this.stage===ACT_TWO_STAGE?Math.min(this.player.maxHp,this.player.hp+1):this.player.maxHp;
     this.player.bombs=Math.min(MAX_BOMBS,this.player.bombs+1);
-    this.player.invuln=3;this.flash=.7;
+    this.player.invuln=3;this._resetReserves();
     this._event("stage",270,170,this.stage);
   },
   _awardScore(points) {
@@ -84,7 +85,6 @@ export const stages = {
       else if (p.bombs < 2) { p.bombs++; reward = "bomb"; }
       else { this.score += 2500; reward = "score"; }
       this.flash = Math.max(this.flash, .28);
-      this._burst(p.x, p.y, 28, "gold", 150, "pickup");
       if (reward !== "score") this._event("pickup", p.x, p.y, reward);
       this._event("extend", p.x, p.y, SCORE_EXTENDS[this._nextExtend - 1]);
     }

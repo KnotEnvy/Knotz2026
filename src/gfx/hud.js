@@ -39,9 +39,10 @@ function flagship(hud, boss, time) {
   place(hud, BAR, 0, 74, 11);
   for (let k = 0; k < 3; k++) {
     const live = k === phase, fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, health)), CELL)) : 0;
-    const guard = live && boss.guard && time % .4 < .2;
-    hud.rect(75 + k * 40, 12, fill, 5, guard ? ivory[3] : live ? oxblood[4] : oxblood[2]);
-    hud.rect(75 + k * 40, 12, fill, 1, guard ? ivory[5] : live ? oxblood[5] : oxblood[3]);
+    const guard = live && boss.guard, at = 75 + k * 40;
+    hud.rect(at, 12, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[2]);
+    hud.rect(at, 12, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[3]);
+    if (guard) for (let x = Math.floor(time * 10) % 6; x < fill - 1; x += 6) hud.rect(at + x, 13, 2, 4, ivory[3]);
   }
 }
 
@@ -93,16 +94,13 @@ function warning(layer, game, progress, reduced) {
   write(layer, 'FLAGSHIP SIGHTED: ' + sectorAt(game.stage).flagship, 135, BAND + 37, { shade: oxblood[2], align: .5, track: 1 });
 }
 
-function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, reduced) {
-  const [edge, ink] = TONES[tone], full = Math.max(measure(text), note ? measure(note, 'text') : 0) + 20, open = reduced ? 1 : age < .04 || left < .04 ? .35 : 1;
-  const w = Math.round(full * open / 2) * 2, x = 135 - w / 2, h = note ? 25 : 15;
-  hud.rect(x + 2, 119, w, h, DROP);
-  hud.rect(x, 117, w, h, NIGHT);
-  hud.rect(x, 117, w, 1, edge);
-  hud.rect(x, 116 + h, w, 1, edge);
+function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduced) {
+  const [edge, ink] = TONES[tone], w = measure(text) + (note ? measure(note, 'text') + 7 : 0), open = reduced ? 1 : Math.min(1, age / .1, left / .1), x = 135 - (w >> 1), half = Math.round((w / 2 + 7) * open);
+  hud.rect(135 - half, y + 9, half * 2, 1, edge);
   if (open < 1) return;
-  write(hud, text, 135, 121, { align: .5, tint: ink });
-  if (note) write(hud, note, 135, 132, { align: .5, tint: DIM, size: 'text' });
+  hud.rect(135 - half, y - 3, half * 2, 12, NIGHT);
+  const next = write(hud, text, x, y, { tint: ink });
+  if (note) write(hud, note, next + 6, y, { tint: BRIGHT, size: 'text' });
 }
 
 function tally(hud, game, slip, reduced) {
@@ -131,6 +129,6 @@ export function drawHud(view) {
     vitals(hud, p, time, model.hurt || 0);
   }
   if (act >= 0) warning(view.wash, game, act, reduced);
-  else if (model.slip && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
-  else if (model.strip) strip(hud, model.strip, reduced);
+  else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
+  else if (model.strip) strip(hud, model.strip, model.wide ? 25 : 32, reduced);
 }

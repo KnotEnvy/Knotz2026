@@ -46,6 +46,11 @@ def model():
     m.paint(rect(-30, 7.0, -16, 9.0), "oxblood", "light", shift=.2)
     for x in (-10, -5, 0, 5):
         m.paint([(x, -28), (x + 2.6, -28), (x + 5.2, -23.6), (x + 2.6, -23.6)], "ochre", "house", shift=-.5)
+    m.paint(rect(-16, -33, 16, 22), "gunmetal", "hull", "house", "stern", shift=2)
+    m.paint(rect(-16, -33, -1.0, 22), "gunmetal", "hull", "house", "stern", shift=-1)
+    m.paint(rect(-9.6, -13.4, 9.6, 12.4), "gunmetal", "deck", shift=0)
+    for x0, x1 in ((27.0, 34), (-34, -27.0)):
+        m.paint(rect(x0, -18, x1, 18), "gunmetal", "heavy", "light", shift=2)
     return m
 
 

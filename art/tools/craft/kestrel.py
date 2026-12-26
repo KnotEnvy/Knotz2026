@@ -5,7 +5,8 @@ from craft.airframe import family, pod, sheet, spine
 from sculpt import Model
 
 W, H = 49, 57
-MARKS = {"nozzle_l": (-4.6, 25, 3.4), "nozzle_r": (4.6, 25, 3.4), "gun_l": (-15.5, -17, 3.6), "gun_r": (15.5, -17, 3.6)}
+MARKS = {"nozzle_l": (-4.6, 25, 3.4), "nozzle_r": (4.6, 25, 3.4), "gun_l": (-4.3, -18, 4), "gun_r": (4.3, -18, 4),
+         "wing_l": (-15.5, -17, 3.6), "wing_r": (15.5, -17, 3.6)}
 TOUCH = {
     0: [(20, 29, "32211"), (18, 39, "3222222221111")],
     1: [(22, 7, "32221"), (27, 13, "1"), (27, 14, "1"), (27, 15, "1"), (27, 16, "1"), (27, 17, "1"), (17, 29, "32213111132211"), (11, 34, "_R"),
@@ -47,6 +48,10 @@ def sculpt():
     glass = m.ellipse(0, -14.5, 2.3, 5.6)
     dome = np.sqrt(np.clip(1 - (X / 2.3) ** 2 - ((Y + 14.5) / 5.6) ** 2, 0, 1))
     m.add("canopy", glass, 7.4 + 2.2 * dome, 5.0, mat="canopy", layer="canopy")
+
+    cheek = m.rect(3.2, -17.4, 5.4, -8.6, mirror=True)
+    m.add("cheeks", cheek, 3.4 + 1.2 * np.sqrt(np.clip(1 - ((np.abs(X) - 4.3) / 1.1) ** 2, 0, 1)), 2.4, mat="slate", layer="airframe", under="belly", weight=1.6)
+    m.paint(Y < -14.4, "metal", on=["cheeks"])
 
     for side in (-1, 1):
         gun = m.poly([(side * 13.6, -8), (side * 13.6, -11), (side * 14.5, -12.5), (side * 14.5, -17), (side * 16.5, -17), (side * 16.5, -12.5),

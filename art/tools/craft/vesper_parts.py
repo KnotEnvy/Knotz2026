@@ -1,14 +1,12 @@
-"""VESPER's moving parts: gun turrets with direction sets and firing tells, the core and its iris, engine exhaust, warning lights, hull fire."""
+"""VESPER's moving parts: gun turrets with direction sets and firing tells, the core and its iris, the charge at a muzzle, engine exhaust."""
 import numpy as np
 
-from craft.vesper import H, W, materials
-from sculpt import FLEET, SECTOR1, SNAP16, Model, Palette, Pose, Sheet, develop, layers, rasterise
+from craft.vesper import materials
+from sculpt import FLEET, SNAP16, Model, Palette, Pose, Sheet, develop, layers, rasterise
 from sculpt.canvas import blank, put, stamp
 
 ORDER = ("hull", "markings", "finish", "glow")
 COOL = {"0": "teal0", "1": "teal1", "2": "teal2", "3": "glass3", "4": "ivory5"}
-HOT = {str(i): f"fire{i}" for i in range(7)}
-HOT.update({"s": "smoke1", "S": "smoke2"})
 
 
 def main_gun(recoil=0.0, alarm=False):
@@ -17,12 +15,12 @@ def main_gun(recoil=0.0, alarm=False):
     m.material("alarm", "danger", flat=3)
     X, Y = m.X, m.Y
     slide = m.rect(-1.6, -11.5 + recoil, 1.6, -2)
-    m.add("barrel", slide, 2.0 + 1.7 * np.sqrt(np.clip(1 - (X / 1.6) ** 2, 0, 1)), 1.0, mat="iron", layer="hull", weight=1.5)
+    m.add("barrel", slide, 2.0 + 1.7 * np.sqrt(np.clip(1 - (X / 1.6) ** 2, 0, 1)), 1.0, mat="gun", layer="hull", weight=1.5)
     brake = m.rect(-2.4, -11.5 + recoil, 2.4, -9 + recoil)
     m.add("brake", brake, 2.2 + m.bevel(brake, 1.6, 1.0), 1.0, mat="trim", layer="hull", weight=1.5)
     m.paint(brake & (Y < -10.9 + recoil), "void", on=["brake", "barrel"])
     house = m.poly([(-3, -4.6), (3, -4.6), (5.2, -1.6), (5.2, 3), (3.4, 5.2), (-3.4, 5.2), (-5.2, 3), (-5.2, -1.6)])
-    m.add("house", house, 3.2 + m.bevel(house, 2.4, 2.0), 0, mat="plate", layer="hull")
+    m.add("house", house, 3.2 + m.bevel(house, 2.4, 2.0), 0, mat="crown", layer="hull")
     m.paint(m.rect(-2.2, .6, 2.2, 3.6), "deck", on=["house"])
     m.paint(m.rect(-4.4, -1.4, -3, 1.4) | m.rect(3, -1.4, 4.4, 1.4), "alarm" if alarm else "void", on=["house"])
     return m, (0, -12.5, 3)
@@ -34,10 +32,10 @@ def side_gun(recoil=0.0, alarm=False):
     m.material("alarm", "danger", flat=3)
     X, Y = m.X, m.Y
     slide = m.rect(-1.1, -9.5 + recoil, 1.1, -1)
-    m.add("barrel", slide, 2.0 + 1.3 * np.sqrt(np.clip(1 - (X / 1.1) ** 2, 0, 1)), 1.0, mat="iron", layer="hull", weight=1.6)
+    m.add("barrel", slide, 2.0 + 1.3 * np.sqrt(np.clip(1 - (X / 1.1) ** 2, 0, 1)), 1.0, mat="gun", layer="hull", weight=1.6)
     m.paint(slide & (Y < -8.6 + recoil), "trim", on=["barrel"])
     dome = (X ** 2 + (Y - .4) ** 2) < 4.1 ** 2
-    m.add("dome", dome, 1.0 + 3.4 * np.sqrt(np.clip(1 - (X ** 2 + (Y - .4) ** 2) / 4.1 ** 2, 0, 1)), 0, mat="plate", layer="hull")
+    m.add("dome", dome, 1.0 + 3.4 * np.sqrt(np.clip(1 - (X ** 2 + (Y - .4) ** 2) / 4.1 ** 2, 0, 1)), 0, mat="crown", layer="hull")
     m.paint(m.rect(-1.4, 1.2, 1.4, 3), "alarm" if alarm else "deck", on=["dome"])
     return m, (0, -10.5, 2.6)
 
@@ -118,6 +116,8 @@ EXHAUST = ["""
 .34443.
 .34443.
 ..444..
+..232..
+...1...
 """, """
 ...1...
 ..111..
@@ -130,6 +130,8 @@ EXHAUST = ["""
 .34443.
 .34443.
 ..444..
+..232..
+...1...
 """, """
 .......
 .......
@@ -142,66 +144,9 @@ EXHAUST = ["""
 .23432.
 .34443.
 ..444..
+..232..
+...1...
 """]
-
-FIRE = ["""
-....s....
-...sS....
-...S1s...
-...12....
-...232...
-..1343...
-..2343.1.
-..34542..
-.134542..
-.2455432.
-.2456543.
-.3566653.
-..35665..
-""", """
-.....s...
-....sS...
-...s1S...
-....21...
-...1321..
-...2432..
-.1.3443..
-..23453..
-..245431.
-.2345542.
-.3456542.
-.3566653.
-..35665..
-""", """
-...s.....
-...Ss....
-..s1S....
-...21.s..
-..1231...
-..2342...
-..3443.1.
-..35432..
-.1345432.
-.2455542.
-.2456643.
-.3566653.
-..35665..
-""", """
-....s....
-....Ss...
-...s1....
-...121...
-...2321..
-..12432..
-..23442..
-.1.34531.
-..245542.
-.2345543.
-.3456643.
-.3566653.
-..35665..
-"""]
-
 
 def charge(pal):
     """Half a second at a muzzle before it fires: teal motes fall inward to a bead that turns the colour of the bullets."""
@@ -233,53 +178,6 @@ def charge(pal):
     return s
 
 
-def wash():
-    """What VESPER does to the lagoon: two trenches pressed flat under the hulls, froth thrown off their rims, spray torn loose under the wings."""
-    pal = Palette(*SECTOR1)
-    w, h, cx, cy = W + 20, H + 70, (W + 20) // 2, 60
-    yy, xx = np.mgrid[0:h, 0:w]
-    x, y = xx - cx, yy - cy
-    s = Sheet("bosses", "vesper_wash", w, h, pal)
-    foam, water = pal.ramp("foam"), pal.ramp("water")
-    for k in range(4):
-        img = blank(w, h)
-        rng = np.random.default_rng(7)
-
-        def clump(px, py, length, lean, step):
-            for i in range(length):
-                qx, qy = int(round(cx + px + i * lean)), int(round(cy + py + i))
-                if 0 <= qx < w - 1 and 0 <= qy < h:
-                    img[qy, qx:qx + 1 + (i % 3 == 1)] = (*foam[step], 255)
-
-        band = (np.abs(x) < 6 - (y - 30) * .05) & (y > 30) & (y < 96)
-        img[band] = (*water[4], 255)
-        for side in (-1, 1):
-            u, v = (x - side * 15) / 9.0, (y - 16) / 50.0
-            inside = u * u + v * v
-            img[inside < 1] = (*water[1], 255)
-            img[inside < .5] = (*water[0], 255)
-            rim = (inside >= 1) & (inside < 1.0 + .2 + .3 * np.clip(v, 0, 1))
-            img[rim & (((np.arctan2(v, u) * 9 + k * .8) % 3) < 2.1)] = (*foam[0], 255)
-            img[rim & (v > .5)] = (*foam[1], 255)
-            img[rim & (v > .8) & (inside < 1.25)] = (*foam[2], 255)
-            for n in range(26):
-                t = n / 25
-                along = 46 + t * 52 + (k * 3 + n * 5) % 7
-                out = 24 + (along - 46) * .42 + rng.integers(-2, 3)
-                clump(side * out, along, int(7 - t * 4) + rng.integers(0, 3), side * .4, 2 if t < .45 else 1 if t < .8 else 0)
-            for n in range(22):
-                t = n / 21
-                px = side * (30 + t * 42) + rng.integers(-1, 2)
-                py = 20 - (np.abs(px) - 26) * .9 + 8 + rng.integers(0, 12) + (k * 2) % 5
-                clump(px, py, 3 + rng.integers(0, 3), -side * .5, 1 if rng.random() < .5 else 0)
-        for n in range(14):
-            clump(rng.integers(-4, 4), 32 + n * 4.4 + (k * 2 + n) % 3, 3 + rng.integers(0, 3), 0, 2 if n < 8 else 1)
-        s.frame({"foam": img}, 110)
-    s.tag("churn", 0, 3)
-    s.point("pivot", cx, cy)
-    return s
-
-
 def strip(group, name, frames, legend, pal, ms, tag, pivot):
     art = [stamp(rows, legend, pal) for rows in frames]
     w, h = max(a.shape[1] for a in art), max(a.shape[0] for a in art)
@@ -293,6 +191,5 @@ def strip(group, name, frames, legend, pal, ms, tag, pivot):
 
 def build():
     pal = Palette(*FLEET)
-    return [turret("vesper_turret", main_gun, pal, 2.5), turret("vesper_side_turret", side_gun, pal, 2.0), core(pal), charge(pal), wash(),
-            strip("bosses", "vesper_engine", EXHAUST, COOL, pal, 60, "burn", lambda w, h: (w // 2, h - 1)),
-            strip("bosses", "vesper_fire", FIRE, HOT, pal, 80, "burn", lambda w, h: (w // 2, h - 1))]
+    return [turret("vesper_turret", main_gun, pal, 2.5), turret("vesper_side_turret", side_gun, pal, 2.0), core(pal), charge(pal),
+            strip("bosses", "vesper_engine", EXHAUST, COOL, pal, 60, "burn", lambda w, h: (w // 2, h - 3))]

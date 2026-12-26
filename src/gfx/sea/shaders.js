@@ -112,8 +112,9 @@ void main(){
   ivec2 side=grain<.25?ivec2(1,0):grain<.5?ivec2(-1,0):grain<.75?ivec2(0,1):ivec2(0,-1);
   vec4 near=at(from+side);
   vec4 next=mix(self,near,vec4(.16,.22,.12,.2));
-  next-=uDecay*(.6+.8*grain)*vec4(.4+next.r*1.1,1.,1.,1.);
-  next+=texelFetch(uImpulse,p,0).bagb*vec4(1.,1.,1.,0.);
+  float packed=smoothstep(.55,.95,next.r);
+  next-=uDecay*(.6+.8*grain)*vec4(.4+next.r*1.1+packed*2.6,1.+smoothstep(.5,.9,next.g)*2.,1.,1.);
+  next+=texelFetch(uImpulse,p,0).bagb*vec4(1.-.88*packed,1.-.8*smoothstep(.45,.85,next.g),1.,0.);
   if(uCap<4.){
     vec2 world=uBase+vec2(cell);
     vec3 s=swell(world);
@@ -323,7 +324,7 @@ void main(){
   if(band>0.){
     vec3 hue=light/max(bright,.001);
     color=mix(color,hue,band*.1);
-    if(band>.3&&dot(mid*1.1+small*2.2,normalize(fall+vec2(1e-5)))>1.12-band*.55) color=mix(color,band>.7?min(hue*1.12,1.):pow(hue,vec3(1.7))*.92,uLustre);
+    if(band>.3&&dot(mid*1.1+small*2.2,normalize(fall+vec2(1e-5)))>1.12-band*.55) color=mix(color,ramp(level+(band>.7?2.:1.))*mix(vec3(1.),hue,.45),.45+.4*uLustre);
   }
 
   float surf=0.;
@@ -362,7 +363,8 @@ void main(){
   vec3 result=color;
   if(foam>0.){
     float fresh=density-churn;
-    int step_=foam>1.?(fresh>.42&&lit>-.5?2:1):(fresh>.2?1:0);
+    float mass=smoothstep(.62,.95,froth.r);
+    int step_=foam>1.?(fresh>.42+mass*(.16+.3*lace.b)&&lit>-.5?2:mass>.4&&fresh<.34+.2*lace.r?0:1):(fresh>.2?1:0);
     vec3 tone=uFoamColor[max(0,step_-int(gloom))];
     tone=mix(tone,tone*uShade,dark*(1.-band*.6));
     if(gloom>.5&&step_==0) tone=mix(tone,color,.45);
