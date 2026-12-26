@@ -19,6 +19,7 @@ import fortress
 import palette
 import sea
 import shallows
+import shots
 from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, signs, sovereign, tether, zero
 from palette import ART
 
@@ -133,6 +134,7 @@ JOBS = {
     **zero.jobs(craft),
     **tether.jobs(plain),
     **bullets.jobs(plain),
+    **shots.jobs(plain),
     **arms.jobs(plain),
     **signs.jobs(plain),
 }

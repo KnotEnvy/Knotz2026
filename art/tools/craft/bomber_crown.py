@@ -1,5 +1,5 @@
 """REAPER bomber, jaws down the screen: a crescent with its horns swept back, two hexagonal engine towers, a forked tail."""
-from forge import Model, ngon, rect
+from forge import Model, ngon
 
 from craft import navy, squadron as sq
 
@@ -38,9 +38,6 @@ def model():
     for y in (6.0, 9.4):
         m.paint([(-4, y), (0, y + 2.0), (4, y), (4, y + 1.2), (0, y + 3.2), (-4, y + 1.2)], "ashlar", "body", shift=1.6)
     m.paint([(-4, -18), (0, -15), (4, -18), (4, -16.4), (0, -13), (-4, -16.4)], "ashlar", "body", shift=2.4)
-    m.paint(rect(5.6, -14, 27, 16), "ashlar", "crescentR", "crescentL", shift=1.4, mirror=True)
-    for x in (16.6, 20.2):
-        m.paint([(x, -4.0), (x + 1.3, -3.0), (x - 1.4, 5.0), (x - 2.6, 4.2)], "iron", "crescentR", "crescentL", level=2, mirror=True)
     return m
 
 
