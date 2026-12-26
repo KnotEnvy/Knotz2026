@@ -4,9 +4,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { arrange, choose, layoutNames } from '../../src/gfx/core/atlas.js';
 import '../../src/gfx/renderer.js';
+import '../../src/gfx/transitions.js';
 
 const art = join(import.meta.dirname, '..');
-const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'dev'];
+const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'title', 'dev'];
 
 async function findSources() {
   const found = [], walk = async directory => {
@@ -32,8 +33,10 @@ async function readLayouts() {
 }
 
 export async function chooseSources() {
-  const layouts = await readLayouts(), found = await findSources(), { used, missing, pending } = choose(new Set(found.map(s => s.name)));
-  return { layouts, sources: found.filter(s => used.has(s.name)), idle: found.filter(s => !used.has(s.name) && !s.name.startsWith('dev/')), missing, pending };
+  const layouts = await readLayouts(), found = await findSources(), files = new Map(found.map(s => [s.name, s.path])), file = name => name.split('#')[0];
+  const { used, missing, pending } = choose({ has: name => files.has(file(name)) }), touched = new Set([...used].map(file));
+  const sources = [...used].sort().map(name => ({ name, path: files.get(file(name)), only: name.split('#')[1] }));
+  return { layouts, sources, idle: found.filter(s => !touched.has(s.name) && !s.name.startsWith('dev/')), missing, pending };
 }
 
 export async function digest({ sources, layouts }) {

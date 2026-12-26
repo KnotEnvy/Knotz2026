@@ -154,6 +154,6 @@ test('a big target under steady fire shows its painting; a phase change still fl
 
 test('the public file list follows the code', async () => {
   const files = [...(await runtimeFiles()).keys()];
-  for (const file of ['index.html', 'src/main.js', 'src/gfx/renderer.js', 'src/gfx/sectors/sector6.js', 'assets/atlas/atlas.json', 'assets/atlas/page-0.png', 'css/play.css', 'assets/brand/og-image.png']) assert.ok(files.includes(file), file);
+  for (const file of ['index.html', 'src/main.js', 'src/gfx/renderer.js', 'src/gfx/sectors/sector6.js', 'assets/atlas/atlas.json', 'assets/atlas/page-0.png', 'css/screens.css', 'assets/ui/kit.png', 'assets/fonts/text.woff2', 'assets/brand/og-image.png']) assert.ok(files.includes(file), file);
   assert.ok(files.every(file => !/^(art|test|qa|scripts)\//.test(file)));
 });

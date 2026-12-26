@@ -14,7 +14,6 @@ import build_sky
 import build_world
 import build_yards
 import forge
-import lettering
 import palette
 from craft import act1, act1_fleets, act5, monsoon, tether, zero
 from palette import ART
@@ -114,13 +113,6 @@ def deck_turret():
     craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
 
-def lettering_sheets():
-    for font in ("small", "large"):
-        order, frames = lettering.sheet(font)
-        aseio.write(ART / f"ui/font_{font}.aseprite", frames[0].shape[1::-1], [("ink", frames)], [100] * len(frames),
-                    [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
-
-
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
 JOBS = {
     **{k: sculpted(k) for k in SCULPTED},
@@ -128,7 +120,6 @@ JOBS = {
     "gunboat": gunboat,
     "gunboat_north": gunboat_north,
     "deck_turret": deck_turret,
-    "lettering": lettering_sheets,
     **build_world.JOBS,
     **build_fx.JOBS,
     **build_yards.JOBS,
