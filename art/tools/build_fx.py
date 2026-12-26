@@ -1,10 +1,15 @@
 """Effects sources: explosions, spray, sparks, debris, shields and pickups. Jobs are registered in build.py."""
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+
 import aseio
 import palette
 import pickups
 import sparks as metal
 import spray
 import blast
+import fronts
+import lightning
 from palette import ART
 
 INKS = [(f"{r} {i}", c) for ramps in (palette.FLEET, palette.EFFECTS, {k: palette.SECTOR1[k] for k in ("water", "foam")})
@@ -26,42 +31,45 @@ def variants(name, sets, durations, layer="glow", pivots=()):
     plain(name, frames, times, tags, layer, [(n, [(0, x, y)]) for n, x, y in pivots])
 
 
+TAGS = ("burst", "burst_b", "burst_c")
+
+
+def bursts(name, make, seeds, durations, low=0):
+    with ProcessPoolExecutor(len(seeds)) as pool:
+        images = list(pool.map(make, seeds))
+    h, w = images[0][0].shape[:2]
+    variants(name, dict(zip(TAGS, images)), durations, pivots=[("pivot", w // 2, h // 2 + low)])
+
+
 def small():
-    variants("blast_small", {"burst": blast.small().images(), "burst_b": blast.small().images(True)}, [30, 30, 40, 50, 50, 60, 70, 80])
+    bursts("blast_small", blast.small, ((1, 35), (4, 60), (10, 55)), blast.SMALL, 2)
 
 
 def medium():
-    variants("blast_medium", {"burst": blast.medium().images(), "burst_b": blast.medium().images(True)}, [33, 40, 50, 60, 60, 70, 70, 80, 90, 90, 100, 110])
-
-
-LARGE = [40, 50, 60, 60, 70, 70, 80, 80, 80, 90, 90, 100, 100, 110, 110, 120, 130, 140]
+    bursts("blast_medium", blast.medium, (10, 12, 15), blast.MEDIUM, 4)
 
 
 def large():
-    images = blast.large().images()
-    plain("blast_large", images, LARGE, [("burst", 0, len(images) - 1)])
+    bursts("blast_large", blast.large, ((3, .45), (8, .4)), blast.LARGE, 8)
 
 
 def ship():
     images = blast.ship()
-    plain("blast_ship", images, [50] * 6 + [60] * 4 + [80] * 6 + [100] * 4 + [120] * 4, [("burst", 0, len(images) - 1)])
+    plain("blast_ship", images, blast.SHIP, [("burst", 0, len(images) - 1)])
 
 
 def shells():
-    variants("shell_small", {"burst": blast.shell(0).images(), "burst_b": blast.shell(0).images(True)}, [30, 40, 50, 50, 60, 70, 80])
-    variants("shell_medium", {"burst": blast.shell(1).images(), "burst_b": blast.shell(1).images(True)}, [33, 40, 50, 60, 60, 70, 80, 90, 100, 110])
-    images = blast.shell(2).images()
-    plain("shell_large", images, LARGE, [("burst", 0, len(images) - 1)])
+    for name, size, seeds, durations in (("small", 0, (4, 5), blast.SMALL), ("medium", 1, (1, 2, 4), blast.MEDIUM), ("large", 2, (9,), blast.LARGE)):
+        bursts(f"shell_{name}", partial(blast.shell, size), seeds, durations)
 
 
 def specials():
-    for make in (blast.nova, blast.barrier, blast.storm):
-        images = make().images()
-        plain(f"special_{make.__name__}", images, [33, 40, 45, 50, 55, 60, 70, 80], [("burst", 0, len(images) - 1)])
+    for name, images in (("nova", fronts.nova(272, blast.SPECIAL)), ("barrier", fronts.barrier(272)), ("storm", lightning.storm())):
+        plain(f"special_{name}", images, blast.SPECIAL, [("burst", 0, len(images) - 1)])
 
 
 def smoke():
-    variants("smoke", {"puff": blast.billow(5.6, 9).images()[1:], "puff_b": blast.billow(5, 9).images(True)[1:], "wisp": blast.billow(3.2, 7).images()[1:]}, 80)
+    variants("smoke", {"puff": blast.smoke(1, 9, 60), "puff_b": blast.smoke(2, 9, 100), "wisp": blast.smoke(8, 7, 80)}, 80, pivots=[("pivot", 12, 18)])
 
 
 def water():
