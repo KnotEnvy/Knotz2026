@@ -14,7 +14,7 @@ export const ACT_ONE_BEATS = [
     [26.4, 'shoeL'],
     [28.4, 'flank'],
     [31, 'hush', { lasts: 3 }],
-    [33.9, 'lighthouse', { recover: 1 }],
+    [33.3, 'lighthouse', { recover: 1 }],
     [38.4, 'point', { lead: 'sidewinder', heavy: ['power'], wraith: { lead: 'signature' } }],
     [43.2, 'mini', { heavy: ['power'] }],
     [48, 'hush', { lasts: 2 }],
@@ -64,7 +64,7 @@ export const ACT_ONE_BEATS = [
     [22.8, 'fork'],
     [23, 'hush', { lasts: 2.8 }],
     [25.8, 'maelstrom', { recover: 1 }],
-    [29, 'mini'],
+    [31, 'mini'],
     [34.6, 'ace', { recover: 1 }],
     [37, 'wing', { lead: 'escort', heavy: ['power'] }],
     [39.6, 'scissor'],
@@ -110,7 +110,8 @@ const ACT_ONE_SMALL = 0.12;
 export const actOne = {
   _updateActOneEnemy(e, h, p) {
     if (e.wheel) this._rideWheel(e, h);
-    if (e.course) this._flyCourse(e);
+    if (e.ring) this._rideRing(e, h);
+    else if (e.course) this._flyCourse(e);
     else if (!e.wheel) {
       e.x = e.baseX + e.vx * e.age + e.turnVx * Math.max(0, e.age - e.turnAt) + e.amp * Math.sin(e.age * e.freq + e.phase);
       const hovering = e.holdFor > 0 && e.y >= e.holdY;

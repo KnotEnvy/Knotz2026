@@ -2,6 +2,7 @@ import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP }
 import { core } from './sim/core.js';
 import { tempo } from './sim/tempo.js';
 import { reserves } from './sim/reserves.js';
+import { rings } from './sim/rings.js';
 import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
 import { player, SHIP_IDS } from './sim/player.js';
@@ -65,6 +66,7 @@ Object.assign(
   core,
   tempo,
   reserves,
+  rings,
   waters,
   medals,
   player,

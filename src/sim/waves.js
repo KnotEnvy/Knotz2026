@@ -1,8 +1,9 @@
-import { COURSES, WHIRL, courseAt, whirlAt } from './courses.js';
+import { COURSES, courseAt } from './courses.js';
+import { RINGS } from './rings.js';
 import { SCROLL_RATE } from './constants.js';
 
 const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
-const GROUND = 120, RIBBON_HP = 4, WHIRL_HP = 4;
+const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, RIBBON_HP = 11, WHIRL_HP = 11;
 const both = [-1, 1];
 const files = (type, course, sides, n, o) =>
   function (s) {
@@ -248,9 +249,8 @@ const WAVES = {
     return [lead, null];
   },
   lighthouse(s) {
-    const ribbon = this._courseFile('scout', 'light', 1, 15 + s, { squad: this._newSquad(), gap: 0.12, wait: 0, fall: GROUND, fireAt: 2.9, every: 5 });
-    for (const e of ribbon) e.hp = e.maxHp *= RIBBON_HP;
-    return [ribbon.at(-1), null];
+    const squad = this._newSquad(), n = 19 + s, y0 = GROUND * this.stageTime - LIGHT;
+    return [this._ringOf('light', n, i => i / n, { squad, y0, hp: RIBBON_HP * this._mettle(5), fireAt: 2.9, every: 5 })[0], null];
   },
   point(s) {
     const { xs, step } = this._berths(1), boats = [];
@@ -282,17 +282,8 @@ const WAVES = {
     this._markLane([270, 232, 308, 270]);
   },
   maelstrom() {
-    const squad = this._newSquad(), eye = 120 * this.stageTime - 3240;
-    let lead = null;
-    for (const [arm, type] of ['wing', 'scout'].entries())
-      for (let i = 0; i < 12; i++) {
-        const delay = i * 0.19;
-        const e = this._enemy(type, 270, -90, { delay, fireAt: i % 3 === arm ? 1.7 + i * 0.1 : 99, fireRate: 2.2, squad });
-        Object.assign(e, { course: 'whirl', from: arm * Math.PI, y0: eye, fall: GROUND, hidden: true });
-        e.hp = e.maxHp *= WHIRL_HP;
-        if (i === 11 && !arm) lead = e;
-      }
-    return [lead, null];
+    const squad = this._newSquad(), y0 = GROUND * this.stageTime - MAELSTROM, n = 13;
+    return [this._ringOf('whirl', n * 2, i => (i % n) / n + Math.floor(i / n), { squad, y0, hp: WHIRL_HP * this._mettle(21), fireAt: 2.6, every: 4 })[n - 1], null];
   },
   gate() {
     const start = 270 + (this.wave % 2 ? 60 : -60);
@@ -399,13 +390,31 @@ export const waves = {
       return Object.assign(e, { course, side, y0: y, fall, hidden: true });
     });
   },
+  _ringOf(ring, n, slot, { squad, y0, hp, fireAt, every }) {
+    return Array.from({ length: n }, (_, i) => {
+      const type = RINGS[ring].arms && slot(i) < 1 ? 'wing' : 'scout';
+      const e = this._enemy(type, RINGS[ring].x, -90, { fireAt: i % every === 1 ? fireAt + i * 0.06 : 99, fireRate: 2.4, squad });
+      e.hp = e.maxHp *= hp;
+      return Object.assign(e, { ring, slot: slot(i), y0, fall: GROUND, amp: 0 });
+    });
+  },
+  _rideRing(e, h) {
+    const { holds, spin, fling } = RINGS[e.ring], [x, y, vx, vy] = this._ringPath(e, h);
+    Object.assign(e, { x, y, vx, vy, angle: Math.atan2(vx, vy) * 0.35 });
+    if (fling) {
+      if (e.age < holds + fling * (1 - (e.slot % 1))) return;
+      Object.assign(e, { ring: null, baseX: x - vx * e.age });
+      return;
+    }
+    const lap = Math.floor((spin * e.age) / (2 * Math.PI) + e.slot - 0.25);
+    if (e.age > holds && lap !== e.lap) Object.assign(e, { ring: null, course: 'unspool', side: 1, y0: y, since: e.age });
+    e.lap = lap;
+  },
   _flyCourse(e) {
     e.hidden = e.age < 0;
     if (e.hidden) return;
-    const whirl = e.course === 'whirl', since = e.age + e.delay;
-    const [x, y, vx, vy] = whirl ? whirlAt(e.from, e.age) : courseAt(COURSES[e.course], e.side, e.age);
-    Object.assign(e, { x, y: y + e.y0 + e.fall * since, vx, vy: vy + e.fall, angle: Math.atan2(vx, vy + e.fall) * 0.35 });
-    if (whirl && since >= WHIRL.holds) Object.assign(e, { course: null, baseX: x - vx * e.age, amp: 0 });
+    const age = e.age - (e.since || 0), [x, y, vx, vy] = courseAt(COURSES[e.course], e.side, age);
+    Object.assign(e, { x, y: y + e.y0 + e.fall * age, vx, vy: vy + e.fall, angle: Math.atan2(vx, vy + e.fall) * 0.35 });
   },
   _rideWheel(e, h) {
     const w = e.wheel, hub = this._enemyById(w.hub), turn = (w.turn += w.rate * h), reach = Math.min(WHEEL, 40 + e.age * 70);

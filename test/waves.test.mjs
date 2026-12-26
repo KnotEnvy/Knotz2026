@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, STAGE_BEATS } from './support/steady.js';
-import { COURSES, courseAt, eyeAt } from '../src/sim/courses.js';
+import { COURSES, courseAt } from '../src/sim/courses.js';
+import { RINGS, ringAt } from '../src/sim/rings.js';
 
 const FRAME = 1 / 60;
 const flying = (stage, at = -1e6) => {
@@ -22,7 +23,7 @@ const watch = (game, seconds, look) => {
 
 test('courses mirror from side to side and never jump', () => {
   const paths = Object.values(COURSES).map(c => (side, t) => courseAt(c, side, t));
-  for (const at of [...paths, eyeAt]) {
+  for (const at of paths) {
     let last = at(1, 0);
     for (let t = 0; t < 9; t += 1 / 120) {
       const [x, y] = at(1, t);
@@ -55,15 +56,58 @@ test('every craft of a beat comes in over an edge of the field, and all of a wav
     }
 });
 
-test('the ribbon of sector 1 flies one ring about the lighthouse as it drifts by', () => {
-  const [at] = STAGE_BEATS[1].find(b => b[1] === 'lighthouse'), game = flying(1, at);
-  game._spawnStageBeat('lighthouse', {});
-  const ribbon = [...game.enemies], ring = new Map(ribbon.map(e => [e, 0]));
-  watch(game, 5, () => {
-    const light = 120 * game.stageTime - 4103;
-    for (const e of ribbon) if (!e.hidden && Math.abs(Math.hypot(e.x - 150, e.y - light) - 95) < 14) ring.set(e, ring.get(e) + FRAME);
+const shapes = { 1: ['lighthouse', 'light', 2.8], 3: ['maelstrom', 'whirl', 5], 4: ['eyewall', 'eye', 1.6] };
+const fly = stage => {
+  const [pattern, ring, formed] = shapes[stage], [at, , drops] = STAGE_BEATS[stage].find(b => b[1] === pattern), game = flying(stage, at);
+  game._spawnStageBeat(pattern, drops);
+  return { game, ring, formed, craft: game.enemies.filter(e => e.ring === ring) };
+};
+const widest = craft => {
+  const { x, y = 0 } = RINGS[craft[0].ring], around = craft.map(e => Math.atan2(e.y - y - (e.fall ? e.y0 + e.fall * e.age : 0), e.x - x)).sort((a, b) => a - b);
+  return Math.max(...around.map((a, i) => (around[i + 1] ?? around[0] + 2 * Math.PI) - a));
+};
+
+test('the ribbon of sector 1 is round the lighthouse before it comes into view, and unwinds from it', () => {
+  const { game, craft } = fly(1);
+  assert.ok(craft.every(e => e.y <= 0));
+  let ringed = 0;
+  watch(game, 9, () => {
+    const light = 120 * game.stageTime - 4103, round = craft.filter(e => e.ring);
+    for (const e of round) if (e.age > 0.05) assert.ok(Math.abs(Math.hypot(e.x - 150, e.y - light) - RINGS.light.r) < 3);
+    if (round.length === craft.length && light > RINGS.light.r) ringed += FRAME;
   });
-  for (const time of ring.values()) assert.ok(time > 1.9, 'round the light for ' + time.toFixed(2));
+  assert.ok(ringed > 2, 'whole and in view for ' + ringed.toFixed(2));
+  assert.equal(craft.filter(e => game.enemies.includes(e)).length, 0);
+});
+
+test('a flock closes the gap when some of it is shot away', () => {
+  for (const stage of [1, 3, 4]) {
+    const { game, craft, formed } = fly(stage);
+    watch(game, formed, () => {});
+    const flock = craft.filter(e => e.ring);
+    flock.slice(2, 8).forEach(e => (e.dead = true));
+    const left = flock.filter(e => !e.dead), torn = widest(left);
+    watch(game, 0.9, () => {});
+    const closed = widest(left);
+    assert.ok(torn > closed * 1.4 && closed < 1, `sector ${stage}: ${torn.toFixed(2)} to ${closed.toFixed(2)}`);
+  }
+});
+
+test('no craft of a flock jumps, and a flock is as tough as the guns it meets', () => {
+  for (const stage of [1, 3, 4]) {
+    const { game, craft } = fly(stage), last = new Map();
+    watch(game, 8, () => {
+      for (const e of craft) {
+        const was = last.get(e);
+        if (was && game.enemies.includes(e) && e.y > -20 && e.y < 920 && e.x > -20 && e.x < 560) assert.ok(Math.hypot(e.x - was[0], e.y - was[1]) < 16, `sector ${stage} at ${game.stageTime}`);
+        last.set(e, [e.x, e.y]);
+      }
+    });
+  }
+  const game = flying(1), tough = (ship, level) => Object.assign(game.player, { level, weaponType: ship }) && game._mettle(5);
+  assert.ok(tough('spread', 1) < tough('spread', 5) && tough('spread', 5) < tough('spread', 11));
+  assert.ok(tough('pierce', 5) > tough('spread', 5));
+  assert.deepEqual(ringAt('light', 0, 0), [RINGS.light.r, 0]);
 });
 
 test('a rest keeps the reserves on the ground', () => {

@@ -49,6 +49,7 @@ const HEAVY_FULL_THREAT = 0.84, HEAVY_EASE = 1.6;
 export const enemies = {
   _updateEnemies(h) {
     const p = this.player;
+    this._closeRanks(h);
     for (const e of this.enemies) {
       e.age += h;
       e.flash = Math.max(0, e.flash - h * 5);
