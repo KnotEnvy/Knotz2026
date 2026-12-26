@@ -1,23 +1,21 @@
 """Build every .aseprite source from its model: python art/tools/build.py [name ...]"""
 import importlib
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
 import numpy as np
 
 import aseio
 import blast
-import flora
+import build_world
 import forge
 import lettering
 import palette
 import pixels
-import sector1
-import water
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
-LAND = [(f"{r} {i}", c) for r, cols in palette.SECTOR1.items() for i, c in enumerate(cols)]
 
 
 def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=None):
@@ -128,37 +126,15 @@ def lettering_sheets():
                     [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
 
 
-def world():
-    for name, make in sector1.CHUNKS.items():
-        c = make()
-        depth = np.dstack([c.depth] * 3 + [np.where(c.depth > 0, 255, 0)]).astype(np.uint8)
-        h, w = c.depth.shape
-        aseio.write(ART / f"world/{name}.aseprite", (w, h), [("depth", [depth]), ("seabed", [c.seabed]), ("ground", [c.ground]), ("canopy", [c.canopy])],
-                    [100], (), (), LAND, hidden=("depth",))
-    props = {"palm": [flora.render(flora.palm(s, 10.5 + s % 3 * 1.2, 7 + s % 3), (33, 33), (16.5, 19)) for s in range(1, 9)],
-             "crown": [flora.render(flora.crown(s, r, r * .9), (35, 35)) for s, r in ((1, 5.5), (2, 7), (3, 7), (4, 8.5), (5, 8.5), (6, 10.5))],
-             "rock": [flora.render(flora.rock(s, a, b, c), (23, 23)) for s, a, b, c in ((1, 5, 4, 3), (2, 7, 6, 5), (3, 10, 8, 7), (4, 14, 10, 9))],
-             "hut": [flora.render(flora.hut(14, 11), (25, 25)), flora.render(flora.hut(9, 8, 4, 4), (25, 25))]}
-    for name, frames in props.items():
-        plain(f"world/{name}", frames, [100] * len(frames), colours=LAND)
-    t = water.tiles()
-    ramp = lambda v: (*palette.rgb("water", v), 255)
-    swell = np.zeros((*t["ripple"].shape, 4), np.uint8)
-    for v, step in ((-1, 1), (0, 2), (1, 3), (2, 4)):
-        swell[t["ripple"] == v] = ramp(step)
-    net = np.zeros((*t["caustic"].shape, 4), np.uint8)
-    for v, step in ((0, 5), (1, 6), (2, 7)):
-        net[t["caustic"] == v] = ramp(step)
-    grey = lambda a: np.dstack([a, a, a, np.full(a.shape, 255)]).astype(np.uint8)
-    steps = np.digitize(np.arange(256), water.DEPTH_STEPS)
-    line = np.array([[ramp(s) for s in steps]] * 8, np.uint8)
-    for name, image in dict(water_ripple=swell, water_caustic=net, water_foam=grey(t["foam"]), water_gust=grey(t["gust"]), water_shoal=grey(water.shoal_tile()), water_depth_ramp=line).items():
-        plain(f"world/{name}", [image], [100], colours=LAND)
+JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+JOBS.update(build_world.JOBS)
 
+def run(job):
+    JOBS[job]()
+    return job
 
-JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world)
 
 if __name__ == "__main__":
-    for job in sys.argv[1:] or JOBS:
-        JOBS[job]()
-        print("built", job)
+    with ProcessPoolExecutor(8) as pool:
+        for job in pool.map(run, [j for j in JOBS if not sys.argv[1:] or any(j.startswith(a) for a in sys.argv[1:])]):
+            print("built", job)

@@ -30,14 +30,14 @@ def palm(seed, reach=12, fronds=8, height=9):
     return m
 
 
-def crown(seed, radius=8, height=7, leaf=3.0, tone=2.9):
+def crown(seed, radius=8, height=7, leaf=3.0, tone=2.9, ramp="jungle"):
     """A broadleaf crown: leaves laid over an uneven dome, each a single tilted plane."""
     rng = np.random.default_rng(seed)
     m = Model()
     lobes, phase = rng.integers(3, 5), rng.uniform(0, 6.28)
     dome = lambda a: radius * (1 + .2 * np.cos(a * lobes + phase) + .08 * np.cos(a * 2 - phase))
     m.slab(np.array([(np.cos(a) * dome(a) * .82, np.sin(a) * dome(a) * .82) for a in np.linspace(0, 6.28, 12, endpoint=False)]),
-           0, height * .45, "jungle", "under", inset=.2, base=.6, gain=1.5)
+           0, height * .45, ramp, "under", inset=.2, base=.6, gain=1.5)
     count = int(5.2 * (radius / leaf) ** 2)
     for k in range(count):
         r = np.sqrt((k + .5) / count)
@@ -51,14 +51,14 @@ def crown(seed, radius=8, height=7, leaf=3.0, tone=2.9):
         droop = .25 + r * .75 + rng.uniform(-.2, .25)
         tip, tail = c + d * size, c - d * size * .7
         left, right = c + s * size * .62, c - s * size * .62
-        m.face([(*tail, z + size * droop * .6), (*left, z - .3), (*tip, z - size * droop), (*right, z - .3)], "jungle", "leaf", base=tone, gain=4.4)
+        m.face([(*tail, z + size * droop * .6), (*left, z - .3), (*tip, z - size * droop), (*right, z - .3)], ramp, "leaf", base=tone, gain=4.4)
     return m
 
 
-def rock(seed, width=8, depth=6, height=6):
+def rock(seed, width=8, depth=6, height=6, sides=7):
     rng = np.random.default_rng(seed)
     m = Model()
-    n = 7
+    n = sides
     a = np.sort((np.arange(n) + rng.uniform(-.3, .3, n)) * 2 * np.pi / n)
     foot = np.stack([np.cos(a) * width / 2, np.sin(a) * depth / 2], 1) * rng.uniform(.85, 1.15, (n, 1))
     peak = rng.uniform(-.18, .18, 2) * [width, depth] - [.4, 1]
@@ -68,6 +68,59 @@ def rock(seed, width=8, depth=6, height=6):
         j = (i + 1) % n
         m.face([(*foot[i], -1), (*foot[j], -1), (*ledge[j], high[j]), (*ledge[i], high[i])], "rock", "rock", base=2.3, gain=3.6)
         m.face([(*ledge[i], high[i]), (*ledge[j], high[j]), (*peak, height * 1.12)], "rock", "rock", base=2.9, gain=3.6)
+    return m
+
+
+def crag(seed, width, depth, height, sides=13):
+    """A cliff-sided block: broken walls in two courses with scree at the foot and scrub on the flat top."""
+    rng = np.random.default_rng(seed)
+    m = Model()
+    a = np.sort((np.arange(sides) + rng.uniform(-.32, .32, sides)) * 2 * np.pi / sides)
+    shape = np.stack([np.cos(a) * width / 2, np.sin(a) * depth / 2], 1) * rng.uniform(.78, 1.12, (sides, 1))
+    course = shape * rng.uniform(.8, .92, (sides, 1))
+    top = shape * rng.uniform(.6, .78, (sides, 1)) + [-1.5, -1.5]
+    mid, high = height * rng.uniform(.4, .6, sides), height * rng.uniform(.88, 1.06, sides)
+    for i in range(sides):
+        j = (i + 1) % sides
+        m.face([(*shape[i], -1), (*shape[j], -1), (*course[j], mid[j]), (*course[i], mid[i])], "rock", "foot", base=2.9, gain=3.4)
+        split_ = course[i] * .5 + course[j] * .5
+        crown_ = top[i] * .5 + top[j] * .5
+        lip, brow = (mid[i] + mid[j]) / 2 + rng.uniform(-2, 1), (high[i] + high[j]) / 2
+        bulge = split_ * rng.uniform(.94, 1.08)
+        m.face([(*course[i], mid[i]), (*bulge, lip), (*crown_, brow), (*top[i], high[i])], "rock", "wall", base=3.3, gain=3.8)
+        m.face([(*bulge, lip), (*course[j], mid[j]), (*top[j], high[j]), (*crown_, brow)], "rock", "wall", base=3.3, gain=3.8)
+        m.face([(*top[i], high[i]), (*crown_, brow), (*top[j], high[j]), (*(top.mean(0)), height)], "jungle", "scrub", base=2.2, gain=0)
+    return m
+
+
+def coral(seed, kind, radius, ramp):
+    """Reef growth seen through water: boulder heads, plates on a stalk, and staghorn thickets."""
+    rng = np.random.default_rng(seed)
+    if kind == "stag":
+        return crown(seed, radius, radius * .5, leaf=1.9, tone=1.9, ramp=ramp)
+    m = Model()
+    n = 9
+    a = np.arange(n) * 2 * np.pi / n + rng.uniform(0, 1)
+    rim = np.stack([np.cos(a), np.sin(a) * .86], 1) * radius * rng.uniform(.8, 1.12, (n, 1))
+    if kind == "plate":
+        m.slab(rim * .9 + .8, 0, .3, ramp, "shade", base=0, gain=0)
+        m.slab(rim, 2, 3, ramp, "plate", base=2.4, gain=2.4, inset=.06)
+        m.slab(rim * .58 - .3, 3, 3.8, ramp, "tier", base=2.9, gain=2.4, inset=.1)
+        return m
+    levels = [(1, 0), (.86, .55), (.5, .92)]
+    for (r0, z0), (r1, z1) in zip(levels, levels[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            m.face([(*rim[i] * r0, z0 * radius), (*rim[j] * r0, z0 * radius), (*rim[j] * r1, z1 * radius), (*rim[i] * r1, z1 * radius)],
+                   ramp, "head", base=2.0, gain=3)
+    m.face([(*p * .5, .92 * radius) for p in rim], ramp, "head", base=2.2, gain=3)
+    return m
+
+
+def log(length=11, turn=20):
+    m = Model()
+    m.loft([(-length / 2, 0, 0, 1.3, 2), (length / 2, .6, 0, 1, 1.6)], "timber", "log", profile=forge.SPINE, base=3.2, gain=3.6)
+    m.slab(forge.rect(.4, -1, 2.6, -.2), .4, 1.2, "timber", "stub", base=3, gain=3)
     return m
 
 

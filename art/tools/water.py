@@ -11,7 +11,7 @@ import palette
 
 DEPTH_STEPS = (14, 48, 88, 128, 166, 202, 232)
 WIND = np.array([.78, .62])
-DRIFT_A, DRIFT_B, DRIFT_FOAM = (5, 3), (9, 4), (3, 2)
+DRIFT_A, DRIFT_B, DRIFT_FOAM, DRIFT_SWELL = (5, 3), (9, 4), (3, 2), (7, 6)
 
 
 def _wrap_blur(a, s):
@@ -50,6 +50,35 @@ def ripple_tile(size=128, seed=3, count=112, slope=-.2):
     return tile
 
 
+def swell_tile(size=256, seed=31, count=15, slope=-.2):
+    """Long ocean swells for open water: a lit shoulder, a bright broken crest and a dark back. Values -2..3."""
+    rng = np.random.default_rng(seed)
+    tile = np.zeros((size, size), int)
+    placed = []
+    for _ in range(4000):
+        if len(placed) == count:
+            break
+        x, y, length = rng.integers(0, size), rng.integers(0, size), int(rng.choice([34, 46, 62, 84], p=[.35, .3, .22, .13]))
+        if any(abs((y - b + size / 2) % size - size / 2) < 13 and abs((x + length / 2 - a - n / 2 + size / 2) % size - size / 2) < (length + n) / 2 + 6 for a, b, n in placed):
+            continue
+        placed.append((x, y, length))
+        kink = np.cumsum(rng.normal(0, .16, length))
+        kink -= np.linspace(0, kink[-1], length)
+        gap = rng.uniform(.3, .7)
+        for i in range(length):
+            t = i / (length - 1) * 2 - 1
+            body = (1 - t * t) ** .5
+            yy = y + slope * i + 3.2 * t * t + kink[i]
+            up, down = int(round(1 + 2.2 * body)), int(round(1 + 2.6 * body))
+            for k in range(up):
+                tile[int(round(yy - k)) % size, (x + i) % size] = 1
+            for k in range(1, down + 1):
+                tile[int(round(yy + k)) % size, (x + i) % size] = -1 if k > 1 or body < .6 else -2
+            if body > .45 and abs((t + 1) / 2 - gap) > .07:
+                tile[int(round(yy)) % size, (x + i) % size] = 2 if body < .8 else 3
+    return tile
+
+
 def caustic_tile(size=96, seed=8, cells=34):
     """Light net on the sand: cell borders of a drifting mosaic, opened up so it never closes into a uniform mesh."""
     rng = np.random.default_rng(seed)
@@ -70,6 +99,29 @@ def caustic_tile(size=96, seed=8, cells=34):
     line &= gate > .36
     knot = (d[2] - d[0] < 2.6) & (gate > .5)
     return line.astype(int) + (knot & line)
+
+
+def streak_tile(size=128, seed=61):
+    """Foam drawn out in windrows, for lee water, prop wash that is dying and heavy weather. Same thresholds as foam_tile."""
+    rng = np.random.default_rng(seed)
+    v, u = np.mgrid[0:size, 0:size] * 2 * np.pi / size
+    n = _wrap_blur(rng.random((size, size)), 1.1)
+    n = ndimage.gaussian_filter1d(n, 9, axis=1, mode="wrap")
+    shift = np.round(5 * np.sin(u) + 2.4 * np.sin(2 * u + 1)).astype(int)
+    rows = (np.arange(size)[:, None] + shift) % size
+    n = np.take_along_axis(n, rows, 0)
+    return np.clip((np.argsort(np.argsort(n.ravel())) / n.size).reshape(n.shape) * 8, 0, 7).astype(int) * 36
+
+
+def froth_tile(size=64, seed=71):
+    """Tight bubbles for the first second of a splash or a hull going down. Same thresholds as foam_tile."""
+    rng = np.random.default_rng(seed)
+    pts = rng.uniform(0, size, (150, 2))
+    radius = rng.uniform(.7, 1.5, 150)
+    yy, xx = np.mgrid[0:size, 0:size] + .5
+    d = np.sort([np.hypot((xx - px + size / 2) % size - size / 2, (yy - py + size / 2) % size - size / 2) / r for (px, py), r in zip(pts, radius)], 0)
+    v = d[0] - d[1] * .55 + _wrap_blur(rng.random((size, size)), 5) * 14
+    return np.clip((np.argsort(np.argsort(v.ravel())) / v.size).reshape(v.shape) * 8, 0, 7).astype(int) * 36
 
 
 def foam_tile(size=64, seed=21):
@@ -94,7 +146,7 @@ def gust_tile(size=256, seed=5):
     return (np.argsort(np.argsort(n.ravel())) / n.size * 255).reshape(n.shape).astype(int)
 
 
-def shoal_tile(width=270, height=540, seed=12):
+def shoal_tile(width=270, height=1080, seed=12):
     """Depth of the open bank between chunks: broad shoals and one winding channel. Repeats down the sector."""
     y, x = np.mgrid[0:height, 0:width]
     rng = np.random.default_rng(seed)
@@ -102,12 +154,14 @@ def shoal_tile(width=270, height=540, seed=12):
             for k, s in ((1, (34, 26)), (.4, (11, 13)), (.16, (4, 6))))
     n = (n - n.min()) / np.ptp(n)
     turn = 2 * np.pi * y / height
-    channel = np.exp(-((x - 178 - 24 * np.sin(turn) - 9 * np.sin(3 * turn + 1)) / 44.0) ** 2)
-    return np.clip(80 + 92 * (n - .45) - 40 * channel, 22, 132).astype(int)
+    stray = ndimage.gaussian_filter(rng.random((height, width)), (15, 12), mode=("wrap", "reflect"))
+    stray = (stray - stray.mean()) / stray.std() * 17
+    channel = np.exp(-((x - 158 - 40 * np.sin(turn) - 22 * np.sin(3 * turn + 1) - stray) / 40.0) ** 2)
+    return np.clip(80 + 92 * (n - .45) - 42 * channel, 22, 132).astype(int)
 
 
 def tiles():
-    return dict(ripple=ripple_tile(), caustic=caustic_tile(), foam=foam_tile(), gust=gust_tile())
+    return dict(ripple=ripple_tile(), caustic=caustic_tile(), foam=foam_tile(), gust=gust_tile(), swell=swell_tile())
 
 
 def sample(tile, x, y):
@@ -159,6 +213,9 @@ def sea(depth, time=0.0, tile=None, seabed=None, foam=None, shadow=None, bright=
     lift = np.where(gust > 105, a, np.where(np.abs(a) > 1, np.sign(a), 0))
     lift = np.where((gust > 175) & (a == 0), b.clip(-1, 1), lift)
     lift = np.where(deep, lift, np.where(depth < 214, lift.clip(-1, 1) * (gust > 95), 0))
+    roll = sample(t["swell"], x - DRIFT_SWELL[0] * time, wy - DRIFT_SWELL[1] * time)
+    open_sea = (depth < 96) & (roll != 0)
+    lift = np.where(open_sea, np.sign(roll) + (roll == 3), lift)
     if calm is not None:
         lift = np.where(calm, 0, lift)
     step = step + lift

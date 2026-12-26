@@ -39,3 +39,17 @@ Columns: 8
 130  92  70	timber 2
 176 136  94	timber 3
 214 182 130	timber 4
+ 28  62  90	coral 0
+ 62  80 100	coral 1
+114  98 102	coral 2
+164 130 108	coral 3
+206 174 128	coral 4
+ 24  56  94	fan 0
+ 50  78 118	fan 1
+ 84 108 144	fan 2
+126 148 172	fan 3
+ 38  26  42	rust 0
+ 80  44  52	rust 1
+132  74  60	rust 2
+178 116  80	rust 3
+214 166 116	rust 4
