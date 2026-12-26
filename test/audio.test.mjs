@@ -321,6 +321,17 @@ test('a boss with a picture of her arrival is heard coming, once, and again afte
   }
 });
 
+test('it rains over the harbour, harder as the storm comes up, and nowhere else', async () => {
+  const rain = async (stage, stageTime) => {
+    const e = await engine({ stage }), game = field({ stage, time: stageTime, stageTime });
+    await e.run(game, 0.5);
+    return e.audio.scape.loops.get('downpour')?.db ?? -60;
+  };
+  const [early, late, reef] = [await rain(2, 12), await rain(2, 60), await rain(1, 60)];
+  assert.ok(early > -26 && late > early + 3 && late <= -20, [early, late].join());
+  assert.equal(reef, -60);
+});
+
 test('each letter of the flagship on the warning ticks once, and none when effects are reduced', async () => {
   for (const steady of [false, true]) {
     const e = await engine(), game = field({ time: 48, stageTime: 48, steady }), play = e.audio.voices.play;
