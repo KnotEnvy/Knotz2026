@@ -164,49 +164,52 @@ FAR_CLOUD = [c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 4), c("clou
 
 
 NIGHT_CLOUD = [c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 1), c("cloud", 1), c("dawn", 0)]
-DARK_SIDE = [(214, 254, 1), (207, 248, 2), (205, 240, 1), (208, 233, 0), (206, 227, 1), (204, 222, -2)]
-UNDERSIDE = [(197, 216, -1), (184, 211, 0), (166, 208, 1), (140, 206, 0), (116, 205, 0), (94, 204, 0)]
-CROWN = [(104, 202, 0), (130, 200, 1), (158, 198, 1), (180, 197, 2), (197, 195, 2), (208, 189, 3), (220, 187, 3), (232, 191, 2), (243, 196, 1), (263, 200, 0)]
-LIP = [(253, 203, -1), (245, 206, -2)]
-LIT_SIDE = [(241, 212, 2), (247, 217, 2), (245, 224, 4), (252, 230, 2), (249, 238, 4), (256, 244, 3), (253, 251, 1), (249, 254, 0)]
-CRESTS = [  # a shoulder's lit edge and how far the light falls from it
-    ([(228, 217, 2), (235, 213, 2), (242, 214, 0)], [2, 4, 0], [0, 1, 0]),
-    ([(217, 233, 2), (225, 226, 3), (236, 222, 3), (246, 222, 2), (252, 228, 0)], [3, 8, 11, 9, 0], [0, 1, 2, 2, 0]),
-    ([(230, 247, 2), (238, 242, 3), (248, 240, 2), (256, 245, 0)], [2, 6, 8, 0], [0, 2, 2, 0]),
+SHELF = [(142, 255, 0), (146, 251, 1), (158, 248, 1), (168, 245, 1)]
+DARK_SIDE = [(174, 240, 2), (169, 233, 2), (175, 226, 1), (179, 218, -1), (176, 212, -2)]
+UNDERSIDE = [(168, 209, 0), (150, 207, 1), (130, 205, 0), (110, 204, 0), (96, 203, 0)]
+CROWN = [(104, 201, 0), (128, 199, 1), (156, 196, 1), (182, 194, 2), (204, 191, 3), (224, 189, 3), (242, 191, 2), (256, 195, 1), (264, 200, 0)]
+LIP = [(260, 204, -1), (254, 207, -1)]
+LIT_SIDE = [(256, 212, 3), (262, 219, 3), (258, 227, 3), (264, 234, 3), (262, 242, 2), (266, 246, 1)]
+TOE = [(274, 249, 1), (280, 253, 0), (278, 255, 0)]
+CRESTS = [
+    ([(236, 216, 2), (246, 211, 3), (256, 212, 0)], [3, 7, 0], [0, 2, 0]),
+    ([(214, 232, 2), (226, 224, 3), (242, 222, 3), (256, 226, 2), (262, 232, 0)], [3, 8, 11, 8, 0], [0, 1, 2, 2, 0]),
+    ([(186, 240, 2), (198, 233, 3), (212, 234, 0)], [2, 5, 0], [0, 1, 0]),
+    ([(232, 246, 2), (244, 240, 3), (258, 241, 2), (266, 246, 0)], [2, 5, 6, 0], [0, 2, 1, 0]),
 ]
-SHADED = [(206, 244, 2), (212, 238, 2), (219, 241, 0)]
+SHADED = [(178, 236, 2), (186, 230, 2), (194, 233, 0)]
 STREAKS = [(62, 203, 22), (78, 201, 14), (70, 205, 9), (48, 204, 8)]
-GAPS = [(219, 254, 5), (232, 254, 4), (244, 254, 6), (226, 253, 2)]
+VEILS = [(160, 9, 6, 0), (170, 14, 13, 1), (176, 5, 13, 0), (190, 4, 8, 1), (202, 16, 13, 1), (208, 6, 13, 0), (226, 3, 10, 1), (238, 12, 13, 1), (244, 4, 13, 0), (258, 7, 7, 1)]
 
 
 def remnant(state):
-    """The storm of the title, a long way off and leaving: one leaning tower lit on the side the sun is, its anvil
-    growing out of its top and drawn away behind it. It keeps the warmth it had."""
+    """The storm of the title, a long way off and leaving: a broad tower with two shoulders standing on a low shelf, lit
+    on the side the sun is, its anvil drawn out behind it downwind, rain hanging under it in veils. It keeps the warmth
+    it had."""
     t = Tones(W, H)
-    whole = t.mass(4, DARK_SIDE + UNDERSIDE + CROWN + LIP + LIT_SIDE)
-    t.cap(3, DARK_SIDE, (1, 0), whole, [12, 13, 12, 9, 7, 5])
-    t.cap(3, UNDERSIDE, (0, -1), whole, [5, 4, 3, 2, 1, 0])
+    whole = t.mass(4, SHELF + DARK_SIDE + UNDERSIDE + CROWN + LIP + LIT_SIDE + TOE)
+    t.cap(3, DARK_SIDE, (1, 0), whole, [16, 18, 15, 10, 7])
+    t.cap(3, UNDERSIDE, (0, -1), whole, [5, 4, 3, 2, 0])
     t.cap(3, LIP + LIT_SIDE[:1], (0, -1), whole, [2, 3, 0])
     t.cap(4, SHADED, (0, 1), [3], [2, 4, 0])
-    t.cap(6, CROWN, (0, 1), whole, [1, 2, 3, 4, 5, 8, 9, 7, 4, 2])
-    t.cap(6, LIT_SIDE, (-1, .15), whole, [2, 4, 3, 5, 3, 5, 3, 0])
+    t.cap(6, CROWN, (0, 1), whole, [1, 2, 3, 4, 6, 8, 8, 6, 3])
+    t.cap(6, LIT_SIDE, (-1, .15), whole, [4, 7, 5, 8, 5, 3])
     for crest, falls, heads in CRESTS:
         t.cap(6, crest, (-.2, 1), whole, falls)
         t.heads(7, [(*anchor, reach) for anchor, reach in zip(crest, heads)], (-.2, 1), whole)
-    t.heads(7, [(*anchor, reach) for anchor, reach in zip(CROWN, [0, 0, 0, 1, 2, 3, 3, 2, 2, 0])], (0, 1), whole)
+    t.heads(7, [(*anchor, reach) for anchor, reach in zip(CROWN, [0, 0, 0, 1, 2, 3, 3, 2, 0])], (0, 1), whole)
+    t.cap(6, SHELF[1:] + DARK_SIDE[:1], (0, 1), whole, [0, 1, 1, 0])
     t.runs(4, STREAKS)
     step = t.step
-    step[(step >= 0) & (YY > 251)] = 3
-    for x, y, length in GAPS:
-        step[y, x:x + length] = -1
+    step[(step >= 0) & (YY > 252)] = 3
     a = Art(W, H)
     day = state == "landfall"
     for k in range(8):
         a.mask(step == k, (FAR_CLOUD if day else NIGHT_CLOUD)[k])
-    lean = (XX - (YY - 254) * .5).astype(int)
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 196) & (lean < 246), c("morning", 3) if day else c("cloud", 1))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 209) & (lean < 232), c("morning", 2) if day else c("cloud", 0))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean == 239), c("morning", 2) if day else c("cloud", 0))
+    lean = (XX - (YY - 255) * .5).astype(int)
+    for x, wide, long, dense in VEILS:
+        tone = (c("morning", 2) if day else c("cloud", 0)) if dense else (c("morning", 3) if day else c("cloud", 1))
+        a.mask((YY > 254) & (YY < min(HORIZON, 255 + long)) & (lean >= x) & (lean < x + wide), tone)
     return a
 
 
