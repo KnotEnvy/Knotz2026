@@ -1,6 +1,6 @@
 import { SR, Biquad } from './dsp.mjs';
 
-const kWeight = b => { const x = Float32Array.from(b); new Biquad('hs', 1500, 0.7071, 4).run(x); new Biquad('hp', 38, 0.5).run(x); return x; };
+export const kWeight = b => { const x = Float32Array.from(b); new Biquad('hs', 1500, 0.7071, 4).run(x); new Biquad('hp', 38, 0.5).run(x); return x; };
 function blocks(chans, win = 0.4, hop = 0.1) {
   const list = chans.map(kWeight), W = Math.round(win * SR), H = Math.round(hop * SR), n = chans[0].length, out = [];
   for (let at = 0; at === 0 || at + W <= n; at += H) {

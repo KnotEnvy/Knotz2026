@@ -12,6 +12,12 @@ const glass = (b, bar, list, pattern, v = 0.6) => b.play('bell', 'glass', bar, a
 
 function silence(b) {
   space(b); const c = ['Dm9', 'F', 'Dm', 'Dm', 'Bbmaj7', 'F', 'Dm/A', 'A7sus4']; beats(b, 8, i => b.drums('heart', i, HEART)); lone(b, 0, line(BACKWARDS)); b.chords('pad', 'pad', 0, c.map(x => [x, 4]), { low: 53, attack: 1.1, release: 1.3, cutoff: 950, motion: 500, v: 0.8 }); b.sub('sub', 0, line('D2:32 | A#1:16 | A1:16')); glass(b, 3, ['Dm9'], '....0.2.4...3...'); glass(b, 7, ['A7sus4'], '....1.3.4...2...');
+  const wide = { attack: 0.35, release: 0.6 };
+  for (const [name, up] of [['sine', 2.5], ['pad', 2.5], ['left', 3.5], ['right', 3.5], ['arp', 2], ['celli', 2]]) b.tracks.get(name).gain += up;
+  b.play('strings', 'left', 4, line('A4:8 | C5:8 | D5:8 | E5:8'), wide);
+  b.play('strings', 'right', 4, line('D5:8 | F5:8 | F5:4 A5:4 | G5:8'), wide);
+  b.play('strings', 'celli', 4, line('Bb2:8 | F2:8 | A2:8 | A2:8'), { kind: 'celli', attack: 0.3, release: 0.5 });
+  b.play('pluck', 'arp', 4, arpNotes(c.slice(4), '0.2.3.1.2.4.3.1.', 62, 0.6), { scatter: 0.95, cutoff: 460, open: 2300 });
 }
 function aurora(b) {
   space(b); const c = ['Dm', 'C', 'Bb', 'F/A', 'Gm', 'Dm/F', 'Eb', 'A']; beats(b, 8, i => { b.drums('heart', i, PULSE); b.drums('perc', i, { a: i > 3 ? 'o.-.o.-.o.-.o.-.' : '' }); }); const m = line('F5:2 G5:1 A5:5 | G5:2 E5:3 C5:3 | D5:2 E5:1 F5:5 | C5:2 A4:3 F4:3 | D5:2 E5:1 G5:5 | F5:2 D5:3 A4:3 | G5:2 F5:1 Eb5:5 | E5:8');
@@ -43,7 +49,7 @@ function sunrise(b) {
   b.bass('bass', 0, each(DAY, DRIVE, 33), { bright: 0.7 }); under(b, DAY, 0.85, 33); b.power('rhy', 0, powers(DAY, 'a3 a3 a2', 38)); b.chords('pad', 'pad', 0, DAY.map(x => [x, 4]), { low: 54, attack: 0.05, release: 0.4, cutoff: 1600, v: 0.65 }); drumTimp(b, 0, DAY, [0, 2.5, 3], 38, 0.5); riser(b, 'fx', 32, 1.8, 0.4); riser(b, 'fx', 64, 2, 0.45);
 }
 export default {
-  ...SECTOR, bpm: 150, key: 'Dm', loudness: -14.8,
+  ...SECTOR, bpm: 150, key: 'Dm', loudness: -14.4,
   sections: { silence: { bars: 8, skip: 5, play: sector(silence) }, aurora: { bars: 8, play: sector(aurora) }, wreckage: { bars: 8, play: sector(wreckage) }, ascent: { bars: 8, play: sector(ascent) }, limb: { bars: 8, play: sector(limb) }, sunrise: { bars: 16, play: sector(sunrise) } },
   form: { order: ['silence', 'aurora', 'wreckage', 'ascent', 'limb', 'sunrise'], loop: 3 },
 };

@@ -1,5 +1,4 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, INTERLUDE, SCROLL_RATE } from './constants.js';
-import { ESCORT_BERTH } from './arsenal.js';
 import { SHIELD_CAP, MAX_BOMBS } from './player.js';
 import { BONUS_LADDER } from './pickups.js';
 import { ACT_ONE_BEATS, ACT_ONE_LANES } from './act-one.js';
@@ -7,7 +6,7 @@ import { SECTOR_FOUR_BEATS, SECTOR_FOUR_LANES } from './sector4.js';
 import { SECTOR_FIVE_BEATS } from './sector5.js';
 import { SECTOR_SIX_BEATS } from './sector6.js';
 
-const SCORE_EXTENDS = [50000, 160000, 350000, 700000];
+const SCORE_EXTENDS = [40000, 125000, 270000, 540000];
 const DRILL_LOADOUTS = [
   null,
   { level: 8, escorts: 2, sidewinder: 1, signature: 1, shield: 1 },
@@ -29,17 +28,14 @@ export const stages = {
     this.stage = stage;
     this.stageTime = this.stageGoal[stage];
     const p = this.player, kit = DRILL_LOADOUTS[stage];
-    p.level = p.power = kit.level;
+    p.level = kit.level;
     p.escorts = kit.escorts;
     p.sidewinder = kit.sidewinder;
     p.signature = kit.signature;
     const manta = p.shipId === 'manta';
     p.shield = p.maxShield = stage < ACT_TWO_STAGE && manta ? Math.min(SHIELD_CAP, kit.shield + 2) : kit.shield;
     this._syncEscortSlots();
-    for (const slot of p.escortSlots) {
-      slot.x = p.x + slot.side * (ESCORT_BERTH[p.shipId] + slot.rank * 22);
-      slot.y = p.y + 14;
-    }
+    for (const slot of p.escortSlots) [slot.x, slot.y] = this._escortBerth(slot);
     this._syncOrbitals();
     this._syncArsenal();
     p.invuln = 2;
@@ -101,7 +97,6 @@ export const stages = {
       this._event('victory', 270, 320, this.score);
       return;
     }
-    for (const item of this.pickups) if (item.salvage && !item.dead) this.stats.salvageLost += item.value || 1;
     this.pickups.length = 0;
     this.medals.length = 0;
     this._squads.clear();

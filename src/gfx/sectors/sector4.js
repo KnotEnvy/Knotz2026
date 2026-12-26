@@ -61,14 +61,14 @@ function smoke(view, x, y, rate, low = false) {
       sea: true,
       vx: low ? fx.random(8, 14) : fx.random(14, 30),
       vy: low ? fx.random(5, 10) : fx.random(12, 26),
-      speed: low ? fx.random(1.5, 2) : fx.random(0.5, 0.8),
-      tag: fx.random() < 0.5 ? 'a' : 'b',
+      speed: low ? fx.random(0.9, 1.2) : fx.random(0.5, 0.8),
+      tag: (low ? 'low_' : '') + (fx.random() < 0.5 ? 'a' : 'b'),
     });
 }
 
 function flame(view, x, y, i, small = false) {
   const sprite = FLAMES[small ? 1 : 0], { time } = view;
-  view.sea.glow.frame(sprite, sprite.glow[sprite.at(time * (0.9 + (i % 3) * 0.1) + i * 0.37)], x, y - Math.round(sprite.h * 0.3));
+  view.sea.glow.frame(sprite, sprite.glow[sprite.at(time * (0.9 + (i % 3) * 0.1) + i * 0.37)], x, y);
 }
 
 const OWN = {

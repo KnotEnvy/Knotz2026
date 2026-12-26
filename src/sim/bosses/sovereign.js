@@ -10,6 +10,7 @@ const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_FADE = 0.12, SOVEREIGN_GIVE = 0.4, SOVEREIGN_FRAIL = 6, SOVEREIGN_FRAIL_FULL = 30;
 const SOVEREIGN_TOLL = 0.03;
 const MEMORIES = 5, MEMORY_STAY = 2.8;
+const KEEPSAKE_BELOW = 60, KEEPSAKE_SHARE = 12, KEEPSAKE_BARE = 30, KEEPSAKE_EVERY = 9;
 const SOVEREIGN_ECHO_CYCLE = 10;
 const SOVEREIGN_RANK_FROM = 0.45, SOVEREIGN_RANK_FULL = 0.84;
 export const SOVEREIGN_RANK_HP = 0.3;
@@ -61,6 +62,7 @@ export const sovereign = {
       fullRank: this._sovereignRank(),
       arrived: Math.max(1, p.arsenal),
       brittle: 1,
+      keepsakeAt: KEEPSAKE_EVERY,
       voidFrom: SOVEREIGN_VOID_FROM[p.shipId],
       thirdFrom: SOVEREIGN_THIRD_FROM[p.shipId],
       studScale: SOVEREIGN_STUD_SCALE[p.shipId],
@@ -72,7 +74,6 @@ export const sovereign = {
       mirrorAt: 0,
       echoAt: 5,
       aimAt: 0,
-      shardAt: 0,
       ringAt: 0,
       rowAt: 0,
       curtainAt: 0,
@@ -115,6 +116,17 @@ export const sovereign = {
     e.aimAt = e.age + 0.9;
     e.recalls = 0;
     this._event('mirrorMemory', e.x, e.y, e.memory);
+    this._sovereignKeepsake(e);
+  },
+  _sovereignKeepsake(e) {
+    const p = this.player, short = KEEPSAKE_BELOW - p.arsenal, held = { signature: p.signature, escort: p.escorts / 2, sidewinder: p.sidewinder };
+    e.keepsakeAt = e.age + KEEPSAKE_EVERY;
+    if (short <= 0) return;
+    const least = Object.keys(held).reduce((a, b) => (held[b] < held[a] ? b : a));
+    this._dropMany(e.x, e.y + SOVEREIGN_SILL, [
+      { type: 'power', value: Math.ceil(short / KEEPSAKE_SHARE), recovery: true },
+      { type: least, recovery: true },
+    ]);
   },
   _sovereignRecall(e) {
     const p = this.player, y = e.y + SOVEREIGN_EYE, full = 0.6 + 0.4 * e.rank, some = n => Math.round(n * full);
@@ -150,10 +162,10 @@ export const sovereign = {
   },
   _sovereignEnterPhase(e) {
     this._clearHazards();
+    this._sovereignKeepsake(e);
     if (e.phase === 2) {
       e.mirrorAt = e.age + 2.4;
       e.aimAt = e.age + 1.6;
-      e.shardAt = e.age + 3;
     } else if (e.phase === 3) {
       e.shapes = SOVEREIGN_FRAME;
       e.ringAt = e.age + 1.2;
@@ -173,6 +185,7 @@ export const sovereign = {
     if (!e.copied && e.age >= 3.4) this._sovereignCopy(e);
     if (e.age < 3.6) return;
     this._sovereignFade(e, h);
+    if (this.player.arsenal < KEEPSAKE_BARE && e.age >= e.keepsakeAt) this._sovereignKeepsake(e);
     const desperate = e.phase === 3 && e.guard;
     if (!desperate && e.age >= e.echoAt) {
       const pair =
@@ -267,8 +280,8 @@ export const sovereign = {
         this._mirrorMissile(gx + side * (20 + rank * 14), gy + 10, Math.PI / 2 + side * (0.95 + rank * 0.25), this._vel(175), 2.6);
       }
     } else {
-      const frame = ++this._hazardId, bars = [], aimed = e.rails++ % 3 === 2, near = [0, 78, 78][band];
-      const xs = aimed || !near ? [p.x, ...(band > 1 ? [p.x - 150, p.x + 150] : [])] : band > 1 ? [p.x - 78, p.x + 78, p.x - 206, p.x + 206] : [p.x - 78, p.x + 78];
+      const most = Math.min(band, e.rails), frame = ++this._hazardId, bars = [], aimed = e.rails++ % 3 === 2, near = [0, 78, 78][most];
+      const xs = aimed || !near ? [p.x, ...(most > 1 ? [p.x - 150, p.x + 150] : [])] : most > 1 ? [p.x - 78, p.x + 78, p.x - 206, p.x + 206] : [p.x - 78, p.x + 78];
       for (const x of xs) bars.push(this._mirrorRail(x, e.y + SOVEREIGN_SILL + 34, 1, 0.22, e.id, frame));
       this._warnLasers(bars);
     }
@@ -352,7 +365,6 @@ export const sovereign = {
       const c = e.carrying;
       e.carrying = null;
       e.dead = true;
-      this.stats.salvageLost += c.value || 1;
       this.events.push({ type: 'tetherLost', x: tx, y: ty, value: c.type, amount: c.value });
       this._sovereignGrow(boss, c.type);
     }

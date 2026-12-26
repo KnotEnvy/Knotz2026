@@ -9,13 +9,31 @@ const TOLL = () => [[0, 2.4, 0, 0.95], [2.5, 0.45, 0, 0.6], [3, 0.9, 7, 0.7]];
 const glass = (b, bar, list, pattern, v = 0.7) => b.play('bell', 'glass', bar, arpNotes(list, pattern, 73, v).map(n => ({ ...n, d: 2 })), { scatter: 0.7, tau: 1.5, soft: 0.6, loose: 14 });
 function tone(b) { b.track('glass', { stem: 'core', gain: -10, eq: [['hp', 500, 0.7], ['lp', 6000, 0.6]], send: { hall: -5, echo: -12 } }); b.tracks.get('choir').gain = -3.5; b.tracks.get('perc').gain = -4.5; b.tracks.get('celli').gain = -3.5; }
 
+function deep(b, bar, text, v = 1) {
+  b.track('ping', { stem: 'core', gain: -4, eq: [['hp', 180, 0.7], ['lp', 5000, 0.6]], send: { hall: -3, echo: -8 } });
+  b.play('ping', 'ping', bar, line(text), { vel: v, scatter: 0.5, loose: 6 });
+}
 function gate(b) {
-  tone(b); beats(b, 4, i => b.drums('perc', i, i % 2 ? { P: '......x.........', 4: '..........o...x.' } : { P: 'X...............' })); b.drums('kit', 3, { 4: '........x.x.xxXX', 3: '....x..x........' });
-  b.play('choir', 'choir', 0, line('C#3:16 | C#3:16'), { vowel: 'oh', attack: 0.5 }); b.play('choir', 'choir', 0, line('G#3:16 | A3:8 | G#3:8'), { vowel: 'oh', attack: 0.5 }); b.play('strings', 'celli', 0, line('C#2:16 | C#2:16'), { kind: 'celli', attack: 0.6, trem: 0.2 }); b.sub('sub', 0, line('C#2:16 | C#2:16'));
-  b.play('bell', 'glass', 0, line('r:3 G#5:3 D6:2 | r:8 | r:3 G#5:3 D6:2 | D#6:3 G#6:5'), { tau: 1.8, soft: 0.5 }); b.play('strings', 'vlns', 2, line('A4:8 | G#4:8'), { trem: 0.5, vel: 0.7, attack: 0.3 }); riser(b, 'fx', 16, 3, 0.4);
+  tone(b);
+  b.tracks.get('glass').gain = -5;
+  b.drums('perc', 0, { P: 'X...............' });
+  b.drums('perc', 3, { P: 'X...............' });
+  b.play('choir', 'choir', 0, line('C#3:16 | C#3:16'), { vowel: 'oh', attack: 0.5, vel: 0.8 });
+  b.play('strings', 'celli', 0, line('C#2:16 | C#2:16'), { kind: 'celli', attack: 0.6, trem: 0.2 });
+  b.sub('sub', 0, line('C#2:16 | C#2:16'));
+  deep(b, 0, 'G#4:6 D5:2 | r:8 | G#4:3 D5:5 | G#4:3 D5:3 C#5:2');
+  b.play('bell', 'glass', 0, line('r:8 | r:8 | r:3 G#5:1 D6:1 E6:3 | r:2 C#6:1 D#6:1 G#6:1 D6:1 E6:1 G#6:1'), { tau: 1.4, soft: 0.2, scatter: 0.8 });
+  b.play('strings', 'vlns', 2, line('A4:8 | G#4:8'), { trem: 0.5, vel: 0.6, attack: 0.3 });
+  riser(b, 'fx', 16, 3, 0.4);
 }
 function oath(b) {
-  tone(b); beats(b, 8, i => b.drums('kit', i, i % 2 ? HALF2 : HALF)); crash(b, 0); crash(b, 4, 'c'); const m = line(CROWN_BENT);
+  tone(b);
+  b.tracks.get('glass').gain = -6;
+  beats(b, 8, i => b.drums('kit', i, i < 4 ? { P: 'X...............', 4: i % 2 ? '..............x.' : '' } : i % 2 ? HALF2 : HALF));
+  crash(b, 4, 'c');
+  deep(b, 0, 'G#4:3 D5:5 | r:8 | A4:3 D5:5 | r:8', 0.8);
+  glass(b, 0, BEND.slice(0, 4), '0.2.1.3.2.4.1.3.', 0.62);
+  const m = line(CROWN_BENT);
   b.play('choir', 'choir', 0, shift(m, 0, -12), { vowel: 'ah', vel: 1, attack: 0.07 }); b.play('brass', 'horns', 0, shift(m, 0, -12), { kind: 'horns', vel: 0.85 }); b.play('bell', 'glass', 0, m, { tau: 1.1, soft: 0.4, vel: 0.9 }); b.play('strings', 'vlns', 4, from(m, 16), { attack: 0.08, vel: 0.8 });
   b.play('strings', 'celli', 0, line('C#3:8 | C#3:4 E3:4 | D3:8 | C#3:8 | C#3:8 | C#3:4 E3:4 | E3:8 | D#3:4 F#3:4'), { kind: 'celli', attack: 0.12 }); b.play('choir', 'choir', 0, line('G#3:8 | A3:8 | A3:8 | G#3:8 | G#3:8 | A3:8 | G#3:8 | G#3:8'), { vowel: 'oh', vel: 0.55 });
   b.bass('bass', 0, each(BEND, TOLL, 33)); under(b, BEND, 0.8, 33); b.power('rhy', 0, held(BEND, 37, 0.7)); b.play('brass', 'bones', 2, line('D3:8 | C#3:6 r:2 | r:8 | C#3:8 | E3:8 | D#3:4 F#3:4'), { kind: 'trombones', vel: 0.75 }); drumTimp(b, 0, BEND, [0, 3, 3.5], 37, 0.45);
@@ -41,6 +59,6 @@ function ring(b) {
 }
 export default {
   ...SECTOR, bpm: 120, key: 'C#m', loudness: -14.3,
-  sections: { gate: { bars: 4, skip: 3, play: sector(gate) }, oath: { bars: 8, play: sector(oath) }, blooms: { bars: 8, play: sector(blooms) }, whirl: { bars: 8, play: sector(whirl) }, ring: { bars: 12, play: sector(ring) } },
+  sections: { gate: { bars: 4, skip: 2, play: sector(gate) }, oath: { bars: 8, play: sector(oath) }, blooms: { bars: 8, play: sector(blooms) }, whirl: { bars: 8, play: sector(whirl) }, ring: { bars: 12, play: sector(ring) } },
   form: { order: ['gate', 'oath', 'blooms', 'whirl', 'ring'], loop: 1 },
 };

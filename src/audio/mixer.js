@@ -1,7 +1,12 @@
 export const amp = db => Math.pow(10, db / 20);
 const taper = v => v * v;
+const TILT = [['peaking', 260, -2], ['highshelf', 2800, 5]], LIMIT = -3, KNEE = amp(-3), ROOF = amp(-1);
+const rounded = v => {
+  const size = Math.abs(v), over = (size - KNEE) / (ROOF - KNEE);
+  return Math.sign(v) * (over > 0 ? KNEE + (ROOF - KNEE) * Math.tanh(over) : size);
+};
 const MUSIC = 1.95, EFFECTS = 1.45, AMBIENCE = 2.6;
-const YIELD = { gun: { by: 5.5, from: -27, pace: 5 }, place: { by: 7, from: -26, pace: 1.2 } };
+const YIELD = { gun: { by: 4.5, from: -27, pace: 5 }, place: { by: 7, from: -26, pace: 1.2 } };
 
 export class Mixer {
   constructor(ctx, muted) {
@@ -25,8 +30,35 @@ export class Mixer {
       node.connect(makeup);
       return node;
     };
+    const turned = to => {
+      const from = ctx.createGain(), split = ctx.createChannelSplitter(2), join = ctx.createChannelMerger(2);
+      from.channelCount = 2;
+      from.channelCountMode = 'explicit';
+      from.connect(split);
+      for (const [left, right] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+        const leg = ctx.createGain();
+        leg.gain.value = left && right ? -Math.SQRT1_2 : Math.SQRT1_2;
+        split.connect(leg, left);
+        leg.connect(join, 0, right);
+      }
+      join.connect(to);
+      return from;
+    };
+    const tilted = to =>
+      TILT.reduceRight((next, [type, frequency, db]) => {
+        const node = ctx.createBiquadFilter();
+        node.type = type;
+        node.frequency.value = frequency;
+        node.Q.value = 0.6;
+        node.gain.value = db;
+        node.connect(next);
+        return node;
+      }, to);
     this.master = gain(muted ? 0 : 1, ctx.destination);
-    this.limiter = squeeze(-2.5, 20, 0.001, 0.08, this.master);
+    const roof = ctx.createWaveShaper();
+    roof.curve = Float32Array.from({ length: 8193 }, (_, i) => rounded(i / 4096 - 1));
+    roof.connect(this.master);
+    this.limiter = tilted(turned(squeeze(LIMIT, 20, 0.001, 0.08, turned(roof))));
     this.music = gain(0, this.limiter);
     this.ambience = gain(0, this.limiter);
     this.effects = gain(0, this.limiter);

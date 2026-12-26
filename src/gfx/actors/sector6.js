@@ -1,5 +1,5 @@
 import { art, arts } from '../core/atlas.js';
-import { LIT, SILHOUETTE, color, crop, struck } from '../core/batch.js';
+import { LIT, SILHOUETTE, WHITE, color, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
@@ -10,6 +10,7 @@ import { pickup } from './pickups.js';
 
 const ECHO = arts('enemies/echo_', SHIP_IDS);
 const ESCORT = arts('enemies/mirror_', SHIP_IDS);
+const SHADE = arts('aircraft/shade_', SHIP_IDS);
 const SATELLITE = art('enemies/satellite');
 const STATION = art('enemies/station');
 const TURRETS = arts('enemies/station_turret_', ['mix', 'shard', 'void']);
@@ -45,23 +46,14 @@ actor('echo', (e, view) => {
   view.light.add(x, y, 30 - 18 * k, '#8a5ad8', 0.7);
 });
 
-const SLICE = 9, DRIFT = 26;
-
 actor('shade', (s, view) => {
-  const sprite = ECHO[s.ship] || ECHO.kestrel, lean = (Math.max(-1, Math.min(1, s.vx / 320)) * Math.PI) / 8;
-  const frame = sprite.dir(s.turn * Math.PI + lean * (1 - s.turn)), f = sprite.frames[frame], x = view.px(s.x), y = view.px(s.y);
-  if (s.whole) {
-    put(view.air, sprite, frame, x, y);
-    view.light.add(x, y, 34, '#8a5ad8', 0.8);
-    return;
-  }
-  const slip = Math.floor(s.age * 11) % 3 - 1;
-  view.air.sprite(sprite, frame, x + slip, y + 1, SILHOUETTE, RIFT);
-  view.air.sprite(sprite, frame, x, y, SILHOUETTE, TEAR);
-  for (let top = Math.floor(s.age * DRIFT) % (SLICE * 2) - SLICE * 2; top < f.h; top += SLICE * 2) {
-    const slice = crop(f, f.ox, f.oy + top, f.w, SLICE);
-    if (slice) view.air.frame(sprite, slice, x, y, LIT);
-  }
+  const sprite = SHADE[s.ship] || SHADE.kestrel, lean = (Math.max(-1, Math.min(1, s.vx / 320)) * Math.PI) / 8;
+  const angle = s.turn * Math.PI + lean * (1 - s.turn), x = view.px(s.x), y = view.px(s.y);
+  const filled = s.whole ? 1 : s.from > s.top ? Math.max(0, (s.from - s.y) / (s.from - s.top)) : 0;
+  if (filled < 1) view.air.sprite(sprite, sprite.dir(angle), x, y);
+  if (!filled) return;
+  const f = sprite.frames[sprite.dir(angle, 'whole')], bone = crop(f, f.ox, 0, f.w, Math.round(filled * sprite.h));
+  if (bone) view.air.frame(sprite, bone, x, y);
 });
 
 function exhaust(e, view, reach) {

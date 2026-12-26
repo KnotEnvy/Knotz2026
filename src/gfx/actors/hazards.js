@@ -5,8 +5,8 @@ import { telling } from './life.js';
 const WARN = color('#ff5548'), HOT = color('#ffffff'), BEAM = color('#ff5aa8'), VOID = color('#8a3cff'),
   MIRROR = color('#8ce8ff'), FLAK = color('#ffb63c');
 
-const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, UNDER_HUD = 28, COMMIT = 0.26, RUN = 110, DASH = 30, ARROW = 16, BURST = 33, STEP = 14, ROW = 34,
-  EMBER = color('#8c2f3c'), FLARE = color('#ffc0a0');
+const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, UNDER_HUD = 28, COMMIT = 0.26, RUN = 110, DASH = 30, ARROW = 16, BURST = 33, TICKS = 38,
+  EMBER = color('#8c2f3c'), SOOT = color('#2a1030'), FLARE = color('#ffc0a0');
 
 function chevron(layer, x, y, dx, dy, tint) {
   for (let k = -4; k <= 4; k++) {
@@ -25,30 +25,32 @@ function tells(view) {
 }
 
 function flak(h, view) {
-  const layer = view.bullets, y = view.px(h.y), near = h.age / h.warn, last = h.warn - h.age < COMMIT, beat = h.age % 0.2 < 0.1;
-  const open = Math.round(4 + (BURST - 4) * near * near), run = Math.floor(h.age * 40) % STEP;
+  const { low } = view, y = view.px(h.y), near = Math.min(1, h.age / h.warn), last = h.warn - h.age < COMMIT;
+  const off = Math.round(4 + (BURST - 4) * (1 - near)), dash = 4 + Math.round(near * 4), tint = last ? FLARE : WARN;
   let from = 0;
   for (const gap of [...h.gaps, 0].sort((a, b) => (a || 1e4) - (b || 1e4))) {
-    const to = gap ? view.px(gap - h.gapW / 2) : 270, wide = to - from;
-    if (wide > 2) {
-      layer.rect(from, y - open, wide, open * 2 + 1, last && beat ? BEAM : WARN, last ? 100 : 30 + 55 * near, GRID);
-      layer.rect(from, y, wide, 1, last ? HOT : WARN);
-      for (const side of [-1, 1]) {
-        layer.rect(from, y + side * open, wide, 1, last ? HOT : beat ? WARN : FLARE);
-        for (let x = from + ((wide % ROW) >> 1) + (wide < ROW ? 0 : ROW >> 1); x < to - 4; x += ROW)
-          for (let d = 9 + run; d < BURST; d += STEP)
-            for (let k = -4; k <= 4; k++) layer.rect(x + k, y + side * (d - Math.abs(k)), 1, 2, d > open ? EMBER : last ? HOT : WARN);
-      }
-      if (from) layer.rect(from, y - open, 1, open * 2 + 1, HOT);
-      if (gap) layer.rect(to - 1, y - open, 1, open * 2 + 1, HOT);
+    const to = gap ? view.px(gap - h.gapW / 2) : 270;
+    for (let x = from; x < to; x += 10) {
+      const wide = Math.min(dash, to - x);
+      low.rect(x, y + 1, wide, 1, SOOT);
+      low.rect(x, y, wide, 1, tint);
     }
+    for (let x = from + 9; x < to - 6; x += 38) for (const side of [-1, 1]) low.rect(x, y + side * BURST, 5, 1, EMBER);
+    const count = Math.max(1, Math.round((to - from) / TICKS));
+    for (let i = 0; i < count && to - from > 8; i++) {
+      const x = Math.round(from + ((i + 0.5) * (to - from)) / count);
+      for (const side of [-1, 1])
+        for (let k = -2; k <= 2; k++) low.rect(x + k, y + side * (off + Math.abs(k)) - (side < 0 ? 1 : 0), 1, 2, tint);
+    }
+    if (from) low.rect(from, y - 2, 1, 5, HOT);
+    if (gap) low.rect(to - 1, y - 2, 1, 5, HOT);
     from = view.px(gap + h.gapW / 2);
   }
 }
 
 function lane(h, view) {
   if (h.age > h.warn + 0.1) return;
-  const gap = h.gaps[0], tall = 2 + Math.floor(Math.min(1, h.age / h.warn) * 7), on = h.age % 0.16 < 0.1;
+  const { gap = -999 } = h.rows[0], tall = 2 + Math.floor(Math.min(1, h.age / h.warn) * 7), on = h.age % 0.16 < 0.1;
   for (let x = 24; x <= 516; x += 28) if (Math.abs(x - gap) > h.open) view.over.rect(view.px(x), UNDER_HUD, 1, on ? tall : tall - 2, FLAK);
   const left = view.px(gap - h.open), right = view.px(gap + h.open);
   for (const x of [left, right]) view.over.rect(x, UNDER_HUD, 1, 11, HOT);

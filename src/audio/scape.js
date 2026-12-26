@@ -3,7 +3,7 @@ import { amp } from './mixer.js';
 import { panOf } from './voices.js';
 
 const PLACES = { 1: 'reef', 2: 'harbour', 3: 'maelstrom', 4: 'swell', 5: 'foundry', 6: 'orbit' }, LAIRS = { 2: 'furnace' };
-const TRIM = { swell: 0, orbit: -6 };
+const TRIM = { orbit: -2 }, CARD = { reef: -22, harbour: -19, maelstrom: -19, swell: -21.5, foundry: -18, orbit: -21 };
 const SHIP = { kestrel: 1, manta: 0.8, wraith: 1.2 };
 export const placeFiles = (stage, boss = false) =>
   [PLACES[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
@@ -55,7 +55,7 @@ export class Scape {
     const flying = s.screen === 'play' || s.screen === 'pause',
       fresh = s.card || (flying && s.stageTime < 6 && !s.practice),
       calm = !s.boss && s.warning < 0 && (s.interlude >= 0 || (s.enemies < 3 && s.bullets < 6)),
-      air = s.falling ? -29 : s.stage === 4 && s.interlude >= 0 ? -21 : s.card ? (s.ringing > 0.3 ? -19 : -10) : fresh ? -20 : calm ? -17 : -20,
+      air = s.falling ? -29 : s.stage === 4 && s.interlude >= 0 ? -21 : s.card ? (s.ringing > 0.3 ? -22 : CARD[PLACES[s.stage]]) : fresh ? -20 : calm ? -17 : -20,
       place = flying ? PLACES[s.stage] : 'reef', away = s.outcome === 'victory' && s.screen === 'end' ? -16 : -26;
     for (const name of new Set(Object.values(PLACES)))
       this.loop(name, t, name === place ? (flying ? air + (TRIM[name] ?? 0) : away) : -60, s.card || s.falling ? 0.2 : fresh ? 0.25 : calm ? 0.9 : 0.45);

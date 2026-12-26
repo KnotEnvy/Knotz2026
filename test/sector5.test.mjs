@@ -14,7 +14,6 @@ const sortie = (ship = 'kestrel') => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   if (loadout.shield != null) game.player.maxShield = Math.max(game.player.maxShield, loadout.shield);
   game._syncEscortSlots();
   game._syncOrbitals();
@@ -154,7 +153,7 @@ test('drill 5 starts HALCYON with the sector-5 reference kit; career and drill r
     const p = game.player;
     assert.equal(game.stage, 5);
     assert.equal(game.practiceStage, 5);
-    assert.deepEqual([p.level, p.power, p.escorts, p.sidewinder, p.signature, p.shield], [43, 43, 6, 12, 12, 3]);
+    assert.deepEqual([p.level, p.escorts, p.sidewinder, p.signature, p.shield], [43, 6, 12, 12, 3]);
     assert.equal(game.boss.name, 'HALCYON');
     assert.equal(game.boss.w, 220);
     assert.equal(game.boss.h, 70);

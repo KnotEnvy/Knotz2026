@@ -132,8 +132,7 @@ test('gunboats sail inside the water of sectors 1 to 4', () => {
 test('squadrons pay in medals that fly home and grow with the chain', () => {
   const pay = combo => {
     const game = flying(), squad = game._newSquad();
-    let last = null;
-    for (let i = 0; i < 5; i++) last = game._enemy('scout', 200 + i * 20, 300, { squad });
+    for (let i = 0; i < 5; i++) game._enemy('scout', 200 + i * 20, 300, { squad });
     game.combo = combo;
     for (const e of game.enemies) game._killEnemy(e);
     const medals = game.medals.length, tiers = [];
@@ -279,4 +278,71 @@ test('the chain waits while there is nothing to shoot, and the guns rest under t
   calm._transition = 2;
   for (let f = 0; f < 60; f++) calm.update(FRAME, {});
   assert.equal(calm.combo, 5, 'nor does it run down between sectors');
+});
+
+test('hits on a flagship hold the chain and pay by the damage done; armour holds it too, silence lets it run', () => {
+  const game = new Game();
+  game.startDrill(1);
+  const boss = game.boss;
+  Object.assign(game, { combo: 5, _comboClock: 0.1, practiceStage: 0 });
+  boss.age = 5;
+  const before = game.score;
+  for (let i = 0; i < 10; i++) game._damageEnemy(boss, boss.maxHp * 0.01);
+  assert.ok(Math.abs(game.score - before - 750) <= 75, 'ten hundredths at x5: ' + (game.score - before));
+  assert.equal(game._comboClock, 1.5);
+  boss.hp = boss.maxHp * 0.7201;
+  game._damageEnemy(boss, boss.maxHp * 0.02);
+  assert.ok(boss.guard);
+  game._comboClock = 0;
+  game._damageEnemy(boss, 1);
+  assert.equal(game._comboClock, 1.5);
+});
+
+test('the chain climbs ever slower and tops out at 9.9', () => {
+  const game = new Game(), kills = to => {
+    let n = 0;
+    while (game.combo < to && n < 999) {
+      game._growChain(0.13);
+      n++;
+    }
+    return n;
+  };
+  game.combo = 1;
+  const low = kills(4), high = kills(7);
+  assert.ok(high > low * 1.8, low + ' ' + high);
+  kills(99);
+  assert.equal(game.combo, 9.9);
+});
+
+test('no craft fires amber while a medal route is out', () => {
+  const game = new Game();
+  game.update(0, { start: true });
+  Object.assign(game, { _beatIndex: 999, _laneIndex: 999, stageTime: 20 });
+  const wing = game._enemy('wing', 120, 200, { vy: 0, fireAt: 0.1 });
+  const run = seconds => {
+    for (let i = 0; i < seconds * 60; i++) {
+      game._reserveAt = Infinity;
+      game.update(1 / 60, {});
+    }
+  };
+  game._layRoute('fork');
+  run(1);
+  assert.equal(game.bullets.length, 0);
+  game.medals.length = 0;
+  run(0.1);
+  assert.ok(game.bullets.length > 0 && !wing.dead && game.bullets.every(b => b.kind === 'amber'));
+});
+
+test('a hit costs the same share of the chain on the shield and on the hull, a life all of it', () => {
+  const game = new Game();
+  game.update(0, { start: true });
+  const p = game.player, struck = (shield, hp = 4) => {
+    Object.assign(p, { shield, hp, invuln: 0 });
+    game.combo = 6;
+    game._hurtPlayer(p.x, p.y);
+    return game.combo;
+  };
+  assert.equal(struck(1), 3);
+  assert.equal(struck(0), 3);
+  assert.equal(struck(0, 1), 1);
 });

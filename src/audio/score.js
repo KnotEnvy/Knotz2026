@@ -4,7 +4,7 @@ import { BOSS_WARNING_LEAD } from '../timeline.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
-const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 3, STAMPED = { 4: 1.4 }, WAIT = 5, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
+const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 2.2, ACT_CHORD = 3.9, STAMPED = { 4: 1.2 }, WAIT = 5, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
 export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
 const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
 const ACT_END = ACT_TWO_STAGE - 1, resting = piece => piece === 'interlude' || piece === 'actbreak',
@@ -345,7 +345,7 @@ export class Score {
       return;
     }
     if (this.wasBoss && s.interlude >= 0) {
-      const act = s.stage === ACT_END, breath = Math.max(BREATH, s.interludeLength - (STAMPED[s.stage] ?? CHORD) - (act ? 0.9 : 0)),
+      const act = s.stage === ACT_END, breath = Math.max(BREATH, s.interludeLength - (act ? ACT_CHORD : (STAMPED[s.stage] ?? CHORD))),
         now = s.interlude * s.interludeLength;
       if (this.deck && !resting(playing) && !this.cleared) {
         this.to(null, t, { fade: 0.16 });

@@ -15,8 +15,9 @@ const BIG_TARGETS = new Set([
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;
 const HIT_FLASH = { missile: 0.95, torpedo: 0.95, pierce: 0.72 };
+const BOSS_HOLDS_CHAIN = 1.5, BOSS_PAYS = 100, BOSS_PAY = 15;
 const HIT_CUE_GAP = 0.065, BURST_CUE_GAP = 0.085;
-const BLAST = { missile: { radius: 52, share: 0.45 }, torpedo: { radius: 70, share: 0.5 } };
+const BLAST = { missile: { radius: 44, share: 0.3 }, torpedo: { radius: 70, share: 0.5 } };
 
 export const hits = {
   _meetTargets() {
@@ -150,9 +151,18 @@ export const hits = {
     e.hp -= amount;
   },
   _damageBoss(e, amount) {
-    amount *= this._bossFray(e) * (e.brittle || 1);
+    amount *= this._bossFray(e) * (e.brittle || 1) * Math.max(1, e.brace / this._brace());
     if (this._armored(e)) amount *= this._armor(e);
     this._woundBoss(e, amount);
+    this._payBossHits(e, amount);
+  },
+  _payBossHits(e, amount) {
+    this._comboClock = Math.max(this._comboClock, BOSS_HOLDS_CHAIN);
+    e.paid += amount / e.maxHp;
+    const due = Math.floor(e.paid * BOSS_PAYS);
+    if (!due) return;
+    e.paid -= due / BOSS_PAYS;
+    this._awardScore(Math.round(due * BOSS_PAY * this.stage * this.combo));
   },
   _woundBoss(e, amount) {
     const floor = this._bossUnlocked(e) ? 0 : Math.max(1, Math.floor(e.maxHp * this._bossGate(e.phase)) - 1);

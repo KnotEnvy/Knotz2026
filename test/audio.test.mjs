@@ -95,7 +95,13 @@ class Context {
     return new Node(this, 'pan', { pan: 0 });
   }
   createBiquadFilter() {
-    return new Node(this, 'filter', { frequency: 350, Q: 1 });
+    return new Node(this, 'filter', { frequency: 350, Q: 1, gain: 0 });
+  }
+  createChannelSplitter() {
+    return new Node(this, 'splitter', {});
+  }
+  createChannelMerger() {
+    return new Node(this, 'merger', {});
   }
   createWaveShaper() {
     return new Node(this, 'shaper', {});
@@ -228,7 +234,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6 }[type],
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -532,7 +538,7 @@ test('the route chart is left to the sting and the air of the place, and flight 
   await still(3.4);
   assert.equal(e.audio.state.piece, null);
   assert.equal(count('card.2'), 1);
-  assert.ok(e.audio.scape.loops.get('harbour').db > -11, 'the harbour is heard alone');
+  assert.ok(e.audio.scape.loops.get('harbour').db > -20, 'the harbour is heard alone');
   await still(3);
   assert.equal(e.audio.state.piece, 'interlude', 'a chart that has to wait gets music');
   e.step(game, 0.1);
@@ -683,7 +689,8 @@ test('near misses are placed beside the ship, medals climb, and repeated hits st
   assert.ok(Math.max(...gains.slice(6)) < 0.85 && gains[0] > 0.5);
 });
 
-test('a boss comes apart in stages on the game clock, ends on one great blast, and leaves room before the fanfare', async () => {
+const LAST = { 1: ['vesper', 1.5], 2: ['aurelia', 1.5], 3: ['crown', 1.3], 5: ['halcyon', 1.3] };
+test('a boss comes apart in stages on the game clock, each in its own way, and leaves room before the fanfare', async () => {
   for (const stage of STAGES.slice(0, 5)) {
     const length = interludeAfter(stage);
     const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play;
@@ -710,17 +717,20 @@ test('a boss comes apart in stages on the game clock, ends on one great blast, a
       await e.audio.settle();
       if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition;
     }
-    const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'),
-      after = Math.max(end, ...bursts);
-    assert.ok(bursts.length >= 4 && (stage === 4 || end > 1.1));
-    assert.ok(heard.length > bursts.length + 2, 'and in its own way');
     assert.deepEqual(
       heard.map(h => h[1]),
       heard.map(h => h[1]).sort((a, b) => a - b),
     );
-    assert.ok(clear - after > 1.2 && clear < length - (stage === 4 ? 1.2 : 2.4), 'then quiet, then a fanfare that has time to finish');
+    assert.ok(clear < length - (stage === 4 ? 1 : 2), 'the fanfare has time to finish');
+    if (stage !== 4) {
+      const [name, at] = LAST[stage], [fail, end] = ['.fail', '.end'].map(part => heard.find(h => h[0] === name + part)[1]),
+        long = part => MANIFEST.cues[name + part].takes[0][1];
+      assert.ok(end - fail > 1 && end > fail + long('.fail') * 0.6, 'it fails first, then breaks');
+      assert.ok(Math.abs(end - at) < 0.04, 'and breaks with the picture');
+      assert.ok(long('.end') > 4 && clear - end > 1.7, 'and the fanfare waits for the last blow');
+    }
     if (stage === 4)
-      for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.gush', 1.6], ['leviathan.moan', 2.2], ['leviathan.close', 6.2], ['water.large', 6.9]])
+      for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.roll', 0.95], ['leviathan.close', 6.2], ['water.large', 6.9]])
         assert.ok(Math.abs(heard.find(h => h[0] === name)[1] - at) < 0.04, 'the ship goes down with the picture: ' + name);
     if (stage === 4) assert.ok(clear > 7.5, 'the fanfare waits for the stamp');
   }
@@ -767,15 +777,19 @@ test('a mid-boss winds up once before each heavy blow, and dives are called as t
     return v;
   };
   await e.run(game, 0.5);
-  assert.equal(count('dropforge.tell'), 1, 'arrival');
+  assert.deepEqual([count('dropforge.come'), count('dropforge.tell')], [1, 0], 'arrival');
   await e.run(game, 2);
   Object.assign(mini, { volley: 1, age: 5.4 });
   e.step(game);
   e.step(game);
-  assert.equal(count('dropforge.tell'), 2);
+  assert.equal(count('dropforge.tell'), 1);
   mini.volley = 2;
   e.step(game);
   assert.equal(count('dropforge.fire'), 1);
+  mini.hurt = 1;
+  e.step(game);
+  e.step(game);
+  assert.equal(count('dropforge.reel'), 1, 'a stagger is heard once');
   game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 });
   e.step(game);
   e.step(game);

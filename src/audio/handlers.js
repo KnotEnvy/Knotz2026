@@ -173,9 +173,14 @@ export const HANDLERS = {
   reactorBreak: (c, e) => {
     c.play('reactor.break', { x: e.x });
     c.play('aurelia.cold', { x: e.x, delay: 0.45 });
+    c.play('hull.quench', { x: e.x, delay: 0.5, gain: 6 });
   },
   broadside: p('leviathan.broadside'),
-  turretDown: (c, e, g) => c.play(g.boss && g.stage === 4 ? 'leviathan.turret' : 'boom.medium', { x: e.x }),
+  turretDown: (c, e, g) => {
+    const deck = g.boss && g.stage === 4;
+    c.play(deck ? 'leviathan.turret' : 'boom.medium', { x: e.x });
+    if (deck && g.boss.turretsAlive === 2) c.play('boom.large', { x: g.boss.x, delay: 0.22, gain: -1 });
+  },
   bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }),
   gunnerFire: p('shot.fan'),
   echoFire: p('shot.fast'),
@@ -188,11 +193,8 @@ export const HANDLERS = {
   satelliteEnter: p('flyby.heavy'),
   boxEnter: p('flyby.heavy'),
   squadronEnter: p('flyby.light'),
-  sluice: (c, e) => {
-    c.play('flyby.heavy', { x: e.x });
-    c.play('water.large', { x: e.x, delay: 1.2, gain: 2 });
-  },
-  fuse: p('sidewinder', { gain: -5 }),
+  sluice: p('sluice', { x: 270 }),
+  fuse: (c, e) => c.play('fuse', { sweep: [e.x, e.x + (e.dx || 0)].map(x => panOf(x)) }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),
   droneLaunch: home(5, 'halcyon.hatch', p('sidewinder', { gain: -3 })),
   hullDown: (c, e) => {
@@ -217,7 +219,7 @@ export const HANDLERS = {
   },
   sovereignGrow: p('sovereign.grow'),
   mirrorCopy: p('mirror.copy'),
-  shades: p('reflector.up', { gain: -4, rate: 0.6 }),
+  shades: (c, e) => c.play('shades', { x: 270, gain: Number(e.value) > 1 ? 1.5 : 0 }),
   mirrorMemory: (c, e) => {
     c.play('mirror.wipe', { x: 270 });
     c.play('place.' + e.value, { x: 270, delay: 0.3, gain: -4 });

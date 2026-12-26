@@ -48,7 +48,7 @@ test('reactor destruction rewards once and opens local projectile cover without 
   assert.equal(shot.dead, true);
   assert.equal(r.broken, true);
   assert.equal(g.stats.reactorsBroken, 1);
-  assert.equal(g.score, 1000);
+  assert.equal(g.score, 1180, 'a thousand for the reactor and the hull damage it does');
   assert.equal(g.player.wake, wake + 0.2);
   assert.equal(g.best, 50000);
   assert.equal(g.player.lives, lives);
@@ -56,7 +56,7 @@ test('reactor destruction rewards once and opens local projectile cover without 
   assert.equal(g.bullets[1].dead, undefined);
   assert.equal(g.bullets[2].dead, undefined);
   g._breakReactor(b);
-  assert.equal(g.score, 1000);
+  assert.equal(g.score, 1180);
   assert.equal(g.stats.reactorsBroken, 1);
   assert.equal(g.events.filter(e => e.type === 'reactorBreak').length, 1);
   assert.equal(g.events.filter(e => e.type === 'wakeReady').length, 1);
@@ -116,7 +116,7 @@ test('a centered firing plan leaves the optional reactors intact for every airfr
       g.selectShip(ship);
       g.startDrill(2);
       const phases = new Set();
-      Object.assign(g.player, { level: 4, power: 4, escorts: 0, sidewinder: 0, signature: 0, lives: 9 });
+      Object.assign(g.player, { level: 4, escorts: 0, sidewinder: 0, signature: 0, lives: 9 });
       g._syncEscortSlots();
       g._syncOrbitals();
       for (let frame = 0; frame < 60 * 120 && g.mode === 'playing'; frame++) {

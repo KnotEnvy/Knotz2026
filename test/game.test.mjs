@@ -133,7 +133,7 @@ test('grazing charges the storm wake and a charged roll converts nearby bullets'
   game.bullets.push({ x: p.x, y: p.y - 20, vx: 0, vy: 0, r: 5, kind: 'red', grazed: false });
   const before = game.score;
   game.update(1 / 60, { roll: true });
-  assert.ok(game.wakeConversions >= 1, 'charged roll should convert nearby fire');
+  assert.ok(game.stats.conversions >= 1, 'charged roll should convert nearby fire');
   assert.ok(game.score > before, 'converted fire should award score');
   assert.ok(p.wake < 0.5, 'charged roll should spend wake');
 });
@@ -141,19 +141,19 @@ test('grazing charges the storm wake and a charged roll converts nearby bullets'
 test('score milestones award finite survival resources and reset on a new run', () => {
   const game = new Game();
   start(game);
-  game._awardScore(50000);
+  game._awardScore(40000);
   assert.equal(game.player.lives, 4);
   assert.equal(game._nextExtend, 1);
-  assert.ok(game.events.some(event => event.type === 'extend' && event.value === 50000));
+  assert.ok(game.events.some(event => event.type === 'extend' && event.value === 40000));
 
   game.player.hp = 2;
-  game._awardScore(110000);
+  game._awardScore(85000);
   assert.equal(game.player.hp, 4, 'a full life rack should receive repair');
 
   game.player.bombs = 1;
-  game._awardScore(190000);
+  game._awardScore(145000);
   assert.equal(game.player.bombs, 2, 'full lives and hull should receive a bomb');
-  game._awardScore(350000);
+  game._awardScore(270000);
   assert.equal(game._nextExtend, 4);
   const resources = [game.player.lives, game.player.hp, game.player.bombs];
   game._awardScore(1000000);
@@ -194,20 +194,48 @@ test('boss phase transitions clear old fire and announce a new pattern before sh
   assert.ok(game.events.some(event => event.type === 'bossPhase' && event.value === 2));
 });
 
-test('authored lane sweep visibly opens one corridor, then moves it a reachable distance', () => {
+const laid = (game, seconds) => {
+  const rows = new Map();
+  for (let i = 0; i < seconds * 60; i++) {
+    const before = new Set(game.bullets);
+    game.update(1 / 60, {});
+    const layers = game.enemies.filter(e => e.lays);
+    for (const b of game.bullets) {
+      if (before.has(b)) continue;
+      const craft = layers.find(e => Math.abs(e.x - b.x) < 26 && Math.abs(e.y - b.y) < 24);
+      assert.ok(craft, 'every round of a row leaves a craft that can be seen');
+      rows.set(craft.id, [...(rows.get(craft.id) || []), b]);
+    }
+  }
+  return [...rows.values()];
+};
+
+test('a lane sweep is laid by two craft that cross the field: one corridor, then the next a reachable distance away', () => {
   const game = new Game();
   start(game);
-  game._spawnLaneSweep(150);
-  const first = game.bullets.filter(b => b.y === -40);
-  const second = game.bullets.filter(b => b.y === -165);
-  assert.ok(first.length >= 12 && second.length >= 12, 'two rows should announce the sweep');
+  game._beatIndex = game._laneIndex = 99;
+  game._markLane([150]);
+  const [first, second] = laid(game, 3);
+  assert.ok(first.length >= 12 && second.length >= 12);
   assert.ok(first.every(b => Math.abs(b.x - 150) > 68));
   assert.ok(second.every(b => Math.abs(b.x - 240) > 68));
   assert.ok(
     first.some(b => Math.abs(b.x - 270) < 15),
     'holding the centre is pressured',
   );
-  assert.ok((230 - first[0].y) / first[0].vy > 1.5, 'even the highest legal player position gets reaction time');
+  assert.ok(!game.enemies.some(e => e.lays), 'and the craft leave');
+});
+
+test('a craft shot down half way leaves half a row', () => {
+  const game = new Game();
+  start(game);
+  game._beatIndex = game._laneIndex = 99;
+  game._markLane([150]);
+  while (!game.enemies.some(e => e.lays && e.x > 270)) game.update(1 / 60, {});
+  game._killEnemy(game.enemies.find(e => e.lays));
+  const [row] = laid(game, 0.25);
+  assert.equal(row, undefined);
+  assert.ok(game.bullets.length > 2 && game.bullets.every(b => b.x < 290));
 });
 
 test('a bottom-lane pilot can dodge the staggered sweep, while holding centre takes a hit', () => {
@@ -215,8 +243,8 @@ test('a bottom-lane pilot can dodge the staggered sweep, while holding centre ta
   start(idle);
   idle._beatIndex = 99;
   idle._laneIndex = 99;
-  idle._spawnLaneSweep(150);
-  step(idle, 340);
+  idle._markLane([150]);
+  step(idle, 400);
   assert.ok(idle.player.hp < 4, 'stationary centre should not be a permanent safe lane');
 
   const moving = new Game();
@@ -224,10 +252,10 @@ test('a bottom-lane pilot can dodge the staggered sweep, while holding centre ta
   moving._beatIndex = 99;
   moving._laneIndex = 99;
   moving.player.x = 150;
-  moving._spawnLaneSweep(150);
-  step(moving, 340);
+  moving._markLane([150]);
+  step(moving, 370);
   step(moving, 15, { right: true });
-  step(moving, 60);
+  step(moving, 90);
   assert.equal(moving.player.hp, 4, 'crossing to the announced second gap should remain survivable');
 });
 
@@ -240,14 +268,14 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = boss.maxHp * 0.72 + 20;
   game._damageEnemy(boss, 400);
   assert.equal(boss.guard, true);
-  assert.equal(boss.guardUntil, 8);
+  assert.equal(boss.guardUntil, 9);
   assert.ok(boss.hp > 0 && boss.phase === 1);
   assert.ok(game.events.some(e => e.type === 'bossGuard'));
   game._damageEnemy(boss, 50);
   assert.equal(game.events.filter(e => e.type === 'bossGuard').length, 1, 'one cue per guarded phase');
   game.events = [];
 
-  boss.age = 8;
+  boss.age = 9;
   game.update(1 / 60, {});
   assert.equal(boss.phase, 2);
   assert.equal(boss.guard, false);
@@ -257,11 +285,11 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   game._damageEnemy(boss, 20);
   assert.ok(boss.hp < phase2Hp, 'damage resumes in phase two');
 
-  boss.age = 10;
+  boss.age = 11;
   boss.hp = boss.maxHp * 0.44 + 20;
   game._damageEnemy(boss, 400);
-  assert.ok(boss.guardUntil <= 14.5 && boss.guardUntil > 10);
-  boss.age = 14.5;
+  assert.ok(boss.guardUntil <= 18.5 && boss.guardUntil > 10);
+  boss.age = 18.5;
   game.update(1 / 60, {});
   assert.equal(boss.phase, 3);
   assert.equal(boss.guard, false);
@@ -274,8 +302,8 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = 20;
   game._damageEnemy(boss, 100);
   assert.equal(boss.hp, 1);
-  assert.ok(boss.guardUntil <= 23.5 && boss.guardUntil > 19);
-  boss.age = 23.5;
+  assert.ok(boss.guardUntil <= 29 && boss.guardUntil > 19);
+  boss.age = 29;
   game.update(1 / 60, {});
   assert.equal(boss.guard, false);
   assert.ok(game.events.some(e => e.type === 'bossGuardEnd'));
@@ -325,7 +353,7 @@ test('capped score resources and early relays no longer generate surplus bombs',
   assert.equal(bombs(3)[0][2].lead, 'bomb');
 });
 
-test('Vesper final phase alternates its counter-tide at a half-second cadence', () => {
+test('Vesper final phase alternates its counter-tide with a long beat between', () => {
   const game = new Game();
   start(game);
   game._spawnBoss();
@@ -336,7 +364,7 @@ test('Vesper final phase alternates its counter-tide at a half-second cadence', 
   game.threat = 0.15;
   game._updateEnemies(1 / 120);
   assert.ok(
-    boss.fireAt - boss.age > 0.8 && boss.fireAt - boss.age < 0.85,
+    boss.fireAt - boss.age > 1.1 && boss.fireAt - boss.age < 1.2,
     'the first boss gives a long beat between final-phase waves: ' + (boss.fireAt - boss.age).toFixed(3),
   );
 
@@ -386,8 +414,8 @@ test('Aurelia final phase alternates wing spirals without a pressure spike', () 
   game.threat = 0.4;
   game._updateEnemies(1 / 120);
   assert.ok(
-    boss.fireAt - boss.age > 0.59 && boss.fireAt - boss.age < 0.62,
-    'Aurelia phase three should leave a 0.6 s dodge interval: ' + (boss.fireAt - boss.age).toFixed(3),
+    boss.fireAt - boss.age > 0.86 && boss.fireAt - boss.age < 0.92,
+    'Aurelia phase three should leave a 0.9 s dodge interval: ' + (boss.fireAt - boss.age).toFixed(3),
   );
   const volley = () => {
     const before = game.bullets.length;
@@ -424,7 +452,6 @@ test('a three-sector clear keeps growing power through collected flagship spoils
     }
   }
   assert.equal(game.player.level, 4);
-  assert.equal(game.player.power, game.player.level);
   assert.equal(game.player.shield, 1);
   assert.equal(game.player.sidewinder, 1);
   assert.equal(game.stats.powerPeak, 4);
@@ -454,7 +481,6 @@ test('score no longer buys power, and pickups raise power without a cap', () => 
   }
   game._collide();
   assert.equal(p.level, 16);
-  assert.equal(p.power, 16);
   assert.deepEqual(
     game.events.filter(e => e.type === 'powerUp').map(e => e.value),
     Array.from({ length: 14 }, (_, i) => i + 3),
@@ -472,7 +498,7 @@ test('selection persists into a run and three ships fire distinct primary weapon
     start(game);
     assert.equal(game.player.shipId, id);
     assert.equal(game.player.weaponType, game.selectedShip.weapon);
-    game.player.level = game.player.power = 5;
+    game.player.level = 5;
     game._fire();
     modes.push(game.shots.map(shot => shot.kind));
     if (id === 'manta') {
@@ -516,7 +542,7 @@ test('missiles home toward targets and escort rails and piercing shots damage en
   const wraith = new Game();
   wraith.selectShip('wraith');
   start(wraith);
-  wraith.player.level = wraith.player.power = 4;
+  wraith.player.level = 4;
   wraith._addEscorts(1);
   wraith._fire();
   assert.equal(wraith.shots.filter(shot => shot.kind === 'escort' && shot.style === 'rail').length, 2);
@@ -595,7 +621,7 @@ test('charged roll strikes an enemy once and reports conversion rewards', () => 
   assert.ok(struckHp < target.maxHp);
   assert.ok(game.events.some(e => e.type === 'rollStrike'));
   const converted = game.events.find(e => e.type === 'wakeConvert');
-  assert.ok(converted && converted.points > 0 && converted.resource >= 0);
+  assert.ok(converted && converted.points > 0);
   step(game, 8, {});
   assert.equal(target.hp, struckHp, 'each roll damages a given enemy once');
 });
@@ -669,6 +695,20 @@ test('cleanup compacts entity arrays in place while preserving survivor order', 
   assert.deepEqual([game.enemies, game.bullets, game.shots, game.pickups], arrays);
 });
 
+test('MANTA missiles take a craft once it is well inside the field; a flagship at once', () => {
+  const game = new Game();
+  game._start();
+  const lock = (type, x, y) => {
+    game.enemies = [{ id: 7, type, x, y, r: 15, h: 0, dead: false }];
+    const missile = { kind: 'missile', x: 270, y: 500, vx: 0, vy: -400, r: 6, age: 0, targetId: null };
+    game.shots = [missile];
+    game._updateShots(1 / 60);
+    return missile.targetId;
+  };
+  assert.deepEqual([lock('scout', 270, 100), lock('scout', 20, 300), lock('scout', 270, 160)], [null, null, 7]);
+  assert.equal(lock('boss', 270, 60), 7);
+});
+
 test('missile reacquisition handles missing, dead, and equidistant targets stably', () => {
   const game = new Game();
   game._rand = () => 1;
@@ -697,17 +737,13 @@ test('missile reacquisition handles missing, dead, and equidistant targets stabl
   assert.equal(tiedMissile.targetId, earlier.id, 'equal distances keep enemy array order');
 });
 
-test('lane warning cannot overlap any legal player position in its spawn tick', () => {
-  for (const y of [230, 255, 400, 750, 820]) {
-    const game = new Game();
-    start(game);
-    game.player.x = 388;
-    game.player.y = y;
-    game._spawnLaneSweep(150);
-    game._collide();
-    assert.equal(game.player.hp, 4);
-    assert.ok(game.bullets.every(b => b.y < 0));
-  }
+test('the first round of a lane is a second away from the highest legal position', () => {
+  const game = new Game();
+  start(game);
+  game._beatIndex = game._laneIndex = 99;
+  game._markLane([150]);
+  while (!game.bullets.length) game.update(1 / 60, {});
+  assert.ok((230 - game.bullets[0].y) / game.bullets[0].vy > 0.95);
 });
 test('a pointer roll follows drag direction and retains the last moving heading', () => {
   const game = new Game();
@@ -742,15 +778,6 @@ test('defeat freezes scoring, grazing and pickup rewards in the terminal collisi
   assert.equal(p.hp, 0);
 });
 
-test('lane effects receive the exact bullet origins and speed for synchronized markers', () => {
-  const game = new Game();
-  start(game);
-  game._spawnLaneSweep(150);
-  const event = game.events.find(e => e.type === 'lane');
-  assert.equal(event.speed, 149);
-  assert.deepEqual(event.rows, [{ x: 150, y: -40 }, { x: 240, y: -165 }]);
-  for (const row of event.rows) assert.ok(game.bullets.some(b => b.y === row.y && b.vy === event.speed));
-});
 test('victory finalizes before a leftover pickup can change the result', () => {
   const game = new Game();
   start(game);

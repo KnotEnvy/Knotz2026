@@ -51,7 +51,7 @@ export class Events {
     return now;
   }
   play(name, options) {
-    if (this.falling?.parts.length && BRIGHT.test(name)) options = { ...options, gain: (options?.gain ?? 0) - 11 };
+    if ((this.falling?.parts.length || this.has('bossDown')) && BRIGHT.test(name)) options = { ...options, gain: (options?.gain ?? 0) - 11 };
     return this.voices.play(name, this.now, options);
   }
   dispatch(events, game, t) {
@@ -98,7 +98,7 @@ export class Events {
   }
   arrive(game, s) {
     if (!s.card) this.dealt = 0;
-    else if (s.still && this.dealt !== s.stage && this.play('card.' + s.stage, { x: 270, delay: Math.max(0.1, s.ringing) })) this.dealt = s.stage;
+    else if (s.still && this.dealt !== s.stage && this.play('card.' + s.stage, { x: 270, delay: Math.max(0.1, s.ringing - 0.4) })) this.dealt = s.stage;
     if (s.practice || (game.stageTime || 0) > 0.5 || (s.screen !== 'play' && s.screen !== 'pause')) this.landed = 0;
     else if (s.live && !s.card && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: 0.1 })) this.landed = s.stage;
   }

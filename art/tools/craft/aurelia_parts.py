@@ -1,5 +1,6 @@
 """AURELIA's moving parts: the crucibles it carries, ring guns, the tap gun, crane heads, the furnace throat and its bell, and steam."""
 import numpy as np
+from scipy import ndimage
 
 import billow
 
@@ -340,66 +341,127 @@ def well(pal):
     return s
 
 
-POOL = [(0, 0, 30, 17), (-18, 6, 17, 11), (20, -5, 18, 10), (8, 10, 19, 9), (-10, -9, 16, 8), (32, 4, 9, 5), (-31, -1, 9, 5), (-4, 17, 9, 5)]
+PAN = [(-14.5, -19.5), (14.5, -19.5), (14.5, 12), (11, 14.5), (9.5, 19.5), (-14.5, 19.5)]
+TROUGH = (-11.5, -16.5, 11.5, 16.5)
+BARS = (-8.5, 0, 8.5)
+SEAMS = [[(-9, -14), (-5, -12), (-3, -13), (1, -11), (5, -12), (9, -10)], [(-8, -5), (-4, -3), (0, -5), (3, -3), (8, -4)],
+         [(-9, 4), (-6, 6), (-2, 4), (2, 6), (6, 4), (9, 6)], [(-8, 13), (-3, 11), (1, 13), (5, 12)],
+         [(-4, -12), (-5, -9)], [(3, -3), (4, 0)], [(-2, 4), (-1, 8)], [(5, 12), (7, 15)]]
 
 
-PLATES = [(0, 1), (15, -3), (-16, 5), (7, 11), (-8, -8),
-          (26, -7), (27, 4), (-27, 1), (-22, 12), (-3, 14), (4, -13), (-19, -5), (19, -12), (18, 10),
-          (35, 3), (36, -3), (33, 9), (-35, -1), (-33, 5), (-30, -6), (-10, -16), (-17, -12), (12, -15), (28, -13),
-          (-6, 20), (0, 22), (12, 17), (-29, 16), (-14, 17), (25, 14), (-3, -14), (-37, 3), (40, 5), (-24, -9)]
-BIG, MIDDLING = 5, 14
+def pan_model():
+    m = Model(47, 55, density=16, solid=False)
+    materials(m)
+    X, Y = m.X, m.Y
+    shell = m.poly(PAN)
+    trough = m.rect(*TROUGH) & shell
+    pan = m.add("pan", shell, 5.2 + m.bevel(shell, 1.8, 2.0), 0, mat="iron", layer="hull")
+    pan.top[trough] = 2.2
+    m.paint(m.rect(TROUGH[0] - 1.4, TROUGH[1] - 1.4, TROUGH[2] + 1.4, TROUGH[3] + 1.4) & shell & ~trough, "rust", on=["pan"])
+    m.add("melt", trough, 3.6, 2.2, mat="pit", layer="hull")
+    for n, y in enumerate(BARS):
+        bar = m.rect(TROUGH[0] - 1, y - 1.1, TROUGH[2] + 1, y + 1.1) & shell
+        m.add(f"bar{n}", bar, 5.0, 3.4, mat="house", layer="hull", weight=1.4)
+    for sy in (-13, 6):
+        for sx in (-1, 1):
+            lug = m.rect(sx * 16 - 2.2, sy - 2, sx * 16 + 2.2, sy + 2)
+            m.add(f"lug{sx}{sy}", lug, 6.4 + m.bevel(lug, 1.0, 1.0), 2.6, mat="plate", layer="hull", weight=1.3)
+            m.dot(sx * 16.4, sy, f"lug{sx}{sy}", "trim", 2)
+    for n, (x0, y0, x1, y1) in enumerate(((-14, -22.5, -11.5, -19), (10, -23.5, 12.5, -19))):
+        m.add(f"rod{n}", m.rect(x0, y0, x1, y1), 7.0, 4.0, mat="copper", layer="hull", weight=1.3)
+    return m
 
 
 def spill(pal):
-    """The furnace's whole charge let go on the water: it spreads white, boils, skins over from its edge, cracks into plates large and small with the fire in the joints, and goes down plate by plate."""
-    w, h = 87, 59
+    """The furnace's hearth pan torn out with its charge still in it: brimming white and running over its broken corner, then skinning over from the walls and the firebars, the fire drawing back to the seams, and cold slag in an iron tray."""
+    w, h, c = 47, 55, (23, 27)
+    pose = Pose(yaw=-11)
+    f = develop(rasterise(pan_model(), pose), reach=5)
+    names = [p.name for p in f.model.parts]
+    melt_at = f.alpha & (f.part == names.index("melt"))
+    wall = ndimage.distance_transform_edt(melt_at)
     yy, xx = np.mgrid[0:h, 0:w]
-    fire = pal.ramp("fire")
+    grain = np.sin(xx * 1.9 + yy * .7) * .5 + np.sin(xx * .6 - yy * 2.3 + 1.1) * .45 + np.sin((xx + yy) * 3.1) * .25
+    fire, smoke = pal.ramp("fire"), pal.ramp("smoke")
+    seam = np.zeros((h, w), bool)
+    for line in SEAMS:
+        for (ax, ay), (bx, by) in zip(line, line[1:]):
+            for t in np.linspace(0, 1, 24):
+                x, y = f.pixel((ax + (bx - ax) * t, ay + (by - ay) * t, 3.6))
+                if 0 <= x < w and 0 <= y < h:
+                    seam[y, x] = True
+    seam &= melt_at
+    below = np.roll(seam, (1, 1), (0, 1)) & melt_at & ~seam
+    run = []
+    for t in np.linspace(0, 1, 16):
+        at = f.pixel((9.5 + t * 6.5, 14.5 + t * 6.5, 4.6))
+        if at not in run:
+            run.append(at)
+    lx, ly = run[-1]
+    run += [(lx + 1, ly + 1), (lx + 1, ly + 2), (lx + 2, ly + 3)]
     s = Sheet("bosses", "aurelia_spill", w, h, pal)
 
-    def depth(scale):
-        d = np.full((h, w), -1.0)
-        for cx, cy, rx, ry in POOL:
-            d = np.maximum(d, 1 - ((xx - w // 2 - cx * scale) / (rx * scale)) ** 2 - ((yy - h // 2 - cy * scale) / (ry * scale)) ** 2)
-        return d
+    def paint(img, mask, rgb):
+        img[mask] = (*rgb, 255)
 
-    far = np.stack([np.hypot(xx - w // 2 - x, yy - h // 2 - y) for x, y in PLATES])
-    order = np.argsort(far, 0)
-    near = np.sort(far, 0)
-    plate, next_plate, gap = order[0], order[1], near[1] - near[0]
-    wide = (plate < MIDDLING) & (next_plate < MIDDLING)
-    crack = gap < np.where(wide, 2.0, 1.0)
-    lit = np.zeros_like(crack)
-    lit[1:, 1:] = crack[:-1, :-1] & ~crack[1:, 1:]
+    def body(crust, cold):
+        img = layers(f, pal, ORDER)["hull"].copy()
+        paint(img, melt_at, pal["steel0"])
+        skin = melt_at & crust
+        paint(img, skin, smoke[1])
+        paint(img, skin & below, smoke[2])
+        paint(img, skin & (grain > .62) & ~seam, smoke[2])
+        paint(img, skin & seam, smoke[0])
+        if cold:
+            paint(img, skin & below & (grain > 0), smoke[3])
+        return img
 
-    for scale in (.42, .7, .9):
-        s.frame({"glow": melt(depth(scale) > 0, 0, pal)}, 80)
-    full = depth(1)
-    pool = full > 0
+    def runnel(img, glow, k, tone):
+        for n, (x, y) in enumerate(run):
+            on = f.alpha[y, x]
+            if tone is None:
+                if on:
+                    img[y, x] = (*smoke[2 if n % 2 else 1], 255)
+                    img[y, x + 1] = (*smoke[1], 255)
+                continue
+            if not on and (n + k) % 3 == 2:
+                continue
+            glow[y, x] = (*fire[tone], 255)
+            if on:
+                glow[y, x + 1] = (*fire[tone - 1], 255)
+
     for k in range(4):
-        img = melt(pool, k, pal)
-        img[pool & (full < .16)] = (*fire[3], 255)
-        s.frame({"glow": img}, 110)
-    stages = ((.22, .08, 0, 4, 3, range(99)), (.45, .22, 1, 4, 3, range(99)), (.8, .45, 1, 4, 3, range(99)),
-              (2, 2, 2, 4, 2, range(99)), (2, 2, 3, 2, 1, range(MIDDLING + 6)), (2, 2, 3, 1, 1, (0, 1, 3, 6, 8, 11)))
-    for k, (skin, broken, cool, hot, dull, afloat) in enumerate(stages):
-        img = melt(pool, k, pal, cool=cool)
-        crust = pool & (full < skin)
-        img[crust] = (*fire[0], 255)
-        img[crust & lit & (plate < MIDDLING)] = (*fire[1], 255)
-        open_crack = crust & crack & (full < broken)
-        img[open_crack] = (*fire[dull], 255)
-        img[open_crack & wide] = (*fire[hot], 255)
-        edge = pool & ~crust
-        rim = edge & ~(np.roll(edge, 1, 0) & np.roll(edge, -1, 0) & np.roll(edge, 1, 1) & np.roll(edge, -1, 1))
-        img[rim] = (*fire[5], 255)
-        img[pool & ~np.isin(plate, list(afloat))] = 0
-        if k >= 4:
-            img[pool & (full < .12 * (k - 3))] = 0
-        s.frame({"glow": img}, 380)
-    s.tag("spread", 0, 2)
-    s.tag("boil", 3, 6)
-    s.tag("crust", 7, 12)
+        glow = blank(w, h)
+        tone = np.where(wall > 3.4 + .5 * grain, 6, np.where(wall > 1.6, 5, 4))
+        fleck = (np.sin((xx + k * 2) * .9 + yy * .4) + np.sin(yy * 1.3 - k * 1.57 + xx * .2) > 1.45) & (wall > 1.2)
+        tone = np.where(fleck, 4, tone)
+        glow[melt_at] = np.concatenate([fire[tone[melt_at]], np.full((melt_at.sum(), 1), 255, np.uint8)], 1)
+        img = body(np.zeros((h, w), bool), False)
+        runnel(img, glow, k, 6)
+        s.frame({"hull": img, "glow": glow}, 110)
+    stages = ((.9, 5, 4, 3, 4), (2.0, 4, 3, 3, 3), (3.3, 3, 3, 2, None), (4.6, 2, 2, 2, None), (9, None, 2, 1, None), (9, None, None, None, None))
+    for k, (reach, core, edge, joint, spout) in enumerate(stages):
+        crust = wall < reach + .8 * grain
+        glow = blank(w, h)
+        open_melt = melt_at & ~crust
+        if core is not None:
+            paint(glow, open_melt, fire[core])
+            paint(glow, open_melt & (wall < reach + 1.6 + .8 * grain), fire[edge])
+        if joint is not None:
+            lit = melt_at & crust & seam & (wall > (0 if k < 4 else 1.4) + (k - 1) * .35)
+            paint(glow, lit, fire[joint])
+            if k == 4:
+                paint(glow, lit & (grain < 0), fire[1])
+        else:
+            glow[c[1], c[0]] = (*fire[0], 255)
+        img = body(crust, joint is None)
+        runnel(img, glow, k, spout)
+        s.frame({"hull": img, "glow": glow}, 420)
+    s.tag("full", 0, 3)
+    s.tag("cool", 4, 9)
+    s.point("pivot", *c)
+    s.point("mass", *c)
+    s.point("lip", lx + 1, ly + 2)
     return s
 
 

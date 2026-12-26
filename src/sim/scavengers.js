@@ -66,7 +66,6 @@ export const scavengers = {
     e.y += e.vy * h;
     e.angle = Math.atan2(-e.vx, e.vy);
     if (e.y >= -30) return;
-    this.stats.salvageLost += e.carrying.value || 1;
     this._event('scavengerEscape', e.x, 0, e.carrying.type);
     e.dead = true;
   },

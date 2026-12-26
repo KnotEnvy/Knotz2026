@@ -6,7 +6,6 @@ export const SHIP_DEFS = {
     role: 'Balanced striker',
     weapon: 'spread',
     special: 'nova',
-    description: 'Wide cannons and a screen clearing nova.',
   },
   manta: {
     id: 'manta',
@@ -14,7 +13,6 @@ export const SHIP_DEFS = {
     role: 'Armored hunter',
     weapon: 'missile',
     special: 'barrier',
-    description: 'Homing missiles, layered shields, and a defensive pulse.',
   },
   wraith: {
     id: 'wraith',
@@ -22,7 +20,6 @@ export const SHIP_DEFS = {
     role: 'Precision wing',
     weapon: 'pierce',
     special: 'storm',
-    description: 'Piercing rail fire, ghost orbitals, and a conversion storm.',
   },
 };
 export const SHIELD_CAP = 3;
@@ -38,6 +35,7 @@ const HULL_RADIUS = { kestrel: 6, manta: 8, wraith: 6 };
 const ROLL_SPEED = 740, ROLL_TIME = 0.25, ROLL_TIME_CHARGED = 0.34;
 const ROLL_REST = 1.6, ROLL_REST_CHARGED = 1.8;
 const ROLL_TAIL = 0.12;
+const CHAIN_KEPT = 0.4;
 
 export const player = {
   _airframe() {
@@ -48,10 +46,8 @@ export const player = {
       specialType: special,
       r: HULL_RADIUS[id],
       level: SORTIE_POWER,
-      power: SORTIE_POWER,
       shield,
       maxShield: shield,
-      shieldCap: SHIELD_CAP,
       escorts: 0,
       escortSlots: [],
       sidewinder: 0,
@@ -157,6 +153,7 @@ export const player = {
   _hurtPlayer(x, y) {
     const p = this.player;
     if (p.invuln > 0) return;
+    this.combo = 1 + (this.combo - 1) * CHAIN_KEPT;
     if (p.shield > 0) {
       p.shield--;
       this.stats.hitsTaken++;
@@ -171,13 +168,12 @@ export const player = {
     p.hp--;
     this.stats.hitsTaken++;
     p.invuln = SCATTER_INVULN;
-    this.combo = 1;
-    this._comboClock = 0;
     this.flash = 0.5;
     this._hold('hit');
     this._event('playerHit', x, y, p.hp);
     if (p.hp <= 0) {
       p.lives--;
+      this.combo = 1;
       this.stats.livesLost++;
       this._event('lifeLost', p.x, p.y, p.lives);
       this._hold('life');

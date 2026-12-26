@@ -658,29 +658,52 @@ function cloud(view, x, y, count, wide, tall, life) {
   });
 }
 
-function pool(view, x, y) {
+function hearth(view, x, y) {
+  const FALL = 0.5, HOT = 0.9, STEP = 0.34, SINK = 1.5, [first, last] = SPILL.tag('cool'), [lx, ly] = SPILL.point('lip');
   view.fx.wreck({
     x,
     y,
-    sea: true,
     draw(w, v) {
-      const cell = w.age < 0.24 ? SPILL.at(w.age, 'spread') : w.age < 1.5 ? SPILL.at(w.age, 'boil') : SPILL.at(w.age - 1.5, 'crust', false);
-      if (cell < 0) return false;
-      const px = Math.round(w.x), py = Math.round(w.y), heat = clamp(1 - (w.age - 1.2) / 1.9);
-      v.sea.glow.frame(SPILL, SPILL.glow[cell], px, py);
-      v.light.add(px, py, 170, MOLTEN, 0.9 * heat + 0.12, 0.8);
-      if (heat > 0 && wet(v, px, py))
-        v.sea.splat(px + v.fx.random(-34, 34), py + v.fx.random(-20, 20), 8, 5, { up: 0.2 * heat, foam: 0.5 * heat, air: 0.5 });
-      if (v.fx.random() < v.dt * 22 * heat)
-        v.fx.particle(
-          px + v.fx.random(-30, 30),
-          py + v.fx.random(-16, 16),
-          v.fx.random(-30, 30),
-          v.fx.random(-90, -30),
-          v.fx.random(0.3, 0.6),
-          GOLD,
-          { fall: 200, sea: true },
-        );
+      const { fx, sea, light } = v, r = (a, b) => fx.random(a, b), k = Math.min(1, w.age / FALL), since = w.age - FALL - HOT,
+        cell = since < 0 ? SPILL.at(w.age, 'full') : Math.min(last, first + Math.floor(since / STEP)),
+        heat = since < 0 ? 1 : clamp(1 - since / (STEP * (last - first)));
+      if (k < 1) {
+        w.x += ((LIFT * 0.62) / FALL) * v.dt;
+        w.y += (LIFT / FALL) * v.dt;
+        const px = Math.round(w.x), py = Math.round(w.y), lift = Math.round(LIFT * (1 - k));
+        if (v.sector.sea) sea.shadow(SPILL, cell, px, py, lift);
+        put(lift > 9 ? v.air : v.low, SPILL, cell, px, py);
+        light.add(px, py + lift, 120, MOLTEN, 0.8);
+        return true;
+      }
+      const px = Math.round(w.x), py = Math.round(w.y), afloat = wet(v, px, py);
+      if (!w.sea) {
+        w.sea = true;
+        quench(v, px, py, 1);
+        if (afloat) fx.after(0, (q, sx, sy) => cloud(q, sx, sy, 14, 30, 26, 2.4), px, py);
+      }
+      light.add(px, py, 150, MOLTEN, 0.85 * heat + 0.1 * (cell < last), 0.8);
+      if (heat > 0 && fx.random() < v.dt * 16 * heat)
+        fx.particle(px + r(-12, 12), py + r(-16, 16), r(-30, 30), r(-90, -30), r(0.3, 0.6), GOLD, { fall: 200, sea: true });
+      if (!afloat) {
+        put(v.low, SPILL, cell, px, py);
+        if (heat > 0 && fx.random() < v.dt * 5) smoulder(v, px + r(-10, 10), py + r(-14, 10), false, true);
+        return py < 520;
+      }
+      const gone = (since - STEP * (last - first - 2)) / SINK;
+      if (gone >= 1) return false;
+      if (gone > 0) plunge(v, SPILL, cell, px, py, gone, MURK);
+      else sea.vessel(SPILL, cell, px, py, { wake: 0, reach: 0.4 });
+      if (fx.random() < v.dt * (4 + 14 * heat + (gone > 0 ? 8 : 0)))
+        fx.play(STEAM, px + (heat > 0.5 ? lx + r(-3, 5) : r(-14, 14)), py + (heat > 0.5 ? ly + r(-2, 5) : r(-18, 18)), {
+          tag: 'rise',
+          sea: true,
+          vx: r(4, 12),
+          vy: r(-20, -8),
+          speed: r(0.8, 1.2),
+          flags: LIT,
+          layer: 'low',
+        });
       return true;
     },
   });
@@ -785,8 +808,7 @@ effect('bossDown', (e, view) => {
         v.light.flash(x, y, 300, WHITE_HOT, 0.8, 2);
         v.fx.burst(x + tx, y + ty, 60, 230, 1.1, GOLD, { drag: 1.2, fall: 170 });
         v.fx.burst(x + tx, y + ty, 24, 150, 0.8, FIRE, { drag: 1.6, fall: 90 });
-        v.fx.after(0, pool, ...under(x + tx, y + ty + 8, LIFT));
-        v.fx.after(0.5, (q, px, py) => cloud(q, px, py, 22, 46, 30, 3), ...under(x + tx, y + ty + 8, LIFT));
+        v.fx.after(0, hearth, x + tx, y + ty + 8);
         for (const pot of s.pots)
           if (pot.state !== 'gone')
             v.fx.after(0, (q, px, py) => drop(q, POT, POT.at(0, 'hurt'), px, py, pot.side * 34, 6, pot.state === 'home' ? LIFT : HANG), pot.x, pot.y);

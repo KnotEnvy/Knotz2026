@@ -19,9 +19,8 @@ async function takeOff(p, press = 'click') {
   }
   await p.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
 }
-async function options(p, opener, tab = 'sound') {
+async function options(p, opener) {
   await p.locator(opener).click();
-  await p.locator('#tab-' + tab).click();
 }
 const parts = {
   async desktop() {
@@ -75,12 +74,9 @@ const parts = {
     assert.ok(!(await p.locator('#setting-sound').isChecked()));
     await p.locator('#setting-sound').check();
     assert.equal(await muted(), '0');
-    await p.locator('#tab-flying').click();
     await p.locator('#setting-autoFire').check();
     await p.locator('#setting-hitbox').check();
-    await p.locator('#tab-display').click();
     await p.locator('#setting-reducedEffects').check();
-    await p.locator('#tab-sound').click();
     await p.locator('#setting-music').fill('35');
     await p.locator('#setting-music').dispatchEvent('input');
     await p.locator('#setting-ambience').fill('65');
@@ -93,10 +89,8 @@ const parts = {
     assert.ok(await p.locator('#setting-hitbox').isChecked());
     assert.ok(await p.locator('#setting-reducedEffects').isChecked());
     assert.equal(await p.locator('#setting-ambience').inputValue(), '65');
-    await p.locator('#tab-flying').click();
     await p.locator('#setting-autoFire').uncheck();
     await p.locator('#setting-hitbox').uncheck();
-    await p.locator('#tab-display').click();
     await p.locator('#setting-reducedEffects').uncheck();
     await p.locator('#optionsDoneButton').click();
     report.checks.preferencesPersist = true;
@@ -121,7 +115,7 @@ const parts = {
       await p.evaluate(() => {
         const g = __qaGame;
         g.player.invuln = 999;
-        g.player.level = g.player.power = 3;
+        g.player.level = 3;
         g._spawnBoss();
         Object.assign(g.boss, { age: 24, phase: 3, hp: g.boss.maxHp * 0.3, fireAt: 24 });
       });
@@ -383,7 +377,7 @@ const parts = {
         else localStorage.setItem('2026-settings', '{broken');
       }, failure);
       await motion.goto(origin);
-      await options(motion, '#optionsButton', 'display');
+      await options(motion, '#optionsButton');
       assert.ok(await motion.locator('#setting-reducedEffects').isChecked());
       report.checks.systemReducedMotion.push({ failure, reducedEffects: true });
       await motion.close();

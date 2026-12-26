@@ -8,13 +8,13 @@ const click = (p, g = 0.5, at = 0, f = 1700) => p.ring([[f, 0.6, 0.004], [f * 1.
 const soft = (p, name, g, at = 0, tau = 0.09) => p.fm(N(name), 1, t => 0.9 * exp(t, tau * 0.5), pop(tau, 0.002), { gain: g, at }).tone(N(name) / 2, pop(tau * 0.8, 0.002), { gain: g * 0.5, at });
 const ui = (seconds, build, wet = 0.08) => ({ n: 1, bank: 'ui', make: r => { const p = new Patch(seconds, r); build(p, r); return p.room('plate', wet).eq(['hp', 110, 0.7], ['pk', 3600, 1, -2], ['lp', 9500, 0.6]).out(0.05); } });
 function stamp(r) {
-  const p = new Patch(0.42, r), k = 1 + r.bi() * 0.06; smack(p, r, 0.0035, 500, 5200, 1); smack(p, r, 0.014, 110, 900, 1.1); p.tone(fall(240 * k, 64, 0.016), pop(0.075), { gain: 1.4, wave: 1.6 });
+  const p = new Patch(0.42, r), k = 1 + r.bi() * 0.06; smack(p, r, 0.0035, 500, 5200, 1); smack(p, r, 0.014, 110, 900, 1.1); p.tone(fall(260 * k, 82, 0.014), pop(0.1), { gain: 1.9, wave: 2 }); smack(p, r, 0.03, 120, 520, 1.5, 0.004);
   p.ring([[172 * k, 0.6, 0.035], [398 * k, 0.45, 0.022], [913 * k, 0.25, 0.012]]); p.hiss(hump(0.02, 0.03), [['hp', 1500, 0.6], ['lp', 6000, 0.6]], { gain: 0.14, at: 0.05, len: 0.2 });
   return p.drive(1.7).eq(['hp', 48, 0.7], ['pk', 1100, 0.6, 8], ['hs', 2400, 0.7, 7], ['lp', 7500, 0.6]).out(0.12);
 }
 function launch(r) {
   const p = new Patch(2.3, r, 2); click(p, 0.6); thunk(p, 0.9, 0.05); p.tone(t => 46 + 70 * Math.min(1, t / 1) ** 2, hump(0.9, 0.35), { gain: 0.6, wave: 2.4 }); p.hiss(hump(0.85, 0.32), [['hp', 90, 0.7]], { gain: 2.2, colour: 'pink', wide: true, sweep: ['bp', t => 190 + 1700 * Math.min(1, t / 0.9) ** 2.2, 0.35] });
-  for (const [m, pan] of [['D3', 0], ['A3', -0.4], ['D4', 0.4], ['E4', -0.2], ['A4', 0.25]]) p.add(brass({ kind: 'horns', p: note(m), dur: 0.75, v: 0.9, r, swell: 0.95, attack: 0.05 }), 0.4, 0.12); p.tone(fall(120, 42, 0.06), pop(0.3), { gain: 1, at: 0.86 });
+  for (const m of ['D3', 'A3', 'D4', 'E4', 'A4']) p.add(brass({ kind: 'horns', p: note(m), dur: 0.75, v: 0.9, r, swell: 0.95, attack: 0.05 }), 0.4, 0.12); p.tone(fall(120, 42, 0.06), pop(0.3), { gain: 1, at: 0.86 });
   return p.drive(1.3).room('hall', 0.14).eq(['hp', 34, 0.7], ['pk', 3300, 1, -2]).out(0.6);
 }
 function curtain(r) { const p = new Patch(1.2, r, 2); toll(p, r, { tau: 0.34, bright: 3.2, notes: ['D2', 'A2', 'D3', 'E3'], crack: 1.3, metal: 0.9 }); p.hiss(hump(0.03, 0.16), [['hp', 200, 0.6], ['lp', 3200, 0.6]], { gain: 0.8, colour: 'pink', wide: true }); return p.drive(2).room('field', 0.24).eq(['hp', 46, 0.7], ['pk', 300, 0.7, 2], ['lp', 6000, 0.6]).out(0.35); }
