@@ -53,22 +53,16 @@ function rank(values) {
   return out;
 }
 
-function cells(seed, count, stretch) {
-  const rnd = random(seed), points = [], n = LACE, near = new Float32Array(n * n);
-  for (let tries = 0; points.length < count && tries < 9000; tries++) {
-    const p = { x: rnd() * n, y: rnd() * n, r: .7 + rnd() * .7 };
-    const gap = Math.sqrt(n * n / count) * .62 * p.r;
-    if (points.every(q => Math.hypot(Math.min(Math.abs(p.x - q.x), n - Math.abs(p.x - q.x)), Math.min(Math.abs(p.y - q.y), n - Math.abs(p.y - q.y)) * stretch) > gap)) points.push(p);
-  }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    let first = 1e9, second = 1e9;
-    for (const p of points) {
-      const dx = Math.abs(x - p.x), dy = Math.abs(y - p.y), d = Math.hypot(Math.min(dx, n - dx), Math.min(dy, n - dy) * stretch) / p.r;
-      if (d < first) { second = first; first = d; } else if (d < second) second = d;
+function holes(seed, count, small, large) {
+  const rnd = random(seed), n = LACE, out = new Float32Array(n * n);
+  for (let k = 0; k < count; k++) {
+    const x = rnd() * n, y = rnd() * n, r = small + (large - small) * rnd() ** 2.2, w = r * (1 + rnd() * .5), reach = Math.ceil(w);
+    for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) {
+      const px = Math.floor(x) + i, py = Math.floor(y) + j, deep = 1 - Math.hypot((px + .5 - x) / w, (py + .5 - y) / r), at = (py + n) % n * n + (px + n) % n;
+      if (deep > out[at]) out[at] = Math.min(1, deep * 1.8);
     }
-    near[y * n + x] = second - first;
   }
-  return near;
+  return out;
 }
 
 function soft(seed, grid) {
@@ -125,8 +119,8 @@ export function strokeTile(seed, { count, lengths, lie = -.2, thick = 1, bow = 1
 }
 
 export function laceTile() {
-  const n = LACE * LACE, broken = soft(3, 16), wide = cells(11, 150, 1.25), fine = cells(29, 420, 1.1), clump = soft(8, 8), light = net(), data = new Uint8Array(n * 4);
-  const lace = rank(wide.map((v, i) => v + broken[i] * 2.6)), froth = rank(fine.map((v, i) => v * 1.4 + broken[i] * 1.2)), mass = rank(clump.map((v, i) => v + broken[i] * .5));
+  const n = LACE * LACE, lump = soft(8, 8), rag = soft(3, 16), curd = soft(21, 32), grit = soft(5, 64), wide = holes(11, 150, 1.8, 6), fine = holes(29, 520, 1, 2.6), light = net(), data = new Uint8Array(n * 4);
+  const lace = rank(lump.map((v, i) => v * .8 + rag[i] * .7 + curd[i] * .3 + wide[i] * .85)), froth = rank(rag.map((v, i) => v * .7 + curd[i] * .6 + grit[i] * .22 + fine[i] * .5)), mass = rank(lump.map((v, i) => v + rag[i] * .5));
   for (let i = 0; i < n; i++) data.set([lace[i], froth[i], mass[i], light[i]], i * 4);
   return data;
 }
