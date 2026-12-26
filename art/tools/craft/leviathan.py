@@ -468,10 +468,6 @@ def gallery(r, part, x0, x1):
                 monsoon.paint(r, MID + x, col[4], "0", "hull")
 
 
-def is_port(x):
-    return 4 <= (x + 220) % 11 <= 8
-
-
 def arches(r):
     """The basin runs on under the bridge through three low arches; torpedo tubes lie in the two piers."""
     for cx, half in ((-62, 5), (62, 5)):
@@ -975,6 +971,52 @@ def struck(r):
     return out
 
 
+STORM = [("gale", n) for n in range(8)] + [("spray", 2), ("foam", 2)]
+STRIKES = ((4, 6, 8, 9), (3, 5, 7, 8), (2, 4, 6, 7), (2, 3, 4, 5), (1, 2, 3, 3))
+GLIMPSE, RISE = 126, .42
+
+
+def glimpse():
+    """Her quarterdeck in a lightning flash, in five strengths from the stroke to the last of the afterglow: timber, metal and paint in the storm's own cold tones, the guns trained aft, and everything that stands on the deck throwing a long black shadow down and to the right."""
+    r = unlit(whole())
+    y0 = TOP + LENGTH - 2 * GLIMPSE
+    ramp, level = r.ramp[y0:], r.level[y0:]
+    solid, wood = ramp != "", ramp == "timber"
+    h, w = ramp.shape
+    colour = np.zeros((h, w, 3))
+    for y, x in zip(*np.nonzero(solid)):
+        colour[y, x] = palette.rgb(ramp[y, x], level[y, x])
+    high = np.where(solid, r.height[y0:], 0.)
+    for gun, (x, s) in TOWERS.items():
+        frames = aseio.read(ART / "enemies" / f"turret_{gun}.aseprite")
+        art = frames[len(frames) // 2]
+        px, py = P(x, s)
+        box = (slice(py - y0 - 18, py - y0 + 19), slice(px - 18, px + 19))
+        there = art[..., 3] > 0
+        colour[box][there], high[box][there] = art[..., :3][there], high[py - y0, px] + 9
+        solid[box] |= there
+        wood[box] &= ~there
+    light = colour @ (.3, .59, .11) / 255
+    shade = np.zeros((h, w), np.uint8)
+    for k in range(1, 150):
+        dx, dy = round(.746 * k), round(.666 * k + k * RISE * SIN)
+        shade[dy:, dx:] |= high[:h - dy, :w - dx] > high[dy:, dx:] + k * RISE + .8
+    shade = ndimage.median_filter(shade, 3) > 0
+    tone = np.where(ramp == "ivory", np.digitize(light, (.09, .21, .38, .72)), np.digitize(light, (.09, .25, .5, .8))) - 1
+    tone = np.where(wood, np.where(level > 0, 2, 1), tone)
+    behind = np.zeros((h, w))
+    behind[1:, 1:] = high[:-1, :-1]
+    tone = np.where(shade, -1, np.where((high - behind > 1.5) & (tone >= 1), np.minimum(3, tone + 1), tone))
+    frames = []
+    for strike in STRIKES:
+        image = np.zeros((h, w, 4), np.uint8)
+        for step, ink in zip(range(-1, 4), (0, *strike)):
+            image[solid & (tone == step)] = (*palette.rgb(*STORM[ink]), 255)
+        frames.append(image[h - GLIMPSE - FOOT:])
+    aseio.write(ART / "bosses" / "leviathan_glimpse.aseprite", (w, GLIMPSE + FOOT), [("art", frames)], [60] * len(frames), [("strike", 0, len(frames) - 1)], [("pivot", [(0, MID, GLIMPSE)])],
+                [(f"{ramp} {n}", palette.rgb(ramp, n)) for ramp, n in STORM])
+
+
 PAINT = ((-20, 842, 3.5, 44), (15, 905, 4.5, 58), (43, 856, 3, 36), (-46, 934, 3.5, 42), (-9, 986, 3, 32), (22, 1004, 2.6, 26), (-70, 880, 3, 40), (72, 930, 2.6, 34))
 FRINGE = ((886, 9, 1), (910, 6, 1), (936, 14, 2), (968, 7, 1.2), (996, 13, 1.7), (1028, 8, 1))
 KEELS = (((889, 7, 1), (916, 9, 2)), ((903, 9, 1.4),))
@@ -1065,7 +1107,8 @@ def sink(n):
 
 PLUNGE_SIZE, PLUNGE_PIVOT = (240, 176), (116, 152)
 PLUNGE_TIMES = [50] * 6 + [70] * 4 + [60] * 9 + [70] * 5
-THIN, BODY, LIT, PALE, WHITE = ("gale", 5), ("gale", 6), ("gale", 7), ("spray", 2), ("foam", 2)
+DEEP, THIN, BODY, LIT, PALE, WHITE = ("gale", 4), ("gale", 5), ("gale", 6), ("gale", 7), ("spray", 2), ("foam", 2)
+FOLDS = ((-47, -.5, 1.1), (-11, .25, 1.5), (27, .6, 1.2))
 MASSES = ((-28, 19, 6, 1.0, 10.5), (40, 11, 3, .88, 9), (-78, 9, 3, .8, 8))
 STRAYS = ((74, .74, 5.5), (12, .8, 5.5), (-54, .84, 5), (92, .6, 5))
 
@@ -1176,29 +1219,42 @@ def wall(reach=94, tall=150, seed=61):
         high = np.clip(-p.y / 100, 0, 1)
         torn = .62 + (fray - .5) * .85 + (lace - .5) * .35
         rags = np.roll(rent, int((t - .5) * 150 * scale), axis=0)
-        rising = up > torn * (1 + high * .35 + high * (.3 + min(1, t / .5) * 1.5) * np.clip(.66 - rags, 0, 1) * 4.5)
+        open_ = min(1, t / .45)
+        fold = sum(np.exp(-((p.x - at - np.sin(-p.y / 11 + at) * 2.6 - lean * high * 20) / (.7 + (wide + high * 2.4) * open_)) ** 2) for at, lean, wide in FOLDS) * np.clip((-p.y - 14) / 26, 0, 1)
+        whole_up, whole_down = np.minimum(up, 2.4), np.minimum(down, 3)
+        rent_up = torn * (1 + high * .35 + high * (.3 + open_ * 1.5) * np.clip(.7 - rags, 0, 1) * 3.6 + high ** 2 * open_ * np.clip(.82 - rags - (lace - .5) * .4, 0, 1) * 5)
+        rising = whole_up > rent_up + fold * 2.6
         tear = np.clip((t - .55) / .45, 0, 1)
-        falls = (np.minimum(down, 3) > torn * (1.2 + tear * (np.clip(.66 - rags, 0, 1) * 9 + high * 2.5))) & ~rising
+        rent_down = torn * (1.2 + tear * (np.clip(.66 - rags, 0, 1) * 9 + high * 2.5) + high ** 2 * open_ * np.clip(.82 - rags - (lace - .5) * .4, 0, 1) * 5)
+        falls = (whole_down > rent_down + fold * 3) & ~rising
         veil = (down > torn * .8) & (slits + (fray - .5) * .3 > .5) & ~rising & ~falls
-        p.paint(veil, THIN)
-        p.paint(falls, BODY)
         whole = falls | rising
-        p.paint(falls & ~np.roll(whole, -int(1.6 * scale), axis=1), THIN)
-        p.paint(falls & np.roll(whole, -int(1.6 * scale), axis=1) & (np.roll(down, (int(2.4 * scale), int(2.4 * scale)), axis=(0, 1)) < down * .62), LIT)
-        p.paint(rising, BODY)
-        lee = rising & ~np.roll(rising, -int(1.6 * scale), axis=1)
-        sunny = rising & (np.roll(up, (int(2.4 * scale), int(2.4 * scale)), axis=(0, 1)) < up * .62) & ~lee
-        p.paint(rising & (rags + (lace - .5) * .3 < .34) & (-p.y > 20), THIN)
+        behind = ((whole_up > rent_up) | (whole_down > rent_down)) & ~whole & (fold < 1.25)
+        both = up + down
+        reach = int(3 * scale)
+        slope = (np.roll(both, -reach, axis=1) - np.roll(both, reach, axis=1)) / (both + .4)
+        lee = whole & ~np.roll(whole, -int(1.6 * scale), axis=1)
+        weather = whole & ~np.roll(whole, int(1.4 * scale), axis=1) & ~lee
+        p.paint(veil, THIN)
+        p.paint(behind, DEEP)
+        p.paint(whole, BODY)
+        p.paint(whole & (slope < -.16 + (lace - .5) * .2), THIN)
+        p.paint(whole & (rags + (lace - .5) * .3 < .3) & (-p.y > 20), THIN)
+        p.paint(whole & (slope > .24 + (lace - .5) * .2), LIT)
         p.paint(lee, THIN)
-        p.paint(sunny, LIT)
-        p.paint(rising & ~lee & (-p.y < 18 + (lace - .5) * 16), PALE)
+        p.paint(lee & (slope < -.3) & (-p.y > 16), DEEP)
+        p.paint(weather, LIT)
+        p.paint(rising & (np.roll(up, (int(2.4 * scale), int(2.4 * scale)), axis=(0, 1)) < up * .62) & ~lee, LIT)
+        ground = rent[int(40 * scale)][None, :]
+        p.paint(rising & ~lee & (-p.y < 3 + np.clip(ground * 2 - .45, 0, 1) * 24 + (lace - .5) * 10) & (lace > .34), PALE)
         p.paint(rising & (crown > torn * 1.6) & ~lee, PALE)
         p.paint(rising & (crown > torn * 3.0) & ~lee, WHITE)
         low = np.clip(1 - (-p.y - 3) / 14, 0, 1)
         dense = np.minimum(up, 1.5) * low
-        churn = foot + dense * .5 > torn * 1.05
+        gaps = np.clip(np.roll(ground, int(31 * scale), axis=1) * 2.6 - .62, .12, 1.25)
+        churn = (foot + dense * .5) * gaps > torn * 1.05
         p.paint(churn, PALE)
-        p.paint(churn & (foot + dense * .3 > torn * 1.9), WHITE)
+        p.paint(churn & ((foot + dense * .3) * gaps > torn * 1.9), WHITE)
         images.append(p.image())
     return images
 
@@ -1221,7 +1277,6 @@ ADRIFT = {
 
 def adrift():
     """What she leaves on the water: a capsized whaler, a deck baulk, a float, a hatch board, lashed drums and a length of the mast."""
-    from craft import leviathan_decks
     size, frames = (28, 12), []
     for lines in ADRIFT.values():
         r = blank(size)
@@ -1310,6 +1365,7 @@ def jobs(craft):
     parts = importlib.import_module("craft.leviathan_parts")
     out = {f"leviathan_{name}": (lambda name=name: section(name)) for name in SECTIONS}
     out.update({f"leviathan_sink_{n}": (lambda n=n: sink(n)) for n in range(ROLLS)})
+    out["leviathan_glimpse"] = glimpse
     out["leviathan_plunge"] = plunge
     out["leviathan_adrift"] = adrift
     out["leviathan_work"] = work
