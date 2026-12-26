@@ -14,7 +14,7 @@ const BIG_TARGETS = new Set([
 ]);
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;
-const LINED_KILL = 0.2;
+const LINED_KILL = 0.35;
 const HIT_FLASH = { missile: 0.95, torpedo: 0.95, pierce: 0.72 };
 const BOSS_HOLDS_CHAIN = 1.5, BOSS_PAYS = 100, BOSS_PAY = 15;
 const HIT_CUE_GAP = 0.065, BURST_CUE_GAP = 0.085;
