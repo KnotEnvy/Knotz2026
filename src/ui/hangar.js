@@ -115,7 +115,7 @@ export class Hangar {
     setText(
       this.note,
       !n
-        ? 'Meet a flagship to practise against it.'
+        ? 'Practise against one you have met.'
         : !met
           ? 'Not met yet. Reach sector ' + n + '.'
           : record

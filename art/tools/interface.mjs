@@ -4,7 +4,6 @@ export const CARD_LAYERS = ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scu
 
 export const NINES = {
   key: ['ui/button', ['rest', 'focus', 'pressed']],
-  tab: ['ui/tab', ['active', 'idle']],
   paper: ['ui/panel_paper'],
   chart: ['ui/panel_chart'],
   tag: ['ui/panel_tag'],

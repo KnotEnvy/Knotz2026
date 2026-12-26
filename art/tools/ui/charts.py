@@ -502,10 +502,11 @@ def monsoon(window=FULL):
     a.say(cx + 56, cy - 4, "2", "tiny", INK_SOFT, (4, 5))
     soundings(a, [(14, 40, "210"), (150, 104, "186"), (52, 172, "240"), (132, 176, "224")])
     rose(a, 152, 210, 11)
-    a.say(cx - 7 - face("label").width("LEVIATHAN"), cy + 14, "LEVIATHAN", "label", INK)
+    if window == FULL:
+        a.say(cx - 7 - face("label").width("LEVIATHAN"), cy + 14, "LEVIATHAN", "label", INK)
+        a.say(34, 222, "Typhoon", "text", INK)
     a.say(16, 120, "Screen", "text", INK_SOFT)
     a.say(136, 176, "Rain", "text", INK_SOFT)
-    a.say(34, 222, "Typhoon", "text", INK)
     return a, [(96, 224), (100, 204), (108, 184), (106, 162), (98, 142), (94, 122), (96, 108), (96, 98)]
 
 

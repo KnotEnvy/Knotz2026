@@ -225,7 +225,7 @@
 .count{position:absolute;right:0;top:18px;color:var(--soft)}
 #manualDialog .folder{width:262px}
 #manualDialog .leaf{min-height:194px;gap:11px}
-[data-touch=true] #manualDialog .leaf{min-height:216px}
+[data-touch=true] #manualDialog .leaf{min-height:196px}
 #manualDialog .paper{grid-template-columns:1fr auto}
 #manualDialog .paper>*{grid-column:1/-1}
 #manualDialog #manualNextButton{grid-column:1}
@@ -235,9 +235,9 @@
 .stores .art{grid-row:1/span 2}
 .stores .text{color:var(--soft)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:9px 8px;align-items:center}
+[data-touch=true] .keys{row-gap:12px}
 .keys dd{text-align:right;color:var(--soft)}
 .keys dt i{display:inline;margin-left:8px;color:var(--soft)}
-.keys dt em{display:none}
 
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}

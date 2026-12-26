@@ -40,7 +40,6 @@ i[class]{display:block;pointer-events:none}
 .key:focus{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}
 .key:active{--face:var(--deep);border-image-source:url(../assets/ui/key-pressed.png);color:var(--cream)}
 .key:active>span{transform:translateY(2px)}
-.key.main{font:16px/14px "Atlas Display"}
 
 .paper,.chart{background:linear-gradient(var(--cream),var(--cream)) 0 0/calc(100% - 4px) calc(100% - 4px) no-repeat border-box}
 .touch{display:grid;place-content:center;justify-items:center;gap:5px;min-width:30px;color:var(--ivory);touch-action:none}

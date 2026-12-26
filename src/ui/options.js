@@ -1,21 +1,22 @@
+import { PAD } from '../gfx/core/text.js';
 import { h, key, line, setText } from './dom.js';
 import { slider, sound, toggle } from './inputs.js';
 
 const KEYS = [
-  ['W A S D', 'stick', 'Move'], ['SPACE', 'a', 'Fire'], ['SHIFT', '', 'Focus'], ['C', 'x', 'Roll'], ['X', 'b', 'Special'], ['ESC', 'menu', 'Pause'],
+  ['W A S D', 'stick', 'Move'], ['SPACE', 'a', 'Fire'], ['SHIFT', 'LB', 'Focus'], ['C', 'x', 'Roll'], ['X', 'b', 'Special'], ['ESC', 'menu', 'Pause'],
   ['M', '', 'Sound'],
 ];
 
-export function keyTable(pads, rows = KEYS) {
+export function keyTable() {
   return h(
     'dl.keys',
     {},
-    rows.map(([keys, pad, label]) => [
+    KEYS.map(([keys, pad, label]) => [
       h(
         'dt.text',
         {},
         keys.split(' ').map(k => h('kbd', { text: k })),
-        pad ? h('i', { 'aria-hidden': 'true', text: pads[pad] }) : pad === '' ? h('em', { text: 'LB' }) : null,
+        pad && h('i', { 'aria-hidden': 'true', text: PAD[pad] || pad }),
       ),
       h('dd.label', { text: label }),
     ]),
