@@ -206,6 +206,8 @@ export class Renderer {
     if (game.stage !== this.stage || game.scroll < (this.lastGameScroll || 0)) this.enter(game);
     this.lastGameScroll = game.scroll;
     dt = Math.min(0.05, dt);
+    this.glare = this.glaring(game, dt);
+    this.flashed = game.flash;
     this.camera.update(dt, this.reducedEffects);
     if (game.mode === 'playing') dt *= Math.max(HELD, game.tempo);
     const view = this.view, { sea, lights, fx, sector, layers } = this;
@@ -237,6 +239,12 @@ export class Renderer {
     this.words = words.slice();
     this.compose(game, dt);
     return true;
+  }
+
+  glaring(game, dt) {
+    if (game.events.some(e => e.type === 'bossDown')) return 0;
+    if (game.flash > (this.flashed || 0)) return game.flash;
+    return Math.max(0, (this.glare || 0) - dt * 9);
   }
 
   compose(game, dt) {
@@ -280,7 +288,7 @@ export class Renderer {
     const { screen, view } = this;
     if (--this.boxAge <= 0) this.fit();
     const { x, y } = this.camera;
-    const flash = this.reducedEffects ? 0 : (Math.round(Math.max(0, game.flash - 0.3) * 6) / 6) * 0.5;
+    const flash = this.reducedEffects ? 0 : (Math.round(Math.max(0, this.glare - 0.3) * 6) / 6) * 0.5;
     this.gpu.into(null, [0, 0, 0, 1]);
     this.wide.clear();
     this.scenery(layer => drawSides(layer, view, screen.around));

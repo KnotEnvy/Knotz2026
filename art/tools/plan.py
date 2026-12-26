@@ -10,7 +10,7 @@ import numpy as np
 from scipy import ndimage
 
 import aseio
-import earth
+import weather
 import sector2
 import stage
 from palette import ART
@@ -48,6 +48,7 @@ def four():
     """Open sea. Chapters: the lightship, the supply line, the big seas, the battle, the drowned rig, a break in the cloud over a liner going down, the black water where LEVIATHAN waits."""
     ship = lambda name, x, y, vy, **more: dict(sprite=name, x=x, y=y, vy=vy, layer="convoy", **more)
     adrift = lambda x, y, *names: [dict(sprite=f"crate_{n}", x=x + (k * 23) % 47 - 14, y=y + k * 21, layer="adrift") for k, n in enumerate(names)]
+    lost = lambda name, x, y: dict(sprite=name, x=x, y=y, layer="adrift")
     burning = lambda x, y, reach, count: dict(sprite="sea_fire", x=x, y=y, reach=reach, count=count, layer="fire")
     spout = lambda x, y, vx=0: dict(sprite="waterspout", x=x, y=y, vx=vx, layer="spout")
     birds = lambda tag, x, y, vx, vy, count: dict(sprite="petrel", tag=tag, x=x, y=y, vx=vx, vy=vy, count=count, layer="air")
@@ -61,9 +62,9 @@ def four():
         spout(232, 2400, 3), birds("ne", -10, 2520, 52, 10, 6), spout(34, 2900, -2),
         *adrift(80, 2960, "red", "tin"), *adrift(196, 3080, "teal", "red", "tin"), burning(214, 3130, 30, 3), ship("tanker_stern", 226, 3230, 0, ablaze=[[-10, -30], [12, -14], [-22, -8]]), burning(170, 3300, 34, 4),
         ship("tanker_bow", 52, 3420, 0, ablaze=[[-4, 24], [-20, 12]]), burning(66, 3330, 30, 4), *adrift(120, 3400, "tin", "teal", "red"), burning(24, 3540, 22, 2), dict(sprite="workboat", x=138, y=3560, layer="sea"),
-        *adrift(70, 3900, "red", "teal"), birds("nw", 250, 4120, -44, 6, 5), dict(sprite="buoy_green", x=66, y=4280, layer="sea"), *boats((92, 4352), (118, 4400), (150, 4378)), *[dict(sprite="skiff_moored", x=x, y=y, layer="adrift") for x, y in ((96, 4440), (112, 4506))], *whales((176, 4760), (212, 4700), (222, 4830)), spout(250, 4960, -3), *adrift(196, 4840, "tin", "red"),
+        *adrift(70, 3900, "red", "teal"), birds("nw", 250, 4120, -44, 6, 5), dict(sprite="buoy_green", x=66, y=4280, layer="sea"), *boats((92, 4352), (118, 4400), (150, 4378)), *[dict(sprite="skiff_moored", x=x, y=y, layer="adrift") for x, y in ((96, 4440), (112, 4506))], *whales((176, 4760), (212, 4700), (222, 4830)), spout(250, 4960, -3), lost("timber_a", 58, 4890), lost("capsized", 88, 5085), lost("life_raft", 134, 5050), lost("life_raft", 146, 5082),
         birds("ne", 10, 5150, 46, 10, 5),
-        *adrift(60, 5300, "red", "tin", "teal"), spout(226, 5480), burning(330, 5650, 30, 4), *adrift(300, 5700, "tin", "red"), spout(460, 5760), *adrift(170, 5900, "teal", "tin"), burning(90, 6010, 26, 3), *whales((60, 6060), (96, 6130)), ship("tanker_stern", 410, 5470, 0, ablaze=[[-10, -30], [12, -14]]), *adrift(420, 6060, "red", "red", "teal"),
+        lost("timber_b", 66, 5320), lost("life_raft", 108, 5352), spout(226, 5480), burning(330, 5650, 30, 4), *adrift(300, 5700, "tin", "red"), spout(460, 5760), lost("timber_a", 176, 5905), burning(90, 6010, 26, 3), *whales((60, 6060), (96, 6130)), ship("tanker_stern", 410, 5470, 0, ablaze=[[-10, -30], [12, -14]]), lost("capsized", 414, 6070), lost("life_raft", 372, 6040),
     ]
     return dict(sector=4, width=270, length=5700, loop=[5160, 6240], speed=60, pieces=pieces, life=life), {"rig": None, "liner_lost": None}
 
@@ -93,7 +94,7 @@ def five():
         hang("thunderhead", 186, 2300, lift=24, storm=[[-40, -90], [10, -60], [-46, -4], [20, 20]]), flock(40, 2400, 9, vx=12, vy=26), stand("tower_d", 20, 2590), stand("tower_c", 240, 2570), stand("tower_a", 262, 3260), stand("tower_b", 4, 3330),
         hang("sky_balloon", 60, 3470, lift=26), stand("mooring_mast", 232, 3540, tall=1), hang("airship", 238, 3765, vy=5, lift=40), hang("sky_pipeline", 135, 3850, lift=34), stand("mooring_mast", 34, 4020, tall=1), hang("airship", 52, 4215, vy=4, lift=40), stand("tower_c", 244, 4120), hang("sky_balloon", 214, 4260, lift=26),
         stand("flare_stack", 222, 4400, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1), stand("flare_stack", 246, 4690, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1), hang("sky_balloon", 92, 4960, lift=26), stand("flare_stack", 24, 5060, burn=1), hang("pipeline_severed", 135, 5240, lift=34, torn=[[-20, -6], [24, -22], [35, -13]]), stand("mooring_mast", 238, 5400, tall=1), stand("tower_a", 16, 5420),
-        stand("tower_e", 250, 5600), flock(120, 5760, 15, vx=4, vy=24), flock(170, 7000, 9, vx=-5, vy=22), stand("tower_b", 6, 5700), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, burn=1), stand("tower_d", 262, 6060), stand("tower_c", 26, 6170), stand("tower_a", 238, 6310), stand("mooring_mast", 20, 6400, tall=1), stand("tower_e", 262, 6480),
+        hang("sky_liner", 186, 5700, lift=60, vy=5, lamps=[[0, -84, 46, .4], [-16, 0, 60, .4], [16, 30, 60, .4], [0, 78, 40, .4]]), stand("tower_e", 262, 5530), flock(120, 5760, 15, vx=4, vy=24), flock(170, 7000, 9, vx=-5, vy=22), stand("tower_b", 6, 5700), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, burn=1), stand("tower_d", 262, 6060), stand("tower_c", 26, 6170), stand("tower_a", 238, 6310), stand("mooring_mast", 20, 6400, tall=1), stand("tower_e", 262, 6480),
         stand("tower_b", 250, 6660), stand("tower_a", 2, 6690), hang("sky_balloon", 34, 6850, lift=26), hang("airship", 244, 6960, vy=4, lift=40), stand("tower_d", 6, 7090), stand("flare_stack", 32, 7190, burn=1), stand("tower_c", 254, 7130), hang("sky_balloon", 246, 7300, lift=26), stand("tower_e", 12, 7370), stand("mooring_mast", 236, 7430, tall=1), stand("tower_a", 268, 7540), stand("tower_c", 0, 7560),
     ]
     return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, openings=openings, soot=soot, pieces=[], life=life), {}
@@ -102,14 +103,12 @@ def five():
 def six():
     """The night side. Chapters: open ocean, the capitals, the great wheel, thunder from above, ice under the aurora and the line of dead satellites, the station's ribs, the Atlas, the black where THE SOVEREIGN waits. Heights are where a thing passes mid screen."""
     dead = lambda name, x, y, pace=1, **more: dict(sprite=name, x=x, y=y, pace=pace, layer="dead", **more)
-    kinds = ["whole", "plated", "whole", "short", "whole", "plated", "short", "whole", "whole", "plated", "whole", "short"]
-    ribs = [dead(f"rib_{kinds[(k * 5 + turn) % 12]}_{side}", x + (k * 7 + turn) % 9 - 4, 4560 + 69 * k, .9) for side, x, turn, lost in (("west", 46, 0, (4, 9)), ("east", 228, 7, (2, 7, 11))) for k in range(12) if k not in lost]
     life = [
         dead("dead_satellite", 214, 2150, .7), *[dead("dead_satellite", 34 + 34 * k, 2720 + 108 * k, .8, roll=k) for k in range(7)],
-        dead("station_hub", 200, 3900, .85), dead("station_gate", 136, 4330, .95), *ribs, dead("atlas", 148, 5760, .42),
+        dead("station_hub", 200, 3900, .85), dead("station_gate", 136, 4330, .95), dead("dead_quay", 219, 4760, .9), dead("dead_ferry", 107, 4742, .9), dead("dead_hull", 66, 5150, .85), dead("atlas", 148, 5760, .42),
         dead("dead_satellite", 40, 6560, .7), dead("station_hub", 254, 7350, .6), dead("dead_satellite", 226, 7900, .8, roll=5), dead("station_gate", -34, 8500, .7),
     ]
-    storms = [list(s) for s in earth.STORMS]
+    storms = [list(s) for s in weather.STORMS]
     return dict(sector=6, width=270, length=6300, loop=[5900, 8900], speed=60, storms=storms, pieces=[], life=sorted(life, key=lambda e: e["pace"])), {}
 
 

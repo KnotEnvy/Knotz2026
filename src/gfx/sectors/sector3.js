@@ -82,7 +82,7 @@ function pour(view) {
     const drop = base - top;
     for (let k = 0; k < 2; k++) {
       const at = (time * (34 + (x % 5) * 4) + x * 17 + k * drop * 0.5) % drop;
-      water.glow.rect(x, Math.round(top + at), 1, Math.min(4, Math.ceil(drop - at)), x > 215 ? EMBERS[1 + ((x + k) % 2)] : SLAG[(x + k) % 3]);
+      water.glow.rect(x, Math.round(top + at), 1, Math.min(4, Math.ceil(drop - at)), SLAG[x > 215 ? (x + k) % 2 : 1 + ((x + k) % 2)]);
     }
     if (wet && fx.random() < dt * 2.6)
       fx.particle(x + fx.random(-3, 3), base + 2, fx.random(2, 9), fx.random(-16, -6), fx.random(1.2, 2.8), STEAM, {

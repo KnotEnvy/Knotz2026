@@ -68,35 +68,129 @@ def scrap(kind, k=1.0):
     return m
 
 
-def rib(kind="whole", seed=1):
-    """One frame of the station's hull reaching in from the edge of the sky, with the longeron it springs from. Tiles every 62."""
+def ferry():
+    """The last ferry, nose to the north: blunt nose, wide delta, hold open to the sky. Her back is broken behind the hold and the starboard wing has gone."""
     m = Model()
-    rng = np.random.default_rng(seed)
-    slab(m, rect(-46, -31, -36, 31), -12, -2, "longeron", base=2.5)
-    m.paint(rect(-46, -9, -36, -7), "alloy", "longeron", shift=-1, layer="hull")
-    m.paint(rect(-46, 17, -36, 19), "alloy", "longeron", shift=-1, layer="hull")
-    reach = {"whole": 1.0, "short": .58, "plated": .92}[kind]
-    turns = np.linspace(0, reach, 9)
-    at = lambda t: (-42 + 92 * np.sin(t * 1.35), 5 * np.sin(t * 2.2), -6 + 44 * (1 - np.cos(t * 1.7)))
-    for a, b in zip(turns, turns[1:]):
-        (x0, y0, z0), (x1, y1, z1) = at(a), at(b)
-        wide = 9.5 - 5 * a
-        top = [(x0, y0 - wide, z0 + 6), (x1, y1 - wide * .96, z1 + 6), (x1, y1 + wide * .96, z1 + 6), (x0, y0 + wide, z0 + 6)]
-        m.face(top, "alloy", "crest", base=3.1, gain=5)
-        m.face([(x0, y0 + wide, z0), (x1, y1 + wide * .96, z1), top[2], top[3]], "alloy", "web", base=1.4, gain=4)
-        m.face([(x0, y0 - wide, z0), (x1, y1 - wide * .96, z1), top[1], top[0]], "alloy", "web", base=2.6, gain=4)
-        if a > .1:
-            m.paint(ngon((x0 + x1) / 2, (y0 + y1) / 2, wide * .42, 6), "alloy", "crest", level=1, layer="hull")
-    x, y, z = at(reach)
-    for k in range(3):
-        bar(m, (x - 1, y - 3 + k * 3), (x + rng.uniform(3, 8), y - 4 + k * 3.6), 1.6, z + 2, 2, "stub", 2.4)
-    if kind == "plated":
-        for t0, t1, y0, y1 in ((0, .42, 2, 33), (0, .26, -32, -2), (.42, .62, 4, 24)):
-            (x0, _, z0), (x1, _, z1) = at(t0), at(t1)
-            m.face([(x0, y0, z0 + 2), (x1, y0 + 1, z1 + 2), (x1 - 3, y1 - 4, z1 + 2), (x0, y1, z0 + 2)], "alloy", f"plate{t0}{y0}", base=2.5, gain=5)
-            m.paint(rect(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2 + 1), "alloy", f"plate{t0}{y0}", shift=-1, layer="hull")
-    if kind == "short":
-        slab(m, [(-38, 4), (-12, 6), (-16, 27), (-38, 31)], -2, 2, "loose", base=2.5)
+    body = [(-1, 0), (-.86, .62), (-.5, 1), (.5, 1), (.86, .62), (1, 0), (.8, -.4), (-.8, -.4)]
+    m.loft([(-104, 0, 0, 2, 2), (-99, 0, 0, 8, 7), (-90, 0, 0, 13, 12), (-76, 0, 0, 17, 17), (-62, 0, 0, 18, 20)], "alloy", "nose", profile=body, base=3.6, gain=5)
+    m.paint(rect(-20, -106, 20, -96), "alloy", "nose", level=1, layer="hull")
+    m.paint([(-10, -78), (-6, -83), (6, -83), (10, -78), (8, -74), (-8, -74)], "alloy", "nose", level=4, layer="hull")
+    for x in (-7.6, -3.8, .6, 4.4):
+        m.paint([(x, -77.5), (x + 3, -77.5), (x + 2.8, -81.5), (x + .4, -81.5)], "alloy", "nose", level=0, layer="hull")
+    m.paint(rect(-3, -72, 3, -66), "alloy", "nose", level=1, layer="hull")
+    slab(m, rect(-17, -62, 17, 34), -4, 2, "floor", base=1.1, gain=2)
+    for side in (-1, 1):
+        wall = [(side * 17, -62), (side * 20, -62), (side * 20, 34), (side * 17, 34)]
+        slab(m, wall, 0, 17, f"wall{side}", base=3)
+        for k, (y0, y1) in enumerate(((-60, -30), (-28, 2), (4, 32))):
+            if (side, k) == (1, 2):
+                continue
+            x0, x1, x2 = side * 20, side * 30, side * 37
+            tilt = 3 if (side, k) == (-1, 1) else 0
+            m.face([(x0, y0, 17), (x1, y0 + tilt, 21), (x1, y1 + tilt, 21), (x0, y1, 17)], "alloy", f"door{side}{k}", base=3.4, gain=5)
+            m.face([(x1, y0 + tilt, 21), (x2, y0 + tilt, 16), (x2, y1 + tilt, 16), (x1, y1 + tilt, 21)], "alloy", f"door{side}{k}", base=2.7, gain=5)
+            m.paint(rect(min(x0, x2), (y0 + y1) / 2, max(x0, x2), (y0 + y1) / 2 + 1), "alloy", f"door{side}{k}", shift=-1, layer="hull")
+    for y in range(-54, 34, 12):
+        bar(m, (-17, y), (17, y), 2, 2, 3, f"frame{y}", 2.2)
+    drum(m, -2, -44, -14, 2, 9, "cargo", "mylar", 1.6)
+    m.paint(rect(-12, -31, 8, -28), "alloy", "cargo", level=1, layer="hull")
+    slab(m, [(-11, -4), (6, -6), (9, 10), (-9, 13)], 2, 9, "crate", base=2.2)
+    for k, (dx, y) in enumerate(((-13, 35), (-6, 38), (3, 36), (11, 40), (16, 35))):
+        bar(m, (dx, 32), (dx + (-1) ** k * 1.5, y + 3), 1.8, 4, 2, f"torn{k}", 2.4)
+    m.wing([(18, -40, 34, 0, 5), (26, -14, 34, 0, 5), (62, 26, 40, 0, 3), (68, 36, 44, 0, 2)], "alloy", "wing", crest=.3, mirror=False, base=3.1, gain=5)
+    m.faces = [f if f.part != "wingR" else type(f)(f.points * [-1, 1, 1], f.ramp, "wingL", **{k: getattr(f, k) for k in ("base", "gain", "layer", "weight")}) for f in m.faces]
+    m.paint([(-18, -42), (-27, -16), (-63, 25), (-69, 36), (-65, 37), (-60, 29), (-26, -8), (-18, -30)], "alloy", "wingL", level=1, layer="hull")
+    m.paint([(-24, 24), (-64, 34), (-64, 35.4), (-24, 25.6)], "alloy", "wingL", shift=-1.4, layer="hull")
+    m.paint(rect(-44, 24, -43, 42), "alloy", "wingL", shift=-1.4, layer="hull")
+    m.wing([(18, -40, 20, 0, 5), (26, -14, 12, 0, 5), (33, -5, 4, 0, 4)], "alloy", "stump", crest=.3, mirror=False, base=2.8, gain=5)
+    for y, long_ in ((-8, 8), (0, 12), (8, 7)):
+        bar(m, (28, y), (30 + long_, y + 3), 1.6, 1, 2, f"spar{y}", 2.2)
+    tail = Model()
+    tail.loft([(48, 0, 0, 19, 19), (60, 0, 0, 20, 20), (78, 0, 0, 19, 20), (84, 0, 0, 16, 15)], "alloy", "aft", profile=body, base=3.3, gain=5)
+    for side in (-1, 1):
+        tail.loft([(50, side * 15, 10, 3, 4), (58, side * 16, 10, 7, 9), (76, side * 16, 10, 7, 9), (82, side * 16, 10, 5, 6)], "alloy", f"pod{side}", profile=body, base=3.7, gain=5)
+    for x, z in ((-9, 2), (9, 2), (0, 14)):
+        tail.loft([(82, x, z, 4, 4), (90, x, z, 7, 7), (94, x, z, 7.6, 7.6)], "alloy", f"bell{x}", profile=ROUND, base=2, gain=6)
+    tail.fin(54, 84, 0, 19, 26, "alloy", "fin", sweep=12, thick=1.6, mirror=False, base=4, gain=3)
+    for k, x in enumerate((-15, -8, 1, 9, 15)):
+        bar(tail, (x, 50), (x + (k % 2) * 2 - 1, 43 - k % 3 * 2), 1.8, 6, 2, f"end{k}", 2.4)
+    turn = spin(-9)[:2, :2]
+    for f in tail.faces:
+        p = f.points.copy()
+        p[:, :2] = (p[:, :2] - [0, 60]) @ turn.T + [7, 71]
+        f.points = p
+    m.faces += tail.faces
+    return m
+
+
+def quay():
+    """The berth she never left: a long lattice pier, its rails, a control house, three clamps of which one still holds."""
+    m = Model()
+    for x in (0, 22):
+        bar(m, (x, -160), (x + (3 if x else 0), 150), 5, 0, 6, f"chord{x}", 3)
+    y, k = -156, 0
+    for long_ in (26, 26, 18, 30, 26, 22, 34, 26, 26, 30, 24):
+        if k not in (4, 9):
+            bar(m, (1, y), (22, y + (long_ if k % 2 else 0)), 2.6, 1, 3, f"lace{k}", 2.2)
+        if k not in (4, 7):
+            bar(m, (1, y + long_), (22, y + (0 if k % 2 else long_)), 2.6, 1, 3, f"brace{k}", 2.2)
+        y, k = y + long_, k + 1
+    slab(m, [(-6, -76), (30, -76), (30, -34), (20, -28), (-6, -28)], 4, 17, "house", base=3.2, inset=.06)
+    slab(m, rect(0, -68, 18, -46), 17, 22, "roof", base=3.5)
+    m.paint(rect(-7, -40, 24, -36), "alloy", "house", level=0, layer="hull")
+    m.paint(rect(21, -72, 26, -40), "mylar", "house", level=1, layer="hull")
+    slab(m, ngon(9, -57, 6, 10), 22, 27, "dish", base=3.6, inset=-.15)
+    for name, y0, reach, drop, wide in (("a", -118, 40, -8, 8), ("b", 6, 62, 6, 9), ("c", 92, 30, 24, 8)):
+        slab(m, rect(-4, y0 - 9, 26, y0 + 9), 5, 12, "root" + name, base=2.8)
+        elbow = (-reach * .55, y0 + drop)
+        bar(m, (0, y0), elbow, wide, 8, 7, "arm" + name, 3.2)
+        slab(m, ngon(*elbow, wide * .8, 8), 8, 18, "joint" + name, base=2.4)
+        bar(m, elbow, (-reach, y0 + drop * .3 - 3), wide * .75, 9, 6, "fore" + name, 3.4)
+        tip = (-reach, y0 + drop * .3 - 3)
+        slab(m, [(tip[0] - 9, tip[1] - 12), (tip[0] - 4, tip[1] - 13), (tip[0] + 2, tip[1] - 3), (tip[0] + 2, tip[1] + 4), (tip[0] - 4, tip[1] + 13), (tip[0] - 9, tip[1] + 11), (tip[0] - 3, tip[1])], 9, 15, "jaw" + name, base=2.9)
+    slab(m, [(-3, 142), (26, 146), (24, 158), (12, 154), (4, 164), (-2, 156)], 0, 5, "torn", base=2.2)
+    drum(m, 34, -20, 24, 2, 8, "tank", "alloy", 2.6)
+    drum(m, 35, 30, 66, 2, 7, "tank2", "mylar", 1.2)
+    return m
+
+
+def skeleton():
+    """A ship begun and never finished, lying in her slip: keel, frames fined to a bow, plates hung on one side only."""
+    m = Model()
+    bar(m, (0, -128), (0, 118), 7, -8, 7, "keel", 3)
+    beamy = lambda y: 47 * np.clip(1 - ((y - 20) / 152) ** 2, 0, 1) ** .72 if y < 20 else 47 - (y - 20) * .06
+    ys = [-116, -102, -87, -71, -54, -37, -19, 0, 18, 37, 55, 74, 92, 110]
+    for n, y in enumerate(ys):
+        w = float(beamy(y))
+        for side in (-1, 1):
+            if (n, side) in ((5, 1), (6, 1), (11, -1)):
+                continue
+            gone = .5 if (n, side) in ((4, 1), (7, 1), (12, -1)) else 1
+            ts = np.linspace(0, gone, 7)
+            at = lambda t: (side * w * np.sin(t * 1.5), y - 4 * t, -6 + 30 * (1 - np.cos(t * 1.4)))
+            for t0, t1 in zip(ts, ts[1:]):
+                (x0, y0, z0), (x1, y1, z1) = at(t0), at(t1)
+                m.face([(x0, y0 - 2.1, z0 + 2), (x1, y1 - 2.1, z1 + 2), (x1, y1 + 2.1, z1 + 2), (x0, y0 + 2.1, z0 + 2)], "alloy", f"rib{n}", base=3.2, gain=5)
+                m.face([(x0, y0 + 2.1, z0 - 2), (x1, y1 + 2.1, z1 - 2), (x1, y1 + 2.1, z1 + 2), (x0, y0 + 2.1, z0 + 2)], "alloy", f"rib{n}", base=1.4, gain=3)
+    rim = lambda y, side: (side * float(beamy(y)) * .998, y - 4, 19)
+    for side in (-1, 1):
+        for a, b in zip(range(-124, 112, 12), range(-112, 124, 12)):
+            if side == 1 and -52 < a < 6 or side == -1 and 60 < a < 86:
+                continue
+            p, q = rim(a, side), rim(b, side)
+            m.face([(p[0] - 1.8, p[1], p[2]), (q[0] - 1.8, q[1], q[2]), (q[0] + 1.8, q[1], q[2]), (p[0] + 1.8, p[1], p[2])], "alloy", f"rail{side}", base=3.7, gain=4)
+    for n, (y0, y1, t0, t1) in enumerate(((-116, -88, .3, 1), (-87, -55, .52, 1), (-87, -72, .2, .5), (-54, -20, .66, 1), (-18, 17, .4, .72), (38, 54, .6, 1))):
+        side = -1
+        at = lambda t, y: (side * float(beamy(y)) * np.sin(t * 1.5), y - 4 * t, -4 + 30 * (1 - np.cos(t * 1.4)))
+        m.face([at(t0, y0), at(t1, y0), at(t1, y1), at(t0, y1)], "alloy", f"plate{n}", base=2.7, gain=5)
+    for y, x in ((-116, 1), (-102, 1)):
+        at = lambda t, y: (float(beamy(y)) * np.sin(t * 1.5), y - 4 * t, -4 + 30 * (1 - np.cos(t * 1.4)))
+        m.face([at(.2, y), at(1, y), at(1, y + 14), at(.2, y + 14)], "alloy", f"bow{y}", base=2.4, gain=5)
+    slab(m, [(-6, -136), (0, -142), (6, -136), (9, -118), (-9, -118)], -6, 20, "stem", base=3.4)
+    slab(m, rect(-15, 62, 15, 100), -4, 10, "engine", base=2.2)
+    for x in (-7, 7):
+        drum(m, x, 66, 122, 6, 7, f"shaft{x}", "alloy", 2.8)
+    m.paint(rect(-16, 78, 16, 82), "mylar", "engine", level=1, layer="hull")
     return m
 
 

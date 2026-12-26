@@ -11,6 +11,18 @@ export const WHITE = 0xffffffff;
 export function rgba(r, g, b, a = 255) {
   return (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
 }
+export const struck = (power = 1) => (Math.round(Math.min(1, power) * 255) << 24) >>> 0;
+const SPOTS = 8;
+export const strikes = {
+  spots: new Float32Array(SPOTS * 4),
+  next: 0,
+  add(x, y, radius, life = 0.07) {
+    this.spots.set([x, y, radius, life], (this.next++ % SPOTS) * 4);
+  },
+  step(dt) {
+    for (let i = 3; i < SPOTS * 4; i += 4) if (this.spots[i] > 0 && (this.spots[i] -= dt) <= 0) this.spots[i - 1] = 0;
+  },
+};
 export function color(hex, a = 255) {
   const n = parseInt(hex.slice(1), 16);
   return rgba(n >> 16, (n >> 8) & 255, n & 255, a);
@@ -31,9 +43,11 @@ flat out uvec4 vInfo;
 flat out vec4 vTint;
 flat out vec4 vFlash;
 out vec2 vAt;
+out vec2 vWhere;
 void main(){
   vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1);
   vAt=corner*vec2(aBox.zw);
+  vWhere=vec2(aBox.xy)+vAt;
   vSource=ivec2(aSource); vBox=aBox.zw; vInfo=aInfo; vTint=aTint; vFlash=aFlash;
   vec2 p=(vec2(aBox.xy)+uOrigin+vAt)/uSize*2.-1.;
   gl_Position=vec4(p,0.,1.);
@@ -52,6 +66,8 @@ uniform sampler2D uMirror;
 uniform vec3 uAmbient;
 uniform float uHard;
 uniform float uGloss;
+uniform vec4 uStrike[${SPOTS}];
+in vec2 vWhere;
 flat in ivec2 vSource;
 flat in ivec2 vBox;
 flat in uvec4 vInfo;
@@ -98,9 +114,21 @@ void main(){
     }
     vec3 light=texelFetch(uLight,here>>1,0).rgb;
     light=floor(light*5.+bayer(here)*.35+.2)/5.;
-    c.rgb=min(c.rgb*(uAmbient+light*1.15)+light*c.rgb*c.rgb*.35,1.);
+    vec3 near=min(light,.4),over=light-near;
+    vec3 lit=c.rgb*(uAmbient+near*1.15)+near*c.rgb*c.rgb*.35,more=1.+over*(1.15+c.rgb*.35)/(uAmbient+near*1.15);
+    c.rgb=min(lit*more/(1.+lit*(more-1.)),1.);
   }
-  c.rgb=mix(c.rgb,vFlash.rgb,vFlash.a);
+  if(vFlash.a>0.){
+    if(vFlash.rgb==vec3(0.)){
+      float lift=0.;
+      for(int i=0;i<${SPOTS};i++){
+        vec2 d=floor(vWhere)-uStrike[i].xy;
+        float q=dot(d,d)/max(1.,uStrike[i].z*uStrike[i].z);
+        if(uStrike[i].z>0.) lift=max(lift,q<.3?1.:q<1.?.5:0.);
+      }
+      c.rgb=min(c.rgb*(1.+lift*vFlash.a*.6)+c.rgb*c.rgb*lift*vFlash.a*.25,1.);
+    } else c.rgb=mix(c.rgb,vFlash.rgb,vFlash.a);
+  }
   oColor=vec4(c.rgb*c.a,c.a);
 }`;
 
@@ -257,6 +285,7 @@ export class Batch {
     gl.uniform2f(u.uSize, target.w, target.h);
     gl.uniform2f(u.uOrigin, origin, originY);
     gl.uniform3fv(u.uAmbient, ambient);
+    gl.uniform4fv(u.uStrike, strikes.spots);
     this.gpu.blend(blend);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);

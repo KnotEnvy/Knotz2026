@@ -159,8 +159,8 @@ class Yard:
                 on &= run < dash[0]
             paint(self.ground, on & (self.ground[..., 3] > 0), ramp, step)
 
-    def rails(self, points, gauge=5, sleepers=True):
-        """Track in the deck: sleepers under two bright-topped rails."""
+    def rails(self, points, gauge=5, sleepers=True, shine=3):
+        """Track in the deck: sleepers under two rails, worn bright where trains still run."""
         for p, q in zip(points, points[1:]):
             dx, dy = q[0] - p[0], q[1] - p[1]
             size = np.hypot(dx, dy)
@@ -171,7 +171,7 @@ class Yard:
                 paint(self.ground, near & (np.abs(across) < gauge / 2 + 2) & (np.floor(along) % 4 < 2), "brick", 0)
             for s in (-1, 1):
                 rail = near & (np.abs(across - s * gauge / 2) < .55)
-                paint(self.ground, rail, "tin", 3)
+                paint(self.ground, rail, "tin", shine)
                 paint(self.ground, near & (np.abs(across - s * gauge / 2 + (1 if dy >= 0 else -1)) < .5), "concrete", 0)
 
     def puddles(self, shape=None, amount=.2, cell=13):

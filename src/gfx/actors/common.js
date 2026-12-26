@@ -1,20 +1,45 @@
-import { rgba, LIT, WHITE } from '../core/batch.js';
+import { LIT, WHITE, struck, strikes } from '../core/batch.js';
 
 const pulses = new WeakMap();
-const FLASH = { small: { every: 0.16, lasts: 0.06, light: 150, heavy: 200 }, big: { every: 0.34, lasts: 0.025, light: 32, heavy: 120 } };
+const FLASH = { small: { every: 0.16, lasts: 0.06, light: 0.7, heavy: 1 }, big: { every: 0.34, lasts: 0.03, light: 0.8, heavy: 1 } };
 export const large = e => !!e.w || e.r >= 25;
 
 export function hot(e) {
-  if (e.phaseStart > 0 && e.age - e.phaseStart < 0.14) return rgba(255, 250, 232, 220);
-  if (!(e.flash > 0.04)) return 0;
   const kind = large(e) ? FLASH.big : FLASH.small, age = e.age || 0;
   let pulse = pulses.get(e);
-  if (!pulse) pulses.set(e, (pulse = { at: -9 }));
+  if (!pulse) pulses.set(e, (pulse = { at: -9, turned: 0 }));
+  if (e.phaseStart > 0 && age - e.phaseStart < 0.14) {
+    if (pulse.turned !== e.phaseStart) {
+      pulse.turned = e.phaseStart;
+      strikes.add(e.x / 2, e.y / 2, 64, 0.14);
+    }
+    return struck(1);
+  }
+  if (!(e.flash > 0.04)) return 0;
   if (age < pulse.at || age - pulse.at >= kind.every) {
     pulse.at = age;
     pulse.power = e.flash > 0.85 ? kind.heavy : kind.light;
   }
-  return age - pulse.at < kind.lasts ? rgba(255, 250, 232, pulse.power) : 0;
+  return age - pulse.at < kind.lasts ? struck(pulse.power) : 0;
+}
+
+const looks = new Map();
+export function lastLook(x, y, time) {
+  let found = null, near = 14;
+  for (const [id, look] of looks) {
+    if (time - look.time > 0.25 || time < look.time) {
+      looks.delete(id);
+      continue;
+    }
+    const d = Math.hypot(look.x - x, look.y - y);
+    if (d < near) {
+      near = d;
+      found = id;
+    }
+  }
+  const look = looks.get(found);
+  looks.delete(found);
+  return look;
 }
 
 export function heading(e, game) {
@@ -35,6 +60,7 @@ export function fly(sprite, frame, e, view, { lift = 14, flags = LIT } = {}) {
   view.sky?.pass(sprite, frame, e, x, y, lift, flags);
   put(view.air, sprite, frame, x, y, heat, flags);
   view.mounts.set(e.id, { x, y });
+  looks.set(e.id, { sprite, frame, x, y, time: view.time, id: e.id });
   return { x, y };
 }
 

@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { LIT, WHITE, color, rgba } from '../../core/batch.js';
+import { LIT, WHITE, color, rgba, struck } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
 import { SMOKE, SPARK, VIOLET } from '../../fx/effects.js';
@@ -26,7 +26,7 @@ let king = null;
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = k => 1 - (1 - clamp(k)) ** 3;
-const flare = (b, k) => b.flash > .04 ? rgba(244, 232, 255, Math.min(1, b.flash) * 210 * k) : 0;
+const flare = b => b.flash > .04 ? struck(b.flash * 2) : 0;
 const mix = (n, m) => { const v = Math.sin(n * 127.1 + m * 311.7) * 43758.5453; return v - Math.floor(v); };
 const spot = (x, y, name, frame) => { const [px, py] = HULL.point(name, frame); return [x + px, y + py]; };
 
@@ -244,7 +244,7 @@ actor('boss:THE CROWN', (b, view) => {
     view.light.flash(eye[0], eye[1], 220, PALE, .45, 1);
     view.fx.ring(x + 18, y + lift + 12, { from: 30, to: 130, life: 1.5, foam: .4, up: .12, width: 6 });
   }
-  hull(s, b, view, x, y, frame, lift, flare(b, .1), s.awake);
+  hull(s, b, view, x, y, frame, lift, flare(b), s.awake);
   lane(s, b, view, eye);
   eyes(s, b, view, x, y, eye);
   lancers(s, b, view, x, y, lift, eye);
@@ -355,7 +355,7 @@ effect('bossDown', (e, view) => {
   fx.wreck({ x: s.x, y: s.y, n: 0, draw(w, v) {
     if (w.age < HOLD) {
       const k = w.age / HOLD, x = s.x + (Math.sin(w.age * 71) > .2 ? 1 : 0), y = s.y + Math.round(k * 5), eye = [x + ex, y + ey];
-      hull(s, still, v, x, y, 2, Math.round(LIFT - k * 6), rgba(240, 224, 255, k * k * k * 120), Math.floor(w.age * 14) % 2 === 0 && k < .6);
+      hull(s, still, v, x, y, 2, Math.round(LIFT - k * 6), 0, Math.floor(w.age * 14) % 2 === 0 && k < .6);
       s.awake = true;
       eyes(s, still, v, x, y, eye, k);
       vents(s, still, v, x, y, 2);

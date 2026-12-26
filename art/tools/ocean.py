@@ -151,6 +151,46 @@ def crate(ramp="redlead", length=19, sunk=0):
     return m
 
 
+def capsized():
+    """A coaster floating bottom up: red lead and weed, bilge keels, one screw in the air."""
+    m = Model()
+    hull = [(-1, -.6), (-.96, .2), (-.6, .72), (-.14, .9), (0, 1), (.14, .9), (.6, .72), (.96, .2), (1, -.6)]
+    m.loft([(-41, 0, -3, 1.4, 5), (-34, 0, -3, 6, 7), (-20, 0, -3, 10, 8.6), (14, 0, -3, 10.6, 9), (30, 0, -3, 8, 8), (39, 0, -3, 3, 6)], "redlead", "hull", profile=hull, base=2.3, gain=4)
+    m.paint([(-12, -30), (-5, -34), (-4, 8), (-7, 30), (-12, 30)], "kelp", "hull", level=1, layer="hull")
+    m.paint([(3, -8), (9, -12), (10, 12), (5, 16)], "smoke", "hull", level=1, layer="hull")
+    for x in (-6.4, 6.4):
+        beam(m, (x, -14), (x, 18), 1.4, 3, 3, "redlead", "bilge", base=3.2)
+    beam(m, (0, -34), (0, 30), 1.6, 4.4, 2.4, "redlead", "keel", base=3.6)
+    m.slab(rect(-1, 33, 1, 42), 2, 10, "tin", "rudder", base=2.6, gain=3)
+    for a in np.arange(4) * np.pi / 2 + .5:
+        beam(m, (0, 35), (np.cos(a) * 5, 35 + np.sin(a) * 4), 2.4, 6, 2, "ochre", "screw", base=2.6)
+    return m
+
+
+def timber(seed):
+    """Deck cargo that floated off: sawn logs, half still in their chain."""
+    m, rng = Model(), np.random.default_rng(seed)
+    for k in range(9):
+        loose = k > 5
+        x, y = (-13 + k * 4.4, rng.uniform(-2, 2)) if not loose else rng.uniform(-18, 18, 2)
+        turn = rng.uniform(-.08, .08) if not loose else rng.uniform(-1.3, 1.3)
+        long_ = rng.uniform(13, 18)
+        d = np.array([np.sin(turn), np.cos(turn)]) * long_
+        beam(m, (x - d[0], y - d[1]), (x + d[0], y + d[1]), 3.6, -1.4, 3 + (k % 2) * .8, "rust", f"log{k}", base=2.3 + .5 * (k % 3), gain=3)
+    beam(m, (-17, -6), (12, -4), 1, 1.8, 1, "smoke", "chain", base=2)
+    return m
+
+
+def raft():
+    """A life float with its canopy up and a lamp still burning."""
+    m = Model()
+    m.slab(ngon(0, 0, 6.4, 10, 11), -2, 2.4, "tin", "tube", base=2.6, gain=4)
+    m.slab(ngon(0, -1, 4.6, 10, 7), 2.4, 7, "teal", "canopy", inset=.5, base=2.4, gain=4)
+    m.slab(rect(-2, 5, 2, 8), 2.6, 3, "smoke", "door", base=.6, gain=0)
+    m.slab(ngon(0, 0, 1, 6), 7, 9, "sodium", "lamp", base=3, gain=0, layer="glow", weight=2)
+    return m
+
+
 def whale(beat):
     """A sperm whale two fathoms down: block of a head, flukes at the end of a long back."""
     m = Model()

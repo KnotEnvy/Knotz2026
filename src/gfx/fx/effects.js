@@ -1,5 +1,5 @@
 import { effectsFor } from '../registry.js';
-import { color } from '../core/batch.js';
+import { color, rgba } from '../core/batch.js';
 import { write, measure } from '../core/text.js';
 
 const PARTICLES = 900;
@@ -213,10 +213,10 @@ export class Effects {
       l.age += dt;
       const rise = Math.round(Math.min(1, l.age * 4) * 7) * -l.way;
       const half = measure(l.text) / 2 + 4;
+      const dim = l.age > l.life * 0.7;
       write(layers.over, l.text, Math.max(half, Math.min(270 - half, l.x)), l.y - rise, {
-        tint: l.tint,
+        tint: dim ? rgba((l.tint & 255) * 0.55, ((l.tint >> 8) & 255) * 0.55, ((l.tint >> 16) & 255) * 0.6) : l.tint,
         align: 0.5,
-        alpha: l.age > l.life * 0.7 ? 255 * (1 - (l.age - l.life * 0.7) / (l.life * 0.3)) : 255,
       });
       return l.age < l.life;
     });

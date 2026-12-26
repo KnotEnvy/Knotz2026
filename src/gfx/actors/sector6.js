@@ -1,8 +1,8 @@
 import { art, arts } from '../core/atlas.js';
-import { LIT, WHITE, color, rgba } from '../core/batch.js';
+import { LIT, SILHOUETTE, color, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
-import { blast } from '../fx/combat.js';
+import { blast, debris } from '../fx/combat.js';
 import { STEEL } from '../fx/effects.js';
 import { fly, hot, lost, mounted, put } from './common.js';
 import { pickup } from './pickups.js';
@@ -14,7 +14,7 @@ const STATION = art('enemies/station');
 const TURRETS = arts('enemies/station_turret_', ['mix', 'shard', 'void']);
 const STUMP = art('enemies/station_stump');
 const TETHER = art('enemies/tether');
-const SHEATH = color('#6a3cc0'), CORE = color('#e4d8ff');
+const SHEATH = color('#6a3cc0'), CORE = color('#e4d8ff'), TEAR = color('#4a2a9a'), RIFT = color('#8a5ad8');
 const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
 const EMITTER = 7;
 
@@ -32,8 +32,14 @@ actor('echo', (e, view) => {
   }
   const x = view.px(e.x), y = view.px(e.y), k = Math.min(1, e.age / 0.8),
     torn = Math.round((1 - k) * 9) * (e.age % 0.1 < 0.05 ? 1 : -1);
-  view.air.sprite(sprite, frame, x + torn, y, LIT, WHITE, 0, Math.round(60 + 90 * k));
-  view.air.sprite(sprite, frame, x - torn, y, LIT, WHITE, 0, Math.round(60 + 150 * k));
+  const f = sprite.frames[frame], mid = sprite.px - f.ox, half = Math.round(((k - 0.3) / 0.7) * (f.w / 2 + 1));
+  if (k < 0.6) view.air.sprite(sprite, frame, x + torn, y, SILHOUETTE, TEAR);
+  view.air.sprite(sprite, frame, x - (k < 0.6 ? torn : 0), y, SILHOUETTE, k < 0.3 ? RIFT : k < 0.6 ? CORE : RIFT);
+  if (half > 0) {
+    const from = Math.max(0, mid - half), to = Math.min(f.w, mid + half);
+    view.air.frame(sprite, { ...f, u: f.u + from, w: to - from, ox: f.ox + from }, x, y, LIT);
+    if (sprite.glow?.[frame]) view.air.frame(sprite, sprite.glow[frame], x, y);
+  }
   view.light.add(x, y, 30 - 18 * k, '#8a5ad8', 0.7);
 });
 
@@ -60,7 +66,7 @@ actor('satellite', (e, view) => {
 actor('station', (e, view) => {
   const hurt = e.hp < e.maxHp * 0.5 || (e.turrets.length > 2 && e.turretsAlive <= 2);
   const frame = STATION.at(e.age, hurt ? 'damaged' : 'level'), x = view.px(e.x), y = view.px(e.y);
-  const flash = e.flash > 0.04 ? rgba(255, 250, 232, Math.min(1, e.flash) * 60) : 0;
+  const flash = e.flash > 0.04 ? struck(e.flash * 2) : 0;
   put(view.air, STATION, frame, x, y, flash);
   view.mounts.set(e.id, { x, y });
   stumps(e, { x, y }, view);
@@ -108,15 +114,23 @@ function drift(sprite, seconds, parts) {
       x,
       y,
       draw(w, v) {
-        const left = seconds - w.age;
-        if (left < 0) return false;
-        if (left > 1.2 || w.age % 0.14 < 0.08)
-          parts.forEach(([vx, vy], i) => {
-            const px = Math.round(w.x + vx * w.age), py = Math.round(w.y + vy * w.age);
-            v.low.sprite(sprite, first + i, px, py, LIT);
-            if (v.fx.random() < v.dt * 5)
-              v.fx.burst(px + v.fx.random(-sprite.w / 8, sprite.w / 8), py + v.fx.random(-8, 8), 3, 60, 0.3, STEEL, { drag: 3 });
-          });
+        if (w.age >= seconds) return false;
+        w.gone ||= [];
+        parts.forEach(([vx, vy], i) => {
+          if (w.gone[i]) return;
+          const px = Math.round(w.x + vx * w.age), py = Math.round(w.y + vy * w.age), cut = sprite.frames[first + i];
+          if (w.age > seconds - 0.35 * (parts.length - i)) {
+            const cx = px - sprite.px + cut.ox + cut.w / 2, cy = py - sprite.py + cut.oy + cut.h / 2, big = cut.w > 40;
+            w.gone[i] = true;
+            blast(v, cx, cy, big ? 1 : 0);
+            debris(v, cx, cy, big ? 9 : 4, big ? 90 : 60, 'mirror');
+            v.fx.burst(cx, cy, big ? 16 : 8, 80, 0.5, STEEL, { drag: 3 });
+            return;
+          }
+          v.low.sprite(sprite, first + i, px, py, LIT);
+          if (v.fx.random() < v.dt * 5)
+            v.fx.burst(px + v.fx.random(-sprite.w / 8, sprite.w / 8), py + v.fx.random(-8, 8), 3, 60, 0.3, STEEL, { drag: 3 });
+        });
         return true;
       },
     });

@@ -2,9 +2,12 @@
 import numpy as np
 from scipy import ndimage
 
+import billow
+import palette
 from fireball import burst, frames, loose
 
 SS = 4
+PUFF, PUFF_PIVOT = (32, 36), (13, 25)
 
 
 def noise(size, cell, seed):
@@ -33,6 +36,7 @@ MEDIUM = [33, 40, 50, 60, 60, 70, 70, 80, 90, 90, 100, 110]
 LARGE = [40, 50, 60, 60, 70, 70, 80, 80, 80, 90, 90, 100, 100, 110, 110, 120, 130, 140]
 SHIP = [50] * 6 + [60] * 4 + [80] * 6 + [100] * 4 + [120] * 4
 SPECIAL = [33, 40, 45, 50, 55, 60, 70, 80]
+POP = [25, 25, 30, 30, 35, 40, 50, 60, 70]
 
 
 def small(job):
@@ -40,6 +44,14 @@ def small(job):
     shots = burst((32, 36), SMALL, seed, reach=12, low=2, detail=2, swell=33, push=450, gust=gust, roll=7, wind=200, cool=2.3, sooty=1.8, wild=.2, lobes=10, deep=.7, patch=11,
                   crack=.6, tatter=4, pierce=True, fine=2.5)
     return finished(frames(shots, .35, 3), 8)[:-2]
+
+
+def pop(job):
+    """A small craft going up all at once: wider than the small burst and over sooner, with next to no smoke."""
+    seed, gust = job
+    shots = burst((48, 52), POP, seed, reach=18, low=3, detail=2, swell=40, push=760, gust=gust, roll=8, wind=200, cool=2.5, sooty=1.1, wild=.3, lobes=12, deep=.7, patch=10,
+                  crack=.5, tatter=4, pierce=True, fine=2.5)
+    return finished(frames(shots, .5, 4), 10)
 
 
 def medium(seed):
@@ -64,9 +76,10 @@ def shell(size, seed):
     return finished(frames(loose((canvas, canvas), times, seed, reach, detail, streak, acts=acts), scale, least, smoky=False), 5 * least)
 
 
-def smoke(seed, reach, gust):
-    """A puff off something burning: no flame of its own, dark where it leaves and thin at once."""
-    shots = burst((24, 28), [80] * 10, seed, reach=reach, low=4, detail=2, lobes=8, swell=16, push=300, gust=gust, sooty=4, hot=0, billow=5, tatter=1.6, thin=.6, wild=.4,
-                  patch=11, pierce=True, fine=2.5)[1:]
-    images = [frames([shot], .4, 3, thinning=.32, smokes=(-.2, .22, .55), sieve=.35 * (n > 2))[0] for n, shot in enumerate(shots)]
-    return [i for i in images if (i[..., 3] > 0).sum() >= 8]
+def smoke(seed, lobes, reach, spread):
+    """A puff off something burning: sooty where it leaves, paler as it swells, and gone in pieces."""
+    soot = [palette.rgb("smoke", n) for n in range(5)]
+    life = (soot[:4], soot[:4], soot[:4], soot[1:], soot[1:], soot[1:], (soot[2], soot[2], soot[3], soot[3]), (soot[2], soot[2], soot[2], soot[3]))
+    sets = billow.puff(PUFF, PUFF_PIVOT, len(life), seed, lobes=lobes, reach=reach, spread=spread, rise=8, wind=4)
+    images = [billow.paint(billow.tones(balls, *PUFF), colours) for balls, colours in zip(sets, life)]
+    return [i for i in images if (i[..., 3] > 0).sum() >= 3]
