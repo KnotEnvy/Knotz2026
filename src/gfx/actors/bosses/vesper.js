@@ -11,6 +11,7 @@ const PIECE = Object.fromEntries(['pod', 'bow', 'wing_l', 'wing_r', 'prow_r', 's
 const SCOUT = art('enemies/scout');
 
 const LIFT = 26, ARRIVE = 2.8, TELL = .5, TAU = Math.PI * 2;
+const SUN = '#ffd9a8', RUN = rgba(150, 255, 236);
 const GUNS = [['a', 'gun_a', MAIN], ['b', 'gun_b', MAIN], ['l', 'gun_l', SIDE], ['r', 'gun_r', SIDE]];
 const DEAD = [[], [7], [7, 2, 4]];
 const VENTS = [[], [1, 2], [1, 2, 3, 4, 5, 6, 7]];
@@ -37,12 +38,33 @@ function downwash(view, x, y, power) {
   const { sea, fx, dt } = view, r = (a, b) => fx.random(a, b);
   if (!view.sector.sea || power <= 0) return;
   for (const keel of [-15, 15]) {
-    if (r(0, 1) < dt * 40 * power) sea.splat(x + keel + r(-3, 3), y + r(-30, 46), 6, 9, { up: -.1 * power, air: .16 * power });
-    if (r(0, 1) < dt * 30 * power) sea.splat(x + keel + r(-8, 8), y + r(48, 60), 3, 2.5, { up: .06, foam: .3 * power, air: .2 });
-    if (r(0, 1) < dt * 20 * power) sea.splat(x + keel * 1.9 + r(-3, 3), y + r(-10, 50), 2.5, 3.5, { foam: .22 * power });
+    if (r(0, 1) < dt * 46 * power) sea.splat(x + keel + r(-3, 3), y + r(-30, 46), 7, 10, { up: -.16 * power, air: .2 * power });
+    if (r(0, 1) < dt * 44 * power) sea.splat(x + keel + r(-9, 9), y + r(46, 62), 3.5, 3, { up: .08, foam: .42 * power, air: .26 });
+    if (r(0, 1) < dt * 34 * power) sea.splat(x + keel * 2 + r(-3, 3), y + r(-14, 52), 3, 4, { foam: .36 * power, up: .05 });
   }
-  if (r(0, 1) < dt * 20 * power) sea.splat(x + r(-1, 1) * 66, y + r(-26, 4), 7, 4, { up: .04, air: .14 * power });
-  if (r(0, 1) < dt * 16 * power) sea.splat(x + r(-9, 9), y + r(-96, -66), 9, 6, { up: .06, foam: .06 * power, air: .3 * power });
+  if (r(0, 1) < dt * 30 * power) sea.splat(x + r(-1, 1) * 66, y + r(-26, 4), 8, 5, { up: .05, foam: .12 * power, air: .2 * power });
+  if (r(0, 1) < dt * 22 * power) sea.splat(x + r(-12, 12), y + r(-98, -64), 10, 7, { up: .07, foam: .16 * power, air: .34 * power });
+  if (r(0, 1) < dt * 26 * power) { const a = r(0, TAU); sea.splat(x + Math.sin(a) * r(70, 92), y + 8 + Math.cos(a) * r(52, 70), 4, 2.5, { foam: .3 * power, up: .04 }); }
+}
+
+function deck(s, b, view, x, y, frame) {
+  const { air, light, fx, time } = view;
+  light.add(x - 34, y - 8, 78, SUN, .24);
+  light.add(x + 40, y + 4, 44, SUN, .08);
+  if (b.age >= ARRIVE && time - (s.wash || 0) > 1.4) {
+    s.wash = time;
+    if (view.sector.sea) fx.ring(x, y + 14, { from: 44, to: 124, life: 1.8, foam: .3, up: .1, width: 5 });
+  }
+  if (frame > 1 || b.age < ARRIVE) return;
+  for (const [rail, lag] of [[-15, 0], [15, 1.3]]) {
+    const k = ((time + lag) % 2.6) / .8;
+    if (k >= 1) continue;
+    const ry = Math.round(-30 + k * 51);
+    if (ry > -15 && ry < -8) continue;
+    air.rect(x + rail, y + ry, 1, 3, RUN);
+    air.rect(x + rail, y + ry - 4, 1, 2, RUN, 120);
+    if (k > .9) light.add(x + rail, y + 24, 22, '#3cd8c4', .3);
+  }
 }
 
 function guns(s, b, view, x, y, frame, live) {
@@ -190,6 +212,7 @@ actor('boss:VESPER', (b, view) => {
   if (b.phase === 1) for (let n = 1; n <= 4; n++) { const [rx, ry] = HULL.point('rack_' + n, 0); low.sprite(SCOUT, SCOUT.dir(Math.PI), x + rx, y + ry, LIT); }
   air.sprite(HULL, frame, x, y, LIT, WHITE, flare(b, .1));
   if (HULL.glow) air.frame(HULL, HULL.glow[frame], x, y);
+  deck(s, b, view, x, y, frame);
   engines(s, b, view, x, y, frame, coming);
   burning(view, x, y, frame);
   heart(s, b, view, x, y, frame, b.phase > 1 && !b.guard);

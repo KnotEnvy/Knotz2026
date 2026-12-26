@@ -22,7 +22,7 @@ const HALF = 36, SPRING = -40, SILL = 52, ARC = 16, REACH = 52, TOP = -92;
 const EYE = 15, PORTS = [[-55, 2], [56, 2]], ENGINES = [[-118, 77], [117, 89]], MAST = [-55, -101];
 const KINDS = ['power', 'escort', 'sidewinder', 'signature'];
 const DAY = '#cfe6e2', DUSK = '#8a5ad8', DAWN = '#ffe6bc', ALARM = '#ff5a8c', JET = color('#8fd4ff');
-const GHOST = rgba(138, 90, 216, 230), MIRRORED = color('#d4d8f0');
+const GHOST = rgba(138, 90, 216, 230), MIRRORED = color('#8e96cc'), DEPTH = color('#28386c'), BEYOND = color('#6e7cae'), CORE = [-66, 77];
 const FOUND = 3.4, SCAN = .9;
 const DANCERS = 5, SHAPES = 'abcac', RING = [100, 34], PACE = .26, TILT = -16;
 const DRIFT = [[0, 7, -52], [1, 2.2, -72]];
@@ -70,7 +70,10 @@ function reflection(b, view, x, y, bottom) {
   const frame = sprite.tags.dir ? sprite.dir(Math.PI - lean) : 0, found = clamp((b.age - FOUND - SCAN) / .4);
   const look = { tint: MIRRORED, bottom, flash: found < 1 ? rgba(255, 255, 255, 200 * (1 - found)) : 0 };
   if (p.roll > 0) for (const dx of [-4, 4]) within(air, sprite, frame, rx + dx, ry, x, y, { ...look, alpha: 120 });
-  else within(air, sprite, frame, rx, ry, x, y, look);
+  else {
+    within(air, sprite, frame, rx + 2, ry + 2, x, y, { tint: DEPTH, bottom, alpha: 110 });
+    within(air, sprite, frame, rx, ry, x, y, look);
+  }
   return { x: rx, y: ry };
 }
 
@@ -129,8 +132,15 @@ function engines(b, view, x, y) {
 }
 
 function body(b, view, x, y, state, flash = 0) {
-  const [frame] = HULL.tag(state);
-  view.air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
+  const [frame] = HULL.tag(state), f = HULL.frames[frame];
+  if (f.page < 0) view.air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
+  else {
+    const left = x - HULL.px + f.ox, top = y - HULL.py + f.oy;
+    const west = Math.max(0, Math.min(f.w, x + CORE[0] - left)), east = Math.max(west, Math.min(f.w, x + CORE[1] - left));
+    if (west > 0) view.low.put(left, top, west, f.h, f.page, f.u, f.v, LIT, 255, BEYOND, 0);
+    if (east < f.w) view.low.put(left + east, top, f.w - east, f.h, f.page, f.u + east, f.v, LIT, 255, BEYOND, 0);
+    view.air.put(left + west, top, east - west, f.h, f.page, f.u + west, f.v, LIT, 255, WHITE, flash);
+  }
   view.air.frame(HULL, HULL.glow[frame], x, y);
   engines(b, view, x, y);
 }
