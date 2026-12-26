@@ -22,8 +22,21 @@ def states(craft, name, module):
     craft(module, "enemies", FLICKER, [("level", 0, 0), ("damaged", 1, 3)], STATES, name=name, pivots=slices)
 
 
+def gunship(craft):
+    """Level, damaged, then one frame per wreck piece with a pivot at the piece's own middle."""
+    mod = importlib.import_module("craft.mini")
+    frames = mod.frames()
+    pieces = [(4 + n, *mod.pivot(r)) for n, r in enumerate(frames[4:])]
+    slices = [(n, [(k, *p) for k in range(4)]) for n, p in mod.SLICES.items()]
+    slices.append(("pivot", [(k, *mod.RING) for k in range(4)] + pieces))
+    tags = [("level", 0, 0), ("damaged", 1, 3), ("wreck", 4, len(frames) - 1)]
+    craft("mini", "enemies", FLICKER + [100] * len(pieces), tags, STATES, pivots=slices)
+
+
 def jobs(craft):
     return {"wing": lambda: turning(craft, "wing", "wing"),
             "ace": lambda: turning(craft, "ace", "ace"),
             "bomber": lambda: states(craft, "bomber", "bomber"),
-            "carrier": lambda: states(craft, "carrier", "carrier")}
+            "carrier": lambda: states(craft, "carrier", "carrier"),
+            "mini": lambda: gunship(craft),
+            "mini_turret": lambda: turning(craft, "mini_turret", "mini_turret")}

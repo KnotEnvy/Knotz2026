@@ -125,6 +125,13 @@ def tidy(r, passes=2):
                     _take(r, x, y, others[0])
 
 
+def trim(r):
+    """Take off nubs that hang on by one side; for round things, never for noses and wingtips."""
+    nubs = [(x, y) for y, x in zip(*np.nonzero(r.ramp != "")) if r.layer[y, x] not in ("guns", "glow") and len(_around(r, x, y)) <= 1]
+    for x, y in nubs:
+        r.ramp[y, x] = r.layer[y, x] = ""
+
+
 def _common(r, points):
     return max(points, key=lambda p: (sum(_colour(r, *q) == _colour(r, *p) for q in points), r.level[p[1], p[0]]))
 
