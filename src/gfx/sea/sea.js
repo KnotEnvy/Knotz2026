@@ -360,6 +360,7 @@ export class Sea {
     gl.uniform3fv(u.uFoamColor, k.foam);
     gl.uniform3fv(u.uSpark, k.spark);
     gl.uniform3fv(u.uShade, k.shade);
+    gl.uniform1f(u.uLustre, state.lustre ?? 1);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);
     gl.uniform2fv(u.uGlint, state.glint);

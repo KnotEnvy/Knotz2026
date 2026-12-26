@@ -13,6 +13,7 @@ const JELLIES = [art('world/jelly_small'), art('world/jelly'), art('world/jelly_
 const NIGHT = rgba(7, 5, 15, 255);
 const TAU = Math.PI * 2;
 const half = piece => (piece.sprite.h >> 1) + 60;
+const HOLD = [150, 350], CRAWL = 1.5;
 const eye = states.maelstrom.eye;
 let split = null;
 
@@ -37,7 +38,8 @@ function swarm(view, e, x, y) {
 }
 
 function whirl(view, e, x, y) {
-  const { sea, time } = view;
+  const { sea, time } = view, { boss } = view.game;
+  if (e.hulls && boss && !boss.dead && y > HOLD[0] && y < HOLD[1]) view.steer(CRAWL, 0);
   eye.x = x;
   eye.y = y;
   eye.radius = e.radius;

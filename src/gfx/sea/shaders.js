@@ -157,6 +157,7 @@ uniform vec4 uCloud;
 uniform vec3 uAmbient;
 uniform vec3 uHull;
 uniform vec3 uShade;
+uniform float uLustre;
 uniform vec2 uCaustic;
 uniform vec4 uBloom;
 uniform vec3 uBloomColor[2];
@@ -297,7 +298,7 @@ void main(){
   if(band>0.){
     vec3 hue=light/max(bright,.001);
     color=mix(color,hue,band*.1);
-    if(band>.3&&dot(mid*1.1+small*2.2,normalize(fall+vec2(1e-5)))>1.12-band*.55) color=band>.7?min(hue*1.12,1.):pow(hue,vec3(1.7))*.92;
+    if(band>.3&&dot(mid*1.1+small*2.2,normalize(fall+vec2(1e-5)))>1.12-band*.55) color=mix(color,band>.7?min(hue*1.12,1.):pow(hue,vec3(1.7))*.92,uLustre);
   }
 
   float surf=0.;
