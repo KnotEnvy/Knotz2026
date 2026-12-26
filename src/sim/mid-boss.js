@@ -1,6 +1,6 @@
 import { part, standing } from './shapes.js';
 
-export const MID_BOSS = [
+const MID_BOSS = [
   null,
   {
     r: 46,
@@ -57,7 +57,7 @@ const settle = k => 1 - (1 - k) ** 2;
 
 export const midBoss = {
   _midBossSpawn(e) {
-    const m = MID_BOSS[this.stage] || MID_BOSS[1];
+    const m = MID_BOSS[this.stage];
     Object.assign(e, { r: m.r, shapes: standing(m.shapes, 0), volley: 1, hurt: 0, reel: 0, braced: 1, arrive: m.arrive, fromY: e.y, fromX: WINGS[+(e.baseX >= 270)] });
     if (!e.holdY) Object.assign(e, { holdY: 185, holdFor: 9 });
     e.fireAt = Math.max(e.fireAt, m.arrive + 0.2);
@@ -75,7 +75,7 @@ export const midBoss = {
     e.phasing = false;
     if (e.reel > 0) e.reel -= h;
     else if (e.hp <= e.maxHp * (1 - (e.hurt + 1) / 3) && e.hurt < 2) {
-      e.shapes = standing((MID_BOSS[this.stage] || MID_BOSS[1]).shapes, ++e.hurt);
+      e.shapes = standing(MID_BOSS[this.stage].shapes, ++e.hurt);
       e.reel = REEL;
     }
     e.braced = e.reel > 0 ? 1 : 0;
@@ -84,10 +84,10 @@ export const midBoss = {
     const {
         guns,
         heavy: [hx, hy],
-      } = MID_BOSS[this.stage] || MID_BOSS[1],
+      } = MID_BOSS[this.stage],
       x = e.x + hx,
       y = e.y + hy;
-    e.volley = (e.volley || 0) + 1;
+    e.volley++;
     if (e.volley % 2) {
       const left = [0, 1].filter(i => !(guns[i][2] <= e.hurt)), turn = (e.volley >> 1) % 2;
       const firing = big || this.stage > 1 || left.length < 2 ? left : [turn];
@@ -111,7 +111,7 @@ export const midBoss = {
     }
   },
   _midBossEcho(e) {
-    const o = e.echo, [hx, hy] = (MID_BOSS[this.stage] || MID_BOSS[1]).heavy;
+    const o = e.echo, [hx, hy] = MID_BOSS[this.stage].heavy;
     e.echo = null;
     this._radial(e.x + hx, e.y + hy, o.count, o.speed, o.offset, o.kind, 5, o.from, o.to);
   },

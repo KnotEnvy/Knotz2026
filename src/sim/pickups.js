@@ -185,19 +185,7 @@ export const pickups = {
       tokens.forEach((token, i) => {
         const angle = offset + (i / tokens.length) * Math.PI * 2 + this._range(-0.25, 0.25),
           speed = this._range(SALVAGE_BURST[0], SALVAGE_BURST[1]);
-        this.pickups.push({
-          id: ++this._pickupId,
-          x: this._clamp(x, SALVAGE_BOUNDS.left, SALVAGE_BOUNDS.right),
-          y: this._clamp(y, SALVAGE_BOUNDS.top, SALVAGE_BOUNDS.bottom),
-          r: 18,
-          type: token.type,
-          age: 0,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          salvage: true,
-          value: token.value,
-          life: SALVAGE_LIFE,
-        });
+        this._float(x, y, token, { age: 0, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: SALVAGE_LIFE });
       });
     const dropped = tokens.reduce((sum, token) => sum + token.value, 0);
     p.level = p.power = 1;
@@ -215,6 +203,10 @@ export const pickups = {
     }
     this.events.push({ type: 'arsenalScatter', x, y, value: dropped, tokens: tokens.length, burned });
   },
+  _float(x, y, { type, value }, motion) {
+    const { left, right, top, bottom } = SALVAGE_BOUNDS;
+    this.pickups.push({ id: ++this._pickupId, x: this._clamp(x, left, right), y: this._clamp(y, top, bottom), r: 18, type, value, salvage: true, ...motion });
+  },
   _releaseCarried(e) {
     const c = this._spillCarried(e);
     if (c) this._event('scavengerDrop', e.x, e.y, c.type);
@@ -223,19 +215,7 @@ export const pickups = {
     const c = e.carrying;
     if (!c) return null;
     e.carrying = null;
-    this.pickups.push({
-      id: ++this._pickupId,
-      x: this._clamp(e.x, SALVAGE_BOUNDS.left, SALVAGE_BOUNDS.right),
-      y: this._clamp(e.y, SALVAGE_BOUNDS.top, SALVAGE_BOUNDS.bottom),
-      r: 18,
-      type: c.type,
-      age: SALVAGE_GRACE,
-      vx: 0,
-      vy: 60,
-      salvage: true,
-      value: c.value,
-      life: Math.max(5, c.life || 0),
-    });
+    this._float(e.x, e.y, c, { age: SALVAGE_GRACE, vx: 0, vy: 60, life: Math.max(5, c.life) });
     return c;
   },
 };

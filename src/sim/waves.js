@@ -353,7 +353,7 @@ export const waves = {
     if (lead && drops.lead) lead.drop = drops.lead;
     if (lead && drops.rescue) lead.rescue = true;
     if (lead && drops.recover) lead.recover = true;
-    if (heavy && drops.heavy) heavy.drop = drops.heavy.length === 1 ? drops.heavy[0] : [...drops.heavy];
+    if (heavy && drops.heavy) heavy.drop = drops.heavy.length === 1 ? drops.heavy[0] : drops.heavy;
   },
   _courseFile(type, course, side, n, { squad = 0, gap = 0.17, wait = null, y = 0, fall = 0, fireAt = 1.2, every = 3, fireRate = 2.8 } = {}) {
     const { x: x0, y: y0 } = COURSES[course], x = side > 0 ? x0 : 540 - x0, low = y0 > 900, beside = x0 < 0 && y0 >= 0;

@@ -12,7 +12,7 @@ export const projectiles = {
     return b;
   },
   _aimed(x, y, tx, ty, speed, kind, r = 5) {
-    this._bullet(x, y, Math.atan2(ty - y, tx - x), speed, kind, r);
+    this._spread(x, y, tx, ty, 1, 0, speed, kind, r);
   },
   _spread(x, y, tx, ty, count, step, speed, kind, r = 5) {
     const a = Math.atan2(ty - y, tx - x);
@@ -110,8 +110,7 @@ export const projectiles = {
     for (let i = 0; i < count; i++) this._shard(x, y, angle + (i - (count - 1) / 2) * step, speed);
   },
   _spreadShards(x, y, tx, ty, count, step, speed) {
-    const a = Math.atan2(ty - y, tx - x);
-    for (let i = 0; i < count; i++) this._shard(x, y, a + (i - (count - 1) / 2) * step, speed);
+    this._radialShards(x, y, count, speed, Math.atan2(ty - y, tx - x), step);
   },
   _mirrorMissile(x, y, angle, speed, homing) {
     const b = this._bullet(x, y, angle, speed, 'mirror', 6);

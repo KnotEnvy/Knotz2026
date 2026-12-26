@@ -164,7 +164,7 @@ export const sectorFive = {
   _spawnFoundry(cls, x, bays, guns, drops) {
     const c = FOUNDRY_CLASSES[cls];
     const f = this._enemy('foundry', x, -c.h - 14, { foundryClass: cls });
-    if (drops?.heavy) this._tagDrop(f, drops.heavy.length === 1 ? drops.heavy[0] : [...drops.heavy]);
+    this._tagDrop(f, drops?.heavy);
     bays.forEach(([ox, oy], i) => {
       const bay = this._enemy('foundryBay', x + ox, f.y + oy, { parent: f, ox, oy, hp: c.bayHp, launch: 1.4 + i * 0.6 });
       this._tagDrop(bay, drops?.bays?.[i]);
@@ -190,11 +190,9 @@ export const sectorFive = {
         break;
       case 'tailGunner':
         Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, burstClock: 0, hidden: true });
-        this._board(e, o);
         break;
       case 'foundryBay':
         Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch ?? 2, open: 0 });
-        this._board(e, o);
         break;
       case 'skyAce':
         Object.assign(e, {

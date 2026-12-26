@@ -22,8 +22,8 @@ const FLAGSHIPS = [
     plate: 0.4, cadence: [0.8, 0.6, 0.52], shapes: [[0, 0, 116, 116], [0, 146, 20, 40]],
   },
   { name: 'LEVIATHAN', hp: LEVIATHAN_HP, y: -210, r: 80, w: 210, h: 80, gates: [0.66, 1 / 3], learn: [0, 24, 46, 68], give: 20, par: 0.016 },
-  { name: 'HALCYON', hp: HALCYON_HP, y: -190, r: 70, w: 220, h: 70, gates: [0.66, 1 / 3], learn: [0, 24, 48, 74], give: 20, par: 0.017 },
-  { name: 'THE SOVEREIGN', hp: SOVEREIGN_HP, y: -200, r: 75, w: 200, h: 80, gates: [0.66, 1 / 3], learn: [0, 24, 50, 78], give: 20, par: 0.016 },
+  { name: 'HALCYON', hp: HALCYON_HP, y: -190, r: 70, w: 220, h: 70, gates: [0.66, 1 / 3], learn: [0, 24, 48, 74], give: 20, par: 0.017, mercy: [0.55, 100] },
+  { name: 'THE SOVEREIGN', hp: SOVEREIGN_HP, y: -200, r: 75, w: 200, h: 80, gates: [0.66, 1 / 3], learn: [0, 24, 50, 78], give: 20, par: 0.016, mercy: [0.62, 130] },
 ];
 const LEAST = 0.55, GUARD_SMOOTH = 0.4, PLATE_CRACKS = [2 / 3, 1 / 3];
 const FRAY_FROM = 1.4, FRAY_RATE = 3;
@@ -38,8 +38,9 @@ export const bossFrame = {
     this._scavengerCall = 0;
     this._clearHazards();
     const { name, hp: full, y, r, w, h, shapes } = FLAGSHIPS[this.stage];
-    const mercy = this.practiceStage ? 1 : this.stage < ACT_TWO_STAGE ? this._actOneMercy(true) : this.stage === 5 ? this._halcyonMercy() : this.stage === 6 ? this._sovereignMercy() : 1;
-    const hp = full * mercy * (this.stage === 6 ? 1 + SOVEREIGN_RANK_HP * this._sovereignRank() : 1);
+    const { mercy } = FLAGSHIPS[this.stage];
+    const ease = this.practiceStage ? 1 : this.stage < ACT_TWO_STAGE ? this._actOneMercy(true) : mercy ? this._lateMercy(...mercy) : 1;
+    const hp = full * ease * (this.stage === 6 ? 1 + SOVEREIGN_RANK_HP * this._sovereignRank() : 1);
     this.boss = {
       id: ++this._id,
       type: 'boss',

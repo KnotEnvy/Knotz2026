@@ -149,7 +149,6 @@ export const sectorSix = {
         break;
       case 'stationTurret':
         Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0, burstClock: 0 });
-        this._board(e, o);
         break;
       default:
         this._initSovereignEnemy(e, x, y, o);
@@ -170,7 +169,7 @@ export const sectorSix = {
   },
   _spawnStation(drops) {
     const c = STATION_CLASS, st = this._enemy('station', 270, -c.h - 16, {});
-    if (drops?.heavy) this._tagDrop(st, drops.heavy.length === 1 ? drops.heavy[0] : [...drops.heavy]);
+    this._tagDrop(st, drops?.heavy);
     [[-140, 4, 'mix'], [-72, 36, 'shard'], [0, -28, 'void'], [72, 36, 'shard'], [140, 4, 'mix'], [0, 52, 'void']].forEach(([ox, oy, gun], i) => {
       const t = this._enemy('stationTurret', 270 + ox, st.y + oy, {
         parent: st,

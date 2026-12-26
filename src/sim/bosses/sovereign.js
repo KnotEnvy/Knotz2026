@@ -1,15 +1,12 @@
 import { MAX_ESCORTS } from '../arsenal.js';
 import { SALVAGE_LIFE } from '../pickups.js';
 import { RESCUE_THREAT_S6 } from '../threat.js';
-import { HALCYON_EASE_FROM, HALCYON_EASE_SPAN } from './halcyon.js';
 
 const SOVEREIGN_ESCORT_HP = 2000;
 const TETHER_HP = 60;
 export const SOVEREIGN_SPECS = { mirrorEscort: [SOVEREIGN_ESCORT_HP, 20, 0, 3000], tether: [TETHER_HP, 11, 0, 600] };
 export const SOVEREIGN_HP = 300000;
 const SOVEREIGN_SWAY = 20;
-const SOVEREIGN_MERCY_FLOOR = 0.62, SOVEREIGN_MERCY_LOW = 30, SOVEREIGN_MERCY_FULL = 130;
-const SOVEREIGN_EASE_SPAWN = 0.2, SOVEREIGN_EASE_LIVE = 0.2;
 const SOVEREIGN_FADE = 0.12, SOVEREIGN_GIVE = 0.4, SOVEREIGN_FRAIL = 6, SOVEREIGN_FRAIL_FULL = 30;
 const SOVEREIGN_TOLL = 0.03;
 const MEMORIES = 5, MEMORY_STAY = 2.8;
@@ -36,19 +33,11 @@ const SOVEREIGN_MAST = [[-78, -100, 9, 40], [-62, -144, 13, 22], [-40, -166, 18,
 const SOVEREIGN_FRAME = [[0, SOVEREIGN_EYE, 56, 56], [-110, 26, 22, 106], SOVEREIGN_EAST, ...SOVEREIGN_MAST];
 
 export const sovereign = {
-  _sovereignMercy() {
-    const f = (this.player.arsenal - SOVEREIGN_MERCY_LOW) / (SOVEREIGN_MERCY_FULL - SOVEREIGN_MERCY_LOW);
-    return SOVEREIGN_MERCY_FLOOR + (1 - SOVEREIGN_MERCY_FLOOR) * this._clamp(Number.isFinite(f) ? f : 0, 0, 1);
-  },
   _sovereignFade(e, h) {
     const step = SOVEREIGN_FADE * h, give = SOVEREIGN_GIVE * h;
     const stripped = this._clamp(1 - this.player.arsenal / e.arrived, 0, 1), frail = SOVEREIGN_FRAIL * Math.min(1, e.arrived / SOVEREIGN_FRAIL_FULL);
     e.rank += this._clamp(Math.min(e.fullRank, this._sovereignRank()) - e.rank, -step, step);
     e.brittle += this._clamp(1 + frail * stripped ** 2 - e.brittle, -give, give);
-  },
-  _sovereignPace() {
-    const ease = t => this._clamp((HALCYON_EASE_FROM - t) / HALCYON_EASE_SPAN, 0, 1);
-    return this._bossPace() * (1 + SOVEREIGN_EASE_SPAWN * ease(this.boss?.easeThreat ?? this.threat) + SOVEREIGN_EASE_LIVE * ease(this.threat));
   },
   _sovereignRank() {
     return this._clamp((this.threat - SOVEREIGN_RANK_FROM) / (SOVEREIGN_RANK_FULL - SOVEREIGN_RANK_FROM), 0, 1);
@@ -72,10 +61,10 @@ export const sovereign = {
       fullRank: this._sovereignRank(),
       arrived: Math.max(1, p.arsenal),
       brittle: 1,
-      voidFrom: SOVEREIGN_VOID_FROM[p.shipId] ?? 0.5,
-      thirdFrom: SOVEREIGN_THIRD_FROM[p.shipId] ?? 0.75,
-      studScale: SOVEREIGN_STUD_SCALE[p.shipId] ?? 1,
-      rowPace: SOVEREIGN_ROW_PACE[p.shipId] ?? 1,
+      voidFrom: SOVEREIGN_VOID_FROM[p.shipId],
+      thirdFrom: SOVEREIGN_THIRD_FROM[p.shipId],
+      studScale: SOVEREIGN_STUD_SCALE[p.shipId],
+      rowPace: SOVEREIGN_ROW_PACE[p.shipId],
       weapons: [],
       grown: 0,
       mirror: 0,
@@ -178,7 +167,7 @@ export const sovereign = {
     return !!(b && b.sovereign && !b.dead && b.phase === 2);
   },
   _sovereignFire(e, h) {
-    const pace = this._sovereignPace();
+    const pace = this._latePace(0.2, 0.2);
     e.mirror = Math.min(1, e.mirror + h / 1.4);
     if (e.phase === 3) e.ballet = Math.min(1, e.ballet + h / 1.5);
     if (!e.copied && e.age >= 3.4) this._sovereignCopy(e);
@@ -205,7 +194,7 @@ export const sovereign = {
       }
       if ((e.memory || e.rank > 0 || !e.escortsAlive) && e.age >= e.aimAt) {
         if (e.memory && e.recalls++ % 2 === 0) this._sovereignRecall(e);
-        else this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= (e.voidFrom ?? 0.5));
+        else this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= e.voidFrom);
         e.aimAt = e.age + (e.escortsAlive ? 3.8 - 1.6 * e.rank : 2.6) * pace;
         this._event('bossShot', e.x, e.y);
       }
@@ -217,7 +206,7 @@ export const sovereign = {
           for (const side of [-1, 1])
             this._radialShards(e.x + side * SOVEREIGN_PORT[0], e.y + SOVEREIGN_PORT[1], 7, this._vel(150), Math.PI / 2 + side * 0.42, 0.12);
         else {
-          this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= (e.voidFrom ?? 0.5));
+          this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= e.voidFrom);
           this._event('bossShot', e.x, e.y);
         }
         e.mirrorAt = e.age + (1.1 - 0.35 * e.rank) * pace;
@@ -226,7 +215,7 @@ export const sovereign = {
     } else {
       if (e.age >= e.ringAt) {
         const n = desperate ? 12 : 12 + 2 * Math.round(2 * e.rank), off = e.age * 0.37,
-          third = e.rank >= (e.thirdFrom ?? 0.75) && this._voidAware();
+          third = e.rank >= e.thirdFrom && this._voidAware();
         for (let i = 0; i < n; i++) {
           const red = !desperate && (third ? i % 3 === 1 : i % 2 === 1);
           this._bullet(e.x, e.y + SOVEREIGN_EYE, off + (i / n) * Math.PI * 2, this._vel(105), red ? 'red' : 'void', red ? 4.8 : 5.2);
@@ -237,7 +226,7 @@ export const sovereign = {
       if (!desperate) {
         if (e.age >= e.rowAt) {
           this._sovereignShardRow(e, null);
-          e.rowAt = e.age + (2.2 - 0.6 * e.rank) * (e.rowPace ?? 1) * pace;
+          e.rowAt = e.age + (2.2 - 0.6 * e.rank) * e.rowPace * pace;
         }
         if (e.age >= e.mirrorAt) {
           this._sovereignMirror(e);
@@ -281,24 +270,12 @@ export const sovereign = {
       const frame = ++this._hazardId, bars = [], aimed = e.rails++ % 3 === 2, near = [0, 78, 78][band];
       const xs = aimed || !near ? [p.x, ...(band > 1 ? [p.x - 150, p.x + 150] : [])] : band > 1 ? [p.x - 78, p.x + 78, p.x - 206, p.x + 206] : [p.x - 78, p.x + 78];
       for (const x of xs) bars.push(this._mirrorRail(x, e.y + SOVEREIGN_SILL + 34, 1, 0.22, e.id, frame));
-      bars[0].lead = true;
-      bars[0].count = bars.length;
-      this.events.push({
-        type: 'laserWarn',
-        x: bars[0].pos,
-        y: 450,
-        orient: 'v',
-        pos: bars[0].pos,
-        value: false,
-        mirror: true,
-        count: bars.length,
-        bars: bars.map(b => ({ orient: 'v', pos: b.pos, from: b.from, to: b.to })),
-      });
+      this._warnLasers(bars);
     }
     this._event('bossShot', e.x, e.y);
   },
   _sovereignShardRow(e, gaps) {
-    const speed = gaps ? 170 : this._vel(140), y = e.y + 60, stud = 6 - Math.round(2 * (e.rank || 0) * (e.studScale ?? 1));
+    const speed = gaps ? 170 : this._vel(140), y = e.y + 60, stud = 6 - Math.round(2 * e.rank * e.studScale);
     for (let x = 16, k = 0; x <= 524; x += 24, k++) {
       if (gaps && gaps.some(g => Math.abs(x - g) < 46)) continue;
       if (!gaps && k % stud === 2) this._bullet(x, y, Math.PI / 2, speed, 'void', 5);
@@ -320,7 +297,6 @@ export const sovereign = {
   _initSovereignEnemy(e, x, y, o) {
     if (e.type === 'mirrorEscort') {
       Object.assign(e, { slot: o.slot, side: o.side, rank: o.rank, style: o.style });
-      this._board(e, o);
     } else if (e.type === 'tether') {
       Object.assign(e, { parentId: o.parent.id, carrying: o.carrying, progress: 0, x0: x, y0: y, bow: o.bow || 0, ox: o.ox || 0 });
     }
@@ -333,7 +309,7 @@ export const sovereign = {
     e.angle = parent.angle || 0;
     if (parent.age >= 3.6 && e.age >= e.fireAt && e.y < p.y - 140) {
       this._mirrorEscortFire(e, p);
-      e.fireAt = e.age + e.fireRate * this._sovereignPace();
+      e.fireAt = e.age + e.fireRate * this._latePace(0.2, 0.2);
     }
   },
   _mirrorEscortFire(e, p) {

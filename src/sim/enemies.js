@@ -106,6 +106,7 @@ export const enemies = {
       this._initSectorFourEnemy(e, x, y, o);
       this._initSectorFiveEnemy(e, x, y, o);
       this._initSectorSixEnemy(e, x, y, o);
+      if (CREWS[type]) this._board(e, o);
     } else e.delay = o.delay || 0;
     if (o.hold) Object.assign(e, { holdY: o.hold[0], holdFor: o.hold[1] });
     if (type === 'mini') this._midBossSpawn(e);
@@ -159,8 +160,8 @@ export const enemies = {
     return id;
   },
   _tagDrop(e, type) {
-    if (!e || !type) return;
-    e.drop = type;
+    if (!type) return;
+    e.drop = type.length === 1 ? type[0] : type;
     e.tag = this.stageTime.toFixed(1) + ':' + [].concat(type).join('+');
   },
   _turnTowards(angle, from, to, most) {

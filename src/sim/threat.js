@@ -7,7 +7,7 @@ export const RESCUE_THREAT = 0.5;
 const RESCUE_THREAT_S5 = 0.6;
 export const RESCUE_THREAT_S6 = 0.65;
 const LATE_SECTORS = { 5: { speed: 1.06, pace: 1.02 }, 6: { speed: 1.1, pace: 0.9 } };
-const LATE_FULL = 0.85;
+const LATE_FULL = 0.85, LATE_MERCY_FROM = 30, EASE_FROM = 0.84, EASE_SPAN = 0.24;
 
 export const threat = {
   _threatTarget() {
@@ -34,6 +34,14 @@ export const threat = {
   _bossPace() {
     const t = this.threat;
     return 1.35 / (1 + 0.45 * t + 0.2 * t * t);
+  },
+  _latePace(spawn, live) {
+    const ease = t => this._clamp((EASE_FROM - t) / EASE_SPAN, 0, 1);
+    return this._bossPace() * (1 + spawn * ease(this.boss?.easeThreat ?? this.threat) + live * ease(this.threat));
+  },
+  _lateMercy(floor, full) {
+    const f = (this.player.arsenal - LATE_MERCY_FROM) / (full - LATE_MERCY_FROM);
+    return floor + (1 - floor) * this._clamp(Number.isFinite(f) ? f : 0, 0, 1);
   },
   _volley() {
     return Math.min(1, this.threat / VOLLEY_FULL);

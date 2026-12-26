@@ -1,41 +1,13 @@
 import { ACT_TWO_STAGE, ACT_TWO_INTERLUDE, interludeAfter } from './constants.js';
 import { ACT_TWO_TYPES, CHILD_TYPES, CREWS } from './enemies.js';
 
-const DROP_CHANCE = {
-  scout: 0.025,
-  wing: 0.03,
-  bomber: 0.18,
-  ace: 0.1,
-  turret: 0.18,
-  carrier: 1,
-  mini: 1,
-  interceptor: 0,
-  gunboat: 0.16,
-  hull: 0,
-  hullTurret: 0.08,
-  scavenger: 0,
-  mine: 0,
-  torpedoEnemy: 0,
-  boxBomber: 0,
-  tailGunner: 0.06,
-  skyAce: 0.1,
-  foundry: 0,
-  foundryBay: 0,
-  drone: 0,
-  echo: 0,
-  satellite: 0.1,
-  station: 0,
-  stationTurret: 0.06,
-  mirrorEscort: 0,
-  tether: 0,
-};
-const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06, carrier: 0, mini: 0 };
+const DROP_CHANCE = { wing: 0.03, turret: 0.18, gunboat: 0.16, hullTurret: 0.08, tailGunner: 0.06, skyAce: 0.1, satellite: 0.1, stationTurret: 0.06 };
+const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06 };
 const ACT_ONE_FLAVOUR = [['reflector', 60], ['power', 40]];
 const ACT_ONE_SQUAD_FLAVOUR = [['reflector', 1]];
 const ACT_ONE_SQUAD_ITEM = 0.3;
 const ACT_ONE_SQUAD_POINTS = 150;
 const ACT_ONE_SPOILS = [null, ['power', 'shield'], ['power', 'sidewinder'], ['power', 'power', 'power', 'power', 'sidewinder', 'signature']];
-const BONUS_DROPS = { carrier: 1, mini: 2 };
 const FORMATION_TYPES = new Set(['scout', 'wing', 'interceptor', 'echo']);
 
 export const CHAIN_TIME = 4;
@@ -126,11 +98,11 @@ export const kills = {
     const rescued = e.rescue && this.threat < this._rescueThreat();
     const formation = e.squad && FORMATION_TYPES.has(e.type);
     if (rescued && (actOne || !e.drop)) drops.push('power');
-    else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0.035)) {
+    else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0)) {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
       if (type) drops.push(type);
     }
-    if (!actOne) for (let i = 0; i < (BONUS_DROPS[e.type] || e.bonusDrops || 0); i++) drops.push(this._bonusDropType());
+    if (!actOne) for (let i = 0; i < (e.bonusDrops || 0); i++) drops.push(this._bonusDropType());
     return drops;
   },
   _wipeSquad(e, actOne, drops) {
