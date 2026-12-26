@@ -13,13 +13,13 @@ import forge
 import lettering
 import palette
 import pixels
-from craft import act1
+from craft import act1, act5
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
 
 
-def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=None):
+def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=None, colours=FLEET):
     """Split each lit frame into editable layers: bare structure, then paintwork, then everything named in layers."""
     mod = importlib.import_module(f"craft.{module}")
     lit = mod.frames()
@@ -51,7 +51,7 @@ def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=N
             mask[(full.part == "keel") | ((full.part == "side") & (full.height < 1.0))] = (*palette.rgb("foam", 1), 255)
             stacks["waterline"].append(mask)
     size = mod.SIZE
-    aseio.write(ART / group / f"{name or module}.aseprite", size, list(stacks.items()), durations, tags, pivots, FLEET)
+    aseio.write(ART / group / f"{name or module}.aseprite", size, list(stacks.items()), durations, tags, pivots, colours)
 
 
 def plain(path, frames, durations, tags=(), layer="art", pivots=(), colours=FLEET):
@@ -128,7 +128,7 @@ def lettering_sheets():
 
 
 JOBS = dict(kestrel=kestrel, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
-JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft)})
+JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft), **act5.jobs(craft)})
 
 
 def run(job):
