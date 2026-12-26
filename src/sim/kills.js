@@ -70,7 +70,7 @@ export const kills = {
   },
   _wreckOf(e) {
     const pose = { w: e.w, h: e.h, angle: e.angle || 0 };
-    if (e.leviathan) return { ...pose, broadside: e.broadside || 0, core: e.core || 0 };
+    if (e.leviathan) return { ...pose, broadside: e.broadside || 0, core: e.core || 0, along: e.along, phase: e.phase };
     const crew = this.enemies.filter(o => CHILD_TYPES.has(o.type) && o.parentId === e.id && !o.dead);
     if (e.halcyon) return { ...pose, bays: crew.map(({ ox, oy }) => ({ ox, oy })) };
     if (!e.sovereign) return null;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP } from './support/steady.js';
 import { actBreak } from '../src/timeline.js';
+import { LEVIATHAN_BERTHS } from '../src/sim/bosses/leviathan.js';
 import { readProgress, markEncounter, recordFlight, readDrillRecords, recordDrill, drillClearTier } from '../src/progress.js';
 
 const REFERENCE = { level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 };
@@ -77,8 +78,8 @@ test('the campaign runs the Crown, an ACT II interlude, sector 4, then LEVIATHAN
   game.events = [];
   game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0);
-  assert.equal(game._transition, 6.5);
-  const climb = step(game, 7);
+  assert.equal(game._transition, 9);
+  const climb = step(game, 9.5);
   assert.equal(game.mode, 'playing');
   assert.equal(game.stage, 5);
   assert.equal(game.summary, null);
@@ -96,7 +97,7 @@ test('drills 1-4 start at their flagship with the sector kit, and drill 4 uses t
     game.events = [];
     game._killEnemy(game.boss);
     assert.equal(count(game.events, 'actTwo'), 0, 'drills never play the act break');
-    step(game, 7);
+    step(game, 9.5);
     assert.equal(game.mode, 'victory');
   }
   const game = new Game();
@@ -835,7 +836,7 @@ test('void rounds are never smaller than r 5', () => {
   assert.ok(voids.length > 0 && voids.every(b => b.r >= 5), 'interceptor void rounds read at r 5');
 });
 
-test('LEVIATHAN sways within the field: bow, stern and the rolled-out broadside stay inside 0-540', () => {
+test('LEVIATHAN sways within the field: her gun bridge stays inside 0-540', () => {
   const game = new Game();
   game.selectShip('wraith');
   game.startDrill(4);
@@ -849,7 +850,52 @@ test('LEVIATHAN sways within the field: bow, stern and the rolled-out broadside 
     assert.ok(boss.x - boss.w - 22 >= 0 && boss.x + boss.w + 22 <= 540, 'inside the field at x ' + boss.x.toFixed(1));
   }
   assert.ok(maxX - 270 > 19 && 270 - minX > 19, 'it still sways about +/-20');
-  assert.equal(boss.w, 210, 'the collision ellipse keeps the drawn 210x80 hull');
+  assert.equal(boss.w, 210);
+});
+
+test('LEVIATHAN is flown from stern to bow: each phase she slides to a new berth, her targets come in from ahead, torpedoes keep to her basin', () => {
+  const game = new Game();
+  game.selectShip('kestrel');
+  game.startDrill(4);
+  const boss = game.boss, turret = game.enemies.find(e => e.type === 'hullTurret');
+  game.player.invuln = 999;
+  game._bossUnlocked = () => true;
+  step(game, 4);
+  assert.equal(boss.along, LEVIATHAN_BERTHS[1]);
+  const seat = turret.y - boss.y, rest = boss.shapes.map(shape => shape[1]);
+  boss.hp = boss.maxHp * 0.6;
+  step(game, 0.8);
+  assert.equal(boss.phase, 2);
+  assert.ok(boss.along > LEVIATHAN_BERTHS[1] && boss.along < LEVIATHAN_BERTHS[2], 'under way at ' + boss.along.toFixed(0));
+  assert.ok(turret.y - boss.y > seat, 'a deck gun left standing is carried astern');
+  assert.ok(boss.shapes.every(([, oy]) => oy < 44), 'the gun bridge is still ahead');
+  assert.notDeepEqual(boss.shapes.map(shape => shape[1]), rest);
+  const pinned = step(game, 2);
+  assert.equal(boss.along, LEVIATHAN_BERTHS[2]);
+  assert.equal(boss.shapes[0][1], 44);
+  assert.ok(turret.dead && boss.turretsAlive === 0, 'guns that pass out of the field are gone, not reported as shot down');
+  assert.equal(count(pinned, 'turretDown'), 0);
+  let torpedoes = 0;
+  for (let f = 0; f < 60 * 9; f++) {
+    game.update(1 / 60, {});
+    for (const e of game.enemies) {
+      if (e.type !== 'torpedoEnemy' || e.dead) continue;
+      torpedoes++;
+      assert.ok(Math.abs(e.x - boss.x) <= 124.001, 'torpedo in the basin at ' + (e.x - boss.x).toFixed(1));
+    }
+  }
+  assert.ok(torpedoes > 0);
+  boss.hp = boss.maxHp * 0.3;
+  step(game, 0.5);
+  assert.equal(boss.phase, 3);
+  assert.ok(boss.core === 0, 'the engine waits for the cradle to arrive');
+  step(game, 2.2);
+  assert.equal(boss.along, LEVIATHAN_BERTHS[3]);
+  assert.ok(boss.core > 0.99);
+  game.events = [];
+  game._killEnemy(boss);
+  const down = game.events.find(e => e.type === 'bossDown');
+  assert.deepEqual([down.along, down.phase], [LEVIATHAN_BERTHS[3], 3]);
 });
 
 test('LEVIATHAN death carries its last pose for the sinking hull, and takes turrets, torpedoes and mines with it', () => {
