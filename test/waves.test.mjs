@@ -163,7 +163,7 @@ test("the shades of sector 6's rests touch nothing, copy the player's moves, loo
       p.x = 270 + 60 * Math.sin(f / 30);
       game._reserveAt = Infinity;
       game.update(FRAME, { fire: true });
-      if (f === 110) assert.ok(Math.abs(first.x - first.ox - 270) < 62 && first.y > 780);
+      if (f === 58) assert.ok(Math.abs(first.x - first.ox - 270) < 62 && first.y > 760);
       looked ||= first.whole && first.turn === 1 && first.y < p.y;
       assert.ok(!game._targets());
     }
@@ -171,6 +171,36 @@ test("the shades of sector 6's rests touch nothing, copy the player's moves, loo
     assert.equal(p.hp, hp);
     assert.equal(game.shades.length, 0);
   }
+});
+
+test('shades keep clear of each other, of the player and of the bottom row, wherever the player stands', () => {
+  for (const ship of ['kestrel', 'manta', 'wraith'])
+    for (const at of [62, 110, 180, 270, 330, 420, 478])
+      for (const name of ['shade', 'shades']) {
+        const game = new Game();
+        game.selectShip(ship);
+        game.startDrill(6);
+        game.boss = null;
+        const p = game.player;
+        const hold = () => Object.assign(p, { x: at, y: 820 });
+        hold();
+        watch(game, 0.5, hold);
+        game._spawnStageBeat(name, {});
+        for (let f = 0; f < 60 * 3.75; f++) {
+          p.invuln = 99;
+          hold();
+          game._reserveAt = Infinity;
+          game.update(FRAME, {});
+          const seen = game.shades.filter(s => s.age > 0 && s.y < 930);
+          for (const s of seen) {
+            assert.ok(s.x >= 54 && s.x <= 486);
+            if (s.age > 0.7) assert.ok(s.y <= 780, `${name} ${s.id} at ${s.y}`);
+            for (const o of [...seen.filter(o => o !== s), p])
+              assert.ok(Math.abs(o.x - s.x) >= 100 || Math.abs(o.y - s.y) >= 100, `${ship} at ${at}: ${name} ${s.id} over ${o.id ?? 'player'} ${f}: ${[s.x, s.y, o.x, o.y].map(Math.round)}`);
+          }
+        }
+        assert.equal(game.shades.length, 0);
+      }
 });
 
 test('a rest keeps the reserves on the ground', () => {
