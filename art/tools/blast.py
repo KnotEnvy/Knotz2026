@@ -66,8 +66,41 @@ def struck(image, seed, stage):
     return out
 
 
+def torn(image, seed, stage):
+    """The fireball that follows the flash is still coming apart: the flash's tongues stand out of it, its splits are open, and it burns orange at the rim."""
+    alpha = image[..., 3] > 0
+    if alpha.sum() < 6:
+        return image
+    h, w = alpha.shape
+    ys, xs = np.nonzero(alpha)
+    cx, cy, radius = xs.mean() + .5, ys.mean() + .5, np.sqrt(alpha.sum() / np.pi)
+    y, x = (np.mgrid[0:h * SS, 0:w * SS] + .5) / SS
+    r, t = np.hypot(x - cx, y - cy), np.arctan2(y - cy, x - cx)
+    rng = np.random.default_rng(seed)
+    count = int(rng.integers(6, 9))
+    tongues = [(k / count * 2 * np.pi + rng.uniform(-.3, .3), rng.uniform(1.2, 1.9), rng.uniform(.2, .42)) for k in range(count)]
+    rim = np.zeros(r.shape)
+    for at, reach, half in tongues:
+        off = np.abs((t - at + np.pi) % (2 * np.pi) - np.pi)
+        rim = np.maximum(rim, radius * (1 + (reach - 1) * (.42, .2)[stage]) * np.clip(1 - off / (half * 1.5), 0, 1))
+    body = np.kron(alpha, np.ones((SS, SS), bool)) | (r < rim)
+    for k in range(3):
+        at = tongues[k * 2 % count][0] + np.pi / count
+        off = np.abs((t - at + np.pi) % (2 * np.pi) - np.pi)
+        body &= ~((off < (.2, .13)[stage] * (r / radius - (.4, .58)[stage])) & (r > radius * (.4, .58)[stage]))
+    depth = ndimage.distance_transform_edt(body) / SS
+    shade = (x - cx) + (y - cy) > 0
+    band = (1.2, 1.7)[stage] * max(1, radius / 9)
+    tone = np.where(depth < band * np.where(shade, 1, .55), np.where(shade & (depth < band * .5), 1, 2), np.where(r < radius * (.5, .36)[stage], 4, 3))
+    won = vote(np.where(body, tone, 0), w, h)
+    out = np.zeros_like(image)
+    for value, ink in ((1, ("fire", 3)), (2, ("fire", 4)), (3, ("fire", 5)), (4, ("fire", 6))):
+        out[won == value] = (*palette.rgb(*ink), 255)
+    return out
+
+
 def flash(images, seed):
-    return [struck(image, seed, k) if k < 2 else image for k, image in enumerate(images)]
+    return [struck(image, seed, k) if k < 2 else torn(image, seed, k - 2) if k < 4 else image for k, image in enumerate(images)]
 
 
 SMALL = [30, 30, 40, 50, 50, 60, 70, 80]
