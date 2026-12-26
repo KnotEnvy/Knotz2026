@@ -62,8 +62,9 @@ from tone import GRAPHITE, INK, INK_FAINT, INK_SOFT, NIGHT, PAPER, PAPER_LO, RED
 DROP = c("table", 0)
 IVORY, DIM, FAINT, BRASS = c("ivory", 5), c("ivory", 3), c("slate", 3), c("brass", 4)
 SECTORS = ["THE SHALLOWS", "STORM WALL", "THE CROWN", "IRON MONSOON", "SKYFORGE", "ZERO MERIDIAN"]
-LINES = ["Reef lanes at first light.", "A harbour that never sleeps.", "Black water, and a gate.", "The real fleet rides the typhoon.", "Above the weather, the furnaces.",
-         "Where the sky runs out."]
+LINES = ["Reef lanes at first light.", "Into the teeth of the storm.", "Where the sea folds into fire.", "The real fleet rides the typhoon.",
+         "Above the storm, the factories fly.", "Where the long meridian ends."]
+ACTS = ["ACT I   OPERATION LONG MERIDIAN", "ACT II   IRON MONSOON"]
 FLAGSHIPS = [("vesper", "VESPER"), ("aurelia", "AURELIA"), ("crown", "THE CROWN"), ("leviathan", "LEVIATHAN"), ("halcyon", "HALCYON"), ("sovereign", "THE SOVEREIGN")]
 SHIPS = dict(kestrel=("KESTREL", "BALANCED STRIKER", "Spread cannons and a nova that clears the sky. Good at everything.", (4, 4, 3), "NOVA", "hero_kestrel"),
              manta=("MANTA", "ARMOURED MISSILE HUNTER", "Homing missiles behind layered shields. Slow, and hard to stop.", (2, 5, 5), "BARRIER", "slot_manta"),
@@ -158,10 +159,11 @@ def plate(a, x, y, w, h, ship, number, radius):
     a.ring(cx, cy, radius, 1, INK_FAINT)
     a.rect(cx - radius + 6, cy, radius * 2 - 12, 1, c("chart", 1))
     a.rect(cx, cy - radius + 6, 1, radius * 2 - 12, c("chart", 1))
-    src = craft(source)
-    px, py, _, _ = src.box("pivot")
-    a.blit(src.frame(0, ["hull"]), cx - px, cy - py + 4)
-    a.blit(src.frame(0, ["glow"]), cx - px, cy - py + 4)
+    src = craft(f"plate_{ship}")
+    cut = 0 if radius > 60 else 1
+    px, py, _, _ = src.box("pivot", cut)
+    for layer in ("shadow", "hull"):
+        a.blit(src.frame(cut, [layer]), cx - px, cy - py)
     ty = cy + radius + 10
     ty = paragraph(a, ix, ty, text, iw, "text", INK)
     rule(a, ix, ty + 1, iw, "pencil")
@@ -171,13 +173,16 @@ def plate(a, x, y, w, h, ship, number, radius):
     return ty + 50
 
 
-def drills(a, x, y, step, met=3, names=True):
+def drills(a, x, y, step, met=3, names=True, focus=None):
     for k, (key, name) in enumerate(FLAGSHIPS):
         col, row = (k % 3, k // 3) if names else (k, 0)
         bx, by = x + col * step, y + row * 50
         a.blit(part(f"badge_{key}").tagged("met" if k < met else "locked"), bx, by)
+        if k == focus:
+            a.blit(part("badge_focus").frame(0), bx - 3, by - 3)
         if names:
-            write(a, bx + 12, by + 29, name if k < met else "NOT MET", "label", c("ivory", 4) if k < met else FAINT, align="centre")
+            ink = IVORY if k == focus else c("ivory", 4) if k < met else FAINT
+            write(a, bx + 12, by + 30, name if k < met else "NOT MET", "label", ink, DROP if k == focus else None, align="centre")
 
 
 def hangar(w, h, ship="kestrel"):
@@ -204,7 +209,7 @@ def hangar(w, h, ship="kestrel"):
         write(a, 552, 358, "GRADE A   ALL SIX SECTORS", "text", INK_SOFT, align="right")
         write(a, 582, 30, "FLAGSHIP DRILLS", "label", IVORY, DROP)
         write(a, 582, 42, "Meet a flagship to practise against it.", "text", DIM)
-        drills(a, 600, 64, 66)
+        drills(a, 600, 64, 66, focus=1)
         draw_button(a, 580, h - 122, 204, 36, "LAUNCH", "focus", "display")
         draw_button(a, 580, h - 80, 98, 24, "BACK")
         draw_button(a, 686, h - 80, 98, 24, "OPTIONS")
@@ -222,7 +227,8 @@ def hangar(w, h, ship="kestrel"):
             if key == ship:
                 a.rect(bx + 6, y + 32, 15, 2, RED)
         write(a, 8, y + 44, "FLAGSHIP DRILLS", "label", IVORY, DROP)
-        drills(a, 10, y + 56, 43, names=False)
+        write(a, w - 8, y + 44, FLAGSHIPS[1][1], "label", c("ivory", 4), DROP, align="right")
+        drills(a, 10, y + 56, 43, names=False, focus=1)
         a.blit(panel("panel_tag", 258, 19), 6, y + 90)
         write(a, 24, y + 96, f"BEST {comma(STATE['best'])}   GRADE A", "text", INK)
         draw_button(a, 8, h - 46, 54, 34, "BACK")
@@ -282,7 +288,7 @@ def furniture(a, fx, state, flagship=None):
     x = 16
     a.blit(panel("panel_paper", 208, 266), x + 6, 18)
     a.blit(panel("panel_chart", 208, 266), x, 12)
-    chart = part("chart_sector1")
+    chart = part(f"chart_sector{state['sector']}")
     stop = round(state["progress"] * 16)
     for layer in ("print", "route", "inked"):
         a.blit(chart.frame(stop, [layer]), x + 14, 26)
@@ -393,46 +399,85 @@ def warning(w, h):
     return play(w, h, state, banner="VESPER", flagship=True)[0]
 
 
+def headline(a, x, y, text, width, ink=IVORY, align="left"):
+    """A name in the titling face, broken over lines where the screen is narrow. Returns the y below it."""
+    for row in face("titling").wrap(text, width):
+        write(a, x, y, row, "titling", ink, DROP, align, depth=2)
+        y += 32
+    return y
+
+
 def sector_card(w, h, sector=1):
     a = table(w, h)
-    name, line, flagship = SECTORS[sector - 1], LINES[sector - 1], FLAGSHIPS[sector - 1][1]
-    px, py = (72, 82) if wide(w) else ((w - 270) // 2 + 28, 12)
-    for off in (10, 5):
-        a.blit(panel("panel_paper", 208, 266), px + off, py + off)
-    a.blit(panel("panel_chart", 208, 266), px, py)
-    chart = part("chart_sector1")
-    for layer in ("print", "route"):
-        a.blit(chart.frame(0, [layer]), px + 14, py + 14)
+    name, line, flagship, act = SECTORS[sector - 1], LINES[sector - 1], FLAGSHIPS[sector - 1][1], ACTS[sector > 3]
     if wide(w):
-        x, y, align, ax = 340, 104, "left", 340
-    else:
-        x, y, align, ax = 20, 292, "centre", w // 2
-    write(a, ax, y, "ACT I   OPERATION LONG MERIDIAN", "label", BRASS, DROP, align)
-    write(a, ax, y + 22, f"SECTOR {sector:02d}", "display", c("oxblood", 4), DROP, align, depth=2)
-    write(a, ax, y + 44, name, "display", IVORY, DROP, align, depth=2, track=1)
-    width = face("display").width(name, 1)
-    rule(a, ax if align == "left" else ax - width // 2, y + 64, width, "route")
-    write(a, ax, y + 76, line, "text", c("ivory", 4), DROP, align)
-    tag_w = 150
-    tx = ax if align == "left" else ax - tag_w // 2
-    a.blit(panel("panel_tag", tag_w, 19), tx, y + 96)
-    write(a, tx + 18, y + 102, f"Flagship: {flagship}", "text", INK)
-    if wide(w):
-        for k, (title_, (_, boss)) in enumerate(zip(SECTORS, FLAGSHIPS)):
-            ink = IVORY if k == sector - 1 else DIM if k < sector else FAINT
-            ry = y + 132 + k * 13
-            if k == sector - 1:
-                a.blit(part("cursor").frame(0), ax - 12, ry - 2)
-            left = write(a, ax, ry, f"{k + 1:02d}  {title_}", "label", ink, DROP)
-            right = ax + 250 - face("label").width(boss)
-            for dx in range(left + 5, right - 4, 4):
-                a.rect(dx, ry + 5, 1, 1, ink)
-            write(a, ax + 250, ry, boss, "label", ink, DROP, align="right")
-    else:
-        route(a, w // 2 - 85, y + 136, 34, sector - 1, IVORY, FAINT)
-    if wide(w):
-        hints(a, w - 36, h - 24, [(keycap("ENTER"), "launch")], align="right")
+        ox = (w - 800) // 2
+        sheet = part("chart_route")
+        for layer in ("sheet", "lit", "route", "inked"):
+            a.blit(sheet.frame(sector - 1, [layer]), ox, 0)
         a.blit(compact(), 16, 10)
+        write(a, ox + 24, 42, act, "label", BRASS, DROP)
+        headline(a, ox + 24, 58, name, 500)
+        write(a, ox + 776, 42, f"SECTOR {sector:02d}", "display", c("oxblood", 4), DROP, "right", depth=2)
+        write(a, ox + 776, 62, line, "text", c("ivory", 4), DROP, "right")
+        a.blit(panel("panel_tag", 150, 19), ox + 628, 76)
+        write(a, ox + 646, 82, f"Flagship: {flagship}", "text", INK)
+        hints(a, w - 36, h - 24, [(keycap("ENTER"), "launch")], align="right")
+    else:
+        full, a = a, Art(270, h)
+        write(a, 135, 8, act, "label", BRASS, DROP, "centre")
+        write(a, 135, 21, f"SECTOR {sector:02d}", "display", c("oxblood", 4), DROP, "centre", depth=2)
+        y = headline(a, 135, 42, name, 262, align="centre") + 2
+        sheet = part("chart_route_phone")
+        for layer in ("sheet", "lit", "route", "inked"):
+            a.blit(sheet.frame(sector - 1, [layer]), 0, y)
+        y += 288
+        write(a, 135, y, line, "text", c("ivory", 4), DROP, "centre")
+        a.blit(panel("panel_tag", 150, 19), 60, y + 12)
+        write(a, 78, y + 18, f"Flagship: {flagship}", "text", INK)
+        draw_button(a, 39, h - 44, 192, 34, "LAUNCH", "focus", "display")
+        full.blit(a, (full.w - 270) // 2, 0)
+        a = full
+    return a
+
+
+def ending(w, h, state="landfall"):
+    """The last scene: the painting, the flight going home across it, and the words. The second state is the hint."""
+    a = Art(w, h)
+    src = ase.Source(ART / "title/ending.aseprite")
+    frame = 0 if state == "landfall" else 4
+    ox = 40 if wide(w) else 440
+    for layer in ("sky", "cirrus", "storm", "cloud", "coast", "sea", "shore", "glow"):
+        a.blit(src.frame(frame, [layer])[:h, ox:ox + w])
+    mid = w // 2 if not wide(w) else 250
+    if state == "landfall":
+        ships = ase.Source(ART / "title/ending_flight.aseprite")
+        px, py, _, _ = ships.box("pivot")
+        x, y = (300, 338) if wide(w) else (100, 376)
+        for layer in ("hull", "glow"):
+            a.blit(ships.frame(0, [layer]), x - px, y - py)
+        write(a, mid, 30 if wide(w) else 22, "OPERATION LONG MERIDIAN", "label", c("slate", 1), None, "centre", track=1)
+        end = 46 if wide(w) else 38
+        for row in ("EVERY STORM", "HAS A SHORE") if wide(w) else ("EVERY", "STORM HAS", "A SHORE"):
+            end = headline(a, mid, end, row, 400, c("ivory", 5), "centre")
+        write(a, mid, end + 2, "Six sectors charted. The meridian is open.", "text", c("slate", 1), None, "centre")
+    else:
+        write(a, mid, 40 if wide(w) else 30, "ACT III", "titling", c("brass", 4), DROP, "centre", depth=2, track=3)
+        write(a, mid, 78 if wide(w) else 68, "Beyond the meridian, the signal carries.", "text", c("ivory", 4), DROP, "centre")
+    return a
+
+
+def interlude(w, h, frame=0):
+    """Between sector 3 and 4: the one picture, and the card over it."""
+    a = Art(w, h)
+    src = ase.Source(ART / "title/interlude.aseprite")
+    ox = 40 if wide(w) else 330
+    for layer in ("sky", "fleet", "sea", "wreck", "flight", "gate", "glow"):
+        a.blit(src.frame(frame, [layer])[:h, ox:ox + w])
+    mid = w // 2
+    write(a, mid, 26 if wide(w) else 18, "ACT II", "label", BRASS, DROP, "centre", track=2)
+    end = headline(a, mid, 40 if wide(w) else 32, "IRON MONSOON", 400 if wide(w) else 262, IVORY, "centre")
+    write(a, mid, end + 2, "The Crown was only the gate.", "text", c("ivory", 4), DROP, "centre")
     return a
 
 
@@ -448,13 +493,13 @@ def record(w, h, won):
         sw = 340
         x, y = (w - sw - 40, 40) if won else (40, 40)
         hx, align = (36, "left") if won else (w - 36, "right")
-        write(a, hx, 30 if won else 300, head, "display", IVORY, DROP, align, depth=2, track=1)
-        write(a, hx, 52 if won else 322, sub, "text", c("ivory", 4), DROP, align)
+        end = headline(a, hx, 26 if won else 296, head, 380, align=align)
+        write(a, hx, end + 2, sub, "text", c("ivory", 4), DROP, align)
         sh += 40
     else:
-        write(a, w // 2, 12, head, "display", IVORY, DROP, "centre", depth=2)
-        write(a, w // 2, 32, sub, "text", c("ivory", 4), DROP, "centre")
-        x, y, sw = (w - 270) // 2 + 6, 50, 255
+        end = headline(a, w // 2, 8, head, 262, align="centre")
+        write(a, w // 2, end + 2, sub, "text", c("ivory", 4), DROP, "centre")
+        x, y, sw = (w - 270) // 2 + 6, end + 16, 255
     a.blit(panel("panel_paper", sw + 3, sh + 3), x, y)
     ix, iw = x + 14, sw - 28
     write(a, ix, y + 12, "FLIGHT RECORD", "label", INK)
@@ -492,6 +537,7 @@ def build(save_picture):
     kit._parts.clear()
     shots = dict(title=title, hangar=hangar, play=lambda w, h: play(w, h)[0], pause=pause, warning=warning, sector=sector_card,
                  victory=lambda w, h: record(w, h, True), defeat=lambda w, h: record(w, h, False))
+    shots["sector4"] = lambda w, h: sector_card(w, h, 4)
     for name, make in shots.items():
         save_picture(make(800, 450), f"{name}-desktop", (1, 3))
         save_picture(make(270, 480), f"{name}-phone", (1, 3))

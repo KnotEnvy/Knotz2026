@@ -1,4 +1,4 @@
-"""HUD kit for the field, the phone sill, and the instruments and chart page that furnish the side panels."""
+"""HUD kit for the field, the phone sill, and the instruments that furnish the side panels."""
 import numpy as np
 
 import ase
@@ -96,16 +96,62 @@ rrr
 .r.
 """
 ROLL = """
-....wwwww....
-..ww.....ww..
-.w.........w.
-.w..........w
-w...........w
-w.....w.....w
-w....www....w
-....wwwww....
-...wwwwwww...
+.....yyyy........
+...yy.yy.........
+..y..............
+.y.....w......w..
+.y.....w....wwi..
+y......wwwwwii...
+y......wrwii....y
+......wwww......y
+....wwii.......y.
+..wwii.........y.
+..ii..........y..
+.........yy.yy...
+........yyyy.....
 """
+NOVA = """
+.......y.......
+..y....y....y..
+...y...h...y...
+....h.HHH.h....
+.....HwwwH.....
+....HwwwwwH....
+yyhHHwwwwwHHhyy
+....HwwwwwH....
+.....HwwwH.....
+....h.HHH.h....
+...y...h...y...
+..y....y....y..
+.......y.......
+"""
+BARRIER = """
+....ZZZZZZZ....
+..ZZ.......ZZ..
+.Z...zzzzz...Z.
+Z..zz.....zz..Z
+Z.z.........z.Z
+Z.z....w....z.Z
+Z.z...iwi...z.Z
+..z...iwi...z..
+.....biwib.....
+....bbiwibb....
+....bb.a.bb....
+"""
+STORM = """
+.....JJJJ......
+...JJ....J..w..
+..J.......ww...
+.J.......ww....
+.J......wwwww..
+J..........ww.J
+J.........ww..J
+.........ww..J.
+........w...J..
+.......w..JJ...
+.....JJJJJ.....
+"""
+SPECIALS = dict(nova=NOVA, barrier=BARRIER, storm=STORM)
 PAUSE = """
 ww.ww
 ww.ww
@@ -258,84 +304,6 @@ def drum(cells=3):
     return a
 
 
-def blob(points, w, h):
-    y, x = np.mgrid[0:h, 0:w] + .5
-    m = np.zeros((h, w), bool)
-    for cx, cy, rx, ry in points:
-        m |= ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
-    return m
-
-
-CHART_W, CHART_H = 178, 236
-LAND = [[(30, 52, 22, 15), (46, 60, 16, 12), (22, 66, 12, 10)], [(138, 96, 16, 11), (150, 104, 12, 9)], [(48, 150, 24, 14), (30, 158, 14, 12), (62, 160, 12, 9)],
-        [(142, 186, 11, 8)], [(120, 34, 9, 6)]]
-LAGOON = [(34, 56, 11, 6), (46, 152, 12, 6)]
-ROUTE = [(92, 222), (92, 204), (104, 184), (108, 160), (96, 136), (86, 112), (94, 88), (106, 66), (98, 44), (90, 26)]
-NAMES = [("Lantern Cay", 12, 82), ("The Needles", 112, 116), ("Pearl Bank", 22, 178)]
-
-
-def sector_chart():
-    """Plate 01: the reef lanes as printed. Layers: print, then the pencilled route, then the inked run."""
-    w, h = CHART_W, CHART_H
-    a = Art(w, h)
-    shoal, land = np.zeros((h, w), bool), np.zeros((h, w), bool)
-    for group in LAND:
-        land |= blob(group, w, h)
-        shoal |= blob([(x, y, rx + 9, ry + 8) for x, y, rx, ry in group], w, h)
-    shoal |= blob([(100, 128, 9, 20), (78, 60, 8, 14), (120, 200, 16, 7)], w, h)
-    deep = blob([(x, y, rx + 17, ry + 15) for g in LAND for x, y, rx, ry in g], w, h)
-    lagoon = blob(LAGOON, w, h)
-    for x in range(10, w, 28):
-        a.rect(x, 0, 1, h, c("chart", 2))
-    for y in range(8, h, 28):
-        a.rect(0, y, w, 1, c("chart", 2))
-    a.mask(outline(deep) & ((np.mgrid[0:h, 0:w][1] + np.mgrid[0:h, 0:w][0]) % 3 > 0), c("chart", 1))
-    a.mask(shoal, c("chart", 2))
-    a.mask(outline(shoal), c("chart", 0))
-    a.mask(land, c("sand", 4))
-    a.mask(land & shift(~land, 1, 1), c("sand", 3))
-    a.mask(lagoon, c("chart", 2))
-    a.mask(outline(land & ~lagoon) | (outline(lagoon) & land), INK)
-    yy, xx = np.mgrid[0:h, 0:w]
-    for cx, cy in ((84, 150), (70, 134), (118, 74), (126, 60), (60, 100), (66, 30), (132, 150), (150, 140)):
-        a.rect(cx - 1, cy, 3, 1, INK_FAINT)
-        a.rect(cx, cy - 1, 1, 3, INK_FAINT)
-    rose = (150, 32)
-    for k, (dx, dy) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
-        a.line(rose[0], rose[1], rose[0] + dx * (13 if k == 0 else 9), rose[1] + dy * (13 if k == 0 else 9), INK)
-    for dx, dy in ((1, -1), (1, 1), (-1, 1), (-1, -1)):
-        a.line(rose[0], rose[1], rose[0] + dx * 5, rose[1] + dy * 5, INK_SOFT)
-    a.ring(rose[0] + .5, rose[1] + .5, 7.5, 1, INK_SOFT)
-    write(a, rose[0] - 2, rose[1] - 23, "N", "text", INK)
-    for text, x, y in NAMES:
-        write(a, x, y, text, "text", INK_SOFT)
-    plan = Art(w, h)
-    plan.path(ROUTE, INK_SOFT, dash=(3, 3))
-    fx, fy = ROUTE[-1]
-    plan.box(fx - 4, fy - 9, 9, 9, RED_DEEP)
-    plan.line(fx - 2, fy - 7, fx + 2, fy - 3, RED_DEEP)
-    plan.line(fx + 2, fy - 7, fx - 2, fy - 3, RED_DEEP)
-    sx, sy = ROUTE[0]
-    plan.ring(sx + .5, sy + 4.5, 4.5, 1, INK)
-    return a, plan
-
-
-def route_inked(progress):
-    """The run so far, drawn over the pencilled route in solid red, an aircraft at its head."""
-    a = Art(CHART_W, CHART_H)
-    lengths = [np.hypot(x1 - x0, y1 - y0) for (x0, y0), (x1, y1) in zip(ROUTE, ROUTE[1:])]
-    left = sum(lengths) * progress
-    head = ROUTE[0]
-    for ((x0, y0), (x1, y1)), length in zip(zip(ROUTE, ROUTE[1:]), lengths):
-        if left <= 0:
-            break
-        t = min(1, left / length)
-        head = (round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t))
-        a.line(x0, y0, head[0], head[1], RED, t=2)
-        left -= length
-    return a, head
-
-
 def field(art, x0, y0, s, w=270, h=450):
     """Everything inside the playfield, from the kit sources."""
     icons, life, bomb = part("hud_icons"), part("hud_life").frame(), part("hud_bomb").frame()
@@ -398,26 +366,26 @@ def field(art, x0, y0, s, w=270, h=450):
 def warning(art, x0, y, w, name, line="FLAGSHIP SIGHTED"):
     """The banner that crosses the field before a flagship."""
     tile = part("hud_hazard").frame(0)
-    art.rect(x0, y, w, 46, NIGHT)
+    art.rect(x0, y, w, 64, NIGHT)
     for x in range(0, w, 16):
         art.blit(tile[:, :min(16, w - x)], x0 + x, y)
-        art.blit(tile[::-1, :min(16, w - x)], x0 + x, y + 38)
-    art.rect(x0, y + 8, w, 30, c("oxblood", 4))
+        art.blit(tile[::-1, :min(16, w - x)], x0 + x, y + 56)
+    art.rect(x0, y + 8, w, 48, c("oxblood", 4))
     art.rect(x0, y + 8, w, 1, c("oxblood", 5))
-    art.rect(x0, y + 37, w, 1, c("oxblood", 2))
-    write(art, x0 + w // 2, y + 12, "WARNING", "display", c("ivory", 5), c("oxblood", 1), align="centre", track=3, depth=2)
-    write(art, x0 + w // 2, y + 29, f"{line}: {name}", "label", c("ivory", 5), c("oxblood", 2), align="centre", track=1)
+    art.rect(x0, y + 55, w, 1, c("oxblood", 2))
+    write(art, x0 + w // 2, y + 13, "WARNING", "titling", c("ivory", 5), c("oxblood", 1), align="centre", track=2, depth=2)
+    write(art, x0 + w // 2, y + 45, f"{line}: {name}", "label", c("ivory", 5), c("oxblood", 2), align="centre", track=1)
 
 
-def sill(art, x0, y0, w, h):
-    """Phone only: the strip under the field that carries the thumbs."""
+def sill(art, x0, y0, w, h, special="NOVA"):
+    """Phone only: the strip under the field that carries the thumbs. The right thumb is the aircraft's own special."""
     art.blit(panel("panel_board", w + 3, h + 3)[:h, :w], x0, y0)
     art.rect(x0, y0, w, 1, c("brass", 2))
     touch = part("hud_touch")
     art.blit(touch.tagged("roll"), x0 + 6, y0 + (h - 28) // 2 + 1)
     write(art, x0 + 40, y0 + h // 2 - 3, "ROLL", "label", c("ivory", 3))
-    art.blit(touch.tagged("bomb"), x0 + w - 36, y0 + (h - 28) // 2 + 1)
-    write(art, x0 + w - 40, y0 + h // 2 - 3, "NOVA", "label", c("ivory", 3), align="right")
+    art.blit(touch.tagged(special.lower()), x0 + w - 36, y0 + (h - 28) // 2 + 1)
+    write(art, x0 + w - 40, y0 + h // 2 - 3, special, "label", c("ivory", 3), align="right")
     art.blit(touch.tagged("pause"), x0 + w // 2 - 15, y0 + (h - 28) // 2 + 1)
 
 
@@ -430,19 +398,14 @@ def build(save_picture):
     save("hud_wake", wake_vanes(), states(["empty", "fill", "charged"]))
     save("hud_boss", [boss_bar()[0]], slices=[(f"phase{k + 1}", [(0, *cell)], None, None) for k, cell in enumerate(boss_bar()[1])])
     save("hud_hazard", [hazard(k) for k in range(0, 16, 2)], [("scroll", 0, 7)], durations=[60] * 8)
-    names = ["roll", "roll_down", "bomb", "bomb_down", "pause", "pause_down"]
-    save("hud_touch", [touch_button(sym, k) for sym in (ROLL, BOMB, PAUSE) for k in (False, True)], states(names))
+    symbols = dict(roll=ROLL, bomb=NOVA, pause=PAUSE, **SPECIALS)
+    save("hud_touch", [touch_button(sym, k) for sym in symbols.values() for k in (False, True)], states([f"{name}{end}" for name in symbols for end in ("", "_down")]))
     face = dial_face()
     needles = [dial_needle(k / 32) for k in range(33)]
     ase.write(ART / "ui/panel_wake_dial.aseprite", (DIAL + 3, DIAL + 3), [("face", [face.a] * 33), ("needle", [n.a for n in needles])], [100] * 33,
               [("sweep", 0, 32)], [("hub", [(0, DIAL // 2, DIAL // 2, 1, 1)], None, None)], SWATCHES)
     save("panel_lamp", [lamp(False), lamp(True)], states(["off", "on"]))
     save("panel_drum", [drum(3)], slices=[(f"cell{k + 1}", [(0, 3 + k * 11, 2, 10, 13)], None, None) for k in range(3)])
-    chart, plan = sector_chart()
-    stops = [route_inked(k / 16)[0].a for k in range(17)]
-    ase.write(ART / "ui/chart_sector1.aseprite", (CHART_W, CHART_H), [("print", [chart.a] * 17), ("route", [plan.a] * 17), ("inked", stops)], [100] * 17,
-              [("progress", 0, 16)], [("start", [(0, *ROUTE[0], 1, 1)], None, None), ("flagship", [(0, *ROUTE[-1], 1, 1)], None, None)], SWATCHES)
-
     sheet = Art(560, 250, c("water", 2))
     sheet.rect(280, 0, 280, 250, c("table", 1))
     state = dict(score=148250, chain=3.2, lives=3, bombs=2, hull=3, hull_max=4, wake=.69, power=12, escort=2, sidewinder=3, signature=1, shield=2, reflector=.6,
@@ -457,6 +420,13 @@ def build(save_picture):
     sheet.blit(crop.a[430:], 5, 120)
     warning(sheet, 5, 150, 270, "VESPER")
     sill(sheet, 5, 206, 270, 30)
+    touch = part("hud_touch")
+    for k, name in enumerate(("roll", "nova", "barrier", "storm", "pause")):
+        sheet.blit(touch.tagged(name), 296 + k * 52, 104)
+        sheet.blit(touch.tagged(f"{name}_down"), 296 + k * 52, 150)
+        write(sheet, 310 + k * 52, 136, name.upper(), "label", c("ivory", 3), align="centre")
+    for k, name in enumerate(("roll", "nova", "barrier", "storm")):
+        sheet.blit(np.repeat(np.repeat(touch.tagged(name), 2, 0), 2, 1), 296 + k * 66, 186)
     dial = part("panel_wake_dial")
     sheet.blit(dial.frame(0, ["face"]), 290, 6)
     sheet.blit(dial.frame(22, ["needle"]), 290, 6)
@@ -466,8 +436,3 @@ def build(save_picture):
     sheet.blit(part("panel_lamp").tagged("on"), 390, 40)
     sheet.blit(part("panel_lamp").tagged("off"), 410, 40)
     save_picture(sheet, "hud-kit", (1, 3))
-    page = Art(CHART_W + 30, CHART_H + 30, c("table", 1))
-    page.blit(panel("panel_chart", CHART_W + 27, CHART_H + 27), 2, 2)
-    src = part("chart_sector1")
-    page.blit(src.frame(7), 14, 14)
-    save_picture(page, "chart-sector1", (1, 3))

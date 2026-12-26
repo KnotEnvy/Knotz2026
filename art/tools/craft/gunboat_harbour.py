@@ -63,6 +63,9 @@ def model(state="whole"):
     m.paint([(-12, -4), (-8.4, -4), (-8.4, 14), (-12, 14)], "oxblood", "deck", shift=.6, layer="deck")
     m.paint([(12, -4), (8.4, -4), (8.4, 14), (12, 14)], "oxblood", "deck", shift=.6, layer="deck")
     m.paint(rect(-12, 16.0, 12, 17.0), "steel", "deck", level=3, layer="deck")
+    m.paint(rect(-15, -30, 15, 30), "gunmetal", "deck", shift=2, layer="deck")
+    m.paint(rect(-15, -30, -2.0, 30), "gunmetal", "deck", shift=-1, layer="deck")
+    m.paint([(-9, -18.6), (0, -25), (9, -18.6), (9, -16.6), (0, -23), (-9, -16.6)], "ochre", "deck", shift=-1, layer="deck")
     return m
 
 

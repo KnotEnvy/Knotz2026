@@ -40,6 +40,9 @@ def model():
     m.paint([(-3, 9.6), (3, 9.6), (3, 12.0), (-3, 12.0)], "oxblood", "hull", shift=.2)
     m.paint(rect(FLOAT_X - 3, -13.2, FLOAT_X + 3, -10.8), "ochre", "float", shift=-.3, mirror=True)
     m.paint(rect(8.4, 14.4, 11.0, 24), "ochre", "stab", shift=-.5, mirror=True)
+    m.paint(rect(5.8, -13, 26, 6), "gunmetal", "wingR", "wingL", shift=2, mirror=True)
+    m.paint([(17.6, -14), (20.6, -14), (20.6, 8), (17.6, 8)], "ochre", "wingR", "wingL", shift=-.5, mirror=True)
+    m.paint(rect(-14, 12, 14, 24), "gunmetal", "stab", shift=2)
     return m
 
 

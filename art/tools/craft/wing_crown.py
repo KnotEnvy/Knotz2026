@@ -25,6 +25,8 @@ def model():
             "ashlar", "bladeR", "bladeL", shift=2.8, mirror=True)
     m.paint([(-3, -15), (3, -15), (1.2, -8.6), (-1.2, -8.6)], "ashlar", "body", shift=2.8)
     m.paint([(-5, 2.6), (0, 6.4), (5, 2.6), (5, 4.4), (0, 8.2), (-5, 4.4)], "ashlar", "body", shift=2.0)
+    m.paint([(2.2, -4.8), (8.0, -9.4), (12.8, -7.4), (16.8, 4.4), (16.2, 10.6), (13.4, 3.4), (11.2, -2.8), (8.0, -4.0), (2.2, -.4)],
+            "ashlar", "bladeR", "bladeL", shift=1.4, mirror=True)
     return m
 
 

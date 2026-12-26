@@ -14,7 +14,7 @@ KEY = {"k": c("table", 0), "K": c("table", 1), "n": c("slate", 1), "b": c("slate
        "a": c("amber", 3), "A": c("amber", 2), "y": c("amber", 4), "d": c("amber", 1),
        "s": c("steel", 1), "S": c("steel", 2), "e": c("steel", 3), "E": c("steel", 4), "x": c("steel", 0),
        "z": c("glass", 2), "Z": c("glass", 3), "j": c("glass", 1),
-       "m": c("cloud", 3), "M": c("cloud", 4), "h": c("fire", 3), "H": c("fire", 4), "f": c("fire", 2)}
+       "m": c("cloud", 3), "M": c("cloud", 4), "h": c("fire", 3), "H": c("fire", 4), "f": c("fire", 2), "J": c("jade", 3), "G": c("jade", 2)}
 
 
 def grid(text, key=KEY):
@@ -426,6 +426,20 @@ def badge(name, size=27, locked=False):
     return a
 
 
+def badge_focus(lit):
+    """The ring that stands round whichever flagship badge has the focus: ivory at rest, amber on the beat."""
+    a = Art(31, 31)
+    y, x = np.mgrid[0:31, 0:31] + .5
+    d = np.hypot(x - 14.5, y - 14.5)
+    ring = (d <= 14.5) & (d > 13.2)
+    a.mask(shift(ring, 1, 1), NIGHT)
+    a.mask(ring, c("amber", 4) if lit else c("ivory", 5))
+    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        tx, ty = 14 + dx * 15, 14 + dy * 15
+        a.rect(tx - (dy != 0), ty - (dx != 0), 1 + 2 * (dy != 0), 1 + 2 * (dx != 0), c("brass", 5) if lit else c("brass", 4))
+    return a
+
+
 RIBBONS = dict(gold=("brass", 3, "brass", 5), teal=("glass", 2, "glass", 3), paper=("slate", 2, "ivory", 5), hot=("oxblood", 3, "amber", 3))
 
 
@@ -497,6 +511,7 @@ def build(save_picture):
         save(f"badge_{name}", [badge(name, 27)])
     for name in ("vesper", "aurelia", "crown", "leviathan", "halcyon", "sovereign"):
         save(f"badge_{name}", [badge(name, 23), badge(name, 23, True)], states(["met", "locked"]))
+    save("badge_focus", [badge_focus(False), badge_focus(True)], [("focus", 0, 1)], [("badge", [(0, 3, 3, 23, 23)], None, None)], durations=[420, 180])
     words = ["CLEARED", "LOST", "FLAGSHIP", "NEW RECORD", "PAUSED"]
     frames = [stamp(w) for w in words]
     cell = (max(f.shape[1] for f in frames), max(f.shape[0] for f in frames))

@@ -18,11 +18,13 @@ Your arsenal builds as you collect power, escorts, missiles and shields. Taking 
 | Focus | Shift | FOCUS button | Left trigger / bumper |
 | Ship special | X | NOVA / BARRIER / STORM button | B |
 | Barrel roll | C | ROLL button | X |
-| Pause / resume | P / Esc / Enter | Pause / resume button | Start |
-| Open hangar / launch | Enter / Space | On-screen buttons | A / Start |
-| Select aircraft | Arrows / WASD in hangar | Tap an aircraft card | Left stick / D-pad |
+| Pause / resume | P / Esc | PAUSE button | Start |
+| Choose in menus | Enter / Space | Tap | A |
+| Back | Esc | On-screen buttons | B |
+| Move in menus | Arrows / WASD / Tab | Tap | Left stick / D-pad |
+| Sound on / off | M | Options or pause | Options or pause |
 
-Sound starts on your first input, since browsers block audio until then. The SOUND button mutes it. The field manual has music, effects and ambience levels, continuous fire, reduced effects and a precision hitbox marker.
+Sound starts on your first input, since browsers block audio until then. M mutes it. OPTIONS has music, effects and weather levels, continuous fire, a hitbox marker and reduced effects. MANUAL explains the rules in four short pages.
 
 ## Drills and career
 

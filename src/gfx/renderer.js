@@ -8,8 +8,7 @@ import { states } from './sea/states.js';
 import { Effects } from './fx/effects.js';
 import { words } from './core/text.js';
 import { drawHud } from './hud.js';
-import { drawTransition } from './transitions.js';
-import { drawSides } from './sides.js';
+import { drawSides, sidesKey } from './sides.js';
 import { actorFor, sectorFor, allSectors } from './registry.js';
 import { Quality } from './quality.js';
 import { lightningAt } from '../timeline.js';
@@ -42,7 +41,6 @@ export class Renderer {
     this.fx = new Effects();
     this.reducedEffects = false;
     this.showHitbox = false;
-    this.compact = false;
     this.lost = false;
     this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
@@ -64,7 +62,7 @@ export class Renderer {
     this.build();
     const moved = () => { this.boxAge = 0; };
     addEventListener('resize', moved);
-    if (typeof ResizeObserver !== 'undefined') { const watch = new ResizeObserver(moved); watch.observe(this.box); watch.observe(this.canvas); }
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(moved).observe(this.canvas);
     this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.lost = true; });
     this.canvas.addEventListener('webglcontextrestored', () => { this.gpu.reset(); this.build(); this.lost = false; this.redraw?.(); });
     return this;
@@ -163,7 +161,7 @@ export class Renderer {
     sea.half = quality > 0;
     fx.thin = quality ? .5 : 1;
     this.travel(game);
-    Object.assign(view, { game, dt, model, time: game.time, reduced: this.reducedEffects, showHitbox: this.showHitbox, compact: this.compact });
+    Object.assign(view, { game, dt, model, time: game.time, reduced: this.reducedEffects, showHitbox: this.showHitbox });
     for (const name of ORDER) layers[name].clear();
     lights.clear();
     words.length = 0;
@@ -182,7 +180,6 @@ export class Renderer {
     actorFor('pickups')(game.pickups, view);
     fx.update(view);
     lights.step(dt, view.slide, view.drift);
-    drawTransition(view);
     drawHud(view);
     this.words = words.slice();
     this.compose(game, dt);
@@ -223,14 +220,14 @@ export class Renderer {
     const flash = this.reducedEffects ? 0 : Math.round(Math.max(0, game.flash - .3) * 6) / 6 * .5;
     this.gpu.into(null, [0, 0, 0, 1]);
     this.wide.clear();
-    this.scenery(layer => drawSides(layer, view, screen.around, WIDTH, HEIGHT));
-    screen.show(this.scene, screen.field, { x: MARGIN + x, y: MARGIN + y, w: WIDTH, h: HEIGHT }, [1, .96, .86, flash]);
+    this.scenery(layer => drawSides(layer, view, screen.around));
+    screen.show(this.scene, screen.field, { x: MARGIN + x, y: MARGIN + y, w: WIDTH, h: HEIGHT }, [1, .96, .86, flash], view.model.tone === 'dusk' ? 1 : 0);
   }
 
   scenery(paint) {
     const { screen, gpu, batch, wide } = this, { w, h, x, y } = screen.around;
     if (w <= WIDTH + 2 && h <= HEIGHT + 2) return;
-    const key = w + 'x' + h + ':' + this.stage + ':' + !!this.compact;
+    const key = sidesKey(this.view, screen.around);
     if (!this.wideTarget || this.wideTarget.w !== w || this.wideTarget.h !== h) {
       gpu.free(this.wideTarget);
       this.wideTarget = gpu.target(w, h, { linear: true });
@@ -245,23 +242,26 @@ export class Renderer {
       batch.draw(wide, this.wideTarget, { light: this.light });
     }
     const s = screen.scale, field = screen.field;
-    screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, screen.beside());
+    screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, 0, screen.beside());
   }
 
-  scene2d(width, height, paint) {
+  page(paint) {
+    if (this.lost || !this.gpu) return;
     const { gpu, batch, wide, screen } = this;
-    if (this.lost) return;
-    if (!this.wideTarget || this.wideTarget.w !== width || this.wideTarget.h !== height) {
+    this.fit();
+    const { w, h } = screen.around, s = screen.scale;
+    if (!this.wideTarget || this.wideTarget.w !== w || this.wideTarget.h !== h) {
       gpu.free(this.wideTarget);
-      this.wideTarget = gpu.target(width, height, { linear: true });
+      this.wideTarget = gpu.target(w, h, { linear: true });
     }
     this.wideKey = '';
+    words.length = 0;
     wide.clear();
-    paint(wide, width, height);
+    paint(wide, w, h);
+    this.words = words.slice();
     batch.upload([wide]);
     gpu.into(this.wideTarget, [0, 0, 0, 1]);
     batch.draw(wide, this.wideTarget, { light: this.light });
-    const { canvas } = this, s = Math.max(canvas.width / width, canvas.height / height);
-    screen.show(this.wideTarget, { x: Math.round((canvas.width - width * s) / 2), y: Math.round((canvas.height - height * s) / 2), w: width * s, h: height * s }, { x: 0, y: 0, w: width, h: height });
+    screen.show(this.wideTarget, { x: 0, y: 0, w: w * s, h: h * s }, { x: 0, y: 0, w, h });
   }
 }

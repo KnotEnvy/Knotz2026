@@ -6,6 +6,7 @@ uniform vec4 uField;
 uniform vec4 uSource;
 uniform vec2 uWindow;
 uniform vec4 uFlash;
+uniform float uDusk;
 out vec4 oColor;
 void main(){
   vec2 at=vec2(gl_FragCoord.x,uWindow.y-gl_FragCoord.y);
@@ -13,9 +14,13 @@ void main(){
   if(k.x<0.||k.y<0.||k.x>=1.||k.y>=1.) discard;
   vec2 p=uSource.xy+k*uSource.zw,scale=uField.zw/uSource.zw;
   vec2 cell=floor(p),f=p-cell;
-  if(scale==floor(scale)){ oColor=vec4(mix(texelFetch(uImage,ivec2(cell),0).rgb,uFlash.rgb,uFlash.a),1.); return; }
   vec2 soft=clamp(f*scale,0.,.5)+clamp((f-1.)*scale+.5,0.,.5);
-  vec3 c=texture(uImage,(cell+soft)/vec2(textureSize(uImage,0))).rgb;
+  vec3 c=scale==floor(scale)?texelFetch(uImage,ivec2(cell),0).rgb:textureLod(uImage,(cell+soft)/vec2(textureSize(uImage,0)),0.).rgb;
+  if(uDusk>0.){
+    float k=dot(c,vec3(.3,.55,.15))*4.6;
+    vec3 night=vec3(.039,.047,.102),low=vec3(.067,.086,.173),mid=vec3(.102,.133,.243),high=vec3(.149,.196,.329),top=vec3(.188,.282,.478);
+    c=k<.5?night:k<1.2?low:k<2.?mid:k<3.1?high:top;
+  }
   oColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
 }`;
 
@@ -36,6 +41,14 @@ export class Screen {
     const ratio = Math.min(globalThis.devicePixelRatio || 1, 4), canvas = this.canvas;
     const wide = Math.max(1, Math.round(canvas.clientWidth * ratio)), tall = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
+    if (box.scale) {
+      this.scale = box.scale;
+      this.around = { x: box.x, y: box.y, w: box.w, h: box.h };
+      const x = Math.round(box.x * box.scale), y = Math.round(box.y * box.scale), fw = Math.round(w * box.scale), fh = Math.round(h * box.scale);
+      Object.assign(this.field, { x, y, w: fw, h: fh });
+      Object.assign(this.css, { x: x / ratio, y: y / ratio, w: fw / ratio, h: fh / ratio });
+      return;
+    }
     const home = canvas.getBoundingClientRect(), room = Math.min(box.width / w, box.height / h) * ratio, whole = Math.floor(room);
     this.scale = whole >= 1 && whole / room > .9 ? whole : Math.max(.25, room);
     const fw = Math.round(w * this.scale), fh = Math.round(h * this.scale);
@@ -50,7 +63,7 @@ export class Screen {
     return [[0, 0, left, height], [right, 0, width - right, height], [left, 0, right - left, top], [left, bottom, right - left, height - bottom]].filter(r => r[2] > 0 && r[3] > 0);
   }
 
-  show(image, field, source, flash = [0, 0, 0, 0], parts = null) {
+  show(image, field, source, flash = [0, 0, 0, 0], dusk = 0, parts = null) {
     const { gpu, canvas } = this, gl = gpu.gl;
     gpu.into(null);
     gpu.blend('none');
@@ -59,6 +72,7 @@ export class Screen {
     gl.uniform4f(u.uSource, source.x, source.y, source.w, source.h);
     gl.uniform2f(u.uWindow, canvas.width, canvas.height);
     gl.uniform4fv(u.uFlash, flash);
+    gl.uniform1f(u.uDusk, dusk);
     gl.enable(gl.SCISSOR_TEST);
     for (const [x, y, w, h] of parts || [[field.x, field.y, field.w, field.h]]) {
       const left = Math.max(0, Math.floor(x)), top = Math.max(0, Math.floor(y)), right = Math.min(canvas.width, Math.ceil(x + w)), bottom = Math.min(canvas.height, Math.ceil(y + h));

@@ -1,0 +1,683 @@
+"""The last painting: landfall. The same sea as the title on the morning after, the storm small and going away,
+the sun up, and the shore it promised: a light on its rock, a harbour town, the home cape. A second state is the
+same shore that night, with one light far out that is not ours."""
+import numpy as np
+
+import ase
+import cloud
+import hero
+import title
+from draw import Art, inside, shift
+from palette import ART
+from tone import SWATCHES, c
+
+W, H, HORIZON = 880, 600, 268
+YY, XX = np.mgrid[0:H, 0:W]
+XS = np.arange(W)
+SUN = (470, 204)
+AWAY = (-60, 262)
+SIGNAL = SUN[0]
+STATES = ("landfall", "signal")
+
+DAY_SKY = [c("slate", 2), c("slate", 3), c("chart", 0), c("slate", 4), c("chart", 2), c("chart", 3), c("dawn", 7)]
+NIGHT_SKY = [c("cloud", 0), c("cloud", 1), c("dawn", 0), c("dawn", 1), c("dawn", 2)]
+NIGHT = {}
+
+
+def night(*pairs):
+    for a, b in pairs:
+        NIGHT[a] = b
+
+
+night(*[(c("sand", k), c("cloud", (0, 0, 1, 1, 2)[k])) for k in range(5)], *[(c("rock", k), c("cloud", (0, 0, 0, 1, 1)[k])) for k in range(5)],
+      *[(c("jungle", k), c("cloud", (0, 0, 0, 0, 1, 1, 2)[k])) for k in range(7)], *[(c("reef", k), c("cloud", (0, 1, 1, 1)[k])) for k in range(4)],
+      *[(c("ivory", k), c("cloud", (0, 1, 1, 2, 2, 3)[k])) for k in range(6)], *[(c("rust", k), c("cloud", (0, 0, 1, 1, 2)[k])) for k in range(5)],
+      *[(c("oxblood", k), c("cloud", (0, 0, 0, 1, 1, 2)[k])) for k in range(6)], *[(c("slate", k), c("cloud", (0, 0, 1, 1, 2)[k])) for k in range(5)],
+      *[(c("timber", k), c("cloud", (0, 0, 1, 1, 2)[k])) for k in range(5)], *[(c("chart", k), c("cloud", (1, 1, 2, 2)[k])) for k in range(4)],
+      *[(c("foam", k), c("dawn", (1, 2, 2)[k])) for k in range(3)],
+      *[(c("glass", k), c("cloud", (0, 0, 1, 2)[k])) for k in range(4)])
+
+
+SEA_NIGHT = {c("water", k): colour for k, colour in enumerate([c("cloud", 0), c("cloud", 0), c("cloud", 1), c("cloud", 1), c("dawn", 0), c("dawn", 0), c("dawn", 1),
+                                                                 c("dawn", 1)])}
+
+
+def by_night(a):
+    out = Art(a.w, a.h)
+    out.a[...] = a.a
+    out.remap(NIGHT)
+    return out
+
+
+def line(points):
+    """A profile through hand-set points: y for every x on the canvas, flat beyond the ends."""
+    xs, ys = zip(*points)
+    return np.interp(XS, xs, ys)
+
+
+def sky(state):
+    a = Art(W, H)
+    rise = HORIZON - YY
+    wave = 2 * np.sin(XX / 53) + 1.5 * np.sin(XX / 17 + 1.3)
+    wave = 2.5 * np.sin(XX / 90) + 1.2 * np.sin(XX / 37 + 1.3)
+    if state == "landfall":
+        swell = 30 * np.exp(-((XX - SUN[0]) / 230) ** 2)
+        band = 6 - np.digitize(rise + wave - swell, (0, 34, 78, 134, 196, 262))
+        halo = np.hypot((XX - SUN[0]) / 1.25, YY - SUN[1])
+        band = np.where((band == 6) & (swell < 9), 5, band)
+        band = np.maximum(band, np.where(halo < 25, 6, np.where(halo < 52 + wave, 5, 0)))
+        for k, colour in enumerate(DAY_SKY):
+            a.mask(band == k, colour)
+        a.disc(SUN[0] + .5, SUN[1] + .5, 9.5, c("fire", 6))
+    else:
+        swell = 46 * np.exp(-((XX - SIGNAL) / 120) ** 2)
+        band = 4 - np.digitize(rise + wave - swell, (0, 20, 58, 128, 214))
+        band = np.clip(band, 0, 4)
+        for k, colour in enumerate(NIGHT_SKY):
+            a.mask(band == k, colour)
+        for x, y, big in STARS:
+            a.px(x, y, c("ivory", 5 if big else 3))
+            if big == 2:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    a.px(x + dx, y + dy, c("ivory", 2))
+    a.a[HORIZON:] = 0
+    return a, band
+
+
+STARS = [(64, 40, 1), (112, 96, 0), (150, 22, 0), (204, 68, 2), (246, 130, 0), (290, 34, 1), (332, 92, 0), (368, 160, 0), (402, 52, 0), (446, 112, 1), (478, 18, 0),
+         (520, 76, 0), (548, 142, 0), (590, 40, 2), (628, 104, 0), (664, 62, 1), (700, 26, 0), (742, 120, 0), (780, 78, 0), (816, 44, 1), (846, 150, 0), (34, 148, 0),
+         (88, 182, 0), (310, 196, 0), (430, 204, 0), (602, 176, 0), (700, 170, 0), (182, 152, 1), (260, 88, 0), (500, 150, 0), (140, 120, 0), (20, 76, 1)]
+
+FIBRES = [(11, 300, 600, 4, 0, 12), (15, 170, 400, 3, 3, 10), (14, 640, 900, 5, 0, 14), (19, 250, 470, 3, 9, -8), (9, 700, 900, 3, 6, 9)]
+
+
+def cirrus(band):
+    """What is left of the anvil, combed out along the wind: a few long fibres, each with its hooked head, all
+    lying the way the storm went."""
+    a = Art(W, H)
+    top = len(DAY_SKY) - 1
+    for angle, r0, r1, thick, phase, hook in FIBRES:
+        ux, uy = np.cos(np.radians(angle)), -np.sin(np.radians(angle))
+        along = (XX - AWAY[0]) * ux + (YY - AWAY[1]) * uy
+        across = (YY - AWAY[1]) * ux - (XX - AWAY[0]) * uy
+        t = np.clip((along - r0) / (r1 - r0), 0, 1)
+        bend = hook * t ** 3 + 1.2 * np.sin(along / 41 + phase)
+        swell = thick * np.clip(t * 3, 0, 1) ** .5 * np.clip((1 - t) * 6, 0, 1) ** .7
+        body = (along > r0) & (along < r1) & (np.abs(across + bend) < swell / 2)
+        body &= ~((t < .5) & ((along + phase * 13) % 53 < 16 - 22 * t))
+        tail = (along > r0 - 70) & (along <= r0 + 8) & (np.abs(across + bend) < .5) & ((along + phase * 7) % 23 < 12)
+        for k in range(top + 1):
+            a.mask((body | tail) & (band == k), DAY_SKY[min(top, k + 1)])
+            a.mask(body & shift(body, 0, 1) & shift(body, 0, -1) & (band == k) & (t > .45), DAY_SKY[min(top, k + 2)])
+    a.a[HORIZON:] = 0
+    return a
+
+
+ORDER = [(-14, .62), (9, .38), (22, .5), (-6, .3), (0, .56), (17, .44), (-20, .34), (5, .66), (-11, .42), (26, .28), (-3, .52)]
+FAR_CLOUD = [c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 5), c("cloud", 5), c("cloud", 6), c("cloud", 7)]
+
+
+ANVIL_TOP = line([(40, 221), (70, 218), (110, 214), (150, 211), (196, 209), (232, 210), (252, 213), (262, 216)])
+ANVIL_UNDER = line([(40, 222), (76, 224), (110, 226), (140, 228), (160, 230), (184, 229), (210, 225), (236, 221), (262, 217)])
+
+
+def remnant():
+    """The storm of the title, a long way off and leaving: the same anvil and tower, small, the sun now on its other side."""
+    a = Art(W, H)
+    slab = (YY >= ANVIL_TOP[None, :]) & (YY <= ANVIL_UNDER[None, :]) & (XX >= 40) & (XX <= 262)
+    a.mask(slab, c("cloud", 5))
+    a.mask(slab & (YY > ANVIL_UNDER[None, :] - 2.4), c("cloud", 4))
+    a.mask(slab & (YY < ANVIL_TOP[None, :] + 1.2), c("cloud", 6))
+    a.mask(slab & (YY < ANVIL_TOP[None, :] + 1.2) & (XX > 116), c("cloud", 7))
+    a.mask(slab & (YY >= ANVIL_TOP[None, :] + 1.2) & (YY < ANVIL_TOP[None, :] + 2.4) & (XX > 176) & (XX % 13 < 8), c("cloud", 6))
+    lobes = [(172, 234, 20, 11, 16, 7, 4), (166, 246, 27, 10, 16, 7, 4), (150, 251, 26, 5, 14, 6, 4)]
+    lobes += cloud.turret(188, 237, 10, 22, 7, 4, ORDER, 1, 330, 100, .8)
+    lobes += cloud.turret(190, 247, 9, 20, 7, 4, ORDER, 1, 350, 100, .8)
+    lobes += cloud.turret(203, 250, 7, 18, 7, 4, ORDER, 1, 320, 100, .7)
+    lobes += [(213, 252, 6, 4, 16, 7, 4), (222, 253, 5, 3, 15, 6, 4)]
+    step, _ = cloud.planes((H, W), lobes, (.86, -.12, .46), soft=4, cuts=(.14, .4, .62, .8))
+    step[YY > 254] = -1
+    step[(step >= 0) & (YY > 252)] = 3
+    for k in range(8):
+        a.mask(step == k, FAR_CLOUD[k])
+    lean = (XX - (YY - 254) * .5).astype(int)
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 124) & (lean < 178), c("slate", 4))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 138) & (lean < 160), c("chart", 0))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean == 168), c("chart", 0))
+    flash = Art(W, H)
+    flash.mask((step >= 0) & (step <= 5) & (np.hypot(XX - 158, (YY - 240) * 1.4) < 20), c("cloud", 7))
+    flash.mask((step >= 0) & (np.hypot(XX - 158, (YY - 241) * 1.4) < 8), c("dawn", 7))
+    return a, flash
+
+
+FAR_COAST = line([(286, 268), (310, 266), (334, 263), (352, 264), (380, 260), (398, 262), (430, 259), (452, 262), (486, 258), (520, 261), (560, 257), (600, 259), (640, 255)])
+HILL_BACK = line([(430, 268), (468, 263), (500, 259), (530, 252), (552, 254), (580, 244), (604, 236), (622, 239), (650, 226), (676, 220), (700, 224), (730, 212), (780, 206)])
+HILL = line([(540, 270), (566, 264), (584, 258), (600, 259), (618, 250), (640, 244), (656, 246), (676, 236), (700, 232), (720, 226), (760, 220)])
+QUAY = line([(560, 272), (600, 273), (640, 274), (680, 276), (700, 278), (760, 282)])
+FIELDS = [(606, 252, 16, 3, "jungle", 5), (632, 248, 20, 3, "sand", 3), (660, 242, 14, 3, "jungle", 5), (684, 239, 18, 4, "jungle", 5), (640, 256, 12, 2, "jungle", 5),
+          (702, 236, 16, 3, "sand", 3)]
+HOUSES = [(602, 0, 7, 5, 0), (611, 0, 6, 6, 1), (619, 0, 8, 5, 0), (629, 0, 6, 7, 1), (637, 0, 9, 5, 0), (648, 0, 7, 6, 1), (657, 0, 6, 5, 0), (665, 0, 8, 6, 1), (675, 0, 7, 5, 0),
+          (606, 7, 7, 5, 1), (616, 8, 6, 5, 0), (634, 9, 8, 5, 1), (645, 8, 6, 6, 0), (654, 9, 7, 5, 1), (668, 9, 7, 5, 0), (680, 8, 6, 5, 1),
+          (622, 15, 7, 5, 0), (640, 16, 6, 5, 1), (660, 17, 8, 5, 0), (676, 16, 6, 5, 1), (650, 23, 7, 5, 0), (668, 25, 6, 5, 1), (690, 20, 7, 5, 0)]
+TREES = [(598, 262, 3), (614, 258, 3), (628, 256, 2), (648, 250, 3), (662, 249, 2), (684, 246, 3), (696, 250, 3), (674, 257, 2), (608, 266, 2), (688, 262, 3),
+         (702, 258, 4), (710, 252, 3), (590, 266, 2), (632, 262, 2)]
+BOATS = [(610, 280, 5, 1), (628, 284, 7, 0), (656, 281, 5, 1), (584, 278, 4, 0), (676, 287, 8, 1)]
+
+
+def house(a, lamps, x, y, w, h, kind):
+    a.rect(x, y - h, w, h, c("ivory", 3))
+    a.rect(x, y - h, max(2, w * 2 // 5), h, c("ivory", 5))
+    a.rect(x - 1, y - h - 2, w + 2, 2, c("rust", 3) if kind else c("oxblood", 4))
+    a.rect(x + max(2, w * 2 // 5), y - h - 2, w + 1 - max(2, w * 2 // 5), 1, c("rust", 2) if kind else c("oxblood", 3))
+    a.rect(x + max(2, w * 2 // 5), y - h, w - max(2, w * 2 // 5), 1, c("ivory", 2))
+    a.px(x + w - 2, y - 3, c("slate", 2))
+    lamps.px(x + w - 2, y - 3, c("fire", 4))
+    if w > 6:
+        a.px(x + w - 4, y - 3, c("slate", 2))
+        if kind:
+            lamps.px(x + w - 4, y - 3, c("amber", 3))
+
+
+def tree(a, x, y, r):
+    for dx, dy, rr, tone in ((0, 0, r, 2), (-1, -1, r - 1, 3)):
+        a.disc(x + dx + .5, y + dy + .5, rr + .3, c("jungle", tone), ry=rr * .9 + .3)
+    a.rect(x - r + 1, y - r, max(1, r - 1), 1, c("jungle", 5))
+    a.px(x - r, y - r + 1, c("jungle", 4))
+
+
+def palm(a, x, y, tall, lean=1):
+    for k in range(tall):
+        a.px(x + round(lean * (k / tall) ** 2 * 3), y - k, c("timber", 2 if k % 3 else 1))
+    tx, ty = x + round(lean * 3), y - tall
+    for dx, dy, tone in ((-1, 0, 4), (-2, 0, 4), (-3, 1, 5), (-4, 2, 4), (1, 0, 3), (2, 0, 3), (3, 1, 2), (4, 2, 2), (-1, -1, 5), (-2, -2, 5), (-3, -2, 4), (1, -1, 3), (2, -2, 3),
+                         (0, -1, 4), (0, -2, 4), (-1, 1, 3), (1, 1, 2), (0, 1, 2)):
+        a.px(tx + dx, ty + dy, c("jungle", tone))
+
+
+def coast():
+    """The far shore in its haze and the hills behind the town."""
+    a = Art(W, H)
+    a.mask((YY >= FAR_COAST[None, :]) & (XX > 286), c("slate", 3))
+    a.mask((YY >= FAR_COAST[None, :]) & (YY < FAR_COAST[None, :] + 1) & (XX > 286) & (XX % 29 < 19), c("chart", 0))
+    back = YY >= HILL_BACK[None, :]
+    a.mask(back & (XX > 430), c("reef", 2))
+    slope = np.gradient(HILL_BACK)
+    a.mask(back & (YY < HILL_BACK[None, :] + 2 + (XX % 37 < 12)) & (slope[None, :] < .12) & (XX > 430), c("reef", 3))
+    for x, drop, length in ((596, 4, 16), (640, 5, 14), (668, 3, 22), (716, 4, 18), (540, 3, 10)):
+        for k in range(length):
+            a.rect(x + k, int(HILL_BACK[x + k]) + drop + k // 2, 1, 1 + (k < length // 2), c("reef", 1))
+    a.a[HORIZON + 1:] = 0
+    return a
+
+
+def town():
+    """The harbour: quay, houses in three rows up the slope, the church, fields above, sails in the bay. Lamps go on their own layer."""
+    a, lamps = Art(W, H), Art(W, H)
+    hill = (YY >= HILL[None, :]) & (XX > 540) & (YY <= QUAY[None, :])
+    a.mask(hill, c("jungle", 3))
+    slope = np.gradient(HILL)
+    a.mask(hill & (YY < HILL[None, :] + 3) & (slope[None, :] < .1), c("jungle", 4))
+    a.mask(hill & (YY < HILL[None, :] + 1) & (slope[None, :] < -.1), c("jungle", 5))
+    for x, drop, length in ((622, 4, 12), (660, 5, 10), (704, 5, 14), (580, 3, 8)):
+        for k in range(length):
+            a.rect(x + k, int(HILL[x + k]) + drop + k // 2, 1, 2, c("jungle", 2))
+    for x, y, w, h, ramp, tone in FIELDS:
+        for k in range(h):
+            a.rect(x + k, y + k, w, 1, c(ramp, tone if k < h - 1 else tone - 1))
+    for x, y, r in TREES:
+        tree(a, x, y, r)
+    for x, up, w, h, kind in sorted(HOUSES, key=lambda house: -house[1]):
+        house(a, lamps, x, int(QUAY[x]) - 1 - up, w, h, kind)
+    x, y = 626, int(QUAY[626]) - 16
+    a.rect(x, y - 13, 4, 13, c("ivory", 3))
+    a.rect(x, y - 13, 2, 13, c("ivory", 5))
+    a.rect(x - 1, y - 15, 6, 2, c("oxblood", 4))
+    a.rect(x + 1, y - 17, 2, 2, c("oxblood", 3))
+    a.px(x + 1, y - 19, c("brass", 4))
+    a.px(x + 1, y - 18, c("brass", 3))
+    a.px(x + 2, y - 10, c("slate", 1))
+    lamps.px(x + 2, y - 10, c("fire", 5))
+    for x in range(560, 760):
+        y = int(QUAY[x])
+        a.rect(x, y - 1, 1, 1, c("rock", 4 if x % 23 else 3))
+        a.rect(x, y, 1, 1, c("rock", 1))
+    for x in (592, 618, 644, 672):
+        lamps.px(x, int(QUAY[x]) - 2, c("fire", 4))
+    a.rect(566, 272, 44, 1, c("rock", 3))
+    a.rect(566, 273, 46, 1, c("rock", 1))
+    a.rect(608, 269, 2, 3, c("ivory", 4))
+    lamps.px(608, 268, c("jade", 3))
+    for x, y, w, kind in BOATS:
+        a.rect(x, y, w, 1, c("timber", 2))
+        a.rect(x + 1, y + 1, w - 2, 1, c("timber", 0))
+        mast = x + w // 2
+        for k in range(w):
+            wide = max(1, (w - k) * 2 // 3)
+            a.rect(mast - wide if kind else mast + 1, y - 1 - k, wide, 1, c("ivory", 5))
+            a.px(mast - 1 if kind else mast + wide, y - 1 - k, c("ivory", 3))
+        a.rect(mast, y - w - 1, 1, w + 1, c("timber", 1))
+        lamps.px(mast, y - w - 1, c("fire", 4))
+    return a, lamps
+
+
+LIGHT = (552, 272)
+
+
+def lighthouse():
+    """The light on its rock, seaward of the harbour mouth."""
+    a, lamps = Art(W, H), Art(W, H)
+    x, y = LIGHT
+    rock = inside([(x - 20, y + 2), (x - 15, y - 2), (x - 9, y - 4), (x - 4, y - 7), (x + 5, y - 7), (x + 9, y - 4), (x + 15, y - 3), (x + 20, y + 2)], W, H)
+    a.mask(rock, c("rock", 2))
+    a.mask(rock & ~shift(rock, 1, 1) & (XX < x + 2), c("rock", 4))
+    a.mask(rock & shift(rock, 2, 2) & ~shift(rock, 0, 2), c("rock", 1))
+    a.rect(x + 6, y - 11, 8, 5, c("ivory", 3))
+    a.rect(x + 6, y - 11, 3, 5, c("ivory", 5))
+    a.rect(x + 5, y - 13, 10, 2, c("oxblood", 4))
+    a.rect(x + 9, y - 13, 6, 1, c("oxblood", 3))
+    a.px(x + 11, y - 9, c("slate", 1))
+    lamps.px(x + 11, y - 9, c("fire", 4))
+    for k in range(31):
+        half = 3 if k < 12 else 2
+        row = y - 7 - k
+        a.rect(x - half, row, 2 * half + 1, 1, c("ivory", 3))
+        a.rect(x - half, row, half + 2, 1, c("ivory", 5))
+        a.px(x + half, row, c("ivory", 2))
+        if 10 <= k < 18:
+            a.rect(x - half, row, 2 * half + 1, 1, c("oxblood", 3))
+            a.rect(x - half, row, half + 2, 1, c("oxblood", 4))
+            a.px(x - half, row, c("oxblood", 5))
+    a.px(x, y - 9, c("slate", 1))
+    a.px(x, y - 10, c("slate", 1))
+    a.px(x + 1, y - 26, c("slate", 1))
+    top = y - 38
+    a.rect(x - 4, top, 9, 1, c("slate", 1))
+    a.rect(x - 4, top - 1, 9, 1, c("ivory", 4))
+    a.rect(x - 2, top - 6, 5, 5, c("glass", 3))
+    a.rect(x + 1, top - 6, 2, 5, c("glass", 2))
+    a.rect(x - 2, top - 6, 1, 5, c("slate", 1))
+    a.rect(x + 2, top - 6, 1, 5, c("slate", 1))
+    a.rect(x - 3, top - 8, 7, 2, c("oxblood", 4))
+    a.rect(x + 1, top - 8, 3, 1, c("oxblood", 3))
+    a.rect(x - 1, top - 10, 3, 2, c("oxblood", 3))
+    a.px(x, top - 12, c("slate", 1))
+    a.px(x, top - 11, c("slate", 1))
+    lamps.rect(x - 1, top - 6, 3, 5, c("fire", 5))
+    lamps.rect(x, top - 5, 1, 3, c("fire", 6))
+    return a, lamps
+
+
+BROW = line([(694, 281), (700, 266), (706, 248), (712, 238), (722, 231), (744, 220), (770, 211), (800, 200), (830, 186), (860, 172), (880, 164)])
+FOOT = line([(694, 285), (740, 294), (790, 308), (840, 326), (880, 344)])
+ARRISES = [(700, 698, 0), (718, 713, 3), (727, 730, -2), (752, 745, 4), (764, 768, -2), (796, 786, 5), (812, 818, -3), (850, 838, 6), (866, 874, -3), (900, 900, 0)]
+STRATA = [(.16, 0, 9), (.3, 17, 5), (.47, 5, 11), (.62, 23, 7), (.78, 11, 13), (.9, 2, 6)]
+LEDGES = [(726, .44, 14), (770, .5, 22), (822, .4, 20), (846, .66, 26), (742, .7, 12), (800, .74, 16)]
+CLUMPS = [(716, 4), (724, 3), (738, 5), (748, 4), (760, 3), (776, 6), (826, 7), (838, 5), (852, 8), (866, 6), (878, 9)]
+PALMS = [(732, 9, -1), (768, 11, 1), (790, 8, 1), (844, 14, -1), (872, 12, 1)]
+
+
+def cape():
+    """The home cape: chalk standing out of the sea in buttresses, each one a lit face and a face in shade, grass and
+    trees along the brow, the field's shed and windsock up top."""
+    a, lamps = Art(W, H), Art(W, H)
+    tall = np.maximum(1, FOOT - BROW)[None, :]
+    f = (YY - BROW[None, :]) / tall
+    face = (f >= 0) & (YY <= FOOT[None, :]) & (XX >= 694)
+    bulge = np.sin(np.clip(f, 0, 1) * np.pi)
+    edges = [top + (bottom - top) * np.clip(f, 0, 1) + kink * bulge for top, bottom, kink in ARRISES]
+    index = sum((XX >= e).astype(int) for e in edges)
+    lit = face & (index % 2 == 1)
+    shade = face & (index % 2 == 0)
+    a.mask(lit, c("sand", 4))
+    a.mask(shade, c("rock", 3))
+    a.mask(shade & (f > .55), c("rock", 2))
+    for n, edge in enumerate(edges[:-1]):
+        if n % 2 == 0:
+            a.mask(lit & (XX - edge < 2) & (XX >= edge), c("ivory", 5))
+            a.mask(lit & (XX - edge >= 2) & (XX - edge < 3) & (YY % 9 < 5), c("ivory", 5))
+        else:
+            reach = 5 + n * 1.6
+            a.mask(shade & (XX - edge < reach) & (f > .08 + (XX - edge) / reach * .3), c("rock", 2))
+    for n in range(1, len(edges) - 1, 2):
+        behind = edges[n + 1]
+        cast = lit & (XX - behind >= 0) & (XX - behind < 4 + n * 1.5) & (f > .1 + (XX - behind) / (4 + n * 1.5) * .5)
+        a.mask(cast, c("sand", 2))
+    for level, shift_x, period in STRATA:
+        seam = np.abs(f - level - .012 * ((index * 5) % 3 - 1)) < .5 / tall
+        broken = (XX + shift_x + index * 7) % (period * 4) < period * 3
+        a.mask(lit & seam & broken, c("sand", 3))
+        a.mask(lit & shift(seam, 0, 1) & broken & ((XX + shift_x) % (period * 4) < period), c("sand", 3))
+        a.mask(shade & seam & broken, c("rock", 1))
+    a.mask(lit & (f < 3 / tall), c("sand", 2))
+    a.mask(face & (f > 1 - 5 / tall), c("rock", 2))
+    a.mask(face & (f > 1 - 2.5 / tall), c("rock", 1))
+    for x, level, length in LEDGES:
+        for k in range(length):
+            px = x + k
+            y = int(BROW[px] + (FOOT[px] - BROW[px]) * level)
+            hang = 1 + (k * 5 % 3 == 0) + (k > 2 and k < length - 3)
+            a.rect(px, y - 1, 1, 1, c("jungle", 5 if k < length * .6 else 4))
+            a.rect(px, y, 1, hang, c("jungle", 3))
+            a.rect(px, y + hang, 1, 2, c("rock", 2) if (index[y, px] % 2 == 0) else c("sand", 2))
+    lip = 3 + (XS - 694) / 46
+    turf = (YY >= (BROW - lip)[None, :]) & (YY < (BROW + 1 + (XS % 13 < 4) + (XS % 31 < 6))[None, :]) & (XX >= 700)
+    a.mask(turf, c("jungle", 4))
+    a.mask(turf & (YY >= BROW[None, :]), c("jungle", 3))
+    a.mask(turf & (YY < (BROW - lip + 1.2)[None, :]), c("jungle", 6))
+    a.mask(turf & (YY >= (BROW - lip + 1.2)[None, :]) & (YY < (BROW - lip + 2.4)[None, :]) & (XX % 7 < 4), c("jungle", 5))
+    for edge in edges[1:-1:2]:
+        gully = face & (np.abs(XX - edge) < 1.5) & (f < .22) & (f > 0)
+        a.mask(gully, c("jungle", 3))
+    hx, hy = 804, int(BROW[804] - lip[804]) + 1
+    for k in range(11):
+        half = round(np.sqrt(max(0, 1 - ((k - 10) / 11) ** 2)) * 13)
+        a.rect(hx - half, hy - 10 + k, 2 * half + 1, 1, c("slate", 3))
+        a.rect(hx - half, hy - 10 + k, max(1, half * 2 // 3), 1, c("slate", 4))
+        a.rect(hx + half * 2 // 3, hy - 10 + k, half - half * 2 // 3 + 1, 1, c("slate", 2))
+    a.rect(hx - 9, hy - 6, 19, 7, c("ivory", 3))
+    a.rect(hx - 9, hy - 6, 5, 7, c("ivory", 5))
+    a.rect(hx - 3, hy - 4, 9, 5, c("slate", 1))
+    lamps.rect(hx - 2, hy - 3, 4, 2, c("amber", 2))
+    lamps.rect(hx - 2, hy - 3, 2, 1, c("fire", 4))
+    mx = 782
+    my = int(BROW[mx] - lip[mx]) + 1
+    a.rect(mx, my - 15, 1, 15, c("ivory", 3))
+    for k, tone in enumerate((4, 4, 5, 5, 4, 4, 5)):
+        a.rect(mx + 1 + k, my - 15 + k // 2, 1, 3 - (k > 4), c("oxblood", tone) if k % 4 < 2 else c("ivory", 5))
+    lamps.px(mx, my - 16, c("fire", 3))
+    for x, r in CLUMPS:
+        y = int(BROW[min(W - 1, x)] - lip[min(W - 1, x)]) - r // 2
+        for dx, dy, rr, tone in ((0, 0, r, 2), (-1, -1, r - 1, 3), (-r // 2, -r // 3, max(1, r // 2), 4)):
+            a.disc(x + dx + .5, y + dy + .5, rr + .3, c("jungle", tone), ry=rr * .8 + .3)
+        a.rect(x - r + 2, y - r + 1 + (r > 5), max(1, r - 2), 1, c("jungle", 5))
+        a.rect(x + r // 3, y + r // 2, max(1, r // 2), 1, c("jungle", 1))
+    for x, tall_, lean in PALMS:
+        palm(a, x, int(BROW[x] - lip[x]) + 1, tall_, lean)
+    for x, y, w, h in ((696, 286, 7, 4), (708, 289, 5, 3), (724, 292, 9, 5), (748, 297, 6, 4), (770, 304, 11, 6), (802, 314, 8, 5), (826, 323, 13, 7), (858, 337, 10, 6)):
+        boulder = ((XX - x - w / 2) / (w / 2)) ** 2 + ((YY - y) / h) ** 2 <= 1
+        boulder &= YY <= y
+        a.mask(boulder, c("rock", 2))
+        a.mask(boulder & (XX < x + w * .4) & (YY < y - h * .3), c("rock", 4))
+        a.mask(boulder & (XX > x + w * .7), c("rock", 1))
+    return a, lamps
+
+
+SHORE = line([(286, 269), (536, 269), (540, 274), (566, 274), (612, 275), (640, 275), (694, 280), (696, 287), (740, 296), (790, 310), (840, 328), (880, 346)])
+FAIR = {3: c("cloud", 5), 4: c("cloud", 5), 5: c("cloud", 6), 6: c("cloud", 7), 7: c("ivory", 5)}
+CUMULUS = [(704, 98, 22), (352, 176, 12), (296, 240, 6), (424, 250, 5), (60, 186, 10), (236, 124, 8)]
+
+
+DARK = {3: c("cloud", 0), 4: c("cloud", 0), 5: c("cloud", 1), 6: c("cloud", 2), 7: c("cloud", 2)}
+
+
+def cumulus(state):
+    """Fair-weather cloud, flat underneath, each lit from wherever the sun stands to it."""
+    a = Art(W, H)
+    for cx, base, r in CUMULUS:
+        toward = 215 if cx > SUN[0] else 325
+        lobes = cloud.turret(cx, base - r * .45, r, 20, 7, 4, ORDER, 2, toward, 150, .72)
+        lobes += cloud.turret(cx + r * 1.35, base - r * .28, r * .6, 17, 7, 4, ORDER, 1, 300, 120, .7)
+        lobes += cloud.turret(cx - r * 1.2, base - r * .22, r * .5, 16, 7, 4, ORDER, 1, 240, 120, .7)
+        lobes.append((cx + r * 2.3, base - r * .1, r * .5, r * .28, 15, 7, 4))
+        lobes.append((cx - r * 2.0, base - r * .08, r * .45, r * .22, 15, 7, 4))
+        step, _ = cloud.planes((H, W), lobes, (SUN[0] - cx, SUN[1] - base - 40, 110), soft=3, cuts=(.2, .45, .7, .88))
+        step[YY > base] = -1
+        for k, colour in (FAIR if state == "landfall" else DARK).items():
+            a.mask(step == k, colour)
+    return a
+
+
+def swell_rows():
+    rows, y = [], HORIZON + 2.0
+    while y < H + 12:
+        rows.append(y)
+        y += 1.6 + 21 * ((y - HORIZON) / 182) ** 1.15
+    return rows
+
+
+SWELLS = swell_rows()
+COMB = HORIZON + 182 * ((np.arange(150) + .5) / 60) ** 1.6
+HEAVE = [(1, 0, 1), (1.15, -.5, .8), (1, 0, .5), (.85, .5, .75)]
+
+
+def sea(frame, state, mirror):
+    """Calm water after the blow: long low swells, the sun's path whole at the horizon and in flakes toward us,
+    pale shoals under the cape, and whatever stands on the shore lying broken in the water under it."""
+    a, lamps = Art(W, H), Art(W, H)
+    day = state == "landfall"
+    rng = np.random.RandomState(11)
+    depth = np.clip((YY - HORIZON) / 182, 0, 2.2)
+    band = np.searchsorted(COMB, YY[:, 0])
+    jitter = (((band * 37 + 11) % 17) / 16 - .5)[:, None]
+    centre = SUN[0] if day else SIGNAL
+    spread = lambda x, d: np.exp(-((x - centre) / ((20 if day else 9) + (74 if day else 30) * d)) ** 2)
+    value = 5.2 - 2.6 * np.minimum(depth, 1.25) ** .7 + 1.2 * spread(XX + jitter * 30, depth) * (1 - .3 * np.minimum(depth, 1.3))
+    step = np.clip(np.round(value), 2, 6).astype(int)
+    shape = np.zeros((H, W), int)
+    flake = np.zeros((H, W), int)
+    for j, y in enumerate(SWELLS):
+        d = (y - HORIZON) / 182
+        tall = min(9, .5 + 5 * d)
+        thick = 1 + (d > .45) + (d > 1.0)
+        period = 10 + 170 * d
+        x = -period * rng.rand()
+        n = 0
+        while x < W + period:
+            state_ = (n + j + frame) % 4
+            grow, lift, shine = HEAVE[state_]
+            half = period * (.2 + .2 * rng.rand())
+            cx = x + (.35 * half * (1 - abs(state_ - 2) / 2) if d < .15 else 0)
+            cy = y + (rng.rand() - .5) * tall * .5 + lift * (d > .4)
+            down = tall * grow
+            x0, x1 = max(0, int(cx - half * 1.2)), min(W, int(cx + half * 1.2) + 1)
+            y0, y1 = max(0, int(cy - thick - 1)), min(H, int(cy + down + 2))
+            if x1 > x0 and y1 > y0:
+                dx = (XX[y0:y1, x0:x1] + .5 - cx) / half
+                dy = YY[y0:y1, x0:x1] + .5 - cy
+                arch = np.sqrt(np.clip(1 - dx * dx, 0, 1))
+                skew = np.sqrt(np.clip(1 - ((dx - .1) / 1.1) ** 2, 0, 1))
+                crest = (np.abs(dx) < 1) & (dy > -thick * np.sqrt(arch)) & (dy <= 0)
+                face = (dy > 0) & (dy <= down * skew)
+                block = shape[y0:y1, x0:x1]
+                block[face] = -1
+                block[crest] = 1
+                sun = spread(cx, d)
+                if sun > .3 and (d < .8 or n % 3 != j % 3):
+                    reach = (.95 if d < .3 else .8) * shine * min(1, sun * 1.3)
+                    lit = (np.abs(dx + .1) < reach) & (dy > -(thick + (d > .3)) * np.sqrt(arch)) & (dy <= 0)
+                    flake[y0:y1, x0:x1][lit] = 3 if sun > .8 and d < .5 else 2 if sun > .55 else 1
+                elif sun > .12 and d < .8 and n % 2 == 0:
+                    flake[y0:y1, x0:x1][crest & (np.abs(dx) < .45 * shine)] = 1
+            x += period * (.8 + .7 * rng.rand())
+            n += 1
+    out = (YY - SHORE[None, :]) / (5 + np.clip(XS - 540, 0, 400) / 13)[None, :]
+    shoal = (XX >= 540) & (out >= 0)
+    lift = np.where(shoal & (out < 1.5), 1, 0) + np.where(shoal & (out < .7 + .12 * np.sin(XX / 9 + frame * 1.6)), 1, 0)
+    bright, deepen = mirror
+    tone = np.clip(step + shape + lift - deepen, 0, 7)
+    for k in range(8):
+        a.mask(tone == k, c("water", k))
+    a.blit(bright)
+    if day:
+        path = spread(XX + jitter * 10, depth)
+        a.mask((path > .55) & (depth < .26) & (shape >= 0), c("chart", 3))
+        a.mask((path > .8) & (depth < .15) & (shape >= 0), c("dawn", 7))
+        for k, colour in ((1, c("chart", 3)), (2, c("dawn", 7)), (3, c("fire", 6))):
+            a.mask(flake == k, colour)
+        a.mask((YY == HORIZON) & (XX < 290), c("chart", 2))
+    else:
+        a.remap(NIGHT)
+        a.remap(SEA_NIGHT)
+        path = spread(XX + jitter * 6, depth)
+        lamps.mask((flake >= 2) & (depth < .42) & (YY > HORIZON), c("violet", 2))
+        lamps.mask((path > .7) & (depth < .12) & (shape >= 0) & (YY > HORIZON), c("violet", 3))
+    surf = shoal & (out < .16 + .05 * np.sin(XX / 5 + frame * 1.6)) & ((XX + frame * 3) % 19 > 4)
+    a.mask(surf, c("foam", 2) if day else c("dawn", 2))
+    comb = shoal & (np.abs(out - .62 - .1 * np.sin(XX / 14 + frame * 1.6)) < .05) & ((XX * 3 + frame * 5) % 43 > 17) & (XX > 690)
+    a.mask(comb, c("foam", 1) if day else c("dawn", 1))
+    a.a[:HORIZON] = 0
+    return a, lamps
+
+
+BRIGHT = {c("ivory", 4), c("ivory", 5), c("sand", 3), c("sand", 4)}
+
+
+def lying(land, reach=22):
+    """What stands on the shore, upside down in the water under it and broken by the swell: light things keep their
+    colour, dark ones only deepen the water. Returns the light pieces and where the water deepens."""
+    solid = land.a[..., 3] > 0
+    bright, deepen = Art(W, H), np.zeros((H, W), int)
+    for x in range(286, W):
+        col = np.nonzero(solid[:, x])[0]
+        if not len(col):
+            continue
+        foot = col.max()
+        for k in range(1, min(reach, foot - col.min()) + 1):
+            y = foot + k + 1
+            sx = min(W - 1, x + (y % 4 == 1) - (y % 4 == 3))
+            if y >= H or y % 2 or (k > 9 and y % 4) or (k > 5 and (x + y) % 5 == 0):
+                continue
+            src = tuple(land.a[foot - k, sx])
+            if src in BRIGHT:
+                bright.px(x, y, src)
+            elif src[3]:
+                deepen[y, x] = 1
+    return bright, deepen
+
+
+def glints(lamps):
+    """Each lamp again in the water, as two or three dashes under it."""
+    out = Art(W, H)
+    for y, x in zip(*np.nonzero(lamps.a[..., 3] > 0)):
+        foot = int(SHORE[x]) + 1
+        for k in (2, 4, 7):
+            if foot + k < H and foot - 40 < y < foot:
+                out.px(x + (k == 4), foot + k + min(8, (foot - y) // 3), tuple(lamps.a[y, x]) if k < 7 else c("amber", 1))
+    return out
+
+
+BEAMS = [(188, 300, 2.0), (140, 120, 5.5), (352, 230, 2.4), (20, 70, 1.6)]
+PULSE = [44, 26, 0, 26]
+
+
+def beacon(turn, band, land):
+    """The light working: its beam in one of four places round the lamp, laid on the night sky a step lighter."""
+    a = Art(W, H)
+    x, y = LIGHT[0], LIGHT[1] - 41
+    angle, length, half = BEAMS[turn]
+    ux, uy = np.cos(np.radians(angle)), -np.sin(np.radians(angle))
+    along = (XX - x) * ux + (YY - y) * uy
+    across = np.abs((YY - y) * ux - (XX - x) * uy)
+    wedge = (along > 3) & (along < length) & (across < 1 + along * np.tan(np.radians(half))) & (YY < HORIZON) & ~land
+    for k in range(len(NIGHT_SKY)):
+        a.mask(wedge & (band == k), NIGHT_SKY[k + 1] if k < 4 else c("cloud", 4))
+    a.rect(x - 1, y - 3, 3, 5, c("fire", 5))
+    a.rect(x, y - 2, 1, 3, c("fire", 6))
+    if turn == 1:
+        a.rect(x - 4, y - 1, 9, 1, c("fire", 5))
+        a.rect(x, y - 6, 1, 11, c("fire", 5))
+        a.rect(x - 2, y - 2, 5, 3, c("fire", 6))
+    return a
+
+
+def signal(turn):
+    """Far out past where the storm stood, one cold light that is not ours, standing up from under the horizon."""
+    a = Art(W, H)
+    tall = PULSE[turn]
+    a.rect(SIGNAL - 1, HORIZON - 1, 3, 1, c("violet", 3))
+    a.px(SIGNAL, HORIZON - 1, c("violet", 4))
+    for k in range(tall):
+        t = k / tall
+        if t > .8 and k % 2:
+            continue
+        a.px(SIGNAL, HORIZON - 2 - k, c("violet", 4) if t < .45 else c("violet", 3) if t < .8 else c("violet", 2))
+    if tall > 30:
+        a.rect(SIGNAL - 5, HORIZON - 1, 11, 1, c("violet", 3))
+        a.rect(SIGNAL - 2, HORIZON - 1, 5, 1, c("violet", 4))
+        a.rect(SIGNAL - 1, HORIZON - 4, 3, 3, c("violet", 3))
+        a.rect(SIGNAL, HORIZON - 12, 1, 11, c("violet", 4))
+    return a
+
+
+WING = dict(kestrel=(1.3, (112, 46)), manta=(1.05, (58, 80)), wraith=(.95, (160, 88)))
+HEADING, BANK = 52, -5
+
+
+def flight():
+    """The three of them going home in a loose vic, small against the shore. Returns the hulls and three states of flame and lamps."""
+    hull = Art(220, 130)
+    back = np.array([-np.sin(np.radians(HEADING)), np.cos(np.radians(HEADING)) * np.cos(hero.LEAN)])
+    back /= np.linalg.norm(back)
+    side = np.array([-back[1], back[0]])
+    glow = [Art(220, 130) for _ in range(3)]
+    for name in ("wraith", "manta", "kestrel"):
+        k, centre = WING[name]
+        image, lamps = title.rendered(name, k, (220, 130), centre, HEADING, BANK)
+        for state, (length, width) in enumerate(((1.0, 1.0), (1.25, .9), (.8, 1.1))):
+            g = Art(220, 130)
+            for p in title.NOZZLES[name]:
+                x, y = hero.point(p, k, centre, HEADING, BANK)
+                for reach, half, colour in ((9 * k * length, 2.0 * k * width, c("fire", 3)), (6 * k * length, 1.4 * k * width, c("fire", 4)),
+                                            (3 * k * length, .8 * k * width, c("fire", 6))):
+                    tip = np.array([x, y]) + back * reach
+                    g.poly([tuple(np.array([x, y]) + side * half), tuple(tip), tuple(np.array([x, y]) - side * half), tuple(np.array([x, y]) - back * half * .6)], colour)
+            g.a[image[..., 3] > 0] = 0
+            g.blit(lamps)
+            glow[state].a[image[..., 3] > 0] = 0
+            glow[state].blit(g)
+        hull.blit(image)
+    return hull.a, [g.a for g in glow]
+
+
+def layers(state):
+    """Every layer of one state as four frames."""
+    day = state == "landfall"
+    heaven, band = sky(state)
+    far, flash = remnant()
+    land, lamps = Art(W, H), Art(W, H)
+    for art, lit in (town(), lighthouse(), cape()):
+        land.blit(art)
+        lamps.blit(lit)
+    hills = coast()
+    solid = (land.a[..., 3] > 0) | (hills.a[..., 3] > 0)
+    whole = Art(W, H)
+    whole.blit(hills)
+    whole.blit(land)
+    seas, glows = [], []
+    mirror = lying(whole)
+    for k in range(4):
+        water, cold = sea(k, state, mirror)
+        g = Art(W, H)
+        if day:
+            if k == 2:
+                g.blit(flash)
+            if k % 2 == 0:
+                g.rect(LIGHT[0] - 1, LIGHT[1] - 44, 3, 5, c("fire", 5))
+        else:
+            g.blit(beacon(k, band, solid))
+            g.blit(lamps)
+            g.blit(glints(lamps))
+            g.blit(cold)
+            g.blit(signal(k))
+        seas.append(water.a)
+        glows.append(g.a)
+    empty = np.zeros((H, W, 4), np.uint8)
+    still = lambda art: [(art if day else by_night(art)).a] * 4
+    return [("sky", [heaven.a] * 4), ("cirrus", [cirrus(band).a if day else empty] * 4), ("storm", [far.a if day else empty] * 4), ("cloud", [cumulus(state).a] * 4),
+            ("coast", still(hills)), ("sea", seas), ("shore", still(land)), ("glow", glows)]
+
+
+def build(save_picture):
+    frames = [layers(state) for state in STATES]
+    merged = [(name, a + b) for (name, a), (_, b) in zip(*frames)]
+    ase.write(ART / "title/ending.aseprite", (W, H), merged, [220] * 4 + [600] * 4, [("landfall", 0, 3), ("signal", 4, 7)],
+              [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, *SUN, 1, 1)], None, None), ("light", [(0, LIGHT[0], LIGHT[1] - 41, 1, 1)], None, None),
+               ("signal", [(4, SIGNAL, HORIZON - 1, 1, 1)], None, None), ("wide_view", [(0, 40, 0, 800, 450)], None, None),
+               ("phone_view", [(0, 440, 0, 270, 480)], None, None)], SWATCHES)
+    hull, glow = flight()
+    ase.write(ART / "title/ending_flight.aseprite", (220, 130), [("hull", [hull] * 3), ("glow", glow)], [70, 70, 70], [("burn", 0, 2)],
+              [("pivot", [(0, *WING["kestrel"][1], 1, 1)], None, None)], SWATCHES)
+    import stills
+    for name, make in (("ending", stills.ending), ("ending-signal", lambda w, h: stills.ending(w, h, "signal"))):
+        save_picture(make(800, 450), f"{name}-desktop", (1, 3))
+        save_picture(make(270, 480), f"{name}-phone", (1, 3))
