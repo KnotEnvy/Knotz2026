@@ -141,19 +141,19 @@ test('grazing charges the storm wake and a charged roll converts nearby bullets'
 test('score milestones award finite survival resources and reset on a new run', () => {
   const game = new Game();
   start(game);
-  game._awardScore(50000);
+  game._awardScore(40000);
   assert.equal(game.player.lives, 4);
   assert.equal(game._nextExtend, 1);
-  assert.ok(game.events.some(event => event.type === 'extend' && event.value === 50000));
+  assert.ok(game.events.some(event => event.type === 'extend' && event.value === 40000));
 
   game.player.hp = 2;
-  game._awardScore(110000);
+  game._awardScore(85000);
   assert.equal(game.player.hp, 4, 'a full life rack should receive repair');
 
   game.player.bombs = 1;
-  game._awardScore(190000);
+  game._awardScore(145000);
   assert.equal(game.player.bombs, 2, 'full lives and hull should receive a bomb');
-  game._awardScore(350000);
+  game._awardScore(270000);
   assert.equal(game._nextExtend, 4);
   const resources = [game.player.lives, game.player.hp, game.player.bombs];
   game._awardScore(1000000);
@@ -240,14 +240,14 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = boss.maxHp * 0.72 + 20;
   game._damageEnemy(boss, 400);
   assert.equal(boss.guard, true);
-  assert.equal(boss.guardUntil, 8);
+  assert.equal(boss.guardUntil, 9);
   assert.ok(boss.hp > 0 && boss.phase === 1);
   assert.ok(game.events.some(e => e.type === 'bossGuard'));
   game._damageEnemy(boss, 50);
   assert.equal(game.events.filter(e => e.type === 'bossGuard').length, 1, 'one cue per guarded phase');
   game.events = [];
 
-  boss.age = 8;
+  boss.age = 9;
   game.update(1 / 60, {});
   assert.equal(boss.phase, 2);
   assert.equal(boss.guard, false);
@@ -257,11 +257,11 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   game._damageEnemy(boss, 20);
   assert.ok(boss.hp < phase2Hp, 'damage resumes in phase two');
 
-  boss.age = 10;
+  boss.age = 11;
   boss.hp = boss.maxHp * 0.44 + 20;
   game._damageEnemy(boss, 400);
-  assert.ok(boss.guardUntil <= 14.5 && boss.guardUntil > 10);
-  boss.age = 14.5;
+  assert.ok(boss.guardUntil <= 18.5 && boss.guardUntil > 10);
+  boss.age = 18.5;
   game.update(1 / 60, {});
   assert.equal(boss.phase, 3);
   assert.equal(boss.guard, false);
@@ -274,8 +274,8 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = 20;
   game._damageEnemy(boss, 100);
   assert.equal(boss.hp, 1);
-  assert.ok(boss.guardUntil <= 23.5 && boss.guardUntil > 19);
-  boss.age = 23.5;
+  assert.ok(boss.guardUntil <= 29 && boss.guardUntil > 19);
+  boss.age = 29;
   game.update(1 / 60, {});
   assert.equal(boss.guard, false);
   assert.ok(game.events.some(e => e.type === 'bossGuardEnd'));
@@ -325,7 +325,7 @@ test('capped score resources and early relays no longer generate surplus bombs',
   assert.equal(bombs(3)[0][2].lead, 'bomb');
 });
 
-test('Vesper final phase alternates its counter-tide at a half-second cadence', () => {
+test('Vesper final phase alternates its counter-tide with a long beat between', () => {
   const game = new Game();
   start(game);
   game._spawnBoss();
@@ -336,7 +336,7 @@ test('Vesper final phase alternates its counter-tide at a half-second cadence', 
   game.threat = 0.15;
   game._updateEnemies(1 / 120);
   assert.ok(
-    boss.fireAt - boss.age > 0.8 && boss.fireAt - boss.age < 0.85,
+    boss.fireAt - boss.age > 1.1 && boss.fireAt - boss.age < 1.2,
     'the first boss gives a long beat between final-phase waves: ' + (boss.fireAt - boss.age).toFixed(3),
   );
 
@@ -386,8 +386,8 @@ test('Aurelia final phase alternates wing spirals without a pressure spike', () 
   game.threat = 0.4;
   game._updateEnemies(1 / 120);
   assert.ok(
-    boss.fireAt - boss.age > 0.59 && boss.fireAt - boss.age < 0.62,
-    'Aurelia phase three should leave a 0.6 s dodge interval: ' + (boss.fireAt - boss.age).toFixed(3),
+    boss.fireAt - boss.age > 0.86 && boss.fireAt - boss.age < 0.92,
+    'Aurelia phase three should leave a 0.9 s dodge interval: ' + (boss.fireAt - boss.age).toFixed(3),
   );
   const volley = () => {
     const before = game.bullets.length;

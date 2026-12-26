@@ -7,7 +7,7 @@ import { SECTOR_FOUR_BEATS, SECTOR_FOUR_LANES } from './sector4.js';
 import { SECTOR_FIVE_BEATS } from './sector5.js';
 import { SECTOR_SIX_BEATS } from './sector6.js';
 
-const SCORE_EXTENDS = [50000, 160000, 350000, 700000];
+const SCORE_EXTENDS = [40000, 125000, 270000, 540000];
 const DRILL_LOADOUTS = [
   null,
   { level: 8, escorts: 2, sidewinder: 1, signature: 1, shield: 1 },

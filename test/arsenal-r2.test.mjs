@@ -112,20 +112,20 @@ test('selectShip resets the airframe to a bare sortie loadout', () => {
   assert.equal(game.player.maxShield, 1);
 });
 
-test('shooting the armour off speeds the boss clock: a maxed arsenal kills Vesper sooner than the drill kit', () => {
+test('Vesper shows all three phases to every kit: about 30 s for the drill kit, never under 25 s for a maxed one', () => {
   for (const ship of SHIPS) {
     const drill = duel(ship, 1, DRILL_VESPER), maxed = duel(ship, 1, MAXED), reference = duel(ship, 1, REFERENCE);
-    assert.ok(drill.time > 13.8 && drill.time < 16.5, ship + ' the drill kit under a held aim takes 14-16 s: ' + drill.time.toFixed(2));
-    assert.ok(maxed.time > 9.2 && maxed.time < 11.5, ship + ' a P15 full kit kills Vesper in about 10 s: ' + maxed.time.toFixed(2));
-    assert.ok(reference.time > 9.2 && reference.time < 10.5, ship + ' the P25 reference kit cannot skip the phases: ' + reference.time.toFixed(2));
-    assert.ok(drill.time - maxed.time > 3 && maxed.time >= reference.time, ship + ' power is rewarded');
+    assert.ok(drill.time > 27 && drill.time < 35, ship + ' the drill kit under a held aim takes about 30 s: ' + drill.time.toFixed(2));
+    assert.ok(maxed.time > 24.5 && maxed.time < 29, ship + ' a P15 full kit takes 25-29 s: ' + maxed.time.toFixed(2));
+    assert.ok(reference.time > 24.5 && reference.time < 27, ship + ' the P25 reference kit cannot skip the phases: ' + reference.time.toFixed(2));
+    assert.ok(drill.time - maxed.time > 1.5 && maxed.time >= reference.time - 0.2, `${ship} power is rewarded: ${[drill.time, maxed.time, reference.time]}`);
     assert.deepEqual(maxed.guards, [1, 2, 3], 'every phase still raises its guard cue');
     assert.deepEqual(maxed.ends, [1, 2, 3], 'and ends it');
   }
 });
 
-test('no boss phase is shorter than its floor, however strong the arsenal: Vesper gives way sooner than the later flagships', () => {
-  const floors = { 1: [4, 2.3, 2.9], 2: [4.9, 3.8, 5.7], 3: [5.2, 4.9, 6.6] };
+test('no boss phase is shorter than its floor, however strong the arsenal', () => {
+  const floors = { 1: [7.6, 8, 8.9], 2: [8.5, 8.9, 9.7], 3: [9.3, 9.7, 11.4] };
   for (const stage of [1, 2, 3]) {
     const { starts, time } = duel('manta', stage, { level: 60, escorts: 6, sidewinder: 12, signature: 12 });
     const ends = [...starts.slice(1), time];
@@ -178,20 +178,20 @@ test('the guard countdown (guardUntil) falls faster than real time while the flo
   boss.hp = boss.maxHp * 0.72 + 5;
   game._damageEnemy(boss, 200);
   assert.equal(boss.guard, true);
-  assert.equal(boss.guardUntil, 8);
+  assert.equal(boss.guardUntil, 9);
   for (let i = 0; i < 120; i++) {
     boss.age += 1 / 120;
     game._damageEnemy(boss, 18);
     game._updateBossGuard(boss, 1 / 120);
   }
   assert.ok(boss.learnShift > 0.5, 'soaked damage buys learn age');
-  assert.ok(boss.guardUntil < 8 - 0.5 && boss.guardUntil >= 4, 'the unlock moves earlier but not past the phase minimum');
+  assert.ok(boss.guardUntil < 9 - 0.5 && boss.guardUntil >= 7.6, 'the unlock moves earlier but not past the phase minimum');
   boss.age = boss.guardUntil + 0.01;
   game.events = [];
   game._updateEnemies(1 / 120);
   assert.equal(boss.phase, 2);
   assert.ok(types(game).includes('bossGuardEnd'));
-  assert.ok(boss.age < 8, 'phase two arrives before the authored eight seconds');
+  assert.ok(boss.age < 9, 'phase two arrives before the authored nine seconds');
 });
 
 test('shield charges cap at 3 for every ship; each charge past the cap becomes +1 power', () => {

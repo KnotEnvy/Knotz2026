@@ -202,6 +202,13 @@ test('Act I generated drops are flavour: no escort, sidewinder, signature or shi
   assert.ok(items / wipes > 0.15 && items / wipes < 0.5, 'about a third of wipes drop it: ' + items + '/' + wipes);
 });
 
+const HULLS = [0, 6800, 19000, 23000, 145000];
+const braced = (stage, loadout) => {
+  const g = quiet('kestrel', stage);
+  kit(g, loadout);
+  return g._brace();
+};
+
 test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curtain craft', () => {
   const hp = (type, stage) => {
     const g = quiet('kestrel', stage);
@@ -219,8 +226,8 @@ test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curta
       g._spawnBoss();
       return g.boss.maxHp;
     }),
-    [6800, 19000, 23000, 145000],
-    'a flagship meets an arrival-ledger kit with its authored HP',
+    [1, 2, 3, 4].map(s => HULLS[s] * braced(s, ARRIVAL[s])),
+    'a flagship meets an arrival-ledger kit with its authored HP, braced for what the kit carries',
   );
 });
 
@@ -415,12 +422,12 @@ test('Act I mercy: a short kit meets softer craft and flagships; a ledger kit, d
     g._spawnBoss();
     return g.boss.maxHp;
   };
-  assert.equal(boss(2, ARRIVAL[2]), 19000);
-  assert.ok(boss(2, { ...ARRIVAL[2], level: 10 }) < 19000);
+  assert.equal(boss(2, ARRIVAL[2]), 19000 * braced(2, ARRIVAL[2]));
+  assert.ok(boss(2, { level: 10 }) < 19000);
   assert.equal(boss(4, { level: 2 }), 145000, 'LEVIATHAN never softens');
   const drill = new Game();
   drill.startDrill(3);
-  Object.assign(drill.player, { level: 2, escorts: 0 });
+  kit(drill, { level: 2 });
   drill._spawnBoss();
   assert.equal(drill.boss.maxHp, 23000, 'drills fly the authored flagship');
 });

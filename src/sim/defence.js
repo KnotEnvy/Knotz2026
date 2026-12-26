@@ -1,5 +1,4 @@
 import { ORBITAL_COOL, GHOST_REST } from './arsenal.js';
-import { CHAIN_TIME } from './kills.js';
 
 const REFLECTOR_RADIUS = 44, REFLECT_COST = 0.06;
 const WAKE_REACH = 46, TURNED_DAMAGE = 14;
@@ -86,8 +85,7 @@ export const defence = {
     this.graze++;
     this.stats.grazes++;
     this._awardScore(Math.ceil(GRAZE_POINTS * (1 + GRAZE_DARING * Math.max(0, near)) * this.combo));
-    this.combo = Math.min(8, this.combo + 0.025 + 0.05 * Math.max(0, near));
-    this._comboClock = CHAIN_TIME;
+    this._growChain(0.025 + 0.05 * Math.max(0, near));
     this._chargeWake(GRAZE_WAKE + GRAZE_WAKE_CLOSE * Math.max(0, near));
     this._event('brush', b.x, b.y, near);
     if (this.graze % 8 === 0) this._event('graze', p.x, p.y, this.graze);

@@ -279,3 +279,37 @@ test('the chain waits while there is nothing to shoot, and the guns rest under t
   for (let f = 0; f < 60; f++) calm.update(FRAME, {});
   assert.equal(calm.combo, 5, 'nor does it run down between sectors');
 });
+
+test('hits on a flagship hold the chain and pay by the damage done; armour holds it too, silence lets it run', () => {
+  const game = new Game();
+  game.startDrill(1);
+  const boss = game.boss;
+  Object.assign(game, { combo: 5, _comboClock: 0.1, practiceStage: 0 });
+  boss.age = 5;
+  const before = game.score;
+  for (let i = 0; i < 10; i++) game._damageEnemy(boss, boss.maxHp * 0.01);
+  assert.ok(Math.abs(game.score - before - 750) <= 75, 'ten hundredths at x5: ' + (game.score - before));
+  assert.equal(game._comboClock, 1.5);
+  boss.hp = boss.maxHp * 0.7201;
+  game._damageEnemy(boss, boss.maxHp * 0.02);
+  assert.ok(boss.guard);
+  game._comboClock = 0;
+  game._damageEnemy(boss, 1);
+  assert.equal(game._comboClock, 1.5);
+});
+
+test('the chain climbs ever slower and tops out at 9.9', () => {
+  const game = new Game(), kills = to => {
+    let n = 0;
+    while (game.combo < to && n < 999) {
+      game._growChain(0.13);
+      n++;
+    }
+    return n;
+  };
+  game.combo = 1;
+  const low = kills(4), high = kills(7);
+  assert.ok(high > low * 1.8, low + ' ' + high);
+  kills(99);
+  assert.equal(game.combo, 9.9);
+});

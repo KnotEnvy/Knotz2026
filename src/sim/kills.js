@@ -16,12 +16,16 @@ const LOSSES = {
   hullTurret: ['turretDown', 'gun'], stationTurret: ['stationTurretDown', 'gun'], mirrorEscort: ['mirrorEscortDown', 'slot'],
 };
 
-export const CHAIN_TIME = 4;
-const CHAIN_TOP = 8, CHAIN_HASTE = 0.8;
+const CHAIN_TIME = 4;
+const CHAIN_TOP = 9.9, CHAIN_HASTE = 1, CHAIN_STEEP = 8;
 
 export const kills = {
   _chainDrain() {
     return 1 + (CHAIN_HASTE * (this.combo - 1)) / (CHAIN_TOP - 1);
+  },
+  _growChain(gain) {
+    this.combo = Math.min(CHAIN_TOP, this.combo + gain / (1 + (CHAIN_STEEP * (this.combo - 1)) / (CHAIN_TOP - 1)));
+    this._comboClock = CHAIN_TIME;
   },
   _killEnemy(e, bomb = false, silent = false) {
     if (e.dead) return;
@@ -85,8 +89,7 @@ export const kills = {
   _fall(e) {
     const actOne = this.stage < ACT_TWO_STAGE;
     this.stats.kills++;
-    this.combo = Math.min(CHAIN_TOP, this.combo + (e.type === 'mini' ? 0.45 : 0.13));
-    this._comboClock = CHAIN_TIME;
+    this._growChain(e.type === 'mini' ? 0.45 : 0.13);
     this._awardScore(Math.round(e.value * this.combo));
     this._killStop(e);
     const drops = this._rollDrops(e, actOne);
