@@ -282,7 +282,8 @@ test('every satellite sweep leaves a reachable gap of 110 px or more at the ship
             game._satelliteSweep(sat, game.player);
             sweeps++;
             const h = game.hazards.at(-1);
-            assert.ok(h.rotating && h.warn === 1.15 && h.state === 'warn');
+            const cornered = Math.abs(crossing(h, py, h.angle0) - game.player.x) < 70;
+            assert.ok(h.rotating && Math.abs(h.warn - (cornered ? 1.6 : 1.15)) < 1e-9 && h.state === 'warn');
             for (const y of [py - 60, py, py + 60].filter(y => y >= 230 && y <= 820)) {
               const a = crossing(h, y, h.angle0), b = crossing(h, y, h.angle1), lo = Math.min(a, b) - h.width - 9,
                 hi = Math.max(a, b) + h.width + 9;
@@ -554,12 +555,16 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   w.selectShip('wraith');
   w.startDrill(6);
   w.hazards.length = 0;
-  w._sovereignMirror(w.boss);
-  const rails = w.hazards
-    .filter(h => h.kind === 'laser' && h.mirror)
-    .map(h => h.pos)
-    .sort((a, b) => a - b);
-  assert.equal(rails.length, 4, 'Wraith: four mirror rails');
+  const volley = () => {
+    w.hazards.length = 0;
+    w._sovereignMirror(w.boss);
+    return w.hazards
+      .filter(h => h.kind === 'laser' && h.mirror)
+      .map(h => h.pos)
+      .sort((a, b) => a - b);
+  };
+  const lessons = [volley(), volley(), volley()].map(v => v.length), rails = volley();
+  assert.deepEqual([...lessons, rails.length], [1, 2, 3, 4], 'Wraith: one mirror rail, then a pair, then the full rack of four');
   for (let i = 1; i < rails.length; i++) assert.ok(rails[i] - rails[i - 1] - 12 >= 100, 'rail gaps ' + rails.join(','));
 });
 
@@ -754,7 +759,7 @@ test('THE SOVEREIGN: the reference kit kills it in 70-100 s, no phase much longe
   }
 });
 
-test('THE SOVEREIGN holds a bare ship about three times longer than the reference kit (drill, no mercy)', () => {
+test('THE SOVEREIGN holds a bare ship about twice as long as the reference kit, and hands back a kit on the way (drill, no mercy)', () => {
   const game = new Game();
   game.selectShip('manta');
   game.startDrill(6);
@@ -766,7 +771,61 @@ test('THE SOVEREIGN holds a bare ship about three times longer than the referenc
     game.update(1 / 60, tracker(game));
   }
   assert.equal(game.mode, 'victory');
-  assert.ok(game.time >= 210 && game.time <= 320, 'bare kill time ' + game.time.toFixed(1));
+  assert.ok(game.time >= 120 && game.time <= 200, 'bare kill time ' + game.time.toFixed(1));
+  assert.ok(game.player.arsenal >= 40, 'kit at the end ' + game.player.arsenal);
+});
+
+test('THE SOVEREIGN pays a stripped pilot at every memory and phase, what is missing most first, and a kitted one nothing', () => {
+  const paid = loadout => {
+    const game = new Game();
+    game.selectShip('wraith');
+    game.startDrill(6);
+    kit(game, loadout);
+    game.pickups.length = 0;
+    game._sovereignKeepsake(game.boss);
+    return game.pickups.map(i => [i.type, i.value || 1]);
+  };
+  assert.deepEqual(paid(BARE), [['power', 5], ['signature', 1]]);
+  assert.deepEqual(paid({ ...BARE, level: 30, signature: 3 }), [['power', 3], ['escort', 1]]);
+  assert.deepEqual(paid(REFERENCE6), []);
+});
+
+test('ready ghosts take a copied rail for WRAITH and are spent by it; the next one hurts', () => {
+  const game = quiet6('wraith'), p = game.player;
+  p.shield = 0;
+  const rail = () => {
+    p.invuln = 0;
+    game.hazards.length = 0;
+    game._mirrorRail(p.x, 200, 0, 0.2);
+    game.hazards[0].state = 'fire';
+    game._meetBeams();
+  };
+  const hits = game.stats.hitsTaken;
+  rail();
+  assert.equal(game.stats.hitsTaken, hits);
+  assert.ok(p.orbitals.length && p.orbitals.every(o => o.cool > 1));
+  rail();
+  assert.equal(game.stats.hitsTaken, hits + 1);
+});
+
+test('satellites rest after a sweep and its return: at high threat no beam is up for at least 2 s', () => {
+  const game = quiet6();
+  game.threat = 0.88;
+  for (const [dir, x] of [[1, 200], [-1, 340]]) Object.assign(game._enemy('satellite', x, 240, { dir, fireAt: 0.1 }), { baseY: 240, hp: 1e9 });
+  let quiet = 0;
+  const rests = [];
+  for (let i = 0; i < 60 * 16; i++) {
+    game.threat = 0.88;
+    game.player.invuln = 9;
+    game._updateHazards(1 / 60);
+    game._updateEnemies(1 / 60);
+    if (!game.hazards.some(h => h.rotating)) quiet += 1 / 60;
+    else {
+      if (quiet) rests.push(quiet);
+      quiet = 0;
+    }
+  }
+  assert.ok(rests.length >= 2 && rests.slice(1).every(r => r > 1.9), 'rests ' + rests.map(r => r.toFixed(2)));
 });
 
 test('THE SOVEREIGN fades with a pilot stripped in the duel, and recovers with the kit, from the first phase on', () => {

@@ -46,7 +46,8 @@ export const collisions = {
       if (this.mode === 'gameover') return;
     }
     if (p.invuln > 0 || p.roll > 0) return;
-    if (this.hazards.some(bar => bar.kind === 'laser' && bar.state === 'fire' && this._laserTouches(bar, p))) this._hurtPlayer(p.x, p.y);
+    const bar = this.hazards.find(o => o.kind === 'laser' && o.state === 'fire' && this._laserTouches(o, p));
+    if (bar && !(bar.mirror && this._ghostsTake(bar))) this._hurtPlayer(p.x, p.y);
   },
   _takePickups() {
     const p = this.player;

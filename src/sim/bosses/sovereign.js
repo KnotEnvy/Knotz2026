@@ -10,6 +10,7 @@ const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_FADE = 0.12, SOVEREIGN_GIVE = 0.4, SOVEREIGN_FRAIL = 6, SOVEREIGN_FRAIL_FULL = 30;
 const SOVEREIGN_TOLL = 0.03;
 const MEMORIES = 5, MEMORY_STAY = 2.8;
+const KEEPSAKE_BELOW = 60, KEEPSAKE_SHARE = 12;
 const SOVEREIGN_ECHO_CYCLE = 10;
 const SOVEREIGN_RANK_FROM = 0.45, SOVEREIGN_RANK_FULL = 0.84;
 export const SOVEREIGN_RANK_HP = 0.3;
@@ -115,6 +116,16 @@ export const sovereign = {
     e.aimAt = e.age + 0.9;
     e.recalls = 0;
     this._event('mirrorMemory', e.x, e.y, e.memory);
+    this._sovereignKeepsake(e);
+  },
+  _sovereignKeepsake(e) {
+    const p = this.player, short = KEEPSAKE_BELOW - p.arsenal, held = { signature: p.signature, escort: p.escorts / 2, sidewinder: p.sidewinder };
+    if (short <= 0) return;
+    const least = Object.keys(held).reduce((a, b) => (held[b] < held[a] ? b : a));
+    this._dropMany(e.x, e.y + SOVEREIGN_SILL, [
+      { type: 'power', value: Math.ceil(short / KEEPSAKE_SHARE), recovery: true },
+      { type: least, recovery: true },
+    ]);
   },
   _sovereignRecall(e) {
     const p = this.player, y = e.y + SOVEREIGN_EYE, full = 0.6 + 0.4 * e.rank, some = n => Math.round(n * full);
@@ -150,6 +161,7 @@ export const sovereign = {
   },
   _sovereignEnterPhase(e) {
     this._clearHazards();
+    this._sovereignKeepsake(e);
     if (e.phase === 2) {
       e.mirrorAt = e.age + 2.4;
       e.aimAt = e.age + 1.6;
@@ -267,8 +279,8 @@ export const sovereign = {
         this._mirrorMissile(gx + side * (20 + rank * 14), gy + 10, Math.PI / 2 + side * (0.95 + rank * 0.25), this._vel(175), 2.6);
       }
     } else {
-      const frame = ++this._hazardId, bars = [], aimed = e.rails++ % 3 === 2, near = [0, 78, 78][band];
-      const xs = aimed || !near ? [p.x, ...(band > 1 ? [p.x - 150, p.x + 150] : [])] : band > 1 ? [p.x - 78, p.x + 78, p.x - 206, p.x + 206] : [p.x - 78, p.x + 78];
+      const most = Math.min(band, e.rails), frame = ++this._hazardId, bars = [], aimed = e.rails++ % 3 === 2, near = [0, 78, 78][most];
+      const xs = aimed || !near ? [p.x, ...(most > 1 ? [p.x - 150, p.x + 150] : [])] : most > 1 ? [p.x - 78, p.x + 78, p.x - 206, p.x + 206] : [p.x - 78, p.x + 78];
       for (const x of xs) bars.push(this._mirrorRail(x, e.y + SOVEREIGN_SILL + 34, 1, 0.22, e.id, frame));
       this._warnLasers(bars);
     }

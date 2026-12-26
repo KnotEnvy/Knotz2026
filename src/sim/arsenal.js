@@ -6,7 +6,8 @@ const OVERPOWER_DAMAGE = 0.06;
 export const MAX_ESCORTS = 6;
 export const ESCORT_BERTH = { kestrel: 44, manta: 52, wraith: 42 };
 const ORBIT_RADIUS = 46;
-export const ORBITAL_COOL = 0.6;
+export const ORBITAL_COOL = 0.6,
+  GHOST_REST = 2.6;
 const ORBITALS_SHOWN = 6;
 const BOLTS = [[2, 30, 25], [3, 22, 14], [4, 14, 7], [5, 10, 4], [3, 10, 2], [2, 8, 0]];
 const CRESCENTS = [[2, 38, 25], [3, 24, 14], [4, 13, 5], [3, 13, 3], [2, 13, 0]], RAILS = [[2, 24, 14], [3, 12, 6], [2, 18, 3], [1, 0, 0]];
@@ -328,6 +329,9 @@ export const arsenal = {
     this._signatureClock = Math.max(0.55, 1.5 - sig * 0.12);
     this._event('torpedoLaunch', p.x, p.y, count);
   },
+  _orbitalHaste() {
+    return 1 + Math.max(0, this.player.signature - ORBITALS_SHOWN) * 0.15;
+  },
   _updateArsenal(h, firing) {
     const p = this.player;
     if (p.reflector > 0) {
@@ -343,7 +347,7 @@ export const arsenal = {
       slot.y += (ty - slot.y) * k;
     }
     if (p.orbitals.length) {
-      const haste = 1 + Math.max(0, p.signature - ORBITALS_SHOWN) * 0.15;
+      const haste = this._orbitalHaste();
       p.orbitAngle = ((p.orbitAngle || 0) + h * 2.4) % (Math.PI * 2);
       const n = p.orbitals.length, scale = 1 + (p.level - 1) * 0.04;
       p.orbitals.forEach((o, i) => {

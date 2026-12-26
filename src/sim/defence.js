@@ -1,4 +1,4 @@
-import { ORBITAL_COOL } from './arsenal.js';
+import { ORBITAL_COOL, GHOST_REST } from './arsenal.js';
 import { CHAIN_TIME } from './kills.js';
 
 const REFLECTOR_RADIUS = 44, REFLECT_COST = 0.06;
@@ -64,6 +64,15 @@ export const defence = {
       return true;
     }
     return false;
+  },
+  _ghostsTake(bar) {
+    const p = this.player, ready = p.orbitals.filter(o => o.cool <= 0);
+    if (!ready.length) return false;
+    for (const o of ready) o.cool = GHOST_REST * this._orbitalHaste();
+    bar.state = 'off';
+    this.stats.orbitalEats++;
+    this._event('orbitalEat', p.x, p.y, ready.length);
+    return true;
   },
   _reportWards(tally) {
     const p = this.player, { reflected, eaten } = tally;
