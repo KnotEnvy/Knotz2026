@@ -1,4 +1,4 @@
-import { SR, compress, db, eq, hz, mixInto, mixPan, mixStereo, rng, saturate, secs } from './dsp.mjs';
+import { SR, clamp, compress, db, eq, hz, mixInto, mixPan, mixStereo, rng, saturate, secs } from './dsp.mjs';
 import { chorus, echo, monoBelow, reverb, widen } from './space.mjs';
 import { integrated } from './meter.mjs';
 import { DRUM_PAN, drum, timp } from '../instruments/drums.mjs';
@@ -11,7 +11,7 @@ export function note(name) {
   const m = /^([A-G])([#b]*)(-?\d)$/.exec(name); if (!m) throw new Error('Bad note ' + name);
   return 12 * (Number(m[3]) + 1) + STEP[m[1]] + [...m[2]].reduce((s, c) => s + (c === '#' ? 1 : -1), 0);
 }
-const QUALITY = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], add9: [0, 4, 7, 14], m9: [0, 3, 7, 14], sus4: [0, 5, 7], sus2: [0, 2, 7], 5: [0, 7], '7sus4': [0, 5, 7, 10], m7b5: [0, 3, 6, 10], 6: [0, 4, 7, 9] };
+const QUALITY = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], maj9: [0, 4, 7, 11, 14], add9: [0, 4, 7, 14], m9: [0, 3, 7, 14], sus4: [0, 5, 7], sus2: [0, 2, 7], 5: [0, 7], '7sus4': [0, 5, 7, 10], m7b5: [0, 3, 6, 10], 6: [0, 4, 7, 9] };
 export function chord(name) {
   const m = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(name), root = note(m[1] + '0') % 12;
   return { root, tones: QUALITY[m[2]].map(t => (root + t) % 12), bass: m[3] ? note(m[3] + '0') % 12 : root };
@@ -35,6 +35,11 @@ export function line(text, unit = 0.5) {
   return out;
 }
 export const shift = (notes, beats = 0, semis = 0, v = 1) => notes.map(n => ({ ...n, b: n.b + beats, p: n.p + semis, v: n.v * v }));
+export function breathe(notes, r, { v = 0.6, depth = 0.24, lag = 0.03 } = {}) {
+  const high = Math.max(...notes.map(n => n.p)), low = Math.min(...notes.map(n => n.p)), end = Math.max(...notes.map(n => n.b + n.d));
+  return notes.map((n, i) => { const height = (n.p - low) / Math.max(1, high - low), at = n.b / end, long = Math.min(1, n.full / 3); return { ...n, b: Math.max(0, n.b + lag * (0.8 * Math.sin(at * Math.PI * 2) + r.gauss() * 0.5) + (i && long === 1 ? lag * 0.6 : 0)), v: Math.max(0.16, v * (1 - depth / 2 + depth * (0.55 * height + 0.45 * long) + r.gauss() * 0.06 - (at > 0.85 ? depth * 0.35 : 0))) }; });
+}
+const ACCENT = { h: [1, 0.6, 0.84, 0.54], a: [1, 0.56, 0.8, 0.5], r: [1, 0.66, 0.88, 0.6], t: [1, 0.7, 0.9, 0.6] };
 const HIT = { X: 1, x: 0.76, o: 0.55, '-': 0.32 };
 
 export class Band {
@@ -60,8 +65,8 @@ export class Band {
       const hits = text.replace(/[\s|]/g, '');
       for (let i = 0; i < hits.length; i++) {
         const v = HIT[hits[i]]; if (!v) continue;
-        const vel = Math.min(1, v * (1 + this.r.gauss() * 0.06)), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
-        this.put(name, drum(kind, vel, this.serial++), Math.max(0, t), (0.35 + 0.65 * vel) * gain, DRUM_PAN[kind] || 0);
+        const vel = clamp(v * (ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
+        this.put(name, drum(kind, vel, this.serial++), Math.max(0, t), (0.2 + 0.8 * vel) * gain, DRUM_PAN[kind] || 0);
         if (name === this.kickTrack && (kind === 'k')) this.kicks.push(Math.max(0, t));
       }
     }
@@ -112,6 +117,7 @@ export class Band {
     for (const tr of this.tracks.values()) {
       let bus = tr.bus;
       if (tr.fx) bus = tr.fx(bus) || bus;
+      if (tr.warm) saturate(bus, tr.warm, 0.2);
       if (tr.eq.length) eq(bus, ...tr.eq);
       if (tr.comp) compress(bus, tr.comp);
       if (tr.duck && key) compress(bus, { threshold: -7, ratio: 2.2, knee: 1, attack: 0.003, release: 0.09, key: this.kickKey(), ...tr.duck });

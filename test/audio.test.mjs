@@ -5,12 +5,13 @@ import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
 
 const root = resolve(import.meta.dirname, '..'), RATE = 48000;
-globalThis.fetch = async url => { const file = String(url).split('/').at(-1).replace('.mp3', ''); return { ok: true, arrayBuffer: async () => new TextEncoder().encode(file).buffer }; };
+const names = Object.keys(MANIFEST.files), fetched = [];
+globalThis.fetch = async url => { const file = String(url).split('/').at(-1).replace('.mp3', ''); fetched.push(file); return { ok: true, arrayBuffer: async () => new Uint8Array(MANIFEST.files[file].bytes).fill(names.indexOf(file)).buffer }; };
 const { AudioEngine } = await import('../src/audio.js');
 const { CUES } = await import('../src/audio/cues.js');
 const { HANDLERS, PRIORITY, QUIET } = await import('../src/audio/events.js');
 const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');
-const { SECTORS, scoreFiles } = await import('../src/audio/score.js');
+const { SECTORS, filesFor, keysOf } = await import('../src/audio/score.js');
 const { findStart } = await import('../src/audio/bank.js');
 
 class Param {
@@ -36,17 +37,18 @@ class Context {
   createBiquadFilter() { return new Node(this, 'filter', { frequency: 350, Q: 1 }); }
   createDynamicsCompressor() { return new Node(this, 'compressor', { threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 }); }
   createBufferSource() { return new Source(this, 'source', { playbackRate: 1 }); }
-  decodeAudioData(data) { const file = new TextDecoder().decode(data); return Promise.resolve({ file, sampleRate: 8000, duration: MANIFEST.files[file].seconds, getChannelData: () => silence }); }
+  decodeAudioData(data) { const file = names[new Uint8Array(data)[0]]; return Promise.resolve({ file, sampleRate: 8000, numberOfChannels: 2, length: Math.round(data.byteLength), duration: 999, getChannelData: () => silence }); }
   async resume() { this.resumes++; if (this.refuse) throw new Error('not allowed'); this.state = 'running'; }
   async suspend() { this.state = 'suspended'; }
 }
 const silence = new Float32Array(1500), player = extra => ({ x: 270, y: 700, vx: 0, vy: 0, hp: 3, shipId: 'kestrel', level: 1, ...extra });
 const field = extra => ({ mode: 'playing', time: 5, stage: 1, stageTime: 5, stageGoal: [0, 60, 60, 60, 60, 60, 60], _transition: 0, player: player(), enemies: [], bullets: [], pickups: [], events: [], boss: null, ...extra });
 async function engine({ screen = 'play', stage = 1 } = {}) {
-  const audio = new AudioEngine(), ctx = new Context(); ctx.state = 'running'; audio.screen = screen; audio.game = field({ stage }); await audio.attach(ctx);
+  const audio = new AudioEngine(), ctx = new Context(); ctx.state = 'running'; audio.screen = screen; audio.game = field({ stage }); await audio.attach(ctx); audio.update(audio.game, 0); await audio.settle();
   const names = () => audio.voices.live.map(v => v.name);
+  const run = async (game, seconds) => { for (let i = 0; i < seconds * 4; i++) { step(game, 0.25); await audio.settle(); } };
   const step = (game, seconds = 1 / 60) => { const frames = Math.max(1, Math.round(seconds * 60)); for (let i = 0; i < frames; i++) { ctx.currentTime += 1 / 60; if (game.mode === 'playing') { game.time += 1 / 60; game.stageTime += 1 / 60; } audio.update(game, 1 / 60); game.events = []; } };
-  return { audio, ctx, names, step };
+  return { audio, ctx, names, step, run };
 }
 const send = (e, game, ...events) => { game.events = events; e.step(game); };
 
@@ -106,32 +108,58 @@ test('the siren is locked to the boss warning and stops with it', async () => {
   game.mode = 'playing'; e.audio.setScreen('play'); e.step(game, 0.1); const again = e.audio.voices.live.find(v => v.name === 'alert.boss' && !v.stopped); assert.ok(again && again.source.offset > MANIFEST.cues['alert.boss'].takes[0][0] + 0.3, 'resumes where the warning is');
 });
 
-test('music sections follow each other to the sample with whole-sample bars at 44.1 and 48 kHz', async () => {
-  for (const [name, piece] of Object.entries(MANIFEST.music)) for (const s of Object.values(piece.sections)) { for (const rate of [44100, 48000]) assert.ok(Math.abs(s.seconds * rate - Math.round(s.seconds * rate)) < 1e-3, name); assert.ok(s.full > s.seconds, 'a tail to overlap the next section'); }
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), order = [], parts = new Map();
-  for (let i = 0; i < 60 * 95; i++) { e.step(game); for (const p of e.audio.score.deck.parts) if (!parts.has(p.start)) { parts.set(p.start, p); order.push(p); } }
-  assert.deepEqual(order.slice(0, 6).map(p => p.section), ['intro', 'verse', 'verse2', 'chorus', 'reef', 'verse']);
-  for (let i = 1; i < order.length; i++) assert.ok(Math.abs(order[i].from - order[i - 1].end) < 1e-9);
-  for (const p of order) assert.equal(new Set(p.sources.map(s => s.source.at)).size, 1, 'stems start together');
+test('music follows its form to the sample with whole-sample bars at 44.1 and 48 kHz', async () => {
+  for (const [name, piece] of Object.entries(MANIFEST.music)) for (const s of Object.values(piece.sections)) {
+    for (const c of s.chunks) { for (const rate of [44100, 48000]) assert.ok(Math.abs(c.seconds * rate - Math.round(c.seconds * rate)) < 1e-3, name); assert.ok(c.full > c.seconds, 'overlaps what follows'); }
+    assert.ok(Math.abs(s.chunks.reduce((a, c) => a + c.seconds, 0) - s.seconds) < 1e-5);
+  }
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), parts = new Map(), { order, loop } = MANIFEST.music.sector1;
+  for (let i = 0; i < 4 * 150; i++) { await e.run(game, 0.25); for (const p of e.audio.score.deck.parts) parts.set(p.from, p); }
+  const played = [...parts.values()].sort((a, b) => a.from - b.from), sections = played.filter((p, i) => !i || p.start !== played[i - 1].start).map(p => p.section);
+  assert.deepEqual(sections.slice(0, order.length + 2), [...order, ...order.slice(loop, loop + 2)]);
+  for (let i = 1; i < played.length; i++) assert.ok(Math.abs(played[i].from - played[i - 1].end) < 1e-9);
+  for (const p of played) { assert.equal(p.sources.length, 2); assert.equal(new Set(p.sources.map(s => s.source.at)).size, 1, 'stems start together'); }
+});
+
+test('only the music in use stays decoded', async () => {
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, held = () => [...bank.ready.keys()].filter(k => k.startsWith('music-sector1')).length, total = Object.values(MANIFEST.music.sector1.sections).reduce((a, s) => a + s.chunks.length * 2, 0);
+  let most = 0; for (let i = 0; i < 60; i++) { await e.run(game, 1); most = Math.max(most, held()); } assert.ok(most <= 6 && most < total, 'held ' + most + ' of ' + total);
+  assert.ok(![...bank.ready.keys()].some(k => k.startsWith('music-title')));
+});
+
+test('a chunk that arrives late joins in time instead of shifting the music', async () => {
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }); await e.run(game, 2); const { deck } = e.audio.score, bank = e.audio.bank, has = bank.has; bank.has = () => false; e.step(game, 5.5); bank.has = has; e.step(game, 0.1);
+  const [first, second] = deck.parts; assert.equal(second.section, 'verse'); assert.ok(second.from > first.end); assert.ok(Math.abs(second.start - first.end) < 1e-9);
 });
 
 test('the music rises with the action and settles afterwards', async () => {
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }); e.step(game, 5); assert.equal(e.audio.score.level, 'calm'); const calm = e.audio.score.deck.stems.drive.gain.value;
-  game.enemies = Array.from({ length: 12 }, () => ({ y: 200, type: 'dart' })); game.bullets = Array.from({ length: 20 }, () => ({ x: 1, y: 1, age: 9, kind: 'red' })); e.step(game, 3); assert.equal(e.audio.score.level, 'full'); assert.ok(e.audio.score.deck.stems.drive.gain.value > calm * 3);
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }); e.step(game, 5); assert.equal(e.audio.score.level, 'calm'); const calm = e.audio.score.deck.stems.fire.gain.value;
+  game.enemies = Array.from({ length: 12 }, () => ({ y: 200, type: 'dart' })); game.bullets = Array.from({ length: 20 }, () => ({ x: 1, y: 1, age: 9, kind: 'red' })); e.step(game, 3); assert.equal(e.audio.score.level, 'full'); assert.ok(e.audio.score.deck.stems.fire.gain.value > calm * 3);
   game.enemies = []; game.bullets = []; e.step(game, 1); assert.equal(e.audio.score.level, 'full', 'does not flap'); e.step(game, 5); assert.equal(e.audio.score.level, 'calm');
 });
 
-test('the boss theme follows the boss phases and gives way to the clear stinger', async () => {
+test('the boss theme follows the boss phases, then the fanfare hands over to the interlude', async () => {
   const e = await engine(), game = field({ time: 61 }); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
-  e.step(game, 0.2); assert.equal(e.audio.state.piece, 'vesper'); assert.equal(e.audio.state.section, 'enter'); e.step(game, 4); assert.equal(e.audio.state.section, 'hunt');
-  for (const [phase, section] of [[2, 'siege'], [3, 'fury']]) { game.boss.phase = phase; e.step(game, 1); assert.equal(e.audio.state.section, section); }
-  game.boss = null; game._transition = 3.4; const before = e.ctx.started.length; e.step(game, 2); assert.equal(e.audio.score.stinger?.piece, 'clear'); assert.ok(e.ctx.started.slice(before).every(s => s.buffer.file !== 'music-vesper'));
+  await e.run(game, 0.5); assert.equal(e.audio.state.piece, 'vesper'); assert.equal(e.audio.state.section, 'enter'); await e.run(game, 4); assert.equal(e.audio.state.section, 'hunt');
+  for (const [phase, section] of [[2, 'siege'], [3, 'fury']]) { game.boss.phase = phase; await e.run(game, 1); assert.equal(e.audio.state.section, section); }
+  game.boss = null; game._transition = 3.4; await e.run(game, 2); assert.equal(e.audio.score.stinger?.piece, 'clear'); assert.equal(e.audio.state.piece, null);
+  game.stage = 2; game._transition = 0; await e.run(game, 6); assert.equal(e.audio.state.piece, 'interlude');
 });
 
-test('a sector without music stays silent instead of failing', async () => {
+test('ordinary combat never ducks the music; danger and large blasts do', () => {
+  for (const [name, { duck }] of Object.entries(CUES)) if (/^(gun|hit|shot|pick|water|missile|graze)|boom\.(small|medium)|power\.up|squadron/.test(name)) assert.ok(!duck?.music, name);
+  for (const name of ['alert.lane', 'alert.flank', 'alert.lock', 'player.hit', 'player.lost', 'boom.large', 'boom.boss', 'bomb.nova']) assert.ok(CUES[name].duck.music[0] < -2, name);
+});
+
+test('a held trigger settles back after the first quarter second and recovers after a pause', async () => {
+  const e = await engine(), game = field(), gains = []; const fire = n => { for (let i = 0; i < n; i++) { send(e, game, { type: 'shoot', x: 270, y: 700 }); gains.push(20 * Math.log10(e.audio.voices.live.filter(v => v.name === 'gun.kestrel').at(-1).level.gain.value)); e.step(game, 5 / 60); } };
+  const mean = list => list.reduce((a, b) => a + b, 0) / list.length; fire(12); assert.ok(mean(gains.slice(5)) < gains[0] - 2.5, gains.join()); e.step(game, 1); fire(1); assert.ok(gains.at(-1) > mean(gains.slice(5, 12)) + 2.5);
+});
+
+test('a sector without its own music gets the interlude instead of bare wind', async () => {
   const e = await engine({ stage: 5 }), game = field({ stage: 5 }), warn = console.warn, seen = []; console.warn = (...a) => seen.push(a); try { e.step(game, 2); send(e, game, { type: 'shoot', x: 270, y: 700 }); } finally { console.warn = warn; }
-  assert.deepEqual(seen, []); assert.equal(e.audio.state.piece, null); assert.ok(Number.isFinite(e.audio.state.barPhase)); assert.ok(e.names().includes('gun.kestrel'));
-  for (const stage of Object.keys(SECTORS)) for (const file of scoreFiles(stage)) assert.ok(MANIFEST.files[file]);
+  assert.deepEqual(seen, []); assert.equal(e.audio.state.piece, 'interlude'); assert.ok(Number.isFinite(e.audio.state.barPhase)); assert.ok(e.names().includes('gun.kestrel'));
+  for (const stage of Object.keys(SECTORS)) for (const file of filesFor(stage)) assert.ok(MANIFEST.files[file]);
 });
 
 test('music, effects and ambience have separate levels; mute silences everything', async () => {
@@ -154,14 +182,14 @@ test('unlock makes one context, retries after a refusal and reports nothing play
 
 test('a file that cannot be loaded costs only its own sound', async () => {
   const warn = console.warn; let warned = 0; console.warn = () => { warned++; };
-  try { const e = await engine(); e.step(field()); for (const f of ['sfx-wide', 'music-sector1-lead']) { e.audio.bank.ready.delete(f); e.audio.bank.failed.add(f); } e.audio.score.restart(e.ctx.currentTime); const game = field({ time: 6 }); send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }, { type: 'shoot', x: 270, y: 700 }); assert.ok(e.names().includes('gun.kestrel')); e.step(game, 1); assert.equal(e.audio.state.piece, 'sector1'); } finally { console.warn = warn; }
+  try { const e = await engine(); e.step(field()); for (const f of ['sfx-wide', keysOf('sector1', 'intro')[1]]) { e.audio.bank.ready.delete(f); e.audio.bank.failed.add(f); } e.audio.score.restart(e.ctx.currentTime); const game = field({ time: 6 }); send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }, { type: 'shoot', x: 270, y: 700 }); assert.ok(e.names().includes('gun.kestrel')); e.step(game, 1); assert.equal(e.audio.state.piece, 'sector1'); } finally { console.warn = warn; }
   assert.equal(warned, 0);
 });
 
 test('the sync pulse finds the start of a file whatever padding the decoder adds', () => {
   const { sync } = MANIFEST;
-  for (const rate of [44100, 48000]) for (const pad of [0, 1105, 2257.4]) {
-    const x = new Float32Array(12000); for (let i = 0; i < x.length; i++) { const t = (i - pad) / rate - sync.at; if (t >= 0 && t <= sync.length) x[i] = 0.7 * Math.sin(Math.PI * t / sync.length) ** 2 * Math.sin(2 * Math.PI * (1400 * t + 110000 * t * t)); }
+  for (const rate of [44100, 48000]) for (const pad of [0, 1105, 2257.4, 4514]) {
+    const x = new Float32Array(16000); for (let i = 0; i < x.length; i++) { const t = (i - pad) / rate - sync.at; if (t >= 0 && t <= sync.length) x[i] = 0.7 * Math.sin(Math.PI * t / sync.length) ** 2 * Math.sin(2 * Math.PI * (1400 * t + 110000 * t * t)); }
     assert.ok(Math.abs(findStart(x, rate) * rate - pad) < 0.1, rate + ' ' + pad);
   }
 });
@@ -169,6 +197,6 @@ test('the sync pulse finds the start of a file whatever padding the decoder adds
 test('the shipped files match the manifest and the size budget', () => {
   const files = readdirSync(join(root, 'assets/audio')).map(f => f.replace('.mp3', '')).sort(); assert.deepEqual(files, Object.keys(MANIFEST.files).sort());
   const size = f => statSync(join(root, 'assets/audio', f + '.mp3')).size; for (const f of files) assert.equal(size(f), MANIFEST.files[f].bytes, f);
-  assert.ok(files.reduce((a, f) => a + size(f), 0) < 12e6); assert.ok(size('sfx-ui') + size('music-title-air') < 1.2e6, 'first sound arrives quickly');
+  assert.ok(files.reduce((a, f) => a + size(f), 0) < 12e6); assert.ok(size('sfx-ui') + size('sfx-ui-wide') + Object.values(MANIFEST.music.title.sections.dawn.chunks[0].bytes).reduce((a, [, n]) => a + n, 0) < 0.8e6, 'first sound arrives quickly');
   assert.ok(!existsSync(join(root, 'src/sfx.js')));
 });

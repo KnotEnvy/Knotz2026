@@ -1,17 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../../src/audio/manifest.js';
 import { CUES } from '../../src/audio/cues.js';
 import { findStart } from '../../src/audio/bank.js';
+import { keysOf } from '../../src/audio/score.js';
 
 const root = resolve(import.meta.dirname, '../..'), out = resolve(process.argv[2] || join(root, 'artifacts/audio/listen')), RATE = 48000;
 mkdirSync(out, { recursive: true });
 const run = (args, input) => { const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { input, maxBuffer: 1 << 30 }); if (r.status !== 0) throw new Error(String(r.stderr)); return r.stdout; };
 const decoded = new Map();
-function open(file) {
-  if (!decoded.has(file)) { const raw = run(['-i', join(root, 'assets/audio', file + '.mp3'), '-f', 'f32le', '-ac', '2', '-ar', String(RATE), '-']), x = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), left = Float32Array.from({ length: x.length / 2 }, (_, i) => x[2 * i]); decoded.set(file, { x, start: findStart(left.subarray(0, 12000), RATE) }); }
-  return decoded.get(file);
+function open(key) {
+  if (!decoded.has(key)) { const [file, range] = key.split('@'), all = readFileSync(join(root, 'assets/audio', file + '.mp3')), [from, length] = range ? range.split('+').map(Number) : [0, all.length], raw = run(['-f', 'mp3', '-i', '-', '-f', 'f32le', '-ac', '2', '-ar', String(RATE), '-'], all.subarray(from, from + length)), x = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), left = Float32Array.from({ length: x.length / 2 }, (_, i) => x[2 * i]); decoded.set(key, { x, start: findStart(left.subarray(0, 12000), RATE) }); }
+  return decoded.get(key);
 }
 class Tape {
   constructor() { this.x = new Float32Array(RATE * 2 * 420); this.end = 0; }
@@ -20,8 +21,8 @@ class Tape {
 }
 const amp = db => 10 ** (db / 20), clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`, list = [];
 for (const [name, p] of Object.entries(MANIFEST.music)) {
-  const order = p.phases ? [p.order[0], ...Object.values(p.phases)] : [...p.order, ...(p.loop ? [p.loop] : [])], tape = new Tape(), marks = []; let at = 0;
-  for (const s of order) { const e = p.sections[s]; for (const file of Object.values(p.files)) tape.add(file, at, e.at, e.full); marks.push(clock(at) + ' ' + s); at += e.seconds; }
+  const order = p.phases ? [p.order[0], ...Object.values(p.phases).flat()] : [...p.order, ...(p.loop === null || p.order.length === 1 ? [] : [p.order[p.loop]])], tape = new Tape(), marks = []; let at = 0;
+  for (const s of order) { const e = p.sections[s]; e.chunks.forEach((c, i) => { for (const key of keysOf(name, s, i)) tape.add(key, at + c.at, MANIFEST.sync.start, c.full); }); marks.push(clock(at) + ' ' + s); at += e.seconds; }
   tape.save('music-' + name); list.push(`music-${name}.mp3  ${p.bpm} bpm  ${marks.join(', ')}`);
 }
 const reel = new Tape(), marks = []; let at = 0.5;

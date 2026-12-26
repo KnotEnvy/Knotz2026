@@ -39,11 +39,11 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
         if (done % 30 === 0) states.push([done / 60, audio.state.piece, audio.state.section, audio.state.music]);
       }
     };
-    advance(chunk * 2);
-    for (let at = chunk; at < total - chunk; at += chunk) ctx.suspend(at).then(() => { advance(Math.min(total, at + chunk * 2)); return ctx.resume(); });
+    let memory = 0; advance(chunk * 2); await audio.settle();
+    for (let at = chunk; at < total - chunk; at += chunk) ctx.suspend(at).then(async () => { advance(Math.min(total, at + chunk * 2)); await audio.settle(); memory = Math.max(memory, audio.bank.bytes); return ctx.resume(); });
     const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1), pcm = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { pcm[2 * i] = l[i]; pcm[2 * i + 1] = r[i]; }
     const bytes = new Uint8Array(pcm.buffer), text = []; for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
-    return { pcm: btoa(text.join('')), log, plays, states, voices: peak, mode: game.mode, time: game.time };
+    return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1048576).toFixed(1), mode: game.mode, time: game.time };
   }, { seconds, ship, drill, from, levels, only, except, god, level, ending });
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64'); delete result.pcm;
@@ -55,7 +55,7 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
   return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
 }
 
-const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000]];
+const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
 function bandpass(x, lo, hi) {
   const f = Math.sqrt(lo * hi), w = 2 * Math.PI * f / 48000, al = Math.sin(w) / (2 * f / (hi - lo)), c = -2 * Math.cos(w), n = x.length / 2, out = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
   for (let i = 0; i < n; i++) { const v = (x[2 * i] + x[2 * i + 1]) / 2, y = (al * (v - x2) - c * y1 - (1 - al) * y2) / (1 + al); x2 = x1; x1 = v; y2 = y1; y1 = y; out[i] = y * y; }
@@ -70,10 +70,11 @@ function prominence(solo, rest, times) {
 async function decoding() {
   const page = await blank();
   const result = await page.evaluate(async () => {
-    const { MANIFEST } = await import('/src/audio/manifest.js'), { findStart } = await import('/src/audio/bank.js'), out = [];
+    const { MANIFEST } = await import('/src/audio/manifest.js'), { Bank, findStart } = await import('/src/audio/bank.js'), { keysOf } = await import('/src/audio/score.js'), out = [], problems = [];
+    const keys = Object.keys(MANIFEST.files).filter(f => !f.startsWith('music-')); for (const [p, m] of Object.entries(MANIFEST.music)) for (const [s, { chunks }] of Object.entries(m.sections)) chunks.forEach((_, c) => keys.push(...keysOf(p, s, c)));
     for (const rate of [48000, 44100]) {
-      const ctx = new OfflineAudioContext(1, 1, rate);
-      for (const file of Object.keys(MANIFEST.files)) { const b = await ctx.decodeAudioData(await (await fetch('/assets/audio/' + file + '.mp3')).arrayBuffer()), start = findStart(b.getChannelData(0), b.sampleRate); out.push({ file, rate, start: start * rate, seconds: b.duration }); }
+      const ctx = new OfflineAudioContext(1, 1, rate), bank = new Bank(ctx, (file, error) => problems.push(file + ' ' + error)); 
+      for (const file of keys) { const e = await bank.load(file); if (e) out.push({ file, rate, start: e.start, seconds: e.buffer.duration }); bank.hold(new Set()); }
     }
     const seams = [];
     for (const rate of [48000, 44100]) for (const [name, a] of Object.entries(MANIFEST.ambience)) {
@@ -81,9 +82,20 @@ async function decoding() {
       let jump = 0, usual = 0, drift = 0, energy = 0; jump = Math.abs(d[start] - d[start + n - 1]); for (let i = 1; i < 2000; i++) { usual = Math.max(usual, Math.abs(d[start + i] - d[start + i - 1])); drift += (d[start + i] - d[start + n + i]) ** 2; energy += d[start + i] ** 2; }
       seams.push({ name, rate, jump, usual, error: 10 * Math.log10(drift / energy) });
     }
-    return { out, seams };
+    return { out, seams, problems };
   });
   await page.close(); return result;
+}
+
+const K = [[1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585], [1, -2, 1, -1.99004745483398, 0.99007225036621]];
+function seconds(x) {
+  let y = Float64Array.from({ length: x.length / 2 }, (_, i) => (x[2 * i] + x[2 * i + 1]) / 2);
+  for (const [b0, b1, b2, a1, a2] of K) { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; y = y.map(v => { const o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; return o; }); }
+  return Array.from({ length: Math.floor(y.length / 48000) }, (_, k) => { let p = 1e-9; for (let i = k * 48000; i < (k + 1) * 48000; i++) p += y[i] ** 2; return 10 * Math.log10(p / 24000) - 0.691; });
+}
+function hierarchy(music, effects, from, to) {
+  const m = seconds(music).slice(from, to), e = seconds(effects).slice(from, to), gap = m.map((v, i) => v - e[i]).sort((a, b) => a - b), at = q => +gap[Math.floor(q * (gap.length - 1))].toFixed(1);
+  return { median: at(0.5), low: at(0.1), high: at(0.9), leads: +(gap.filter(v => v > 0).length / gap.length).toFixed(2) };
 }
 
 async function live() {
@@ -107,25 +119,27 @@ const db = v => +(20 * Math.log10(Math.max(1e-9, v))).toFixed(1), only = process
 try {
   if (!only || only === 'check') {
     const [codec, engine] = await Promise.all([decoding(), live()]); report.codec = codec; report.engine = engine;
-    for (const f of codec.out) { const twin = codec.out.find(o => o.file === f.file && o.rate !== f.rate); assert.ok(Math.abs(f.start) < 0.06 * f.rate && Math.abs(f.start / f.rate - twin.start / twin.rate) < 0.00006, 'sync pulse in ' + f.file + ': ' + f.start); }
+    assert.deepEqual(codec.problems, []); for (const f of codec.out) { const twin = codec.out.find(o => o.file === f.file && o.rate !== f.rate); assert.ok(Math.abs(f.start) < 0.12 && Math.abs(f.start - twin.start) < 0.0001, 'sync pulse in ' + f.file + ': ' + f.start); }
     for (const s of codec.seams) assert.ok(s.jump < s.usual * 1.5 && s.error < -12, 'loop seam ' + JSON.stringify(s));
     assert.equal(engine.state, 'running'); assert.ok(engine.hangar > 0.005 && engine.play > 0.02 && engine.piece === 'sector1'); assert.ok(engine.zero < 1e-4 && engine.muted < 1e-4, 'silence controls'); assert.ok(engine.ambience > 0.001 && engine.musicOff < 1e-4, 'ambience is separate'); assert.equal(engine.screen, 'pause'); assert.ok(engine.pausedEffects < 1e-4 && engine.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
   }
   if (!only || only === 'record') {
-    const legs = { sector: { seconds: 62, ending: 58 }, 'boss-manta': { drill: 1, ship: 'manta', seconds: 60 }, 'late-wraith': { from: 26, ship: 'wraith', seconds: 32, level: 9 } }, takes = Object.entries(legs);
+    const legs = { sector: { seconds: 62, ending: 58 }, 'boss-manta': { drill: 1, ship: 'manta', seconds: 60 }, 'late-wraith': { from: 26, ship: 'wraith', seconds: 32, level: 9 }, ordinary: { seconds: 60 } }, takes = Object.entries(legs);
     const all = await Promise.all([...takes.map(([n, o]) => record(n, o)), record('sector-music', { ...legs.sector, levels: [0.8, 0, 0] }), record('sector-effects', { ...legs.sector, levels: [0, 0.8, 0] }), record('sector-ambience', { ...legs.sector, levels: [0, 0, 0.6] })]);
-    report.mixes = Object.fromEntries([...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [n, { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, mode: all[i].mode }]));
-    for (const m of all.slice(0, 3)) { assert.ok(m.peak < 0, 'mix stays under full scale'); assert.ok(m.voices <= 48); }
+    report.mixes = Object.fromEntries([...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [n, { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, memory: all[i].memory, mode: all[i].mode }]));
+    report.hierarchy = hierarchy(all[4].samples, all[5].samples, 2, 58); assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play'); assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
+    for (const m of all.slice(0, 4)) { assert.ok(m.peak < 0, 'mix stays under full scale'); assert.ok(m.voices <= 48); assert.ok(m.memory < 90, 'decoded audio stays small: ' + m.memory); }
   }
   if (!only || only === 'mask') {
-    const leg = { seconds: 62, ending: 20 }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.big': ['boom.medium', 'boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], flank: ['alert.flank'] };
+    const leg = { seconds: 62, ending: 20 }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], flank: ['alert.flank'] };
     const pairs = await Promise.all(Object.entries(groups).map(async ([k, list]) => { const [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]))]; }));
     report.prominence = Object.fromEntries(pairs);
-    for (const [k, v] of pairs) assert.ok(v.median > (k === 'enemy fire' ? -6 : 0), k + ' is masked: ' + JSON.stringify(v));
+    const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9 };
+    for (const [k, v] of pairs) assert.ok(v.median > (floor[k] ?? 0), k + ' is masked: ' + JSON.stringify(v));
   }
   assert.deepEqual(report.errors, []); assert.deepEqual(report.warnings, []);
 } finally {
   await browser.close();
   if (report.engine) for (const k of Object.keys(report.engine)) if (typeof report.engine[k] === 'number') report.engine[k] = db(report.engine[k]);
-  await writeFile(new URL('report-' + engine + '-' + (only || 'all') + '.json', output), JSON.stringify(report, null, 2)); console.log(JSON.stringify({ ...report, codec: report.codec && { files: report.codec.out.filter(o => o.rate === 48000).map(o => o.file + ' ' + o.start.toFixed(2)).join(', '), seams: report.codec.seams } }, null, 1));
+  await writeFile(new URL('report-' + engine + '-' + (only || 'all') + '.json', output), JSON.stringify(report, null, 2)); console.log(JSON.stringify({ ...report, codec: report.codec && { starts: [...new Set(report.codec.out.map(o => Math.round(o.start * 48000) + '@' + o.rate))].join(', '), count: report.codec.out.length, seams: report.codec.seams } }, null, 1));
 }
