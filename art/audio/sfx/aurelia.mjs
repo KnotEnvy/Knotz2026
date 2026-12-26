@@ -28,3 +28,4 @@ function thunder(r) {
 }
 const c = (n, make, bank = 'aurelia') => ({ n, make, bank });
 export default { 'reactor.open': c(1, door), 'reactor.break': c(1, boiler), 'aurelia.shot': c(4, r => { const [x] = stoke(r); return [x, x.slice()]; }), thunder: c(2, thunder, 'weather') };
+export { thunder };
