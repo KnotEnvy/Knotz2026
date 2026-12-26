@@ -50,6 +50,16 @@ export const MANIFEST = {
    "seconds": 15.08,
    "bytes": 195312
   },
+  "music-sector4": {
+   "channels": 2,
+   "seconds": 159.2267,
+   "bytes": 2043480
+  },
+  "music-leviathan": {
+   "channels": 2,
+   "seconds": 71.28,
+   "bytes": 1166496
+  },
   "music-warning": {
    "channels": 2,
    "seconds": 3.8,
@@ -972,6 +982,187 @@ export const MANIFEST = {
    "order": [
     "question" ],
    "loop": 0
+  },
+  "sector4": {
+   "file": "music-sector4",
+   "bpm": 144,
+   "beatsPerBar": 4,
+   "stems": [
+    "core",
+    "fire" ],
+   "sections": {
+    "watch": {
+     "bars": 4,
+     "seconds": 6.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 6.666666667,
+       "full": 8.106667,
+       "bytes": {
+        "core": [ 0, 95448 ],
+        "fire": [ 95448, 63024 ]
+       }
+      } ]
+    },
+    "shanty": {
+     "bars": 16,
+     "seconds": 26.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 13.333333333,
+       "full": 13.353333,
+       "bytes": {
+        "core": [ 158472, 181872 ],
+        "fire": [ 340344, 194880 ]
+       }
+      },
+      {
+       "at": 13.333333,
+       "seconds": 13.333333333,
+       "full": 14.793333,
+       "bytes": {
+        "core": [ 535224, 189048 ],
+        "fire": [ 724272, 221352 ]
+       }
+      } ]
+    },
+    "lightship": {
+     "bars": 8,
+     "seconds": 13.333333333,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 13.333333333,
+       "full": 15.133333,
+       "bytes": {
+        "core": [ 945624, 198480 ],
+        "fire": [ 1144104, 105912 ]
+       }
+      } ]
+    },
+    "haul": {
+     "bars": 16,
+     "seconds": 26.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 13.333333333,
+       "full": 13.353333,
+       "bytes": {
+        "core": [ 1250016, 179424 ],
+        "fire": [ 1429440, 201744 ]
+       }
+      },
+      {
+       "at": 13.333333,
+       "seconds": 13.333333333,
+       "full": 14.913333,
+       "bytes": {
+        "core": [ 1631184, 192528 ],
+        "fire": [ 1823712, 219768 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "watch",
+    "shanty",
+    "lightship",
+    "haul" ],
+   "loop": 1
+  },
+  "leviathan": {
+   "file": "music-leviathan",
+   "bpm": 125,
+   "beatsPerBar": 4,
+   "stems": [
+    "full" ],
+   "sections": {
+    "enter": {
+     "bars": 2,
+     "seconds": 3.84,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 3.84,
+       "full": 5.34,
+       "bytes": {
+        "full": [ 0, 83616 ]
+       }
+      } ]
+    },
+    "hull": {
+     "bars": 12,
+     "seconds": 23.04,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 15.36,
+       "full": 15.38,
+       "bytes": {
+        "full": [ 83616, 246528 ]
+       }
+      },
+      {
+       "at": 15.36,
+       "seconds": 7.68,
+       "full": 9.18,
+       "bytes": {
+        "full": [ 330144, 144240 ]
+       }
+      } ]
+    },
+    "broadside": {
+     "bars": 8,
+     "seconds": 15.36,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 15.36,
+       "full": 16.86,
+       "bytes": {
+        "full": [ 474384, 278736 ]
+       }
+      } ]
+    },
+    "core": {
+     "bars": 12,
+     "seconds": 23.04,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 15.36,
+       "full": 15.38,
+       "bytes": {
+        "full": [ 753120, 261168 ]
+       }
+      },
+      {
+       "at": 15.36,
+       "seconds": 7.68,
+       "full": 9.18,
+       "bytes": {
+        "full": [ 1014288, 152208 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "enter",
+    "hull" ],
+   "loop": 1,
+   "phases": {
+    "1": [
+     "hull" ],
+    "2": [
+     "broadside",
+     "hull" ],
+    "3": [
+     "core",
+     "broadside" ]
+   }
   },
   "warning": {
    "file": "music-warning",
