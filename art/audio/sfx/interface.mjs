@@ -1,5 +1,5 @@
 import { Patch, exp, fall, hump, pop } from './kit.mjs';
-import { N, thunk } from './player.mjs';
+import { N, thunk, toll } from './player.mjs';
 import { brass } from '../instruments/winds.mjs';
 import { note } from '../lib/band.mjs';
 
@@ -11,23 +11,17 @@ function launch(r) {
   for (const [m, pan] of [['D3', 0], ['A3', -0.4], ['D4', 0.4], ['E4', -0.2], ['A4', 0.25]]) p.add(brass({ kind: 'horns', p: note(m), dur: 0.75, v: 0.9, r, swell: 0.95, attack: 0.05 }), 0.4, 0.12); p.tone(fall(120, 42, 0.06), pop(0.3), { gain: 1, at: 0.86 });
   return p.drive(1.3).room('hall', 0.14).eq(['hp', 34, 0.7], ['pk', 3300, 1, -2]).out(0.6);
 }
-function growl(p, r, { at = 0, len = 0.1, root = 98, index = 3.2, gain = 1, pan = 0, swell = 0, tail = 0.07, spread = 0.7, hit = 1 }) {
-  const env = t => (1 - exp(t, 0.003)) * (swell ? 1 - swell + swell * Math.min(1, t / len) ** 1.5 : 1) * (t < len ? 1 : exp(t - len, tail)), size = len + tail * 7;
-  for (const [k, side] of [[1, 0], [1.0082, -1], [1.0595, 1], [2.009, 0.25]]) p.fm(root * k, 2.01, t => index * (swell ? 0.5 + 0.8 * Math.min(1, t / len) : 1) + 0.6 * Math.sin(180 * t), env, { gain: 0.42 * gain, at: at + 0.0001, len: size, pan: pan + side * spread * (pan ? 0.3 : 1) });
-  p.hiss(env, [['bp', 1700, 0.5], ['pk', 3400, 1, -4]], { gain: 0.3 * gain, at: at + 0.0001, len: size, pan, colour: 'pink' });
-  if (hit) { p.tone(fall(400, root * 0.62, 0.035), pop(0.09), { gain: 1.15 * hit * gain, at: at + 0.0001, len: 0.6, pan: pan * 0.5, wave: 1.6 }); p.hiss(pop(0.01), [['bp', 1500, 0.5]], { gain: 0.9 * hit * gain, at: at + 0.0001, len: 0.09, pan }); }
-}
-const menace = (p, wet, tail) => p.drive(2).room('field', wet).eq(['hp', 44, 0.7], ['pk', 700, 0.6, 2], ['lp', 6200, 0.6]).out(tail);
 function approach(r) {
-  const p = new Patch(3.15, r, 2);
-  for (let i = 0; i < 4; i++) { const at = i * 0.8, k = i / 3; growl(p, r, { at, len: 0.09, root: 73.4, index: 2.6 + 1.6 * k, gain: 0.8 + 0.2 * k }); growl(p, r, { at: at + 0.17, len: 0.26 + 0.08 * k, root: 77.8, index: 2.4 + 2.2 * k, gain: 0.75 + 0.25 * k, tail: 0.12 }); p.metal(26, 170, 1500, 0.22, { gain: 0.5 + 0.35 * k, at: at + 0.0001, len: 0.7 }); }
-  return menace(p, 0.2, 0.12);
+  const p = new Patch(3.15, r, 2); for (const [at, g] of [[0, 0.85], [1.6, 1]]) toll(p, r, { at, gain: g, tau: 0.62, bright: 3, notes: ['D2', 'A2', 'D3', 'A3'], metal: 0.9 });
+  p.hiss(t => 0.25 + 0.75 * (t / 3.1) ** 2, [['hp', 50, 0.6], ['lp', 480, 0.6]], { gain: 0.55, colour: 'brown', wide: true }); return p.drive(1.9).room('hall', 0.2).eq(['hp', 42, 0.7], ['pk', 260, 0.7, 2], ['lp', 5200, 0.6]).out(0.12);
 }
-function curtain(r) { const p = new Patch(0.95, r, 2); growl(p, r, { len: 0.055, root: 110, index: 3.6, tail: 0.035 }); growl(p, r, { at: 0.14, len: 0.055, root: 110, index: 3.6, tail: 0.035 }); growl(p, r, { at: 0.28, len: 0.34, root: 116.5, index: 4.6, swell: 0.55, tail: 0.028 }); return menace(p, 0.16, 0.2); }
-function sides(r) { const p = new Patch(0.95, r, 2); [[0, -0.95, 98, 0.07], [0.17, 0.95, 98, 0.07], [0.34, 0, 87.3, 0.2]].forEach(([at, pan, root, len]) => growl(p, r, { at, pan, root, len, index: 3.8, tail: 0.07 })); p.hiss(hump(0.36, 0.1), null, { gain: 0.7, colour: 'pink', wide: true, sweep: ['bp', t => 380 + 1500 * Math.min(1, t / 0.36) ** 2, 0.3] }); return menace(p, 0.18, 0.25); }
-function lock(r) { const p = new Patch(0.86, r); for (let i = 0; i < 7; i++) growl(p, r, { at: 0.53 * (1 - Math.pow(1 - i / 7, 1.55)), len: 0.022, root: 147, index: 3 + i * 0.35, tail: 0.014, hit: 0.45, gain: 0.7 + i * 0.04 }); growl(p, r, { at: 0.53, len: 0.23, root: 156, index: 5.5, tail: 0.03 }); return menace(p, 0.1, 0.05); }
+function curtain(r) { const p = new Patch(1.2, r, 2); toll(p, r, { tau: 0.34, bright: 3.2, notes: ['D2', 'A2', 'D3', 'E3'], crack: 1.3, metal: 0.9 }); p.hiss(hump(0.03, 0.16), [['hp', 200, 0.6], ['lp', 3200, 0.6]], { gain: 0.8, colour: 'pink', wide: true }); return p.drive(2).room('field', 0.24).eq(['hp', 46, 0.7], ['pk', 300, 0.7, 2], ['lp', 6000, 0.6]).out(0.35); }
 function beam(r) { const p = new Patch(1.1, r, 2); p.hiss(pop(0.012), [['bp', 1700, 0.5]], { gain: 1.4, len: 0.1, wide: true }); p.tone(fall(420, 74, 0.05), pop(0.14), { gain: 1.2, wave: 1.6 }); const env = t => (1 - exp(t, 0.003)) * (t < 0.42 ? 1 : exp(t - 0.42, 0.11)); for (const [f, pan] of [[98, 0], [98.8, -0.8], [147.4, 0.8], [196.9, 0.2]]) p.fm(f, 2.01, t => 3.2 + 0.6 * Math.sin(180 * t), env, { gain: 0.42, pan }); p.hiss(env, [['bp', 1900, 0.5], ['pk', 3400, 1, -4]], { gain: 0.55, wide: true }); return p.drive(2.1).room('field', 0.15).eq(['hp', 44, 0.7], ['lp', 7600, 0.6]).out(0.2); }
-function charge(r) { const p = new Patch(1, r); const env = t => Math.min(1, t / 0.8) ** 1.6 * (t < 0.86 ? 1 : exp(t - 0.86, 0.02)); p.fm(t => 180 * Math.pow(5, Math.min(1, t / 0.86)), 1.5, t => 1 + 2 * Math.min(1, t / 0.86), t => env(t) * (0.6 + 0.4 * Math.sign(Math.sin(2 * Math.PI * (7 * t + 9 * t * t)))), { gain: 0.6 }); p.hiss(env, null, { gain: 0.9, sweep: ['bp', t => 500 + 2200 * Math.min(1, t / 0.86) ** 2, 0.6] }); return p.drive(1.4).eq(['hp', 140, 0.7], ['pk', 3300, 1, -2], ['lp', 7000, 0.6]).out(0.05); }
+function charge(r) {
+  const p = new Patch(1, r, 2), env = t => (0.12 + 0.88 * Math.min(1, t / 0.84) ** 1.8) * Math.min(1, t / 0.01) * (t < 0.87 ? 1 : exp(t - 0.87, 0.018)); toll(p, r, { gain: 0.5, tau: 0.2, bright: 2, notes: ['D2', 'A2', 'D3'], metal: 0.3 });
+  ['D2', 'A2', 'D3', 'A3', 'E4'].forEach((n, i) => { for (const k of [0.997, 1.003]) p.fm(N(n) * k, 1, t => 0.3 + 2.1 * Math.min(1, t / 0.86) ** 2, env, { gain: 0.3 / (1 + i * 0.2), pan: (i % 2 ? 1 : -1) * 0.2 * i }); }); p.hiss(env, [['hp', 240, 0.6], ['lp', 4200, 0.6]], { gain: 0.8, colour: 'pink', wide: true });
+  return p.drive(1.7).room('field', 0.12).eq(['hp', 50, 0.7], ['lp', 6200, 0.6]).out(0.05);
+}
 function flyby(r, heavy) {
   const len = heavy ? 1.7 : 1.05, mid = len * 0.46, p = new Patch(len, r), k = 1 + r.bi() * 0.09, base = (heavy ? 74 : 132) * k, dop = t => 1 + 0.13 * Math.tanh((mid - t) / (heavy ? 0.22 : 0.12)), env = t => 1 / (1 + ((t - mid) / (heavy ? 0.24 : 0.12)) ** 2) * Math.min(1, t / 0.08);
   for (const [m, g] of [[1, 0.6], [1.013, 0.45], [2.02, 0.3], [3.01, 0.18]]) p.tone(t => base * m * dop(t), env, { gain: g, wave: 3.5 });
@@ -35,12 +29,15 @@ function flyby(r, heavy) {
   return p.drive(1.5).room('field', 0.12).eq(['hp', 60, 0.7], ['lp', 4800, 0.6]).out(0.15);
 }
 function arrival(r) { const p = new Patch(3.4, r, 2); p.tone(fall(96, 34, 0.25), pop(0.9), { gain: 1.3, wave: 1.5 }); for (const [f, pan] of [[73.4, 0], [74.1, -0.7], [77.8, 0.7], [110.3, 0.3]]) p.fm(t => f * (1 + 0.04 * Math.sin(1.7 * t)), 0.5, t => 2 + 3 * exp(t, 0.7), hump(0.12, 0.75), { gain: 0.4, pan }); p.metal(18, 110, 1300, 0.55, { gain: 1.1 }); p.hiss(hump(0.3, 0.7), [['lp', 700, 0.6]], { gain: 1.6, colour: 'brown', wide: true }); return p.drive(1.7).room('sky', 0.18).eq(['hp', 30, 0.7], ['pk', 3300, 1, -2], ['lp', 6500, 0.6]).out(0.9); }
-function phase(r) { const p = new Patch(2, r, 2); p.tone(fall(300, 46, 0.045), pop(0.3), { gain: 1.4, wave: 1.6 }); p.metal(16, 190, 2100, 0.3, { gain: 1 }); p.fm(t => 660 * Math.pow(0.42, Math.min(1, t / 0.6)), 1.007, t => 3 * exp(t, 0.3), pop(0.24, 0.004), { gain: 0.35 }); p.hiss(pop(0.16), null, { gain: 1.6, colour: 'pink', wide: true, sweep: ['lp', t => 380 + 5000 * exp(t, 0.1), 0.15] }); return p.drive(1.8).room('hall', 0.18).eq(['hp', 30, 0.7], ['pk', 3300, 1, -2.5]).out(0.5); }
-function guard(r, off) { const p = new Patch(0.8, r), up = off ? -0.45 : 0.35; for (const f of [294, 441, 589, 884]) p.fm(t => f * (1 + up * Math.min(1, t / 0.18)), 1.41, t => 1.8 * exp(t, 0.12), pop(0.15, 0.004), { gain: 0.3 }); p.metal(8, 480, 2400, 0.1, { gain: 0.7 }); p.tone(fall(260, 100, 0.02), pop(0.07), { gain: 0.9 }); return p.drive(1.5).room('field', 0.14).eq(['hp', 90, 0.7], ['pk', 3300, 1, -2], ['lp', 7000, 0.6]).out(0.2); }
+function phase(r) { const p = new Patch(2.2, r, 2); toll(p, r, { gain: 1.1, tau: 0.6, bright: 3.4, notes: ['D2', 'A2', 'D3', 'A3'], crack: 1.5, metal: 1.2 }); p.hiss(pop(0.16), null, { gain: 1.5, colour: 'pink', wide: true, sweep: ['lp', t => 380 + 5000 * exp(t, 0.1), 0.15] }); return p.drive(1.8).room('hall', 0.2).eq(['hp', 34, 0.7], ['pk', 3300, 1, -2.5]).out(0.5); }
+function plates(r, open) {
+  const p = new Patch(open ? 1.1 : 0.8, r); toll(p, r, { gain: 0.6, tau: 0.16, bright: 1.6, notes: ['D2', 'A2'], crack: 1.4, metal: 0 }); p.metal(46, open ? 420 : 260, open ? 4600 : 2600, open ? 0.13 : 0.09, { gain: 1.1 }); if (!open) p.metal(30, 200, 1900, 0.07, { gain: 0.7, at: 0.075, len: 0.5 });
+  if (open) p.hiss(hump(0.05, 0.24), [['hp', 700, 0.6], ['lp', 6500, 0.6]], { gain: 0.5, at: 0.03 }); return p.drive(1.6).room('field', 0.2).eq(['hp', 60, 0.7], ['pk', 3300, 1, -2], ['lp', 7000, 0.6]).out(0.25);
+}
 const c = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
   'ui.focus': ui(0.12, p => { click(p, 0.35, 0, 1500); soft(p, 'D5', 0.22, 0, 0.03); }), 'ui.tick': ui(0.1, p => click(p, 0.5, 0, 2100)), 'ui.select': ui(0.32, p => { click(p, 0.5); soft(p, 'A4', 0.45, 0.004, 0.06); soft(p, 'D5', 0.45, 0.05, 0.09); }), 'ui.confirm': ui(0.7, p => { click(p, 0.6); thunk(p, 0.6, 0.002); soft(p, 'A4', 0.4, 0.004, 0.09); soft(p, 'D5', 0.45, 0.065, 0.12); soft(p, 'A5', 0.35, 0.13, 0.2); }, 0.14),
   'ui.back': ui(0.4, p => { click(p, 0.5, 0, 1300); soft(p, 'D5', 0.4, 0.004, 0.07); soft(p, 'A4', 0.45, 0.06, 0.1); }), 'ui.pause': ui(0.6, p => { click(p, 0.6, 0, 1200); soft(p, 'A4', 0.5, 0.004, 0.12); soft(p, 'D4', 0.6, 0.08, 0.17); }), 'ui.resume': ui(0.55, p => { click(p, 0.6, 0, 1200); soft(p, 'D4', 0.5, 0.004, 0.09); soft(p, 'A4', 0.55, 0.07, 0.14); }), 'ui.open': ui(0.4, p => { click(p, 0.45); p.hiss(hump(0.09, 0.05), null, { gain: 0.6, sweep: ['bp', t => 600 + 9000 * Math.min(0.2, t), 0.4] }); soft(p, 'E5', 0.3, 0.07, 0.1); }), 'ui.close': ui(0.35, p => { p.hiss(hump(0.05, 0.05), null, { gain: 0.6, sweep: ['bp', t => 2300 - 8000 * Math.min(0.2, t), 0.4] }); click(p, 0.5, 0.09, 1200); soft(p, 'B4', 0.28, 0.09, 0.07); }), 'ui.skip': ui(0.35, p => { click(p, 0.45); soft(p, 'E5', 0.4, 0.003, 0.05); soft(p, 'B5', 0.35, 0.05, 0.08); }), 'ui.launch': { n: 1, bank: 'ui', wide: true, make: launch },
-  'alert.boss': c(1, approach, 'boss'), 'alert.lane': c(1, curtain, 'wide'), 'alert.flank': c(1, sides, 'wide'), 'alert.lock': c(1, lock), 'alert.charge': c(1, charge),
-  'beam.fire': c(2, beam, 'wide'), 'flyby.light': c(4, r => flyby(r, false)), 'flyby.heavy': c(3, r => flyby(r, true)), 'boss.enter': c(1, arrival, 'boss'), 'boss.phase': c(1, phase, 'wide'), 'boss.guard': c(1, r => guard(r, false)), 'boss.open': c(1, r => guard(r, true)),
+  'alert.boss': c(1, approach, 'boss'), 'alert.lane': c(1, curtain, 'wide'), 'alert.charge': c(1, charge, 'wide'),
+  'beam.fire': c(2, beam, 'wide'), 'flyby.light': c(4, r => flyby(r, false)), 'flyby.heavy': c(3, r => flyby(r, true)), 'boss.enter': c(1, arrival, 'boss'), 'boss.phase': c(1, phase, 'wide'), 'boss.guard': c(2, r => plates(r, false)), 'boss.open': c(2, r => plates(r, true)),
 };
