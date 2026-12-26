@@ -2,13 +2,13 @@ import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
 const LOOKAHEAD = 0.7, WARNING_LEAD = 3.2, LAST_STAGE = 6, OPENING = 6, BREATH = 2.8, DECODE_LEAD = 6, TAIL = 2;
-export const SECTORS = { 1: { field: 'sector1', boss: 'vesper' }, 2: { field: 'sector2', boss: 'aurelia' }, 3: { field: 'sector3', boss: 'crown' }, 4: { field: 'sector4', boss: 'leviathan' }, 5: { field: 'sector5', boss: 'halcyon' } };
+export const SECTORS = { 1: { field: 'sector1', boss: 'vesper' }, 2: { field: 'sector2', boss: 'aurelia' }, 3: { field: 'sector3', boss: 'crown' }, 4: { field: 'sector4', boss: 'leviathan' }, 5: { field: 'sector5', boss: 'halcyon' }, 6: { field: 'sector6', boss: 'sovereign' } };
 const ACT_END = 3, resting = piece => piece === 'interlude' || piece === 'actbreak', restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude');
 const LEVEL = { title: -4.5, sector1: -3.8, vesper: -3.2, sector2: -3.8, aurelia: -3.2, sector3: -3.6, crown: -3.2, actbreak: -2.5, sector4: -3.7, leviathan: -3.2, sector5: -3.7, halcyon: -3.2, sector6: -3.6, sovereign: -3.1, ending: -2.2, interlude: -3, warning: -3, clear: -2.5, victory: -2.5, gameover: -3, phase: 0.5 };
 const FIELD = { calm: { core: -1, fire: -14 }, engaged: { core: 0, fire: -2.5 }, full: { core: 0.5, fire: 1.5 } };
 const MIX = {
   title: { title: { air: 0, pulse: -60 }, hangar: { air: -2.5, pulse: 0 } },
-  sector1: FIELD, sector2: FIELD, sector3: FIELD, sector4: FIELD, sector5: FIELD,
+  sector1: FIELD, sector2: FIELD, sector3: FIELD, sector4: FIELD, sector5: FIELD, sector6: FIELD,
 };
 export const keysOf = (piece, section, chunk = 0) => { const { file, sections } = MANIFEST.music[piece], c = sections[section].chunks[chunk]; return Object.values(c.bytes).map(([at, length]) => `${file}@${at}+${length}`); };
 const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
