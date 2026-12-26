@@ -530,7 +530,7 @@ def write():
 def lay(c):
     """The hand-drawn pieces in place of what the chart had inside their sheets: the picture, what glows, where the land is
     and where its shade lies on the water."""
-    c.picture = c.image()
+    c.picture = c.ground.image()
     for name, (_, x, north, whole) in PIECES.items():
         ground, glow, shade = (aseio.read(ART / f"ground/{name}.aseprite", layer)[0] for layer in ("ground", "glow", "shade"))
         h, w = ground.shape[:2]
