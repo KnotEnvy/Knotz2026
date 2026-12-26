@@ -149,3 +149,42 @@ def whole(mask, least=6):
         small = (parts > 0) & (size[parts] < least)
         mask = mask | small if flip else mask & ~small
     return mask
+
+
+class Mass:
+    """Heights built up from domes, with the creases between them filled."""
+
+    def __init__(self, sheet, seed):
+        self.sheet, self.high, self.rng = sheet, sheet.blank(-9.0), np.random.default_rng(seed)
+
+    def dome(self, x, j, r, top, tall=1.0, k=1.5, flat=2.0):
+        at, dx, dj = self.sheet.window(x, j, r, r * tall)
+        d = np.clip((dx / r) ** 2 + (dj / (r * tall)) ** 2, 0, None)
+        lens = np.where(d < 1, top * np.clip(1 - d ** (flat / 2), 0, 1) ** .5, -9)
+        self.high[at] = np.where(d < 1, melt(self.high[at], lens, k), self.high[at])
+
+    def puff(self, x, j, r, top, buds=6, k=1.2):
+        """A head of cumulus: one dome and a few smaller ones on its rim, most of them towards the light."""
+        self.dome(x, j, r, top, .9, k)
+        for a in self.rng.uniform(0, 2 * np.pi, buds):
+            s = r * self.rng.uniform(.34, .58)
+            self.dome(x + np.cos(a) * r * .8, j + np.sin(a) * r * .72, s, top * self.rng.uniform(.55, .95), .9, k * .6)
+
+    def street(self, points, sizes, gap=.95, top=1.1, buds=5, loose=.3):
+        """Heads in file, swelling and dying as the sizes say."""
+        line = curve(points, .5)
+        at = 0
+        while at < len(line):
+            r = np.interp(at / len(line), np.linspace(0, 1, len(sizes)), sizes) * self.rng.uniform(1 - loose, 1 + loose)
+            if r > .9:
+                x, j = line[at] + self.rng.uniform(-loose, loose, 2) * r
+                self.puff(x, j, r, r * top, buds if r > 3 else 2)
+            at += max(3, int(r * gap * 2 * self.rng.uniform(.8, 1.2 + loose * .6)))
+
+    def plume(self, points, widths, top, k=2.0):
+        """A long smooth ribbon of ice cloud."""
+        line = curve(points, 1)
+        for t, (x, j) in zip(np.linspace(0, 1, len(line)), line):
+            r = np.interp(t, np.linspace(0, 1, len(widths)), widths)
+            if r > .6:
+                self.dome(x, j, r, np.interp(t, (0, .2, .8, 1), (top * .5, top, top, top * .4)), 1, k, 3)
