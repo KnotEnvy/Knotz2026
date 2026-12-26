@@ -1,162 +1,141 @@
-"""KEEP gunship, facing down the screen: a hexagonal tower platform ringed with basalt columns, siege lances on one flank, a crystal
-spike on the other, two lanterns for thrusters. Level, three damaged, then five wreck pieces."""
+"""ROD, sector 3's mid-boss, head down the screen: a sceptre of black iron and bone. A finial and a guard with two tusks, a banded shaft, and a
+mace head whose four bone flanges swing open on the violet light inside it."""
 import numpy as np
 
-from forge import Model, ngon, rect
+from forge import Model, rect
 
 from craft import navy, squadron as sq
 
-SIZE = (73, 73)
-CENTRE = (36.5, 38)
+SIZE = (81, 121)
+CENTRE = (40.5, 61)
 INK = sq.CROWN
-HEADING = 180
-FACET = [(-1, 0), (-.7, .7), (0, 1), (.7, .7), (1, 0), (.55, -.45), (-.55, -.45)]
-RING = (36, 35)
+POSES = 3
+ARMOUR = [(-1, 0), (-.9, .7), (-.55, 1), (.55, 1), (.9, .7), (1, 0), (.7, -.4), (-.7, -.4)]
+SWING = (0, 16, 34)
+GUARD_X = 15.5
+UPPER = ((8.5, -3), [(0, 0), (9, 3), (14.5, 14), (13, 25), (5, 15)])
+LOWER = ((11.5, 13), [(0, 0), (7, 4), (9.5, 13), (7, 23), (1, 13)])
 
 
-def model():
+def turned(root, shape, degrees, side):
+    a = np.radians(degrees)
+    c, s = np.cos(a), np.sin(a)
+    return [(side * (root[0] + x * c + y * s), root[1] - x * s + y * c) for x, y in shape]
+
+
+def model(pose=0):
     m = Model()
-    m.slab(ngon(0, -1, 18.6, 6), 0.0, 6.0, "iron", "keep", inset=.12, base=1.6, gain=4.4)
-    for n, (x, y) in enumerate(ngon(0, -1, 14.6, 6, turn=30)):
-        m.slab(ngon(x, y, 5.2, 6, turn=30), 5.0, (11.0, 9.0, 10.0, 11.0, 9.0, 10.0)[n], "iron", "column", inset=.16, base=2.0, gain=4.4)
-    for s in (1, -1):
-        m.slab([(14.0 * s, -8.0), (20.0 * s, -6.0), (20.0 * s, 6.0), (14.0 * s, 8.0)], 1.0, 4.6, "iron", "strut", base=1.4, gain=3.6)
-        m.loft([(14.0, 8.6 * s, 1.0, 4.4, 5.4), (20.0, 8.6 * s, 1.0, 5.6, 7.0), (27.0, 8.6 * s, 1.6, 3.0, 4.0)], "iron", "lantern",
-               profile=FACET, base=1.6, gain=4.4)
-        m.slab([(2.0 * s, -17.0), (9.4 * s, -17.0), (3.6 * s, -27.0)], 1.0, 5.4, "ashlar", "gate", inset=.1, base=2.4, gain=3.4)
-
-    m.slab([(19.0, -13.0), (26.0, -16.0), (31.0, -9.0), (31.0, 8.0), (26.0, 14.0), (19.0, 9.0)], 1.0, 7.8, "iron", "siege", inset=.12,
-           base=1.8, gain=4.4)
-    for x, reach in ((20.6, -27.0), (24.6, -33.0), (28.6, -29.0)):
-        m.loft([(reach, x, 5.0, .4, .6), (reach + 6.0, x, 4.6, 1.9, 2.4), (reach + 8.0, x, 4.6, 1.3, 1.6), (-9.0, x, 4.6, 1.7, 2.0)],
-               "ashlar", "lance", profile=FACET, base=2.4, gain=3.4, weight=1.6, layer="guns")
-    m.slab([(-19.0, -12.0), (-25.0, -16.0), (-31.0, -8.0), (-30.0, 10.0), (-24.0, 16.0), (-19.0, 9.0)], 1.0, 7.0, "iron", "shrine", inset=.14,
-           base=1.8, gain=4.4)
-    m.loft([(-33.0, -24.4, 5.0, .3, .5), (-24.0, -24.4, 4.4, 4.4, 5.4), (-13.0, -24.4, 5.0, 3.4, 4.4), (-7.0, -24.4, 6.0, 1.2, 1.6)],
-           "lamp", "crystal", profile=FACET, base=.4, gain=2.4, layer="guns", weight=1.4)
-    m.slab([(19.0, -19.0), (30.0, -19.0), (31.0, -15.6), (19.0, -15.6)], 4.0, 8.6, "iron", "yoke", base=2.0, gain=3.4, weight=1.4)
-    for x0, x1, x2 in ((-30.4, -27.4, -28.0), (-18.4, -21.4, -20.8)):
-        m.slab([(x0, -11.0), (x1, -12.0), (x2, -20.0)], 4.0, 9.0, "ashlar", "claw", base=2.4, gain=3.4, weight=1.6)
-
-    for i in range(6):
-        a, b = ngon(0, -1, 17.4, 6)[[i, (i + 1) % 6]]
-        inward = -((a + b) / 2 - [0, -1])
-        inward = inward / np.linalg.norm(inward) * 2.0
-        run = [a + (b - a) * .14, a + (b - a) * .86]
-        m.paint([run[0], run[1], run[1] + inward, run[0] + inward], "ashlar", "keep", shift=2.4)
-    m.paint([(19.0, -13.0), (26.0, -16.0), (31.0, -9.0), (29.0, -8.4), (25.6, -13.4), (20.0, -10.8)], "ashlar", "siege", shift=2.4)
-    m.paint([(-19.0, -12.0), (-25.0, -16.0), (-31.0, -8.0), (-28.8, -7.4), (-24.8, -13.4), (-20.0, -10.0)], "ashlar", "shrine", shift=2.4)
-    m.paint([(19.0, 9.0), (26.0, 14.0), (31.0, 8.0), (29.0, 6.8), (25.4, 11.6), (20.0, 7.6)], "ashlar", "siege", shift=1.2)
-    m.paint([(-19.0, 9.0), (-24.0, 16.0), (-30.0, 10.0), (-28.0, 8.8), (-23.6, 13.6), (-20.0, 7.6)], "ashlar", "shrine", shift=1.2)
-    m.paint(rect(-24, -24, 24, 22), "ashlar", "column", shift=1.4)
-    m.paint(rect(-24, -24, 24, 22), "ashlar", "keep", shift=1.0)
-    m.paint([(-40, 36), (36, -40), (-40, -40)], "ashlar", "column", "keep", shift=-1)
+    m.loft([(-50, 0, 0, 4.2, 6), (-6, 0, 0, 5.2, 6.6), (0, 0, 0, 6.5, 7)], "iron", "shaft", profile=ARMOUR, base=2.3, gain=4.2)
+    for y in (-32, -17):
+        m.slab(rect(-6.6, y, 6.6, y + 3.4), 0, 7.6, "ashlar", "band", inset=.1, base=3.4, gain=4.2)
+    m.loft([(-59, 0, 2, .8, 1.4), (-53, 0, 1, 4.2, 5.4), (-48, 0, 0, 5.8, 6.8)], "ashlar", "finial", profile=ARMOUR, base=3.5, gain=4.4)
+    m.slab([(-18, -48), (18, -48), (16, -40.5), (-16, -40.5)], 1, 6.6, "iron", "guard", inset=.12, base=2.4, gain=4.2)
+    for side in (-1, 1):
+        x = side * GUARD_X
+        m.loft([(-46.5, x, 2, 3.6, 4.4), (-40, x, 2, 4, 4.8), (-34, x, 2.2, 2.6, 3.2), (-29, x, 2.6, .9, 1.3)], "ashlar", "tusk", profile=ARMOUR, base=3.5, gain=4.4)
+    m.slab([(-8, -4), (8, -4), (12.5, 12), (9.5, 31), (-9.5, 31), (-12.5, 12)], 0, 9.4, "iron", "core", inset=.16, base=2.3, gain=4.4)
+    m.slab([(-3, -1), (3, -1), (4.5, 12), (3, 27), (-3, 27), (-4.5, 12)], 9.4, 11.4, "iron", "crest", inset=.2, base=2.8, gain=4.2)
+    m.slab(rect(-10.5, 29, 10.5, 33.4), 0, 9.8, "ashlar", "collar", inset=.08, base=3.4, gain=4.2)
+    m.loft([(32, 0, 1, 7.4, 7.4), (39, 0, 1, 5.4, 6.2), (51, 0, 1.5, 2.6, 3.2), (58.5, 0, 2, .6, 1)], "ashlar", "tip", profile=ARMOUR, base=3.5, gain=4.4)
+    for side in (-1, 1):
+        for name, (root, shape) in (("upper", UPPER), ("lower", LOWER)):
+            m.slab(turned(root, shape, SWING[pose] * (1 if name == "upper" else .8), side), 2, 7.8, "ashlar", name + ("R" if side > 0 else "L"), inset=.2, base=3.6, gain=5.2)
     return m
 
 
-def render():
-    return sq.render(INK, model(), SIZE, CENTRE, heading=HEADING)
+def at(x, y, z=0.0):
+    return navy.project((x, y, z), 0, CENTRE)
 
 
-def spot(point):
-    return sq.project(point, HEADING, CENTRE)
+def details(r, pose):
+    # the light inside: seams down the core that the flanges cover until they swing
+    for side in (-1, 1):
+        for k, y in enumerate(range(2, 28, 2)):
+            x = (9.4 + min(y, 12) * .2 - max(0, y - 12) * .14) * side
+            px, py = at(x, y, 5)
+            if navy.solid(r, px, py) and r.part[py, px] == "core":
+                INK.paint(r, px, py, "X" if pose else "W", "glow")
+                if pose == 2:
+                    INK.paint(r, px - side, py, "W", "glow")
+    cx, cy = at(0, 13, 11.4)
+    INK.stamp(r, (cx, cy - 9), ["W", "X", "X", "Y" if pose == 2 else "X", "Y" if pose else "X", "Y" if pose == 2 else "X", "X", "X", "W"], layer="glow")
+    # finial lamp, guard studs, shaft seam, tusk bores
+    fx, fy = at(0, -52, 6.4)
+    INK.stamp(r, (fx, fy), ["X", "W"], layer="glow")
+    for side in (-1, 1):
+        gx, gy = at(side * 8, -44, 6.6)
+        INK.paint(r, gx, gy, "4")
+        INK.paint(r, gx, gy + 1, "1")
+        tx, ty = at(side * GUARD_X, -29.4, 3.4)
+        INK.paint(r, tx, ty, "W", "glow")
+    for y in range(-28, -4, 3):
+        sx, sy = at(0, y, 6.4)
+        if y not in (-19, -16):
+            INK.paint(r, sx, sy, "1")
+    # collar notches and the tip's rings
+    for x in (-7, -3, 1, 5):
+        nx, ny = at(x, 31, 9.8)
+        INK.paint(r, nx, ny, "b")
+    for y, half in ((41, 4), (47, 3)):
+        qx, qy = at(-half, y, 6)
+        INK.stamp(r, (qx, qy), ["b" * (half * 2 + 1)], only="solid")
 
 
-SLICES = {"turret": RING, "gun_l": spot((28.6, -29.0, 5.0)), "gun_l2": spot((20.6, -27.0, 5.0)), "gun_r": spot((-24.4, -33.0, 5.0)),
-          "nozzle_l": spot((8.6, 27.0, 3.0)), "nozzle_r": spot((-8.6, 27.0, 3.0))}
-LANTERN = ["..dddd..",
-           ".d0000c.",
-           "d01XX10c",
-           "d0XYXW0c",
-           "d0XXWW0c",
-           "d01WW10b",
-           ".c0000b.",
-           "..bbbb.."]
-RUNE = ["e.e",
-        ".X.",
-        "c.c"]
+FIRES = {"fire_1": (-15, 14, 7), "fire_2": (4, -24, 7), "fire_3": (11, -44, 6.6), "fire_4": (-3, 36, 8)}
+SLICES = {"gun_l": (-GUARD_X, -29, 3), "gun_r": (GUARD_X, -29, 3), "heavy": (0, 14, 9), "lamp": (0, -52, 6.4), **FIRES}
+LEAK = [(2, -12), (3, -11), (3, -10), (2, -9), (1, -8), (1, -7), (2, -6), (-6, 20), (-5, 21), (-5, 22), (-6, 23), (-4, 24)]
 
 
-def mount(r):
-    """The turret seat: a bone ring, a sunken floor cut with six marks and the pivot the turret drops onto."""
-    INK.disc(r, RING, 11.4, lambda t, d: "0" if t < -.1 else None, inner=10.4)
-    INK.disc(r, RING, 10.4, lambda t, d: "e" if t > .7 else "d" if t > .1 else "c" if t > -.6 else "b")
-    INK.disc(r, RING, 8.4, lambda t, d: "0" if t > .25 and d > 6 else "2" if t < -.55 and d > 6.6 else "1")
-    cx, cy = RING
-    for dx, dy in ((0, -6), (5, -3), (5, 3), (0, 6), (-5, 3), (-5, -3)):
-        INK.paint(r, cx + dx, cy + dy, "W", "glow")
-    INK.disc(r, RING, 3.0, lambda t, d: "d" if t > .4 else "c" if t > -.5 else "b")
-    INK.paint(r, cx, cy, "0")
+def scars(r, pose):
+    """Half health: the starboard upper flange broken off short, a tusk snapped, the shaft and core cracked so the light leaks."""
+    h, w = r.ramp.shape
+    for y in range(h):
+        for x in range(w):
+            if r.part[y, x] == "upperR":
+                rx, ry = at(8.5, -3, 5)
+                if np.hypot(x - rx, y - ry) > 8 + (x * 3 + y * 5) % 3:
+                    INK.paint(r, x, y, "-")
+                elif np.hypot(x - rx, y - ry) > 6:
+                    INK.paint(r, x, y, "S" if (x + y) % 2 else "s", "damage")
+            if r.part[y, x] == "tusk" and x < w // 2 and y > at(0, -37, 3)[1]:
+                INK.paint(r, x, y, "-")
+    tx, ty = at(-GUARD_X, -37.4, 3)
+    INK.stamp(r, (tx - 2, ty), ["sSsSs"], layer="damage", only="solid")
+    for x, y in LEAK:
+        px, py = at(x, y, 7)
+        if navy.solid(r, px, py):
+            INK.paint(r, px, py, "X", "glow")
+            if navy.solid(r, px + 1, py):
+                INK.paint(r, px + 1, py, "0", "damage")
+    sq.breach(INK, r, at(-12, 10, 7), sq.GASH)
+    sq.breach(INK, r, at(-1, -27, 7), sq.SPLIT)
+    sq.breach(INK, r, at(6, -47, 6.6), sq.SPLIT)
+    sq.breach(INK, r, at(-6, 34, 8), sq.GASH)
 
 
-def details(r):
-    navy.trim(r, keep=("iron", "ashlar"))
-    mount(r)
-    for s in (1, -1):
-        x, y = spot((8.6 * s, 20.0, 8.0))
-        INK.stamp(r, (x - 4, y - 4), LANTERN, only="solid")
-        for dx, dy in ((-1, -1), (0, -1), (-1, 0), (0, 0)):
-            INK.paint(r, x + dx, y + dy, "Y" if (dx, dy) == (0, -1) else "X", "glow")
-    # the crystal keeps a lit edge, so it holds against violet rock
-    ys, xs = np.nonzero((r.ramp == "lamp"))
-    rows = np.unique(ys)
-    for y in rows:
-        INK.paint(r, int(xs[ys == y].min()), int(y), "X")
-    for y in rows[len(rows) // 2: len(rows) // 2 + 2]:
-        INK.paint(r, int(xs[ys == y].min()) + 1, int(y), "Y", "glow")
-    for point in ((25.0, -1.0, 7.8), (-25.0, -1.0, 7.0)):
-        x, y = spot(point)
-        for dy in (-7, 0, 7):
-            INK.stamp(r, (x - 1, y + dy - 1), RUNE, only="solid")
-    for n, (x, y) in enumerate(ngon(0, -1, 14.6, 6, turn=30)):
-        x, y = spot((x, y, (11.0, 9.0, 10.0, 11.0, 9.0, 10.0)[n]))
-        for dx, dy, key in ((0, 0, "1"), (-1, 0, "4"), (0, -1, "4"), (1, 0, "1"), (0, 1, "1")):
-            if np.hypot(x + dx - RING[0], y + dy - RING[1]) > 11.6:
-                INK.paint(r, x + dx, y + dy, key)
-
-
-def scars(r):
-    sq.breach(INK, r, (8, 29))
-    sq.breach(INK, r, (59, 25), sq.GASH)
-    sq.breach(INK, r, (22, 23), sq.GASH)
-    sq.breach(INK, r, (43, 43), sq.SPLIT)
-    sq.breach(INK, r, (31, 54), sq.SPLIT)
-    for x, y in ((6, 27), (7, 27), (6, 28), (7, 28), (8, 27), (6, 29), (66, 44), (65, 44), (66, 43), (65, 45), (65, 46)):
-        INK.paint(r, x, y, "-")
-
-
-def fires(r, k):
-    sq.fire(INK, r, (10, 27), sq.FLAMES[k])
-    sq.fire(INK, r, (22, 20), sq.FLAMES[(k + 2) % 3])
-    sq.fire(INK, r, (60, 22), sq.LICKS[(k + 1) % 3])
-    sq.fire(INK, r, (44, 41), sq.LICKS[k])
-    sq.fire(INK, r, (33, 51), sq.LICKS[(k + 2) % 3])
-
-
-# five pieces, each a jagged outline in sprite pixels; together they cover the whole craft
 PIECES = {
-    "stern": [(18, 0), (54, 0), (54, 21), (48, 24), (43, 20), (39, 25), (35, 21), (31, 26), (27, 22), (20, 24)],
-    "siege": [(0, 0), (18, 0), (20, 24), (25, 30), (22, 34), (25, 39), (22, 44), (24, 49), (22, 73), (0, 73)],
-    "shrine": [(54, 0), (73, 0), (73, 73), (50, 73), (48, 49), (50, 43), (47, 38), (50, 32), (47, 27), (54, 21)],
-    "core": [(20, 24), (27, 22), (31, 26), (35, 21), (39, 25), (43, 20), (48, 24), (54, 21), (47, 27), (50, 32), (47, 38), (50, 43),
-             (48, 49), (44, 47), (40, 51), (36, 47), (31, 51), (27, 48), (24, 49), (22, 44), (25, 39), (22, 34), (25, 30)],
-    "gate": [(24, 49), (27, 48), (31, 51), (36, 47), (40, 51), (44, 47), (48, 49), (50, 73), (22, 73)],
+    "guard": [(0, 0), (81, 0), (81, 30), (48, 30), (44, 27), (40, 31), (36, 27), (32, 30), (0, 30)],
+    "shaft": [(32, 30), (36, 27), (40, 31), (44, 27), (48, 30), (49, 56), (45, 59), (40, 55), (36, 59), (31, 56)],
+    "flanges_l": [(0, 44), (30, 44), (31, 56), (30, 70), (32, 92), (0, 92)],
+    "flanges_r": [(81, 44), (51, 44), (49, 56), (50, 70), (48, 92), (81, 92)],
+    "head": [(31, 56), (36, 59), (40, 55), (45, 59), (49, 56), (50, 70), (48, 92), (50, 121), (30, 121), (32, 92), (30, 70)],
 }
 
 
-def frames():
-    level = render()
-    details(level)
-    out = [level]
-    for k in range(3):
-        r = sq.clone(level)
-        scars(r)
-        fires(r, k)
-        out.append(r)
-    battered = sq.clone(level)
-    scars(battered)
-    return out + [sq.piece(INK, battered, outline, n) for n, outline in enumerate(PIECES.values())]
-
-
 def pivot(r):
-    return sq.middle(r)
+    ys, xs = np.nonzero(r.ramp != "")
+    return int(round(xs.mean())), int(round(ys.mean()))
+
+
+def render(pose=0, hurt=False):
+    r = sq.render(INK, model(pose), SIZE, CENTRE)
+    details(r, pose)
+    if hurt:
+        scars(r, pose)
+    return r
+
+
+def frames():
+    whole = [render(pose) for pose in range(POSES)]
+    hurt = [render(pose, True) for pose in range(POSES)]
+    return whole + hurt + [sq.piece(INK, hurt[0], outline, n) for n, outline in enumerate(PIECES.values())]

@@ -19,11 +19,11 @@ def carrier(craft, name):
 def squadron(craft, gunboat, suffix, livery):
     inked = partial(craft, colours=livery.colours)
     named = lambda base: f"{base}_{suffix}"
-    turning = {named(n): partial(act1.turning, inked, named(n), named(n)) for n in ("scout", "wing", "ace", "mini_turret")}
+    turning = {named(n): partial(act1.turning, inked, named(n), named(n)) for n in ("scout", "wing", "ace")}
     return {**turning,
             named("bomber"): partial(act1.states, inked, named("bomber"), named("bomber")),
             named("carrier"): partial(carrier, inked, named("carrier")),
-            named("mini"): partial(act1.gunship, inked, named("mini")),
+            named("mini"): partial(act1.capital, inked, named("mini")),
             named("gunboat"): partial(gunboat, named("gunboat"), 0, named("gunboat"), livery.colours),
             named("deck_turret"): partial(inked, named("deck_turret"), "enemies", [80] * 16, [("dir", 0, 15)], act1.HEADINGS,
                                           pivots=[("pivot", [(0, 20, 22)])])}

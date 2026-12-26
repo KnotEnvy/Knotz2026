@@ -1,161 +1,171 @@
-"""BOLLARD gunship, nose down the screen: a blunt tug hull hung with fenders, two lift fans astern, a flak battery on one flank and a
-searchlight and long rifle on the other. Level, three damaged, then five wreck pieces."""
+"""DROPFORGE, sector 2's mid-boss, jaws down the screen: a flying pair of foundry tongs. A hinge block with a lift pod on each shoulder, two
+girder legs gripping a hot billet, and a drop hammer on a ram between them that rises, then strikes the billet into a shower of slag."""
 import numpy as np
 
-from forge import Model, SPINE, rect
+from forge import Model, SPINE, ngon, rect
 
 from craft import navy, squadron as sq
 
-SIZE = (73, 71)
-CENTRE = (36.5, 36)
+SIZE = (93, 109)
+CENTRE = (46.5, 55)
 INK = sq.HARBOUR
-HEADING = 180
-HEAVY_X, LIGHT_X = 22.0, -23.0
-RING = (36, 35)
-FANS = [(28, 10), (45, 10)]
-SLICES = {"turret": RING, "gun_l": (9, 65), "gun_l2": (16, 65), "gun_r": (61, 64), "nozzle_l": (29, 4), "nozzle_r": (42, 4)}
+POSES = 6
 ARMOUR = [(-1, 0), (-.9, .7), (-.55, 1), (.55, 1), (.9, .7), (1, 0), (.7, -.4), (-.7, -.4)]
+RAM = (0, -4, -8, 31, 20, 9)
+HEAT = (0, 1, 2, 2, 1, 0)
+POD_X = 31.5
 
 
-def model():
+def model(pose=0):
     m = Model()
-    hull = [(-5, -31), (5, -31), (11.4, -25), (13.8, -12), (13.8, 13), (11.4, 20), (-11.4, 20), (-13.8, 13), (-13.8, -12), (-11.4, -25)]
-    m.slab(hull, 0, 7.4, "gunmetal", "hull", inset=.14, base=3.4, gain=4.4)
-    m.slab(rect(-9.6, -14, 9.6, 13), 7.4, 8.2, "gunmetal", "deck", inset=.06, base=2.6, gain=3)
-    m.slab([(-7.4, -28), (7.4, -28), (8.6, -17), (-8.6, -17)], 7.4, 14.0, "gunmetal", "house", inset=.2, base=3.8, gain=4.4)
-    m.slab(rect(-6, 13.5, 6, 20), 7.4, 10.4, "gunmetal", "stern", inset=.16, base=3.4, gain=4)
-
-    m.slab([(14, -12), (19, -14), (19, 9), (14, 11)], 1.0, 5.0, "steel", "root", inset=.08, base=2.6, gain=3.6)
-    box = [(16.6, -12), (20, -16), (28.6, -16), (32, -11), (32, 9), (28.6, 13), (20, 13), (16.6, 9)]
-    m.slab(box, .4, 7.0, "gunmetal", "heavy", inset=.13, base=3.4, gain=4.4)
-    m.slab(rect(18.6, -9, 29.6, 8), 7.0, 9.6, "gunmetal", "battery", inset=.14, base=3.6, gain=4)
-    for x in (19.8, 23.0, 26.2, 29.0):
-        m.loft([(-26.0, x, 6.4, 1.0, 1.3), (-9.0, x, 6.4, 1.1, 1.4)], "steel", "flak", profile=SPINE, base=3.2, gain=3.6, layer="guns", weight=1.6)
-    m.slab([(-13.8, -5), (-20, -2), (-20, 6), (-13.8, 8)], 1.4, 4.6, "gunmetal", "strut", inset=.1, base=2.8, gain=3.8)
-    m.loft([(-13, LIGHT_X, 3.0, 3.0, 3.6), (-9, LIGHT_X, 2.8, 5.2, 6.0), (9, LIGHT_X, 2.8, 5.4, 6.0), (15, LIGHT_X, 2.8, 3.0, 3.6)],
-           "gunmetal", "light", profile=ARMOUR, base=3.4, gain=4.4)
-    m.loft([(-30.0, LIGHT_X, 4, 1.4, 1.8), (-12, LIGHT_X, 4, 1.9, 2.4)], "steel", "rifle", profile=SPINE, base=3.4, gain=3.6, layer="guns", weight=1.6)
-    m.loft([(-33, LIGHT_X, 4, 2.2, 2.5), (-29.4, LIGHT_X, 4, 2.2, 2.5)], "steel", "brake", profile=SPINE, base=2.8, gain=3.6, layer="guns")
-
-    m.paint([(-9, -13.4), (-4, -13.4), (-9, -7)], "oxblood", "deck", shift=.6)
-    m.paint([(9, -13.4), (4, -13.4), (9, -7)], "oxblood", "deck", shift=.6)
-    m.paint([(-9, 12.4), (-4, 12.4), (-9, 6)], "oxblood", "deck", shift=.6)
-    m.paint([(9, 12.4), (4, 12.4), (9, 6)], "oxblood", "deck", shift=.6)
-    m.paint(rect(16, 9.0, 33, 11.6), "ochre", "heavy", shift=-.4)
-    m.paint(rect(-30, -8.8, -16, -6.2), "ochre", "light", shift=-.4)
-    m.paint(rect(-30, 7.0, -16, 9.0), "oxblood", "light", shift=.2)
-    for x in (-10, -5, 0, 5):
-        m.paint([(x, -28), (x + 2.6, -28), (x + 5.2, -23.6), (x + 2.6, -23.6)], "ochre", "house", shift=-.5)
-    m.paint(rect(-16, -33, 16, 22), "gunmetal", "hull", "house", "stern", shift=2)
-    m.paint(rect(-16, -33, -1.0, 22), "gunmetal", "hull", "house", "stern", shift=-1)
-    m.paint(rect(-9.6, -13.4, 9.6, 12.4), "gunmetal", "deck", shift=0)
-    for x0, x1 in ((27.0, 34), (-34, -27.0)):
-        m.paint(rect(x0, -18, x1, 18), "gunmetal", "heavy", "light", shift=2)
+    for side in (-1, 1):
+        leg = [(side * 4, -30), (side * 20, -30), (side * 42.5, 41), (side * 26.5, 41)]
+        m.slab(leg, 1, 6.4, "gunmetal", "leg", inset=.1, base=3.3, gain=4.6)
+        rib = [(side * 10, -24), (side * 14.5, -24), (side * 35.5, 37), (side * 31, 37)]
+        m.slab(rib, 6.4, 8, "gunmetal", "rib", inset=.1, base=3.6, gain=4.2)
+        m.slab([(side * 19.5, 27), (side * 29, 27), (side * 33, 47), (side * 19.5, 47)], 1, 9.6, "steel", "pad", inset=.1, base=3.2, gain=4.2)
+        x = side * POD_X
+        m.slab([(side * 21, -45), (side * 28, -45), (side * 28, -32), (side * 21, -32)], 1, 5, "steel", "strut", inset=.08, base=2.6, gain=3.4)
+        m.loft([(-51, x, 2, 3.6, 4.2), (-47, x, 2, 6, 6.4), (-31, x, 2, 6, 6.4), (-26, x, 2.4, 4, 4.6)], "gunmetal", "pod", profile=ARMOUR, base=3.4, gain=4.4)
+        m.loft([(-53.6, x, 2.6, 3.8, 4), (-50.6, x, 2.6, 4.2, 4.4)], "steel", "nozzle", profile=ARMOUR, base=2.6, gain=3)
+        for gx in (x - 2.3, x + 2.3):
+            m.loft([(-27, gx, 4.6, 1.5, 1.9), (-17, gx, 4.6, 1.3, 1.7)], "steel", "barrel", profile=SPINE, base=3.4, gain=3.6, layer="guns", weight=1.5)
+            m.loft([(-17.4, gx, 4.4, 1.9, 2.2), (-15, gx, 4.4, 1.9, 2.2)], "steel", "brake", profile=SPINE, base=2.6, gain=3.4, layer="guns", weight=1.3)
+    m.slab(rect(-20, 30, 20, 44), 2, 8.4, "smoke", "billet", inset=.05, base=3, gain=3)
+    dy = RAM[pose]
+    m.loft([(-26, 0, 4, 2.6, 3), (-16 + dy, 0, 4, 2.6, 3)], "steel", "rod", profile=SPINE, base=3.6, gain=3.6)
+    m.slab([(-9, -17 + dy), (9, -17 + dy), (10, -8 + dy), (8, -2 + dy), (-8, -2 + dy), (-10, -8 + dy)], 2.5, 10, "ochre", "ram", inset=.14, base=2.9, gain=3.4)
+    m.slab(rect(-8.4, -2.4 + dy, 8.4, .6 + dy), 2.5, 8.6, "steel", "face", inset=.04, base=3, gain=3.6)
+    head = [(-17, -49), (17, -49), (24, -42), (24, -29), (15, -21), (-15, -21), (-24, -29), (-24, -42)]
+    m.slab(head, 0, 9.6, "gunmetal", "head", inset=.12, base=3.4, gain=4.4)
+    m.slab(rect(-12, -45, 12, -31), 9.6, 11, "steel", "plate", inset=.08, base=3.1, gain=3.4)
+    m.slab([(-8, -29.5), (8, -29.5), (6.5, -22.5), (-6.5, -22.5)], 9.6, 13, "gunmetal", "cab", inset=.2, base=3.8, gain=4.4)
+    for side in (-1, 1):
+        for k in range(3):
+            y = 14 + k * 7.5
+            x = (10 + (y + 24) * 21 / 61) * side
+            m.paint([(x - 1.2 * side, y), (x + 5.8 * side, y), (x + 4.4 * side, y + 3.8), (x - 2.6 * side, y + 3.8)], "ochre", "rib", shift=-.2)
+        m.paint(rect(side * POD_X - 8, -45.6, side * POD_X + 8, -42.6), "ochre", "pod", shift=-.3)
+    for k in range(4):
+        m.paint([(-11 + k * 5.5, -17 + dy), (-8 + k * 5.5, -17 + dy), (-11 + k * 5.5, -11 + dy), (-14 + k * 5.5, -11 + dy)], "gunmetal", "ram", level=1)
+    m.paint(rect(-25, -50, 25, -45.4), "ochre", "head", shift=-.4)
     return m
 
 
-def render():
-    return sq.render(INK, model(), SIZE, CENTRE, heading=HEADING)
+def at(x, y, z=0.0):
+    return navy.project((x, y, z), 0, CENTRE)
 
 
-FENDER = [".ssss.",
-          "sSttSs",
-          "st00ts",
-          "st00ts",
-          "sSttSs",
-          ".ssss."]
-WINDOWS = ["IHtIHtIHtIH"]
-LAMP = ["..5555..",
-        ".5IJJH4.",
-        "5IJKJIH4",
-        "4HIJIHG3",
-        ".4HGGG3.",
-        "..3333.."]
+BILLETS = [("O", "M", "P", "M"), ("P", "O", "Q", "O"), ("R", "Q", "R", "Q")]
+SCALE = [(-17, 31, 7, 3), (-4, 33, 9, 2), (9, 31, 6, 4), (-12, 38, 8, 3), (3, 39, 11, 3), (-19, 36, 3, 4)]
 
 
-def mount(r):
-    """The turret seat: a lipped steel ring, a sunken floor and the pivot the turret drops onto."""
-    INK.disc(r, RING, 11.4, lambda t, d: "0" if t < -.1 else None, inner=10.4)
-    INK.disc(r, RING, 10.4, lambda t, d: "e" if t > .7 else "d" if t > .1 else "c" if t > -.6 else "b")
-    INK.disc(r, RING, 8.4, lambda t, d: "0" if t > .25 and d > 6 else "2" if t < -.55 and d > 6.6 else "1")
-    cx, cy = RING
-    for dx, dy in ((0, -6), (4, -4), (6, 0), (4, 4), (0, 6), (-4, 4), (-6, 0), (-4, -4)):
-        INK.paint(r, cx + dx, cy + dy, "3")
-    INK.disc(r, RING, 3.0, lambda t, d: "d" if t > .4 else "c" if t > -.5 else "b")
-    INK.paint(r, cx, cy, "0")
+def billet(r, heat):
+    """The billet is its own light: a red bar under plates of scale at rest, yellow as the hammer lifts, near white under the blow."""
+    top, front, core, crust = BILLETS[heat]
+    for y, x in zip(*np.nonzero(r.part == "billet")):
+        INK.paint(r, x, y, front if r.height[y, x] < 7.6 else top, "glow")
+    if heat < 2:
+        for sx, sy, w, h in SCALE[:(6, 3)[heat]]:
+            x0, y0 = at(sx, sy, 8.4)
+            for y in range(y0, y0 + h):
+                for x in range(x0, x0 + w):
+                    if r.part[y, x] == "billet" and r.height[y, x] >= 7.6:
+                        INK.paint(r, x, y, crust, "glow")
+    x0, y0 = at(-16, 37, 8.4)
+    for x in range(x0, x0 + 33):
+        if heat and r.part[y0, x] == "billet":
+            INK.paint(r, x, y0, core, "glow")
+            if heat == 2:
+                INK.paint(r, x, y0 - 1, core, "glow")
 
 
-def details(r):
-    for x in (22, 46):
-        for y in (20, 40):
-            if x == 22 and y == 20:
-                continue
-            INK.stamp(r, (x, y), FENDER)
-    INK.stamp(r, (22, 20), FENDER)
-    mount(r)
-    INK.stamp(r, (31, 52), WINDOWS, layer="glow", only="solid")
-    INK.run(r, (31, 53), (41, 53), "0")
-    for x in (30, 42):
-        INK.stamp(r, (x, 19), ["cccc", "0000", "cccc", "0000"], only="solid")
-    for n, centre in enumerate(FANS):
-        sq.duct(INK, r, centre, 7.6, n * 1.3 + .4)
-    INK.stamp(r, (32, 4), [".dddd.", "daaaac", ".cccc."], only="solid")
-    INK.stamp(r, (55, 30), LAMP)
-    INK.stamp(r, (56, 40), ["ddddd", "0b0b0", "ddddd", "0b0b0", "ccccc"], only="solid")
-    # ammunition feed from the battery into the hull, and the battery's hatches
-    INK.stamp(r, (21, 33), ["yw", "00", "yw", "00", "yw", "00", "yw"], only="solid")
-    for y in (31, 40):
-        INK.stamp(r, (12, y), ["4444444", "1111111"], only="solid")
-    for x, y in ((23, 16), (48, 16), (23, 50), (48, 50)):
-        INK.paint(r, x, y, "5")
-        INK.paint(r, x + 1, y + 1, "1")
-    for x, y, key in ((4, 26, "O"), (67, 28, "U")):
-        if navy.solid(r, x, y):
-            INK.paint(r, x, y, key, "glow")
+def details(r, pose):
+    dy = RAM[pose]
+    # cab glass, hinge pin, plate vents
+    cx, cy = at(-5, -24.5, 13)
+    INK.stamp(r, (cx, cy), ["vVvvNNnn.."[:10], "NNNNnnnn"], layer="canopy", only="solid")
+    px, py = at(-12, -45, 11)
+    INK.stamp(r, (px + 3, py + 2), ["2222.2222.2222.222", "0000.0000.0000.000", "..................", "2222.2222.2222.222", "0000.0000.0000.000"], only="solid")
+    hx, hy = at(0, -35, 11)
+    INK.stamp(r, (hx - 3, hy + 2), ["a5555b", "5cccc2", "5c11c2", "5c11c2", "5cccc2", "b2222a"], only="solid")
+    # leg rivets, a ram on each leg from the hinge block
+    for side in (-1, 1):
+        for k in range(5):
+            y = -16 + k * 12
+            x = (7.5 + (y + 30) * 22.5 / 71) * side
+            qx, qy = at(x, y, 6.4)
+            INK.paint(r, qx, qy, "5" if side < 0 else "4")
+            INK.paint(r, qx, qy + 1, "1")
+        ax, ay = at(side * 22, -27, 5)
+        bx, by = at(side * 24.5, -8, 7)
+        for n, (qx, qy) in enumerate(navy.line((ax, ay), (bx, by))):
+            INK.paint(r, qx, qy, "e" if n % 5 < 3 else "c")
+            INK.paint(r, qx + 1, qy, "b")
+        INK.stamp(r, (bx - 1, by), ["d5d", "c3b", ".1."], only="solid")
+        # pad teeth against the billet, pod exhaust, marker lamps
+        tx, ty = at(side * 21.5, 32, 9.4)
+        for k in range(0, 11, 2):
+            INK.paint(r, tx - (0 if side > 0 else 0), ty + k, "0")
+        nx, ny = at(side * POD_X, -53.6, 4.6)
+        INK.stamp(r, (nx - 1, ny - 2), [".PP.", "PRRP"], layer="glow")
+        lx, ly = at(side * 39, 40, 6.4)
+        INK.paint(r, lx, ly, "J", "glow")
+    # hammer face: a dark striking edge, and the piston's collar
+    fx, fy = at(-8.4, .6 + dy, 2.5)
+    INK.stamp(r, (fx, fy - 1), ["0" * 17], only="solid")
+    kx, ky = at(0, -17 + dy, 10)
+    INK.stamp(r, (kx - 3, ky - 1), ["d5555c", "c2222b"], only="solid")
+    billet(r, HEAT[pose])
+
+
+FIRES = {"fire_1": (-31.5, -40, 8), "fire_2": (27, 6, 8), "fire_3": (-6, -38, 11), "fire_4": (-30, 22, 8)}
+SLICES = {"gun_l": (-POD_X, -15, 4.6), "gun_r": (POD_X, -15, 4.6), "heavy": (0, 37, 8), "nozzle_l": (-POD_X, -53, 4), "nozzle_r": (POD_X, -53, 4), **FIRES}
 
 
 def scars(r):
-    sq.breach(INK, r, (10, 29))
-    sq.breach(INK, r, (58, 24), sq.GASH)
-    sq.breach(INK, r, (25, 24), sq.GASH)
-    sq.breach(INK, r, (43, 41), sq.SPLIT)
-    sq.breach(INK, r, (32, 56), sq.SPLIT)
-    for x, y in ((6, 20), (7, 20), (6, 21), (7, 21), (8, 20), (6, 22), (65, 44), (66, 44), (66, 43), (65, 45)):
-        INK.paint(r, x, y, "-")
+    """Half health: the port pod burst open, the starboard leg stripped to its frame, the cab and vents smashed."""
+    px, py = at(-POD_X - 7, -54, 6)
+    for y in range(py, py + 13):
+        for x in range(px, px + 15):
+            if navy.solid(r, x, y) and (y - py) < 9 - abs(x - px - 7) * .5 + (x * 3 + y) % 3:
+                INK.paint(r, x, y, "-")
+    for y in range(py, py + 16):
+        for x in range(px, px + 15):
+            if navy.solid(r, x, y) and not navy.solid(r, x, y - 1):
+                INK.paint(r, x, y, "S" if (x + y) % 3 else "s", "damage")
+    sq.breach(INK, r, at(23, 0, 8))
+    sq.breach(INK, r, at(27, 12, 8), sq.GASH)
+    sq.breach(INK, r, at(-9, -42, 11), sq.GASH)
+    sq.breach(INK, r, at(-33, 18, 8), sq.SPLIT)
+    sq.breach(INK, r, at(12, -30, 9.6), sq.SPLIT)
+    cx, cy = at(-5, -24.5, 13)
+    INK.stamp(r, (cx, cy), ["s.Ns..s.", ".s..s.s."], layer="canopy", only="solid")
 
 
-def fires(r, k):
-    sq.fire(INK, r, (12, 27), sq.FLAMES[k])
-    sq.fire(INK, r, (25, 21), sq.FLAMES[(k + 2) % 3])
-    sq.fire(INK, r, (59, 21), sq.LICKS[(k + 1) % 3])
-    sq.fire(INK, r, (44, 39), sq.LICKS[k])
-    sq.fire(INK, r, (34, 53), sq.LICKS[(k + 2) % 3])
-
-
-# five pieces, each a jagged outline in sprite pixels; together they cover the whole craft
 PIECES = {
-    "fans": [(18, 0), (54, 0), (54, 20), (48, 23), (43, 19), (39, 24), (35, 20), (31, 25), (27, 21), (20, 23)],
-    "heavy": [(0, 0), (18, 0), (20, 23), (25, 29), (22, 33), (25, 38), (22, 43), (24, 48), (22, 71), (0, 71)],
-    "light": [(54, 0), (73, 0), (73, 71), (50, 71), (48, 48), (50, 42), (47, 37), (50, 31), (47, 26), (54, 20)],
-    "core": [(20, 23), (27, 21), (31, 25), (35, 20), (39, 24), (43, 19), (48, 23), (54, 20), (47, 26), (50, 31), (47, 37), (50, 42),
-             (48, 48), (44, 46), (40, 50), (36, 46), (31, 50), (27, 47), (24, 48), (22, 43), (25, 38), (22, 33), (25, 29)],
-    "house": [(24, 48), (27, 47), (31, 50), (36, 46), (40, 50), (44, 46), (48, 48), (50, 71), (22, 71)],
+    "head": [(0, 0), (93, 0), (93, 32), (72, 32), (66, 28), (60, 33), (54, 29), (48, 34), (42, 29), (36, 33), (30, 28), (22, 32), (0, 32)],
+    "leg_l": [(0, 32), (22, 32), (30, 28), (36, 33), (38, 60), (30, 74), (27, 109), (0, 109)],
+    "leg_r": [(93, 32), (72, 32), (66, 28), (60, 33), (57, 60), (63, 74), (66, 109), (93, 109)],
+    "ram": [(36, 33), (42, 29), (48, 34), (54, 29), (60, 33), (57, 60), (38, 60)],
+    "billet": [(27, 78), (66, 78), (66, 109), (27, 109)],
 }
 
 
-def frames():
-    level = render()
-    details(level)
-    out = [level]
-    for k in range(3):
-        r = sq.clone(level)
-        scars(r)
-        fires(r, k)
-        out.append(r)
-    battered = sq.clone(level)
-    scars(battered)
-    return out + [sq.piece(INK, battered, outline, n) for n, outline in enumerate(PIECES.values())]
-
-
 def pivot(r):
-    return sq.middle(r)
+    ys, xs = np.nonzero(r.ramp != "")
+    return int(round(xs.mean())), int(round(ys.mean()))
+
+
+def render(pose=0, hurt=False):
+    r = sq.render(INK, model(pose), SIZE, CENTRE)
+    details(r, pose)
+    if hurt:
+        scars(r)
+    return r
+
+
+def frames():
+    whole = [render(pose) for pose in range(POSES)]
+    hurt = [render(pose, True) for pose in range(POSES)]
+    return whole + hurt + [sq.piece(INK, hurt[0], outline, n) for n, outline in enumerate(PIECES.values())]
