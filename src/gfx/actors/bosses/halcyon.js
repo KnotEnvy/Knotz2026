@@ -180,7 +180,7 @@ function furnace(view, x, y) {
   sky?.stirs.flash(x, y, 96, PART, 1.3, 1.1, true);
   fx.play(GLOW.large, x, y + 10, { layer: 'low' });
   light.flash(x, y, 240, '#ffb060', 0.45, 2);
-  blast(view, x, y - 4, 2);
+  blast(view, x, y - 4, 2, false, 'steel', false);
   for (let k = 0; k < 18; k++) {
     const a = -Math.PI / 2 + fx.random(-1.1, 1.1), speed = fx.random(90, 210);
     fx.play(SHARD, x + fx.random(-22, 22), y + fx.random(-6, 6), {
@@ -227,7 +227,7 @@ effect('wingBreak', (e, view, x, y) => {
         v.air.frame(WRECK, WRECK.glow[frame], px, py, 0, rgba(255, 255 - 90 * dim, 255 - 150 * dim, 255));
         if (sunk < 0.6 && v.fx.random() < v.dt * 14) drip(v, px + ox + v.fx.random(-34, 34), py + oy + v.fx.random(-14, 14), v.fx.random() < 0.3, false);
         if (sunk < 0.5 && v.fx.random() < v.dt * 2.2) blast(v, px + ox + v.fx.random(-30, 30), py + oy + v.fx.random(-12, 12), 0);
-        if (!w.struck && fall > (tag === 'spine' ? 0.56 : 0.5)) {
+        if (!w.struck && fall > 0.5) {
           w.struck = true;
           if (tag === 'spine') furnace(v, px + ox, py + oy);
           else v.fx.play(GLOW.small, px + ox, py + oy + 8, { layer: 'low' });

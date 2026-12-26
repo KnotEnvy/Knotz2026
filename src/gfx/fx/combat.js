@@ -122,7 +122,7 @@ function vacuum(view, x, y, size, kind) {
   debris(view, x, y, [2, 5, 12][size], [55, 80, 120][size], kind);
 }
 
-export function blast(view, x, y, size, afloat = false, kind = 'steel') {
+export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = true) {
   if (view.sector.airless) {
     vacuum(view, x, y, size, kind);
     return;
@@ -142,7 +142,7 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
   embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size], [0, 0.2, 0.45][size]);
   if (!size && !afloat && fx.random() < 0.6) fx.after(0.24 + delay, (v, sx, sy) => smoulder(v, sx, sy - 3), x, y);
-  view.sky?.burst(x, y, size);
+  view.sky?.burst(x, y, size, heat);
   if (!view.sector.sea || !wet(view, x, y)) return;
   if (afloat || size > 1) {
     fx.ring(x, y + lift, {
