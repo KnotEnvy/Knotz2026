@@ -95,3 +95,40 @@ def planes(shape, lobes, light, soft=7, detail=.45, cuts=(.1, .32, .52, .7, .86)
     step = np.clip(np.round(lo - 1 + (hi - lo + 1) * zone / top), 0, 7).astype(int)
     step[~inside] = -1
     return step, zone
+
+
+def billows(shape, heads, light=(-.92, -.4)):
+    """Cloud painted the way it is drawn: heads laid one over another, back to front, each (x, y, radius, step, shade,
+    squash). A head is one flat step with a crescent one step lower on the side away from the light, `shade` pixels
+    at its thickest. Heads of one step run together into a mass; only their shaded sides part them."""
+    step = np.full(shape, -1)
+    lx, ly = np.asarray(light, float) / np.hypot(*light)
+    for x, y, r, tone, shade, squash in heads:
+        ry = r * squash
+        x0, x1, y0, y1 = max(0, int(x - r) - 1), min(shape[1], int(x + r) + 2), max(0, int(y - ry) - 1), min(shape[0], int(y + ry) + 2)
+        if x0 >= x1 or y0 >= y1:
+            continue
+        yy, xx = np.mgrid[y0:y1, x0:x1] + .5
+        body = ((xx - x) / r) ** 2 + ((yy - y) / ry) ** 2 <= 1
+        block = step[y0:y1, x0:x1]
+        block[body] = tone
+        if shade:
+            toward = ((xx - x - lx * shade) / r) ** 2 + ((yy - y - ly * shade) / ry) ** 2 <= 1
+            block[body & ~toward] = tone - 1
+    return step
+
+
+def heads(x, y, r, tone, order, depth=2, toward=215, spread=110, squash=.9, top=7, shade=.3):
+    """One billow and the smaller ones it carries on its lit side, each a step lighter than the one it sits on, as
+    rows for `billows`. `order` is a list of (turn, size) pairs read in sequence, so every billow is placed by the
+    same hand."""
+    out = [(x, y, r, tone, max(1, round(r * shade)) if r >= 4 else 0, squash)]
+    if depth == 0 or r < 7:
+        return out
+    for n in range(2 if r < 12 else 3 if r < 24 else 4):
+        turn, size = order[(n * 3 + depth * 5 + int(r) + int(x)) % len(order)]
+        angle = np.radians(toward + (n - 1.5) * spread / 2 + turn)
+        small = r * size
+        out += heads(x + (r - small * .3) * np.cos(angle), y + (r * squash - small * .3) * np.sin(angle), small, min(top, tone + 1), order, depth - 1,
+                     toward + (n - 1.5) * spread / 2 + turn, spread * .85, squash, top, shade)
+    return out
