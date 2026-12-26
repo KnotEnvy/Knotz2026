@@ -1,8 +1,7 @@
-import { CAMPAIGN_STAGES, ACT_TWO_STAGE, INTERLUDE, LEVIATHAN_INTERLUDE } from './constants.js';
+import { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_INTERLUDE, interludeAfter } from './constants.js';
 import { ACT_TWO_TYPES, CHILD_TYPES } from './enemies.js';
 import { ACT_ONE_DROP_CHANCE, ACT_ONE_FLAVOUR, ACT_ONE_SQUAD_FLAVOUR, ACT_ONE_SQUAD_ITEM, ACT_ONE_SQUAD_POINTS, ACT_ONE_SPOILS } from './act-one.js';
 
-const ACT_TWO_INTERLUDE = 6.5;
 const SQUADRON_BONUS_DROPS = 1;
 const DROP_CHANCE = {scout:.025,wing:.03,bomber:.18,ace:.1,turret:.18,carrier:1,mini:1,
   interceptor:0,gunboat:.16,hull:0,hullTurret:.08,scavenger:0,mine:0,torpedoEnemy:0,
@@ -21,7 +20,7 @@ export const kills = {
       this._particle(e.x,e.y,0,0,.75,16,"gold","ring");
       this.shake=18;this.flash=1;this.bullets.length=0;
       const actBreak=!this.practiceStage&&this.stage===ACT_TWO_STAGE-1&&CAMPAIGN_STAGES>=ACT_TWO_STAGE;
-      this.boss=null;this._transition=this._transitionLength=actBreak?ACT_TWO_INTERLUDE:e.leviathan?LEVIATHAN_INTERLUDE:INTERLUDE;
+      this.boss=null;this._transition=this._transitionLength=actBreak?ACT_TWO_INTERLUDE:interludeAfter(this.stage);
       const liveBays=e.halcyon?this.enemies.filter(o=>o.type==="foundryBay"&&o.parentId===e.id&&!o.dead).map(o=>({ox:o.ox,oy:o.oy})):null;
       if(e.halcyon||e.sovereign)this._clearHazards();
       const liveEscorts=e.sovereign?this.enemies.filter(o=>o.type==="mirrorEscort"&&o.parentId===e.id&&!o.dead).map(o=>({ox:o.ox,oy:o.oy,slot:o.slot})):null;

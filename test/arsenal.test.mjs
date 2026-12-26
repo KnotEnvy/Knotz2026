@@ -239,7 +239,7 @@ test('salvage on screen during a sector-clear interlude homes in and is collecte
   for (const t of game.pickups) t.life = 1;
   game._killEnemy(game.boss);
   const recovered = [];
-  for (let i = 0; i < 230 && game.stage === 1; i++) {
+  for (let i = 0; i < 360 && game.stage === 1; i++) {
     p.invuln = 99; game.update(1/60, {});
     recovered.push(...game.events.filter(e => e.type === 'salvageRecover'));
   }

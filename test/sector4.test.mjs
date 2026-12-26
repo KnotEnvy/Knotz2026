@@ -67,7 +67,7 @@ test('drills 1-4 start at their flagship with the sector kit, and drill 4 uses t
     assert.equal(game.stage, stage); assert.equal(game.practiceStage, stage); assert.ok(game.boss);
     game.events = []; game._killEnemy(game.boss);
     assert.equal(count(game.events, 'actTwo'), 0, 'drills never play the act break');
-    step(game, stage === 4 ? 7 : 4); assert.equal(game.mode, 'victory');
+    step(game, 7); assert.equal(game.mode, 'victory');
   }
   const game = new Game(); game.selectShip('kestrel'); game.startDrill(4);
   const p = game.player;

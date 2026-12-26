@@ -240,7 +240,7 @@ test('a stage advance counts uncollected salvage as lost before clearing it', ()
   const tokens = game.pickups.filter(t => t.salvage);
   const parked = tokens[0]; parked.y = -30; parked.vy = 0; parked.vx = 0;
   game._killEnemy(game.boss);
-  for (let i = 0; i < 240 && game.stage === 1; i++) { p.invuln = 99; game.update(1/60, {}); }
+  for (let i = 0; i < 360 && game.stage === 1; i++) { p.invuln = 99; game.update(1/60, {}); }
   assert.equal(game.stage, 2);
   assert.equal(game.pickups.length, 0);
   assert.equal(game.stats.salvageLost, parked.value);
