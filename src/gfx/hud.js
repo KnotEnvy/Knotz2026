@@ -129,6 +129,6 @@ export function drawHud(view) {
     vitals(hud, p, time, model.hurt || 0);
   }
   if (act >= 0) warning(view.wash, game, act, reduced);
-  else if (model.slip && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
+  else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
   else if (model.strip) strip(hud, model.strip, model.wide ? 25 : 32, reduced);
 }

@@ -32,6 +32,8 @@ def model():
     m.paint(rect(-6, -10.8, 6, -9.0), "oxblood", "body", shift=.2)
     m.paint(rect(-8, 10.0, 8, 11.6), "ochre", "tail", shift=-.6)
     m.paint(rect(-12, -9.2, -6, -7.4), "steel", "float", shift=.6, mirror=True)
+    m.paint(rect(4.6, -9, 16, 7), "gunmetal", "wingR", "wingL", shift=2, mirror=True)
+    m.paint([(11.6, -7), (14.0, -7), (14.0, 6), (11.6, 6)], "ochre", "wingR", "wingL", shift=-.5, mirror=True)
     return m
 
 

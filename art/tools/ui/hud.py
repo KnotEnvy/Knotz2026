@@ -96,16 +96,62 @@ rrr
 .r.
 """
 ROLL = """
-....wwwww....
-..ww.....ww..
-.w.........w.
-.w..........w
-w...........w
-w.....w.....w
-w....www....w
-....wwwww....
-...wwwwwww...
+.....yyyy........
+...yy.yy.........
+..y..............
+.y.....w......w..
+.y.....w....wwi..
+y......wwwwwii...
+y......wrwii....y
+......wwww......y
+....wwii.......y.
+..wwii.........y.
+..ii..........y..
+.........yy.yy...
+........yyyy.....
 """
+NOVA = """
+.......y.......
+..y....y....y..
+...y...h...y...
+....h.HHH.h....
+.....HwwwH.....
+....HwwwwwH....
+yyhHHwwwwwHHhyy
+....HwwwwwH....
+.....HwwwH.....
+....h.HHH.h....
+...y...h...y...
+..y....y....y..
+.......y.......
+"""
+BARRIER = """
+....ZZZZZZZ....
+..ZZ.......ZZ..
+.Z...zzzzz...Z.
+Z..zz.....zz..Z
+Z.z.........z.Z
+Z.z....w....z.Z
+Z.z...iwi...z.Z
+..z...iwi...z..
+.....biwib.....
+....bbiwibb....
+....bb.a.bb....
+"""
+STORM = """
+.....JJJJ......
+...JJ....J..w..
+..J.......ww...
+.J.......ww....
+.J......wwwww..
+J..........ww.J
+J.........ww..J
+.........ww..J.
+........w...J..
+.......w..JJ...
+.....JJJJJ.....
+"""
+SPECIALS = dict(nova=NOVA, barrier=BARRIER, storm=STORM)
 PAUSE = """
 ww.ww
 ww.ww
@@ -331,15 +377,15 @@ def warning(art, x0, y, w, name, line="FLAGSHIP SIGHTED"):
     write(art, x0 + w // 2, y + 45, f"{line}: {name}", "label", c("ivory", 5), c("oxblood", 2), align="centre", track=1)
 
 
-def sill(art, x0, y0, w, h):
-    """Phone only: the strip under the field that carries the thumbs."""
+def sill(art, x0, y0, w, h, special="NOVA"):
+    """Phone only: the strip under the field that carries the thumbs. The right thumb is the aircraft's own special."""
     art.blit(panel("panel_board", w + 3, h + 3)[:h, :w], x0, y0)
     art.rect(x0, y0, w, 1, c("brass", 2))
     touch = part("hud_touch")
     art.blit(touch.tagged("roll"), x0 + 6, y0 + (h - 28) // 2 + 1)
     write(art, x0 + 40, y0 + h // 2 - 3, "ROLL", "label", c("ivory", 3))
-    art.blit(touch.tagged("bomb"), x0 + w - 36, y0 + (h - 28) // 2 + 1)
-    write(art, x0 + w - 40, y0 + h // 2 - 3, "NOVA", "label", c("ivory", 3), align="right")
+    art.blit(touch.tagged(special.lower()), x0 + w - 36, y0 + (h - 28) // 2 + 1)
+    write(art, x0 + w - 40, y0 + h // 2 - 3, special, "label", c("ivory", 3), align="right")
     art.blit(touch.tagged("pause"), x0 + w // 2 - 15, y0 + (h - 28) // 2 + 1)
 
 
@@ -352,8 +398,8 @@ def build(save_picture):
     save("hud_wake", wake_vanes(), states(["empty", "fill", "charged"]))
     save("hud_boss", [boss_bar()[0]], slices=[(f"phase{k + 1}", [(0, *cell)], None, None) for k, cell in enumerate(boss_bar()[1])])
     save("hud_hazard", [hazard(k) for k in range(0, 16, 2)], [("scroll", 0, 7)], durations=[60] * 8)
-    names = ["roll", "roll_down", "bomb", "bomb_down", "pause", "pause_down"]
-    save("hud_touch", [touch_button(sym, k) for sym in (ROLL, BOMB, PAUSE) for k in (False, True)], states(names))
+    symbols = dict(roll=ROLL, bomb=NOVA, pause=PAUSE, **SPECIALS)
+    save("hud_touch", [touch_button(sym, k) for sym in symbols.values() for k in (False, True)], states([f"{name}{end}" for name in symbols for end in ("", "_down")]))
     face = dial_face()
     needles = [dial_needle(k / 32) for k in range(33)]
     ase.write(ART / "ui/panel_wake_dial.aseprite", (DIAL + 3, DIAL + 3), [("face", [face.a] * 33), ("needle", [n.a for n in needles])], [100] * 33,
@@ -374,6 +420,13 @@ def build(save_picture):
     sheet.blit(crop.a[430:], 5, 120)
     warning(sheet, 5, 150, 270, "VESPER")
     sill(sheet, 5, 206, 270, 30)
+    touch = part("hud_touch")
+    for k, name in enumerate(("roll", "nova", "barrier", "storm", "pause")):
+        sheet.blit(touch.tagged(name), 296 + k * 52, 104)
+        sheet.blit(touch.tagged(f"{name}_down"), 296 + k * 52, 150)
+        write(sheet, 310 + k * 52, 136, name.upper(), "label", c("ivory", 3), align="centre")
+    for k, name in enumerate(("roll", "nova", "barrier", "storm")):
+        sheet.blit(np.repeat(np.repeat(touch.tagged(name), 2, 0), 2, 1), 296 + k * 66, 186)
     dial = part("panel_wake_dial")
     sheet.blit(dial.frame(0, ["face"]), 290, 6)
     sheet.blit(dial.frame(22, ["needle"]), 290, 6)

@@ -1,7 +1,7 @@
 """OSSUARY carrier, tusks down the screen: a hexagonal iron ring round an open well where the drones hang in their niches."""
 import numpy as np
 
-from forge import Model, ngon
+from forge import Model, ngon, rect
 
 from craft import navy, squadron as sq
 
@@ -35,6 +35,9 @@ def model():
         inward = -(a + b) / 2 / np.linalg.norm((a + b) / 2)
         run = [a + (b - a) * .18, a + (b - a) * .82]
         m.paint([run[0], run[1], run[1] + inward * 1.9, run[0] + inward * 1.9], "ashlar", f"wall{i}", shift=2.6)
+    # brightest toward the light, at the screen's upper left
+    for i, lit in enumerate((0.0, .8, 2.0, 1.4, .6, -.4)):
+        m.paint(rect(-30, -30, 30, 30), "ashlar", f"wall{i}", shift=lit)
     return m
 
 

@@ -1,4 +1,6 @@
-"""The keep's gun: a hexagonal drum with a violet eye and two bladed barrels. Sixteen headings."""
+"""The keep's gun: a dark hexagonal drum with a violet eye and two bladed barrels. Sixteen headings."""
+import numpy as np
+
 import forge
 from forge import Model, SPINE, ngon
 
@@ -31,6 +33,9 @@ def frames():
         r = forge.render(model(), SIZE, forge.spin(heading=k * 22.5), centre=CENTRE)
         navy.tidy(r)
         INK.edge(r)
+        # the drum stays in shadow against the keep's bone platform
+        drum = np.isin(r.part, ("house", "base")) & (r.ramp == "iron")
+        r.level[drum] = np.maximum(r.level[drum] - 2, 0)
         x, y = sq.project((0, 0, 7.6), k * 22.5, CENTRE)
         INK.stamp(r, (x - 2, y - 2), [".00.", "0YX0", "0XW0", ".00."], layer="glow", only="solid")
         for name in GUNS:

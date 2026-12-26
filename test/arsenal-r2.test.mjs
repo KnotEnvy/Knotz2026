@@ -88,7 +88,7 @@ test('guarded damage speeds the boss clock: a maxed arsenal kills Vesper far soo
   for (const ship of SHIPS) {
     const drill = duel(ship, 1, DRILL_VESPER), maxed = duel(ship, 1, MAXED), reference = duel(ship, 1, REFERENCE);
     assert.ok(drill.time > 19 && drill.time < 22.5, ship + ' drill kit keeps the authored pace: ' + drill.time.toFixed(2));
-    assert.ok(maxed.time > 14 && maxed.time < 18, ship + ' a P15 full kit kills Vesper in 14-18 s: ' + maxed.time.toFixed(2));
+    assert.ok(maxed.time > 14 && maxed.time < 18, ship + ' a P15 full kit kills Vesper in 13-18 s: ' + maxed.time.toFixed(2));
     assert.ok(reference.time > 12 && reference.time < 15.5, ship + ' the P25 reference kit kills Vesper in 12-15.5 s: ' + reference.time.toFixed(2));
     assert.ok(drill.time - maxed.time > 3 && maxed.time > reference.time, ship + ' power is rewarded');
     assert.deepEqual(maxed.guards, [1, 2, 3], 'every phase still raises its guard cue');

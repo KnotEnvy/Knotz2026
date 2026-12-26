@@ -11,7 +11,8 @@ const HIT = art('fx/hit_spark'), EMBER = art('fx/ember'), MUZZLE = art('fx/enemy
 const DEBRIS = { oxblood: art('fx/debris_oxblood'), steel: art('fx/debris_steel') };
 const FLOTSAM = art('fx/flotsam');
 const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];
-const FALLING = { scout: art('enemies/scout'), wing: art('enemies/wing'), ace: art('enemies/ace') };
+const falling = suffix => ({ scout: art(`enemies/scout${suffix}`), wing: art(`enemies/wing${suffix}`), ace: art(`enemies/ace${suffix}`) });
+const FALLING = falling(''), GARRISONS = { 2: falling('_harbour'), 3: falling('_crown') };
 
 const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
 const DULL = rgba(128, 158, 150);
@@ -103,7 +104,7 @@ export function flotsam(view, x, y, count, reach) {
 }
 
 function crash(view, type, x, y, vx, vy) {
-  const { fx } = view, sprite = FALLING[type];
+  const { fx } = view, sprite = (GARRISONS[view.game.stage] || FALLING)[type];
   fx.wreck({ x, y, vx, vy, spin: fx.random(-9, 9), turn: fx.random(16), drop: 0, draw(w, v) {
     const dt = v.dt;
     w.x += w.vx * dt + v.drift * w.drop;
@@ -140,7 +141,7 @@ export function muzzle(view, x, y, vx, vy) {
 effect('explode', (e, view, x, y) => {
   const type = e.value, { fx } = view;
   if (type === 'boss' || (type === 'turret' && view.sector.sea)) return;
-  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = view.game.stage < 4 ? 'oxblood' : 'steel';
+  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = view.game.stage === 1 ? 'oxblood' : 'steel';
   blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
   if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);

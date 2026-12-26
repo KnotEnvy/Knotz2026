@@ -20,6 +20,8 @@ const BOSS_GUARD_SMOOTH = .4;
 const FRAY_FROM = 1.4, FRAY_RATE = 3;
 const BOSS_CADENCE = [null,[.9,.68,.6],[.78,.58,.5],[.8,.6,.52]];
 const ACT_ONE_BOSS_PACE_BASE = 1.5, ACT_ONE_BOSS_PACE_K = .6;
+const BOSS_SHAPES = [null, [[0,6,48,84],[0,-20,124,40]]];
+const BOSS_TELL = .5;
 export const LEVIATHAN_ARMOR = .25;
 
 export const bossFrame = {
@@ -37,6 +39,7 @@ export const bossFrame = {
       hp,maxHp:hp,age:0,phase:1,fireAt:4.1,
       flash:0,angle:0,guard:false,guardUntil:0,learnShift:0,phaseStart:0,guardAbsorb:0,absorbRate:0,
       seed:this._rand(),value:12000*this.stage};
+    if(BOSS_SHAPES[this.stage])this.boss.shapes=BOSS_SHAPES[this.stage];
     this._squads.clear();
     this.enemies.push(this.boss);
     if(leviathan)this._rigLeviathan(this.boss);
@@ -63,6 +66,7 @@ export const bossFrame = {
       e.guard=false;e.guardUntil=0;
       e.phase=phase;e.phaseStart=e.age;this.flash=Math.max(this.flash,.35);this._hold("phase");
       e.fireAt=e.age+1.15;this.bullets.length=0;
+      if(e.tell)e.tell=null;
       this._event("bossPhase",e.x,e.y,phase);
       if(e.leviathan)this._leviathanEnterPhase(e);
       else if(e.halcyon)this._halcyonEnterPhase(e);
@@ -76,6 +80,7 @@ export const bossFrame = {
       e.guard=false;e.guardUntil=0;
       this._event("bossGuardEnd",e.x,e.y,3);
     }
+    if(this.stage===1&&!e.tell&&e.age>2.8&&e.age>=e.fireAt-BOSS_TELL)e.tell=this._vesperGuns(e.phase,(e.salvo||0)+1);
     if(this.stage===2&&e.phase>=2)this._updateReactor(e);
     if(this.stage===3&&e.phase>=2)this._updateBossLance(e);
     if(e.leviathan)this._leviathanFire(e,h);
@@ -83,6 +88,7 @@ export const bossFrame = {
     else if(e.sovereign)this._sovereignFire(e,h);
     else if(e.age>2.8&&e.age>=e.fireAt) {
       this._bossFire(e);
+      if(e.tell)e.tell=null;
       e.fireAt=e.age+BOSS_CADENCE[this.stage][e.phase-1]*ACT_ONE_BOSS_PACE_BASE/(1+ACT_ONE_BOSS_PACE_K*this.threat);
     }
   },
