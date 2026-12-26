@@ -29,9 +29,9 @@ function tear(p, r, { at, len, from, to, gain, pan }) {
 const vent = (p, at, len, gain) => p.hiss(t => ease(t / 0.05) * exp(t, len * 0.3), null, { gain, at, len, wide: true, sweep: ['bp', t => 1500 + 900 * exp(t, 0.2), 0.3] });
 const breath = (p, back) => p.hiss(t => ease(t / 0.3) ** 2 * (t < 0.3 ? 1 : 0), null, { gain: 0.22, at: back - 0.31, len: 0.31, colour: 'pink', wide: true, sweep: ['bp', t => 380 + 1300 * (t / 0.3) ** 2, 0.35] });
 function sheared(r) {
-  const p = new Patch(2.1, r, 2), back = 1.32; smack(p, r, 0.004, 400, 5000, 1.1); smack(p, r, 0.03, 80, 500, 1); p.metal(30, 190, 2600, 0.16, { gain: 1.1, at: 0.002 });
+  const p = new Patch(2.1, r, 2), back = 1.32; smack(p, r, 0.004, 400, 5000, 1.1); p.add(blast(r, { len: 1.3, low: 66, tau: 0.24, bright: 2400, debris: 1.1, stereo: true, lumps: 5, wet: 0.16, front: 0.4, earthy: true }), 1, 0.0001); p.hiss(pop(0.2, 0.004), [['bp', 260, 0.7]], { gain: 1.3, colour: 'pink', wide: true, len: 1.1 }); p.metal(30, 190, 2600, 0.16, { gain: 1.1, at: 0.002 });
   tear(p, r, { at: 0.04, len: 0.5, from: 2600, to: 900, gain: 1.4, pan: -0.45 }); tear(p, r, { at: 0.18, len: 0.42, from: 1700, to: 600, gain: 1.1, pan: 0.45 }); groan(p, r, { at: 0.1, len: 0.7, from: 620, to: 260, gain: 1, pan: 0.2 }); vent(p, 0.3, 0.7, 0.5);
-  breath(p, back); p.tone(t => 52 + 12 * ease(t / 0.3), hump(0.05, 0.2), { gain: 0.6, at: back, wave: 2 }); return p.drive(1.4).room('hall', 0.2).eq(['hp', 60, 0.7], ['lp', 6200, 0.6]).out(0.5);
+  breath(p, back); p.tone(t => 52 + 12 * ease(t / 0.3), hump(0.05, 0.2), { gain: 0.7, at: back, wave: 2 }); smack(p, r, 0.03, 70, 500, 0.7, back); return p.drive(1.6).room('hall', 0.2).eq(['hp', 46, 0.7], ['pk', 240, 0.7, 4], ['lp', 6200, 0.6]).out(0.5);
 }
 function gutted(r) {
   const p = new Patch(3.4, r, 2), back = 1.36; p.metal(30, 130, 2200, 0.2, { gain: 1, at: 0.004 }); tear(p, r, { at: 0.0001, len: 0.36, from: 2900, to: 700, gain: 1.4, pan: -0.5 }); tear(p, r, { at: 0.08, len: 0.34, from: 1600, to: 420, gain: 1.4, pan: 0.5 });
@@ -40,4 +40,13 @@ function gutted(r) {
   p.hiss(t => ease(t / 0.12) * exp(Math.max(0, t - 0.25), 0.15) * (0.62 + 0.38 * Math.sin(TAU * 27 * t + 3 * Math.sin(17 * t))), null, { gain: 2.4, at: 0.34, len: 0.9, colour: 'pink', wide: true, sweep: ['lp', t => 240 + 1500 * exp(Math.abs(t - 0.2), 0.16), 0.3] });
   breath(p, back); p.tone(t => 36 + 20 * ease(t / 0.5), hump(0.07, 0.55), { gain: 1.5, at: back, wave: 2.6 }); smack(p, r, 0.05, 45, 420, 1.2, back); p.metal(20, 90, 900, 0.3, { gain: 0.8, at: back }); return p.drive(1.6).room('hall', 0.18).eq(['hp', 30, 0.7], ['pk', 320, 0.6, 5], ['pk', 1800, 0.6, 3], ['lp', 7000, 0.6]).out(0.9);
 }
-export default { 'alert.boss': { n: 1, make: quarters, bank: 'boss' }, 'boss.phase': { n: 1, make: sheared, bank: 'boss' }, 'boss.last': { n: 1, make: gutted, bank: 'boss' } };
+function aimed(r) {
+  const p = new Patch(0.52, r); for (const [at, f] of [[0.0001, 1950], [0.1, 1950], [0.2, 2600]]) { smack(p, r, 0.002, 900, 7000, 0.5, at); for (const [m, g] of [[1, 0.6], [1.5, 0.3], [0.5, 0.3]]) p.tone(f * m * (1 + 0.01 * r.bi()), pop(at > 0.15 ? 0.07 : 0.028, 0.0015), { gain: g, at, len: 0.3, wave: 1.8 }); }
+  return p.drive(1.4).room('field', 0.22).eq(['hp', 420, 0.7], ['lp', 6200, 0.6]).out(0.1);
+}
+function incoming(r, from, to, len) {
+  const p = new Patch(len + 0.12, r), env = t => ease(t / (len * 0.35)) * (1 - ease((t - len + 0.22) / 0.22)), f = t => from * (to / from) ** ease(t / len) * (1 + 0.014 * Math.sin(TAU * 11 * t));
+  for (const [m, g] of [[1, 0.5], [1.26, 0.34], [2.02, 0.16]]) p.tone(t => m * f(t), env, { gain: g, wave: 2.6 }); p.hiss(env, null, { gain: 0.7, sweep: ['bp', t => 2.2 * f(t), 0.6] }); return p.drive(1.5).room('field', 0.26).eq(['hp', 260, 0.7], ['pk', 1700, 1, 3], ['lp', 5600, 0.6]).out(0.1);
+}
+export default { 'alert.aim': { n: 2, make: aimed, bank: 'combat' }, 'alert.dive': { n: 1, make: r => incoming(r, 1320, 440, 1.05), bank: 'combat' }, 'alert.climb': { n: 1, make: r => incoming(r, 360, 1180, 1), bank: 'combat' }, 'alert.flank': { n: 1, make: r => incoming(r, 700, 760, 0.85), bank: 'combat' },
+  'alert.boss': { n: 1, make: quarters, bank: 'boss' }, 'boss.phase': { n: 1, make: sheared, bank: 'boss' }, 'boss.last': { n: 1, make: gutted, bank: 'boss' } };

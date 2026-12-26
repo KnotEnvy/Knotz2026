@@ -1,7 +1,7 @@
 export const amp = db => Math.pow(10, db / 20);
 const taper = v => v * v;
 const MUSIC = 1.95, EFFECTS = 1.45, AMBIENCE = 2.6;
-const YIELD = { gun: { by: 7, from: -27, pace: 5 }, place: { by: 9, from: -26, pace: 1.2 } };
+const YIELD = { gun: { by: 5.5, from: -27, pace: 5 }, place: { by: 7, from: -26, pace: 1.2 } };
 
 export class Mixer {
   constructor(ctx, muted) {

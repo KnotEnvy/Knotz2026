@@ -26,6 +26,13 @@ function victory(b) {
   b.power('rhy', 0, [43, 45, 46, 48].flatMap((p, i) => [0, 1.5, 3].map(q => ({ b: i * 4 + q, d: q === 3 ? 0.95 : 1.4, p, v: 1 })))); b.power('rhy', 4, [{ b: 0, d: 3.8, p: 38, v: 1 }]);
   b.play('timp', 'timp', 3, line('C2:1 C2:1 C2:1 C2:1 G2:1 G2:1 C2:1 C2:1 | D2:4')); b.chords('pad', 'pad', 0, [['G', 4], ['A', 4], ['Bb', 4], ['C', 4], ['Dadd9', 4]], { low: 57, attack: 0.05, release: 1, v: 0.8 }); riser(b, 'fx', 16, 2.4, 0.4);
 }
+function dawn(b) {
+  b.sub('sub', 0, line('A#1:8 | C2:8 | D2:8')); b.play('strings', 'celli', 0, line('Bb2:8 | C3:8 | D3:8'), { kind: 'celli', attack: 0.5, release: 0.6, trem: 0.15 });
+  b.play('strings', 'vlns', 0, line('D5:8 | E5:8 | F#5:8'), { attack: 0.5, release: 0.6, vel: 0.65 }); b.play('strings', 'vlns', 0, line('F4:4 Bb4:4 | G4:4 C5:4 | A4:8'), { attack: 0.4, release: 0.6, vel: 0.6 });
+  b.play('brass', 'horns', 0, line('r:2 F3:3 Bb3:3 | C4:3 D4:3 E4:2 | F#4:8'), { kind: 'horns', attack: 0.09, release: 0.3, vel: 0.75 }); b.play('brass', 'trpts', 1, line('r:4 D5:2 E5:2 | A5:7'), { kind: 'trumpets', attack: 0.06, vel: 0.65 });
+  b.play('brass', 'bones', 1, line('r:4 C3:4 | D3:8'), { kind: 'trombones', attack: 0.1, vel: 0.6 }); b.play('timp', 'timp', 1, line('r:4 C2:1 C2:1 C2:1 C2:1 | D2:5').map((n, i) => ({ ...n, v: 0.3 + i * 0.1 }))); b.drums('perc', 2, { P: 'X...............' });
+  b.play('bell', 'bells', 2, line('D6:0.5 F#6:0.5 A6:0.5 D7:5'), { vel: 0.6 }); b.chords('pad', 'pad', 0, [['Bbmaj9', 4], ['Cadd9', 4], ['Dadd9', 4]], { low: 57, attack: 0.5, release: 1, v: 0.9 });
+}
 function gameover(b) {
   b.play('timp', 'timp', 0, line('D2:8').map(n => ({ ...n, v: 0.7 }))); b.drums('perc', 0, { P: 'X...............' });
   b.play('brass', 'horns', 0, line('A3:3 D4:3 E4:2 | F4:6 E4:2 | D4:3 C4:3 A3:2 | A3:7'), { kind: 'horns', attack: 0.09, release: 0.2, vel: 0.8 });
@@ -43,6 +50,7 @@ export default {
   warning: single(150, 2, warning, -15.5, 0.6, TIGHT),
   clear: single(150, 2, clear, -14.5, 2.6),
   victory: single(150, 5, victory, -14.5, 3),
+  dawn: single(100, 3, dawn, -16, 3, DUSK),
   gameover: single(80, 4, gameover, -18, 2.6, DUSK),
   phase: single(160, 1, phase, -19, 1.2, TIGHT),
 };

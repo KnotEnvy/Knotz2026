@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
+import { BOSS_INTERLUDE } from '../src/sim/constants.js';
 
 const root = resolve(import.meta.dirname, '..'), RATE = 48000;
 const names = Object.keys(MANIFEST.files), fetched = [];
@@ -80,7 +81,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorShatter: 6 }[type], boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, tetherLaunch: 6, sovereignGrow: 6 }[type], boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
     try { send(e, game, { type, x: 200, y: 300, value: 1 }); } finally { console.warn = warn; }
     assert.deepEqual(warnings, [], type); assert.ok(e.names().length, type + ' is silent');
   }
@@ -177,7 +178,7 @@ test('ordinary combat never ducks the music; danger and large blasts do', () => 
 
 test('warnings are few: each has a cooldown and the last hull point is announced once', async () => {
   const e = await engine(), game = field(), heard = []; const play = e.audio.voices.play; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; };
-  for (let i = 0; i < 20; i++) { send(e, game, { type: 'lane', x: 200, y: 0 }, { type: 'lanceLock', x: 200, y: 90 }); e.step(game, 0.5); } assert.deepEqual([heard.filter(n => n === 'alert.lane').length, heard.filter(n => n === 'alert.charge').length], [2, 2]);
+  for (let i = 0; i < 20; i++) { send(e, game, { type: 'lane', x: 200, y: 0 }, { type: 'lanceLock', x: 200, y: 90 }); e.step(game, 0.5); } assert.deepEqual([heard.filter(n => n === 'alert.lane').length, heard.filter(n => n === 'alert.charge').length], [2, 20], 'lanes are rare, every lock-on is heard');
   game.player.hp = 1; e.step(game, 8); assert.equal(heard.filter(n => n === 'critical').length, 1); game.player.hp = 3; e.step(game, 10); game.player.hp = 1; e.step(game, 1); assert.equal(heard.filter(n => n === 'critical').length, 2);
 });
 
@@ -205,7 +206,7 @@ test('Act I closes with its own interlude', async () => {
 test('beating the last boss leads from the fanfare into the ending, which resolves and stops; practice does not', async () => {
   for (const [practiceStage, piece] of [[0, 'ending'], [6, 'interlude']]) {
     const e = await engine({ stage: 6 }), game = field({ stage: 6, time: 58, stageTime: 58, practiceStage }); await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); assert.equal(e.audio.state.piece, 'sovereign');
-    game.boss = null; game.mode = 'victory'; game.summary = { outcome: 'victory' }; await e.run(game, 2); assert.equal(e.audio.score.stinger?.piece, 'victory'); assert.equal(e.audio.state.piece, null); await e.run(game, 9); assert.equal(e.audio.state.piece, piece);
+    game.boss = null; game._transitionLength = 9.5; let dawn = null; for (let i = 0; i < 37; i++) { game._transition = 9.5 - i * 0.25; await e.run(game, 0.25); if (e.audio.score.stinger?.piece === 'dawn') dawn ??= i * 0.25; } assert.ok(dawn > 1.5 && dawn < 2.6, 'the sunrise has its own music'); game._transition = 0; game.mode = 'victory'; game.summary = { outcome: 'victory' }; await e.run(game, 2); assert.equal(e.audio.score.stinger?.piece, 'victory'); assert.equal(e.audio.state.piece, null); await e.run(game, 9); assert.equal(e.audio.state.piece, piece);
     if (piece === 'ending') { const seen = new Set(); for (let i = 0; i < 60; i++) { await e.run(game, 1); seen.add(e.audio.state.section); } assert.deepEqual([...seen], [...MANIFEST.music.ending.order.slice([...seen][0] === 'home' ? 0 : 1), null]); await e.run(game, 20); assert.equal(e.audio.state.piece, null, 'nothing starts after it'); }
   }
 });
@@ -230,14 +231,28 @@ test('near misses are placed beside the ship, medals climb, and repeated hits st
 });
 
 test('a boss comes apart in stages on the game clock, ends on one great blast, and leaves room before the fanfare', async () => {
-  for (const [length, seconds] of [[3.5, 0], [6, 1]]) {
-    const e = await engine(), game = field({ time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 1);
-    e.audio.voices.play = function (name, ...rest) { heard.push([name, length - game._transition]); return play.call(this, name, ...rest); };
+  for (const [stage, length] of BOSS_INTERLUDE.slice(0, 6).entries()) if (stage) {
+    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 1);
+    e.audio.voices.play = function (name, ...rest) { if (name !== 'thunder') heard.push([name, length - game._transition]); return play.call(this, name, ...rest); };
     game.boss = null; game._transitionLength = game._transition = length; send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 }); e.step(game, 1); assert.deepEqual(heard.map(h => h[0]), ['boom.boss'], 'held while the game holds');
     let clear = null; while (game._transition > 0.1) { game._transition -= 1 / 60; e.step(game); await e.audio.settle(); if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition; }
-    const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'), after = Math.max(end, ...bursts); assert.ok(Math.abs(end - 1.34) < 0.03 && bursts.filter(b => b < end).length >= 5); assert.equal(after > end, seconds > 0, 'a longer death goes on breaking up'); assert.ok(clear - after > 1.2 && clear < length, 'then quiet, then the fanfare');
+    const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'), after = Math.max(end, ...bursts); assert.ok(bursts.length >= 4 && (stage === 4 || end > 1.1)); assert.ok(heard.length > bursts.length + 2, 'and in its own way'); assert.deepEqual(heard.map(h => h[1]), heard.map(h => h[1]).sort((a, b) => a - b)); assert.ok(clear - after > 1.2 && clear < length - 2.4, 'then quiet, then a fanfare that has time to finish');
   }
   const e = await engine(), game = field(); game.boss = null; game._transition = game._transitionLength = 3.5; send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 }); game._transition = 0; e.step(game); assert.equal(e.audio.sounds.falling, null, 'a skipped interlude drops the rest');
+});
+
+test('bosses say what they are about to fire, and an aimed volley says so in every fight', async () => {
+  const aimed = { 1: [{ phase: 1, tell: 'blr' }, { phase: 1, tell: 'b' }], 2: [{ phase: 1, tell: 'lrt' }, { phase: 1, tell: 'lr' }], 3: [{ phase: 1, tell: 'es' }, { phase: 1, tell: 'e' }], 4: [{ phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 0 }, { phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 2 }], 5: [{ phase: 1, fireAt: 9.9, salvo: 1, baysAlive: 1 }, { phase: 1, fireAt: 9.9, salvo: 0, baysAlive: 1 }], 6: [{ phase: 2, mirrorAt: 9.9, volley2: 2 }, { phase: 2, mirrorAt: 9.9, volley2: 0 }] };
+  for (const [stage, cases] of Object.entries(aimed)) for (const [i, state] of cases.entries()) {
+    const e = await engine({ stage: Number(stage) }), game = field({ stage: Number(stage), stageTime: 60, boss: { x: 270, y: 150, hp: 100, age: 9, phase: 1 } }); await e.run(game, 0.5); const before = e.names().length; Object.assign(game.boss, state, { age: 9.5 }); e.step(game); e.step(game);
+    const said = e.names().slice(before); assert.equal(said.filter(n => n === 'alert.aim').length, i ? 0 : 1, stage + ' aim'); assert.equal(said.filter(n => n.startsWith(SECTORS[stage].boss + '.')).length > 0, true, stage + ' tell');
+  }
+});
+
+test('a mid-boss winds up once before each heavy blow, and dives are called as they are marked', async () => {
+  const e = await engine({ stage: 2 }), mini = { type: 'mini', x: 270, y: 200, age: 4, fireAt: 6, volley: 0 }, game = field({ stage: 2, stageTime: 20, enemies: [mini], tells: [] }), heard = [], play = e.audio.voices.play, count = n => heard.filter(x => x === n).length; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; }; await e.run(game, 0.5); assert.equal(count('dropforge.tell'), 1, 'arrival');
+  await e.run(game, 2); Object.assign(mini, { volley: 1, age: 5.4 }); e.step(game); e.step(game); assert.equal(count('dropforge.tell'), 2); mini.volley = 2; e.step(game); assert.equal(count('dropforge.fire'), 1);
+  game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 }); e.step(game); e.step(game); assert.deepEqual([count('alert.climb'), count('alert.dive')], [1, 1]);
 });
 
 test('the two phase breaks are different sounds', async () => {

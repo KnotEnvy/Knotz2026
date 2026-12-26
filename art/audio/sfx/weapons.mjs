@@ -26,15 +26,12 @@ const SPEECH = { small: { from: 640, to: 330, tau: 0.05 }, fan: { from: 470, to:
 function enemyShot(r, kind) {
   const s = SPEECH[kind], k = j(r, 0.05), p = new Patch(s.tau * 5 + 0.14, r), one = { ...s, from: s.from * k, to: s.to * k };
   if (kind === 'fan') [1, 0.94, 0.88].forEach((m, i) => voiced(p, r, { ...one, from: one.from * m, to: one.to * m, gain: 0.8, at: 0.0001 + i * 0.026 })); else voiced(p, r, one);
-  return p.drive(1.3).room('field', 0.2).eq(['hp', 90, 0.7], ['pk', kind === 'heavy' ? 420 : 780, 1.2, 4], ['lp', kind === 'fast' ? 3200 : 2300, 0.7]).out(0.06);
-}
-function bossShot(r) {
-  const p = new Patch(0.75, r), k = j(r, 0.05); voiced(p, r, { from: 380 * k, to: 82 * k, tau: 0.15, gain: 1, growl: 0.3 }); p.tone(fall(170 * k, 52, 0.03), pop(0.09), { gain: 0.8, wave: 1.4 }); p.hiss(pop(0.05, 0.004), [['lp', 700, 0.6]], { gain: 0.9, colour: 'pink' });
-  return p.drive(1.7).room('field', 0.22).eq(['hp', 46, 0.7], ['pk', 520, 1, 3], ['lp', 2400, 0.7]).out(0.16);
+  if (kind === 'small' || kind === 'fast') { smack(p, r, 0.003, 900, 5200, 0.45); p.tone(fall(one.from * 3.4, one.to * 3, s.tau * 0.5), pop(s.tau * 0.7, 0.002), { gain: 0.22 }); }
+  return p.drive(1.3).room('field', 0.2).eq(['hp', 90, 0.7], ['pk', kind === 'heavy' ? 420 : 780, 1.2, 4], ['lp', kind === 'heavy' || kind === 'fan' ? 2600 : 4200, 0.7]).out(0.06);
 }
 const rr = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
-  missile: rr(4, r => rocket(r, 1)), sidewinder: rr(4, dart), torpedo: rr(3, torpedo),
-  'shot.small': rr(5, r => enemyShot(r, 'small')), 'shot.fan': rr(4, r => enemyShot(r, 'fan')), 'shot.fast': rr(4, r => enemyShot(r, 'fast')), 'shot.heavy': rr(4, r => enemyShot(r, 'heavy')), 'boss.shot': rr(6, bossShot),
+  missile: rr(3, r => rocket(r, 1)), sidewinder: rr(4, dart), torpedo: rr(2, torpedo),
+  'shot.small': rr(5, r => enemyShot(r, 'small')), 'shot.fan': rr(4, r => enemyShot(r, 'fan')), 'shot.fast': rr(4, r => enemyShot(r, 'fast')), 'shot.heavy': rr(4, r => enemyShot(r, 'heavy')),
 };
 export { voiced };
