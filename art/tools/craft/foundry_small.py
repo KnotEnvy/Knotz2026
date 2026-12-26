@@ -103,9 +103,6 @@ def slag(r, phase, spill=False):
     bx, bs = BIN
     x, y = on(bx, down(bs, 13), 13)
     kit.melt(r, (x, y), 9.6, 7.2, phase, spill)
-    # skins of crust drawn out across it, creeping a pixel
-    for dx, dy, long in ((-8, -3, 7), (-2, 2, 9), (1, -5, 4), (-7, 4, 4)):
-        sky.run(r, (x + dx + phase // 2, y + dy), (x + dx + long + phase // 2, y + dy + 1), "N", layer="glow")
 
 
 def screw(r, k):
