@@ -6,7 +6,7 @@ from sculpt.canvas import blank
 
 PALETTE = ("fleet", "foundry")
 ORDER = ("hull", "markings", "finish", "glow")
-BOX = {"mid": (-50, -114, 50, 46), "port": (-90, -172, -36, 54), "star": (36, -108, 90, 54)}
+BOX = {"mid": (-50, -114, 50, 46), "port": (-96, -172, -36, 54), "star": (36, -108, 98, 54)}
 BEAM, SEAT = 63, 12
 CROWNS = {"crown_l": (-29, 12), "crown_r": (29, 12)}
 TAP = (0, 23)
@@ -190,6 +190,11 @@ def hull(side, state=0):
         yd.add("drum", drum, 8.4 + 3.4 * np.sqrt(np.clip(1 - ((U + 8.25) / 3.75) ** 2, 0, 1)), 6.0, mat="copper", layer="hull", weight=1.3)
         for y in (-52, -43, -34):
             yd.paint(drum & (np.abs(Y - y) < .7), "dull", on=["drum"])
+        for k, y in enumerate((-53, -43, -33)):
+            stub = band(14, y - 2.6, 31.5, y + 2.6)
+            yd.add(f"stub{k}", stub, 4.4 + 2.8 * np.sqrt(np.clip(1 - ((Y - y) / 2.6) ** 2, 0, 1)), 3.0, mat="copper", layer="hull", weight=1.3)
+            yd.add(f"lip{k}", band(29.5, y - 3.4, 32.5, y + 3.4), 7.6, 3.0, mat="iron", layer="hull")
+            yd.paint(band(31.4, y - 1.6, 32.5, y + 1.6), "void", on=[f"lip{k}"])
         vent = band(-2.5, -57, 2, -29)
         yd.paint(vent, "soot", on=["casing"])
         yd.paint(vent & (((Y + 57) % 3.5) < 1.5), "void", on=["casing"])
@@ -242,6 +247,15 @@ def hull(side, state=0):
         for k in range(8):
             a = (k + .5) * np.pi / 4
             yd.dot(*at(tu + 16.2 * np.cos(a), ty + 16.2 * np.sin(a)), "tower", "hazard", 2)
+        boom = yd.poly(S([(9.5, -63), (17, -70.5), (34.5, -98.5), (27.5, -103)]))
+        yd.add("boom", boom, 8.6 + yd.bevel(boom, 1.2, 1.4), 6.0, mat="iron", layer="hull", weight=1.3)
+        for k in range(5):
+            yd.line(S([(13 + k * 3.6, -68 - k * 6.4), (19 + k * 3.6, -72.5 - k * 6.4)]), "boom", tone=-1)
+        block = ring(31, -101, 3.8)
+        yd.add("block", block, 10.4 + yd.bevel(block, 1.0, 1.2), 6.0, mat="brass", layer="hull", weight=1.4)
+        post = ring(13, -66, 4.6)
+        yd.add("post", post, 10.0 + yd.bevel(post, 1.0, 1.2), 3.0, mat="house", layer="hull")
+        yd.paint(ring(13, -66, 2.0), "trim", on=["post"])
 
     if state >= 1:
         if port:
