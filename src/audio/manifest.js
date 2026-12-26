@@ -80,6 +80,11 @@ export const MANIFEST = {
    "seconds": 68.72,
    "bytes": 1166472
   },
+  "music-ending": {
+   "channels": 2,
+   "seconds": 67.74,
+   "bytes": 1004280
+  },
   "music-warning": {
    "channels": 2,
    "seconds": 3.8,
@@ -1562,6 +1567,73 @@ export const MANIFEST = {
     "3": [
      "dawnward" ]
    }
+  },
+  "ending": {
+   "file": "music-ending",
+   "bpm": 100,
+   "beatsPerBar": 4,
+   "stems": [
+    "full" ],
+   "sections": {
+    "home": {
+     "bars": 4,
+     "seconds": 9.6,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 9.6,
+       "full": 12.48,
+       "bytes": {
+        "full": [ 0, 162648 ]
+       }
+      } ]
+    },
+    "shore": {
+     "bars": 8,
+     "seconds": 19.2,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 19.2,
+       "full": 21.44,
+       "bytes": {
+        "full": [ 162648, 329688 ]
+       }
+      } ]
+    },
+    "meridian": {
+     "bars": 8,
+     "seconds": 19.2,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 19.2,
+       "full": 20.84,
+       "bytes": {
+        "full": [ 492336, 327096 ]
+       }
+      } ]
+    },
+    "landed": {
+     "bars": 4,
+     "seconds": 9.6,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 9.6,
+       "full": 12.98,
+       "bytes": {
+        "full": [ 819432, 184848 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "home",
+    "shore",
+    "meridian",
+    "landed" ],
+   "loop": null
   },
   "warning": {
    "file": "music-warning",

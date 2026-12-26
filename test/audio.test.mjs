@@ -139,18 +139,19 @@ test('the music rises with the action and settles afterwards', async () => {
 });
 
 test('each boss theme follows the boss phases, then a breath, the fanfare and the next piece in turn', async () => {
-  for (const [stage, piece, next] of [[1, 'vesper', 'sector2'], [2, 'aurelia', 'sector3']]) {
+  for (const stage of [1, 2, 3, 4, 5]) {
+    const { boss: piece } = SECTORS[stage], next = SECTORS[stage + 1].field, breath = stage === 3 ? 8 : 10;
     const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), { phases, order } = MANIFEST.music[piece]; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
     await e.run(game, 0.5); assert.equal(e.audio.state.piece, piece); assert.equal(e.audio.state.section, order[0]); await e.run(game, 6); assert.equal(e.audio.state.section, phases[1][0]);
     for (const phase of [2, 3]) { game.boss.phase = phase; await e.run(game, 1); assert.equal(e.audio.state.section, phases[phase][0]); }
-    game.boss = null; for (let i = 0; i < 10; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone'); }
+    game.boss = null; for (let i = 0; i < breath; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone'); }
     game._transition = 0.9; await e.run(game, 0.75); assert.equal(e.audio.score.stinger?.piece, 'clear'); assert.equal(e.audio.state.piece, null);
     game.stage = stage + 1; game.stageTime = 0; game._transition = 0; await e.run(game, 1); assert.equal(e.audio.state.piece, null, 'the fanfare finishes'); await e.run(game, 4); assert.equal(e.audio.state.piece, next);
   }
 });
 
 test('a boss started cold from the hangar opens with its entrance even when its music arrives late', async () => {
-  for (const [stage, piece] of [[1, 'vesper'], [2, 'aurelia'], [3, 'crown']]) {
+  for (const [stage, { boss: piece }] of Object.entries(SECTORS).map(([k, v]) => [Number(k), v])) {
     const e = await engine({ screen: 'hangar', stage: 1 }), { bank } = e.audio, game = field({ stage, time: 0, stageTime: 60, practiceStage: stage, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 0 } }), has = bank.has; bank.has = keys => !keys.some(k => k.startsWith('music-' + piece)) && has.call(bank, keys);
     e.audio.setScreen('play'); game.events = [{ type: 'bossEnter', x: 270, y: 100, value: 1 }]; e.step(game); assert.ok(e.names().includes('boss.enter'), 'the arrival is heard');
     const wait = async seconds => { for (let i = 0; i < seconds * 4; i++) { game.boss.age += 0.25; await e.run(game, 0.25); } }; await wait(2.5); assert.equal(e.audio.state.piece, null); bank.has = has; await wait(0.25);
@@ -190,6 +191,21 @@ test('the interlude opens on the route chart and hands over on a downbeat', asyn
   await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); game.boss = null; for (let i = 0; i < 14; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); }
   game.stage = 2; game.stageTime = 0; game._transition = 0; await still(2.4); assert.equal(e.audio.state.piece, 'interlude'); const { deck } = e.audio.score, bar = deck.beat * 4, from = deck.parts[0].start; await e.run(game, 3); assert.equal(e.audio.state.piece, 'sector2');
   const at = e.audio.score.deck.parts[0].start; assert.ok(Math.abs((at - from) / bar - Math.round((at - from) / bar)) < 1e-6);
+});
+
+test('Act I closes with its own interlude', async () => {
+  const e = await engine({ stage: 3 }), length = 6.5, game = field({ stage: 3, time: 58, stageTime: 58, _transitionLength: length }), seen = []; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); game.boss = null;
+  for (let left = length; left > 0; left -= 0.25) { game._transition = left; await e.run(game, 0.25); seen.push(e.audio.state.piece); }
+  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 }); for (let i = 0; i < 24; i++) { await e.run(game, 0.25); seen.push(e.audio.state.piece); }
+  assert.deepEqual([...new Set(seen)], [null, 'actbreak', 'sector4']);
+});
+
+test('beating the last boss leads from the fanfare into the ending, which resolves and stops; practice does not', async () => {
+  for (const [practiceStage, piece] of [[0, 'ending'], [6, 'interlude']]) {
+    const e = await engine({ stage: 6 }), game = field({ stage: 6, time: 58, stageTime: 58, practiceStage }); await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); assert.equal(e.audio.state.piece, 'sovereign');
+    game.boss = null; game.mode = 'victory'; game.summary = { outcome: 'victory' }; await e.run(game, 2); assert.equal(e.audio.score.stinger?.piece, 'victory'); assert.equal(e.audio.state.piece, null); await e.run(game, 9); assert.equal(e.audio.state.piece, piece);
+    if (piece === 'ending') { const seen = new Set(); for (let i = 0; i < 60; i++) { await e.run(game, 1); seen.add(e.audio.state.section); } assert.deepEqual([...seen], [...MANIFEST.music.ending.order.slice([...seen][0] === 'home' ? 0 : 1), null]); await e.run(game, 20); assert.equal(e.audio.state.piece, null, 'nothing starts after it'); }
+  }
 });
 
 test('a held trigger is one opening shot, a loop that settles back, and a tail on release', async () => {

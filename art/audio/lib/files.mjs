@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const PIECES = { title: '../score/title.mjs', sector1: '../score/sector1.mjs', vesper: '../score/vesper.mjs', interlude: '../score/interlude.mjs', sector2: '../score/sector2.mjs', aurelia: '../score/aurelia.mjs', sector3: '../score/sector3.mjs', crown: '../score/crown.mjs', actbreak: '../score/actbreak.mjs', sector4: '../score/sector4.mjs', leviathan: '../score/leviathan.mjs', sector5: '../score/sector5.mjs', halcyon: '../score/halcyon.mjs', sector6: '../score/sector6.mjs', sovereign: '../score/sovereign.mjs' };
+const PIECES = { title: '../score/title.mjs', sector1: '../score/sector1.mjs', vesper: '../score/vesper.mjs', interlude: '../score/interlude.mjs', sector2: '../score/sector2.mjs', aurelia: '../score/aurelia.mjs', sector3: '../score/sector3.mjs', crown: '../score/crown.mjs', actbreak: '../score/actbreak.mjs', sector4: '../score/sector4.mjs', leviathan: '../score/leviathan.mjs', sector5: '../score/sector5.mjs', halcyon: '../score/halcyon.mjs', sector6: '../score/sector6.mjs', sovereign: '../score/sovereign.mjs', ending: '../score/ending.mjs' };
 export async function loadPieces() {
   const out = {};
   for (const [k, file] of Object.entries(PIECES)) out[k] = (await import(file)).default;

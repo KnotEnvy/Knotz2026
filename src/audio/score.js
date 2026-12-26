@@ -12,7 +12,7 @@ const MIX = {
 };
 export const keysOf = (piece, section, chunk = 0) => { const { file, sections } = MANIFEST.music[piece], c = sections[section].chunks[chunk]; return Object.values(c.bytes).map(([at, length]) => `${file}@${at}+${length}`); };
 const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
-export const filesFor = stage => { const s = SECTORS[stage]; return [...(stage >= LAST_STAGE ? ['victory', restOf(stage)] : [restOf(stage), 'clear']), 'warning', 'phase', ...(s ? [s.field, s.boss] : [])].map(p => MANIFEST.music[p].file); };
+export const filesFor = stage => { const s = SECTORS[stage]; return [...(stage >= LAST_STAGE ? ['victory', 'ending'] : [restOf(stage), 'clear']), 'warning', 'phase', ...(s ? [s.field, s.boss] : [])].map(p => MANIFEST.music[p].file); };
 
 class Deck {
   constructor(score, piece, mix) {
@@ -88,7 +88,7 @@ export class Score {
     if (want === this.level) this.quiet = t; else if (up ? t - this.levelSince > 1.6 : t - this.quiet > 2.4) { this.level = want; this.levelSince = this.quiet = t; }
     this.deck.blend(MIX[this.deck.piece]?.[this.level], this.deck.boundary(t, up ? 1 : 4), up ? 0.05 : 0.35);
   }
-  after(s) { return s.outcome === 'victory' && !s.practice && s.stage >= LAST_STAGE && MANIFEST.music.ending ? 'ending' : 'interlude'; }
+  after(s) { return s.outcome === 'victory' && !s.practice && s.stage >= LAST_STAGE ? 'ending' : 'interlude'; }
   drift(at, t, piece = 'interlude') { if (this.deck?.piece !== piece && t >= this.rest && this.loaded(piece)) this.to(piece, at, { fade: 0.4 }); }
   update(s, t) {
     const at = t + 0.012, playing = this.deck?.piece; this.now = t;
