@@ -8,6 +8,8 @@ import { hot } from '../common.js';
 
 const HULL = art('bosses/sovereign');
 const GLASS = art('bosses/sovereign_glass');
+const MEMORY = art('bosses/sovereign_memory');
+const CRACKS = art('bosses/sovereign_cracks');
 const VAULT = art('bosses/sovereign_vault');
 const BALL = art('bosses/sovereign_eye');
 const IRIS = art('bosses/sovereign_iris');
@@ -27,6 +29,7 @@ const DAY = '#cfe6e2', DUSK = '#8a5ad8', DAWN = '#ffe6bc', ALARM = '#ff5a8c', JE
 const GHOST = rgba(138, 90, 216, 230), MIRRORED = color('#8e96cc'), DEPTH = color('#28386c'), BEYOND = color('#6e7cae'),
   CORE = [-66, 77];
 const FOUND = 3.4, SCAN = 0.9;
+const WIPE = 0.45, DRIFT_PACE = 9, DRIFT_MOST = 46;
 const DANCERS = 5, SHAPES = 'abcac', RING = [100, 34], PACE = 0.26, TILT = -16;
 const DRIFT = [[0, 7, -52], [1, 2.2, -72]];
 const BREAK = 1.6, RISE = 4.8;
@@ -70,6 +73,26 @@ function sky(view, x, y, flash) {
   air.sprite(GLASS, frame, x, y, 0, WHITE, flash);
   for (const [cloud, pace, dy] of DRIFT) within(air, CLOUD, cloud, x + Math.round((time * pace + cloud * 61) % 116) - 58, y + dy, x, y);
   if (time % 3.2 < 0.3) air.rect(x - 14, y - 3, 2, 1, WHITE);
+}
+
+function picture(b, view, x, y, memory, since, line, flash) {
+  if (!memory) {
+    sky(view, x, y, flash);
+    return;
+  }
+  const down = Math.min(DRIFT_MOST, Math.floor(since * DRIFT_PACE));
+  within(view.air, MEMORY, memory - 1, x, y + down, x, y, { flash, bottom: line });
+}
+
+function glass(b, view, x, y, flash) {
+  const { air, light } = view, since = b.age - b.memoryAt, line = TOP + Math.round((since / WIPE) * (SILL - TOP + 2));
+  if (b.memory && since < WIPE) {
+    picture(b, view, x, y, b.memory - 1, 9, SILL, flash);
+    picture(b, view, x, y, b.memory, since, line, flash);
+    air.rect(x - HALF, y + line, HALF * 2, 2, WHITE);
+    light.add(x, y + line, 70, DAY, 0.8);
+  } else picture(b, view, x, y, b.memory, since, SILL, flash);
+  if (b.memory) within(air, CRACKS, b.memory - 1, x, y, x, y);
 }
 
 function reflection(b, view, x, y, bottom) {
@@ -215,7 +238,7 @@ actor('boss:THE SOVEREIGN', (b, view) => {
   if (b.phase === 1) {
     const line = TOP + Math.round(((b.age - FOUND) / SCAN) * (SILL - TOP + 2)), found = b.age >= FOUND + SCAN,
       glare = GLASS.tag('glare')[0];
-    if (found) sky(view, x, y, flash);
+    if (found) glass(b, view, x, y, flash);
     else if (b.age < FOUND) air.sprite(GLASS, glare, x, y);
     else {
       within(air, GLASS, GLASS.tag('day')[0], x, y, x, y, { bottom: line });
@@ -227,7 +250,7 @@ actor('boss:THE SOVEREIGN', (b, view) => {
       ghosts(b, view, x, y);
       const at = reflection(b, view, x, y, found ? SILL : line);
       if (found && mirror < 0.6) flare(view, at.x, at.y + 15, mirror);
-      if (found && (b.rank > 0 || !b.escortsAlive) && aim < 0.6) air.frame(TELL, TELL.glow[TELL.tag('ripple')[0] + stage(aim, 0.6)], x, y + EYE);
+      if (found && (b.memory || b.rank > 0 || !b.escortsAlive) && aim < 0.6) air.frame(TELL, TELL.glow[TELL.tag('ripple')[0] + stage(aim, 0.6)], x, y + EYE);
     }
     body(b, view, x, y, 'intact', flash);
     light.add(x, y - 16, 150, DAY, found ? 0.55 : 0.7);
@@ -268,6 +291,16 @@ function scatter(view, x, y, count, speed, { cone = [0, Math.PI * 2], life = [1.
 }
 
 effect('mirrorCopy', (e, view, x, y) => view.light.flash(x, y, 150, DAY, 0.5, 1.2));
+
+effect('mirrorMemory', (e, view, x, y) => {
+  view.light.flash(x, y, 170, DAY, 0.4, 1.3);
+  scatter(view, x, y + 40, 12, 110, { cone: [Math.PI * 0.1, Math.PI * 0.9] });
+});
+
+effect('mirrorEscortDown', (e, view) => {
+  const b = view.game.boss;
+  if (b?.sovereign) scatter(view, view.px(b.x), view.px(b.y), 8, 90);
+});
 
 effect('bossPhase', (e, view, x, y) => {
   const b = view.game.boss;

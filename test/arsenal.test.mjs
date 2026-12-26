@@ -43,14 +43,27 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
   assert.equal(shots(1).length, 2);
   assert.deepEqual(
     [4, 8, 14, 25].map(level => shots(level).length),
-    [5, 7, 6, 5],
+    [5, 4, 3, 2],
     'past the ceiling Kestrel fires fewer, heavier bolts',
   );
   assert.ok(shots(20)[0].damage > shots(8)[0].damage * 1.7, 'each bolt hits harder');
   assert.ok(shots(20)[0].r > shots(8)[0].r, 'and slightly larger shots');
   assert.equal(shots(6, 'wraith').length, 3, 'Wraith reaches triple rails at the structural ceiling');
   assert.equal(shots(9, 'wraith').length, 3);
-  assert.equal(shots(30, 'wraith').length, 3, 'three rails, further apart, is the widest volley');
+  assert.equal(shots(30, 'wraith').length, 2, 'heavy rails come in pairs');
+  assert.deepEqual(
+    [8, 14, 25].map(level => shots(level, 'manta').length),
+    [4, 3, 2],
+    'and so do heavy crescents',
+  );
+  for (const [level, few] of [[13, 14], [24, 25]]) {
+    const rate = at => {
+      const game = start();
+      kit(game, { level: at });
+      return shots(at).reduce((sum, s) => sum + s.damage, 0) / game._fireStretch() / (1 + (at - 8) * 0.06);
+    };
+    assert.ok(Math.abs(rate(level) - rate(few)) < 1e-9, 'fewer bolts carry the same damage a second');
+  }
   const volley = (level, ship = 'wraith') => shots(level, ship).reduce((sum, s) => sum + s.damage, 0);
   assert.ok(volley(14) > volley(8), 'Wraith volley damage still grows with power');
   for (const level of [10, 13, 14, 20]) {
@@ -58,7 +71,7 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
     assert.ok(Math.abs(volley(level) - 3 * base) < 1e-9, 'level ' + level + ' pays back its slower cadence in damage');
   }
   const spread = shots(14, 'wraith').map(s => s.x - shots(14, 'wraith')[0].x);
-  assert.deepEqual(spread.map(Math.round), [0, 15, 30], 'three parallel rails, 15 px apart');
+  assert.deepEqual(spread.map(Math.round), [0, 24], 'two parallel rails');
   const game = start();
   for (let i = 0; i < 40; i++) give(game, 'power');
   assert.equal(game.player.level, 41);
@@ -145,8 +158,11 @@ test('escorts trail with a spring lag, spread wide unfocused and collapse forwar
   assert.equal(
     game.shots.filter(s => s.kind === 'escort' && s.style === 'cannon').length,
     4,
-    'each Kestrel escort fires one shell, alternating barrels',
+    'each Kestrel escort fires one shell',
   );
+  game.shots.length = 0;
+  game._fire();
+  assert.ok(!game.shots.some(s => s.kind === 'escort'), 'and sits out every second volley');
   for (const [ship, style] of [['manta', 'rocket'], ['wraith', 'rail']]) {
     const other = start(ship);
     give(other, 'escort');
@@ -170,7 +186,7 @@ test('sidewinder volleys home on targets with a level-scaled size and cadence', 
   const rack = start();
   kit(rack, { sidewinder: 9 });
   rack.update(1 / 60, { fire: true });
-  assert.equal(rack.shots.filter(s => s.kind === 'sidewinder').length, 6, 'volley size is 2*min(level,3)');
+  assert.equal(rack.shots.filter(s => s.kind === 'sidewinder').length, 4, 'two pairs is the widest volley');
   assert.ok(Math.abs(rack._sidewinderClock - 0.35) < 0.02, 'cadence floors at 0.35 s');
   assert.ok(rack.shots.find(s => s.kind === 'sidewinder').damage > volley[0].damage, 'damage grows past level 3');
 });
@@ -217,7 +233,7 @@ test('signature systems: Kestrel flak covers the rear, Manta torpedoes pierce sm
   wraith.update(1 / 60, { fire: true });
   const orbitalShots = wraith.shots.filter(s => s.kind === 'orbital');
   assert.equal(orbitalShots.length, 6, 'each orbital fires one rail');
-  assert.ok(orbitalShots.every(s => Math.abs(s.damage - 6) < 1e-9));
+  assert.ok(orbitalShots.every(s => Math.abs(s.damage - 12) < 1e-9));
   for (const o of wraith.player.orbitals) {
     const d = Math.hypot(o.x - wraith.player.x, (o.y - wraith.player.y) / 0.82);
     assert.ok(Math.abs(d - 46) < 1);

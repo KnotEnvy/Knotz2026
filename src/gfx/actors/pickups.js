@@ -4,7 +4,7 @@ import { CYAN } from '../fx/effects.js';
 
 const KINDS = arts('fx/pickup_', ['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb', 'life']);
 export const pickup = kind => KINDS[kind] || KINDS.power;
-const HOOP = art('fx/route'), MEDAL = art('fx/medal'), METALS = ['steel', 'steel', 'ivory', 'azure', 'aqua'];
+const AWARD = art('fx/route'), MEDAL = art('fx/medal'), METALS = ['steel', 'steel', 'ivory', 'azure', 'aqua'];
 
 actor('pickups', (list, view) => {
   for (const item of list) {
@@ -18,8 +18,8 @@ actor('pickups', (list, view) => {
     if (medal.age < 0) continue;
     const x = view.px(medal.x), y = view.px(medal.y);
     if (medal.laid) {
-      view.pickups.whole(HOOP, HOOP.at(medal.age + medal.x * 0.003), x, y);
-      if (y > 0 && y < 450) view.light.add(x, y, 24, '#4cd8e8', 0.35);
+      view.pickups.whole(AWARD, AWARD.at(medal.age + medal.y * 0.0016), x, y);
+      if (y > 0 && y < 450) view.light.add(x, y, 24, '#ffd070', 0.35);
       continue;
     }
     view.pickups.whole(MEDAL, MEDAL.at(medal.age + i * 0.05, METALS[medal.tier]), x, y);

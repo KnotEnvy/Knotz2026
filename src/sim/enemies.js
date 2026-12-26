@@ -112,7 +112,7 @@ export const enemies = {
   _aboard(e) {
     const parent = this._enemyById(e.parentId);
     if (!parent || parent.dead) {
-      if (parent || e.type === 'hullTurret') this._killEnemy(e, false, true);
+      if (parent) this._killEnemy(e, false, true);
       else e.dead = true;
       return null;
     }

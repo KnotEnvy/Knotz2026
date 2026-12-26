@@ -135,18 +135,25 @@ export const hits = {
   _armored(e) {
     return !!PLATING[e.type]?.by.some(crew => e[crew] > 0);
   },
+  _armor(e) {
+    const { armor } = PLATING[e.type];
+    return e.sovereign ? 1 - (1 - armor) * (e.escortsAlive / e.escortCount) : armor;
+  },
   _damageEnemy(e, amount) {
     if (e.type === 'boss') {
       this._damageBoss(e, amount);
       return;
     }
-    if (this._armored(e)) amount *= PLATING[e.type].armor;
+    if (this._armored(e)) amount *= this._armor(e);
     if (WEAK_KIT_TYPES.has(e.type) && this.threat < LOW_THREAT) amount *= WEAK_KIT_TURRET_BONUS;
     e.hp -= amount;
   },
   _damageBoss(e, amount) {
     amount *= this._bossFray(e) * (e.brittle || 1);
-    if (this._armored(e)) amount *= PLATING.boss.armor;
+    if (this._armored(e)) amount *= this._armor(e);
+    this._woundBoss(e, amount);
+  },
+  _woundBoss(e, amount) {
     const floor = this._bossUnlocked(e) ? 0 : Math.max(1, Math.floor(e.maxHp * this._bossGate(e.phase)) - 1);
     const left = e.hp - amount;
     if (floor > 0 && left <= floor) {

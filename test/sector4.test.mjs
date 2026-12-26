@@ -183,6 +183,20 @@ test('a hull takes 35% damage while any turret lives; turrets ride their hull an
   assert.equal(count(game.events, 'turretDown'), 0, 'turrets lost with the hull are not reported as shot down');
 });
 
+test('a warship that sails away takes its turrets with it and pays nothing', () => {
+  const game = quietSector4();
+  const hull = game._spawnHull('destroyer', 200, [[0, 0, 'triple']], null);
+  const turret = game.enemies.find(e => e.type === 'hullTurret');
+  hull.y = 2000;
+  game.score = game.stats.kills = 0;
+  game.events = [];
+  for (let i = 0; i < 3; i++) game.update(1 / 60, {});
+  assert.ok(!game.enemies.includes(hull) && !game.enemies.includes(turret));
+  assert.equal(game.score, 0);
+  assert.equal(game.stats.kills, 0);
+  assert.equal(count(game.events, 'explode'), 0);
+});
+
 test('surface ships never hurt on contact; shots over a live turret strike the turret, not the hull', () => {
   const game = quietSector4(), p = game.player;
   p.invuln = 0;
@@ -552,11 +566,11 @@ test('a Manta torpedo ploughs a lane through ordinary fire and keeps running; vo
   assert.deepEqual(at('kestrel').dead, [false, false, false, false]);
 });
 
-test('Kestrel flak eats one ordinary bullet per shot near the wing; void rounds pass and one coalesced flakEat reports the count', () => {
+test('Kestrel flak eats two ordinary bullets a shot near the wing; void rounds pass and one coalesced flakEat reports the count', () => {
   const game = quietSector4('kestrel');
   kit(game, { signature: 2 });
   const flak = (x, y, age = 0) => {
-    const s = { x, y, vx: 0, vy: -760, r: 3.2, damage: 6, kind: 'flak', age };
+    const s = { x, y, vx: 0, vy: -760, r: 3.2, damage: 6, kind: 'flak', eats: 2, age };
     game.shots.push(s);
     return s;
   };
@@ -565,13 +579,15 @@ test('Kestrel flak eats one ordinary bullet per shot near the wing; void rounds 
   const red3 = game._bullet(300, 401, Math.PI / 2, 0, 'amber', 4.6);
   game.events = [];
   game._collide();
-  assert.ok(a.dead && b.dead, 'each flak shot is spent on its eat');
-  assert.equal([red1, red2].filter(x => x.dead).length, 1, 'one flak shot eats exactly one bullet');
+  assert.ok(!a.dead && !b.dead, 'a flak shot outlives its first bullet');
+  assert.equal([red1, red2].filter(x => x.dead).length, 1, 'and takes one a step');
   assert.ok(red3.dead);
   const eats = game.events.filter(e => e.type === 'flakEat');
   assert.equal(eats.length, 1, 'coalesced per frame');
   assert.equal(eats[0].value, 2);
   assert.equal(game.stats.flakEats, 2);
+  game._collide();
+  assert.ok(a.dead && red1.dead && red2.dead, 'the second bullet spends it');
 
   game.shots.length = 0;
   game.bullets.length = 0;

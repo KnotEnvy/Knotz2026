@@ -5,7 +5,7 @@ const WAKE_REACH = 46, TURNED_DAMAGE = 14;
 const GRAZE_REACH = 24, GRAZE_WAKE = 0.045, GRAZE_WAKE_CLOSE = 0.05;
 const FLAK_SCREEN_TIME = 0.3;
 const TORPEDO_BOW = 12, TORPEDO_FILL = 3, BOW_WAKE = 0.005;
-const SHARD_CELL = 24;
+const SHARD_CELL = 24, SMASHING = 2;
 
 export const defence = {
   _meetBullets() {
@@ -117,7 +117,7 @@ export const defence = {
         const dy = b.y - sy;
         if (dx * dx + dy * dy < r * r) {
           b.dead = true;
-          shot.dead = true;
+          if (--shot.eats <= 0) shot.dead = true;
           if (!eaten) {
             ex = b.x;
             ey = b.y;
@@ -181,7 +181,7 @@ export const defence = {
           if (dx * dx + dy * dy >= r * r) continue;
           b.dead = true;
           broke++;
-          if (!this._pierces(shot)) {
+          if (!this._pierces(shot) && !(shot.heft >= SMASHING)) {
             shot.dead = true;
             spent = true;
             break;

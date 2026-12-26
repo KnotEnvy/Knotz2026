@@ -42,7 +42,7 @@ function streak(layer, x, y, vx, vy, length, core, edge) {
 
 function rocket(s, x, y, view) {
   const dim = faint(x, y), v = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / v, uy = s.vy / v, big = s.kind === 'torpedo';
-  streak(view.shots, x, y, s.vx, s.vy, big ? 11 : 7, dim ? PALE : CORE, dim ? DEEP : AZURE);
+  streak(view.shots, x, y, s.vx, s.vy, big ? 11 : 7, dim ? AZURE : PALE, DEEP);
   if (dim) return;
   view.shots.rect(Math.round(x - ux * (big ? 12 : 8)), Math.round(y - uy * (big ? 12 : 8)), 2, 2, WARM);
   if (view.fx.random() < view.dt * (big ? 24 : 9)) view.fx.particle(x - ux * 9, y - uy * 9, -ux * 14, -uy * 14, 0.26, STEEL);
@@ -56,13 +56,13 @@ function main(s, x, y, view) {
 }
 
 const small = (core, edge) => (s, x, y, view) =>
-  faint(x, y) ? streak(view.shots, x, y, s.vx, s.vy, 5, AZURE, DEEP) : streak(view.shots, x, y, s.vx, s.vy, 6, core, edge);
+  faint(x, y) ? streak(view.shots, x, y, s.vx, s.vy, 4, DEEP, DEEP) : streak(view.shots, x, y, s.vx, s.vy, 6, core, edge);
 function returned(s, x, y, view) {
   streak(view.shots, x, y, s.vx, s.vy, 9, CORE, PALE);
   if (view.fx.random() < view.dt * 30) view.fx.particle(x, y, 0, 0, 0.2, CYAN);
 }
 const DRAW = { shot: main, lance: main, pierce: main, missile: rocket, sidewinder: rocket, torpedo: rocket, reflect: returned },
-  SUPPORT = small(PALE, AZURE);
+  SUPPORT = small(AZURE, DEEP);
 
 actor('shots', (list, view) => {
   survey(view.game.bullets);

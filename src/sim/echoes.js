@@ -4,7 +4,7 @@ export const PATH_HZ = 120,
   PATH_SIZE = 360;
 export const ECHO_OFFSET = 410;
 const ECHO_DELAY = 2.5, ECHO_LIFE = 6.5, ECHO_ENTER = 0.8, ECHO_FIRE = 1.6;
-const ECHO_RAIL_WARN = 0.75, ECHO_RAIL_ON = 0.2;
+const ECHO_RAIL_WARN = 0.75, ECHO_RAIL_ON = 0.2, ECHO_RAIL_REST = 1.7;
 
 export const echoes = {
   _recordPath() {
@@ -89,7 +89,7 @@ export const echoes = {
         e.fireAt = e.age + 0.22;
       } else {
         e.volley = 0;
-        e.fireAt = e.age + e.fireRate * this._pace();
+        e.fireAt = e.age + e.fireRate * this._pace() * (this.boss && e.style === 'pierce' ? ECHO_RAIL_REST : 1);
       }
     }
   },
