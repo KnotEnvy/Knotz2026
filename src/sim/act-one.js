@@ -37,23 +37,23 @@ export const ACT_ONE_BEATS = [
    [59.5,"relay",{heavy:["bomb"]}],
    [63,"turret",{recover:1}],[66,"file",{recover:1}]],
   [[1.2,"curtain"],
-   [6,"pincer",{rescue:1}],
-   [10.5,"file",{lead:"shield"}],
-   [14,"relay",{recover:1}],
-   [18,"climb"],
+   [3.6,"route"],[6,"pincer",{rescue:1}],
+   [8.6,"wheel"],[10.5,"file",{lead:"shield"}],
+   [13.2,"relay",{recover:1}],
+   [16.4,"colonnade"],[18,"climb"],
    [22,"curtain",{lead:"signature"}],
-   [26.5,"mini"],
+   [24,"fork"],[26.5,"mini"],
    [32,"ace",{recover:1}],
    [36,"wing",{lead:"escort",heavy:["power"]}],
-   [41,"relay",{recover:1}],
-   [45.5,"flank",{recover:1}],
+   [38.6,"colonnade"],[41,"relay",{recover:1}],
+   [43.4,"wheel"],[45.5,"flank",{recover:1}],
    [49,"pincer",{lead:"reflector",rescue:1}],
-   [53.5,"twins",{heavy:["power"]}],
+   [51.4,"route"],[53.5,"twins",{heavy:["power"]}],
    [59,"turret",{recover:1}],
    [62.5,"gate"],[64.5,"drift",{recover:1}],
    [69.5,"ace",{lead:"bomb"}],
    [72.5,"climb"],
-   [74,"wing",{recover:1}]]
+   [74,"wing",{recover:1}],[76,"fork"]]
 ];
 export const ACT_ONE_LANES = [
   [[19,150],[35.5,390],[49,175]],
@@ -230,11 +230,14 @@ export const actOne = {
     if(heavy&&drops.heavy)heavy.drop=drops.heavy.length===1?drops.heavy[0]:[...drops.heavy];
   },
   _updateActOneEnemy(e,h,p) {
-    e.x=e.baseX+e.vx*e.age+e.turnVx*Math.max(0,e.age-e.turnAt)+e.amp*Math.sin(e.age*e.freq+e.phase);
-    const hovering=e.holdFor>0&&e.y>=e.holdY;
-    if(hovering)e.holdFor-=h;
-    e.y+=e.vy*h*(hovering?HOVER:1);
-    e.angle=Math.atan2(e.vx+(e.age>e.turnAt?e.turnVx:0)+e.amp*e.freq*Math.cos(e.age*e.freq+e.phase),e.vy)*.35;
+    if(e.wheel)this._rideWheel(e,h);
+    if(!e.wheel) {
+      e.x=e.baseX+e.vx*e.age+e.turnVx*Math.max(0,e.age-e.turnAt)+e.amp*Math.sin(e.age*e.freq+e.phase);
+      const hovering=e.holdFor>0&&e.y>=e.holdY;
+      if(hovering)e.holdFor-=h;
+      e.y+=e.vy*h*(hovering?HOVER:1);
+      e.angle=Math.atan2(e.vx+(e.age>e.turnAt?e.turnVx:0)+e.amp*e.freq*Math.cos(e.age*e.freq+e.phase),e.vy)*.35;
+    }
     if(e.echo&&e.age>=e.echo.at)this._midBossEcho(e);
     if(e.age>=e.fireAt&&e.y<680&&this._mayFire(e,p)) {
       this._enemyFire(e,p);

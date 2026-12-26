@@ -1,4 +1,4 @@
-const EDGE = 26;
+const EDGE = 26, WHEEL = 104;
 
 export const patrols = {
   _tell(x,y,dx,dy,life=.9,spread=0) { this.tells.push({x,y,dx,dy,age:0,life,spread}); },
@@ -48,6 +48,26 @@ export const patrols = {
       }
       return [lead,boats[1]];
     }
+    if(pattern==="wheel") {
+      const hub=this._enemy("carrier",270,-150,{vy:120,fireAt:2.4,fireRate:2.6,hold:[215,4]}),squad=this._newSquad(),n=9;let lead=null;
+      for(let i=0;i<n;i++) {
+        const e=this._enemy("scout",270,-150,{fireAt:i%3?99:1.9+i*.2,fireRate:2.4,squad});
+        e.wheel={hub:hub.id,turn:i/n*Math.PI*2,rate:this.wave%2?1.15:-1.15};this._rideWheel(e,0);
+        if(!i)lead=e;
+      }
+      return [lead,hub];
+    }
+    if(pattern==="colonnade") {
+      const squad=this._newSquad();let lead=null;
+      for(const side of [-1,1]) {
+        this._tell(270+side*206,EDGE,0,1,1);
+        for(let i=0;i<4+(s>2);i++) {
+          const e=this._enemy("wing",270+side*206,-40-i*96-(side>0?48:0),{vy:175,amp:-side*16,freq:1.3,phase:i*.5,fireAt:1.1+i*.55+(side>0?.28:0),fireRate:9,squad});
+          if(i===1&&side<0)lead=e;
+        }
+      }
+      return [lead,null];
+    }
     if(pattern==="twins") {
       const pair=[-1,1].map(side=>this._enemy("mini",270+side*128,-85+side*34,{amp:side*26,freq:.9,fireAt:2.1+(side>0?.7:0),fireRate:1.9,hold:[190+side*22,8]}));
       const squad=this._newSquad();let lead=null;
@@ -58,6 +78,16 @@ export const patrols = {
       return [lead,pair[0]];
     }
     return null;
+  },
+  _rideWheel(e,h) {
+    const w=e.wheel,hub=this._enemyById(w.hub),turn=w.turn+=w.rate*h,reach=Math.min(WHEEL,40+e.age*70);
+    if(!hub||hub.dead||hub.y>560) {
+      const vx=-Math.sin(turn)*w.rate*WHEEL;
+      Object.assign(e,{wheel:null,vx,vy:Math.max(120,Math.cos(turn)*w.rate*WHEEL+150),baseX:e.x-vx*e.age,amp:0});
+      return;
+    }
+    const x=hub.x+Math.cos(turn)*reach;
+    e.angle=Math.sin(turn)*(w.rate<0?.35:-.35);e.x=x;e.y=hub.y+Math.sin(turn)*reach;
   },
   _spawnFile(n,side,type="scout") {
     const squad=this._newSquad(),gap=40,vy=150,freq=1.35;let lead=null;

@@ -41,8 +41,8 @@ function flagship(hud, boss, time, game) {
   write(hud, boss.name, 135, 3, { align: .5, track: 1 });
   place(hud, BAR, 0, 74, 11);
   for (let k = 0; k < 3; k++) {
-    const live = k === phase, fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, health)), CELL)) : 0;
-    const guard = live && boss.guard, at = 75 + k * 40;
+    const live = k === phase, guard = live && boss.guard, at = 75 + k * 40;
+    const left = guard && boss.plate ? boss.plate.left : health, fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, left)), CELL)) : 0;
     hud.rect(at, 12, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[2]);
     hud.rect(at, 12, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[3]);
     if (guard) for (let x = Math.floor(time * 10) % 6; x < fill - 1; x += 6) hud.rect(at + x, 13, 2, 4, ivory[3]);

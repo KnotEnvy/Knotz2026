@@ -97,6 +97,7 @@ export class Readout {
     else if (type === 'bossEnter') { if (game.practiceStage) this.say(sector.flagship, 2, { tone: 'alert', note: 'Flagship drill', rank: 2 }); }
     else if (type === 'bossDown') { this.strip = null; this.slip = this.account(game); }
     else if (game._transition > 0) return;
+    else if (type === 'bossGuard') { if (game.boss?.plate) this.teach('plate', 'ARMOUR UP', 2, { tone: 'gain', note: 'Keep firing to break it' }); }
     else if (type === 'reactorOpen') this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, { tone: 'gain', note: value < 0 ? 'Break it for cover' : 'Break it to cut the spiral', rank: 2 });
     else if (type === 'extend') this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
     else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it before it is gone', rank: 2 });

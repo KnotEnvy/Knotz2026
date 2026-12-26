@@ -15,6 +15,7 @@ const DRILL_LOADOUTS = [null,
   {level:43,escorts:6,sidewinder:12,signature:12,shield:3},
   {level:62,escorts:6,sidewinder:24,signature:22,shield:3}
 ];
+const ROUTES = {route:"weave",fork:"fork"};
 export const STAGE_BEATS = [null,...ACT_ONE_BEATS,SECTOR_FOUR_BEATS,SECTOR_FIVE_BEATS,SECTOR_SIX_BEATS];
 export const LANE_BEATS = [null,...ACT_ONE_LANES,SECTOR_FOUR_LANES,[],[]];
 
@@ -35,6 +36,7 @@ export const stages = {
   },
   _stageBeats() { return STAGE_BEATS[this.stage]; },
   _spawnStageBeat(pattern,drops) {
+    if(ROUTES[pattern]){this._layRoute(ROUTES[pattern]);return;}
     if(this.stage<ACT_TWO_STAGE)this._hpScale=this._actOneMercy();
     if(this.stage>=ACT_TWO_STAGE&&pattern!=="curtain"&&pattern!=="drift"&&pattern!=="flank") this._spawnActTwoBeat(pattern,drops);
     else if(pattern==="drift") this._spawnDrift(drops);

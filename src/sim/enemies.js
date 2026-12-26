@@ -93,7 +93,7 @@ export const enemies = {
   _heralding() { return !!this.boss||this.stageTime>=this.stageGoal[this.stage]-BOSS_WARNING_LEAD; },
   _mayFire(e,p) { return e.x>6&&e.x<534&&e.y>16&&Math.hypot(e.x-p.x,e.y-p.y)>=POINT_BLANK; },
   _enemyById(id) { for(const e of this.enemies)if(e.id===id)return e; return null; },
-  _newSquad() { const id=++this._squadId;this._squads.set(id,{total:0,killed:0});return id; },
+  _newSquad(plain=false) { const id=++this._squadId;this._squads.set(id,{total:0,killed:0,plain});return id; },
   _tagDrop(e,type) {
     if(!e||!type)return;
     e.drop=type;e.tag=this.stageTime.toFixed(1)+":"+[].concat(type).join("+");

@@ -355,6 +355,21 @@ const countCalls = (game, name) => {
   return tally;
 };
 
+test('a Manta torpedo ploughs a lane through ordinary fire and keeps running; void rounds and other aircraft are untouched', () => {
+  const at = ship => {
+    const game = quietSector4(ship), torpedo = { x: 150, y: 400, vx: 0, vy: -500, r: 6, damage: 20, kind: 'torpedo', age: 0, pierceRemaining: 99, hitIds: [] };
+    game.shots = [torpedo];
+    const rounds = [[150, 396, 'red'], [161, 404, 'amber'], [176, 400, 'red'], [150, 400, 'void']].map(([x, y, kind]) => game._bullet(x, y, Math.PI / 2, 0, kind, 4.6));
+    game.events = []; game._collide();
+    return { game, torpedo, dead: rounds.map(b => !!b.dead) };
+  };
+  const { game, torpedo, dead } = at('manta');
+  assert.deepEqual(dead, [true, true, false, false]); assert.ok(!torpedo.dead);
+  const eats = game.events.filter(e => e.type === 'flakEat');
+  assert.equal(eats.length, 1); assert.equal(eats[0].value, 2); assert.equal(game.stats.flakEats, 2);
+  assert.deepEqual(at('kestrel').dead, [false, false, false, false]);
+});
+
 test('Kestrel flak eats one ordinary bullet per shot near the wing; void rounds pass and one coalesced flakEat reports the count', () => {
   const game = quietSector4('kestrel'); kit(game, { signature: 2 });
   const flak = (x, y, age = 0) => { const s = { x, y, vx: 0, vy: -760, r: 3.2, damage: 6, kind: 'flak', age }; game.shots.push(s); return s; };

@@ -47,9 +47,9 @@ export function debris(view, x, y, count, speed, kind = 'steel') {
   }
 }
 
-export function embers(view, x, y, count, reach) {
+export function embers(view, x, y, count, reach, wait = 0) {
   const { fx } = view;
-  for (let i = 0; i < count; i++) fx.play(EMBER, x + fx.random(-reach, reach), y + fx.random(-reach, reach), { vx: fx.random(-20, 26), vy: fx.random(-34, 6), delay: fx.random(.5), speed: fx.random(.5, 1) });
+  for (let i = 0; i < count; i++) fx.play(EMBER, x + fx.random(-reach, reach), y + fx.random(-reach, reach), { vx: fx.random(-20, 26), vy: fx.random(-34, 6), delay: wait + fx.random(.5), speed: fx.random(.5, 1) });
 }
 
 export function smoulder(view, x, y, wisp = true, sea = false) {
@@ -72,9 +72,10 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   fx.play(BLAST[size], x, y, { tag: variant(fx, BLAST[size]), sea: afloat, delay, speed: fx.random(.9, 1.12) });
   if (size > 1) for (let i = 0; i < 2; i++) fx.play(BLAST[0], x + fx.random(-34, 34), y + fx.random(-30, 30), { tag: variant(fx, BLAST[0]), delay: .2 + i * .17, sea: afloat, speed: fx.random(.9, 1.1) });
   light.flash(x + lift * .4, y + lift, [54, 96, 170][size], '#ff9a48', [.35, .6, 1][size], [1, 1.3, 1.8][size], afloat);
-  fx.burst(x, y, [3, 6, 16][size], [80, 120, 190][size], [.35, .5, .8][size], SPARK, { drag: 2.4 });
+  fx.burst(x, y, [3, 6, 16][size], [80, 150, 330][size], [.35, .45, .6][size], SPARK, { drag: 2.4 });
   debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
-  embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size]);
+  embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size], [0, .2, .45][size]);
+  if (!size && !afloat && fx.random() < .6) fx.after(.24 + delay, (v, sx, sy) => smoulder(v, sx, sy - 3), x, y);
   view.sky?.burst(x, y, size);
   if (!view.sector.sea || !wet(view, x, y)) return;
   if (afloat || size > 1) {
@@ -152,11 +153,12 @@ effect('explode', (e, view, x, y) => {
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
   if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
 });
+const BROADSIDE_TOLL = [[0, -98, -12, 1], [.12, 84, 20, 0], [.26, -74, 22, 0], [.4, 104, -8, 1], [.95, -108, 14, 1], [1.2, 70, -28, 0], [1.45, 96, 16, 1], [1.7, -84, -20, 0]];
 const TOLL = [[0, -56, -14, 1], [.12, 44, 24, 0], [.3, 58, -18, 2], [.52, -30, 34, 0], [.66, -78, 12, 1], [.9, 26, -38, 0], [1.02, 48, 32, 1], [1.28, -56, -22, 2], [1.5, 82, 4, 0], [1.62, -20, 42, 1]];
 effect('bossDown', (e, view, x, y) => {
   if (e.value > 4) return;
   const side = view.fx.random() < .5 ? -1 : 1;
-  for (const [delay, dx, dy, size] of TOLL) view.fx.after(delay, v => blast(v, x + side * dx + v.fx.random(-8, 8), y + dy + v.fx.random(-6, 6), size));
+  for (const [delay, dx, dy, size] of e.value === 4 ? BROADSIDE_TOLL : TOLL) view.fx.after(delay, v => blast(v, x + side * dx + v.fx.random(-8, 8), y + dy + v.fx.random(-6, 6), size));
 });
 
 function glint(view, x, y, radius, tint, power) {

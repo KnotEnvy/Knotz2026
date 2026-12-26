@@ -1,4 +1,4 @@
-const REACTOR_HANG = 84;
+const REACTOR_HANG = 84, REACTOR_TOLL = .06;
 
 export const aurelia = {
   _aureliaGuns(e,salvo) {
@@ -45,6 +45,7 @@ export const aurelia = {
     const previousWake=this.player.wake;this.player.wake=Math.min(1,previousWake+.2);this._awardScore(1000);
     if(previousWake<.5&&this.player.wake>=.5)this._event('wakeReady',this.player.x,this.player.y,this.player.wake);
     this._event('reactorBreak',r.x,r.y,r.side);
+    this._damageEnemy(boss,boss.maxHp*REACTOR_TOLL);
     this._applyReactorCover();
   },
   _applyReactorCover() {
