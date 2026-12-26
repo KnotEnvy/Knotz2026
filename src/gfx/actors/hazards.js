@@ -1,11 +1,11 @@
-import { color } from '../core/batch.js';
+import { GRID, color } from '../core/batch.js';
 import { actor } from '../registry.js';
 
 const WARN = color('#ff5548'), HOT = color('#ffffff'), BEAM = color('#ff5aa8'), VOID = color('#8a3cff'),
   MIRROR = color('#8ce8ff'), FLAK = color('#ffb63c');
 
-const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, UNDER_HUD = 28, COMMIT = 0.26, ARROW = 16,
-  EMBER = color('#8c2f3c');
+const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, UNDER_HUD = 28, COMMIT = 0.26, RUN = 110, DASH = 30, ARROW = 16,
+  EMBER = color('#8c2f3c'), FLARE = color('#ffc0a0');
 
 function chevron(layer, x, y, dx, dy, tint) {
   for (let k = -4; k <= 4; k++) {
@@ -60,11 +60,18 @@ function sweepMark(h, view) {
   }
 }
 
+function lit(layer, x0, y0, x1, y1, thick, bar) {
+  const long = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / long, uy = (y1 - y0) / long, side = thick / 2 + 1;
+  const last = bar.warn - bar.age < COMMIT, beat = bar.age % 0.2 < 0.1;
+  layer.line(x0, y0, x1, y1, last && beat ? BEAM : WARN, thick, GRID, last ? 150 : 40 + 60 * (bar.age / bar.warn));
+  for (const k of [-side, side]) layer.line(x0 - uy * k, y0 + ux * k, x1 - uy * k, y1 + ux * k, last ? HOT : beat ? WARN : FLARE, 1);
+  for (let d = (bar.age * RUN) % DASH; d < long - 6; d += DASH) layer.line(x0 + ux * d, y0 + uy * d, x0 + ux * (d + 6), y0 + uy * (d + 6), HOT, 2);
+}
+
 function beam(view, x0, y0, x1, y1, bar) {
   const tint = bar.void ? VOID : BEAM, layer = view.bullets, thick = Math.max(3, Math.round(bar.width));
   if (bar.state === 'warn') {
-    const last = bar.warn - bar.age < COMMIT;
-    layer.line(x0, y0, x1, y1, last ? BEAM : bar.age % 0.16 < 0.1 ? WARN : EMBER, last ? 2 : 1);
+    lit(layer, x0, y0, x1, y1, thick, bar);
     return;
   }
   if (bar.state !== 'fire') return;
