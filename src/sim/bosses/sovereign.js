@@ -7,7 +7,7 @@ const SOVEREIGN_ESCORT_HP = 2000;
 const TETHER_HP = 60;
 export const SOVEREIGN_SPECS = {mirrorEscort:[SOVEREIGN_ESCORT_HP,20,0,3000],tether:[TETHER_HP,11,0,600]};
 export const SOVEREIGN_HP = 300000;
-const SOVEREIGN_SWAY = 28;
+const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_MERCY_FLOOR = .62, SOVEREIGN_MERCY_LOW = 30, SOVEREIGN_MERCY_FULL = 130;
 const SOVEREIGN_EASE_SPAWN = .2, SOVEREIGN_EASE_LIVE = .2;
 const SOVEREIGN_ECHO_CYCLE = 10;
@@ -17,11 +17,13 @@ const SOVEREIGN_VOID_FROM = {kestrel:.65,manta:.5,wraith:.5}, SOVEREIGN_THIRD_FR
 const SOVEREIGN_STUD_SCALE = {kestrel:.7,manta:1,wraith:1};
 const SOVEREIGN_ROW_PACE = {kestrel:1.15,manta:.85,wraith:.85};
 const TETHER_TIME = 2.9, SOVEREIGN_WEAPONS_MAX = 4;
-const SOVEREIGN_STATION = 444;
-const SOVEREIGN_EYE = 30, SOVEREIGN_SILL = 110, SOVEREIGN_PORT = [108,4];
-const SOVEREIGN_SOCKETS = [[-106,56],[106,56],[-106,-48],[106,-48]];
-const SOVEREIGN_GLASS = [[0,-20,96,152],[0,112,104,28]];
-const SOVEREIGN_FRAME = [[0,SOVEREIGN_EYE,56,56],[-88,-10,16,152],[88,-10,16,152],[0,-160,96,24]];
+const SOVEREIGN_STATION = 464;
+const SOVEREIGN_EYE = 30, SOVEREIGN_SILL = 104, SOVEREIGN_PORT = [110,4], SOVEREIGN_MUZZLE = 70;
+const SOVEREIGN_SOCKETS = [[-44,132],[44,132],[-100,132],[100,132]];
+const SOVEREIGN_COURT = [[178,36],[184,-92],[184,160]], SOVEREIGN_COPY_DROP = 22;
+const SOVEREIGN_WEST = [-110,2,22,130], SOVEREIGN_EAST = [112,29,24,118];
+const SOVEREIGN_GLASS = [[0,-36,76,144],[0,112,100,24],SOVEREIGN_WEST,SOVEREIGN_EAST];
+const SOVEREIGN_FRAME = [[0,SOVEREIGN_EYE,56,56],[-110,26,22,106],SOVEREIGN_EAST,[-40,-150,36,44]];
 
 export const sovereign = {
   _sovereignMercy() {
@@ -42,9 +44,8 @@ export const sovereign = {
       weapons:[],grown:0,mirror:0,ballet:0,mirrorAt:0,echoAt:5,aimAt:0,shardAt:0,ringAt:0,rowAt:0,curtainAt:0,curtainGap:150,
       echoes:0});
     for(let i=0;i<n;i++) {
-      const side=i%2?1:-1,row=Math.floor(i/2);
-      this._enemy("mirrorEscort",boss.x+side*(136+row*36),boss.y+26+row*26,{parent:boss,slot:i,side,rank:row,
-        ox:side*(136+row*36),oy:26+row*26,style:p.shipId,hp:SOVEREIGN_ESCORT_HP,fireAt:4+i*.4,fireRate:1.9-.75*this._sovereignRank(),
+      const side=i%2?1:-1,row=Math.floor(i/2),ox=side*SOVEREIGN_COURT[row][0],oy=SOVEREIGN_COURT[row][1]+(side>0?SOVEREIGN_COPY_DROP:0);
+      this._enemy("mirrorEscort",boss.x+ox,boss.y+oy,{parent:boss,slot:i,side,rank:row,ox,oy,style:p.shipId,hp:SOVEREIGN_ESCORT_HP,fireAt:4+i*.4,fireRate:1.9-.75*this._sovereignRank(),
         drop:"power",bonusDrops:1,value:3000});
     }
   },
@@ -56,7 +57,7 @@ export const sovereign = {
   },
   _sovereignGlass(e) {
     const p=this.player,sill=e.y+SOVEREIGN_SILL;
-    return [e.x+this._clamp((p.x-e.x)*.3,-36,36),this._clamp(sill-48-(p.y-sill)*.22,e.y-96,e.y+62)];
+    return [e.x+this._clamp((p.x-e.x)*.3,-56,56),this._clamp(sill-48-(p.y-sill)*.22,e.y-130,e.y+70)];
   },
   _sovereignCopy(e) {
     e.copied=true;
@@ -77,7 +78,8 @@ export const sovereign = {
     if(e.age<3.6)return;
     const desperate=e.phase===3&&e.guard;
     if(!desperate&&e.age>=e.echoAt) {
-      this._spawnEchoes([[1,0,300,.5],[-1,-40,400]],null,true,.3,{bonus:false,x0:e.x,y0:e.y+30});
+      const pair=e.phase===3?[[e.echoes++%2?-1:1,0,340,.5]]:[[1,0,300,.5],[-1,-40,400]];
+      this._spawnEchoes(pair,null,true,.3,{bonus:false,x0:e.x,y0:e.y+SOVEREIGN_EYE});
       const rebuild=.4+.6*this._clamp(this.threat/RESCUE_THREAT_S6,0,1);
       e.echoAt=e.age+SOVEREIGN_ECHO_CYCLE*rebuild*this._bossPace()*(e.phase===3?1.3:1);
     }
@@ -133,7 +135,7 @@ export const sovereign = {
     } else {
       const n=[1,2,4][band],frame=++this._hazardId,bars=[];
       const xs=n===1?[p.x]:n===2?[p.x,p.x+(p.x<270?120:-120)]:[p.x-60,p.x+60,p.x-180,p.x+180];
-      for(const x of xs)bars.push(this._mirrorRail(x,e.y+e.h*.6,1,.22,e.id,frame));
+      for(const x of xs)bars.push(this._mirrorRail(x,e.y+SOVEREIGN_SILL+34,1,.22,e.id,frame));
       bars[0].lead=true;bars[0].count=bars.length;
       this.events.push({type:"laserWarn",x:bars[0].pos,y:450,orient:"v",pos:bars[0].pos,value:false,mirror:true,count:bars.length,
         bars:bars.map(b=>({orient:"v",pos:b.pos,from:b.from,to:b.to}))});
@@ -151,7 +153,7 @@ export const sovereign = {
     const p=this.player;
     for(const w of e.weapons) {
       if(e.age<w.fireAt)continue;
-      const x=e.x+w.ox,y=e.y+w.oy+16;
+      const x=e.x+w.ox,y=e.y+w.oy+SOVEREIGN_MUZZLE;
       if(w.type==="power")this._spread(x,y,p.x,p.y,3,.1,this._vel(240),"mirror",4.6);
       else if(w.type==="escort")for(const dx of [-10,-4,4,10])this._bullet(x+dx,y,Math.PI/2,this._vel(240),"mirror",4.2);
       else if(w.type==="sidewinder")for(const s of [-1,1])this._mirrorMissile(x+s*10,y,Math.PI/2+s*.5,this._vel(150),1.6);
