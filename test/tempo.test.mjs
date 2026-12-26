@@ -98,7 +98,7 @@ test('reserves never fly into the breath before a boss', () => {
     game._spawnPatrol = game._spawnSquadron = () => { called.push(game.stageTime); };
     for (let f = 0; f < 60 * 19; f++) { game.stageTime += 1 / 60; game.enemies.length = game.bullets.length = 0; game._callReserves(1 / 60, []); }
     assert.ok(called.length > 0, `sector ${stage} fills an empty field`);
-    assert.ok(called.every(t => t <= game.stageGoal[stage] - 10), `sector ${stage} rests from ${game.stageGoal[stage] - 10}: ${called.at(-1)}`);
+    assert.ok(called.every(t => t <= game.stageGoal[stage] - 7.5), `sector ${stage} rests from ${game.stageGoal[stage] - 7.5}: ${called.at(-1)}`);
   }
 });
 

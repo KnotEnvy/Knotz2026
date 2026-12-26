@@ -6,7 +6,7 @@ const DECKS = [null,
   [["rise",-1],["loop",1],["sweep",-1],["rise",1],["loop",-1]],
   [["loop",1],["sweep",-1],["rise",1]]
 ];
-const QUIET = .6, REST = 3.2, ROOM = 1.5, OPENING = 5, BREATH = 10, STRAY = 16;
+const QUIET = .2, REST = 1.9, ROOM = .4, OPENING = 3.4, BREATH = 7.5, STRAY = 16;
 
 export const reserves = {
   _resetReserves() { this._reserveCard=0;this._quiet=0;this._reserveAt=0; },
