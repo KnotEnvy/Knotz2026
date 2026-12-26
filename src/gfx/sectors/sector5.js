@@ -94,14 +94,14 @@ const chance = n => {
   const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
   return x - Math.floor(x);
 };
-const PULSE = [[0.07, 0, 0], [0.16, 1, 0.35], [0.21, -1, 0.1], [0.3, 1, 1], [0.38, 0, 0.7]];
+const PULSE = [[0.07, 0, 0], [0.16, 1, 0.25], [0.21, -1, 0.1], [0.3, 1, 1], [0.38, 0, 0.8]];
 
 function thunder({ low, light, time, reduced }, { x, size, look }, y) {
   const period = 3.4, at = time / period + look * 0.31, slot = Math.floor(at), age = (at - slot) * period - chance(slot + look) * 2.4;
   if (age < 0 || age > 0.9) return;
   const [, stage, power] = PULSE.find(([until]) => age < until) || [0, -1, 0.6 * (1 - (age - 0.38) / 0.52)];
   if (stage >= 0 && !reduced) low.frame(THUNDER, THUNDER.glow[look + stage], x, y);
-  light.add(x + (chance(slot + 5) - 0.5) * 30 * size, y - 6 * size, 60 + 80 * size, '#cdbcff', power * (reduced ? 0.25 : 0.9));
+  light.add(x + (chance(slot + 5) - 0.5) * 30 * size, y - 6 * size, 90 + 170 * size * power, '#cdbcff', power * (reduced ? 0.25 : 2));
 }
 
 function rain({ low, time }, { x, w, h, count }, y) {
