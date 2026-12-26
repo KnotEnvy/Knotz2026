@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { arrange, choose, layoutNames } from '../../src/gfx/core/atlas.js';
+import { arrange, artNames, layoutNames } from '../../src/gfx/core/atlas.js';
 import '../../src/gfx/renderer.js';
 import '../../src/gfx/transitions.js';
 import '../../src/gfx/backdrop.js';
 import '../../src/gfx/ending.js';
 
 const art = join(import.meta.dirname, '..');
-const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'title', 'dev'];
+const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'title'];
 
 async function findSources() {
   const found = [], walk = async directory => {
@@ -36,9 +36,9 @@ async function readLayouts() {
 
 export async function chooseSources() {
   const layouts = await readLayouts(), found = await findSources(), files = new Map(found.map(s => [s.name, s.path])), file = name => name.split('#')[0];
-  const { used, missing, pending } = choose({ has: name => files.has(file(name)) }), touched = new Set([...used].map(file));
-  const sources = [...used].sort().map(name => ({ name, path: files.get(file(name)), only: name.split('#')[1] }));
-  return { layouts, sources, idle: found.filter(s => !touched.has(s.name) && !s.name.startsWith('dev/')), missing, pending };
+  const names = artNames().sort(), missing = names.filter(name => !files.has(file(name))), used = new Set(names.map(file));
+  const sources = names.map(name => ({ name, path: files.get(file(name)), only: name.split('#')[1] }));
+  return { layouts, sources, idle: found.filter(s => !used.has(s.name)), missing };
 }
 
 export async function digest({ sources, layouts }) {
@@ -49,5 +49,5 @@ export async function digest({ sources, layouts }) {
 
 export async function inspectAtlas() {
   const atlas = JSON.parse(await readFile(join(art, '../assets/atlas/atlas.json'), 'utf8')), chosen = await chooseSources();
-  return { missing: chosen.missing, pending: chosen.pending, stale: atlas.sources !== await digest(chosen) };
+  return { missing: chosen.missing, stale: !chosen.missing.length && atlas.sources !== await digest(chosen) };
 }

@@ -11,7 +11,7 @@ const DRONE = art('enemies/drone');
 const FOUNDRY = { small: art('enemies/foundry_small'), large: art('enemies/foundry_large') };
 const BAY = art('enemies/foundry_bay');
 const BATTERY = art('enemies/foundry_turret');
-const PUFF = art('fx/smoke', 'dev/smoke');
+const PUFF = art('fx/smoke');
 const ACE_ROLL = .42;
 
 function put(view, sprite, frame, x, y, flash = 0) {

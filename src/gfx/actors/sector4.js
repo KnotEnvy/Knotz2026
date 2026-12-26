@@ -13,7 +13,7 @@ const MINE = art('enemies/mine');
 const TORPEDO = art('enemies/torpedo');
 const STUMP = art('enemies/turret_stump');
 const TURRETS = Object.fromEntries(['triple', 'fan', 'flak', 'void', 'broadside'].map(gun => [gun, art('enemies/turret_' + gun)]));
-const LOOT = Object.fromEntries(['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb'].map(kind => [kind, art('fx/pickup_' + kind, 'dev/pickup_' + kind)]));
+const LOOT = Object.fromEntries(['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb'].map(kind => [kind, art('fx/pickup_' + kind)]));
 
 const HULLS = { destroyer: { sprite: DESTROYER, reach: .4 }, cruiser: { sprite: CRUISER, reach: .3 } };
 const LAMPS = [[-20, -2], [20, -2]];
@@ -87,7 +87,7 @@ actor('torpedoEnemy', (e, view) => {
 });
 
 export function smoke(view, x, y) { view.fx.play(PUFF, x, y - 4, { sea: true, vx: 10, vy: -16, speed: .7 }); }
-const PUFF = art('fx/smoke', 'dev/smoke');
+const PUFF = art('fx/smoke');
 
 function sink(sprite, seconds, parts) {
   return (e, view, x, y) => {

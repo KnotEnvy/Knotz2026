@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Game } from '../src/game.js';
 import { actorFor, sectorFor } from '../src/gfx/registry.js';
-import { choose } from '../src/gfx/core/atlas.js';
+import { Atlas } from '../src/gfx/core/atlas.js';
 import { FramePacer } from '../src/gfx/pacer.js';
 import { Quality } from '../src/gfx/quality.js';
 import { Renderer } from '../src/gfx/renderer.js';
@@ -17,20 +17,19 @@ import { runtimeFiles } from '../scripts/runtime.mjs';
 const ENEMIES = ['scout', 'wing', 'ace', 'bomber', 'carrier', 'turret', 'mini', 'interceptor', 'gunboat', 'hull', 'hullTurret', 'scavenger', 'mine', 'torpedoEnemy',
   'boxBomber', 'tailGunner', 'skyAce', 'foundry', 'foundryBay', 'drone', 'echo', 'mirrorEscort', 'satellite', 'station', 'stationTurret', 'tether'];
 
-test('every sprite the code asks for is in the atlas or has a stand-in, and the atlas matches its sources', async () => {
+test('every sprite the code asks for is in the atlas, and the atlas matches its sources', async () => {
   const { missing, stale } = await inspectAtlas();
   assert.deepEqual(missing, []);
   assert.equal(stale, false, 'run npm run art');
 });
 
-test('a sprite with neither art nor a stand-in is reported as missing', () => {
-  assert.ok(choose(new Set()).missing.includes('world/trolley'));
-  assert.ok(!choose(new Set()).missing.includes('bosses/vesper'), 'a size is enough for a placeholder');
+test('a sprite without art stops the game from loading', () => {
+  assert.throws(() => new Atlas('file:///').read({ groups: {}, sprites: {} }), /Missing sprites: .*world\/trolley/);
 });
 
 test('every enemy, boss and sector has a drawing', () => {
   for (const type of ENEMIES) assert.equal(typeof actorFor(type), 'function', type);
-  for (const layer of ['player', 'shots', 'bullets', 'hazards', 'pickups', 'unknown']) assert.equal(typeof actorFor(layer), 'function', layer);
+  for (const layer of ['player', 'shots', 'bullets', 'hazards', 'pickups']) assert.equal(typeof actorFor(layer), 'function', layer);
   for (let stage = 1; stage <= 6; stage++) {
     const game = new Game({ seed: 5 });
     game.startDrill(stage);

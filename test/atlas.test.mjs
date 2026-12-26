@@ -45,7 +45,7 @@ function fake(files) {
   atlas.gpu = { texture: (w, h) => { const t = { w, h }; live.add(t); return t; }, leaf() {}, free: t => live.delete(t) };
   atlas.get = async file => { asked.push(file); return { file, text: async () => '{}' }; };
   globalThis.createImageBitmap = async () => { const i = image(4); images.push(i); return i; };
-  for (const [name, [unit, pages]] of Object.entries(files)) atlas.groups.set(name, { name, unit, w: 4, h: 4, pages, files: pages, frames: [{ leaf: 0, page: -2 }], state: 'away' });
+  for (const [name, [unit, pages]] of Object.entries(files)) atlas.groups.set(name, { name, unit, w: 4, h: 4, pages, files: pages, frames: [{ leaf: 0, page: -1 }], state: 'away' });
   atlas.rebuild();
   return { atlas, asked, live, images, settle: async () => { for (let i = 0; i < 20; i++) { await new Promise(setImmediate); atlas.step(); } } };
 }
@@ -53,13 +53,13 @@ function fake(files) {
 test('a group is drawn only once all of it has arrived, and is freed when no longer wanted', async () => {
   const { atlas, asked, live, images, settle } = fake({ a: [0, ['1', '2']], b: [1, ['3']], c: [1, ['4']] }), spare = live.size, { frames } = atlas.groups.get('a');
   assert.equal(atlas.keep(['a'], ['b']), false);
-  assert.equal(frames[0].page, -2);
+  assert.equal(frames[0].page, -1);
   await settle();
   assert.ok(atlas.keep(['a'], ['b']));
   assert.equal(frames[0].page, 0);
   assert.equal(live.size, spare + 2);
   atlas.keep(['b'], [], ['c']);
-  assert.equal(frames[0].page, -2);
+  assert.equal(frames[0].page, -1);
   assert.equal(live.size, spare + 1);
   atlas.keep(['c']);
   await settle();

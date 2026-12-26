@@ -3,22 +3,16 @@ import { LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
 
-const kit = (name, ...spare) => ({
-  craft: art('aircraft/' + name, ...spare),
-  flame: art('fx/' + name + '_flame', 'fx/kestrel_flame'),
-  muzzle: art('fx/' + name + '_muzzle', 'fx/kestrel_muzzle'),
-});
-const SHIPS = { kestrel: kit('kestrel'), manta: kit('manta', 55, 49), wraith: kit('wraith', 49, 63) };
-const WINGMEN = { kestrel: art('aircraft/escort', 17, 19), manta: art('aircraft/escort_manta', 'aircraft/escort', 19, 17), wraith: art('aircraft/escort_wraith', 'aircraft/escort', 17, 21) };
-const ORBITAL = art('aircraft/orbital', 7, 7);
-const CORE = art('fx/hit_core', 9, 9);
+const kit = (name, wingman) => ({ craft: art('aircraft/' + name), wingman: art('aircraft/' + wingman), flame: art('fx/' + name + '_flame'), muzzle: art('fx/' + name + '_muzzle') });
+const SHIPS = { kestrel: kit('kestrel', 'escort'), manta: kit('manta', 'escort_manta'), wraith: kit('wraith', 'escort_wraith') };
+const ORBITAL = art('aircraft/orbital');
+const CORE = art('fx/hit_core');
 const SHIELD = { idle: art('fx/shield_idle'), hit: art('fx/shield_hit') }, REFLECT = { idle: art('fx/reflector_idle'), hit: art('fx/reflector_hit') };
 const EIGHTHS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
 const NOZZLES = [['nozzle_l', [-3, 20]], ['nozzle_r', [2, 20]]], GUNS = [['gun_l', [-4, -18]], ['gun_r', [4, -18]]];
 const FAN = [...GUNS, ['wing_l', [-15, -17]], ['wing_r', [15, -17]]];
 
 function pose(sprite, p) {
-  if (sprite.missing) return 0;
   if (p.roll <= 0) return sprite.bank(p.bank || 0);
   const k = 1 - p.roll / (p.rollTime || .25), left = p.rollX < 0;
   if (!sprite.tags.roll) return sprite.bank(Math.sin(k * Math.PI * 2) * (left ? -1 : 1));
@@ -48,7 +42,7 @@ function afterimages(craft, frame, p, x, y, view) {
 }
 
 actor('player', (p, view) => {
-  const { hero, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), { craft, flame, muzzle } = SHIPS[p.shipId], wingman = WINGMEN[p.shipId];
+  const { hero, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), { craft, wingman, flame, muzzle } = SHIPS[p.shipId];
   const blink = p.invuln > 0 && p.roll <= 0 && Math.floor(time * 15) % 2 === 0, frame = pose(craft, p);
   if (sector.sea) sea.shadow(craft, frame, x, y, 20);
   view.sky?.pass(craft, frame, p, x, y, 20);
@@ -60,7 +54,7 @@ actor('player', (p, view) => {
     hero.whole(flame, flame.at(time + dx), x + dx, y + dy + throttle);
   }
   for (const [i, slot] of p.escortSlots.entries()) {
-    const ex = x + Math.round((slot.x - p.x) / 2), ey = y + Math.round((slot.y - p.y) / 2), lean = wingman.missing ? 0 : wingman.bank(p.bank || 0);
+    const ex = x + Math.round((slot.x - p.x) / 2), ey = y + Math.round((slot.y - p.y) / 2), lean = wingman.bank(p.bank || 0);
     if (sector.sea) sea.shadow(wingman, lean, ex, ey, 18);
     view.sky?.shadow(wingman, lean, ex, ey, 18);
     hero.sprite(wingman, lean, ex, ey, LIT, p.empTime > 0 ? 0xff808080 : WHITE);
@@ -78,10 +72,7 @@ actor('player', (p, view) => {
   for (const o of p.orbitals) hero.sprite(ORBITAL, 0, view.px(o.x), view.px(o.y), 0, o.cool > 0 ? 0xff707070 : WHITE);
   if (p.shield > 0) hero.whole(SHIELD.idle, SHIELD.idle.at(time), x, y);
   if (p.reflector > 0 && (p.reflector > 1.5 || time % .2 < .1)) hero.whole(REFLECT.idle, REFLECT.idle.at(time + .2), x, y);
-  if (!p.focus && !view.showHitbox) return;
-  if (!CORE.missing) { over.whole(CORE, CORE.at(time), x, y); return; }
-  over.rect(x - 2, y - 2, 4, 4, WHITE);
-  over.rect(x - 1, y - 1, 2, 2, rgba(255, 59, 78));
+  if (p.focus || view.showHitbox) over.whole(CORE, CORE.at(time), x, y);
 });
 
 effect('rollReady', () => { roll.glint = READY; });

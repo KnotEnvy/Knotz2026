@@ -16,7 +16,6 @@ export function color(hex, a = 255) {
   return rgba(n >> 16, n >> 8 & 255, n & 255, a);
 }
 const SHEETS = Array.from({ length: 7 }, (_, i) => 'uSheet' + i);
-const HOLLOW = color('#ff2bd6'), HOLLOW_DARK = color('#5a1250');
 
 const VERTEX = `
 layout(location=0) in ivec4 aBox;
@@ -104,8 +103,6 @@ void main(){
   oColor=vec4(c.rgb*c.a,(flags&${ADD}u)!=0u?0.:c.a);
 }`;
 
-export const absent = new Set();
-
 export class Layer {
   constructor(capacity = 256) { this.count = 0; this.shiftX = 0; this.shiftY = 0; this.alloc(capacity); }
 
@@ -130,15 +127,8 @@ export class Layer {
   }
 
   frame(sprite, frame, x, y, flags = 0, tint = WHITE, flash = 0, alpha = 255) {
-    if (!frame) return;
+    if (!frame || frame.page < 0) return;
     const left = flags & FLIP ? x + sprite.px - frame.ox - frame.w : x - sprite.px + frame.ox, top = y - sprite.py + frame.oy;
-    if (frame.page < -1) { absent.add(sprite.name); return; }
-    if (frame.page < 0) {
-      if (flags & SILHOUETTE) { this.put(left, top, frame.w, frame.h, 0, 0, 0, SOLID | SILHOUETTE, 255, tint, 0); return; }
-      this.put(left, top, frame.w, frame.h, 0, 0, 0, SOLID, alpha, HOLLOW_DARK, flash);
-      this.outline(left, top, frame.w, frame.h, HOLLOW, alpha);
-      return;
-    }
     this.put(left, top, frame.w, frame.h, frame.page, frame.u, frame.v, flags, alpha, tint, flash);
   }
 

@@ -184,8 +184,8 @@ export class Renderer {
     view.sky?.begin(view);
     sector.draw(view);
     const boss = game.boss;
-    if (boss && !boss.dead) (actorFor('boss:' + boss.name) || actorFor('boss'))?.(boss, view);
-    for (const e of game.enemies) if (!e.dead && !e.hidden && e.type !== 'boss') (actorFor(e.type) || actorFor('unknown'))(e, view);
+    if (boss && !boss.dead) actorFor('boss:' + boss.name)(boss, view);
+    for (const e of game.enemies) if (!e.dead && !e.hidden && e.type !== 'boss') actorFor(e.type)(e, view);
     if (game.mode !== 'gameover') actorFor('player')(game.player, view);
     actorFor('shots')(game.shots, view);
     actorFor('bullets')(game.bullets, view);

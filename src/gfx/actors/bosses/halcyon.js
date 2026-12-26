@@ -6,12 +6,12 @@ import { actor, actorFor, effect } from '../../registry.js';
 import { rising } from '../../sky/clouds.js';
 import { hot } from '../common.js';
 
-const HULL = art('bosses/halcyon', 244, 140);
-const BAYS = art('bosses/halcyon_bays', 244, 140);
-const FLOW = art('bosses/halcyon_flow', 244, 140);
-const CHARGE = art('bosses/halcyon_charge', 244, 140);
-const WRECK = art('bosses/halcyon_wreck', 244, 140);
-const SHARD = art('bosses/halcyon_shard', 13, 11);
+const HULL = art('bosses/halcyon');
+const BAYS = art('bosses/halcyon_bays');
+const FLOW = art('bosses/halcyon_flow');
+const CHARGE = art('bosses/halcyon_charge');
+const WRECK = art('bosses/halcyon_wreck');
+const SHARD = art('bosses/halcyon_shard');
 const STATES = ['intact', 'hurt', 'ruin'];
 const SLOTS = [['west', -62, 5], ['mid', 0, 21], ['east', 62, 5]];
 const GLIDE = [1, 2, 1, 0], BEAT = 1.1;

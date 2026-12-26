@@ -9,7 +9,7 @@ import { deckKey, drawDeck } from './deck.js';
 
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'), NEEDLE = art('ui/panel_wake_dial#needle');
 const LOGO = art('ui/logo_compact'), STAMP = art('ui/stamp'), SPOT = [0, [0, 0], [0, 0], [0, 0], [-15, 34], [4, 0], [0, 18]];
-const PLATES = [null, ...[1, 2, 3, 4, 5, 6].map(k => ['print', 'route', 'inked'].map(layer => art('ui/chart_sector' + k + '#' + layer, 178, 236)))];
+const PLATES = [null, ...[1, 2, 3, 4, 5, 6].map(k => ['print', 'route', 'inked'].map(layer => art('ui/chart_sector' + k + '#' + layer)))];
 const BADGES = Object.fromEntries(['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => [name, art('ui/badge_' + name)]));
 const BARE = { shade: null };
 const tagged = (sprite, name) => sprite.tag(name)[0];
