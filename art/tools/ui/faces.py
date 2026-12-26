@@ -203,14 +203,14 @@ class Face:
                 continue
             image, advance = self.glyphs[ch]
             x += self.info["kerning"].get(text[n - 1:n + 1], 0) if n else 0
-            spans.append((x, image))
+            cols = np.nonzero(image.any(0))[0]
+            if len(cols):
+                spans.append((x, image[:, :cols.max() + 1]))
             x += advance + track
         width = max([sx + im.shape[1] for sx, im in spans], default=0)
         out = np.zeros((self.cell, max(1, width)), bool)
         for sx, im in spans:
-            cols = np.nonzero(im.any(0))[0]
-            if len(cols):
-                out[:, sx:sx + cols.max() + 1] |= im[:, :cols.max() + 1]
+            out[:, sx:sx + im.shape[1]] |= im
         return out
 
     def width(self, text, track=0):

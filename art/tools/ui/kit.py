@@ -426,6 +426,23 @@ def badge(name, size=27, locked=False):
     return a
 
 
+RIBBONS = dict(gold=("brass", 3, "brass", 5), teal=("glass", 2, "glass", 3), paper=("slate", 2, "ivory", 5), hot=("oxblood", 3, "amber", 3))
+
+
+def ribbon(name):
+    """Medal ribbon bar: enamel field, two stripes, a dark seat."""
+    field, step, stripe, light = RIBBONS[name]
+    a = Art(23, 10)
+    a.rect(1, 1, 22, 9, NIGHT)
+    a.rect(0, 0, 22, 9, c(field, step))
+    a.rect(0, 0, 22, 1, c(field, step + 1))
+    a.rect(0, 8, 22, 1, c(field, step - 1))
+    for x in (5, 14):
+        a.rect(x, 0, 3, 9, c(stripe, light))
+        a.rect(x, 8, 3, 1, c(stripe, light - 1))
+    return a
+
+
 def clip():
     """Brass spring clip for the pause board."""
     a = Art(44, 16)
@@ -475,6 +492,7 @@ def build(save_picture):
     save("divider", rules(), states(["pencil", "double", "scale", "route"]))
     save("pip", [pip(True), pip(False)], states(["full", "empty"]))
     save("clip", [clip()])
+    save("ribbon", [ribbon(n) for n in RIBBONS], states(list(RIBBONS)))
     for name in ("kestrel", "manta", "wraith"):
         save(f"badge_{name}", [badge(name, 27)])
     for name in ("vesper", "aurelia", "crown", "leviathan", "halcyon", "sovereign"):

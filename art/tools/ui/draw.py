@@ -114,7 +114,6 @@ class Art:
 
     def blit(self, image, x=0, y=0):
         image = image.a if isinstance(image, Art) else image
-        self.mask(image[..., 3] > 0, None, x, y) if False else None
         h, w = image.shape[:2]
         x0, y0, x1, y1 = max(0, x), max(0, y), min(self.w, x + w), min(self.h, y + h)
         if x1 > x0 and y1 > y0:

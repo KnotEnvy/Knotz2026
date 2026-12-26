@@ -225,17 +225,19 @@ def lockup(dark=True):
 def compact(dark=True):
     """One line for headers and the pause screen: display face, with the cyclone as its O."""
     f = face("display")
-    art = Art(146, 20)
+    art = Art(150, 20)
     a, b, shade = (c("ivory", 5), c("oxblood", 4), c("table", 0)) if dark else (INK, RED, None)
     x = write(art, 2, 2, "ST", "display", a, shade)
-    ring = cyclone(14, lean=1.6, hole=(3.2, 5.2))
-    cols = np.nonzero(ring.any(0))[0]
-    ring = ring[:, cols.min():cols.max() + 1]
+    body = cyclone(14, arms=False, lean=1.6, hole=(3.2, 5.2))
+    cols = np.nonzero(body.any(0))[0]
+    ring = np.pad(body[:, cols.min():cols.max() + 1], ((0, 0), (2, 2)))
+    for px, py in ((14, 0), (15, 0), (16, 1), (17, 2), (17, 3)):
+        ring[py, px] = ring[13 - py, 17 - px] = True
     if shade:
         for d in ((1, 1), (1, 0), (0, 1)):
-            art.mask(ring, shade, x - 1 + d[0], 2 + d[1])
-    art.mask(ring, a, x - 1, 2)
-    x = write(art, x + ring.shape[1] - 1, 2, "RM", "display", a, shade)
+            art.mask(ring, shade, x + d[0], 2 + d[1])
+    art.mask(ring, a, x, 2)
+    x = write(art, x + ring.shape[1] + 2, 2, "RM", "display", a, shade)
     write(art, x + 7, 2, "ATLAS", "display", b, shade)
     return art.a
 
@@ -292,7 +294,7 @@ def build(save):
         size, layers = lockup(dark)
         ase.write(ART / f"ui/{name}.aseprite", size, layers, [100], (), (), SWATCHES)
     frames = [compact(True), compact(False)]
-    ase.write(ART / "ui/logo_compact.aseprite", (146, 20), [("mark", frames)], [100, 100], [("dark", 0, 0), ("print", 1, 1)], (), SWATCHES)
+    ase.write(ART / "ui/logo_compact.aseprite", (150, 20), [("mark", frames)], [100, 100], [("dark", 0, 0), ("print", 1, 1)], (), SWATCHES)
     ase.write(ART / "ui/icon.aseprite", (64, 64), [("mark", [icon()])], [100], (), (), SWATCHES)
     ase.write(ART / "ui/icon_small.aseprite", (16, 16), [("mark", [icon16()])], [100], (), (), SWATCHES)
     sheet = Art(560, 180, c("cloud", 1))

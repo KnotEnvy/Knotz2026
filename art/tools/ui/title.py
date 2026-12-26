@@ -3,6 +3,7 @@ Layers are 880 wide (40 of bleed each side of the widest view) and 600 tall (the
 import numpy as np
 
 import ase
+import forge
 import hero
 from draw import Art, shift
 from palette import ART
@@ -16,7 +17,7 @@ FLASH_AT = (668, 150)
 
 
 def deck_edge(x):
-    return np.interp(x, [0, 100, 200, 300, 380, 440, 470], [158, 152, 142, 129, 113, 97, 84])
+    return np.interp(x, [0, 100, 200, 300, 380, 440, 470], [174, 168, 155, 137, 116, 97, 84])
 
 
 def wall_edge(y):
@@ -249,6 +250,15 @@ def aircraft(name):
     """Returns layers hull, canopy, glow frames (three flame states) and the trail layer."""
     make, k, size, centre, heading, bank = FLEET[name]
     r = hero.view(make(), k, size, centre, heading, bank)
+    if name == "kestrel":
+        gx, gy = hero.point((-.9, -15.5, 10.2), k, centre, heading, bank)
+        forge.touch(r, ["YYw", ".Y."], (int(gx) - 1, int(gy)), {"Y": ("amber", 4), "w": ("fire", 6)}, layer="canopy")
+        for p0, p1 in (((-.4, -6, 9.1), (-.4, 9, 8.3)),):
+            (x0, y0), (x1, y1) = hero.point(p0, k, centre, heading, bank), hero.point(p1, k, centre, heading, bank)
+            for t in np.linspace(0, 1, 40):
+                px, py = int(x0 + (x1 - x0) * t), int(y0 + (y1 - y0) * t)
+                if r.ramp[py, px] == "slate":
+                    r.level[py, px] = min(4, r.level[py, px] + 1)
     hull = r.image()
     back = np.array([-np.sin(np.radians(heading)), np.cos(np.radians(heading)) * np.cos(hero.LEAN)])
     back /= np.linalg.norm(back)
