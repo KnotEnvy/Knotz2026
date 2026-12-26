@@ -733,18 +733,20 @@ test('a kitted ship meets interceptor entry bursts at the field edge as 3-way ro
     const bullets = countCalls(game, '_bullet');
     game._spawnSquadron('loop', 1, 1);
     const craft = game.enemies.find(e => e.type === 'interceptor');
-    let entry = null, entryY = null, maxFired = 0;
+    let entry = null, entryY = null, maxFired = 0, warned = 0;
     for (let i = 0; i < 60 * 7 && !craft.dead && game.enemies.includes(craft); i++) {
       game.update(1 / 60, {});
+      if (!craft.fired && craft.fireAt < 90) warned++;
       if (craft.fired >= 1 && entryY === null && craft.burstLeft > 0) entryY = craft.y;
       if (craft.fired === 1 && craft.burstLeft === 0 && entry === null) entry = bullets.n;
       maxFired = Math.max(maxFired, craft.fired);
     }
-    return { entry, entryY, maxFired, total: bullets.n, threat: game.threat };
+    return { entry, entryY, warned, maxFired, total: bullets.n, threat: game.threat };
   };
   const kitted = pass(REFERENCE);
   assert.equal(kitted.entry, 9, 'three 3-way rounds on entry');
-  assert.ok(kitted.entryY < 40, 'the entry burst fires as the craft clears the edge: y ' + kitted.entryY);
+  assert.ok(kitted.warned >= 20 && kitted.warned <= 22, 'its guns light 0.35 s ahead: frames ' + kitted.warned);
+  assert.ok(kitted.entryY < 75, 'the entry burst fires near the edge: y ' + kitted.entryY);
   assert.equal(kitted.maxFired, 3, 'a third burst follows the mid-path burst');
   const stripped = pass(BARE);
   assert.equal(stripped.maxFired, 2, 'the entry burst is skipped');
