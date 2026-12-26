@@ -107,9 +107,11 @@ def moving():
 
 
 def night_side():
-    level, lamp = earth.ground(320, 960)
-    tile("night_earth", cloud.ink(level, level >= 0, "night"), lamp)
-    level, solid, height = earth.weather(320, 960)
+    level, lamp = earth.ground(320, earth.LONG)
+    image = cloud.ink(level, level < 5, "night")
+    image[level > 4] = cloud.ink(level - 5, level > 4, "floe")[level > 4]
+    tile("night_earth", image, lamp)
+    level, solid, height = earth.weather(320, earth.LONG)
     tile("orbit_weather", cloud.ink(level, np.ones_like(solid), "vapour"), height)
 
 
@@ -129,6 +131,11 @@ def ruins():
             hard(f"{name}_{side}", [struck(orbital.rib(kind, seed), (111, 85), (turn,), (x, 46))])
 
 
+def instrument():
+    r = forge.render(orbital.atlas(), (239, 239), centre=(119, 119), relief=1.6, cast=2)
+    write("atlas", [("art", [r.image()]), ("glow", [r.image("glow")])])
+
+
 def tumbling():
     hard("dead_satellite", [struck(orbital.satellite(), (67, 67), (34 + 8 * np.sin(k / 16 * 2 * np.pi), k * 22.5, 18)) for k in range(16)], 260, [("roll", 0, 15)])
     for name, size, k, frames in (("debris_far", 13, .32, 8), ("debris_mid", 25, .66, 8), ("debris_near", 41, 1.12, 12)):
@@ -136,4 +143,4 @@ def tumbling():
         hard(name, turns("wing") + turns("tank") + turns("truss"), 90, [(t, i * frames, i * frames + frames - 1) for i, t in enumerate("abc")])
 
 
-JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/thunderhead": thunderhead, "sky/town": aloft_town, "sky/cranes": cranes, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}
+JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/atlas": instrument, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/thunderhead": thunderhead, "sky/town": aloft_town, "sky/cranes": cranes, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}
