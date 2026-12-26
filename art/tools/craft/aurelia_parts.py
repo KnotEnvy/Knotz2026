@@ -108,36 +108,42 @@ def crown_model(dead=False):
     m = Model(19, 19, density=16, solid=False)
     materials(m)
     X, Y = m.X, m.Y
-    base = disc(m, 0, 0, 6.6)
-    m.add("base", base, 2.0 + m.bevel(base, 1.6, 1.6), 0, mat="scorch" if dead else "brass", layer="hull")
+    base = disc(m, 0, 0, 7.4)
+    m.add("base", base, 1.6 + m.bevel(base, 1.2, 1.4), 0, mat="scorch" if dead else "iron", layer="hull")
+    m.paint(base & ~disc(m, 0, 0, 6.2), "scorch" if dead else "trim", on=["base"])
     tips = []
-    for k in range(8):
-        a = k * np.pi / 4
+    for k in range(4):
+        a = k * np.pi / 2
         c, s = np.cos(a), np.sin(a)
         along, across = X * c + Y * s, -X * s + Y * c
-        stub = (along > 4.6) & (along < 8.6) & (np.abs(across) < 1.25)
-        m.add(f"stub{k}", stub, 3.6, 1.4, mat="iron", layer="hull", weight=1.6)
-        tips.append((8.0 * c, 8.0 * s, 3.6))
-    cap = disc(m, 0, 0, 3.4)
-    m.add("cap", cap, 4.4 + 1.6 * np.sqrt(np.clip(1 - (X ** 2 + Y ** 2) / 3.4 ** 2, 0, 1)), 2.0, mat="scorch" if dead else "dull", layer="hull")
-    m.paint(disc(m, 0, 0, 1.3), "void", on=["cap"])
+        if dead and k == 1:
+            continue
+        stub = (along > 2.4) & (along < 8.9) & (np.abs(across) < 1.7)
+        m.add(f"stub{k}", stub, 4.2, 1.4, mat="scorch" if dead else "brass", layer="hull", weight=1.6)
+        m.paint(stub & (along > 7.3), "void", on=[f"stub{k}"])
+        tips.append((8.0 * c, 8.0 * s, 4.2))
+    cap = disc(m, 0, 0, 3.3)
+    m.add("cap", cap, 5.0 + 1.6 * np.sqrt(np.clip(1 - (X ** 2 + Y ** 2) / 3.3 ** 2, 0, 1)), 2.0, mat="scorch" if dead else "dull", layer="hull", weight=1.8)
+    m.paint(disc(m, 0, 0, 1.2), "void", on=["cap"])
     return m, tips
 
 
 def crown(pal):
-    """A ring gun: eight nozzles on a brass crown that turns as it throws its rings. Hot at the tips before it fires."""
+    """A ring gun: four stout nozzles on a brass-rimmed wheel that turns as it throws its rings. Hot at the tips before it fires."""
     s = Sheet("bosses", "aurelia_crown", 19, 19, pal)
     for hot in (False, True):
         m, tips = crown_model()
         cloud = m.cloud()
         for step in range(4):
-            f = develop(rasterise(m, Pose(yaw=step * 11.25), cloud=cloud), reach=4)
+            f = develop(rasterise(m, Pose(yaw=step * 22.5), cloud=cloud), reach=4)
             body = layers(f, pal, ORDER)
             if hot:
                 glow = blank(19, 19)
                 for tip in tips:
                     x, y = f.pixel(tip)
                     glow[y, x] = (*pal["fire5"], 255)
+                    x, y = f.pixel((tip[0] * .82, tip[1] * .82, tip[2]))
+                    glow[y, x] = (*pal["fire3"], 255)
                 glow[9, 9] = (*pal["fire4"], 255)
                 body["glow"] = glow
             s.frame(body, 90)
@@ -212,25 +218,43 @@ def throat(pal):
     return s
 
 
-def steam(pal):
-    """One breath of steam: it swells, lifts and comes apart. Warm white, so it is told from smoke and from foam."""
-    size, c = 23, 11
+def billow(size, lobes, grow, pal, bites=(), bite=0, dim=0):
+    """A puff built of round lobes, each lit from the upper left and falling to violet shade at its lower right."""
+    c = size // 2
     yy, xx = np.mgrid[0:size, 0:size]
+    img = blank(size, size)
+    tones = [pal[f"ivory{5 - dim - i}"] for i in range(4)]
+    for dx, dy, r in lobes:
+        lx, ly, lr = c + dx * grow, c + dy * grow, r * grow * .78
+        here = np.hypot(xx - lx, yy - ly) < lr
+        turn = ((xx - lx) + (yy - ly)) / max(lr, 1)
+        step = np.digitize(turn, [-.62, .42, 1.02])
+        for i, tone in enumerate(tones):
+            img[here & (step == i)] = (*tone, 255)
+    for dx, dy, r in bites:
+        img[np.hypot(xx - c - dx * grow, yy - c - dy * grow) < r * grow * bite] = 0
+    return img
+
+
+def steam(pal):
+    """Steam: a breath that swells, lifts and comes apart; four standing billows that make a wall of it; three rags of what is left."""
+    size = 23
     lobes = [(0, 0, 1.0), (-.55, .3, .7), (.5, .35, .75), (.1, -.6, .7), (-.3, -.35, .6)]
+    bites = ((.15, .1, .5), (-.5, -.25, .32), (.55, -.3, .3), (-.2, .6, .3), (.6, .5, .25))
     s = Sheet("bosses", "aurelia_steam", size, size, pal)
-    for k, (grow, bite) in enumerate(((2.2, 0), (4.0, 0), (5.6, 0), (6.8, 0), (7.6, .5), (8.2, .8), (8.6, 1.05))):
-        body = np.zeros((size, size), bool)
-        for dx, dy, r in lobes:
-            body |= np.hypot(xx - c - dx * grow, yy - c - dy * grow) < r * grow * .78
-        if bite:
-            for dx, dy, r in ((.15, .1, .5), (-.5, -.25, .32), (.55, -.3, .3), (-.2, .6, .3), (.6, .5, .25)):
-                body &= ~(np.hypot(xx - c - dx * grow, yy - c - dy * grow) < r * grow * bite)
-        img = blank(size, size)
-        img[body] = (*pal["ivory4"], 255)
-        img[body & ~np.roll(body, (1, 1), (0, 1))] = (*pal["ivory5"], 255)
-        img[body & ~np.roll(body, (-1, -1), (0, 1))] = (*pal["ivory3"], 255)
-        s.frame({"art": img}, 90)
+    for grow, bite in ((2.2, 0), (4.0, 0), (5.6, 0), (6.8, 0), (7.6, .5), (8.2, .8), (8.6, 1.05)):
+        s.frame({"art": billow(size, lobes, grow, pal, bites, bite)}, 90)
+    walls = ([(.1, .5, .8), (-.6, .1, .75), (.6, 0, .7), (0, -.45, .85), (-.35, -.2, .6)],
+             [(-.3, .5, .75), (.5, .45, .7), (.55, -.2, .8), (-.5, -.3, .8), (0, 0, .7)],
+             [(0, .55, .7), (.6, .2, .75), (-.6, .3, .7), (-.2, -.5, .8), (.4, -.45, .65), (0, 0, .6)],
+             [(.4, .5, .8), (-.5, .45, .65), (-.55, -.25, .75), (.3, -.4, .85), (0, .05, .6)])
+    for lobes in walls:
+        s.frame({"art": billow(size, lobes, 8.2, pal, dim=1)}, 120)
+    for k, lobes in enumerate(walls[:3]):
+        s.frame({"art": billow(size, lobes, 8.2, pal, [(dx * 1.1, dy * 1.1, r) for dx, dy, r in bites] + [((k - 1) * .3, .2 - k * .2, .42)], .9 + k * .12, dim=1)}, 120)
     s.tag("rise", 0, 6)
+    s.tag("wall", 7, 10)
+    s.tag("rag", 11, 13)
     return s
 
 
@@ -250,6 +274,50 @@ def well(pal):
     return s
 
 
+POOL = [(0, 0, 30, 17), (-18, 6, 17, 11), (20, -5, 18, 10), (8, 10, 19, 9), (-10, -9, 16, 8), (32, 4, 9, 5), (-31, -1, 9, 5), (-4, 17, 9, 5)]
+
+
+def spill(pal):
+    """The furnace's whole charge let go on the water: it spreads white, boils, then skins over in plates with the fire showing in the joints."""
+    w, h = 87, 59
+    yy, xx = np.mgrid[0:h, 0:w]
+    fire = pal.ramp("fire")
+    s = Sheet("bosses", "aurelia_spill", w, h, pal)
+
+    def depth(scale):
+        d = np.full((h, w), -1.0)
+        for cx, cy, rx, ry in POOL:
+            d = np.maximum(d, 1 - ((xx - w // 2 - cx * scale) / (rx * scale)) ** 2 - ((yy - h // 2 - cy * scale) / (ry * scale)) ** 2)
+        return d
+
+    seeds = [(8 + 11 * i + (5 if j % 2 else 0) + (i * 7 + j * 3) % 4, 5 + 9 * j + (i * 5 + j) % 3) for j in range(7) for i in range(8)]
+    far = np.stack([np.hypot(xx - x, (yy - y) * 1.25) for x, y in seeds])
+    near, plate = np.sort(far, 0), np.argmin(far, 0)
+    joint = near[1] - near[0] < 1.3
+
+    for scale in (.42, .7, .9):
+        s.frame({"glow": melt(depth(scale) > 0, 0, pal)}, 80)
+    full = depth(1)
+    for k in range(4):
+        img = melt(full > 0, k, pal)
+        img[(full > 0) & (full < .16)] = (*fire[3], 255)
+        s.frame({"glow": img}, 110)
+    for stage, (skin, core) in enumerate(((.3, 0), (.62, 1), (2, 2), (2, 3))):
+        img = melt(full > 0, stage, pal, cool=core)
+        crust = (full > 0) & (full < skin)
+        img[crust] = (*fire[0], 255)
+        img[crust & joint] = (*fire[3 if stage < 2 else 2 if stage == 2 else 1], 255)
+        if stage == 2:
+            img[crust & joint & (full > .55)] = (*fire[4], 255)
+        if stage == 3:
+            img[crust & ((plate % 3 != 0) | (full < .2))] = 0
+        s.frame({"glow": img}, 450)
+    s.tag("spread", 0, 2)
+    s.tag("boil", 3, 6)
+    s.tag("crust", 7, 10)
+    return s
+
+
 def build():
     pal = Palette(*PALETTE)
-    return [crucible(pal), crown(pal), turret("aurelia_tap", tap_gun, pal, 2.0), crane(pal), throat(pal), steam(pal), well(pal)]
+    return [crucible(pal), crown(pal), turret("aurelia_tap", tap_gun, pal, 2.0), crane(pal), throat(pal), steam(pal), well(pal), spill(pal)]

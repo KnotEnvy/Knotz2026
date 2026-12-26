@@ -46,13 +46,14 @@ SMOKE = {1: {"smoke_1": (-48, 15)}, 2: {"smoke_2": (11, -49), "smoke_3": (27, -3
 
 
 def materials(m):
-    m.material("plate", "smoke", bias=-.5, hi=2)
-    m.material("wall", "smoke", bias=-.3, hi=3)
+    m.material("plate", "steel", bias=-.45, hi=2)
+    m.material("wall", "steel", bias=-.3, hi=3)
+    m.material("sooty", "smoke", bias=-.5, hi=2)
     m.material("iron", "steel", bias=-.3, hi=3)
     m.material("trim", "brass", bias=.12, lo=3, keep=True)
     m.material("brass", "brass", bias=-.05, lo=1)
     m.material("dull", "brass", bias=-.3, lo=1, hi=3)
-    m.material("deck", "smoke", bias=-.7, hi=2)
+    m.material("deck", "steel", bias=-.8, hi=1)
     m.material("void", "smoke", flat=0)
     m.material("pit", "steel", flat=0)
     m.material("soot", "smoke", flat=1)
@@ -98,7 +99,7 @@ def sculpt(phase=0):
                 m.dot(x + 14.6 * np.cos(a), y + 14.6 * np.sin(a), name, "hazard", 2)
 
     block = m.poly([(0, -57), (17, -57), (17, -47), (35, -47), (35, -30), (26, -26), (0, -26)], mirror=True)
-    m.add("block", block, 6.0 + m.bevel(block, 2.0, 2.0), 1.0, mat="plate", layer="hull")
+    m.add("block", block, 6.0 + m.bevel(block, 2.0, 2.0), 1.0, mat="sooty", layer="hull")
     house = m.rect(18.5, -46, 34, -30.5, mirror=True)
     m.add("house", house, 7.4 + m.bevel(house, 1.4, 1.6), 3.0, mat="wall", layer="hull")
     for name, (x, y) in FANS.items():
@@ -113,6 +114,7 @@ def sculpt(phase=0):
     body = m.add("drum", drum, 8.6 + m.bevel(drum, 3.0, 4.0), 1.0, mat="wall", layer="hull")
     throat = disc(m, *THROAT, 10.4)
     body.top[throat] = 6.0
+    m.paint(disc(m, *THROAT, 15.4), "rust", on=["drum"])
     m.paint(disc(m, *THROAT, 13.0), "trim", on=["drum"])
     m.paint(throat, "void", on=["drum"])
     hoop = (np.hypot(X - THROAT[0], Y - THROAT[1]) > 19.2) & (np.hypot(X - THROAT[0], Y - THROAT[1]) < 20.4)
@@ -121,6 +123,12 @@ def sculpt(phase=0):
         a = k * np.pi / 6
         m.line([(THROAT[0] + 14 * np.cos(a), THROAT[1] + 14 * np.sin(a)), (THROAT[0] + 25 * np.cos(a), THROAT[1] + 25 * np.sin(a))], on="drum", tone=-1)
         m.dot(THROAT[0] + 22.6 * np.cos(a + np.pi / 12), THROAT[1] + 22.6 * np.sin(a + np.pi / 12), "drum", "trim", 4)
+
+    for k in range(4):
+        a = (k + .5) * np.pi / 2
+        x, y = THROAT[0] + 19.8 * np.cos(a), THROAT[1] + 19.8 * np.sin(a)
+        m.add(f"tuyere{k}", disc(m, x, y, 2.5), 12.6, 9.0, mat="brass", layer="hull", weight=1.4)
+        m.paint(disc(m, x, y, 1.0), "void", on=[f"tuyere{k}"])
 
     spout = m.poly([(0, 14), (11.5, 14), (9, 33), (5.5, 39.5), (0, 39.5)], mirror=True)
     lip = m.add("spout", spout, 6.2 + m.bevel(spout, 2.0, 2.2), 1.0, mat="wall", layer="hull")
@@ -145,9 +153,18 @@ def sculpt(phase=0):
         m.paint(disc(m, x, y, r - 2.2), "void", on=[name])
 
     for side in (-1, 1):
+        main = m.poly([(side * 22, .8), (side * 35, .8), (side * 49, 4.8), (side * 49, 7.2), (side * 35, 3.2), (side * 22, 3.2)])
+        m.add(f"main{side}", main, 7.2, 5.4, mat="brass", layer="hull", weight=1.3)
+        for x in (26, 34):
+            m.add(f"flange{side}{x}", m.rect(min(side * x - 1, side * x + 1), .2, max(side * x - 1, side * x + 1), 3.8), 7.8, 5.4, mat="trim", layer="hull")
+        hatch = m.rect(min(side * 39, side * 46), 11, max(side * 39, side * 46), 15.4)
+        m.paint(hatch, "void", on=["yoke"])
+        m.paint(hatch & (((X * side + Y) % 3.2) < 1.6), "hazard", on=["yoke"])
         m.line([(side * 13, 2), (side * 20, 7), (side * 22, 10)], on="yoke", mat="wire", tone=3)
-        m.line([(side * 37, 16.5), (side * 47, 16.5)], on="yoke", mat="wire", tone=3)
-        m.dot(side * 42, 16.5, "yoke", "trim", 5)
+        m.line([(side * 38, 18.5), (side * 47, 18.5)], on="yoke", mat="wire", tone=3)
+        m.dot(side * 42, 18.5, "yoke", "trim", 5)
+        for x in range(4, 20, 5):
+            m.dot(side * x, 21.6, "yoke", "rib", 3)
         m.line([(side * 51, 4.6), (side * 51, 19.4)], on="yoke", tone=-1)
         m.line([(side * 36.4, .6), (side * 36.4, 23.4)], on="yoke", tone=-1)
         for x in range(35, 50, 3):
@@ -254,7 +271,7 @@ def glow(pal, lit):
 
 
 LAMPS = {
-    "idle": [((-78.5, 12), "amber", 0), ((78.5, 12), "amber", 0), ((-17, -56), "danger", 0), ((17, -56), "danger", 0), ((0, 38.6), "amber", 1),
+    "idle": [((x, -40.4), "amber", 1) for x in (-12, -9, -6, 6, 9, 12)] + [((-78.5, 12), "amber", 0), ((78.5, 12), "amber", 0), ((-17, -56), "danger", 0), ((17, -56), "danger", 0), ((0, 38.6), "amber", 1),
              ((-34.6, -46), "amber", 1), ((34.6, -46), "amber", 1)] + [((s * x, 23), "amber", 1) for s in (-1, 1) for x in (6, 16, 26)],
     "warn_crown": [((s * 29 + dx, 12 + dy), "danger", 0) for s in (-1, 1) for dx, dy in ((-8.6, 0), (8.6, 0), (0, -8.6), (0, 8.6))],
     "warn_tap": [((dx, 23 + dy), "danger", 0) for dx, dy in ((-7.6, 0), (7.6, 0), (-7.6, 1), (7.6, 1))],
@@ -279,7 +296,7 @@ def lights(pal, lit):
     return s
 
 
-PIECES = {"yoke_l": lambda x, y, z: (x < -17 + z(y)) & (y > -4 + z(x) * .5), "yoke_r": lambda x, y, z: (x > 17 + z(y)) & (y > -4 + z(x) * .5),
+PIECES = {"yoke_l": lambda x, y, z: (x < -17 + z(y)) & ((y > -4 + z(x) * .5) | (x < -36)), "yoke_r": lambda x, y, z: (x > 17 + z(y)) & ((y > -4 + z(x) * .5) | (x > 36)),
           "stern": lambda x, y, z: y < -29 + z(x), "bow": lambda x, y, z: (np.abs(x) <= 17) & (y > 13 + z(x)),
           "drum_l": lambda x, y, z: x < 2 + z(y)}
 
