@@ -98,22 +98,28 @@ function roll(r) {
   return p.out(0.5);
 }
 function close(r) {
-  const p = new Patch(5, r, 2), up = 0.7, seethe = grain(r, 21, 0.3), rain = grain(r, 60, 0.15), gulp = grain(r, 8, 0), turn = grain(r, 5, 0.3), boil = swell(up - 0.1, 1.3, 0.08);
+  const p = new Patch(6.6, r, 2), up = 0.7, seethe = grain(r, 21, 0.3), rain = grain(r, 60, 0.15), gulp = grain(r, 8, 0), turn = grain(r, 5, 0.3), boil = swell(up - 0.1, 1.3, 0.08);
   p.hiss(t => boil(t) * seethe(t), null, { gain: 0.7, wide: true, sweep: ['bp', glide(500, 2600, up), 0.3] });
+  p.tone(t => 118 - 60 * ease(t / 0.6), boil, { gain: 0.35, wave: 2 });
   smack(p, r, 0.004, 900, 11500, 3, up);
-  p.tone(fall(150, 48, 0.03), pop(0.16, 0.002), { gain: 1.3, at: up, wave: 2 });
-  p.tone(t => 84 - 34 * ease(t / 0.9), t => ease(t / 0.12) * exp(Math.max(0, t - 0.25), 0.42), { gain: 1.1, at: up + 0.08, wave: 2 });
-  p.hiss(t => ease(t / 0.1) * exp(Math.max(0, t - 0.3), 0.5) * (0.5 + 0.5 * gulp(t)), [['hp', 60, 0.6], ['lp', 340, 0.6]], { gain: 2.6, at: up + 0.05, colour: 'brown', wide: true });
-  p.hiss(t => (1 - exp(t, 0.006)) * (0.7 * exp(t, 0.13) + 0.3 * exp(t, 0.42)), [['hp', 420, 0.6], ['lp', 11500, 0.6]], { gain: 3.6, at: up, wide: true });
-  p.hiss(t => (1 - exp(t, 0.012)) * exp(t, 0.3), [['hp', 150, 0.6], ['lp', 1600, 0.6]], { gain: 3.6, at: up, colour: 'pink', wide: true });
-  p.hiss(t => hump(0.3, 0.3)(t) * rain(t), [['hp', 2600, 0.6], ['lp', 11500, 0.6]], { gain: 2.1, at: up + 0.14, wide: true });
-  p.clicks(170, t => ease(t / 0.35) * exp(Math.max(0, t - 0.35), 0.5), { gain: 0.45, at: up + 0.25, lo: 1500, hi: 8000, tau: 0.0016, spread: 0.95 });
-  splash(p, r, 2.4, up);
-  p.hiss(t => ease(t / 0.35) * exp(Math.max(0, t - 0.6), 0.5) * gulp(t), null, { gain: 1.6, at: up + 0.55, wide: true, sweep: ['bp', glide(1500, 330, 1.8), 0.6] });
-  p.hiss(t => ease(t / 0.5) * exp(Math.max(0, t - 0.8), 1.3) * turn(t) * seethe(t), [['hp', 700, 0.6], ['lp', 8500, 0.6]], { gain: 1.5, at: up + 0.5, wide: true });
-  p.hiss(t => ease(t / 0.5) * exp(Math.max(0, t - 0.6), 1) * turn(t + 9), [['hp', 110, 0.6], ['lp', 800, 0.6]], { gain: 1.6, at: up + 0.4, colour: 'pink', wide: true });
-  bubbles(p, r, 90, { at: up + 0.7, spread: 3, lo: 200, hi: 900, gain: 0.32, shape: 1.2 });
-  return p.drive(1.5).room('field', 0.16).eq(['hp', 42, 0.7], ['hs', 4200, 0.7, -5]).out(1.4);
+  p.tone(fall(150, 44, 0.04), pop(0.24, 0.002), { gain: 1.5, at: up, wave: 2 });
+  for (const [f, pan] of [[88, -0.3], [79, 0.3]]) p.tone(t => f * (0.46 + 0.54 * exp(t, 0.8)), t => ease(t / 0.14) * exp(Math.max(0, t - 0.4), 0.7), { gain: 0.9, at: up + 0.06, pan, wave: 2.4 });
+  p.hiss(t => ease(t / 0.1) * exp(Math.max(0, t - 0.5), 0.85) * (0.5 + 0.5 * gulp(t)), [['hp', 46, 0.6], ['lp', 340, 0.6]], { gain: 3, at: up + 0.05, colour: 'brown', wide: true });
+  p.hiss(t => (1 - exp(t, 0.006)) * (0.6 * exp(t, 0.15) + 0.4 * exp(t, 0.6)), [['hp', 420, 0.6], ['lp', 11500, 0.6]], { gain: 3.6, at: up, wide: true });
+  for (const [at, pan, gain, size] of [[0.0001, 0, 3.8, 1.5], [0.24, -0.75, 2.6, 1.2], [0.4, 0.75, 2.6, 1.2], [0.72, -0.35, 2.2, 1.4], [1.12, 0.45, 2, 1.6]]) {
+    p.hiss(t => (1 - exp(t, 0.012)) * exp(t, 0.26 * size), [['hp', 130, 0.6], ['lp', 1600, 0.6]], { gain, at: up + at, colour: 'pink', wide: !pan, pan });
+    p.hiss(t => hump(0.16 * size, 0.24 * size)(t) * rain(t), [['hp', 1900, 0.6], ['lp', 10000, 0.6]], { gain: gain * 0.5, at: up + at, wide: !pan, pan });
+  }
+  p.clicks(190, t => ease(t / 0.5) * exp(Math.max(0, t - 0.5), 0.8), { gain: 0.45, at: up + 0.3, lo: 1500, hi: 8000, tau: 0.0016, spread: 0.95 });
+  splash(p, r, 3, up);
+  const back = t => ease((t - 0.9) / 0.5) * exp(Math.max(0, t - 1.5), 0.55);
+  p.hiss(t => back(t) * turn(t), null, { gain: 2.2, at: up, wide: true, colour: 'pink', sweep: ['lp', t => 500 + 2600 * back(t), 0.1] });
+  p.hiss(t => back(t), [['hp', 44, 0.6], ['lp', 190, 0.6]], { gain: 1.4, at: up, wide: true, colour: 'brown' });
+  p.hiss(t => ease(t / 0.35) * exp(Math.max(0, t - 0.8), 0.7) * gulp(t), null, { gain: 1.8, at: up + 0.55, wide: true, sweep: ['bp', glide(1500, 300, 2.4), 0.6] });
+  p.hiss(t => ease(t / 0.5) * exp(Math.max(0, t - 1), 1.7) * turn(t) * seethe(t), [['hp', 700, 0.6], ['lp', 8500, 0.6]], { gain: 1.6, at: up + 0.5, wide: true });
+  p.hiss(t => ease(t / 0.5) * exp(Math.max(0, t - 0.8), 1.4) * turn(t + 9), [['hp', 110, 0.6], ['lp', 800, 0.6]], { gain: 1.9, at: up + 0.4, colour: 'pink', wide: true });
+  bubbles(p, r, 130, { at: up + 0.7, spread: 4.4, lo: 180, hi: 850, gain: 0.32, shape: 1.2 });
+  return p.drive(1.6).room('field', 0.2).eq(['hp', 38, 0.7], ['hs', 4200, 0.7, -6]).out(2);
 }
 const c = (n, make, bank = 'leviathan') => ({ n, make, bank });
 export default {

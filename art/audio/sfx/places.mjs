@@ -129,7 +129,7 @@ function thinAir(r) {
     p.ring([[f, 0.4, 0.02], [f * 0.41, 0.45, 0.03], [f * 1.63, 0.24, 0.01]], { gain, at, len: 0.2 });
   }
   p.hiss(t => ease(t / 0.02) * (1 - ease((t - 0.5) / 0.03)) * fizz(t), [['bp', 1700, 1.2]], { gain: 0.22, at: 1.1, len: 0.6 });
-  for (const [f, g] of [[1318.5, 0.2], [1320.1, 0.2], [2640, 0.05]]) p.tone(f, t => ease(t / 1.4) * (1 - ease((t - 1.7) / 1.2)), { gain: g, at: 0.1, len: 2.95 });
+  for (const [f, g] of [[1318.5, 0.035], [1320.1, 0.035], [2640, 0.01]]) p.tone(f, t => ease(t / 1.4) * (1 - ease((t - 1.7) / 1.2)), { gain: g, at: 0.1, len: 2.95 });
   return p.room('plate', 0.3).eq(['hp', 300, 0.7], ['lp', 11000, 0.6]).out(0.7);
 }
 function wipe(r) {

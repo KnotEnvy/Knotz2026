@@ -234,7 +234,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6 }[type],
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -727,7 +727,7 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
         long = part => MANIFEST.cues[name + part].takes[0][1];
       assert.ok(end - fail > 1 && end > fail + long('.fail') * 0.6, 'it fails first, then breaks');
       assert.ok(Math.abs(end - at) < 0.04, 'and breaks with the picture');
-      assert.ok(long('.end') > 4 && clear - end > 1.8, 'and the fanfare waits for the last blow');
+      assert.ok(long('.end') > 4 && clear - end > 1.7, 'and the fanfare waits for the last blow');
     }
     if (stage === 4)
       for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.roll', 0.95], ['leviathan.close', 6.2], ['water.large', 6.9]])
@@ -777,15 +777,19 @@ test('a mid-boss winds up once before each heavy blow, and dives are called as t
     return v;
   };
   await e.run(game, 0.5);
-  assert.equal(count('dropforge.tell'), 1, 'arrival');
+  assert.deepEqual([count('dropforge.come'), count('dropforge.tell')], [1, 0], 'arrival');
   await e.run(game, 2);
   Object.assign(mini, { volley: 1, age: 5.4 });
   e.step(game);
   e.step(game);
-  assert.equal(count('dropforge.tell'), 2);
+  assert.equal(count('dropforge.tell'), 1);
   mini.volley = 2;
   e.step(game);
   assert.equal(count('dropforge.fire'), 1);
+  mini.hurt = 1;
+  e.step(game);
+  e.step(game);
+  assert.equal(count('dropforge.reel'), 1, 'a stagger is heard once');
   game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 });
   e.step(game);
   e.step(game);

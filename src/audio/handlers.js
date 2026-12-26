@@ -173,9 +173,14 @@ export const HANDLERS = {
   reactorBreak: (c, e) => {
     c.play('reactor.break', { x: e.x });
     c.play('aurelia.cold', { x: e.x, delay: 0.45 });
+    c.play('hull.quench', { x: e.x, delay: 0.5, gain: 6 });
   },
   broadside: p('leviathan.broadside'),
-  turretDown: (c, e, g) => c.play(g.boss && g.stage === 4 ? 'leviathan.turret' : 'boom.medium', { x: e.x }),
+  turretDown: (c, e, g) => {
+    const deck = g.boss && g.stage === 4;
+    c.play(deck ? 'leviathan.turret' : 'boom.medium', { x: e.x });
+    if (deck && g.boss.turretsAlive === 2) c.play('boom.large', { x: g.boss.x, delay: 0.22, gain: -1 });
+  },
   bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }),
   gunnerFire: p('shot.fan'),
   echoFire: p('shot.fast'),

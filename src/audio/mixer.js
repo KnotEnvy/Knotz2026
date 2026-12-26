@@ -6,7 +6,7 @@ const rounded = v => {
   return Math.sign(v) * (over > 0 ? KNEE + (ROOF - KNEE) * Math.tanh(over) : size);
 };
 const MUSIC = 1.95, EFFECTS = 1.45, AMBIENCE = 2.6;
-const YIELD = { gun: { by: 5.5, from: -27, pace: 5 }, place: { by: 7, from: -26, pace: 1.2 } };
+const YIELD = { gun: { by: 4.5, from: -27, pace: 5 }, place: { by: 7, from: -26, pace: 1.2 } };
 
 export class Mixer {
   constructor(ctx, muted) {

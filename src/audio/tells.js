@@ -29,7 +29,7 @@ const BOSSES = {
       w.say('leviathan.tell', b.x);
       if (!b.turretsAlive && b.salvo % 2) w.aim(b.x);
     }
-    if (b.phase === 2 && w.near('wallAt', 0.6)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
+    if (b.phase === 2 && w.near('wallAt', 0.8)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
     if (b.phase === 2 && w.near('torpedoAt', 0.72)) w.say('leviathan.ready', b.x, { rate: 1.4, gain: -2 });
     if (b.phase > 1 && w.near('voidAt', 0.5)) w.aim(b.x);
     const holes = HOLED.filter(left => b.hp < b.maxHp * left).length;

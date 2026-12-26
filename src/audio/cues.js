@@ -26,7 +26,7 @@ export const CUES = {
   'ui.launch': { level: -14, bus: 'ui', max: 1, duck: { music: [-6, 0.8, 0.4] } },
 
   ...Object.fromEntries(
-    [-14.5, -15.5, -13.5, -15, -16.5, -12.5].map((level, i) => [i + 1, level]).flatMap(([stage, card]) => [
+    [-14.5, -15.5, -13.5, -15, -16.5, -16].map((level, i) => [i + 1, level]).flatMap(([stage, card]) => [
       ['place.' + stage, { level: -14, bus: 'player', max: 2, gap: 0.2, duck: { music: [-4, 0.5, 0.5] } }],
       ['card.' + stage, { level: card, bus: 'player', max: 1, gap: 0.2, duck: { ambience: [-9, 1, 0.9] } }],
     ]),
@@ -59,7 +59,7 @@ export const CUES = {
   'hit.armour': { level: -21.5, bus: 'combat', max: 4, gap: 0.13, jitter: 0.12, vary: 5 },
   'hit.core': { level: -21, bus: 'combat', max: 4, gap: 0.13, jitter: 0.12, vary: 5 },
   'hit.missile': { level: -23, bus: 'combat', max: 4, gap: 0.05, jitter: 0.06 },
-  'boom.small': { level: -20.5, bus: 'combat', max: 2, gap: 0.09, jitter: 0.09 },
+  'boom.small': { level: -19.5, bus: 'combat', max: 2, gap: 0.09, jitter: 0.09 },
   'boom.medium': { level: -18.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.07, duck: { gun: [-3, 0.12] } },
   'boom.large': { level: -9.5, bus: 'combat', max: 3, gap: 0.08, jitter: 0.05, duck: { music: [-5, 0.32, 0.5], gun: [-6, 0.26], enemy: [-5, 0.24] } },
   'boom.huge': {
