@@ -12,6 +12,7 @@ import { drawSides, sidesKey } from './sides.js';
 import { actorFor, sectorFor, allSectors } from './registry.js';
 import { Quality } from './quality.js';
 import { lightningAt } from '../timeline.js';
+import { Camera } from './camera.js';
 import './actors/index.js';
 import './fx/index.js';
 import './sectors/index.js';
@@ -26,6 +27,7 @@ const SETTLED = 40;
 const CRAFT_LIGHT = .62;
 const SWING = .7;
 const HERO_LIGHT = .84;
+const HELD = .3;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
 export class Renderer {
@@ -39,12 +41,13 @@ export class Renderer {
     for (const name of ORDER) this.layers[name].shiftX = this.layers[name].shiftY = MARGIN;
     this.wide = new Layer(512);
     this.fx = new Effects();
+    this.camera = new Camera();
     this.reducedEffects = false;
     this.showHitbox = false;
     this.lost = false;
     this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
-    this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, across: 0, drift: 0, time: 0, dt: 0 };
+    this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, camera: this.camera, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, across: 0, drift: 0, time: 0, dt: 0 };
     Object.assign(this.view, this.layers);
     this.quality = new Quality();
     this.boxAge = 0;
@@ -113,7 +116,7 @@ export class Renderer {
     return { x: (clientX - f.x) / f.w * WIDTH * 2, y: (clientY - f.y) / f.h * HEIGHT * 2 };
   }
 
-  reset() { this.held = 0; this.fx.reset(); this.lights.reset(); this.stage = 0; }
+  reset() { this.held = 0; this.camera.reset(); this.fx.reset(); this.lights.reset(); this.stage = 0; }
 
   enter(game) {
     this.stage = game.stage;
@@ -155,6 +158,8 @@ export class Renderer {
     if (game.stage !== this.stage || game.scroll < (this.lastGameScroll || 0)) this.enter(game);
     this.lastGameScroll = game.scroll;
     dt = Math.min(.05, dt);
+    this.camera.update(dt, this.reducedEffects);
+    if (game.mode === 'playing') dt *= Math.max(HELD, game.tempo);
     const view = this.view, { sea, lights, fx, sector, layers } = this;
     const now = performance.now(), quality = this.quality.step(now - this.lastDraw);
     this.lastDraw = now;
@@ -215,8 +220,7 @@ export class Renderer {
   present(game) {
     const { screen, view } = this;
     if (--this.boxAge <= 0) this.fit();
-    const force = this.reducedEffects ? 0 : Math.min(6, game.shake * .34), t = game.time * 47;
-    const x = Math.round(Math.sin(t) * force), y = Math.round(Math.cos(t * 1.31) * force);
+    const { x, y } = this.camera;
     const flash = this.reducedEffects ? 0 : Math.round(Math.max(0, game.flash - .3) * 6) / 6 * .5;
     this.gpu.into(null, [0, 0, 0, 1]);
     this.wide.clear();

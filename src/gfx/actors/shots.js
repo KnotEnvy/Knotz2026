@@ -1,10 +1,22 @@
 import { art } from '../core/atlas.js';
 import { color } from '../core/batch.js';
 import { actor } from '../registry.js';
-import { SMOKE } from '../fx/effects.js';
+import { CYAN, STEEL } from '../fx/effects.js';
 
-const MAIN = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('fx/' + ship + '_shot', 'fx/kestrel_shot')]));
-const CORE = color('#ffffff'), AZURE = color('#4cb0f0'), PALE = color('#a8e8ff'), DEEP = color('#1c64b0'), VIOLET = color('#c08aff'), EMBER = color('#ff8a3c'), STEEL = color('#c9d2c4');
+const BOLT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('fx/bolt_' + ship)]));
+const CORE = color('#fffae6'), AZURE = color('#4286ec'), PALE = color('#92c6ff'), DEEP = color('#224ea8'), WARM = color('#f67e22');
+const COLS = 18, ROWS = 30, CELL = 15;
+const crowd = new Uint8Array(COLS * ROWS);
+
+function survey(bullets) {
+  crowd.fill(0);
+  for (const b of bullets) {
+    if (b.dead) continue;
+    const c = Math.floor(b.x / 2 / CELL), r = Math.floor(b.y / 2 / CELL);
+    for (let y = Math.max(0, r - 1); y <= Math.min(ROWS - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(COLS - 1, c + 1); x++) crowd[y * COLS + x] = 1;
+  }
+}
+const faint = (x, y) => crowd[Math.max(0, Math.min(ROWS - 1, Math.floor(y / CELL))) * COLS + Math.max(0, Math.min(COLS - 1, Math.floor(x / CELL)))] > 0;
 
 function streak(layer, x, y, vx, vy, length, core, edge) {
   const v = Math.hypot(vx, vy) || 1, tx = x - vx / v * length, ty = y - vy / v * length;
@@ -19,30 +31,26 @@ function streak(layer, x, y, vx, vy, length, core, edge) {
 }
 
 function rocket(s, x, y, view) {
-  streak(view.shots, x, y, s.vx, s.vy, 7, STEEL, EMBER);
-  if (view.fx.random() < view.dt * 34) view.fx.particle(x - s.vx * .012, y - s.vy * .012, view.fx.random(-6, 6), 12, .45, SMOKE, { size: 2 });
-  view.light.add(x, y, 14, '#ff9a4a', .28);
+  const dim = faint(x, y), v = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / v, uy = s.vy / v, big = s.kind === 'torpedo';
+  streak(view.shots, x, y, s.vx, s.vy, big ? 11 : 7, dim ? PALE : CORE, dim ? DEEP : AZURE);
+  if (dim) return;
+  view.shots.rect(Math.round(x - ux * (big ? 12 : 8)), Math.round(y - uy * (big ? 12 : 8)), 2, 2, WARM);
+  if (view.fx.random() < view.dt * (big ? 24 : 9)) view.fx.particle(x - ux * 9, y - uy * 9, -ux * 14, -uy * 14, .26, STEEL);
 }
 
 function main(s, x, y, view) {
-  const sprite = MAIN[view.game.player.shipId];
-  if (Math.abs(s.vx) < 90) view.shots.whole(sprite, sprite.at(s.age), x, y);
-  else streak(view.shots, x, y, s.vx, s.vy, 10, CORE, AZURE);
+  const sprite = BOLT[view.game.player.shipId];
+  view.shots.whole(sprite, sprite.at(s.age, (faint(x, y) ? 'faint' : 'bolt') + (s.heft || 0)), x, y);
 }
 
-function rail(s, x, y, view) {
-  const sprite = MAIN.wraith, wide = Math.min(3, Math.round(s.r / 5));
-  if (!sprite.standing) for (let i = -(wide >> 1); i <= wide >> 1; i++) view.shots.whole(sprite, sprite.at(s.age), x + i * 2, y);
-  else {
-    view.shots.rect(x - wide, y - 10, wide * 2 + 1, 22, DEEP);
-    view.shots.rect(x - wide + 1, y - 11, Math.max(1, wide * 2 - 1), 22, PALE);
-    view.shots.rect(x, y - 11, 1, 20, CORE);
-  }
+const small = (core, edge) => (s, x, y, view) => faint(x, y) ? streak(view.shots, x, y, s.vx, s.vy, 5, AZURE, DEEP) : streak(view.shots, x, y, s.vx, s.vy, 6, core, edge);
+function returned(s, x, y, view) {
+  streak(view.shots, x, y, s.vx, s.vy, 9, CORE, PALE);
+  if (view.fx.random() < view.dt * 30) view.fx.particle(x, y, 0, 0, .2, CYAN);
 }
-
-const small = (core, edge) => (s, x, y, view) => streak(view.shots, x, y, s.vx, s.vy, 6, core, edge);
-const DRAW = { shot: main, lance: main, pierce: rail, missile: rocket, sidewinder: rocket, torpedo: rocket, reflect: small(CORE, VIOLET) }, SUPPORT = small(PALE, AZURE);
+const DRAW = { shot: main, lance: main, pierce: main, missile: rocket, sidewinder: rocket, torpedo: rocket, reflect: returned }, SUPPORT = small(PALE, AZURE);
 
 actor('shots', (list, view) => {
+  survey(view.game.bullets);
   for (const s of list) if (!s.dead) (s.style === 'rocket' ? rocket : DRAW[s.kind] || SUPPORT)(s, view.px(s.x), view.px(s.y), view);
 });
