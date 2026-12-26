@@ -174,8 +174,8 @@ export class Sea {
     const beat = Math.floor(time / sea.beat), turn = Math.floor(beat / leaf.frames.length);
     tiled(this.leaf, leaf, beat - turn * leaf.frames.length, wrap(turn * sea.creep[0], leaf.w), wrap(turn * sea.creep[1], leaf.h));
     const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
-    const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h + (sea.run || 0);
-    for (let lap = 0; lap <= (span > 0 ? Math.max(0, Math.floor((high - from) / span)) : 0); lap++) {
+    const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + (waves?.h || 0) + (sea.run || 0);
+    for (let lap = 0; list.length && lap <= (span > 0 ? Math.max(0, Math.floor((high - from) / span)) : 0); lap++) {
       const least = lap ? Math.max(low - lap * span, from) : low, most = high - lap * span;
       let a = 0, b = list.length >> 2;
       while (a < b) {
@@ -187,7 +187,7 @@ export class Sea {
         const [name, period, right = 0, down = 0] = sea.kinds[list[i + 2]], age = (time + (list[i + 3] / 256) * period) % period;
         const frame = waves.at(age, name, false);
         if (frame >= 0)
-          marks.sprite(waves, frame, list[i] - across + Math.round(right * age), FIELD_H + scroll + lap * span - list[i + 1] + Math.round(down * age));
+          marks.sprite(waves, frame, (sea.wide ? wrap(list[i] - across + 170, sea.wide) - 170 : list[i] - across) + Math.round(right * age), FIELD_H + scroll + lap * span - list[i + 1] + Math.round(down * age));
       }
     }
     for (const [sprite, frame, x, y] of this.pressed) marks.sprite(sprite, frame, x, y);
@@ -473,6 +473,7 @@ export class Sea {
       warm: list(3, i => rgb(dawn?.warm?.[i] || '#000000')),
       sheen: list(3, i => rgb(state.drawn?.sheen?.[i] || '#000000')),
       lamp: list(3, i => rgb(state.drawn?.lamp?.[i] || '#000000')),
+      lump: list(4, i => at(state.drawn?.lump?.[i] || '#000000', dawn?.lump?.[i])),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
     };
   }
@@ -579,6 +580,8 @@ export class Sea {
     gl.uniform4f(u.uWater, state.drawn.floor || 0, state.drawn.chop || 1, state.drawn.quay || 0, state.drawn.rain || 0);
     gl.uniform3fv(u.uSheen, k.sheen);
     gl.uniform3fv(u.uLamp, k.lamp);
+    gl.uniform3fv(u.uLump, k.lump);
+    this.field(u);
     gl.uniform1fv(u.uSurf, SURF);
     this.flash = null;
     gpu.fill();

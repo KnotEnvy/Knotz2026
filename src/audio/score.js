@@ -4,7 +4,7 @@ import { BOSS_WARNING_LEAD } from '../timeline.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
-const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 3, STAMPED = { 4: 1.4 }, WAIT = 5, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
+const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 3, STAMPED = { 4: 1.2 }, WAIT = 5, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
 export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
 const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
 const ACT_END = ACT_TWO_STAGE - 1, resting = piece => piece === 'interlude' || piece === 'actbreak',

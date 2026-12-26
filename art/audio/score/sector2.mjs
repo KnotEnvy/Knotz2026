@@ -16,16 +16,28 @@ const DRIVE = i => [0, 1, 2, 3, 4, 5, 6, 7].map(k => [k / 2, 0.44, [0, 0, 12, 0,
 const under = (b, list, v = 0.8) => b.sub('sub', 0, list.map((c, i) => ({ b: i * 4, d: 3.8, p: rootNear(c, 31), v })));
 const stab = (b, bar, text, kind = 'trombones', vel = 0.9) => b.play('brass', kind === 'trombones' ? 'bones' : 'trpts', bar, line(text), { kind, attack: 0.018, stab: 0.4, vel });
 
+const QUAY = 'G5:1.5 D5:1.5 Bb5:1 | G5:1.5 D5:1.5 C6:1 | G5:1.5 D5:1.5 Bb5:1 | A5:1.5 D5:1.5 F#5:1';
+function quay(b, bar, bells, blasts, v = 1) {
+  b.track('quay', { stem: 'core', gain: -7, eq: [['hp', 300, 0.7], ['lp', 6500, 0.6]], send: { hall: -9 } });
+  b.track('foghorn', { stem: 'core', gain: -3, send: { hall: -6 } });
+  b.play('quay', 'quay', bar, line(bells), { vel: v, scatter: 0.4, loose: 8 });
+  b.play('foghorn', 'foghorn', bar, line(blasts), { vel: v, pan: -0.25 });
+}
 function intro(b) {
-  b.drums('metal', 0, { D: 'X...............', I: '..........o..o..' }); b.drums('metal', 1, { D: 'X.......X.......', I: '..o..o....o..o.o', q: '......o.........' }); b.drums('metal', 2, { ...DOCK }); b.drums('metal', 3, { D: '....X...X...X.X.', I: 'x..x..x.x.x.xxxx' });
-  b.drums('kit', 2, { k: 'X.....x...X.....', h: '..x...x...x...x.' }); b.drums('kit', 3, { k: 'X...X...X.X.X.X.', s: '........o.oxxxXX', 3: '..........x.x...' }); b.drums('perc', 0, { P: 'X...............' });
-  b.bass('bass', 0, each(['Gm', 'Gm', 'Gm', 'D7'], i => (i < 2 ? [[0, 3.5, 0, 0.9]] : GRIND(i)))); b.sub('sub', 0, line('G1:16 | G1:8 | D2:8'));
-  b.play('strings', 'celli', 0, line('G2:16 | G2:8 | F#2:8'), { kind: 'celli', trem: 0.45, attack: 0.3 }); b.play('strings', 'vlns', 0, line('D5:16 | D5:8 | D5:4 F#5:4'), { trem: 0.5, vel: 0.6, attack: 0.4 });
-  b.play('brass', 'mutes', 0, line('r:8 | D4:3 G4:3 A4:2 | D5:8 | r:2 D5:3 C5:3'), { kind: 'trumpets', vel: 0.8 }); riser(b, 'fx', 16, 1.8, 0.35);
+  b.drums('metal', 0, { D: 'X...............', I: '..........o..o..' });
+  b.drums('metal', 2, { D: 'X...............', I: '..........o..o..' });
+  b.drums('metal', 3, { D: '........X...X.X.', I: '..o..o..x.x.xxxx' });
+  b.drums('kit', 3, { k: 'X.......X.X.X.X.', s: '........o.oxxxXX', 3: '..........x.x...' });
+  b.bass('bass', 0, each(['Gm', 'Gm', 'Gm', 'D7'], i => (i < 3 ? [[0, 3.5, 0, 0.9]] : GRIND(i))));
+  b.sub('sub', 0, line('G1:16 | G1:8 | D2:8'));
+  b.play('strings', 'celli', 0, line('G2:16 | G2:8 | F#2:8'), { kind: 'celli', trem: 0.45, attack: 0.3 });
+  quay(b, 0, QUAY, 'G2:5 r:3 | r:8 | G2:3 r:1 D3:3 r:1 | D3:3 r:5');
+  riser(b, 'fx', 16, 1.8, 0.35);
 }
 function hammer(b) {
   for (let i = 0; i < 8; i++) { b.drums('metal', i, i % 2 ? DOCK2 : DOCK); b.drums('kit', i, i === 7 ? TURN : i % 2 ? YARD2 : YARD); b.drums('perc', i, { p: i % 2 ? '......x.....x.x.' : 'X.....x.........' }); }
   b.drums('kit', 0, { c: 'X...............' }); b.bass('bass', 0, each(HAMMERED, GRIND), { bright: 0.75 }); under(b, HAMMERED);
+  quay(b, 0, [QUAY, QUAY].join(' | '), 'r:8 | r:8 | r:8 | r:4 D3:4 | r:8 | r:8 | r:8 | r:4 D3:4', 0.62);
   b.power('rhy', 0, powers(HAMMERED, 'm1 m1 m1 a2 m1 m1 m1', 43)); b.play('brass', 'mutes', 0, line(HAMMER), { kind: 'trumpets', vel: 0.95 }); b.play('brass', 'horns', 4, shift(line(HAMMER).filter(n => n.b >= 15.4), -16), { kind: 'horns', vel: 0.85 });
   stab(b, 0, "G3:1'^ r:2 G3:1'^ r:4 | r:8 | Eb3:1'^ r:2 Eb3:1'^ r:4 | F3:1'^ r:2 F3:1'^ A3:1' C4:1' r:2 | G3:1'^ r:2 G3:1'^ r:4 | Bb3:1'^ r:2 Bb3:1'^ r:4 | C4:3^ C4:3 Eb4:2 | D4:3^ D4:3 F#3:2");
 }

@@ -142,7 +142,15 @@ export const maelstrom = {
 };
 
 export const typhoon = {
-  drawn: null,
+  drawn: {
+    waves: art('world/typhoon_marks'),
+    lace: art('world/typhoon_lace'),
+    leaf: art('world/typhoon_leaf'),
+    plan: layout('world/sector4'),
+    chop: 2,
+    lump: ['#5d8580', '#94b3a7', '#cfdccc', '#f1f4e2'],
+    rain: 0,
+  },
   wind: 1.2,
   drift: 13,
   swellSpeed: 5,
@@ -158,18 +166,26 @@ export const typhoon = {
   sun: [-0.2, 0.95],
   depthNoise: 0.05,
   shoal: [0.05, 0],
-  ramp: ['#081317', '#0c1d22', '#132b30', '#1c3d41', '#295253', '#3e6e6a', '#619086', '#93b5a2'],
+  ramp: [
+    '#050c10', '#060e13', '#081318', '#0a181d', '#0d1e23', '#102529', '#142e31', '#183639',
+    '#1e4042', '#234b4b', '#2c5856', '#356662', '#45766e', '#558679', '#6c9888', '#83aa98',
+  ],
   level: [4.6, 2.35],
-  foam: ['#4f736f', '#86a69c', '#c6d4c6'],
+  foam: ['#5d8580', '#94b3a7', '#cfdccc'],
   shade: '#6d8494',
   lustre: 0.45,
   shore: [1.4, 22, 6, 7],
   caustic: [0, 0],
-  mountain: { length: 190, heading: 1.36, speed: 26, height: 1.25, breaks: 0.7 },
+  mountain: { length: 190, heading: 1.249, speed: 26, height: 1.25, breaks: 0.7 },
   roll: null,
   dawn: {
-    ramp: ['#0b1614', '#13221d', '#1f342b', '#33493a', '#53634a', '#7c835e', '#a5a276', '#cbc295'],
-    foam: ['#747c66', '#b4b08c', '#efe4be'],
+    ramp: [
+      '#060d0f', '#070f12', '#091417', '#0b191c', '#0e2022', '#112627', '#152e2e', '#193736',
+      '#20423e', '#264c46', '#325a4e', '#3d6856', '#56795e', '#6f8a66', '#909b76', '#b0ac86',
+    ],
+    foam: ['#6f8272', '#aab094', '#e6dab6'],
+    lump: ['#6f8272', '#aab094', '#e0d6b4', '#fff0cc'],
+    warm: ['#7a7a52', '#b8a064', '#f2d898'],
     shade: '#6f7c86',
     cool: '#ffffff',
     light: '#c08a4e',

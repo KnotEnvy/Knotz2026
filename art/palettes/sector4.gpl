@@ -9,3 +9,46 @@ Columns: 7
 100 115 131	gunmetal 4
 146 163 176	gunmetal 5
 206 219 220	gunmetal 6
+  6  14  19	typhoon 0
+ 10  24  29	typhoon 1
+ 16  37  41	typhoon 2
+ 24  54  57	typhoon 3
+ 35  75  75	typhoon 4
+ 53 102  98	typhoon 5
+ 85 134 121	typhoon 6
+131 170 152	typhoon 7
+  5  12  16	typhoon between 0
+  8  19  24	typhoon between 1
+ 13  30  35	typhoon between 2
+ 20  46  49	typhoon between 3
+ 30  64  66	typhoon between 4
+ 44  88  86	typhoon between 5
+ 69 118 110	typhoon between 6
+108 152 136	typhoon between 7
+  7  15  18	typhoon dawn 0
+ 11  25  28	typhoon dawn 1
+ 17  38  39	typhoon dawn 2
+ 25  55  54	typhoon dawn 3
+ 38  76  70	typhoon dawn 4
+ 61 104  86	typhoon dawn 5
+111 138 102	typhoon dawn 6
+176 172 134	typhoon dawn 7
+  6  13  15	typhoon dawn between 0
+  9  20  23	typhoon dawn between 1
+ 14  32  34	typhoon dawn between 2
+ 21  46  46	typhoon dawn between 3
+ 32  66  62	typhoon dawn between 4
+ 50  90  78	typhoon dawn between 5
+ 86 121  94	typhoon dawn between 6
+144 155 118	typhoon dawn between 7
+ 93 133 128	spume 0
+148 179 167	spume 1
+207 220 204	spume 2
+241 244 226	spume 3
+111 130 114	spume dawn 0
+170 176 148	spume dawn 1
+224 214 180	spume dawn 2
+255 240 204	spume dawn 3
+122 122  82	typhoon gold 0
+184 160 100	typhoon gold 1
+242 216 152	typhoon gold 2
