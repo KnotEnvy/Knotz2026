@@ -67,7 +67,7 @@ def four():
         birds("ne", 10, 5150, 46, 10, 5),
         lost("timber_b", 66, 5320), lost("life_raft", 108, 5352), spout(226, 5480), burning(330, 5650, 30, 4), *adrift(300, 5700, "tin", "red"), spout(460, 5760), lost("timber_a", 176, 5905), burning(90, 6010, 26, 3), *whales((60, 6060), (96, 6130)), ship("tanker_stern", 410, 5470, 0, ablaze=[[-10, -30], [12, -14]]), lost("capsized", 414, 6070), lost("life_raft", 372, 6040),
     ]
-    return dict(sector=4, width=270, length=5700, loop=[5160, 6240], speed=60, pieces=pieces, life=life), {"rig": None, "liner_lost": None}
+    return dict(sector=4, width=270, length=5700, loop=[5160, 6240], speed=60, pieces=pieces, life=life, sea=sea.typhoon), {"rig": None, "liner_lost": None}
 
 
 def five():
