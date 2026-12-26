@@ -3,41 +3,48 @@ import { ELITE_THREAT } from './threat.js';
 import { ECHO_OFFSET } from './echoes.js';
 
 export const SECTOR_SIX_BEATS = [
-  [1.3, 'loopL', { lead: 'power' }],
-  [4.2, 'loopR'],
-  [7.2, 'sweepL', { lead: 'sidewinder' }],
-  [9.5, 'riseR'],
+  [1.3, 'scissor', { lead: 'power' }],
+  [3, 'riseR'],
+  [5, 'hookR', { lead: 'sidewinder' }],
+  [7.2, 'sweepL'],
+  [9.6, 'route'],
+  [9.8, 'hush', { lasts: 3 }],
   [14, 'echoPair'],
   [15.5, 'sweepR', { lead: 'shield' }],
   [18.5, 'riseL'],
-  [21, 'loopR'],
+  [21, 'shoeR'],
   [24, 'satellites', { lead: 'power' }],
   [27.5, 'echoPair'],
   [29, 'sweepR', { lead: 'power' }],
-  [31, 'riseL'],
+  [31, 'chase'],
   [34, 'shardCurtain'],
   [38, 'echoPair', { lead: 'signature' }],
-  [40.5, 'riseR'],
-  [43.5, 'loopL'],
+  [40.5, 'hookL'],
+  [42.6, 'route'],
+  [42.8, 'hush', { lasts: 2 }],
   [44.5, 'satellite'],
   [48, 'echoWing', { rescue: 1 }],
   [49.5, 'acePair'],
+  [51.6, 'skimR'],
   [53, 'sweepL', { lead: 'shield', band: [110, 430] }],
-  [56.5, 'riseR'],
+  [56, 'fork'],
+  [56.2, 'hush', { lasts: 3.4 }],
   [60, 'gate', { heavy: ['power', 'power'], turrets: ['power', 'signature', 'power', 'shield', 'power', 'sidewinder'] }],
   [64, 'satellite', { afterGate: 1 }],
   [66.5, 'echoPair'],
   [69, 'shardCurtainShort'],
-  [72, 'sweepR'],
-  [75, 'riseBoth'],
+  [72, 'skimR'],
+  [75, 'braid'],
   [78.5, 'echoWing', { lead: 'reflector' }],
-  [82, 'pincerLoop'],
-  [84, 'remixAces'],
-  [86.5, 'remixBox'],
-  [90, 'flakPair'],
-  [94.5, 'riseBoth', { lead: 'power' }],
-  [97, 'echoPair'],
-  [99.5, 'shardCurtainShort'],
+  [80.8, 'remixBox'],
+  [83.2, 'flakPair'],
+  [84.4, 'remixAces'],
+  [87.4, 'hush', { lasts: 2.4 }],
+  [89.4, 'procession'],
+  [93.4, 'shardCurtainShort'],
+  [96, 'scissor'],
+  [97.4, 'riseBoth', { lead: 'power' }],
+  [99.4, 'herald'],
 ];
 export const STATION_CLASS = { hp: 15000, w: 176, h: 74, vy: 44, holdY: 205, hold: 15, leaveVy: -32, value: 42000, turretHp: 1700 };
 export const SECTOR_SIX_SPECS = {
@@ -49,6 +56,8 @@ const SHARD_SPEED = 140;
 
 const ECHO_PAIR = [[-1, 0, ECHO_OFFSET], [1, 0, ECHO_OFFSET + 60]];
 const ECHO_WING = [[-1, -70, 380], [-1, 70, 380], [1, -120, 470], [1, 120, 470]];
+const PROCESSION = { hp: 1000, every: 2.6 };
+const ECHO_PROCESSION = [-3, -2, -1, 0, 1, 2, 3].map(k => [1, k * 66, 380 + Math.abs(k) * 34, 0.15 + (k + 3) * 0.3]);
 const ECHO_WING_ELITE = [[-1, 0, 520], [1, 0, 300]];
 
 export const sectorSix = {
@@ -75,6 +84,9 @@ export const sectorSix = {
         break;
       case 'echoWing':
         this._spawnEchoes(elite ? [...ECHO_WING, ...ECHO_WING_ELITE] : ECHO_WING, lead, rescue, 0.3);
+        break;
+      case 'procession':
+        this._spawnEchoes(ECHO_PROCESSION, lead, rescue, 0.18, PROCESSION);
         break;
       case 'satellites':
         this._spawnSatellite(1, 215, lead, 0);

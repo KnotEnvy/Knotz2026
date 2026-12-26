@@ -1,4 +1,5 @@
 import { LOW_THREAT } from './threat.js';
+import { COURSES, courseAt, eyeAt } from './courses.js';
 
 const SQUADS = {
   loopL: [['loop', 1, 6]],
@@ -10,8 +11,19 @@ const SQUADS = {
   riseBoth: [['rise', 1, 5], ['rise', -1, 5]],
   pincerSweep: [['sweep', 1, 6, 140], ['sweep', -1, 6, 250]],
   pincerLoop: [['loop', 1, 5], ['loop', -1, 5]],
+  skimL: [['skim', 1, 6]],
+  skimR: [['skim', -1, 6]],
+  hookL: [['hook', 1, 6]],
+  hookR: [['hook', -1, 6]],
+  shoeL: [['shoe', 1, 7]],
+  shoeR: [['shoe', -1, 7]],
+  braid: [['shoe', 1, 6], ['shoe', -1, 6]],
+  scissor: [['scissor', 1, 6], ['scissor', -1, 6]],
+  chase: [['chase', 1, 5], ['chase', -1, 5]],
 };
-const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
+const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170], eye: [475, 65, -130] };
+for (const [name, { x, y }] of Object.entries(COURSES)) START[name] = [x, 540 - x, y];
+const EYEWALL = { count: 8, stagger: 0.27, hp: 420 };
 const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
 export const SECOND_BURST_THREAT = 0.65;
 const SIDE_LEAD = 0.45;
@@ -20,7 +32,8 @@ export const squadrons = {
   _spawnSquads(pattern, lead) {
     if (!SQUADS[pattern]) return false;
     const craft = SQUADS[pattern].flatMap(([path, side, count, y0]) => this._spawnSquadron(path, side, count, { y0 }));
-    this._tagDrop(craft[0], lead);
+    const [path, , count] = SQUADS[pattern][0];
+    this._tagDrop(craft[COURSES[path] ? count - 1 : path === 'loop' ? 0 : 2], lead);
     return true;
   },
   _spawnHelix() {
@@ -29,12 +42,18 @@ export const squadrons = {
         if (i % 3) e.fired = 3;
       });
   },
+  _spawnEyewall() {
+    const { count, stagger, hp } = EYEWALL;
+    for (const side of [1, -1]) this._spawnSquadron('eye', side, count, { plain: true, rescue: false, hp, stagger, wait: 0 });
+    this._tell(65, 874, 0, -1, 1.2);
+  },
   _spawnSquadron(path, side, count = 6, o = {}) {
     const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
     const [left, right, top] = START[path], x0 = o.x0 ?? (side > 0 ? left : right), y0 = o.y0 ?? top;
-    const craft = [], late = path === 'loop' || path === 'helix' ? 0 : SIDE_LEAD;
-    if (path === 'rise') this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
-    else if (path === 'sweep') this._tell(side > 0 ? 26 : 514, y0, side, 0, 0.9);
+    const beside = x0 < 0 || x0 > 540, low = y0 > 900;
+    const craft = [], late = o.wait ?? (beside || low ? SIDE_LEAD : 0);
+    if (low) this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
+    else if (beside && y0 > 0) this._tell(side > 0 ? 26 : 514, y0, side, 0, 0.9);
     for (let i = 0; i < count; i++)
       craft.push(
         this._enemy('interceptor', x0, y0, {
@@ -91,12 +110,16 @@ export const squadrons = {
     if (e.fired === 2) return e.extraAt > 0 && e.age >= e.extraAt;
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
     if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && e.vy < 0;
+    if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && e.age > (first ? 0.5 : 2);
+    if (e.path === 'eye') return e.age > (first ? 2.2 : 4.6);
     if (e.path === 'helix') return first ? y > 120 : e.vy < 0 && y < 340;
     if (!first) return e.side > 0 ? x > 330 : x < 210;
     return early ? x > 0 && x < 540 : x > 40 && x < 500;
   },
   _interceptorPath(e) {
     const t = Math.max(0, e.age), s = e.side, v = e.speed;
+    if (e.path === 'eye') return eyeAt(s, t);
+    if (COURSES[e.path]) return courseAt(COURSES[e.path], s, t);
     if (e.path === 'loop') {
       const yL = e.loopY, R = e.loopR, dive = (yL - e.y0) / v, w = v / R, turn = 3 * Math.PI;
       if (t < dive) return [e.x0, e.y0 + v * t, 0, v];

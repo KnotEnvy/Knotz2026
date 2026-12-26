@@ -32,7 +32,9 @@ export const echoes = {
         lag,
         squad,
         delay: i * stagger,
-        fireAt: ECHO_ENTER + 0.1 + i * 0.15,
+        hp: o.hp,
+        fireAt: ECHO_ENTER + 0.1 + i * (o.every ? 0.3 : 0.15),
+        fireRate: o.every,
         rescue: rescue && i === 0,
       });
       if (i === 0) this._tagDrop(e, lead);

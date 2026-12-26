@@ -1,11 +1,11 @@
 const DECKS = [
   null,
-  ['file', 'vee', 'swarm'],
-  ['vee', 'file', 'swarm'],
-  ['file', 'climb', 'vee'],
-  [['sweep', 1], ['loop', -1], ['rise', 1], ['sweep', -1], ['rise', -1], ['loop', 1]],
-  [['rise', -1], ['loop', 1], ['sweep', -1], ['rise', 1], ['loop', -1]],
-  [['loop', 1], ['sweep', -1], ['rise', 1]],
+  ['shoeR', 'file', 'skimL', 'vee', 'shoeL', 'skimR'],
+  ['vee', 'shoeL', 'climb', 'skimR', 'file', 'shoeR'],
+  ['climb', 'hookL', 'scissor', 'file', 'hookR', 'vee'],
+  [['sweep', 1], ['shoe', -1], ['rise', 1], ['skim', -1], ['loop', 1], ['chase', -1]],
+  [['rise', -1], ['hook', 1], ['shoe', -1], ['sweep', 1], ['chase', -1], ['loop', 1]],
+  [['hook', -1], ['rise', 1], ['skim', 1], ['shoe', -1], ['sweep', -1], ['chase', 1]],
 ];
 const QUIET = 0.2, REST = 1.9, ROOM = 0.4, OPENING = 3.4, BREATH = 7.5, STRAY = [16, 16, 16, 34, 34, 16, 16];
 
