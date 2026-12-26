@@ -19,6 +19,7 @@ const DULL = rgba(128, 158, 150);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
+const variant = (fx, size) => size < 2 ? pick(fx, 'burst', 'burst_b') : 'burst';
 export const wet = (view, x, y) => !!view.sector.sea && !view.sea.landAt(x, y);
 
 export function splash(view, x, y, size = 0) {
@@ -53,20 +54,20 @@ export function smoulder(view, x, y, wisp = true, sea = false) {
 
 function vacuum(view, x, y, size, kind) {
   const { fx, light } = view, delay = Math.min(.2, fx.salvo++ * .035);
-  fx.play(SHELL[size], x, y, { tag: pick(fx, 'burst', 'burst_b'), delay, speed: fx.random(.9, 1.1) });
-  if (size > 1) for (let i = 0; i < 3; i++) fx.play(SHELL[i % 2], x + fx.random(-36, 36), y + fx.random(-30, 30), { tag: pick(fx, 'burst', 'burst_b'), delay: .1 + i * .12 });
+  fx.play(SHELL[size], x, y, { tag: variant(fx, size), delay, speed: fx.random(.9, 1.1) });
+  if (size > 1) for (let i = 0; i < 2; i++) fx.play(SHELL[0], x + fx.random(-36, 36), y + fx.random(-30, 30), { tag: variant(fx, 0), delay: .16 + i * .14 });
   light.flash(x, y, [70, 130, 220][size], '#fff0d0', [.12, .18, .3][size], [1.6, 2, 2.6][size]);
-  fx.burst(x, y, [8, 16, 34][size], [70, 105, 150][size], [.7, 1, 1.6][size], SPARK, { drag: 0 });
+  fx.burst(x, y, [4, 8, 18][size], [70, 105, 150][size], [.7, 1, 1.6][size], SPARK, { drag: 0 });
   debris(view, x, y, [2, 5, 12][size], [55, 80, 120][size], kind);
 }
 
 export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   if (view.sector.airless) { vacuum(view, x, y, size, kind); return; }
   const { fx, light } = view, lift = afloat ? 0 : 14, delay = Math.min(.2, fx.salvo++ * .035);
-  fx.play(BLAST[size], x, y, { tag: size < 2 ? pick(fx, 'burst', 'burst_b') : 'burst', sea: afloat, delay, speed: fx.random(.9, 1.12) });
-  if (size > 1) for (let i = 0; i < 3; i++) fx.play(BLAST[i % 2], x + fx.random(-34, 34), y + fx.random(-30, 30), { tag: pick(fx, 'burst', 'burst_b'), delay: .12 + i * .11, sea: afloat, speed: fx.random(.9, 1.1) });
+  fx.play(BLAST[size], x, y, { tag: variant(fx, size), sea: afloat, delay, speed: fx.random(.9, 1.12) });
+  if (size > 1) for (let i = 0; i < 2; i++) fx.play(BLAST[0], x + fx.random(-34, 34), y + fx.random(-30, 30), { tag: variant(fx, 0), delay: .2 + i * .17, sea: afloat, speed: fx.random(.9, 1.1) });
   light.flash(x + lift * .4, y + lift, [54, 96, 170][size], '#ff9a48', [.35, .6, 1][size], [1, 1.3, 1.8][size], afloat);
-  fx.burst(x, y, [6, 12, 30][size], [80, 120, 190][size], [.35, .5, .8][size], SPARK, { drag: 2.4 });
+  fx.burst(x, y, [3, 6, 16][size], [80, 120, 190][size], [.35, .5, .8][size], SPARK, { drag: 2.4 });
   debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
   embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size]);
   view.sky?.burst(x, y, size);
