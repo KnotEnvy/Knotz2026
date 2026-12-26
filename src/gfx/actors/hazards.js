@@ -35,7 +35,7 @@ function flak(h, view) {
       low.rect(x, y + 1, wide, 1, SOOT);
       low.rect(x, y, wide, 1, tint);
     }
-    for (let x = from + 6; x < to - 6; x += 20) for (const side of [-1, 1]) low.rect(x, y + side * BURST, 5, 1, EMBER);
+    for (let x = from + 9; x < to - 6; x += 38) for (const side of [-1, 1]) low.rect(x, y + side * BURST, 5, 1, EMBER);
     const count = Math.max(1, Math.round((to - from) / TICKS));
     for (let i = 0; i < count && to - from > 8; i++) {
       const x = Math.round(from + ((i + 0.5) * (to - from)) / count);
