@@ -4,6 +4,7 @@ import { BOSS_WARNING_LEAD } from '../timeline.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
+export const ENTRY = { 3: 0.8 };
 const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 2.2, ACT_CHORD = 3.9, STAMPED = { 4: 1.2 }, WAIT = 5, DAWN = 1.9, HELD = 1.33, STAMP = 1.4, DECODE_LEAD = 6, TAIL = 2;
 export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
 const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
@@ -337,6 +338,7 @@ export class Score {
       const { phases, order } = MANIFEST.music[boss], phase = phases[s.bossPhase],
         entering = s.bossAge <= OPENING && s.bossPhase <= 1;
       if (playing !== boss) {
+        if (playing === 'warning' && s.bossAge < (ENTRY[s.stage] ?? 0)) return;
         if (this.loaded(boss, entering ? order[0] : phase[0])) {
           this.to(boss, at, { list: entering ? undefined : phase, fade: playing === 'warning' ? 0.03 : 0.1 });
           this.phase = s.bossPhase;
