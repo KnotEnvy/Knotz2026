@@ -1,0 +1,125 @@
+import { readDrillRecords, markEncounter, recordDrill, recordFlight, saveProgress } from './progress.js';
+import { actBreak } from './timeline.js';
+import { ACT_PAGE, actPage, CARD_TIME, sectorCard } from './gfx/transitions.js';
+import { Readout } from './readout.js';
+
+const OUTRO = { victory: 1.4, gameover: 2 };
+
+export class Flight {
+  constructor(shell) {
+    this.shell = shell;
+    this.readout = new Readout();
+    this.card = this.outro = null;
+  }
+
+  launch({ ship, drill = 0, firing = false, card = false }) {
+    const { game, renderer, controls, career } = this.shell;
+    controls.clear();
+    renderer.reset();
+    this.readout.reset();
+    this.drill = Math.max(0, Math.min(career.bossSeen, drill));
+    this.outro = this.result = null;
+    if (game.mode !== 'title') game.reset();
+    game.selectShip(ship);
+    if (this.drill) game.startDrill(this.drill);
+    else { game.update(0, {}); game.update(0, { start: true }); }
+    this.lesson = !this.drill && career.ships[ship] && !Object.values(career.ships).some(record => record.sorties);
+    this.readout.quiet = card;
+    this.readout.update(game, 0);
+    this.readout.quiet = false;
+    this.card = card && !this.drill ? { stage: game.stage, age: 0 } : null;
+    if (firing) controls.hold('Space');
+  }
+
+  get model() {
+    const { readout } = this, { box } = this.shell.layout;
+    return Object.assign(readout, { wide: box.wide, touch: box.coarse, sill: box.sill, lesson: this.lesson && this.shell.game.stage === 1 });
+  }
+
+  setPaused(paused) {
+    const { game } = this.shell;
+    if ((game.mode === 'paused') === paused) return;
+    game.update(0, {});
+    game.update(0, { pause: true });
+    game.update(0, {});
+  }
+
+  still(tone = '') {
+    const { game, renderer } = this.shell;
+    renderer.draw(game, 0, Object.assign(this.model, { tone }));
+    this.readout.tone = '';
+  }
+
+  frame(dt, elapsed) {
+    const { game, controls, audio } = this.shell, tapped = controls.tapped();
+    if (this.card) this.showCard(elapsed, tapped);
+    else if (this.outro) this.close(dt, elapsed, tapped);
+    else this.fly(dt, tapped);
+    audio.update(game, dt);
+    game.audioState = audio.state;
+    if (this.finished) { game.events = []; this.finished = false; }
+  }
+
+  showCard(elapsed, tapped) {
+    const { card, shell } = this, { renderer, settings } = shell;
+    card.age += elapsed;
+    const step = Math.floor(card.age * 20);
+    if (step !== card.step) renderer.page((layer, w, h) => sectorCard(layer, w, h, card.stage, card.age, { still: settings.reducedEffects, touch: shell.layout.box.coarse }));
+    card.step = step;
+    if (card.age < CARD_TIME && !(tapped && card.age > .2)) return;
+    this.card = null;
+    shell.controls.shots.clear();
+    shell.sweep();
+    this.still();
+  }
+
+  fly(dt, tapped) {
+    const { game, renderer, controls, settings, career } = this.shell, { stage } = game;
+    game.update(dt, controls.read(settings.autoFire));
+    const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE;
+    if (paged && tapped && left < ACT_PAGE - .3) while (game._transition > 0) game.update(1 / 60, {});
+    this.readout.quiet = game.stage !== stage;
+    this.readout.update(game, dt);
+    this.readout.quiet = false;
+    if (game.boss && !game.practiceStage && markEncounter(career, game.stage)) saveProgress(career);
+    if (game.stage !== stage && game.mode === 'playing') {
+      this.card = { stage: game.stage, age: 0 };
+      this.shell.sweep();
+      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, {}));
+      return;
+    }
+    if (paged) {
+      if (!this.paged) this.shell.sweep();
+      renderer.page((layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects }));
+    } else renderer.draw(game, dt, this.model);
+    this.paged = paged;
+    if (game.mode === 'victory' || game.mode === 'gameover') this.land();
+  }
+
+  land() {
+    const { game, career, drills } = this.shell, { summary } = game;
+    this.result = { summary, drill: game.practiceStage, best: null };
+    if (game.practiceStage) { recordDrill(drills, summary); Object.assign(drills, readDrillRecords()); }
+    else {
+      this.readout.saveHighScore(game.score);
+      this.result.best = recordFlight(career, summary);
+      saveProgress(career);
+      if (this.result.best && career.ships[summary.shipId].bestScore > summary.score) this.result.best.newBest = false;
+    }
+    this.finished = true;
+    this.outro = { age: 0, hold: OUTRO[game.mode] };
+    if (game.mode === 'gameover') this.readout.say('SORTIE LOST', 9, { tone: 'alert', rank: 9 });
+  }
+
+  close(dt, elapsed, tapped) {
+    const { game, renderer } = this.shell, { outro, readout } = this;
+    outro.age += elapsed;
+    if (readout.strip) readout.strip.age += dt;
+    renderer.draw(game, dt, this.model);
+    if (outro.age < outro.hold && !(tapped && outro.age > .5)) return;
+    this.outro = null;
+    this.shell.record(this.result);
+  }
+
+  get onPage() { return !!this.card || (actBreak(this.shell.game) && this.shell.game._transition <= ACT_PAGE); }
+}

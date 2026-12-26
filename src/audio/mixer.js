@@ -15,7 +15,8 @@ export class Mixer {
     this.limiter = squeeze(-2.5, 20, 0.001, 0.08, this.master);
     this.music = gain(0, this.limiter); this.ambience = gain(0, this.limiter); this.effects = gain(0, this.limiter); this.ui = gain(0, this.limiter);
     this.filter = ctx.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 20000; this.filter.Q.value = 0.4; this.filter.connect(this.music);
-    this.gate = gain(1, this.effects); this.glue = squeeze(-9, 3, 0.004, 0.12, this.gate);
+    this.gate = gain(1, this.effects); const pass = (type, to) => [0, 1].reduce(next => { const node = ctx.createBiquadFilter(); node.type = type; node.frequency.value = 150; node.Q.value = -3; node.connect(next); return node; }, to);
+    this.glue = gain(1, pass('lowpass', squeeze(-17, 12, 0.003, 0.16, this.gate))); this.glue.connect(pass('highpass', squeeze(-9, 3, 0.004, 0.12, this.gate)));
     for (const [name, to] of [['music', this.filter], ['ambience', this.ambience], ['gun', this.gate], ['enemy', this.glue], ['combat', this.glue], ['player', this.gate], ['alert', this.gate]]) this.groups.set(name, { node: gain(1, to), holds: [], target: 0 });
     this.groups.set('ui', { node: this.ui, holds: [], target: 0 });
   }

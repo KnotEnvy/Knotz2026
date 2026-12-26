@@ -1,0 +1,57 @@
+"""Sources for the monsoon: ships of the supply line, the drowned rig, things adrift, waterspouts and burning oil."""
+from functools import partial
+
+import numpy as np
+
+import forge
+import life
+import ocean
+import palette
+import spray
+from build_yards import SWELL, write
+
+SHIPS = {
+    "tanker": dict(make=ocean.tanker, size=(77, 267), heading=0, sway=1.6),
+    "tanker_bow": dict(make=partial(ocean.tanker, "bow"), size=(89, 177), heading=11, sway=4, foot=(44, 142)),
+    "tanker_stern": dict(make=partial(ocean.tanker, "stern"), size=(99, 153), heading=-16, sway=3, foot=(50, 24)),
+    "lightship": dict(make=ocean.lightship, size=(33, 109), heading=0, sway=5, foot=(16.5, 60)),
+    "crate_red": dict(make=partial(ocean.crate, "redlead", sunk=1), size=(29, 29), heading=38, sway=14),
+    "crate_teal": dict(make=partial(ocean.crate, "teal"), size=(29, 29), heading=-64, sway=12),
+    "crate_tin": dict(make=partial(ocean.crate, "tin", sunk=1.6), size=(29, 29), heading=100, sway=12),
+}
+
+
+def ship(name):
+    spec = dict(SHIPS[name])
+    renders, masks = life.afloat(spec.pop("make"), spec.pop("size"), spec.pop("heading"), **spec)
+    names = [n for n in ("hull", "deck", "super", "glow") if any((r.layer == n).any() for r in renders)]
+    write(name, [("waterline", masks)] + [(n, [r.image(n) for r in renders]) for n in names], SWELL, [("rock", 0, 5)])
+
+
+def rig():
+    r = forge.render(ocean.rig().moved(0, 0, 7), (211, 191), forge.spin(14, 17, -13), centre=(112, 104), relief=1.4)
+    dry = (r.ramp != "") & (r.height >= 0)
+    keep = lambda image, on: np.where(on[..., None], image, 0).astype(np.uint8)
+    tone = np.where(dry & (r.height < 3), 255, np.where(dry, 1, 0))
+    depth = np.dstack([tone] * 3 + [np.where(dry, 255, 0)]).astype(np.uint8)
+    write("rig", [("depth", [depth]), ("seabed", [keep(r.image(), ~dry)]), ("ground", [keep(r.image("hull") + r.image("super"), dry)]), ("glow", [keep(r.image("glow"), dry)])], hidden=("depth",))
+
+
+def darkened(image):
+    """Oil smoke at night: every tone two steps down its ramp."""
+    out = image.copy()
+    for step in range(5):
+        out[(image[..., :3] == palette.rgb("smoke", step)).all(2) & (image[..., 3] > 0), :3] = palette.rgb("smoke", max(0, step - 2))
+    return out
+
+
+def weather():
+    write("waterspout", [("art", [ocean.spout(k) for k in range(12)])], [70] * 12, [("turn", 0, 11)])
+    for name, size, seed in (("sea_fire", (37, 41), 0), ("sea_fire_small", (25, 27), 3)):
+        write(name, [("glow", [ocean.blaze(k, 8, size, seed) for k in range(8)])], [80] * 8, [("burn", 0, 7)])
+
+    puffs = [darkened(i) for seed in (5, 19) for i in spray.puffs(43, 11, 9, 13, seed)[:8]]
+    write("pall", [("art", puffs)], [150] * 16, [("a", 0, 7), ("b", 8, 15)])
+
+
+JOBS = {**{f"ocean/{n}": partial(ship, n) for n in SHIPS}, "ocean/rig": rig, "ocean/weather": weather}

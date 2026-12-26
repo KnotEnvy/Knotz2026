@@ -1,9 +1,7 @@
 export const SR = 48000;
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const lerp = (a, b, t) => a + (b - a) * t;
 export const db = v => Math.pow(10, v / 20);
-export const toDb = v => 20 * Math.log10(Math.max(1e-9, v));
 export const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 export const secs = s => Math.max(1, Math.round(s * SR));
 export const mono = s => new Float32Array(secs(s));
@@ -47,7 +45,6 @@ export function mixStereo(dst, src, at = 0, gain = 1) {
 }
 export function scale(buf, g) { for (let i = 0; i < buf.length; i++) buf[i] *= g; return buf; }
 export function peak(buf) { let p = 0; for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > p) p = v; } return p; }
-export function rms(buf) { let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); }
 export function normalise(buf, level = 1) {
   const list = Array.isArray(buf) ? buf : [buf];
   const p = Math.max(...list.map(peak));
@@ -137,13 +134,6 @@ export class Osc {
 export class Drift {
   constructor(r, rate, depth) { this.r = r; this.k = 1 - Math.exp(-TAU * rate / SR); this.depth = depth; this.y = r.bi() * depth; this.to = this.y; this.n = 0; this.every = Math.round(SR / rate / 2); }
   step() { if (this.n-- <= 0) { this.to = this.r.bi() * this.depth; this.n = this.every; } this.y += this.k * (this.to - this.y); return this.y; }
-}
-
-export function adsr(t, dur, a, d, s, r) {
-  let v;
-  if (t < a) v = t / a; else v = s + (1 - s) * Math.exp(-(t - a) / d);
-  if (t > dur) v *= Math.exp(-(t - dur) / r);
-  return v;
 }
 
 const HALF = (() => {
@@ -240,7 +230,6 @@ export function limiterGain(chans, ceiling = db(-1), look = 0.004, release = 0.0
   return gain;
 }
 export function applyGain(chans, gain) { for (const b of chans) for (let i = 0; i < b.length; i++) b[i] *= gain[i]; return chans; }
-export function limit(chans, ceiling = db(-1), look = 0.004, release = 0.09) { return applyGain(chans, limiterGain(chans, ceiling, look, release)); }
 
 export function noise(n, r, colour = 'white') {
   const b = new Float32Array(n);
@@ -281,19 +270,20 @@ export function resonate(buf, modes) {
   }
   return out;
 }
-export function curve(points) {
-  return t => {
-    if (t <= points[0][0]) return points[0][1];
-    for (let i = 1; i < points.length; i++) if (t < points[i][0]) {
-      const [t0, v0] = points[i - 1], [t1, v1, shape = 1] = points[i], k = (t - t0) / (t1 - t0);
-      return v0 + (v1 - v0) * (shape === 1 ? k : Math.pow(k, shape));
-    }
-    return points[points.length - 1][1];
-  };
-}
 export function shape(buf, fn) { for (let i = 0; i < buf.length; i++) buf[i] *= fn(i / SR); return buf; }
 export function sweepFilter(buf, kind, fn, res = 0.2) {
   const f = new Svf();
   for (let i = 0; i < buf.length; i++) { const l = f.lp(buf[i], fn(i / SR), res); buf[i] = kind === 'lp' ? l : kind === 'bp' ? f.band * (2 - 2 * res) : f.high; }
   return buf;
+}
+
+export function punchUp(chans, { amount = 0.6, ceiling = 7, fast = 0.0012, slow = 0.022, release = 0.07, hp = 60 } = {}) {
+  const a = 1 - Math.exp(-1 / (fast * SR)), b = 1 - Math.exp(-1 / (slow * SR)), c = 1 - Math.exp(-1 / (release * SR)), side = chans.map(() => new Biquad('hp', hp)); let quick = 0, lazy = 0, gain = 0;
+  const smooth = 1 - Math.exp(-1 / (0.0016 * SR));
+  for (let i = 0; i < chans[0].length; i++) {
+    let p = 0; for (let k = 0; k < chans.length; k++) p = Math.max(p, Math.abs(side[k].step(chans[k][i])));
+    quick += (p > quick ? a : c) * (p - quick); lazy += (p > lazy ? b : c) * (p - lazy);
+    gain += smooth * (Math.min(ceiling, amount * 20 * Math.log10((quick + 1e-4) / (lazy + 1e-4))) - gain); const g = 10 ** (gain / 20); for (const x of chans) x[i] *= g;
+  }
+  return chans;
 }

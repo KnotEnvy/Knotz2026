@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HUD} from '../src/ui.js';
+import {Readout} from '../src/readout.js';
 import {readSettings,writeSettings} from '../src/settings.js';
 
 test('terminal high score flushes immediately and preserves a newer score from another tab',()=>{
   const previous=globalThis.localStorage,values=new Map([['2026-high-score','50']]);
   globalThis.localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
   try{
-    const hud=new HUD(null);hud.saveHighScore(22000);assert.equal(values.get('2026-high-score'),'22000');
-    values.set('2026-high-score','30000');hud.saveHighScore(100);assert.equal(values.get('2026-high-score'),'30000');
+    const readout=new Readout();readout.saveHighScore(22000);assert.equal(values.get('2026-high-score'),'22000');
+    values.set('2026-high-score','30000');readout.saveHighScore(100);assert.equal(values.get('2026-high-score'),'30000');
   }finally{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;}
 });
 test('preferences reject malformed values and tolerate denied storage',()=>{

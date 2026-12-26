@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { rgba, LIT, WHITE } from '../core/batch.js';
+import { LIT, WHITE } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { fly, heading, hot, mounted, sail } from './common.js';
 
@@ -28,8 +28,7 @@ actor('gunboat', (e, view) => {
 });
 actor('hull', (e, view) => {
   const { sprite, reach } = HULLS[e.hullClass] || HULLS.destroyer, hurt = e.hp < e.maxHp * .5;
-  const flash = e.flash > .04 ? rgba(255, 250, 232, Math.min(1, e.flash) * 70) : 0;
-  const at = sail(sprite, sprite.at(e.age, hurt ? 'damaged' : 'level'), e, view, { reach, flash });
+  const at = sail(sprite, sprite.at(e.age, hurt ? 'damaged' : 'level'), e, view, { reach });
   stumps(e, at, view);
   if (sprite === CRUISER) searchlights(e, at, view);
   if (hurt && view.fx.random() < view.dt * 14) smoke(view, at.x + view.fx.random(-8, 8), at.y + view.fx.random(-30, 30));

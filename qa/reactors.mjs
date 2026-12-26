@@ -27,9 +27,9 @@ try{
  await page.locator('#game').screenshot({path:new URL(type.name()+'-cover-aimed-input.png',out).pathname});
  await page.keyboard.press('Escape');const frozen=await page.evaluate(()=>reactorGame.boss.age);await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>reactorGame.boss.age),frozen);
  await page.locator('#resumeButton').click();report.checks.pauseFreezesCover=true;
- await page.waitForTimeout(3350);assert.ok(await page.evaluate(()=>reactorGame.boss.age>=reactorGame.boss.cover.until));report.checks.coverExpires=true;
+ await page.waitForFunction(()=>reactorGame.boss.age>=reactorGame.boss.cover.until,null,{timeout:20000});assert.ok(await page.evaluate(()=>reactorGame.boss.age<reactorGame.boss.cover.until+1),'cover ends on its own clock');report.checks.coverExpires=true;
  for(const viewport of [{width:320,height:568},{width:844,height:390}]){
-  await page.setViewportSize(viewport);
+  await page.setViewportSize(viewport);await page.waitForFunction(({width,height})=>innerWidth===width&&innerHeight===height,viewport);await page.waitForTimeout(80);
   for(const side of [-1,1]){
    await page.evaluate(side=>{const g=reactorGame,b=g.boss;g.update=()=>{g.events=[]};b.x=side<0?184:356;b.y=285;b.age=19;b.phase=side<0?2:3;b.angle=0;b.reactor={id:-99,phase:b.phase,side,hp:80,maxHp:160,r:22,opensAt:18,x:side<0?108:432,y:343};b.cover=null;},side);
    await page.waitForTimeout(100);await page.locator('#game').screenshot({path:new URL(`${type.name()}-${viewport.width}-${side<0?'left':'right'}-layout-assisted.png`,out).pathname});

@@ -1,6 +1,6 @@
-import { SR, exp, noise, secs, sweepFilter, shape, eq } from '../lib/dsp.mjs';
-import { line, shift } from '../lib/band.mjs';
-import { arpNotes, riser } from './sector1.mjs';
+import { noise, secs, sweepFilter, shape, eq } from '../lib/dsp.mjs';
+import { line } from '../lib/band.mjs';
+import { riser } from './sector1.mjs';
 import { rig } from './rig.mjs';
 
 const one = play => b => { rig(b, { base: 'full', drive: 'full', lead: 'full' }); play(b); };

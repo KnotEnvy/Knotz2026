@@ -7,14 +7,15 @@ from dataclasses import replace
 import numpy as np
 
 import aseio
+import bullets
 import build_fx
+import build_ocean
+import build_sky
 import build_world
 import build_yards
 import forge
-import lettering
 import palette
-import pixels
-from craft import act1, act1_fleets, act5, monsoon
+from craft import act1, act1_fleets, act5, monsoon, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -112,22 +113,26 @@ def deck_turret():
     craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
 
-def effects():
-    g = pixels.grid
-    plain("fx/shot_round", [g(t) for t in pixels.ROUND], [90, 90], [("fly", 0, 1)], "glow")
-    plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
-
-
-def lettering_sheets():
-    for font in ("small", "large"):
-        order, frames = lettering.sheet(font)
-        aseio.write(ART / f"ui/font_{font}.aseprite", frames[0].shape[1::-1], [("ink", frames)], [100] * len(frames),
-                    [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
-
-
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
-JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
-JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft), **act1_fleets.jobs(craft, gunboat)})
+JOBS = {
+    **{k: sculpted(k) for k in SCULPTED},
+    "scout": scout,
+    "gunboat": gunboat,
+    "gunboat_north": gunboat_north,
+    "deck_turret": deck_turret,
+    **build_world.JOBS,
+    **build_fx.JOBS,
+    **build_yards.JOBS,
+    **build_ocean.JOBS,
+    **build_sky.JOBS,
+    **act1.jobs(craft),
+    **act1_fleets.jobs(craft, gunboat),
+    **monsoon.jobs(craft),
+    **act5.jobs(craft),
+    **zero.jobs(craft),
+    **tether.jobs(plain),
+    **bullets.jobs(plain),
+}
 
 
 def run(job):
