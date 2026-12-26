@@ -7,7 +7,7 @@ import { charge, exhaust, flight, leaning, wound } from './life.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
 const GUNNER = art('enemies/tail_gunner');
-const ACE = art('enemies/sky_ace');
+const ACES = { 6: art('enemies/mirror_sky_ace') }, SKY_ACE = art('enemies/sky_ace');
 const DRONE = art('enemies/drone');
 const FOUNDRY = { small: art('enemies/foundry_small'), large: art('enemies/foundry_large') };
 const BAY = art('enemies/foundry_bay');
@@ -32,7 +32,8 @@ actor('tailGunner', (e, view) => {
 });
 
 actor('skyAce', (e, view) => {
-  const angle = Math.PI + e.angle, state = flight(e, view, angle), way = ACE.dir(angle), rolling = e.dodge > 0;
+  const ACE = ACES[view.game.stage] || SKY_ACE, angle = Math.PI + e.angle, state = flight(e, view, angle), way = ACE.dir(angle),
+    rolling = e.dodge > 0;
   let frame = leaning(ACE, angle, state);
   if (rolling) {
     const [from, to] = ACE.tag('roll'), step = Math.min(to - from, Math.floor((1 - e.dodge / ACE_ROLL) * (to - from + 1)));

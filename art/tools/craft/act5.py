@@ -1,6 +1,7 @@
 """Build jobs for the sector 5 skyforge: tags, layers and the mount and nozzle slices."""
 import importlib
 
+import palette
 from forge import spin
 
 from craft import navy, skyforge as sky
@@ -8,6 +9,7 @@ from craft import navy, skyforge as sky
 HEADINGS = ["hull", "canopy", "guns", "markings", "glow"]
 STATES = ["hull", "damage", "canopy", "guns", "markings", "glow"]
 FLICKER = [120, 90, 90, 90]
+COLD = [(f"{ramp} {i}", c) for ramp in ("chrome", "violet") for i, c in enumerate(palette.RAMPS[ramp])]
 
 
 def module(name):
@@ -30,8 +32,9 @@ def bomber(craft, name, heading):
     mod.frames = single
 
 
-def ace(craft):
+def ace(craft, name="sky_ace"):
     mod = module("sky_ace")
+    mod.SKIN = name
 
     def project(point, heading, bank):
         p = spin(heading=heading, bank=bank) @ point
@@ -40,7 +43,7 @@ def ace(craft):
     turns = [(k * 22.5, 0) for k in range(16)] + [(180, b) for b in mod.ROLL] + [(k * 22.5, b) for b in navy.BANKS[1:] for k in range(16)]
     slices = [(n, [(k, *project(p, *t)) for k, t in enumerate(turns)]) for n, p in mod.ANCHORS.items()]
     tags = [("dir", 0, 15), ("roll", 16, 15 + rolls), ("left", 16 + rolls, 31 + rolls), ("right", 32 + rolls, 47 + rolls)]
-    craft("sky_ace", "enemies", [80] * 16 + [60] * rolls + [80] * 32, tags, HEADINGS, pivots=slices, colours=sky.COLOURS)
+    craft("sky_ace", "enemies", [80] * 16 + [60] * rolls + [80] * 32, tags, HEADINGS, name=name, pivots=slices, colours=sky.COLOURS + COLD)
 
 
 def turret(craft, name, throat):
@@ -69,6 +72,7 @@ def jobs(craft):
     return {"box_bomber": lambda: bomber(craft, "box_bomber", 180),
             "box_bomber_north": lambda: bomber(craft, "box_bomber_north", 0),
             "sky_ace": lambda: ace(craft),
+            "mirror_sky_ace": lambda: ace(craft, "mirror_sky_ace"),
             "drone": lambda: craft("drone", "enemies", [50] * 4, [("spin", 0, 3)], STATES, colours=sky.COLOURS),
             "tail_gunner": lambda: turret(craft, "tail_gunner", (0, -10.4, 3.4)),
             "foundry_turret": lambda: turret(craft, "foundry_turret", (0, -15.8, 4.6)),
