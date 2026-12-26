@@ -139,6 +139,8 @@ export class Layout {
     dataset.touch = b.coarse;
     dataset.sill = b.sill;
     dataset.deck = b.deck;
+    dataset.tight = b.below - b.bottom < 108;
+    dataset.vast = b.w >= 1000 && b.wide;
     dataset.low = b.low;
     dataset.small = b.small;
     dataset.tall = !b.wide && b.h - b.top - b.bottom >= 600;

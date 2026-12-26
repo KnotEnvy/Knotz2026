@@ -107,6 +107,11 @@
 [data-snug=true] .drills{left:502px;width:198px}
 [data-snug=true] .deck{left:501px;width:198px;grid-template-columns:95px 95px}
 
+[data-vast=true] #hangarScreen .page{--page:940px}
+[data-vast=true] :is(.plate,.best){left:318px}
+[data-vast=true] .drills{left:700px}
+[data-vast=true] .deck{left:698px;width:224px;grid-template-columns:108px 108px}
+
 [data-wide=false] #hangarScreen .page{--page:270px;--slack:max(0px,round(down,(var(--h) - var(--top) - var(--bottom) - 448px)/4,1px));top:var(--top);height:calc(var(--h) - var(--top) - var(--bottom))}
 [data-wide=false] #hangarScreen .logo-dark{left:60px;top:6px}
 [data-wide=false] #hangarScreen header{display:none}
@@ -183,7 +188,7 @@
 [data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - max(50px,var(--thumb)));right:auto;top:calc(var(--fy) + 166px);width:max(50px,var(--thumb));height:max(50px,var(--thumb))}
 [data-sill=true] .triggers{left:calc(var(--fx) + 5px);right:auto;width:260px;--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,64px);bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);grid-template-columns:repeat(3,1fr);gap:7px}
 [data-sill=true] .touch{height:var(--pad)}
-[data-sill=true][data-deck=false] .triggers .touch{gap:2px}
+[data-sill=true][data-tight=true] .triggers .touch{gap:2px}
 [data-sill=true] #touchPause{left:calc(var(--fx) + 268px - max(34px,var(--thumb)));right:auto;top:calc(var(--fy) + 26px);width:max(34px,var(--thumb));height:var(--thumb)}
 [data-sill=true][data-margin=true] #touchPause{left:calc(var(--fx) + 279px);top:calc(var(--fy) + 6px);width:38px;height:38px}
 [data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}
@@ -202,13 +207,13 @@
 .pause-board nav .cursor{display:none}
 .pause-board [class^=rule]{margin:2px 0}
 #pauseScreen .stores{display:none}
-[data-deck=true] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 64px)/2);gap:2px 12px;color:var(--ivory)}
+[data-deck=true][data-tight=false] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 64px)/2);gap:2px 12px;color:var(--ivory)}
 [data-deck=true] #pauseScreen .stores .text{color:var(--dim)}
 #pauseScreen .stores li{grid-template-columns:15px 1fr auto}
 #pauseScreen .stores .num{grid-column:3;grid-row:1/span 2}
 .kit{display:flex;justify-content:space-between;margin-top:3px;padding:0 1px}
 .kit li{display:flex;align-items:center;gap:3px}
-[data-wide=true] .kit,[data-deck=true] .kit{display:none}
+[data-wide=true] .kit,[data-deck=true][data-tight=false] .kit{display:none}
 .route-head{display:flex;justify-content:space-between;margin:2px 0 4px}
 .pause-board .act{position:static;text-shadow:none}
 .pause-board .lines{margin:2px 0 0}
