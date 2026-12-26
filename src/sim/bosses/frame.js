@@ -1,4 +1,5 @@
 import { ACT_TWO_STAGE } from '../constants.js';
+import { CROWN_SURFACES } from './crown.js';
 import { LEVIATHAN_HP } from './leviathan.js';
 import { HALCYON_HP } from './halcyon.js';
 import { SOVEREIGN_HP, SOVEREIGN_RANK_HP } from './sovereign.js';
@@ -18,7 +19,7 @@ const FLAGSHIPS = [
     ],
   },
   {
-    name: 'THE CROWN', hp: 23000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 11, 22.5, 36], frays: 43, give: 5.2, par: 0.15,
+    name: 'THE CROWN', hp: 23000, y: CROWN_SURFACES, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 11, 22.5, 36], frays: 43, give: 5.2, par: 0.15,
     brace: [14, 0.075, 1.9], plate: 0.4, cadence: [0.86, 0.7, 0.84], shapes: [[0, 0, 116, 116], [0, 146, 20, 40]],
   },
   { name: 'LEVIATHAN', hp: LEVIATHAN_HP, y: -210, r: 80, w: 210, h: 80, gates: [0.8, 0.4], learn: [0, 24, 46, 68], give: 20, par: 0.016 },
@@ -80,8 +81,8 @@ export const bossFrame = {
     else if (e.halcyon) this._halcyonMove(e);
     else if (e.sovereign) this._sovereignMove(e);
     else {
-      const entrance = Math.min(1, e.age / 2.8);
-      e.y = -145 + (e.age < 2.8 ? (1 - (1 - entrance) ** 3) * 430 : 430);
+      const entrance = Math.min(1, e.age / 2.8), from = this.stage === 3 ? CROWN_SURFACES : -145, run = 285 - from;
+      e.y = from + (e.age < 2.8 ? (1 - (1 - entrance) ** 3) * run : run);
       e.x = 270 + Math.sin((e.age - 2.8) * (0.48 + this.stage * 0.09)) * (78 + this.stage * 4);
       e.angle = Math.sin(e.age * 1.2) * 0.05;
     }

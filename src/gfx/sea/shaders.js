@@ -565,10 +565,11 @@ void main(){
   float bright=max(light.r,max(light.g,light.b));
   float band=floor(min(1.,bright)*4.+.35)/4.;
   float dark=max(step(.5,mask.r),float(marked>>7));
+  float heavy=mask.r>.5?clamp((.9-mask.r)/.3,0.,1.):0.;
   float glow=port&&band<.5?0.:band;
-  int level=rung+lift+ruffle+ring+2*int(floor(glow*2.2-dark*1.35*(1.-glow*.7)+.5));
+  int level=rung+lift+ruffle+ring+2*int(floor(glow*2.2-dark*1.35*(1.-glow*.7*(1.-heavy))+.5))-int(floor(heavy*3.+.5));
   vec3 color=ramp(level);
-  if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*.5*(1.-band*.6));
+  if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*(.5+.4*heavy)*(1.-band*.6*(1.-heavy)));
 
   vec2 to=(vec2(here)-uPath.xy)/uPath.z;
   float gild=uPath.w*clamp(1.08-(uLane.w>0.?abs(float(here.x)-uLane.x-(float(here.y)-uLane.y)*uLane.z)/uLane.w:length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2))),0.,1.);
@@ -586,7 +587,7 @@ void main(){
   vec4 drowned=texelFetch(uUnder,clamp(here+bend,ivec2(0),last),0);
   if(drowned.a>0.){
     float see=floor(drowned.a*4.+dither*.6)/4.;
-    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[7],.42)*(1.-dark*.3),see*.86);
+    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[7],.42)*(1.-dark*.3)*mix(vec3(1.),uShade,heavy*.85),see*.86);
   }
   if(glow>0.) color=mix(color,light/max(bright,.001),glow*.1);
 
@@ -658,7 +659,7 @@ void main(){
   else if(line<0&&foam<1.) result=ramp(level+(line==-1?3:-2));
   else if(foam>0.){
     int at=port?density>.86&&need<.2?2:density-need>.3?1:0:rolling?density-need>.6?2:density-need>.25?1:0:density-need>.5?2:density-need>.16?1:0;
-    vec3 shade=mix(uFoamColor[at],uFoamColor[at]*uShade,dark*.5*(1.-band*.6));
+    vec3 shade=mix(uFoamColor[at],uFoamColor[at]*uShade,dark*(.5+.4*heavy)*(1.-band*.6*(1.-heavy)));
     result=mix(shade,min(shade+light*.3,1.),band);
   } else if(surf>0) result=mix(uFoamColor[surf-1],uFoamColor[surf-1]*uShade,dark);
   else if(bare) result=texelFetch(uBed,here,0).rgb*mix(vec3(1.),uShade,dark)*.86;

@@ -11,6 +11,7 @@ const WIDE = [
     [6.5, 336, 330],
     [11, 588, 356],
   ],
+  SHALLOWS = [[0, -140, 330], [3.2, 300, 226], [6.5, 336, 210], [11, 430, 158]],
   TALL = [[0, -110, 520], [3.2, 92, 376], [6.5, 106, 370], [11, 128, 362]];
 const SOFT = 176, BAND = 8, SIGNAL = 44, RECORD = 430, WIND = 1.5;
 export const shore = w => look(SCENE.sky, w).x;
@@ -37,8 +38,9 @@ function day(layer, w, h, view, clock, still, blown) {
   const wave = frameIn(SCENE.sea, 'landfall', still ? 0 : clock, 0.22);
   for (const name of LAYERS) paint(layer, name, wave, view, blown);
   deepen(layer, SCENE.sea, wave, view, h);
-  const [x, y] = along(w >= 700 ? WIDE : TALL, still ? 6.5 : clock), { lift, burn } = hover(clock, still);
-  for (const sprite of FLIGHT) layer.sprite(sprite, burn, view.x + x, y + lift);
+  const [x, y] = along(view.lift ? SHALLOWS : w >= 700 ? WIDE : TALL, still ? 6.5 : clock), { lift, burn } = hover(clock, still),
+    aside = view.lift || w >= 700 ? 0 : Math.max(0, (w - 293) >> 1);
+  for (const sprite of FLIGHT) layer.sprite(sprite, burn, view.x + x + aside, y + lift);
 }
 
 function night(layer, view, h, age, still, blown, options) {
@@ -56,8 +58,8 @@ function night(layer, view, h, age, still, blown, options) {
 }
 
 export function ending(layer, w, h, clock, dusk, { still = false } = {}) {
-  const view = look(SCENE.sky, w), clear = SCENE.glow.points.signal[0][0] - RECORD;
-  if (w >= 700) view.ox = Math.max(0, Math.min(view.ox, clear));
+  const view = look(SCENE.sky, w, h), clear = SCENE.glow.points.signal[0][0] - RECORD;
+  if (w >= 700 || view.lift) view.ox = Math.max(0, Math.min(view.ox, clear));
   const fall = still ? (dusk >= 0 ? 1 : 0) : dusk / NIGHTFALL, blown = still ? 0 : -Math.floor(clock * WIND);
   if (fall < 1) day(layer, w, h, view, clock, still, blown);
   if (fall >= 1) night(layer, view, h, dusk, still, blown);

@@ -1,7 +1,7 @@
 import { art, arts } from './core/atlas.js';
 import { clamp } from './core/math.js';
 import { NIGHT } from './kit.js';
-import { deepen, drift, hover, look, mount, show } from './picture.js';
+import { deepen, drift, hover, look, mount, SHALLOW, show } from './picture.js';
 
 const LAYERS = ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scud'];
 const SCENE = arts('title/scene#', LAYERS);
@@ -14,6 +14,12 @@ const CLEAR = 44, WIND = 2, LOW = 432, DROP = [12, 28];
 export const margin = w => look(SCENE.sky, w).x;
 
 function flight(w, h) {
+  if (h < SHALLOW)
+    return {
+      hero_kestrel: [Math.round(0.56 * w), h - 58],
+      slot_manta: [Math.round(0.76 * w), h - 116],
+      slot_wraith: [Math.round(0.92 * w), h - 158],
+    };
   if (w >= 700)
     return {
       hero_kestrel: [Math.round(0.4 * w) + 12, 330],
@@ -26,9 +32,9 @@ function flight(w, h) {
 
 export function backdrop(layer, w, h, { time = 0, still = false, strike = false, away = true, lone } = {}) {
   layer.rect(0, 0, w, h, NIGHT);
-  const view = look(SCENE.sky, w), clock = still ? 0 : time;
+  const view = look(SCENE.sky, w, h), clock = still ? 0 : time;
   if (w >= 700) view.ox = Math.max(0, view.ox - CLEAR);
-  const dy = w < 700 ? clamp(Math.round((h - LOW) / 4), ...DROP) : 0;
+  const dy = w < 700 && !view.lift ? clamp(Math.round((h - LOW) / 4), ...DROP) : 0;
   const swell = SCENE.sea.tag('sea'), flash = SCENE.glow.tag('strike'), cycle = clock % (strike ? 8.2 : 9.5);
   const lit = strike && still ? flash[0] : cycle > 7 && cycle < 7.09 ? flash[0] : cycle > 7.16 && cycle < 7.34 ? flash[1] : -1;
   const wave = swell[0] + (Math.floor(clock / 0.22) % (swell[1] - swell[0] + 1));
