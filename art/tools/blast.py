@@ -1,14 +1,17 @@
-"""Explosions drawn as lobes: a white flash, fire in flat planes, a core that burns out dark, smoke that leaves with the wind."""
+"""Explosions drawn as one form: a white flash, fire that tears into tongues and hooks round dark gaps, one body of smoke lit from the
+upper left that thins and leaves with the wind."""
+from functools import partial
+
 import numpy as np
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 import palette
 
 SS = 4
-WIND = np.array((.53, -.85))
-LIGHT = np.array((-.7, -.7))
+WIND = np.array((.53, -.85)) / np.hypot(.53, .85)
 SMOKE = 10
-COOLED = 3.5
+CRIMPS = ((25, .46), (80, .3), (138, .4), (196, .27), (251, .44), (312, .33))
 
 
 def noise(size, cell, seed):
@@ -20,137 +23,176 @@ def noise(size, cell, seed):
     return ndimage.map_coordinates(grid, [yy, xx], order=3, mode="nearest")
 
 
-def lobe(angle, far, radius, born=0, heat=6.6, cool=.9, gone=11, lift=1.0, fling=1.0, pale=.45, glow=1.0, at=(0, 0), heart=False, ash=1):
-    """One ball of the blast. angle in degrees clockwise from north, far and radius in pixels, born and gone in frames.
+def disc(x, y, rx, ry=None, turn=0):
+    ry = rx if ry is None else ry
+    if min(rx, ry) < .3:
+        return []
+    a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+    px, py = rx * np.cos(a), ry * np.sin(a)
+    return [np.stack([x + px * c - py * s, y + px * s + py * c], 1)]
 
-    heat is its colour on the fire ramp when born and cool what it loses each frame; once COOLED it is smoke. A heart burns on behind the smoke.
-    """
-    a = np.radians(angle)
-    return dict(way=np.array((np.sin(a), -np.cos(a))), far=far, radius=radius, born=born, heat=heat, cool=cool, gone=gone, lift=lift, fling=fling,
-                pale=pale, glow=glow, at=np.array(at, float), heart=heart, ash=ash)
+
+def puff(x, y, r, turn=0, squash=1.0):
+    """A head of smoke: a mass with smaller ones seated on its rim, which roll round as it turns."""
+    out = disc(x, y, r, r * squash)
+    for angle, size in CRIMPS:
+        a = np.radians(angle + turn)
+        out += disc(x + np.cos(a) * r * (1 - size * .35), y + np.sin(a) * r * squash * (1 - size * .35), r * size)
+    return out
 
 
-def soot(angle, far, radius, born=1, gone=11, **more):
-    return lobe(angle, far, radius, born, heat=0, cool=1, gone=gone, glow=0, ash=0, **more)
+def _stroke(x0, y0, x1, y1, bend, wide, profile):
+    if wide < .5:
+        return []
+    a, b = np.array((x0, y0), float), np.array((x1, y1), float)
+    along = b - a
+    mid = (a + b) / 2 + np.array((-along[1], along[0])) / max(1e-6, np.hypot(*along)) * bend
+    s = np.linspace(0, 1, 18)[:, None]
+    points = (1 - s) ** 2 * a + 2 * s * (1 - s) * mid + s ** 2 * b
+    heading = 2 * (1 - s) * (mid - a) + 2 * s * (b - mid)
+    normal = np.stack([-heading[:, 1], heading[:, 0]], 1) / np.maximum(1e-6, np.hypot(heading[:, 0], heading[:, 1]))[:, None]
+    half = (wide / 2 * profile(s[:, 0]))[:, None]
+    return [np.concatenate([points + normal * half, (points - normal * half)[::-1]])], half[0, 0]
+
+
+def lick(x0, y0, x1, y1, bend, wide):
+    """A tongue: fat at the root, bent sideways by bend, drawn out to a point."""
+    made = _stroke(x0, y0, x1, y1, bend, wide, lambda s: np.sqrt(np.sin(np.pi * (.18 + .82 * s))))
+    return made[0] + disc(x0, y0, made[1]) if made else []
+
+
+def sliver(x0, y0, x1, y1, bend, wide):
+    """A hook or a shred: pointed at both ends, a crescent when bent."""
+    made = _stroke(x0, y0, x1, y1, bend, wide, lambda s: np.sin(np.pi * s) ** .7)
+    return made[0] if made else []
+
+
+def shape(role, kind, *keys):
+    """One drawn shape and where it is at each key frame: (frame, *what the kind takes). It is there from its first key to its last."""
+    return role, kind, np.array(keys, float)
+
+
+fire, tear, smoke, rift = (partial(shape, role) for role in ("fire", "tear", "smoke", "rift"))
+
+
+def keyed(t, keys):
+    keys = np.asarray(keys, float)
+    return [np.interp(t, keys[:, 0], column) for column in keys[:, 1:].T]
+
+
+def moved(mask, dx, dy):
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    out[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = mask[max(0, -dy):h + min(0, -dy), max(0, -dx):w + min(0, -dx)]
+    return out
 
 
 class Blast:
-    """flash: discs (x, y, radius) of the first frame. flecks: (angle, far, born, last) bright crumbs thrown clear.
+    """shapes: fire and smoke, with tears cut from the fire and rifts cut from the smoke.
 
-    airless: nothing slows the pieces and nothing is left to smoke; they fly straight, redden and go out.
+    flash: discs (x, y, radius) of the first frame. heat: (frame, colour at the edge of the fire, colour at its deepest, pixels to each hotter
+    plane) on the fire ramp. tone: (frame, tone of the smoke). relief: how deep its lit side and its shadow run.
+    flecks: (angle, far, born, last) bright crumbs thrown clear, straight and unslowed where there is no air.
     """
 
-    def __init__(self, size, lobes, frames, flash, flecks=(), rim=(1.0, 1.9), drift=1.0, wind=WIND, deep=8, airless=False, ramp=None):
-        self.deep, self.airless, self.ramp = deep, airless, ramp
-        self.size, self.lobes, self.frames, self.flash, self.flecks = size, lobes, frames, flash, flecks
-        self.rim, self.drift, self.wind = rim, drift, np.array(wind)
+    def __init__(self, size, frames, shapes, flash, heat, tone=((0, 0),), flecks=(), rim=(1.0, 1.9), relief=(8, 5), straight=False, ramp=None):
         self.shape = size if isinstance(size, tuple) else (size, size)
+        self.frames, self.shapes, self.flash, self.heat, self.tone, self.flecks = frames, shapes, flash, heat, tone, flecks
+        self.rim, self.relief, self.straight, self.ramp = rim, relief, straight, ramp
 
-    def _state(self, p, t):
-        u = t - p["born"]
-        if u <= 0 or t >= p["gone"]:
-            return None
-        heat = p["heat"] - p["cool"] * u
-        swell = .6 + .4 * (1 - np.exp(-u * 1.7))
-        if self.airless:
-            if heat < 1.5:
-                return None
-            return p["at"] + p["way"] * p["far"] * (.1 + .125 * u), p["radius"] * swell * np.clip((heat - 1.2) / 3, 0, 1) ** .5, max(heat, 2.2), 0
-        spent = max(0, (p["heat"] - COOLED) / p["cool"])
-        smoke = max(0, u - spent)
-        out = 1 - np.exp(-u * p["fling"])
-        centre = p["at"] + p["way"] * p["far"] * (out + .03 * u) + self.wind * p["lift"] * self.drift * smoke ** 1.25
-        radius = p["radius"] * swell
-        if p["heart"]:
-            radius *= np.clip((p["gone"] - t) / 3, 0, 1) ** .5
-        if smoke > 0:
-            left = np.clip((p["gone"] - t) / max(1e-6, p["gone"] - p["born"] - spent), 0, 1)
-            radius *= (1 + .05 * min(smoke, 3)) * left ** .55
-        return centre, radius, heat, smoke
+    def masks(self, t, shape, place):
+        """Shapes go down in the order listed: a tear cuts the fire under it, a rift the smoke, and whatever is listed later lies over the cut."""
+        w, h = shape
+        sheets = {name: Image.new("1", (w * SS, h * SS)) for name in ("fire", "smoke")}
+        for role, kind, keys in self.shapes:
+            if not keys[0, 0] <= t <= keys[-1, 0]:
+                continue
+            pen = ImageDraw.Draw(sheets["fire" if role in ("fire", "tear") else "smoke"])
+            for outline in kind(*keyed(t, keys)):
+                pen.polygon([tuple(p) for p in place(outline) * SS], fill=int(role in ("fire", "smoke")))
+        return {name: np.array(sheet, bool) for name, sheet in sheets.items()}
 
-    def frame(self, t):
+    def images(self, mirrored=False):
+        """mirrored: the same blast turned over about the wind, for a second look that still leaves the same way."""
         w, h = self.shape
-        yy, xx = (np.mgrid[0:h * SS, 0:w * SS] + .5) / SS
-        xx, yy = xx - w / 2, yy - h / 2
-        colour = np.full(xx.shape, -1)
-        if t == 0:
-            for trim, level in ((0, 4), (self.rim[0], 5), (self.rim[1], 6)):
-                for x, y, r in self.flash:
-                    colour[np.hypot(xx - x, yy - y) < r - trim] = level
-            return self._settle(colour)
-        live = [(p, s) for p in self.lobes if (s := self._state(p, t)) is not None and s[1] > .8]
-        self._burn(colour, xx, yy, [l for l in live if l[0]["heart"] and l[1][2] >= COOLED])
-        top = np.full(xx.shape, -9.0)
-        tone = np.full(xx.shape, -1)
-        lit, crown = np.zeros(xx.shape, bool), np.zeros(xx.shape, bool)
-        creases = []
-        for p, (c, r, heat, smoke) in live:
-            if heat >= COOLED or self.airless:
-                continue
-            away = np.hypot(xx - c[0], yy - c[1])
-            on = away < r
-            lit |= on & (np.hypot(xx - c[0] - LIGHT[0] * r * .3, yy - c[1] - LIGHT[1] * r * .3) < r * .8)
-            if r > self.deep * .5:
-                crown |= on & (np.hypot(xx - c[0] - LIGHT[0] * r * .5, yy - c[1] - LIGHT[1] * r * .5) < r * .42)
-            front = on & (r * r - away * away > top * np.abs(top))
-            top[front] = np.sqrt(r * r - away[front] ** 2)
-            tone[front] = min(2, int(smoke * p["pale"] + p["ash"]))
-            warm = (heat - 1.6) * p["glow"]
-            if warm > 0 and p["far"] > 0:
-                thick = r * (.22 + .2 * warm)
-                creases.append((front & (np.hypot(xx - c[0] - p["way"][0] * thick, yy - c[1] - p["way"][1] * thick) > r), 3 if warm > .7 else 2))
-        cloud = tone >= 0
-        colour[cloud] = (SMOKE + tone + lit + crown)[cloud]
-        for crease, level in creases:
-            colour[crease] = level
-        self._burn(colour, xx, yy, [l for l in live if not l[0]["heart"] and (l[1][2] >= COOLED or self.airless)])
-        return self._crumbs(self._settle(colour), t)
+        return paint(self.shape, self.frames, [(self, w / 2, h / 2, 0, mirrored)], self.relief, self.ramp)
 
-    def _burn(self, colour, xx, yy, live):
-        """Fire in planes that follow the outline inward: hottest where the mass is deepest, a darker rim away from the light."""
-        mass, hot, on = np.zeros(xx.shape), np.full(xx.shape, -9.0), np.zeros(xx.shape, bool)
-        for p, (c, r, heat, smoke) in live:
-            shift = min(r * .3, self.deep * .25)
-            inside = np.hypot(xx - c[0], yy - c[1]) < r
-            mass += np.maximum(0, r - np.hypot(xx - c[0] - LIGHT[0] * shift, yy - c[1] - LIGHT[1] * shift)) ** 2 * inside
-            hot = np.where(inside, np.maximum(hot, heat), hot)
-            on |= inside
-        drop = .9 + 2.3 * np.clip((hot - COOLED) / 3, 0, 1)
-        field = np.where(on, hot - drop * np.maximum(0, 1 - np.sqrt(mass) / self.deep) ** 1.5, -9.0)
-        burning = field > -5
-        colour[burning] = np.clip(np.floor(field[burning]), 1, 6)
 
-    def _crumbs(self, grid, t):
-        h, w = grid.shape
-        def put(x, y, value, over=False):
-            x, y = int(np.floor(x + w / 2)), int(np.floor(y + h / 2))
-            if 0 <= x < w and 0 <= y < h and (over or grid[y, x] < 0):
-                grid[y, x] = value
-        for angle, far, born, last in self.flecks:
-            u = t - born
-            if not 0 < u <= last - born:
-                continue
-            a = np.radians(angle)
-            way = np.array((np.sin(a), -np.cos(a)))
-            d = far * (1 - np.exp(-u * .7))
-            fresh = u / (last - born)
-            if self.airless:
-                d = far * u / (last - born)
-            for k, level in enumerate((5 if fresh < .4 else 4 if fresh < .75 else 3, 4 if fresh < .4 else 3 if fresh < .75 else 2)):
-                put(*(way * (d - k * 1.2)), level)
-        return grid
+def paint(size, frames, acts, relief=(8, 5), ramp=None):
+    """Blasts (blast, x, y, delay, mirrored) on one canvas, shaded together so their smoke is one body."""
+    return finished([colourise(grid(size, acts, t, relief), ramp) for t in range(frames)])
 
-    def _settle(self, colour):
-        out = vote(colour, self.shape[0], self.shape[1])
-        for _ in range(2):
-            out = _absorb(out)
-        return out
 
-    def grids(self):
-        return [self.frame(t) for t in range(self.frames)]
+def grid(size, acts, t, relief):
+    w, h = size
+    yy, xx = (np.mgrid[0:h * SS, 0:w * SS] + .5) / SS
+    burning, cloud = np.zeros(xx.shape, bool), np.zeros(xx.shape, bool)
+    edge, deepest, band, tone = np.full(xx.shape, -9.0), np.full(xx.shape, -9.0), np.ones(xx.shape), np.full(xx.shape, 9.0)
+    flashes, crumbs = [], []
+    for blast, x, y, delay, mirrored in acts:
+        u = t - delay
+        if not 0 <= u < blast.frames:
+            continue
+        origin = np.array((x, y))
 
-    def images(self):
-        return finished([colourise(g, self.ramp) for g in self.grids()])
+        def place(points, origin=origin, mirrored=mirrored):
+            points = np.asarray(points, float)
+            if mirrored:
+                points = 2 * (points @ WIND)[..., None] * WIND - points
+            return points + origin
+
+        crumbs.append((blast, u, place))
+        if u == 0:
+            flashes.append((blast, place))
+            continue
+        masks = blast.masks(u, size, place)
+        alight = masks["fire"]
+        low, high, wide = keyed(u, blast.heat)
+        hotter = alight & (high > deepest)
+        edge[hotter], deepest[hotter], band[hotter] = low, high, wide
+        burning |= alight
+        billow = masks["smoke"]
+        tone[billow] = np.minimum(tone[billow], keyed(u, blast.tone)[0])
+        cloud |= billow
+    colour = np.full(xx.shape, -1)
+    if cloud.any():
+        toward, away = (max(1, int(round(k * SS * .7))) for k in relief)
+        lit, shade = cloud & ~moved(cloud, toward, toward), cloud & ~moved(cloud, -away, -away)
+        level = np.floor(tone) + (lit & ~shade) - (shade & ~lit)
+        colour[cloud] = (SMOKE + np.clip(level, 0, 4))[cloud]
+    if burning.any():
+        depth = ndimage.distance_transform_edt(burning) / SS
+        lean = int(SS * .8)
+        depth = np.minimum(depth, np.where(moved(burning, -lean, -lean), moved(depth, -lean, -lean), 0) + .5)
+        colour[burning] = np.clip(np.floor(np.minimum(deepest, edge + depth / band)), 0, 6)[burning]
+    for blast, place in flashes:
+        for trim, level in ((0, 4), (blast.rim[0], 5), (blast.rim[1], 6)):
+            for x, y, r in blast.flash:
+                cx, cy = place((x, y))
+                colour[np.hypot(xx - cx, yy - cy) < r - trim] = level
+    out = vote(colour, w, h)
+    for _ in range(2):
+        out = _absorb(out)
+    for blast, u, place in crumbs:
+        _crumbs(out, blast, u, place)
+    return out
+
+
+def _crumbs(grid, blast, t, place):
+    h, w = grid.shape
+    for angle, far, born, last in blast.flecks:
+        u = t - born
+        if not 0 < u <= last - born:
+            continue
+        a = np.radians(angle)
+        way = np.array((np.sin(a), -np.cos(a)))
+        fresh = u / (last - born)
+        d = far * fresh if blast.straight else far * (1 - np.exp(-u * .7))
+        for k, level in enumerate((5 if fresh < .4 else 4 if fresh < .75 else 3, 4 if fresh < .4 else 3 if fresh < .75 else 2)):
+            x, y = np.floor(place(way * (d - k * 1.2))).astype(int)
+            if 0 <= x < w and 0 <= y < h and grid[y, x] < 0:
+                grid[y, x] = level
 
 
 def vote(colour, width, height, scale=SS):
@@ -158,27 +200,6 @@ def vote(colour, width, height, scale=SS):
     values = np.unique(colour)
     votes = np.stack([(blocks == v).sum(-1) for v in values], -1)
     return values[votes.argmax(-1)]
-
-
-def chain(size, frames, parts):
-    """Several blasts on one canvas: (Blast, x, y, delay). Later ones burn over earlier ones."""
-    w, h = size
-    runs = [(b.grids(), x - b.shape[0] // 2, y - b.shape[1] // 2, delay) for b, x, y, delay in parts]
-    out = []
-    for t in range(frames):
-        canvas = np.full((h, w), -1)
-        for grids, x0, y0, delay in sorted(runs, key=lambda r: r[3]):
-            k = t - delay
-            if not 0 <= k < len(grids):
-                continue
-            g = grids[k]
-            gh, gw = g.shape
-            top, left = max(0, -y0), max(0, -x0)
-            part = g[top:min(gh, h - y0), left:min(gw, w - x0)]
-            spot = canvas[y0 + top:y0 + top + part.shape[0], x0 + left:x0 + left + part.shape[1]]
-            spot[part >= 0] = part[part >= 0]
-        out.append(colourise(canvas))
-    return finished(out)
 
 
 def finished(images, least=3):
@@ -212,100 +233,132 @@ def colourise(grid, ramp=None):
     return out
 
 
-def ring(count, turn, far, radius, born, heat, cool, gone=11, uneven=(1.0, .9, 1.06, .86, 1.0, .94, 1.1, .9), **more):
-    """Lobes round the centre, none quite the same size or as far out as its neighbour."""
-    return [lobe(turn + k * 360 / count + (7, -9, 4, -5, 8, -6, 3)[k % 7], far * (1.04, .95, 1.0, 1.07, .93, 1.02, .97)[k % 7], radius * uneven[k % len(uneven)],
-                 born + (k * 3 % 2) * .5 * (born > 0), heat - (k % 3) * .15, cool * (1.0, 1.08, .94, 1.04)[k % 4], gone - (k * 5 % 4), **more) for k in range(count)]
-
-
-def small(variant=0):
-    turn = (20, 80)[variant]
-    lobes = [soot(135, 1.2, 5, born=2, gone=5, lift=.5), lobe(0, 0, 5, heat=7.8, cool=1.9, gone=6, lift=.8)]
-    lobes += ring(3, turn, 5, 3.6, 0, 7.4, 1.05, 8, uneven=(1.1, .82, .95))
-    flash = [(0, 0, 4.3), (-3.5, -1, 2.6), (2.2, -3.2, 2.3), (2.8, 2.6, 2.6)]
-    if variant:
-        flash = [(-y, x, r) for x, y, r in flash]
-    return Blast(32, lobes, 8, flash, [(turn + 60, 10, 1, 4), (turn + 180, 11, 1, 5), (turn + 300, 9, 1, 4)], rim=(.7, 1.5), drift=.6, deep=4)
-
-
-def medium(variant=0):
-    turn = (15, 52)[variant]
-    lobes = [soot(135, 2.5, 11.5, born=2, gone=8, lift=.5), soot(250, 6, 8, born=2, gone=10, lift=.6), soot(335, 7, 7, born=2, gone=12, lift=1.2), soot(85, 7, 6.5, born=3, gone=11, lift=1.5),
-             soot(170, 7.5, 5, born=3, gone=9, lift=.8),
-             lobe(0, 0, 6, born=2, heat=6.6, cool=.3, gone=8.5, heart=True, lift=.3), lobe(40, 5, 4, born=3, heat=6, cool=.3, gone=8, heart=True, lift=.5),
-             lobe(0, 0, 10.5, heat=8.2, cool=1.5, gone=8, lift=.8)]
-    lobes += ring(5, turn, 9.8, 7, 0, 7.7, .68, 12, uneven=(1.12, .8, 1.0, .74, .95)) + ring(5, turn + 36, 16.2, 4, 1, 6.8, .75, 10, uneven=(.8, 1.15, .7, 1.0, .9))
-    flash = [(0, 0, 7.5), (-6.5, -2, 4.8), (3, -6.5, 4.2), (7, 1.5, 4.6), (-1, 7, 4.4), (-10, 4, 2), (9.5, -6.5, 1.8)]
-    if variant:
-        flash = [(y, -x, r) for x, y, r in flash]
-    flecks = [(turn + 15, 24, 1, 5), (turn + 85, 26, 1, 6), (turn + 155, 23, 1, 5), (turn + 230, 25, 1, 6), (turn + 300, 22, 2, 6)]
-    return Blast(64, lobes, 12, flash, flecks, deep=8)
+FLASH = [[(0, 0, 4.3), (-3.5, -1, 2.6), (2.2, -3.2, 2.3), (2.8, 2.6, 2.6)],
+         [(0, 0, 7.5), (-6.5, -2, 4.8), (3, -6.5, 4.2), (7, 1.5, 4.6), (-1, 7, 4.4), (-10, 4, 2), (9.5, -6.5, 1.8)],
+         [(0, 0, 13), (-10, -6, 8), (8, -10, 7), (13, 3, 8), (-4, 12, 8), (-14, 6, 5), (5, 14, 5), (15, -9, 4), (-9, -14, 4.5)]]
 
 
 def large():
-    lobes = [soot(135, 5, 23, born=2, gone=12, lift=.4), soot(250, 11, 15, born=3, gone=15, lift=.8), soot(325, 13, 14, born=3, gone=18, lift=1.1), soot(70, 13, 13, born=4, gone=17, lift=1.4),
-             soot(165, 13, 10, born=4, gone=14, lift=.7),
-             lobe(0, 0, 11, born=3, heat=6.8, cool=.22, gone=11.5, heart=True, lift=.3), lobe(30, 9, 7, born=4, heat=6.2, cool=.22, gone=11, heart=True, lift=.5),
-             lobe(0, 0, 19, heat=8.4, cool=1.1, gone=11, lift=.7)]
-    lobes += ring(6, 10, 17.5, 12, 0, 7.9, .58, 15, uneven=(1.15, .8, 1.0, .72, 1.05, .9), lift=1.3) + ring(7, 35, 29.5, 7, 1, 7.2, .6, 13, uneven=(.8, 1.2, .7, 1.0, .85, 1.1, .75), lift=1.6)
-    lobes += [lobe(0, 0, 8, born=4, heat=8.6, cool=1.7, gone=11, at=(-9, 6)), lobe(0, 0, 7, born=5.5, heat=8.6, cool=1.7, gone=12, at=(11, -4)),
-              lobe(0, 0, 6, born=7, heat=8.4, cool=1.8, gone=13, at=(-2, -12))]
-    flash = [(0, 0, 13), (-10, -6, 8), (8, -10, 7), (13, 3, 8), (-4, 12, 8), (-14, 6, 5), (5, 14, 5), (15, -9, 4), (-9, -14, 4.5)]
+    shapes = [
+        smoke(puff, (3, 2, 0, 14, 0), (11, 6, -6, 22, 40), (14, 12, -18, 13, 70), (16, 16, -26, 4, 90)),
+        smoke(puff, (4, -8, 6, 10, 90), (12, -9, 1, 15, 60), (15, -2, -8, 5, 90)),
+        smoke(puff, (5, 10, -8, 9, 200), (13, 21, -28, 14, 260), (16, 28, -40, 5, 300)),
+        smoke(sliver, (9, 14, -20, 26, -34, 3, 6), (13, 22, -34, 40, -50, 4, 6), (17, 36, -46, 47, -55, 3, 3.5)),
+        smoke(sliver, (10, -2, -22, 8, -34, -3, 5), (14, 4, -34, 16, -48, -4, 5), (17, 12, -44, 20, -54, -3, 3)),
+        smoke(sliver, (12, -10, 0, 8, -16, 4, 8), (15, -2, -10, 16, -28, 4, 7), (17, 6, -20, 20, -34, 4, 4)),
+        smoke(sliver, (13, 6, -10, 24, -28, -3, 8), (15, 14, -22, 30, -38, -3, 7), (17, 22, -32, 34, -44, -3, 4)),
+        rift(sliver, (11, 0, -4, 20, -22, 2, 0), (16, 2, -10, 28, -32, 3, 5)),
+        fire(disc, (1, 0, 0, 16), (2, 0, 0, 20), (4, 0, 0, 22), (8, -2, 2, 22), (11, -5, 5, 17)),
+        fire(disc, (1, -12, -7, 9), (2, -14, -8, 12), (4, -15, -9, 13), (8, -17, -10, 11)),
+        fire(disc, (1, 9, -12, 8), (2, 10, -14, 11), (4, 11, -15, 12), (8, 13, -18, 10)),
+        fire(disc, (1, 14, 3, 8), (2, 16, 4, 11), (4, 18, 5, 12), (7, 20, 5, 10)),
+        fire(disc, (1, -4, 13, 8), (2, -5, 15, 11), (4, -6, 16, 13), (9, -7, 18, 11)),
+        fire(disc, (1, -17, 6, 5), (2, -19, 7, 7), (4, -21, 8, 8), (7, -23, 9, 7)),
+        fire(disc, (1, 6, 16, 5), (2, 7, 18, 7), (4, 8, 20, 8), (7, 9, 22, 7)),
+        tear(disc, (5, 32, -32, 8), (10, 17, -17, 17)),
+        tear(disc, (5, 32, 19, 6), (10, 17, 12, 13)),
+        tear(disc, (6, -36, -4, 6), (11, -21, -2, 11)),
+        tear(disc, (6, 0, 38, 6), (11, -2, 23, 10)),
+        tear(sliver, (4, -6, -10, 14, 4, -5, 0), (7, -5, -11, 16, 2, -6, 7), (11, -4, -14, 18, -2, -7, 22)),
+        tear(sliver, (5, -14, 8, 4, 14, 4, 0), (8, -15, 8, 5, 15, 4, 5), (11, -16, 9, 6, 16, 4, 13)),
+        tear(sliver, (5, -16, -6, -4, -18, 3, 0), (8, -17, -6, -4, -19, 3, 5), (11, -18, -6, -4, -20, 3, 12)),
+        tear(sliver, (4, 12, -8, 20, 10, -4, 0), (7, 13, -9, 21, 10, -4, 6), (10, 14, -10, 22, 10, -5, 16)),
+        fire(lick, (2, -10, -9, -17, -18, -2, 9), (4, -12, -10, -24, -27, -3, 12), (9, -12, -18, -17, -36, -5, 6)),
+        fire(lick, (2, 6, -9, 13, -18, 2, 10), (4, 8, -12, 21, -28, 3, 14), (10, 15, -24, 28, -42, 6, 7)),
+        fire(lick, (2, 12, 2, 20, 4, -2, 8), (4, 16, 2, 30, 6, -3, 11), (8, 22, 0, 36, -6, -5, 5)),
+        fire(lick, (2, -3, 10, -5, 19, 2, 8), (4, -4, 14, -8, 30, 3, 11), (8, -6, 18, -6, 33, 4, 5)),
+        fire(lick, (2, -12, 4, -20, 7, -2, 8), (4, -16, 6, -31, 10, -3, 10), (9, -20, 4, -34, 2, -5, 5)),
+        fire(lick, (3, 9, 12, 15, 20, 1, 7), (4, 10, 14, 19, 25, 2, 8), (7, 13, 16, 24, 23, 3, 4)),
+        fire(sliver, (8, -18, -6, 2, 18, 9, 9), (13, -15, -1, 2, 15, 7, 4)),
+        fire(sliver, (8, -6, -18, 14, -14, -6, 7), (12, 0, -24, 16, -22, -5, 3.5)),
+        fire(sliver, (8, 20, -6, 14, 14, -7, 6), (11, 24, -10, 20, 8, -6, 3.5)),
+    ]
     flecks = [(a, 44 + (k % 3) * 3, 1 + k % 2, 6 + k % 3) for k, a in enumerate((8, 52, 118, 141, 196, 249, 283, 331))]
-    return Blast(112, lobes, 18, flash, flecks, rim=(1.2, 2.6), drift=1.25, deep=14)
+    heat = [(1, 4.5, 6.9, 2.5), (2, 4, 6.9, 3.5), (3, 3.7, 6.5, 5), (4, 3.4, 5.9, 5), (6, 3, 5.5, 5), (8, 2.4, 4.9, 4), (10, 2, 4, 4), (12, 1.3, 3, 3), (14, 1, 2, 3)]
+    return Blast(112, 18, shapes, FLASH[2], heat, [(3, 1), (8, 1), (11, 2), (16, 3)], flecks, rim=(1.2, 2.6), relief=(13, 6))
 
 
-def magazine():
-    """A hull's magazine: two hearts along the keel, so the fire stands taller than it is wide and the smoke climbs off as a column."""
-    lobes = [soot(135, 4, 20, born=2, gone=12, lift=.4), soot(0, 0, 15, born=3, gone=17, lift=1.0, at=(-2, -9)), soot(0, 0, 14, born=3, gone=16, lift=.7, at=(3, 9)),
-             soot(0, 0, 11, born=4, gone=18, lift=1.5, at=(6, -16)),
-             lobe(0, 0, 9, born=3, heat=6.8, cool=.22, gone=11, heart=True, lift=.3, at=(0, -6)), lobe(0, 0, 8, born=4, heat=6.4, cool=.22, gone=12, heart=True, lift=.3, at=(1, 8)),
-             lobe(0, 0, 15, heat=8.4, cool=1.15, gone=11, lift=.7, at=(0, -9)), lobe(0, 0, 14, born=1, heat=8.4, cool=1.15, gone=11, lift=.6, at=(1, 10))]
-    lobes += ring(5, 20, 14, 9.5, 0, 7.8, .6, 15, uneven=(1.1, .8, 1.0, .75, .95), lift=1.3, at=(0, -9)) + ring(5, 200, 13, 9, 1, 7.7, .62, 14, uneven=(.8, 1.1, .75, 1.0, .9), lift=1.0, at=(1, 10))
-    lobes += ring(6, 0, 27, 5.5, 2, 7, .65, 12, uneven=(.8, 1.2, .7, 1.0, .85, 1.1), lift=1.5)
-    flash = [(0, -8, 11), (1, 8, 10), (-8, -13, 6), (9, -3, 6.5), (-9, 4, 6), (7, 15, 5.5), (-3, 19, 4.5), (5, -20, 4.5)]
-    flecks = [(a, 40 + (k % 3) * 3, 1 + k % 2, 6 + k % 3) for k, a in enumerate((15, 70, 110, 165, 205, 255, 290, 340))]
-    return Blast(104, lobes, 18, flash, flecks, rim=(1.2, 2.4), drift=1.3, deep=12)
+def medium():
+    shapes = [
+        smoke(puff, (2, 1, 0, 8, 0), (7, 4, -4, 12, 40), (9, 8, -11, 9, 70), (11, 12, -17, 4, 90)),
+        smoke(puff, (3, -5, 3, 6, 90), (8, -5, 0, 8, 60), (10, -1, -5, 4, 90)),
+        smoke(puff, (3, 6, -5, 5, 200), (8, 12, -16, 8, 260), (11, 17, -24, 4, 300)),
+        smoke(sliver, (6, 8, -11, 15, -19, 2, 4), (9, 13, -20, 23, -29, 2, 4.5), (11, 19, -25, 27, -31, 2, 3.5)),
+        smoke(sliver, (8, -5, -1, 5, -10, 2, 5), (10, 0, -7, 10, -17, 2, 5), (11, 3, -11, 12, -20, 2, 4)),
+        smoke(sliver, (8, 4, -6, 14, -16, -2, 5), (11, 11, -17, 20, -26, -2, 3.5)),
+        rift(sliver, (7, 0, -2, 11, -12, 1, 0), (10, 1, -6, 16, -18, 2, 3)),
+        fire(disc, (1, 0, 0, 10), (2, 0, 0, 12.5), (5, -1, 1, 12.5), (7, -3, 3, 10)),
+        fire(disc, (1, -7, -4, 6), (2, -8, -5, 7.5), (5, -9, -6, 6.5)),
+        fire(disc, (1, 5, -7, 5), (2, 6, -8, 7), (5, 7, -10, 6)),
+        fire(disc, (1, 8, 2, 5), (2, 10, 3, 7), (5, 11, 3, 6)),
+        fire(disc, (1, -2, 7, 5), (2, -3, 9, 7.5), (6, -4, 10, 6.5)),
+        tear(disc, (3, 19, -19, 5), (6, 10, -10, 10)),
+        tear(disc, (4, 18, 11, 4), (7, 10, 7, 7)),
+        tear(disc, (4, -20, -2, 4), (7, -12, -1, 6)),
+        tear(sliver, (3, -3, -6, 8, 2, -3, 0), (5, -3, -6, 9, 1, -3, 4), (7, -2, -8, 10, -1, -4, 12)),
+        tear(sliver, (3, -8, 4, 2, 8, 2, 0), (5, -8, 4, 3, 8, 2, 3), (7, -9, 5, 3, 9, 2, 7)),
+        tear(sliver, (3, 7, -4, 11, 6, -2, 0), (5, 7, -5, 12, 6, -2, 3.5), (7, 8, -6, 12, 6, -3, 9)),
+        fire(lick, (1, -5, -5, -9, -10, -1, 5), (3, -7, -6, -14, -15, -2, 7), (6, -7, -10, -10, -20, -3, 4)),
+        fire(lick, (1, 4, -5, 8, -10, 1, 6), (3, 5, -7, 12, -16, 2, 8), (7, 9, -13, 16, -24, 3, 4)),
+        fire(lick, (1, 7, 1, 10, 2, -1, 5), (3, 9, 1, 14, 3, -2, 6.5), (6, 12, 0, 18, -3, -3, 3.5)),
+        fire(lick, (1, -2, 6, -3, 10, 1, 5), (3, -2, 8, -4, 14, 2, 6.5), (6, -3, 10, -3, 17, 2, 3.5)),
+        fire(lick, (1, -7, 2, -11, 4, -1, 5), (3, -9, 3, -18, 6, -2, 6), (6, -11, 2, -19, 1, -3, 3.5)),
+        fire(sliver, (5, -10, -3, 1, 10, 5, 5.5), (8, -8, -1, 1, 8, 4, 3)),
+        fire(sliver, (5, -3, -10, 8, -8, -3, 4.5), (8, 0, -13, 9, -12, -3, 2.5)),
+    ]
+    flecks = [(15, 24, 1, 5), (85, 26, 1, 6), (155, 23, 1, 5), (230, 25, 1, 6), (300, 22, 2, 6)]
+    heat = [(1, 4.4, 6.9, 2), (2, 3.8, 6.5, 3), (3, 3.4, 5.9, 3), (4, 3, 5.5, 3), (5, 2.5, 4.9, 2.5), (7, 2, 4, 2.5), (8, 1.3, 3, 2), (9, 1, 2, 2)]
+    return Blast(64, 12, shapes, FLASH[1], heat, [(2, 1), (5, 1), (7, 2), (10, 3)], flecks, relief=(8, 4))
+
+
+def small():
+    shapes = [
+        smoke(puff, (2, 0, 0, 4, 0), (4, 2, -2, 5.5, 40), (6, 4, -6, 4, 80), (7, 5, -8, 2.5, 100)),
+        smoke(sliver, (5, 3, -6, 8, -11, 1, 2.5), (7, 6, -10, 10, -14, 1, 2)),
+        fire(disc, (1, 0, 0, 4.6), (2, 0, 0, 5.6), (4, -1, 1, 5)),
+        fire(disc, (1, -4, -3, 3), (2, -5, -3, 3.8), (3, -5, -4, 3.2)),
+        fire(disc, (1, 4, -1, 2.8), (2, 5, -1, 3.4), (3, 6, -2, 3)),
+        fire(disc, (1, 0, 4.5, 2.8), (2, -1, 5.5, 3.4), (3, -1, 6, 3)),
+        tear(sliver, (2, -2, -3, 4, 1, -2, 0), (3, -2, -3, 5, 0, -2, 3), (4, -1, -4, 5, -1, -2, 7)),
+        tear(disc, (3, 10, -9, 3), (4, 6, -5, 5)),
+        fire(lick, (1, 2, -3, 5, -8, .5, 4), (2, 2, -4, 7, -11, 1, 5), (4, 4, -6, 8, -13, 2, 3.5)),
+        fire(sliver, (3, -6, -2, 1, 6, 3, 4), (5, -5, 0, 1, 5, 2.5, 2.5)),
+    ]
+    heat = [(1, 4.4, 6.9, 1.2), (2, 3.6, 6, 1.6), (3, 3, 5, 1.5), (4, 2.3, 4, 1.5), (5, 1.5, 3, 1.5)]
+    return Blast(32, 8, shapes, FLASH[0], heat, [(2, 1), (4, 2), (7, 3)], [(80, 10, 1, 4), (200, 11, 1, 5), (320, 9, 1, 4)], rim=(.7, 1.5), relief=(4, 2))
 
 
 def ship():
     """A hull going up bow to stern: two hits, the magazine, then the boilers. Drawn for a vessel lying along the screen."""
-    return chain((104, 144), 24, [(small(), 44, 104, 0), (small(1), 61, 82, 2), (medium(), 52, 98, 4), (small(), 42, 60, 4), (magazine(), 52, 74, 6), (medium(1), 57, 42, 9),
-                                  (small(1), 40, 34, 11)])
+    acts = [(small(), 44, 104, 0, False), (small(), 61, 82, 2, True), (medium(), 52, 98, 4, False), (small(), 42, 60, 4, False), (large(), 52, 74, 6, False),
+            (medium(), 57, 42, 9, True), (small(), 40, 34, 11, True)]
+    return paint((104, 144), 24, acts, relief=(13, 6))
 
 
-def shell(size, variant=0):
-    """The same burst where there is no air: its petals keep going."""
-    turn = (0, 40)[variant]
-    if size == 0:
-        lobes = [lobe(0, 0, 4.4, heat=7.8, cool=1.5)] + ring(4, turn + 20, 20, 3.3, 0, 7.4, .95, 9, uneven=(1.1, .8, 1.0, .7))
-        return Blast(40, lobes, 7, small(variant).flash, [(turn + 65, 22, 0, 6), (turn + 190, 24, 0, 6), (turn + 300, 21, 0, 5)], rim=(.7, 1.5), deep=4, airless=True)
-    if size == 1:
-        lobes = [lobe(0, 0, 9.5, heat=8.2, cool=1.2)] + ring(5, turn + 15, 30, 6.8, 0, 7.7, .66, 11, uneven=(1.12, .8, 1.0, .74, .95)) \
-            + ring(5, turn + 50, 42, 4, 0, 6.9, .62, 10, uneven=(.8, 1.15, .7, 1.0, .9))
-        flecks = [(turn + a, 46, 0, 9) for a in (30, 105, 170, 250, 320)]
-        return Blast(96, lobes, 10, medium(variant).flash, flecks, deep=8, airless=True)
-    lobes = [lobe(0, 0, 17, heat=8.4, cool=.9)] + ring(6, 10, 38, 12, 0, 7.9, .45, 15, uneven=(1.15, .8, 1.0, .72, 1.05, .9)) \
-        + ring(7, 35, 58, 7, 0, 7.2, .45, 13, uneven=(.8, 1.2, .7, 1.0, .85, 1.1, .75)) + ring(5, 60, 20, 6, 2, 7, .6, 12, uneven=(.8, 1.0, .7, 1.1, .9))
-    flecks = [(a, 84, 0, 12) for a in (8, 52, 118, 141, 196, 249, 283, 331)]
-    return Blast(176, lobes, 14, large().flash, flecks, rim=(1.2, 2.6), deep=14, airless=True)
+SPIKES = [[(20, 80, 26, 1), (95, 52, 18, -1), (150, 70, 22, 1), (215, 84, 28, -1), (290, 58, 20, 1)],
+          [(12, 84, 22, 1), (64, 50, 13, -1), (104, 70, 18, 1), (160, 46, 12, 1), (198, 86, 24, -1), (246, 60, 15, 1), (294, 76, 20, -1)],
+          [(6, 80, 19, 1), (40, 50, 11, -1), (72, 72, 16, 1), (112, 44, 10, -1), (140, 66, 15, 1), (190, 88, 24, -1), (226, 56, 13, 1), (256, 82, 20, -1), (300, 48, 11, 1),
+           (328, 70, 16, -1)]]
 
 
-GOLD = [("fire", k) for k in (3, 3, 3, 4, 4, 5, 6)]
-tinted = lambda name: [(name, k) for k in (1, 1, 2, 2, 3, 3, 4)]
-
-
-def special(kind):
-    """The player's own bursts: a ring of lobes thrown outward and nothing left behind. Gold for the nova, a wall of aqua for the barrier, a
-    scatter of violet for the storm."""
-    if kind == "nova":
-        lobes = ring(22, 0, 54, 10, 0, 7.6, .66, uneven=(1.1, .85, 1.0, .9, 1.15, .8, 1.0, .9))
-        flecks = [(a, 66, 0, 8) for a in (10, 55, 100, 150, 190, 235, 280, 325)]
-        return Blast(144, lobes, 9, [(0, 0, 11), (-8, -5, 7), (7, -8, 6), (9, 5, 7), (-4, 9, 6.5)], flecks, rim=(1.2, 2.4), deep=7, airless=True, ramp=GOLD)
-    if kind == "barrier":
-        lobes = ring(12, 15, 50, 17, 0, 7.4, .62, uneven=(1.0, .92, 1.05, .95, 1.0, .9))
-        return Blast(144, lobes, 9, [(0, 0, 12), (-9, 0, 8), (9, 0, 8), (0, -9, 7), (0, 9, 7)], [(a, 66, 0, 8) for a in (0, 60, 120, 180, 240, 300)], rim=(1.2, 2.4), deep=10,
-                     airless=True, ramp=tinted("aqua"))
-    lobes = ring(26, 0, 56, 7, 0, 7.6, .7, uneven=(1.25, .7, 1.0, .8, 1.2, .65, .95, 1.1)) + ring(9, 15, 38, 4.5, 1, 7.2, .85, uneven=(.8, 1.2, .7, 1.0, .9, 1.1, .75))
-    flecks = [(a, 60 + (k % 3) * 4, k % 2, 8) for k, a in enumerate((5, 32, 61, 98, 127, 160, 189, 222, 251, 284, 313, 342))]
-    return Blast(144, lobes, 9, [(0, 0, 9), (-7, -6, 6), (8, -5, 5.5), (5, 8, 6), (-8, 5, 5), (0, -11, 4)], flecks, rim=(1.2, 2.4), deep=7, airless=True, ramp=tinted("violet"))
+def shell(size):
+    """The same burst where there is no air: the fire splits along its cracks into spikes that break off and fly straight on, long on one side and
+    short on the other, until they redden and go out. Nothing is left to smoke."""
+    k, frames, canvas = ((.24, 7, 40), (.52, 10, 96), (1, 14, 176))[size]
+    n = frames - 1
+    shapes = [fire(disc, (1, 0, 0, 14 * k), (2, 0, 0, 19 * k), (n * .5, -3 * k, 4 * k, 17 * k), (n * .85, -5 * k, 6 * k, 8 * k))]
+    shapes += [fire(disc, (1, x * k * .8, y * k * .8, r * k * .8), (2, x * k, y * k, r * k), (n * .5, x * k * 1.25, y * k * 1.25, r * k * .7))
+               for x, y, r in ((-13, -8, 11), (10, -13, 10), (16, 5, 10), (-5, 15, 12))]
+    for angle, long, wide in ((20, 30, 15), (85, 27, 11), (150, 32, 14)):
+        a = np.radians(angle)
+        x, y = np.sin(a) * long * k, -np.cos(a) * long * k
+        shapes.append(tear(sliver, (2, -x, -y, x, y, 3 * k, 0), (n * .5, -x * 1.2, -y * 1.2, x * 1.2, y * 1.2, 4 * k, wide * k * 1.2), (n * .85, -x, -y, x, y, 4 * k, wide * k * .9)))
+    for angle, reach, wide, curl in SPIKES[size]:
+        a = np.radians(angle)
+        way = np.array((np.sin(a), -np.cos(a))) * reach * k
+        last = n if reach > 60 else n * .8
+        shapes.append(fire(lick, *[(f, *(way * root), *(way * tip), wide * k * .2 * curl, wide * k * fat)
+                                   for f, root, tip, fat in ((1, .04, .3, .9), (last * .3, .12, .64, 1), (last * .65, .4, .9, .7), (last, .7, 1, .36))]))
+    heat = [(1, 4.4, 6.9, 1 + 1.6 * k), (n * .3, 3.6, 6, 1 + 2 * k), (n * .6, 2.6, 4.6, 1 + 1.6 * k), (n, 1.2, 2.6, 1 + k)]
+    flecks = [(angle + 19, reach * k * 1.08, 0, n - (j % 2)) for j, (angle, reach, wide, curl) in enumerate(SPIKES[size])]
+    return Blast(canvas, frames, shapes, FLASH[size], heat, flecks=flecks, rim=((.7, 1.5), (1.0, 1.9), (1.2, 2.6))[size], straight=True)

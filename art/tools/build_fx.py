@@ -27,11 +27,11 @@ def variants(name, sets, durations, layer="glow", pivots=()):
 
 
 def small():
-    variants("blast_small", {"burst": blast.small().images(), "burst_b": blast.small(1).images()}, [30, 30, 40, 50, 50, 60, 70, 80])
+    variants("blast_small", {"burst": blast.small().images(), "burst_b": blast.small().images(True)}, [30, 30, 40, 50, 50, 60, 70, 80])
 
 
 def medium():
-    variants("blast_medium", {"burst": blast.medium().images(), "burst_b": blast.medium(1).images()}, [33, 40, 50, 60, 60, 70, 70, 80, 90, 90, 100, 110])
+    variants("blast_medium", {"burst": blast.medium().images(), "burst_b": blast.medium().images(True)}, [33, 40, 50, 60, 60, 70, 70, 80, 90, 90, 100, 110])
 
 
 LARGE = [40, 50, 60, 60, 70, 70, 80, 80, 80, 90, 90, 100, 100, 110, 110, 120, 130, 140]
@@ -48,8 +48,8 @@ def ship():
 
 
 def shells():
-    variants("shell_small", {"burst": blast.shell(0).images(), "burst_b": blast.shell(0, 1).images()}, [30, 40, 50, 50, 60, 70, 80])
-    variants("shell_medium", {"burst": blast.shell(1).images(), "burst_b": blast.shell(1, 1).images()}, [33, 40, 50, 60, 60, 70, 80, 90, 100, 110])
+    variants("shell_small", {"burst": blast.shell(0).images(), "burst_b": blast.shell(0).images(True)}, [30, 40, 50, 50, 60, 70, 80])
+    variants("shell_medium", {"burst": blast.shell(1).images(), "burst_b": blast.shell(1).images(True)}, [33, 40, 50, 60, 60, 70, 80, 90, 100, 110])
     images = blast.shell(2).images()
     plain("shell_large", images, LARGE, [("burst", 0, len(images) - 1)])
 
