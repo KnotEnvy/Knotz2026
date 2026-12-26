@@ -1,4 +1,4 @@
-"""Build the identity and interface art: python art/tools/ui/make.py [fonts|logo|kit|charts|hud|title|stills ...] [--out folder]"""
+"""Build the identity and interface art: python art/tools/ui/make.py [fonts|logo|kit|charts|hud|title|ending|stills ...] [--out folder]"""
 import sys
 from pathlib import Path
 
@@ -28,7 +28,7 @@ def fonts():
 
 
 JOBS = dict(fonts=fonts)
-for _name in ("logo", "kit", "charts", "hud", "title", "stills"):
+for _name in ("logo", "kit", "charts", "hud", "title", "ending", "stills"):
     def _job(name=_name):
         importlib.import_module(name).build(save)
     JOBS[_name] = _job

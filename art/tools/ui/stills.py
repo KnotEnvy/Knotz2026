@@ -437,6 +437,32 @@ def sector_card(w, h, sector=1):
     return a
 
 
+def ending(w, h, state="landfall"):
+    """The last scene: the painting, the flight going home across it, and the words. The second state is the hint."""
+    a = Art(w, h)
+    src = ase.Source(ART / "title/ending.aseprite")
+    frame = 0 if state == "landfall" else 4
+    ox = 40 if wide(w) else 440
+    for layer in ("sky", "cirrus", "storm", "cloud", "coast", "sea", "shore", "glow"):
+        a.blit(src.frame(frame, [layer])[:h, ox:ox + w])
+    mid = w // 2 if not wide(w) else 250
+    if state == "landfall":
+        ships = ase.Source(ART / "title/ending_flight.aseprite")
+        px, py, _, _ = ships.box("pivot")
+        x, y = (300, 338) if wide(w) else (100, 376)
+        for layer in ("hull", "glow"):
+            a.blit(ships.frame(0, [layer]), x - px, y - py)
+        write(a, mid, 30 if wide(w) else 22, "OPERATION LONG MERIDIAN", "label", c("slate", 1), None, "centre", track=1)
+        end = 46 if wide(w) else 38
+        for row in ("EVERY STORM", "HAS A SHORE") if wide(w) else ("EVERY", "STORM HAS", "A SHORE"):
+            end = headline(a, mid, end, row, 400, c("ivory", 5), "centre")
+        write(a, mid, end + 2, "Six sectors charted. The meridian is open.", "text", c("slate", 1), None, "centre")
+    else:
+        write(a, mid, 40 if wide(w) else 30, "ACT III", "titling", c("brass", 4), DROP, "centre", depth=2, track=3)
+        write(a, mid, 78 if wide(w) else 68, "Beyond the meridian, the signal carries.", "text", c("ivory", 4), DROP, "centre")
+    return a
+
+
 def record(w, h, won):
     a = backdrop(w, h, strike=not won, flight_out=won)
     data = dict(score=1482500, grazes=127, rolls=12, lives=2, grade="A", sector=6) if won else dict(score=86120, grazes=41, rolls=4, lives=0, grade="C", sector=1)
