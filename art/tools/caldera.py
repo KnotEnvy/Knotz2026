@@ -437,7 +437,50 @@ class Caldera(Chart):
         curved = skin == CURVED
         step[curved], ramp[curved] = self.top_coat.step[r, c][curved], self.top_coat.ramp[r, c][curved]
         out.ramp[wall], out.step[wall] = ramp, step.clip(0, 6)
-        self.panes(wall, skin, x, n, k, h, foot)
+        self.panes(wall, skin, x, n, k - self.rise[np.minimum(r + 1, self.h - 1), c].astype(int), h, foot)
+
+    def front(self, x, foot):
+        """The face standing on a line: which cells are its, how far along it they are, how high up."""
+        on = self.wall & (np.abs(self.y[self.source, self.c] - foot) < 4) & (self.heat[self.source, self.c] < .1)
+        return on, np.floor(self.x - self.shift(x, foot)).astype(int), self.up
+
+    def string(self, foot, x0, x1, k):
+        """A string course: a lit lip, its shadow, and gaps where stones have gone."""
+        on, dx, up = self.front(x0, foot)
+        on &= (dx >= 0) & (dx < x1 - x0) & (scatter(self.c // 7, foot) > .14)
+        for at, by in ((k + 1, 2), (k, 1), (k - 1, -1), (k - 2, -1)):
+            self.ground.shift(on & (up == at), by)
+
+    def arch(self, x, foot, half, tall):
+        """A blind arch: the wall steps back a hand's breadth inside it."""
+        on, dx, up = self.front(x, foot)
+        spring = tall - half
+        reach = np.where(up <= spring, np.abs(dx), np.hypot(dx, up - spring))
+        ring, inside = on & (reach >= half) & (reach < half + 2), on & (reach < half)
+        self.ground.shift(ring & ((self.c + up) % 4 > 0), 1)
+        self.ground.shift(inside, -1)
+        self.ground.shift(inside & ((dx < 2 - half) | (reach > half - 2) & (up > spring)), -1)
+
+    def window(self, x, foot, k):
+        """Three by six, round headed, a sill to catch the light."""
+        on, dx, up = self.front(x, foot)
+        pane = on & (np.abs(dx) <= 1) & (up >= k) & (up < k + 6 - (dx != 0))
+        for part, step in ((pane, 3), (pane & (dx == 0) & (up < k + 4), 4), (pane & (up == k + 3), 2)):
+            self.glowing[part] = (*palette.rgb("fire", step), 255)
+        self.ground.lay(on & (np.abs(dx) <= 2) & (up == k - 1), "scorch", 4)
+        self.ground.lay(on & (np.abs(dx) == 2) & (up >= k) & (up < k + 5), "scorch", 2)
+
+    def drain(self, x, foot, k):
+        """A mouth in the wall and the stain a hundred years of it have left."""
+        on, dx, up = self.front(x, foot)
+        ragged = scatter(up // 3, x) * 1.6
+        run = on & (up < k) & (np.abs(dx + np.round(np.sin(up * .5 + x)).astype(int)) < 1.2 + ragged)
+        self.ground.shift(run, -1)
+        self.ground.lay(run & (dx == 0) & (up < k * .7) & (up % 5 > 0), "kelp", 1)
+        self.ground.lay(run & (up < k * .3), "kelp", 0)
+        mouth = on & (np.abs(dx) <= 2) & (up >= k) & (up < k + 4 - (np.abs(dx) == 2))
+        self.ground.lay(mouth, "hewn", 0)
+        self.ground.lay(on & (np.abs(dx) <= 3) & (up == k - 1), "hewn", 4)
 
     def panes(self, wall, skin, x, n, k, h, foot):
         glow = np.zeros((len(x), 4), np.uint8)
