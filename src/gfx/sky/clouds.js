@@ -209,7 +209,7 @@ export class Clouds {
     gpu.fill();
   }
 
-  render(scene, light, view, ambient) {
+  render(scene, light, view, ambient, reuse = false) {
     const { gpu, batch } = this;
     this.place(view);
     this.cover = this.options.cover(view);
@@ -217,7 +217,7 @@ export class Clouds {
     batch.draw(this.mask, this.maskTarget, { light, blend: 'max' });
     gpu.into(this.stirTarget, [0, 0, 0, 0]);
     batch.draw(this.stirs.layer, this.stirTarget, { light, blend: 'add' });
-    this.paint(scene, light, ambient, false);
+    if (!reuse) this.paint(scene, light, ambient, false);
   }
 
   veil(scene, light, ambient) {

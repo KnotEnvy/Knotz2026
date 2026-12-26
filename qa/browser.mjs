@@ -125,19 +125,13 @@ try{
   }
   await terminal.evaluate(([outcome,final])=>{
    const g=window.__qaTerminalGame;
-   window.__qaTerminalCues={dispatches:0,oscillators:0};
-   const a=__qaTerminalAudio,play=a.playEvent.bind(a),create=a.ctx.createOscillator.bind(a.ctx);
-   let terminalCue=false;
-   a.ctx.createOscillator=()=>{if(terminalCue)__qaTerminalCues.oscillators++;return create();};
-   a.playEvent=(event,game)=>{terminalCue=['victory','gameover'].includes(event.type);if(terminalCue)__qaTerminalCues.dispatches++;try{play(event,game);}finally{terminalCue=false;}};
    if(outcome==='victory'){g.stage=final;g.boss=null;g.enemies=[];g._transition=.001;}
    else{g.player.hp=1;g.player.lives=1;g.player.invuln=0;g.bullets.push({x:g.player.x,y:g.player.y,vx:0,vy:0,r:5,kind:'red'});}
   },[outcome,CAMPAIGN_STAGES]);
   await terminal.locator('#endScreen').waitFor({state:'visible'});
   await terminal.locator('#skipCinemaButton').click();assert.ok(await terminal.locator('#retryButton').isVisible());
   const record=await terminal.evaluate(()=>({score:__qaTerminalGame.score,saved:Number(localStorage.getItem('2026-high-score')),mode:__qaTerminalGame.mode}));
-  const cues=await terminal.evaluate(()=>__qaTerminalCues);
-  if(terminalAudioReady){assert.equal(cues.dispatches,1);assert.equal(cues.oscillators,outcome==='victory'?(CAMPAIGN_STAGES>=6?0:9):3,'terminal cue voices (sfx.js victory: 5 brass + 4 bells, but after THE SOVEREIGN the score\'s ACT II COMPLETE sting carries it instead; gameover: 3 falling tones)');record.audio={verified:true,...cues};}
+  if(terminalAudioReady){await terminal.waitForFunction(outcome=>__qaTerminalAudio.score?.ended===outcome,outcome==='victory'?outcome:'gameover',{timeout:8000});record.audio={verified:true,score:outcome};}
   else record.audio={verified:false,reason:report.audioLimitation};
   assert.ok(record.saved>=record.score);await terminal.locator('#retryButton').click();assert.equal(await terminal.locator('#app').getAttribute('data-screen'),'play');
   assert.deepEqual(terminalErrors,[]);report.checks.terminalFlows.push({outcome,...record,errors:terminalErrors});await terminal.close();
