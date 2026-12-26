@@ -10,7 +10,7 @@ from harbour import beam
 DECK = 9
 
 
-def house(m, x, y, w, d, tall, roof="slate", wall="timber", along=True, name="", lit=(0, 1), rng=None):
+def house(m, x, y, w, d, tall, roof="slate", wall="timber", along=True, name="", rng=None):
     """Walls, a pitched roof and a lamp or two behind the south windows. (x, y) is the middle of the plot."""
     part, z = f"house{name}", DECK
     x0, x1, y0, y1, top, ridge = x - w / 2, x + w / 2, y - d / 2, y + d / 2, z + tall, z + tall + min(w, d) * .62
@@ -34,8 +34,8 @@ def house(m, x, y, w, d, tall, roof="slate", wall="timber", along=True, name="",
 
 
 def tree(m, x, y, r, n):
-    m.slab(ngon(x, y, r, 7), DECK + 3, DECK + 3 + r * 1.1, "teal", f"tree{n}", inset=.2, base=1.7, gain=3)
-    m.slab(ngon(x - .4, y - .4, r * .72, 7), DECK + 3 + r * 1.1, DECK + 3 + r * 1.9, "teal", f"tree{n}", inset=.4, base=2.4, gain=3)
+    m.slab(ngon(x, y, r, 7), DECK + 3, DECK + 3 + r * 1.1, "tarnish", f"tree{n}", inset=.2, base=1.7, gain=3)
+    m.slab(ngon(x - .4, y - .4, r * .72, 7), DECK + 3 + r * 1.1, DECK + 3 + r * 1.9, "tarnish", f"tree{n}", inset=.4, base=2.4, gain=3)
 
 
 def town():
@@ -55,8 +55,8 @@ def town():
     m.paint(ngon(0, -14, 13, 12), "steel", "deck", level=3, layer="hull")
     m.paint(ngon(0, -14, 9.6, 12), "steel", "deck", level=2, layer="hull")
     m.slab(ngon(0, -14, 5, 8), DECK - 1, DECK + 3, "tin", "fountain", base=2.6, gain=3)
-    m.slab(ngon(0, -14, 3.6, 8), DECK + 3, DECK + 3.3, "teal", "basin", base=3, gain=0)
-    roofs, walls = ("slate", "slate", "rust", "teal", "slate", "tin"), ("timber", "tin", "steel", "timber")
+    m.slab(ngon(0, -14, 3.6, 8), DECK + 3, DECK + 3.3, "tarnish", "basin", base=3, gain=0)
+    roofs, walls = ("slate", "slate", "rust", "tarnish", "slate", "tin"), ("timber", "tin", "steel", "timber")
     count = 0
     for side in (-1, 1):
         for row, (inner, y0, y1) in enumerate(((17, -106, -48), (37, -62, 2), (18, 30, 78), (36, 12, 84))):
@@ -76,7 +76,7 @@ def town():
     tip = (0, -57, DECK + 62)
     ring = rect(-5, -62, 5, -52)
     for i in range(4):
-        m.face([(*ring[i], DECK + 40), (*ring[(i + 1) % 4], DECK + 40), tip], "teal", f"spire{i}", base=2, gain=3.6)
+        m.face([(*ring[i], DECK + 40), (*ring[(i + 1) % 4], DECK + 40), tip], "tarnish", f"spire{i}", base=2, gain=3.6)
     m.face([(3 * np.cos(a), -51.7, DECK + 31 + 3 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 10)[:-1]], "sodium", "clock", base=2.6, gain=0, layer="glow", weight=1.4)
     for n, (x, y) in enumerate(((-7, 88), (5, 94), (-14, 97), (13, 88), (-3, 104), (12, 104), (-20, 90), (22, 95), (-8, -30), (10, -31), (-17, 3), (17, 2))):
         tree(m, x, y, rng.uniform(3.6, 5.4), n)
@@ -87,7 +87,7 @@ def town():
     for side in (-1, 1):
         for y in (-86, -8, 70):
             reach = 62 - abs(y + 8) * .06
-            works.bag(m, side * reach, y, 4, 78, 17.5, "teal", "iron", 1.9, side * y > 0)
+            works.bag(m, side * reach, y, 4, 78, 17.5, "tarnish", "iron", 1.9, side * y > 0)
             for t in (-20, 18):
                 m.slab(rect(side * reach - 1.3 if side > 0 else side * reach - 1.3, y + t - 1, side * reach + 1.3, y + t + 1), 20, 26, "iron", "girth", base=2)
                 beam(m, (side * 44, y + t), (side * (reach - 2), y + t), 1.8, 14, 4, "iron", "strut", base=2.2)

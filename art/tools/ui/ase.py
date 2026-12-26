@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from aseio import _bounds, _chunk, _string
+from aseio import _bounds, _chunk, _string, save
 
 
 def write(path, size, layers, durations, tags=(), slices=(), palette=(), hidden=()):
@@ -57,9 +57,7 @@ def write(path, size, layers, durations, tags=(), slices=(), palette=(), hidden=
     data = b"".join(frames)
     header = struct.pack("<IHHHHHIHIIB3xHBBhhHH84x", len(data) + 128, 0xA5E0, len(durations), width, height, 32, 1,
                          100, 0, 0, 0, len(palette), 1, 1, 0, 0, 16, 16)
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(header + data)
+    save(path, header + data)
 
 
 class Source:

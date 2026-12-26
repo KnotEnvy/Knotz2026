@@ -5,7 +5,6 @@ const reward = { gun: [-7, 0.24], enemy: [-5, 0.2], combat: [-4, 0.16] }, notice
   brace = { music: [-4, 0.7, 0.3], gun: [-7, 0.7], enemy: [-4, 0.5], combat: [-4, 0.5] },
   sight = { gun: [-4, 0.32], enemy: [-3, 0.25] };
 const entrance = { music: [-6, 1.3, 0.7], gun: [-6, 1.3], enemy: [-5, 1.2], combat: [-3, 1.2] };
-const alone = { music: [-20, 1.3, 0.3], gun: [-12, 1.4], enemy: [-12, 1.4], combat: [-9, 1.4], ambience: [-12, 1.5] };
 const ending = { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 1.6, 1.4] };
 export const GROUPS = { reward: { most: 2, hush: 4 }, blast: { shorten: 0.3 } };
 const GROUPED = [
@@ -163,9 +162,9 @@ export const CUES = {
       [name + '.end', { level: -7, bus: 'player', max: 1, duck: name === 'aurelia' ? { ...ending, ambience: [-3, 0.5, 1] } : ending }],
     ]),
   ),
-  ...Object.fromEntries(['vesper', 'halcyon', 'sovereign'].map(name => [name + '.arrive', { level: -7, bus: 'player', max: 1, duck: alone }])),
+  ...Object.fromEntries(['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => [name + '.arrive', { level: -7, bus: 'player', max: 1 }])),
   'vesper.wire': { level: -13, bus: 'player', max: 2, jitter: 0.03 },
-  'vesper.keel': { level: -9, bus: 'player', max: 1 },
+  'vesper.wash': { level: -10.5, bus: 'player', max: 4, jitter: 0.03 },
   'water.plunge': { level: -9, bus: 'player', max: 4, jitter: 0.03 },
   'halcyon.shear': { level: -9, bus: 'player', max: 2 },
   ...Object.fromEntries(['vesper', 'aurelia', 'crown', 'halcyon', 'sovereign'].map(name => [name + '.blow', { level: -12, bus: 'player', max: 6, jitter: 0.03 }])),
@@ -225,7 +224,7 @@ export const CUES = {
   fuse: { level: -21, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06 },
   shades: { level: -20, bus: 'ambience', max: 1, gap: 1 },
   gull: { level: -23, bus: 'ambience', max: 2, gap: 0.8, jitter: 0.06, vary: 5 },
-  thunder: { level: -24, bus: 'ambience', max: 2, gap: 1, jitter: 0.12 },
+  thunder: { level: -24, bus: 'ambience', max: 2, gap: 0.2, jitter: 0.12 },
   'beam.fire': { level: -11, bus: 'combat', max: 2, gap: 0.1, duck: heavy },
   'boss.enter': { level: -11, bus: 'combat', max: 1, duck: { ambience: [-8, 1.5, 1.5] } },
   'boss.phase': {

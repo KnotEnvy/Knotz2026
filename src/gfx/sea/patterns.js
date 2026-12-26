@@ -114,7 +114,7 @@ function net() {
   return out;
 }
 
-export function strokeTile(seed, { count, lengths, lie = -0.2, thick = 1, bow = 1 }) {
+export function strokeTile(seed, { count, lengths, lie, thick = 1 }) {
   const rnd = random(seed), n = TILE, data = new Uint8Array(n * n * 4), taken = new Uint8Array(n * n),
     at = (x, y) => (((y % n) + n) % n) * n + (((x % n) + n) % n);
   for (let i = 0; i < n * n; i++) data[i * 4] = 85;
@@ -127,7 +127,7 @@ export function strokeTile(seed, { count, lengths, lie = -0.2, thick = 1, bow = 
   };
   for (let placed = 0, tries = 0; placed < count && tries < 20000; tries++) {
     const x = Math.floor(rnd() * n), y = Math.floor(rnd() * n), length = lengths[Math.floor(rnd() ** 1.35 * lengths.length)];
-    const bend = (((0.6 + rnd() * 1.8) * length) / 14) * bow, tilt = lie + (rnd() - 0.5) * 0.2, phase = Math.floor(rnd() * 256);
+    const bend = ((0.6 + rnd() * 1.8) * length) / 14, tilt = lie + (rnd() - 0.5) * 0.2, phase = Math.floor(rnd() * 256);
     const line = Array.from({ length }, (_, i) => {
       const t = (i / (length - 1)) * 2 - 1;
       return { x: x + i, y: Math.round(y + tilt * i + bend * t * t), t };

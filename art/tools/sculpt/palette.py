@@ -4,8 +4,6 @@ import numpy as np
 
 import palette as shared
 
-ART = shared.ART
-
 
 class Palette:
     """The shared .gpl ramps, addressed as ('ivory', 3) or by the short name 'ivory3'."""
@@ -13,7 +11,7 @@ class Palette:
     def __init__(self, *names):
         self.ramps = {}
         for name in names:
-            self.ramps.update(shared.load(name))
+            self.ramps.update(shared.PALETTES[name])
         self._arrays = {}
 
     def __getitem__(self, name):
@@ -37,4 +35,3 @@ class Palette:
 
 
 FLEET = ('fleet',)
-SECTOR1 = ('fleet', 'sector1')

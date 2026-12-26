@@ -63,7 +63,6 @@ export class Sea {
   }
 
   prepare(states) {
-    this.states = states;
     this.lace ||= laceTile();
     for (const state of Object.values(states))
       if (!state.drawn && !this.tiles.has(state)) {
@@ -246,17 +245,17 @@ export class Sea {
     this.wrapping = false;
   }
 
-  ground(sprite, frame, x, y, flags = 0) {
-    if (sprite.terrain) this.terrain.frame(sprite, sprite.terrain[frame], x, y, flags);
-    if (sprite.bed) this.bed.frame(sprite, sprite.bed[frame], x, y, flags);
+  ground(sprite, frame, x, y) {
+    if (sprite.terrain) this.terrain.frame(sprite, sprite.terrain[frame], x, y);
+    if (sprite.bed) this.bed.frame(sprite, sprite.bed[frame], x, y);
     if (sprite.solid) {
       const land = (this.lands[this.landCount++] ||= {});
       land.solid = sprite.solid;
       land.x = x;
       land.y = y;
     }
-    this.surface.sprite(sprite, frame, x, y, flags);
-    if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
+    this.surface.sprite(sprite, frame, x, y);
+    if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y);
   }
 
   deck(solid, x, y) {
@@ -400,7 +399,7 @@ export class Sea {
     const waves = this.waveTextures.get(state) || this.waveTextures.values().next().value;
     u = gpu.use(this.foamProgram, this.foam[0], this.impulse, waves, this.laceTexture, this.targets.terrain);
     this.field(u);
-    gl.uniform1f(u.uTear, (state.tear ?? 0.24) * beats);
+    gl.uniform1f(u.uTear, 0.24 * beats);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
     gl.uniform2i(u.uDrift, step[0], step[1]);
@@ -525,8 +524,7 @@ export class Sea {
     gl.uniform3fv(u.uHull, hull);
     gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
     const eye = state.eye;
-    if (eye) gl.uniform4f(u.uEye, eye.x + MARGIN + this.across, eye.y - this.scroll, eye.radius, eye.power ?? 1);
-    else gl.uniform4f(u.uEye, 0, 0, 1, 0);
+    gl.uniform4f(u.uEye, eye.x + MARGIN + this.across, eye.y - this.scroll, eye.radius, eye.power);
     const steps = state.ramp.length;
     this.uniforms ||= this.colours();
     const k = this.uniforms;
@@ -540,17 +538,15 @@ export class Sea {
     gl.uniform4fv(u.uPath, this.flash?.path || k.path);
     gl.uniform3fv(u.uGild, this.flash?.gild || k.gild);
     this.flash = null;
-    gl.uniform1f(u.uLustre, state.lustre ?? 1);
+    gl.uniform1f(u.uLustre, state.lustre);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);
-    gl.uniform4fv(u.uShore, state.shore);
-    gl.uniform2fv(u.uCaustic, state.caustic);
+    gl.uniform1f(u.uShore, state.shore);
     gl.uniform1f(u.uDepthNoise, state.depthNoise);
     gl.uniform1f(u.uWash, state.wash);
-    gl.uniform1f(u.uStreak, state.streak || 1);
-    gl.uniform4f(u.uBloom, state.bloom?.power || 0, state.bloom?.crest || 9, state.bloom?.crests || 0, 0);
+    gl.uniform1f(u.uStreak, state.streak);
+    gl.uniform4f(u.uBloom, state.bloom.power, state.bloom.crest, state.bloom.crests, 0);
     gl.uniform3fv(u.uBloomColor, k.bloom);
-    gl.uniform4f(u.uRain, state.rain?.[0] || 0, state.rain?.[1] || 0, state.rain?.[2] || 0, state.rain?.[3] || 0);
     const across = Math.ceil(this.w / GRID) + 1, down = Math.ceil(this.h / GRID) + 1;
     gl.uniform3i(u.uGrid, across, this.w, this.h);
     gl.bindVertexArray(gpu.empty);

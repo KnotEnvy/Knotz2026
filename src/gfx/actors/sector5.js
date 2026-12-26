@@ -6,7 +6,7 @@ import { fly, hot, lost, mounted, put } from './common.js';
 import { charge, exhaust, flight, leaning, wound } from './life.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
-const BOMBERS = { 6: { dive: art('enemies/mirror_box_bomber'), climb: art('enemies/mirror_box_bomber_north') } };
+const BOMBERS = { 6: { climb: art('enemies/mirror_box_bomber_north') } };
 const GUNNERS = { 6: art('enemies/mirror_tail_gunner') }, GUNNER = art('enemies/tail_gunner');
 const ACES = { 6: art('enemies/mirror_sky_ace') }, SKY_ACE = art('enemies/sky_ace');
 const DRONE = art('enemies/drone');
@@ -64,8 +64,9 @@ actor('foundry', (e, view) => {
     const [mount, tag] = type === 'foundryBay' ? [BAY, 'destroyed'] : [BATTERY, 'stump'];
     put(view.air, mount, mount.tag(tag)[0], x, y);
   }
-  for (let n = 0, stack; (stack = sprite.point('stack_' + n, frame)); n++) {
-    if (view.fx.random() < view.dt * (worn ? 5 : 2.4)) smoke(view, at.x + stack[0], at.y + stack[1] - 4);
+  for (let n = 0; sprite.points['stack_' + n]; n++) {
+    const [dx, dy] = sprite.point('stack_' + n, frame);
+    if (view.fx.random() < view.dt * (worn ? 5 : 2.4)) smoke(view, at.x + dx, at.y + dy - 4);
   }
   if (worn && view.fx.random() < view.dt * 8)
     smoke(view, at.x + view.fx.random(-0.35, 0.35) * sprite.w, at.y + view.fx.random(-0.2, 0.25) * sprite.h, 1);

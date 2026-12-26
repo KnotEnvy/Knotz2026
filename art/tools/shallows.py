@@ -41,7 +41,7 @@ def wall(c, shape, top, steep=5, lee=26, ragged=7):
 
 class Shallows(Chart):
     def __init__(self):
-        super().__init__(LENGTH, LOOP, seed=71)
+        super().__init__(LOOP, seed=71)
         self.reefs, self.coasts, self.flats, self.pits, self.turn = [], [], [], [], 0
         self.rough = self.fractal(26, 3)
 
@@ -502,7 +502,7 @@ def tiles():
     c = build()
     tone, waves, net = sea.compose(c)
     maps, bed, ground, over, pieces = coded(c, tone, net), c.floor(), c.ground.image(), c.over, []
-    for name, x, y, at in c.cells(LOOP[1]):
+    for name, x, y, at in c.cells():
         h, w = maps[at].shape[:2]
         aseio.write(ART / f"world/shallows_{name}.aseprite", (w, h), [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [over[at]])],
                     [100], (), (), COLOURS, hidden=("chart",))

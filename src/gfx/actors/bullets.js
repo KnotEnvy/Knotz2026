@@ -1,16 +1,16 @@
-import { arts } from '../core/atlas.js';
+import { art, arts } from '../core/atlas.js';
 import { actor } from '../registry.js';
 import { muzzle } from '../fx/combat.js';
 
-const KINDS = arts('fx/bullet_', ['red', 'amber', 'rose', 'magenta', 'cyan', 'void', 'mirror', 'shard']);
+const magenta = art('fx/bullet_magenta');
 const fleet = (sector, kinds) => arts(`fx/bullet${sector}_`, kinds);
 const FLEETS = {
   1: fleet(1, ['amber', 'red', 'magenta', 'rose', 'cyan']),
   2: fleet(2, ['amber', 'red', 'magenta', 'rose', 'cyan']),
   3: fleet(3, ['amber', 'red', 'magenta', 'rose', 'cyan']),
   4: fleet(4, ['amber', 'red', 'magenta', 'rose', 'cyan', 'void']),
-  5: fleet(5, ['amber', 'red', 'rose', 'cyan', 'void']),
-  6: fleet(6, ['amber', 'red', 'rose', 'cyan', 'void', 'mirror', 'shard']),
+  5: { ...fleet(5, ['amber', 'red', 'rose', 'cyan', 'void']), magenta },
+  6: { ...fleet(6, ['amber', 'red', 'rose', 'cyan', 'void', 'mirror', 'shard']), magenta },
 };
 const own = (sector, name, kinds) => arts(`fx/bullet${sector}_${name}_`, kinds);
 const OWN = {
@@ -27,11 +27,10 @@ const PHASES = ['dir', 'dir1', 'dir2', 'dir3', 'dir4', 'dir5'];
 const FRESH = 1 / 50, TOGETHER = 7, SALVO = 12;
 const salvos = Array.from({ length: SALVO }, () => ({ x: 0, y: 0, vx: 0, vy: 0, kind: '' }));
 
-const look = (b, stage) => (b.own && OWN[stage]?.[b.kind]) || FLEETS[stage]?.[b.kind] || KINDS[b.kind] || KINDS.red;
+const look = (b, stage) => (b.own && OWN[stage][b.kind]) || FLEETS[stage][b.kind];
 
 function cell(sprite, b, phase) {
   const angle = Math.atan2(b.vx, -b.vy);
-  if (sprite.tags.pulse) return sprite.dir(angle, b.age % 0.2 < 0.1 ? 'dir' : 'pulse');
   if (!sprite.tags.dir) return sprite.at(b.age);
   let count = 1;
   while (sprite.tags[PHASES[count]]) count++;

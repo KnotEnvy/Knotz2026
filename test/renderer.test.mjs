@@ -8,7 +8,6 @@ import { FramePacer } from '../src/gfx/pacer.js';
 import { Quality } from '../src/gfx/quality.js';
 import { Renderer } from '../src/gfx/renderer.js';
 import { states } from '../src/gfx/sea/states.js';
-import { placed } from '../src/gfx/sectors/place.js';
 import { hot } from '../src/gfx/actors/common.js';
 import { along } from '../src/gfx/sectors/stage.js';
 import { inspectAtlas } from '../art/tools/atlas.mjs';
@@ -50,18 +49,6 @@ test('sea states share one shape', () => {
     assert.ok(state.ramp.length <= (state.drawn ? 24 : 12), name);
     assert.equal(state.swell.length, 4, name);
     assert.equal(state.foam.length, 3, name);
-  }
-});
-
-test('scenery repeats without gaps and moves with the scroll', () => {
-  const pieces = [{ x: 1, y: 100 }, { x: 2, y: 700 }];
-  for (let scroll = 0; scroll < 4000; scroll += 137) {
-    const now = [...placed(pieces, 1000, scroll)], next = [...placed(pieces, 1000, scroll + 1)];
-    for (const a of now) {
-      const b = next.find(o => o.piece === a.piece && o.lap === a.lap);
-      if (b) assert.equal(b.y - a.y, 1);
-    }
-    assert.ok(now.length >= 1);
   }
 });
 

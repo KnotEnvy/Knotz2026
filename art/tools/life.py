@@ -20,10 +20,10 @@ def gull(lift):
     return m
 
 
-def gull_frames(bird=gull):
+def gull_frames(bird=gull, headings=(("ne", 40), ("se", 140), ("sw", 220), ("nw", 320))):
     beat = [.75, .35, -.1, -.45, -.15, .4]
     tags, frames = [], []
-    for name, heading in (("ne", 40), ("se", 140), ("sw", 220), ("nw", 320)):
+    for name, heading in headings:
         tags.append((name, len(frames), len(frames) + len(beat) - 1))
         frames += [forge.render(bird(b), (17, 17), forge.spin(heading), cast=0, clean=False).image() for b in beat]
     return frames, tags
@@ -124,7 +124,7 @@ def shoal_frames(size=(37, 29), count=15, seed=4, frames=8):
     return out
 
 
-def afloat(make, size, heading, foot=None, sway=5, wet=("keel",), frames=6, bob=.5):
+def afloat(make, size, heading, foot=None, sway=5, wet=("keel",), frames=6):
     """Rock a hull about its keel. Returns colour layers and the waterline mask per frame."""
     renders = []
     for k in range(frames):

@@ -87,7 +87,7 @@ def soundings(c):
 
 
 def build():
-    c = Chart(LENGTH, LOOP, seed=83)
+    c = Chart(LOOP, seed=83)
     c.wrecks = []
     afloat(c)
     for sunk, x, y in c.wrecks:
@@ -125,7 +125,7 @@ def tiles():
     ground3.write()
     c = build()
     maps, bed, ground, glow, pieces = coded(c), c.floor(), c.picture, c.glowing, []
-    for name, x, y, at in c.cells(LOOP[1]):
+    for name, x, y, at in c.cells():
         h, w = maps[at].shape[:2]
         layers = [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [c.over[at]])] + ([("glow", [glow[at]])] if glow[at].any() else [])
         aseio.write(ART / f"world/crown_{name}.aseprite", (w, h), layers, [100], (), (), COLOURS, hidden=("chart",))

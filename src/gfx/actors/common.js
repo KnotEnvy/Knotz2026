@@ -2,7 +2,7 @@ import { LIT, WHITE, struck, strikes } from '../core/batch.js';
 
 const pulses = new WeakMap();
 const FLASH = { small: { every: 0.16, lasts: 0.06, light: 0.7, heavy: 1 }, big: { every: 0.34, lasts: 0.03, light: 0.8, heavy: 1 } };
-export const large = e => !!e.w || e.r >= 25;
+const large = e => !!e.w || e.r >= 25;
 
 export function hot(e) {
   const kind = large(e) ? FLASH.big : FLASH.small, age = e.age || 0;
@@ -54,12 +54,12 @@ export function put(layer, sprite, frame, x, y, flash = 0, flags = LIT) {
   if (sprite.glow) layer.frame(sprite, sprite.glow[frame], x, y);
 }
 
-export function fly(sprite, frame, e, view, { lift = 14, flags = LIT, under = null } = {}) {
+export function fly(sprite, frame, e, view, { lift = 14, under = null } = {}) {
   const x = view.px(e.x), heat = hot(e), y = view.px(e.y) - (heat && !large(e) ? 1 : 0);
   if (view.sector.sea) view.sea.shadow(sprite, frame, x, y, lift);
-  view.sky?.pass(sprite, frame, e, x, y, lift, flags);
+  view.sky?.pass(sprite, frame, e, x, y, lift, LIT);
   under?.(x, y);
-  put(view.air, sprite, frame, x, y, heat, flags);
+  put(view.air, sprite, frame, x, y, heat);
   view.mounts.set(e.id, { x, y });
   looks.set(e.id, { sprite, frame, x, y, time: view.time, id: e.id });
   return { x, y };

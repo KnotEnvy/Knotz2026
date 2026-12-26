@@ -31,7 +31,7 @@ def sail(m, x0, x1, y0, y1, z, part, torn=0, seed=1):
                 continue
             ax, ay = x0 + (x1 - x0) * i / cols, y0 + (y1 - y0) * j / rows
             bx, by = x0 + (x1 - x0) * (i + 1) / cols, y0 + (y1 - y0) * (j + 1) / rows
-            m.face([(ax + .5, ay + .5, z), (bx - .5, ay + .5, z), (bx - .5, by - .5, z), (ax + .5, by - .5, z)], "vapour", f"{part}{i}.{j}", base=1.9 + .6 * ((i + j) % 2), gain=5)
+            m.face([(ax + .5, ay + .5, z), (bx - .5, ay + .5, z), (bx - .5, by - .5, z), (ax + .5, by - .5, z)], "vitreous", f"{part}{i}.{j}", base=1.9 + .6 * ((i + j) % 2), gain=5)
     bar(m, (x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2), 1.8, z, 1.2, part + "mast", 3)
     for y in (y0, y1):
         bar(m, (x0, y), (x1 - (x1 - x0) * torn * .8, y), 1.3, z, 1, part + "frame", 3)
@@ -229,7 +229,7 @@ def atlas(r=62):
             if hole < .42:
                 continue
             land = high(j / cols, i / rows) > .53
-            m.face([at(a, c, r), at(a, d, r), at(b, d, r), at(b, c, r)], "mylar" if land else "vapour", "land" if land else "glass", base=(.9 if land else 1.1) - (.7 if hole < .5 else 0), gain=1.5 if land else 4)
+            m.face([at(a, c, r), at(a, d, r), at(b, d, r), at(b, c, r)], "mylar" if land else "vitreous", "land" if land else "glass", base=(.9 if land else 1.1) - (.7 if hole < .5 else 0), gain=1.5 if land else 4)
     m.faces += [f for f in ball(r * .8)]
     line = lambda pts, wide, ramp_, part, **kw: [m.face([at(p[0] - wide[0], p[1] - wide[1], r + .7), at(q[0] - wide[0], q[1] - wide[1], r + .7), at(q[0] + wide[0], q[1] + wide[1], r + .7), at(p[0] + wide[0], p[1] + wide[1], r + .7)], ramp_, part, **kw) for p, q in zip(pts, pts[1:])]
     for lat in (-.9, -.45, 0, .45, .9):

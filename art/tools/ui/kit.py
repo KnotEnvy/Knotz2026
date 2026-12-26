@@ -5,7 +5,7 @@ import ase
 from draw import Art, outline, rounded, shift
 from faces import write
 from palette import ART
-from tone import GRAPHITE, INK, NIGHT, PAPER, PAPER_EDGE, PAPER_HI, PAPER_LO, RED, RED_DEEP, SWATCHES, c
+from tone import GRAPHITE, INK, NIGHT, PAPER, PAPER_HI, PAPER_LO, RED, RED_DEEP, SWATCHES, c
 
 KEY = {"k": c("table", 0), "K": c("table", 1), "n": c("slate", 1), "b": c("slate", 2), "B": c("slate", 3), "C": c("slate", 4),
        "w": c("ivory", 5), "i": c("ivory", 4), "t": c("ivory", 3), "g": c("ivory", 2), "u": c("ivory", 1), "v": c("ivory", 0),
@@ -27,14 +27,14 @@ def grid(text, key=KEY):
     return out
 
 
-def dropped(image, colour=None, pad=1):
+def dropped(image):
     """Hard shadow to the lower right, as the lettering has."""
     h, w = image.shape[:2]
-    out = np.zeros((h + pad, w + pad, 4), np.uint8)
-    solid = np.zeros((h + pad, w + pad), bool)
+    out = np.zeros((h + 1, w + 1, 4), np.uint8)
+    solid = np.zeros((h + 1, w + 1), bool)
     solid[:h, :w] = image[..., 3] > 0
     for dx, dy in ((1, 1), (1, 0), (0, 1)):
-        out[shift(solid, dx, dy)] = colour or c("slate", 0)
+        out[shift(solid, dx, dy)] = c("slate", 0)
     out[:h, :w][solid[:h, :w]] = image[solid[:h, :w]]
     return out
 
@@ -49,9 +49,9 @@ def states(names):
     return [(n, k, k) for k, n in enumerate(names)]
 
 
-def paper_sheet(w=24, h=24, shadow=3):
-    a = Art(w + shadow, h + shadow)
-    a.rect(shadow, shadow, w, h, NIGHT)
+def paper_sheet(w=24, h=24):
+    a = Art(w + 3, h + 3)
+    a.rect(3, 3, w, h, NIGHT)
     a.rect(0, 0, w, h, PAPER)
     a.rect(0, 0, w, 1, PAPER_HI)
     a.rect(0, 0, 1, h, PAPER_HI)
@@ -116,7 +116,7 @@ def tag_card():
     return a
 
 
-BUTTON = dict(rest=("ivory", 4, 5, 2, 1), focus=("oxblood", 4, 5, 2, 1), pressed=("oxblood", 3, 3, 1, 0), disabled=("ivory", 2, 2, 1, 0))
+BUTTON = dict(rest=("ivory", 4, 5, 2, 1), focus=("oxblood", 4, 5, 2, 1), pressed=("oxblood", 3, 3, 1, 0))
 
 
 def button(state):
@@ -127,8 +127,6 @@ def button(state):
     a.mask(seat, NIGHT, 0, 2)
     top = 0 if lift else 2
     lip = 3 if lift else 1
-    if state == "disabled":
-        top, lip = 2, 1
     body = rounded(22, 19 - top, 2)
     a.mask(body, c(ramp, side), 1, top + 1)
     face = rounded(22, 19 - top - lip, 2)
@@ -196,7 +194,7 @@ kk......
 
 
 def rules():
-    """Four dividers, each a 16 pixel tile: pencil, printed double rule, scale bar, route dashes."""
+    """Three dividers, each a 16 pixel tile: pencil, printed double rule, route dashes."""
     pencil = Art(16, 5)
     for x in range(16):
         if x not in (5, 11, 12):
@@ -206,14 +204,10 @@ def rules():
     double = Art(16, 5)
     double.rect(0, 0, 16, 2, INK)
     double.rect(0, 4, 16, 1, INK)
-    scale = Art(16, 5)
-    scale.rect(0, 0, 16, 1, INK)
-    scale.rect(0, 4, 16, 1, INK)
-    scale.rect(0, 1, 8, 3, INK)
     route = Art(16, 5)
     route.rect(0, 1, 5, 2, RED)
     route.rect(8, 1, 5, 2, RED)
-    return [pencil, double, scale, route]
+    return [pencil, double, route]
 
 
 WEAR = [(3, 2), (4, 2), (4, 3), (17, 0), (18, 0), (27, 6), (27, 7), (28, 7), (9, 11), (10, 11), (21, 14), (2, 18), (2, 19), (3, 19),
@@ -252,14 +246,13 @@ def stamp(text, colour=None, font="display", pad=4, lean=True):
     return out
 
 
-def grade_stamp(letter, colour=None):
+def grade_stamp(letter):
     import logo
-    colour = colour or RED_DEEP
     a = Art(68, 68)
-    a.ring(34, 34, 34, 3, colour)
-    a.ring(34, 34, 29, 1, colour)
+    a.ring(34, 34, 34, 3, RED_DEEP)
+    a.ring(34, 34, 29, 1, RED_DEEP)
     m = logo.GRADES[letter]()
-    a.mask(m, colour, 34 - m.shape[1] // 2, 14)
+    a.mask(m, RED_DEEP, 34 - m.shape[1] // 2, 14)
     return worn(a.a)
 
 
@@ -410,7 +403,7 @@ w.wtwwtwwtwtwtt.t
 CAST = {**KEY, "7": c("copper", 4), "8": c("copper", 5), "p": c("nebula", 1), "P": c("nebula", 2), "L": c("nebula", 3), "F": c("spray", 2), "V": c("spray", 0),
         "v": c("chrome", 2), "B": c("chrome", 3), "C": c("chrome", 4), "5": c("chrome", 5)}
 ENAMEL = dict(kestrel=(("slate", 2), ("slate", 3)), manta=(("amber", 1), ("amber", 2)), wraith=(("cloud", 2), ("cloud", 3)),
-              vesper=(("glass", 1), ("teal", 2)), aurelia=(("scorch", 1), ("scorch", 2)), crown=(("murk", 2), ("murk", 4)),
+              vesper=(("glass", 1), ("tarnish", 2)), aurelia=(("scorch", 1), ("scorch", 2)), crown=(("murk", 2), ("murk", 4)),
               leviathan=(("gale", 2), ("gale", 4)), halcyon=(("gilt", 2), ("gilt", 3)), sovereign=(("chrome", 1), ("vapour", 1)))
 
 
@@ -505,7 +498,7 @@ def build():
     nudged = np.zeros_like(arrow)
     nudged[:, 1:] = arrow[:, :-1]
     save("cursor", [arrow, nudged], [("point", 0, 1)], durations=[420, 180])
-    save("divider", rules(), states(["pencil", "double", "scale", "route"]))
+    save("divider", rules(), states(["pencil", "double", "route"]))
     save("pip", [pip(True), pip(False)], states(["full", "empty"]))
     save("clip", [clip()])
     save("ribbon", [ribbon(n) for n in RIBBONS], states(list(RIBBONS)))

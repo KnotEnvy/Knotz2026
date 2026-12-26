@@ -8,10 +8,6 @@ import forge
 import palette
 from craft import act1, navy
 
-SECTOR4 = palette.load("sector4")
-palette.RAMPS.update(SECTOR4)
-palette.LOOKUP.update({c: (r, i) for r, cols in SECTOR4.items() for i, c in enumerate(cols)})
-
 KEY = {
     **{str(i): ("gunmetal", i) for i in range(7)},
     "k": ("amber", 0), "o": ("amber", 1), "O": ("amber", 2), "P": ("amber", 3),

@@ -99,7 +99,7 @@ class Hand:
         a = np.arange(sides) * 2 * np.pi / sides
         self.patch([(x + np.cos(t) * radius, y + np.sin(t) * radius) for t in a], **kw)
 
-    def stamp(self, rows, p, key, space="model", anchor=(.5, .5), glass=True, parts=None):
+    def stamp(self, rows, p, key, space="model", anchor=(.5, .5), parts=None):
         """Pixels placed as drawn: rows of characters looked up in key as (ramp, step), or a number to step the tone."""
         x, y = self.at(p) if space == "model" else self.on(*p)
         x0, y0 = int(round(x - len(rows[0]) * anchor[0])), int(round(y - len(rows) * anchor[1]))
@@ -109,9 +109,9 @@ class Hand:
                     continue
                 value = key[ch]
                 if isinstance(value, int):
-                    self.put(x0 + dx, y0 + dy, by=value, parts=parts, glass=glass)
+                    self.put(x0 + dx, y0 + dy, by=value, parts=parts, glass=True)
                 else:
-                    self.put(x0 + dx, y0 + dy, to=value, parts=parts, glass=glass)
+                    self.put(x0 + dx, y0 + dy, to=value, parts=parts, glass=True)
 
     def glaze(self, tones, dark, frame):
         """Glass painted as glass: bands across the light from the lit shoulder to the dark one, a bright lip where

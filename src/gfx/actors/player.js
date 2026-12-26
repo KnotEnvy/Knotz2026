@@ -68,9 +68,9 @@ function arcs(layer, x, y, time, i) {
   if (beat % 4 !== 3) layer.sprite(STUN, ((beat >> 2) + beat) % 4, x, y + (beat % 3) - 1, beat & 2 ? FLIP : 0);
 }
 
-function glint(hero, sprite, index, step, tag, size, x, y) {
+function glint(hero, sprite, index, step, tag, late, x, y) {
   const [dx, dy] = sprite.point('g' + step, index);
-  hero.whole(GLINT, GLINT.tag(tag)[0] + size, x + dx, y + dy);
+  hero.whole(GLINT, GLINT.tag(tag)[0] + late, x + dx, y + dy);
 }
 
 function shielded(p, sprite, bank, { hero, time, reduced }, x, y) {
@@ -79,8 +79,8 @@ function shielded(p, sprite, bank, { hero, time, reduced }, x, y) {
   hero.whole(sprite, index, x, y);
   if (last || reduced || state === FLASH) return;
   const step = Math.floor(beat / 0.08);
-  if (step < STATIONS) glint(hero, sprite, index, step, 'shield', 1, x, y);
-  if (step > 0 && step <= STATIONS) glint(hero, sprite, index, step - 1, 'shield', 2, x, y);
+  if (step < STATIONS) glint(hero, sprite, index, step, 'shield', 0, x, y);
+  if (step > 0 && step <= STATIONS) glint(hero, sprite, index, step - 1, 'shield', 1, x, y);
 }
 
 function mirrored(p, sprite, bank, { hero, time, reduced }, x, y) {
@@ -89,7 +89,7 @@ function mirrored(p, sprite, bank, { hero, time, reduced }, x, y) {
   if (reduced) return hero.whole(sprite, first + 3, x, y);
   const step = Math.floor(beat / (ending ? 0.03 : 0.06));
   if (step < SWEEP) return hero.whole(sprite, first + step, x, y);
-  for (const side of [0, 3]) glint(hero, sprite, first, side + Math.min(2, step - SWEEP), 'mirror', step - SWEEP < 3 ? 1 : 2, x, y);
+  for (const side of [0, 3]) glint(hero, sprite, first, side + Math.min(2, step - SWEEP), 'mirror', step - SWEEP < 3 ? 0 : 1, x, y);
 }
 
 actor('player', (p, view) => {

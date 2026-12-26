@@ -84,7 +84,7 @@ def kestrel_signature():
     return a
 
 
-def special(name, spots):
+def special(spots):
     a = sheet()
     for x, y in spots:
         round_shot(a, x, y, True)
@@ -95,7 +95,7 @@ SPOTS = ((9, 10), (22, 7), (55, 8), (66, 15), (8, 34), (66, 36), (14, 50), (31, 
 
 
 def kestrel_nova():
-    a, cx, cy = special("kestrel", SPOTS)
+    a, cx, cy = special(SPOTS)
     for k in range(16):
         t = k * math.pi / 8 + .2
         r0, r1 = (13, 17) if k % 2 else (12, 21)
@@ -148,7 +148,7 @@ def manta_signature():
 
 
 def manta_barrier():
-    a, cx, cy = special("manta", SPOTS)
+    a, cx, cy = special(SPOTS)
     for r, t, ink in ((13, 1, INK_SOFT), (17, 1, INK_SOFT), (22, 2, RED)):
         points = [(cx + round(math.sin(k * math.pi / 3) * r), cy - round(math.cos(k * math.pi / 3) * r)) for k in range(7)]
         a.path(points, ink, t=t)
