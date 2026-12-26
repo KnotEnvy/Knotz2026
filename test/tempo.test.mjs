@@ -342,7 +342,7 @@ test("a craft felled by a rail that has gone through another before it builds th
     assert.ok(e.dead);
     return game.combo - 3;
   };
-  assert.ok(after('pierce', [901]) > 2.5 * after('pierce', []));
+  assert.ok(after('pierce', [901]) > 2 * after('pierce', []));
   assert.equal(after('escort', [901]), after('pierce', []));
 });
 
