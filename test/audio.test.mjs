@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
 import { interludeAfter } from '../src/sim/constants.js';
+import { sectorAt } from '../src/campaign.js';
 import { STAGES } from '../src/campaign.js';
 
 const root = resolve(import.meta.dirname, '..'), RATE = 48000;
@@ -294,6 +295,34 @@ test('the siren is locked to the boss warning and stops with it', async () => {
   e.step(game, 0.1);
   const again = e.audio.voices.live.find(v => v.name === 'alert.boss' && !v.stopped);
   assert.ok(again && again.source.offset > MANIFEST.cues['alert.boss'].takes[0][0] + 0.3, 'resumes where the warning is');
+});
+
+test('each letter of the flagship on the warning ticks once, and none when effects are reduced', async () => {
+  for (const steady of [false, true]) {
+    const e = await engine(), game = field({ time: 48, stageTime: 48, steady }), play = e.audio.voices.play;
+    let ticks = 0;
+    e.audio.voices.play = function (name, ...rest) {
+      ticks += name === 'ui.tick';
+      return play.call(this, name, ...rest);
+    };
+    await e.run(game, 14);
+    assert.equal(ticks, steady ? 0 : sectorAt(game.stage).flagship.replace(/\s/g, '').length);
+  }
+});
+
+test('a chain that falls is heard falling; a chain too short to lose is not', async () => {
+  for (const [combo, notes] of [[6, 3], [1.2, 0]]) {
+    const e = await engine(), game = field({ combo }), rates = [], play = e.audio.voices.play;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (name, now, options) {
+      if (name === 'medal') rates.push(options.rate);
+      return play.call(this, name, now, options);
+    };
+    game.combo = 1 + (combo - 1) * 0.4;
+    send(e, game, { type: 'shieldHit', x: 200, y: 600, value: 1 });
+    assert.equal(rates.length, notes);
+    assert.ok(rates.every((r, i) => !i || r < rates[i - 1]));
+  }
 });
 
 test('music follows its form to the sample with whole-sample bars at 44.1 and 48 kHz', async () => {

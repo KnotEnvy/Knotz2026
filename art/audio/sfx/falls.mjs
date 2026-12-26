@@ -238,9 +238,17 @@ function thunderhead(r) {
     p.hiss(t => ease(t / 0.06) * exp(t, len * 0.36) * roll(t), null, { gain, at, len, pan, colour: 'pink', sweep: ['lp', glide(top, 420, len), 0.12] });
   p.hiss(t => ease(t / 0.6) * exp(Math.max(0, t - 0.9), 0.9) * rain(t), [['hp', 2400, 0.6], ['lp', 9500, 0.6]], { gain: 0.8, at: bolt + 0.2, wide: true });
   p.hiss(t => ease(t / 0.5) * exp(Math.max(0, t - 0.9), 0.8) * gust(t), null, { gain: 1, at: bolt + 0.35, wide: true, sweep: ['bp', t => 900 + 700 * gust(t + 3), 0.5] });
-  weight(p, bolt, 1.3, 120, 38, 0.6);
+  weight(p, bolt, 2.1, 120, 40, 0.6);
+  const fire = grain(r, 15, 0.35), burn = t => ease((t - 0.03) / 0.16) * exp(Math.max(0, t - 0.4), 0.42) * fire(t);
+  p.hiss(burn, null, { gain: 4.6, at: bolt, colour: 'pink', wide: true, sweep: ['bp', t => 170 + 720 * hump(0.26, 0.6)(t), 0.2] });
+  p.hiss(burn, [['hp', 46, 0.6], ['lp', 190, 0.6]], { gain: 4.4, at: bolt + 0.02, colour: 'brown', wide: true });
+  for (const [at, pan] of [[bolt + 0.3, -0.5], [bolt + 0.5, 0.5]]) {
+    weight(p, at, 1.7, 128, 46, 0.24);
+    p.hiss(t => ease(t / 0.02) * exp(t, 0.17), [['hp', 80, 0.6], ['lp', 850, 0.6]], { gain: 2.4, at, len: 0.8, pan, colour: 'pink' });
+  }
+  for (let i = 0; i < 12; i++) clank(p, r, bolt + 0.14 + 0.085 * i * j(r, 0.3), 0.75 * exp(i, 8), (900 + 90 * i) * j(r, 0.2), 0.05);
   p.drive(1.5).room('sky', 0.14).eq(['hp', 70, 0.7], ['hs', 4200, 0.7, -6]);
-  lift(p.c, t => (t < 0.24 ? -6.5 : t < 0.7 ? -9 : t < bolt - 0.06 ? -19 : -10 - 4.2 * (t - bolt)), 0.12);
+  lift(p.c, t => (t < 0.24 ? -6.5 : t < 0.7 ? -9 : t < bolt - 0.06 ? -19 : -8.6 - 4.8 * (t - bolt)), 0.12);
   return p.out(0.8);
 }
 

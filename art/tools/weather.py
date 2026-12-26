@@ -108,6 +108,21 @@ def polar():
     return m.high
 
 
+ROWS = [
+    ([(-60, 1190), (-10, 1206), (50, 1204), (96, 1220)], (3, 7, 9, 6, 2)), ([(150, 1250), (204, 1268), (262, 1264), (310, 1280)], (2, 7, 10, 7, 3)),
+    ([(-40, 1310), (20, 1330), (90, 1326), (150, 1344)], (3, 8, 11, 7, 2)), ([(190, 1370), (250, 1390), (320, 1384)], (2, 9, 11, 5)),
+    ([(-60, 1430), (10, 1452), (90, 1448), (160, 1466)], (4, 10, 12, 8, 2)), ([(180, 1500), (250, 1522), (330, 1514)], (2, 10, 12, 6)), ([(-30, 1556), (50, 1576), (130, 1570)], (3, 10, 9, 2)),
+]
+
+
+def rows():
+    """Cloud streets over the pack: short rows of small heaps lying along the wind, each row beside the next."""
+    m = Mass(SHEET, 51)
+    for points, sizes in ROWS:
+        m.street(points, sizes, 1.0, 1.0, 6, .45)
+    return m.high
+
+
 def lay(sheet, high, base, cuts, soft, least=8, shade=(1.5, 1), fall=.75, reach=26):
     """Light one form and lay it over what is already there."""
     tone, height, top = sheet
@@ -131,6 +146,7 @@ def weather():
     j = np.broadcast_to(s.climb(), tone.shape)
     lay(sheet, fair(), .62, (-.55, -.12, .3, .75), .7)
     lay(sheet, polar(), .74, (-.6, -.12, .2, .7), .7, 6)
+    lay(sheet, rows(), .93, (-.5, -.05, .5, 9), .7, 5)
     crown, less, boil = anvil()
     lay(sheet, less, .78, (-.6, -.15, .28, .7), .7)
     lay(sheet, crown, .86, (-.7, -.12, .22, .9), 1.0, fall=.5, reach=40)
@@ -144,4 +160,5 @@ def weather():
     warm = np.interp(late, (0, 150, 290, 400, 520), (0, 1, 2, 3, 9))
     ramp[brush.whole((tone >= warm) & (j < 640), 10)] = 1
     ramp[(tone >= np.interp(j, (770, 830, 900), (9, 3, 2))) & (j > 700)] = 2
+    ramp[rows() > .6] = 0
     return ramp, tone, height
