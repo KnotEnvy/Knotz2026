@@ -3,16 +3,37 @@ import { MANIFEST } from './manifest.js';
 const { sync } = MANIFEST;
 const pulse = t => Math.sin((Math.PI * t) / sync.length) ** 2 * Math.sin(2 * Math.PI * (1400 * t + 110000 * t * t));
 
+const NEARBY = 16, templates = new Map();
+function templateFor(rate) {
+  if (!templates.has(rate)) {
+    const samples = Float32Array.from({ length: Math.round(sync.length * rate) }, (_, i) => pulse(i / rate));
+    templates.set(rate, { samples, power: samples.reduce((sum, v) => sum + v * v, 0) });
+  }
+  return templates.get(rate);
+}
+
 export function findStart(samples, rate) {
-  const n = Math.round(sync.length * rate), template = Float32Array.from({ length: n }, (_, i) => pulse(i / rate));
-  const last = Math.min(samples.length - n, Math.round((sync.at + 0.12) * rate));
+  const { samples: template, power } = templateFor(rate), n = template.length,
+    last = Math.min(samples.length - n, Math.round((sync.at + 0.12) * rate));
   const score = lag => {
     let s = 0;
     for (let i = 0; i < n; i++) s += samples[lag + i] * template[i];
     return s;
   };
+  const loud = new Float64Array(Math.max(0, last + 1));
+  let sum = 0, loudest = 0;
+  for (let i = 0; i < n && last >= 0; i++) sum += samples[i] * samples[i];
+  for (let lag = 0; lag <= last; lag++) {
+    loud[lag] = sum;
+    if (sum > loud[loudest]) loudest = lag;
+    sum += samples[lag + n] ** 2 - samples[lag] ** 2;
+  }
+  let near = 0;
+  for (let lag = Math.max(0, loudest - NEARBY); lag <= Math.min(last, loudest + NEARBY); lag++) near = Math.max(near, score(lag));
+  const floor = (near * near * 0.999) / power;
   let best = 0, at = -1;
   for (let lag = 0; lag <= last; lag++) {
+    if (loud[lag] < floor) continue;
     const s = score(lag);
     if (s > best) {
       best = s;

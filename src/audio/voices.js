@@ -107,8 +107,9 @@ export class Voices {
     voice.source.stop(t + fade * 5);
   }
   steer(voice, t, { x, gain, tc = 0.08 }) {
-    voice.pan.pan.setTargetAtTime(panOf(x), t, tc);
-    voice.level.gain.setTargetAtTime(amp(voice.base + gain), t, tc);
+    const side = panOf(x), loud = amp(voice.base + gain);
+    if (side !== voice.side) voice.pan.pan.setTargetAtTime((voice.side = side), t, tc);
+    if (loud !== voice.loud) voice.level.gain.setTargetAtTime((voice.loud = loud), t, tc);
   }
   silence(t, keep = v => v.bus === 'ui') {
     for (const v of this.live) if (!keep(v)) this.stop(v, t, 0.03);

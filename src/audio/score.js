@@ -44,9 +44,11 @@ const MIX = {
   title: { title: { air: 0, pulse: -60 }, hangar: { air: -2.5, pulse: 0 } },
   ...Object.fromEntries(STAGES.map(stage => [SECTORS[stage].field, FIELD])),
 };
+const named = new Map();
 export const keysOf = (piece, section, chunk = 0) => {
   const { file, sections } = MANIFEST.music[piece], c = sections[section].chunks[chunk];
-  return Object.values(c.bytes).map(([at, length]) => `${file}@${at}+${length}`);
+  if (!named.has(c)) named.set(c, Object.values(c.bytes).map(([at, length]) => `${file}@${at}+${length}`));
+  return named.get(c);
 };
 const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
 export const filesFor = stage => {

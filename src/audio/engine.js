@@ -22,6 +22,7 @@ const STAMPS = {
 const CLEARED = [1, 1, 0.94, 0.88, 0.97, 0.82, 1.08];
 const TAXI = 0.05;
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
+const same = (a, b) => a.size === b.size && [...a].every(key => b.has(key));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
 const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_LEAD = 10;
@@ -129,10 +130,10 @@ export class AudioEngine {
     this.near = state.near;
     this.arriving = state.stageTime < 2;
     this.ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
-    const signature = [this.ship, this.screen, this.near, this.arriving, ...[...music].sort()].join();
-    if (this.music && signature === this.signature) return;
+    const scene = `${this.ship} ${this.screen} ${this.near} ${this.arriving}`;
+    if (this.music && scene === this.scene && same(music, this.music)) return;
     this.music = music;
-    this.signature = signature;
+    this.scene = scene;
     this.bank.hold(new Set([...this._files(this.stage), ...music]));
   }
   settle() {
