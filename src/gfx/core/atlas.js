@@ -1,5 +1,7 @@
 const wanted = new Map();
+const plans = new Map();
 const PLACEHOLDER = -1;
+export const CELL = 3;
 
 class Sprite {
   constructor(name) {
@@ -16,7 +18,7 @@ class Sprite {
     this.standIns = [];
   }
 
-  tag(name) { return this.tags[name] || this.all; }
+  tag(name) { return Array.isArray(name) ? name : this.tags[name] || this.all; }
 
   at(seconds, name, loop = true) {
     const [from, to] = this.tag(name), total = this.spans(from, to);
@@ -55,9 +57,22 @@ class Sprite {
 export function art(name, ...rest) {
   let sprite = wanted.get(name);
   if (!sprite) wanted.set(name, sprite = new Sprite(name));
-  if (typeof rest[0] === 'string') sprite.standIns = rest;
-  else if (rest.length) sprite.size = [rest[0], rest[1] || rest[0]];
+  const names = rest.filter(r => typeof r === 'string'), size = rest.filter(r => typeof r === 'number');
+  if (names.length) sprite.standIns = names;
+  if (size.length) sprite.size = [size[0], size[1] || size[0]];
   return sprite;
+}
+
+export function layout(name) {
+  if (!plans.has(name)) plans.set(name, { name, pieces: [], life: [], loop: null });
+  return plans.get(name);
+}
+export const layoutNames = () => [...plans.keys()];
+
+export function arrange(name, { pieces, life = [], loop }) {
+  Object.assign(layout(name), { loop,
+    pieces: pieces.map(p => ({ ...p, sprite: art('world/' + p.chunk) })),
+    life: life.map(e => ({ ...e, sprite: art('world/' + e.sprite) })) });
 }
 
 export function choose(available) {
@@ -98,6 +113,7 @@ export class Atlas {
       progress(++done / this.data.pages.length);
       return image;
     }));
+    for (const [name, plan] of Object.entries(this.data.layouts || {})) arrange(name, plan);
     const { missing } = choose(new Set(Object.keys(this.data.sprites)));
     for (const [name, sprite] of wanted) {
       sprite.standing = !this.data.sprites[name];
@@ -116,16 +132,20 @@ export class Atlas {
     surface.width = cut.w;
     surface.height = cut.h;
     c.drawImage(this.images[cut.page], -cut.u, -cut.v);
+    const cols = Math.ceil(cut.w / CELL), rows = Math.ceil(cut.h / CELL), solid = new Uint8Array(cols * rows);
     const pixels = c.getImageData(0, 0, cut.w, cut.h).data, land = (x, y) => x >= 0 && y >= 0 && x < cut.w && y < cut.h && pixels[(y * cut.w + x) * 4 + 3] > 0 && pixels[(y * cut.w + x) * 4 + 1] === 0;
     const sides = Array.from({ length: 8 }, () => []);
     for (let y = 0; y < cut.h; y++) for (let x = 0; x < cut.w; x++) {
       if (!land(x, y)) continue;
+      solid[(y / CELL | 0) * cols + (x / CELL | 0)] = 1;
       for (let k = 0; k < 8; k++) {
         const a = k * Math.PI / 4, dx = Math.cos(a), dy = Math.sin(a);
         if (!land(x + Math.round(dx), y + Math.round(dy)) && !land(x + Math.round(dx * 5), y + Math.round(dy * 5)) && land(x - Math.round(dx * 3), y - Math.round(dy * 3))) sides[k].push([x + cut.ox - sprite.px, y + cut.oy - sprite.py]);
       }
     }
-    if (sides.some(s => s.length)) sprite.shoreline = sides;
+    if (!sides.some(s => s.length)) return;
+    sprite.shoreline = sides;
+    sprite.solid = { cells: solid, cols, rows, left: cut.ox - sprite.px, top: cut.oy - sprite.py };
   }
 
   measure() {

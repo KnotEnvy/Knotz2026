@@ -1,4 +1,5 @@
 import { FULLSCREEN } from '../core/gl.js';
+import { CELL } from '../core/atlas.js';
 import { Layer, FLIP, SILHOUETTE, WHITE, rgba, color } from '../core/batch.js';
 import { TILE, LACE, waveTile, strokeTile, laceTile } from './patterns.js';
 import { SIM_W, SIM_H, SWELLS, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
@@ -31,6 +32,8 @@ export class Sea {
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
     this.splatCount = 0;
+    this.lands = [];
+    this.landCount = 0;
     this.wakes = [];
     this.wakeCount = 0;
     this.time = 0;
@@ -116,7 +119,7 @@ export class Sea {
     this.base = -scroll - MARGIN;
     this.top = wrap(this.base, SIM_H);
     for (const layer of this.layers) layer.clear();
-    this.wakeCount = 0;
+    this.wakeCount = this.landCount = 0;
     this.state.swell.forEach(([length], i) => { this.swellMove[i * 4] = wrap(time * this.state.swellSpeed * Math.sqrt(length) / length, 1) * TAU; });
   }
 
@@ -150,8 +153,17 @@ export class Sea {
   ground(sprite, frame, x, y, flags = 0) {
     if (sprite.terrain) this.terrain.frame(sprite, sprite.terrain[frame], x, y, flags);
     if (sprite.bed) this.bed.frame(sprite, sprite.bed[frame], x, y, flags);
+    if (sprite.solid) { const land = this.lands[this.landCount++] ||= {}; land.solid = sprite.solid; land.x = x; land.y = y; }
     this.surface.sprite(sprite, frame, x, y, flags);
     if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
+  }
+
+  landAt(x, y) {
+    for (let i = 0; i < this.landCount; i++) {
+      const { solid, x: cx, y: cy } = this.lands[i], col = Math.floor((x - cx - solid.left) / CELL), row = Math.floor((y - cy - solid.top) / CELL);
+      if (col >= 0 && row >= 0 && col < solid.cols && row < solid.rows && solid.cells[row * solid.cols + col]) return true;
+    }
+    return false;
   }
 
   bob(x, y, reach = 1) {

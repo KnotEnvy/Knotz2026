@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { choose } from '../../src/gfx/core/atlas.js';
+import { arrange, choose, layoutNames } from '../../src/gfx/core/atlas.js';
 import '../../src/gfx/renderer.js';
 
 const art = join(import.meta.dirname, '..');
@@ -21,18 +21,28 @@ async function findSources() {
   return found.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
-export async function chooseSources() {
-  const found = await findSources(), { used, missing, pending } = choose(new Set(found.map(s => s.name)));
-  return { sources: found.filter(s => used.has(s.name)), idle: found.filter(s => !used.has(s.name) && !s.name.startsWith('dev/')), missing, pending };
+async function readLayouts() {
+  const layouts = [];
+  for (const name of layoutNames()) {
+    const path = join(art, name + '.json'), { pieces, life, loop } = JSON.parse(await readFile(path, 'utf8'));
+    arrange(name, { pieces, life, loop });
+    layouts.push({ name, path, plan: { loop, pieces, life } });
+  }
+  return layouts;
 }
 
-export async function digest(sources) {
+export async function chooseSources() {
+  const layouts = await readLayouts(), found = await findSources(), { used, missing, pending } = choose(new Set(found.map(s => s.name)));
+  return { layouts, sources: found.filter(s => used.has(s.name)), idle: found.filter(s => !used.has(s.name) && !s.name.startsWith('dev/')), missing, pending };
+}
+
+export async function digest({ sources, layouts }) {
   const hash = createHash('sha1');
-  for (const s of sources) hash.update(s.name).update(await readFile(s.path));
+  for (const s of [...sources, ...layouts]) hash.update(s.name).update(await readFile(s.path));
   return hash.digest('hex');
 }
 
 export async function inspectAtlas() {
-  const atlas = JSON.parse(await readFile(join(art, '../assets/atlas/atlas.json'), 'utf8')), { sources, missing, pending } = await chooseSources();
-  return { missing, pending, stale: atlas.sources !== await digest(sources) };
+  const atlas = JSON.parse(await readFile(join(art, '../assets/atlas/atlas.json'), 'utf8')), chosen = await chooseSources();
+  return { missing: chosen.missing, pending: chosen.pending, stale: atlas.sources !== await digest(chosen) };
 }
