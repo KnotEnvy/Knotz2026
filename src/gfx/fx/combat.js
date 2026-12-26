@@ -1,9 +1,10 @@
 import { art } from '../core/atlas.js';
-import { rgba } from '../core/batch.js';
+import { LIT, rgba } from '../core/batch.js';
+import { lastLook } from '../actors/common.js';
 import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, GOLD, SAND, CYAN } from './effects.js';
 
-const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_large')];
+const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_large')], POP = art('fx/pop');
 const SHELL = [art('fx/shell_small'), art('fx/shell_medium'), art('fx/shell_large')];
 const PUFF = art('fx/smoke');
 const SPLASH = art('fx/splash'), PLUME = art('fx/plume'), COLUMN = art('fx/splash_large'), RING = art('fx/ripple_ring');
@@ -18,7 +19,7 @@ const falling = suffix => ({ scout: art(`enemies/scout${suffix}`), wing: art(`en
 const FALLING = falling(''), GARRISONS = { 2: falling('_harbour'), 3: falling('_crown') };
 
 const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
-const DULL = rgba(128, 158, 150);
+const DULL = rgba(128, 158, 150), SUNK = rgba(70, 104, 124);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
@@ -84,12 +85,48 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   }
 }
 
-const fading = (age, life, tail) => age > life - tail ? Math.max(0, (life - age) / tail) * 255 : 255;
+const TORN = [0, 2, 1, 3, 1, 0, 2, 1], SCORCHED = rgba(214, 208, 204);
+function fling(view, look, x, y) {
+  const { fx } = view, { sprite } = look, side = fx.random() < .5 ? -1 : 1, turns = sprite.tags.dir || sprite.tags.spin, life = fx.random(.55, .8);
+  fx.wreck({ x, y, vx: side * fx.random(60, 110), vy: fx.random(-80, 10), turn: 0, draw(w, v) {
+    const slow = Math.exp(-v.dt * 2.2);
+    w.x += w.vx * v.dt;
+    w.y += (w.vy + 30) * v.dt;
+    w.vx *= slow;
+    w.vy *= slow;
+    w.turn += v.dt * 15 * side;
+    const index = turns ? turns[0] + ((look.frame - turns[0] + Math.floor(w.turn)) % (turns[1] - turns[0] + 1) + turns[1] - turns[0] + 1) % (turns[1] - turns[0] + 1) : look.frame;
+    const f = sprite.frames[index], px = Math.round(w.x), py = Math.round(w.y);
+    if (!f || f.page < 0) return false;
+    if (w.age >= life) {
+      if (v.sky) v.sky.burst(px, py, 0, false); else if (wet(v, px, py)) splash(v, px, py, 0); else if (!v.sector.airless) smoulder(v, px, py);
+      return false;
+    }
+    const left = px - sprite.px + f.ox, top = py - sprite.py + f.oy, mid = sprite.px - f.ox;
+    for (let row = 0; row < f.h; row += 2) {
+      const cut = Math.max(0, Math.min(f.w, mid + (TORN[(row >> 1) % 8] - 1) * side)), from = side < 0 ? 0 : cut, to = side < 0 ? cut : f.w;
+      if (to > from) v.air.put(left + from, top + row, to - from, Math.min(2, f.h - row), f.page, f.u + from, f.v + row, LIT, 255, SCORCHED, 0);
+    }
+    v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), .28, FIRE, { size: 2 });
+    if (!v.sector.airless && v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
+    return true;
+  } });
+}
+
+function pop(view, x, y, kind) {
+  const { fx, light } = view;
+  fx.play(POP, x, y, { tag: variant(fx, POP), delay: Math.min(.12, fx.salvo++ * .03), speed: fx.random(.95, 1.1) });
+  light.flash(x + 6, y + 14, 76, '#ffb060', .28, 1.3);
+  fx.burst(x, y, 7, 150, .32, SPARK, { drag: 2.4 });
+  debris(view, x, y, 3, 90, kind);
+  view.sky?.burst(x, y, 0);
+}
+
 
 export function slick(view, x, y, size = 2, life = 9) {
   view.fx.wreck({ x, y, sea: true, draw(w, v) {
-    const step = Math.min(size, Math.floor(w.age / .9));
-    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, DULL, 0, fading(w.age, life, 2));
+    const step = Math.min(size, Math.floor(w.age / .9), Math.floor((life - w.age) / .7));
+    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, DULL);
     return w.age < life;
   } });
 }
@@ -104,7 +141,8 @@ export function flotsam(view, x, y, count, reach) {
       w.x += w.vx * v.dt;
       const px = Math.round(w.x), py = Math.round(w.y) + v.sea.bob(w.x, w.y, .6).y;
       if (!w.wet) { w.wet = true; splash(v, px, py, 0); }
-      v.sea.surface.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px, py, 0, 0xffa89c94, 0, fading(w.age, life, .8));
+      if (w.age < life - .8) v.sea.surface.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px, py, 0, 0xffa89c94);
+      else v.sea.under.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px + 1, py + 1 + Math.round((w.age - life + .8) * 4), 0, SUNK);
       return w.age < life;
     } });
   }
@@ -148,10 +186,13 @@ export function muzzle(view, x, y, vx, vy) {
 effect('explode', (e, view, x, y) => {
   const type = e.value, { fx } = view;
   if (type === 'boss' || (type === 'turret' && view.sector.sea)) return;
-  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view);
-  blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
+  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view), look = lastLook(x, y, view.time);
+  const falls = (view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38;
+  if (!size && look && !view.sector.airless) pop(view, x, y, kind);
+  else blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
-  if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
+  if (falls) crash(view, type, x, y, fx.random(-30, 30), 24);
+  else if (look && look.sprite.w < 48 && (!size || fx.random() < .5)) fling(view, look, x, y);
 });
 const BROADSIDE_TOLL = [[0, -98, -12, 1], [.12, 84, 20, 0], [.26, -74, 22, 0], [.4, 104, -8, 1], [.95, -108, 14, 1], [1.2, 70, -28, 0], [1.45, 96, 16, 1], [1.7, -84, -20, 0]];
 const TOLL = [[0, -56, -14, 1], [.12, 44, 24, 0], [.3, 58, -18, 2], [.52, -30, 34, 0], [.66, -78, 12, 1], [.9, 26, -38, 0], [1.02, 48, 32, 1], [1.28, -56, -22, 2], [1.5, 82, 4, 0], [1.62, -20, 42, 1]];

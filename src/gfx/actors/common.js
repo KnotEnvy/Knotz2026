@@ -17,6 +17,19 @@ export function hot(e) {
   return age - pulse.at < kind.lasts ? struck(pulse.power) : 0;
 }
 
+const looks = new Map();
+export function lastLook(x, y, time) {
+  let found = null, near = 14;
+  for (const [id, look] of looks) {
+    if (time - look.time > .25 || time < look.time) { looks.delete(id); continue; }
+    const d = Math.hypot(look.x - x, look.y - y);
+    if (d < near) { near = d; found = id; }
+  }
+  const look = looks.get(found);
+  looks.delete(found);
+  return look;
+}
+
 export function heading(e, game) {
   let vx = e.vx || 0;
   const vy = e.vy || 0;
@@ -31,6 +44,7 @@ export function fly(sprite, frame, e, view, { lift = 14, flags = LIT } = {}) {
   view.air.sprite(sprite, frame, x, y, flags, WHITE, heat);
   if (sprite.glow) view.air.frame(sprite, sprite.glow[frame], x, y);
   view.mounts.set(e.id, { x, y });
+  looks.set(e.id, { sprite, frame, x, y, time: view.time });
   return { x, y };
 }
 
