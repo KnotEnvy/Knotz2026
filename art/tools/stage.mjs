@@ -22,6 +22,7 @@ try {
   await page.evaluate(async ({ stage, craft }) => {
     const [{ Renderer }, { Game }] = await Promise.all([import('/src/gfx/renderer.js'), import('/src/game.js')]);
     const renderer = await new Renderer(document.getElementById('c')).load(), game = new Game();
+    if (!craft) renderer.layers.hud.put = () => {};
     game.start?.();
     Object.assign(game, { stage, mode: craft ? 'playing' : 'gameover', time: 20, enemies: [], shots: [], bullets: [], hazards: [], pickups: [], events: [], boss: null, flash: 0, shake: 0 });
     let last = -1;

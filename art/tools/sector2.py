@@ -20,7 +20,7 @@ def mole_light():
     for x, at in ((-12, 318), (20, 226), (42, 140)):
         y.lamp(x + 6, at, .8)
     y.add(H.lighthouse(), 82, 52, (45, 81), tall=20, foot=(22.5, 58))
-    y.mark("beam", (82, 26))
+    y.mark("beam", (82, 43))
     y.add(H.tower(15, 11, 8, seed=2), 70, 84, (23, 23), tall=6)
     y.puddles(amount=.26)
     return y.finish(silt=60)
@@ -260,7 +260,7 @@ def arsenal():
     y.add(H.tower(44, 26, 18, clock=True), 30, 66, (55, 77), tall=11, foot=(27.5, 50))
     y.add(H.shed(66, 92, 11, 7, "tin", lights=5, bays=4, doors=4, seed=33), 12, 166, (79, 119), tall=11)
     y.add(H.shed(58, 58, 12, 8, "brick", lights=4, bays=2, doors=3, seed=37), 8, 280, (71, 89), tall=11)
-    y.mark("smoke", (48, 237), (48, 271))
+    y.mark("smoke", (48, 264), (48, 298))
     y.add(H.chimney(), 48, 266, (17, 41), tall=15, foot=(8.5, 30))
     y.add(H.chimney(), 48, 300, (17, 41), tall=15, foot=(8.5, 30))
     y.add(H.tower(30, 18, 12, seed=8), 20, 352, (41, 41), tall=8)

@@ -13,6 +13,8 @@ SHADOW = .42
 
 
 class Yard:
+    slime = "weed"
+
     def __init__(self, left, right, height, seed=1):
         self.x0, self.w, self.h, self.seed = left, right - left, height, seed
         self.home = (left + self.w // 2, height // 2)
@@ -26,6 +28,7 @@ class Yard:
         self.over = np.zeros((height, self.w), bool)
         self.decked = np.zeros((height, self.w), bool)
         self.bank = np.zeros((height, self.w))
+        self.lot = (.2, .84)
         self.lamps, self.queue, self.marks = [], [], {}
 
     def noise(self, cell, salt=0):
@@ -42,21 +45,22 @@ class Yard:
     def path(self, points, r):
         return np.minimum.reduce([capsule(self.x, self.y, p, q, r, r) for p, q in zip(points, points[1:])]) < 0
 
-    def deck(self, shape, ramp="concrete", tone=3, face=6, joint=(18, 16), wear=.5, lip=True, fenders=0):
-        """A slab at quay height: lit lips to the north and west, a wet wall below its south edge."""
+    def deck(self, shape, ramp="concrete", tone=3, face=6, joint=(18, 16), wear=.5, lip=True, fenders=0, dry=False):
+        """A slab at quay height: lit lips to the north and west, a wall below its south edge, wet unless it stands on dry ground."""
         top = self.area(shape)
         wall = np.zeros_like(top)
         for k in range(1, face + 1):
             wall[k:] |= top[:-k]
-        wall &= ~top & ~self.solid
+        wall &= ~top & (dry | ~self.solid)
         paint(self.ground, wall, ramp, 1)
         deep = wall & ~np.roll(top, 2, 0) & ~np.roll(top, 1, 0)
         streak = (self.noise(3, 5) > .5) & (np.floor(self.x) % 5 < 2)
         paint(self.ground, wall & ~deep, ramp, max(0, tone - 1))
         paint(self.ground, deep & streak, ramp, 2 if tone > 2 else 1)
         foot = wall & ~np.roll(wall, -2, 0) & ~np.roll(top, -2, 0)
-        paint(self.ground, foot, "weed", 0)
-        paint(self.ground, foot & (self.noise(4, 6) > .55), "weed", 1)
+        if not dry:
+            paint(self.ground, foot, self.slime, 0)
+            paint(self.ground, foot & (self.noise(4, 6) > .55), self.slime, 1)
         if fenders:
             posts = wall & (np.floor(self.x) % fenders < 3)
             paint(self.ground, posts, "steel", 0)
@@ -68,8 +72,8 @@ class Yard:
             jx, jy = joint
             cx, cy = np.floor(self.x / jx).astype(int), np.floor(self.y / jy).astype(int)
             lot = np.random.default_rng(self.seed + 3).random((64, 64))[cy % 64, cx % 64]
-            paint(self.ground, top & (lot > .84), ramp, tone + 1)
-            paint(self.ground, top & (lot < .2), ramp, tone - 1)
+            paint(self.ground, top & (lot > self.lot[1]), ramp, tone + 1)
+            paint(self.ground, top & (lot < self.lot[0]), ramp, tone - 1)
             seam = (np.floor(self.x) % jx == 0) | (np.floor(self.y) % jy == 0)
             self.darken(top & seam)
         if wear:
@@ -274,7 +278,7 @@ class Yard:
         depth = np.maximum(self.bank, silt * (1 - gap / reach) + (self.noise(9, 70) - .5) * 26 * (gap < reach))
         depth = np.clip(depth, 0, 246)
         depth[self.over] = np.maximum(depth[self.over], 1)
-        above = ((self.canopy[..., 3] > 0) | (self.glow[..., 3] > 0)) & ~self.solid
+        above = ((self.ground[..., 3] > 0) | (self.canopy[..., 3] > 0) | (self.glow[..., 3] > 0)) & ~self.solid
         depth[above] = np.maximum(depth[above], 1)
         depth[self.solid] = 255
         self.depth = depth.astype(np.uint8)

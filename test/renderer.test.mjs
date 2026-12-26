@@ -21,7 +21,7 @@ test('every sprite the code asks for is in the atlas or has a stand-in, and the 
 });
 
 test('a sprite with neither art nor a stand-in is reported as missing', () => {
-  assert.ok(choose(new Set()).missing.includes('world/quay'));
+  assert.ok(choose(new Set()).missing.includes('world/trolley'));
   assert.ok(!choose(new Set()).missing.includes('bosses/vesper'), 'a size is enough for a placeholder');
 });
 

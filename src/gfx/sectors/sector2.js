@@ -25,7 +25,7 @@ function shelter(scroll) {
 
 function sweep(view, x, y) {
   const angle = view.time * .9, dx = Math.cos(angle), dy = Math.sin(angle);
-  for (let k = 1; k < 8; k++) view.light.add(x + dx * k * 25, y + 26 + dy * k * 21, 28 + k * 9, '#ffe6b0', .3 - k * .02);
+  for (let k = 1; k < 8; k++) view.light.add(x + dx * k * 25, y + 9 + dy * k * 21, 28 + k * 9, '#ffe6b0', .3 - k * .02);
   view.light.add(x, y, 44, '#ffd890', .7);
 }
 

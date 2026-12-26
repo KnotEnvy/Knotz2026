@@ -1,12 +1,14 @@
-"""Sources for the storm harbour: yard chunks, the cranes that stand over them, and working boats."""
+"""Sources for the storm harbour and the Crown: chunks, the cranes and fires that stand on them, boats, wrecks and wildlife."""
 import numpy as np
 
 import aseio
+import crown
 import forge
 import harbour as H
 import life
 import palette
 import sector2
+import sector3
 from palette import ART
 
 COLOURS = [(f"{r} {i}", c) for r, cols in palette.RAMPS.items() for i, c in enumerate(cols)]
@@ -62,4 +64,25 @@ def boats():
               [("pivot", [(0, int(foot[0]), int(foot[1]))])] if foot else ())
 
 
-JOBS = {**{f"yard/{n}": chunk(n, sector2.CHUNKS) for n in sector2.CHUNKS}, "yard/cranes": cranes, "yard/boats": boats}
+def wrecks():
+    """Torn hulls in sixteen headings, so the eye can carry them round."""
+    for name, part, length in (("wreck_bow", "bow", 46), ("wreck_stern", "stern", 40)):
+        renders = [forge.render(crown.hulk(part, length, 16), (59, 59), forge.spin(k * 22.5, 14, 3), relief=1.4) for k in range(16)]
+        masks = []
+        for r in renders:
+            mask = np.zeros((*r.ramp.shape, 4), np.uint8)
+            mask[(r.part == "side") & (r.height < 1.6)] = (*palette.rgb("foam", 1), 255)
+            masks.append(mask)
+        write(name, [("waterline", masks), ("hull", [r.image() for r in renders])], [100] * 16, [("dir", 0, 15)])
+
+
+def creatures():
+    birds, tags = life.gull_frames(crown.petrel)
+    write("petrel", [("art", birds)], [80, 70, 70, 120, 70, 80] * 4, tags)
+    write("beacon_fire", [("glow", [crown.flame(k) for k in range(8)])], [80] * 8, [("burn", 0, 7)], [("pivot", [(0, 7, 18)])])
+    for name, size in (("jelly_small", 3), ("jelly", 4), ("jelly_large", 6)):
+        write(name, [("glow", crown.jelly(size, seed=size))], [170, 150, 150, 150, 170, 190, 200, 190], [("pulse", 0, 7)])
+
+
+JOBS = {**{f"yard/{n}": chunk(n, sector2.CHUNKS) for n in sector2.CHUNKS}, "yard/cranes": cranes, "yard/boats": boats,
+        **{f"crown/{n}": chunk(n, sector3.CHUNKS) for n in sector3.CHUNKS}, "crown/wrecks": wrecks, "crown/creatures": creatures}
