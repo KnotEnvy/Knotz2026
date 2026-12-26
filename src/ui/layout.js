@@ -39,9 +39,10 @@ export class Layout {
     Object.assign(this.box, next);
     const { style, dataset } = this.stage, b = this.box;
     style.transform = `scale(${b.css})`;
-    for (const [name, value] of Object.entries({ w: b.w, h: b.h, fx: b.x, fy: b.y, top: b.top, bottom: b.bottom, right: b.right, below: b.below, ...flank(b.x) })) style.setProperty('--' + name, value + 'px');
+    for (const [name, value] of Object.entries({ w: b.w, h: b.h, fx: b.x, fy: b.y, top: b.top, bottom: b.bottom, right: b.right, left: b.left, below: b.below, ...flank(b.x) })) style.setProperty('--' + name, value + 'px');
     dataset.wide = b.wide;
     dataset.snug = b.wide && b.w < 792;
+    dataset.margin = b.x >= 50;
     dataset.touch = b.coarse;
     dataset.sill = b.sill;
     dataset.tall = !b.wide && b.h - b.top - b.bottom >= 600;

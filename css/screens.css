@@ -1,6 +1,7 @@
 .page{position:absolute;left:calc((var(--w) - var(--page))/2);top:calc((var(--h) - 450px)/2);width:var(--page);height:450px;--page:min(var(--w),800px)}
 
 #titleScreen{color:var(--ivory)}
+#stage[data-wide=true]>#titleScreen,#stage[data-wide=true]>#endScreen{left:var(--left);right:var(--right);bottom:var(--bottom)}
 .wordmark{position:absolute;left:34px;top:16px;width:250px;height:108px;background:url(../assets/ui/wordmark.png) 0 0/250px 108px}
 .motto{position:absolute;left:40px;top:128px;color:var(--cream);letter-spacing:1px}
 .motto,.act,.entry,#endScreen header,.coda{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
@@ -143,7 +144,8 @@
 #playScreen[data-page]>*{visibility:hidden}
 #pauseButton{position:absolute;left:calc(var(--fx) + 270px + var(--gap));top:calc(var(--fy) + 412px);width:var(--panel);height:26px}
 .touch-controls{display:none}
-[data-wide=false] #pauseButton{left:calc(var(--fx) + 281px);top:calc(var(--fy) + 8px);width:52px}
+[data-wide=false] #pauseButton{left:calc(var(--fx) + 276px);top:calc(var(--fy) + 8px);width:min(52px,var(--w) - var(--fx) - 280px)}
+[data-margin=false] #pauseButton{left:calc(var(--fx) + 218px);top:calc(var(--fy) + 457px);width:52px}
 [data-touch=true] #pauseButton{display:none}
 [data-touch=true] .touch-controls{display:grid;position:absolute;right:max(8px,var(--right));bottom:calc(var(--bottom) + 8px);width:min(232px,var(--w) - var(--fx) - 286px);grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
 [data-touch=true] .touch{height:max(60px,var(--thumb))}
