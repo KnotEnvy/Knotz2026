@@ -14,6 +14,7 @@ const BIG_TARGETS = new Set([
 ]);
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;
+const LINED_KILL = 0.2;
 const HIT_FLASH = { missile: 0.95, torpedo: 0.95, pierce: 0.72 };
 const BOSS_HOLDS_CHAIN = 1.5, BOSS_PAYS = 100, BOSS_PAY = 15;
 const HIT_CUE_GAP = 0.065, BURST_CUE_GAP = 0.085;
@@ -90,7 +91,7 @@ export const hits = {
   },
   _strike(e, shot) {
     const burst = shot.kind === 'missile' || (shot.kind === 'torpedo' && BIG_TARGETS.has(e.type));
-    const before = e.hp;
+    const before = e.hp, lined = shot.kind === 'pierce' && shot.hitIds.length > 0;
     this._damageEnemy(e, shot.damage);
     const stopped = this._armored(e) || (e.type === 'boss' && e.hp === before);
     if (!stopped || e.plate) e.flash = HIT_FLASH[shot.kind] ?? 0.5;
@@ -101,7 +102,9 @@ export const hits = {
       this._event('hit', shot.x, shot.y, e.type);
       this._hitAudioClock = HIT_CUE_GAP;
     }
-    if (e.hp <= 0) this._killEnemy(e);
+    if (e.hp > 0) return;
+    this._killEnemy(e);
+    if (lined) this._growChain(LINED_KILL);
   },
   _blast(e, shot, stopped) {
     const { radius, share } = BLAST[shot.kind];

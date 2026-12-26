@@ -15,6 +15,7 @@ const SHOT = {
   void: 'shot.heavy',
 };
 const SPELL = 0.5, LETTER = 0.09;
+const ARRIVALS = { 1: ['vesper.arrive', 0.3], 5: ['halcyon.arrive', 1], 6: ['sovereign.arrive', 2.2] };
 const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/;
 
 export class Events {
@@ -58,7 +59,7 @@ export class Events {
     if ((this.falling || this.has('bossDown')) && BRIGHT.test(name)) {
       const held = !this.falling || this.falling.quiet > 0;
       if (held && !RARE.test(name)) return null;
-      options = { ...options, gain: (options?.gain ?? 0) - (held ? 14 : 9) };
+      options = { ...options, gain: (options?.gain ?? 0) - (held ? 24 : 9) };
     }
     return this.voices.play(name, this.now, options);
   }
@@ -84,10 +85,15 @@ export class Events {
     if (now > this.falling.quiet) this.falling.quiet = 0;
     while (parts.length && parts[0][0] <= now) {
       const [, name, gain = 0, side, rate] = parts.shift();
+      if (name === 'hush') {
+        for (const v of this.falling.voices) if (!v.name.endsWith('.end')) this.voices.stop(v, this.now, 0.03);
+        this.voices.mixer.duck({ enemy: [-18, gain], combat: [-18, gain], ambience: [-18, gain, 0.6] }, this.now);
+        continue;
+      }
       const sweep = Array.isArray(side) ? side.map(d => d / 300) : null;
       const voice = this.play(name, { x: name === 'boss.end' ? 270 : x + (sweep ? 0 : side ?? 220 * (this.random() - 0.5)), sweep, gain, rate });
-      if (name.endsWith('.fail')) this.falling.bed = voice;
-      if (name.endsWith('.end')) this.voices.stop(this.falling.bed, this.now, 0.05);
+      if (name.endsWith('.end')) this.voices.stop(this.falling.voices.find(v => v.name.endsWith('.fail')), this.now, 0.05);
+      if (voice) this.falling.voices.push(voice);
     }
   }
   flocks(game, s) {
@@ -96,7 +102,7 @@ export class Events {
     for (const cry of criesAt(s.stage, game.scroll || 0))
       if (!this.cries.has(cry.id)) {
         this.cries.add(cry.id);
-        this.play('gull', { x: cry.x });
+        if (!this.falling) this.play('gull', { x: cry.x });
       }
   }
   ending(s, t) {
@@ -118,6 +124,14 @@ export class Events {
     if (typed > this.spelt && /\S/.test(sectorAt(s.stage).flagship[typed - 1] ?? ' ')) this.play('ui.tick', { x: 330, gain: 6, rate: 0.72 });
     this.spelt = typed;
   }
+  herald(s) {
+    if (s.warning < 0) {
+      if (!s.boss) this.arrival = null;
+      return;
+    }
+    const [name, from] = ARRIVALS[s.stage] ?? [], late = s.warning * BOSS_WARNING_LEAD - from;
+    if (name && late >= 0 && (!this.arrival || this.arrival.stopped)) this.arrival = this.play(name, { x: 270, offset: late > 0.05 ? late : 0 });
+  }
   watch(game, dt, s, t) {
     this.now = t;
     this.combo = game.combo;
@@ -135,6 +149,7 @@ export class Events {
       if (!this.siren) this.siren = this.play('alert.boss', { x: 270, offset: s.warning > 0.02 ? s.warning * BOSS_WARNING_LEAD : 0 });
     } else this.siren = null;
     this.spell(game, s);
+    this.herald(s);
     if (s.critical && !this.wasCritical) this.play('critical', { x: 270, delay: 0.35 });
     this.wasCritical = s.critical;
     const strike = lightningAt(s.time, s.stage);

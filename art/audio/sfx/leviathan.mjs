@@ -63,6 +63,14 @@ function complain(r, from, to, len, floor = 210) {
   p.hiss(t => bite(t) * stick(t), [['hp', 1800, 0.6], ['lp', 8500, 0.6]], { gain: 1.4 });
   return p.drive(2.2).eq(['hp', floor, 0.8], ['hp', floor * 0.86, 0.7], ['hs', 1800, 0.7, floor < 100 ? -4 : 2]).out(0.3)[0];
 }
+const creak = (p, r, at, len, from, peak, to, k, gain, a, b) => {
+  const rate = t => { const u = t / len; return u < 0.4 ? from + (peak - from) * ease(u / 0.4) : peak + (to - peak) * ease((u - 0.4) / 0.6); };
+  for (let t = 0; t < len; t += j(r, 0.16) / rate(t)) {
+    const u = t / len, bend = (0.9 + 0.22 * (rate(t) - to) / Math.max(1, peak - to)) * k, pan = a + (b - a) * u;
+    p.ring([[104, 0.5, 0.06], [178, 0.6, 0.055], [297, 0.6, 0.045], [492, 0.55, 0.032], [823, 0.4, 0.02], [1370, 0.24, 0.011]].map(([f, g, tau]) => [f * bend, g, tau]), { gain: gain * Math.sin(Math.PI * Math.min(1, u * 0.94 + 0.06)) ** 0.6 * j(r, 0.3), at: at + t, len: 0.3, pan });
+    if (r() < 0.5) p.hiss(pop(0.002, 0.0002), [['hp', 900, 0.6], ['lp', 5200, 0.6]], { gain: 0.35 * gain, at: at + t, len: 0.02, pan });
+  }
+};
 const frame = (p, r, at, gain, pan, k = 1) => {
   smack(p, r, 0.004, 260, 5200, 1.5 * gain, at);
   p.tone(fall(165 * k, 52 * k, 0.045), t => ease(t / 0.002) * exp(t, 0.17), { gain: 1.5 * gain, at, len: 1, pan: pan * 0.4, wave: 2.6 });
@@ -97,8 +105,22 @@ function roll(r) {
     p.hiss(t => ease(t / 0.02) * exp(Math.max(0, t - span * 0.5), span * 0.25) * sheet(t), null, { gain: 1.5, at, len: span * 1.7, pan, sweep: ['bp', glide(top, top * 0.32, span), 0.35] });
   p.hiss(t => last(t) * gulp(t + 2), null, { gain: 2.4, wide: true, colour: 'pink', sweep: ['bp', t => 1300 - 1080 * ease((t - over) / 0.8), 0.35] });
   bubbles(p, r, 34, { at: 4, spread: 1.6, lo: 130, hi: 520, gain: 0.3 });
-  p.drive(1.6).room('field', 0.14).eq(['hp', 38, 0.7], ['hs', 3600, 0.7, -2.5]);
-  lift(p.c, t => (t < 0.9 ? -19 : t < over ? -19 + 7.5 * ((t - 0.9) / (over - 0.9)) ** 0.8 : -11.5 - 16 * ease((t - over) / 0.8)), 0.2);
+  p.drive(1.6);
+  const iron = 1.25, aside = t => 1 - 0.55 * ease((t - iron) / 0.4) * (1 - ease((t - iron - 3.1) / 0.6));
+  for (const x of p.c) for (let i = 0; i < p.n; i++) x[i] *= aside(i / secs(1));
+  for (const [at, len, from, peak, to, k, gain, a, b] of [[1.2, 0.85, 19, 46, 30, 1, 1, -0.6, -0.3], [2.16, 0.42, 52, 78, 60, 1.62, 0.7, 0.7, 0.6], [2.66, 1.15, 14, 34, 11, 0.7, 1.35, -0.2, 0.2], [3.5, 0.34, 70, 88, 58, 1.9, 0.6, -0.7, -0.6], [3.86, 0.7, 24, 58, 20, 1.18, 1.05, 0.6, 0.2], [4.44, 0.5, 40, 44, 12, 0.82, 1.2, -0.3, 0]]) creak(p, r, at, len, from, peak, to, k, gain, a, b);
+  for (const [at, f, pan] of [[1.98, 1480, 0.4], [2.07, 1120, -0.5], [2.58, 1760, 0.7], [3.4, 980, 0.2], [3.78, 1330, -0.6], [3.83, 1610, -0.4], [4.4, 890, 0.5]]) {
+    p.hiss(pop(0.0015, 0.0001), [['hp', 1100, 0.6], ['lp', 8000, 0.6]], { gain: 1.3, at, len: 0.02, pan });
+    p.ring([[f, 0.5, 0.035], [f * 1.57, 0.36, 0.022], [f * 0.41, 0.5, 0.05]], { gain: 0.9, at, len: 0.3, pan });
+  }
+  const spill = t => ease(t / 1.1) * (1 - ease((t - 3) / 0.5)), pour = grain(r, 12, 0.3);
+  p.hiss(t => spill(t) * pour(t), null, { gain: 1.5, at: iron + 0.2, len: 3.5, wide: true, colour: 'pink', sweep: ['bp', t => 380 + 620 * pour(t * 0.7 + 5), 0.55] });
+  for (let i = 0; i < 110; i++) {
+    const at = 3.1 * r() ** 0.7, f = 260 + 900 * r() ** 1.5, tau = 0.012 + 0.016 * r();
+    p.tone(t => f * (1 + 7 * t), pop(tau, 0.002), { gain: 0.3 * spill(at) * (0.4 + r()), at: iron + 0.2 + at, len: tau * 8, pan: r.bi() * 0.8 });
+  }
+  p.room('field', 0.16).eq(['hp', 38, 0.7], ['hs', 3600, 0.7, -2.5]);
+  lift(p.c, t => (t < 0.9 ? -18 : t < over ? -18 + 7 * ((t - 0.9) / (over - 0.9)) ** 0.7 : -11 - 24 * ease((t - over) / 0.6)), 0.2);
   return p.out(0.35);
 }
 function close(r) {
@@ -109,13 +131,18 @@ function close(r) {
   p.tone(fall(150, 44, 0.04), pop(0.24, 0.002), { gain: 1.5, at: up, wave: 2 });
   for (const [f, pan] of [[88, -0.3], [79, 0.3]]) p.tone(t => f * (0.46 + 0.54 * exp(t, 0.8)), t => ease(t / 0.14) * exp(Math.max(0, t - 0.4), 0.7), { gain: 0.9, at: up + 0.06, pan, wave: 2.4 });
   p.hiss(t => ease(t / 0.1) * exp(Math.max(0, t - 0.5), 0.85) * (0.5 + 0.5 * gulp(t)), [['hp', 46, 0.6], ['lp', 340, 0.6]], { gain: 3, at: up + 0.05, colour: 'brown', wide: true });
-  p.hiss(t => (1 - exp(t, 0.006)) * (0.6 * exp(t, 0.15) + 0.4 * exp(t, 0.6)), [['hp', 420, 0.6], ['lp', 11500, 0.6]], { gain: 3.6, at: up, wide: true });
+  p.hiss(t => (1 - exp(t, 0.006)) * (0.6 * exp(t, 0.15) + 0.4 * exp(t, 0.6)), [['hp', 420, 0.6], ['lp', 11500, 0.6]], { gain: 1.7, at: up, wide: true });
   const wall = (at, pan, gain, size) => {
     p.hiss(t => (1 - exp(t, 0.012)) * exp(t, 0.26 * size), [['hp', 130, 0.6], ['lp', 1600, 0.6]], { gain, at: up + at, colour: 'pink', wide: !pan, pan });
-    p.hiss(t => hump(0.16 * size, 0.24 * size)(t) * rain(t), [['hp', 1900, 0.6], ['lp', 10000, 0.6]], { gain: gain * 0.5, at: up + at, wide: !pan, pan });
+    p.hiss(t => hump(0.16 * size, 0.24 * size)(t) * rain(t), [['hp', 1900, 0.6], ['lp', 10000, 0.6]], { gain: gain * 0.26, at: up + at, wide: !pan, pan });
+    p.hiss(t => hump(0.1 * size, 0.3 * size)(t) * gulp(t * 2.3 + at), null, { gain: gain * 0.75, at: up + at, wide: !pan, pan, colour: 'pink', sweep: ['bp', t => 420 + 900 * gulp(t * 1.7 + 3 * at), 0.72] });
+    for (let i = 0; i < 70 * size; i++) {
+      const f = 330 + 1900 * r() ** 1.7, tau = 0.007 + 0.016 * r();
+      p.tone(t => f * (1 + 8 * t), pop(tau, 0.0012), { gain: gain * 0.13 * (0.3 + r()), at: up + at + 0.05 + 0.75 * size * r() ** 1.4, len: tau * 8, pan: Math.max(-1, Math.min(1, pan + r.bi() * 0.9)) });
+    }
   };
   for (const [at, pan, gain, size] of [[0.0001, 0, 3.8, 1.5], [0.16, -0.75, 2.6, 1.2], [0.28, 0.75, 2.6, 1.2], [0.44, -0.2, 2.2, 1.3]]) wall(at, pan, gain, size);
-  p.clicks(190, t => ease(t / 0.5) * exp(Math.max(0, t - 0.5), 0.8), { gain: 0.45, at: up + 0.3, lo: 1500, hi: 8000, tau: 0.0016, spread: 0.95 });
+  p.clicks(190, t => ease(t / 0.5) * exp(Math.max(0, t - 0.5), 0.8), { gain: 0.45, at: up + 0.3, lo: 900, hi: 5200, tau: 0.003, spread: 0.95 });
   splash(p, r, 3, up);
   const back = t => ease((t - 0.5) / 0.45) * exp(Math.max(0, t - 1), 0.32);
   p.hiss(t => back(t) * turn(t), null, { gain: 2.2, at: up, wide: true, colour: 'pink', sweep: ['lp', t => 500 + 2600 * back(t), 0.1] });

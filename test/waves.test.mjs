@@ -81,7 +81,7 @@ test('the ribbon of sector 1 is round the lighthouse before it comes into view, 
 });
 
 test('a flock closes the gap when some of it is shot away', () => {
-  for (const stage of [1, 3, 4]) {
+  for (const [stage, widestLeft] of [[1, 1], [3, 1.8], [4, 1]]) {
     const { game, craft, formed } = fly(stage);
     watch(game, formed, () => {});
     const flock = craft.filter(e => e.ring);
@@ -89,8 +89,41 @@ test('a flock closes the gap when some of it is shot away', () => {
     const left = flock.filter(e => !e.dead), torn = widest(left);
     watch(game, 0.9, () => {});
     const closed = widest(left);
-    assert.ok(torn > closed * 1.4 && closed < 1, `sector ${stage}: ${torn.toFixed(2)} to ${closed.toFixed(2)}`);
+    assert.ok(torn > closed * 1.4 && closed < widestLeft, `sector ${stage}: ${torn.toFixed(2)} to ${closed.toFixed(2)}`);
   }
+});
+
+const arms = craft => [0, 1].map(arm => craft.filter(e => e.ring && !e.dead && Math.floor(e.slot) === arm).sort((a, b) => a.slot - b.slot));
+
+test('the maelstrom flies with open water between its craft, a leader of another make at the head of each arm', () => {
+  const { game, craft } = fly(3);
+  assert.equal(craft.length, 14);
+  for (const arm of arms(craft)) assert.deepEqual(arm.map(e => e.type === 'ace' && e.leads), [true, ...Array(6).fill(false)]);
+  watch(game, 5, () => {
+    for (const a of craft) for (const b of craft) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 84, `${a.slot} and ${b.slot} at ${a.age}`);
+  });
+  const turned = craft.map(e => Math.atan2(e.y - e.y0 - e.fall * e.age, e.x - RINGS.whirl.x));
+  watch(game, 0.2, () => {});
+  craft.forEach((e, i) => assert.ok(Math.sin(Math.atan2(e.y - e.y0 - e.fall * e.age, e.x - RINGS.whirl.x) - turned[i]) > 0.2));
+});
+
+test('an arm of the maelstrom lights its guns together, and falls out, silent and soft, when its leader falls', () => {
+  const { game, craft } = fly(3), [first, second] = arms(craft);
+  for (const arm of [first, second]) assert.equal(new Set(arm.map(e => e.fireAt).filter(at => at < 90)).size, 1);
+  assert.ok(first[0].fireAt !== second[0].fireAt);
+  watch(game, 3, () => {});
+  const [lead, ...rest] = first, tough = rest[0].hp;
+  game._killEnemy(lead);
+  assert.ok(rest.every(e => e.fireAt === Infinity && e.hp < tough / 5));
+  watch(game, 1.2, () => {});
+  assert.ok(rest.every(e => !e.ring), 'out of the ring');
+  assert.ok(second.every(e => e.ring === 'whirl' && e.fireAt < Infinity), 'the other arm flies on');
+  let last = 0;
+  watch(game, 5, t => {
+    if (rest.some(e => game.enemies.includes(e))) last = t;
+    assert.ok(rest.every(e => e.fireAt === Infinity && e.y < 760), 'none dives at the player');
+  });
+  assert.ok(last < 3, 'gone after ' + last);
 });
 
 test('no craft of a flock jumps, and a flock is as tough as the guns it meets', () => {

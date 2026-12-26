@@ -1,4 +1,6 @@
 """What rides the monsoon: tankers whole and broken, the lightship, the drowned rig, things adrift, waterspouts."""
+from dataclasses import replace
+
 import numpy as np
 
 import palette
@@ -191,11 +193,11 @@ def raft():
     return m
 
 
-def whale(beat):
-    """A sperm whale two fathoms down: block of a head, flukes at the end of a long back."""
+def whale(beat, bend=0., size=1., lash=1.):
+    """A sperm whale two fathoms down: block of a head, flukes at the end of a long back. bend is the angle its tail has swung round behind the flippers, in a turn."""
     m = Model()
-    sway = lambda y: np.sin(beat - (y + 30) * .045) * max(0, y + 8) ** 1.5 * .012
-    ribs = [(-34, 4.4, 5), (-31, 6.2, 7), (-18, 7.2, 8), (-4, 7.4, 8), (10, 5.6, 6.4), (22, 3, 4), (31, 1.4, 2)]
+    sway = lambda y: np.sin(beat - (y + 30) * .045) * max(0, y + 8) ** 1.5 * .012 * lash
+    ribs = [(-34, 4.4, 5), (-31, 6.2, 7), (-18, 7.2, 8), (-4, 7.4, 8), (3, 6.8, 7.4), (10, 5.6, 6.4), (16, 4.4, 5.2), (22, 3, 4), (27, 2, 2.8), (31, 1.4, 2)]
     m.loft([(y, sway(y), 0, w, h) for y, w, h in ribs], "tin", "back", base=1.7, gain=2.6)
     for s in (-1, 1):
         m.face([(s * 6, -12, 1.6), (s * 12.5, -4, .6), (s * 11.4, -1, .6), (s * 6.4, -4, 1.6)][::s], "tin", "fin", base=1.2, gain=2)
@@ -204,7 +206,16 @@ def whale(beat):
     for y in (16, 19.4, 22.6):
         m.slab(ngon(sway(y), y, 1, 6), 4, 6, "tin", "knuckle", base=2.6, gain=2, weight=1.3)
     m.slab(ngon(-1.6, -30, 1, 6), 6.4, 7.4, "steel", "blowhole", base=.6, gain=0, weight=1.4)
-    return m
+
+    def swung(points, start=-8., long=40.):
+        x, y, z = points.T
+        turn = np.radians(bend) / long
+        s = np.clip(y - start, 0, long)
+        a, past = turn * s, np.maximum(y - start - long, 0)
+        back, side = (np.sin(a) / turn, (1 - np.cos(a)) / turn) if bend else (s, 0 * s)
+        return np.stack([side + np.sin(a) * past + x * np.cos(a), np.minimum(y, start) + back + np.cos(a) * past - x * np.sin(a) * (y > start), z], 1) * size
+
+    return m if not bend and size == 1 else Model([replace(f, points=swung(f.points)) for f in m.faces], m.decals)
 
 
 def sheet(image, mask, ramp, step):
