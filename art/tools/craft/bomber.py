@@ -1,46 +1,146 @@
-"""PELICAN bomber, nose down the screen: slab wing over a fat bomb hull, two engine drums, twin boom tail."""
+"""PELICAN bomber, nose down the screen: a deep barrel hull with a glazed nose and dorsal gun, two great nacelles in a thick wing, twin tail."""
 import forge
-from forge import Model, SPINE, rect
+from forge import Model, SPINE, ngon, rect
 
-SIZE = (51, 49)
-BROAD = [(-1, 0), (-.72, .72), (-.3, 1), (.3, 1), (.72, .72), (1, 0), (.6, -.4), (-.6, -.4)]
+from craft import navy
+
+SIZE = (53, 53)
+CENTRE = (26.5, 27)
+HEADING = 180
+BARREL = [(-1, 0), (-.82, .62), (-.34, 1), (.34, 1), (.82, .62), (1, 0), (.62, -.45), (-.62, -.45)]
+NACELLE_X = 11.6
+SLICES = {"gun_dorsal": (26, 30), "gun_nose": (26, 49), "nozzle_l": (14, 15), "nozzle_r": (38, 15)}
+
+GLAZING = ["554443321",
+           "3cC2cN2n1",
+           ".2cc2Nn1.",
+           ".3322211.",
+           "..c2Nn1..",
+           "...221..."]
+COCKPIT = [".44332.",
+           "3cC2Nn1",
+           "2cc2Nn1",
+           "2cN1nn1",
+           ".22111."]
+TURRET = ["..55554..",
+          ".5444443.",
+          "544444432",
+          "444444321",
+          "43cC11321",
+          "443333321",
+          ".3222211.",
+          "..11111.."]
+INTAKE = [".455543.",
+          "54000131",
+          "41005311",
+          ".4333221"]
+INTAKE_SHADE = [".344432.",
+                "43000121",
+                "31004211",
+                ".3222111"]
+EXHAUST = ["2321.", "1111."]
+FIN_SLIT = ["1", "1", "1"]
 
 
-def model(damaged=False):
+def model():
     m = Model()
-    m.wing([(3, -6, 7.5, 3, 2), (13, -5.4, 6.6, 3.2, 1.7), (23, -3, 4.2, 3.8, .7)],
-           "oxblood", "wingE", crest=.38, mirror=False, base=3.0, gain=4.2)
-    left = Model()
-    left.wing([(3, -6, 7.5, 3, 2), (13, -5.4, 6.6, 3.2, 1.7), (23, -3, 4.2, 3.8, .7)], "oxblood", "wingW", crest=.38, mirror=False, base=3.0, gain=4.2)
-    for f in left.faces:
-        f.points = f.points * [-1, 1, 1]
-    m.faces += left.faces
+    m.wing([(4, -10.4, 7.6, 2.6, 2.8), (NACELLE_X, -9.6, 6.6, 2.8, 2.4), (24.2, -6.0, 2.8, 3.9, .8)],
+           "oxblood", "wing", crest=.32, base=3.5, gain=4.0)
+    m.wing([(0, 13.8, 21.4, 3.2, 1.3), (13.4, 14.8, 20.8, 3.6, .9)], "oxblood", "stab", crest=.4, base=3.5, gain=3.8)
+    m.loft([(-20.4, 0, 1.6, 3.2, 3.4), (-17, 0, 1.2, 5.0, 5.4), (-11, 0, 1.0, 5.7, 6.4), (-1, 0, 1.0, 5.6, 6.6), (8, 0, 1.6, 4.8, 5.4),
+            (16, 0, 2.4, 3.6, 4.0), (21.6, 0, 3.0, 2.2, 2.4)], "oxblood", "body", profile=BARREL, base=3.5, gain=4.2)
     for s in (1, -1):
-        m.loft([(3, 9.6 * s, 2.6, 1.7, 2.4), (12, 9.4 * s, 2.6, 1.2, 1.8), (19.5, 9.2 * s, 2.8, .8, 1.3)], "oxblood", "boom", profile=SPINE, base=3.1, gain=4)
-        m.loft([(-9.5, 9.8 * s, 2.4, 2.5, 3.6), (-7, 9.8 * s, 2.2, 3.4, 4.8), (1.5, 9.8 * s, 2.4, 3.3, 5), (6, 9.7 * s, 2.6, 2.2, 3.4)],
-               "steel", "drum", profile=BROAD, base=3.0, gain=4)
-        m.fin(14.5, 21, 9.3, 3.6, 4.6, "oxblood", "fin", sweep=1.8, thick=.7, base=2.8, gain=3)
-    m.wing([(0, 15.6, 20.2, 3.6, 1), (9.4, 16, 20, 3.6, .8)], "oxblood", "stab", crest=.4, base=3.1, gain=4)
-    m.loft([(-19.5, 0, 1.4, 1.6, 2), (-16.5, 0, 1, 3.4, 4), (-9, 0, .6, 4.6, 6.4), (3, 0, .8, 4.5, 6.6), (11, 0, 1.6, 2.8, 4.6), (16.5, 0, 2.6, 1.0, 2)],
-           "oxblood", "body", profile=BROAD, base=3.3, gain=4)
-    m.loft([(-19, 0, 2, 1.7, 1.8), (-16.6, 0, 2, 3, 3.6), (-14, 0, 2.6, 3.1, 3.9)], "glass", "nose", profile=BROAD, base=2.2, gain=3.4, layer="canopy")
-    m.loft([(-10.5, 0, 6.2, 1.2, .8), (-8.6, 0, 6.2, 1.9, 2), (-5.4, 0, 6.4, 1.2, .9)], "glass", "cabin", profile=SPINE, base=1.3, gain=3, layer="canopy", shadow=False)
-    m.slab(forge.ngon(0, 5, 2.3, 8), 6, 9, "steel", "dorsal", inset=.3, base=3.4, gain=4)
-    m.loft([(5.2, 0, 8, .45, .7), (10.4, 0, 8.6, .45, .7)], "steel", "gun", profile=SPINE, base=1.5, gain=2, weight=1.6)
-    m.paint(rect(-9, -15.2, 9, -14), "steel", "body", "nose", shift=.4, layer="hull")
-    m.paint([(17, -8), (19.4, -8), (19.4, 9), (17, 9)], "steel", "wingER", "wingWR", shift=1.3, mirror=True)
-    m.paint(rect(7.2, -10, 12.6, -8.6), "steel", "drum", level=0, layer="hull", mirror=True)
-    m.paint(rect(5, -3.4, 14, -2.2), "amber", "drum", shift=-1.3, mirror=True)
-    m.paint([(4, 3.9), (23, 2.2), (23, 3.2), (4, 4.9)], "oxblood", "wingER", "wingWR", shift=-1, layer="hull", weight=1.4, mirror=True)
-    m.paint(rect(-6, -4.2, 6, -3.2), "oxblood", "body", shift=-1, layer="hull", weight=1.4)
-    if damaged:
-        m.cut([(18.4, -9), (17, -4), (19.6, -1.4), (17.4, .4), (19, 3), (16.6, 5), (17.6, 9), (27, 9), (27, -9)], "wingER")
-        m.cut([(-19.8, 9), (-19, 3.4), (-16.8, 1.8), (-15.6, 4), (-14, 9)], "wingWR")
-        m.paint([(14.6, -7), (18, -7), (18, 9), (15.8, 9), (14.6, 4), (16, 1), (14, -2)], "smoke", "wingER", shift=-2.2, layer="damage")
-        m.paint([(-12, -3.4), (-13.6, -1), (-12.4, 2), (-13.4, 5), (-9.4, 6), (-7.4, 2), (-9, -1), (-7.6, -3)], "smoke", "drum", "wingWR", shift=-2.4, layer="damage")
-        m.paint([(1, -2), (3.4, -4), (4.6, -1), (4, 1.8), (2.4, 1.2)], "smoke", "body", shift=-2, layer="damage")
+        x = NACELLE_X * s
+        m.loft([(-13.6, x, 2.4, 3.6, 4.2), (-10.5, x, 2.2, 4.0, 5.0), (-2, x, 2.4, 3.8, 4.8), (4, x, 2.8, 2.8, 3.6), (9.4, x, 3.2, 1.7, 2.2)],
+               "oxblood", "nacelle", profile=BARREL, base=3.3, gain=4.2)
+        m.loft([(-15.6, x, 2.6, 3.4, 3.7), (-13.2, x, 2.4, 3.9, 4.5)], "steel", "cowl", profile=BARREL, base=3.6, gain=3.4)
+        f = 13.6 * s
+        m.loft([(11.6, f, 2.4, 1.1, 1.6), (13.6, f, 2.4, 2.4, 5.6), (19.4, f, 2.4, 2.6, 6.4), (22.6, f, 2.4, 1.9, 4.4), (24.0, f, 2.4, .7, 1.4)],
+               "oxblood", "rudder", profile=BARREL, base=3.3, gain=4.0)
+    m.loft([(-24.0, 0, 1.6, 1.4, 1.6), (-22.4, 0, 1.6, 3.0, 3.2), (-19.2, 0, 1.8, 3.8, 4.4)], "glass", "nose", profile=BARREL,
+           base=2.0, gain=2.4, layer="canopy")
+    m.loft([(-15.6, 0, 6.8, 1.8, 1.0), (-13.4, 0, 7.0, 2.8, 2.2), (-10.6, 0, 7.0, 2.2, 1.0)], "glass", "cabin", profile=SPINE,
+           base=1.6, gain=2.6, layer="canopy", shadow=False, weight=1.4)
+    m.slab(ngon(0, -1.2, 3.9, 10), 6.8, 10.2, "steel", "dorsal", inset=.34, base=3.6, gain=4)
+
+    m.paint([(17.4, -13), (20.2, -13), (20.2, 9), (17.4, 9)], "ivory", "wingR", "wingL", shift=-.4, mirror=True)
+    m.paint(rect(-8, -19.2, 8, -17.8), "ivory", "body", shift=-.3)
+    m.paint(rect(-8, 8.4, 8, 10.8), "ivory", "body", shift=-.4)
+    m.paint(rect(8, -11.6, 16, -10.0), "ivory", "nacelle", shift=-.4, mirror=True)
+    m.paint(rect(9, 19.6, 18, 25), "ivory", "rudder", shift=-.4, mirror=True)
+    m.paint(rect(8, -7.6, 16, -2.4), "steel", "nacelle", shift=-.4, mirror=True)
+    m.paint([(14, 2.6), (23.4, -.2), (23.4, .8), (14, 3.8)], "oxblood", "wingR", "wingL", shift=-1.2, layer="hull", weight=1.6, mirror=True)
     return m
 
 
+def render():
+    r = forge.render(model(), SIZE, forge.spin(heading=HEADING), centre=CENTRE)
+    navy.tidy(r)
+    navy.lift_edges(r)
+    return r
+
+
+def details(r):
+    navy.stamp(r, (22, 43), GLAZING, layer="canopy")
+    navy.stamp(r, (23, 34), COCKPIT, layer="canopy")
+    navy.stamp(r, (22, 19), TURRET)
+    navy.stamp(r, (30, 24), ["k", "k"], only="solid")
+    navy.stamp(r, (24, 27), ["kkkkkk"], only="solid")
+    for x, k in ((24, "4"), (28, "3")):
+        navy.stamp(r, (x, 27), [k, k, k, k, "1"])
+    navy.stamp(r, (11, 38), INTAKE)
+    navy.stamp(r, (34, 38), INTAKE_SHADE)
+    for x, glow in ((13, ".fH."), (36, ".Hf.")):
+        navy.stamp(r, (x, 17), ["2332", "1111"], only="solid")
+        navy.stamp(r, (x, 16), [glow], layer="glow")
+        navy.stamp(r, (x + 1, 15), ["ee"], layer="glow")
+    # exhaust soot on the wing, aileron cuts, nacelle seams
+    navy.stamp(r, (14, 20), ["j", "j", "j"], only="solid")
+    navy.stamp(r, (37, 20), ["k", "k", "k"], only="solid")
+    for x in (11, 34):
+        navy.stamp(r, (x, 31), ["jjjjjjjj"], only="solid")
+    navy.stamp(r, (5, 24), ["mmmm"], only="solid")
+    navy.stamp(r, (43, 24), ["jjjj"], only="solid")
+    navy.paint(r, 3, 23, "Y", "glow")
+    navy.paint(r, 49, 23, "f", "glow")
+    for x, y, k in ((24, 13, "c"), (28, 13, "n"), (25, 9, "j"), (26, 9, "j"), (27, 9, "j")):
+        navy.paint(r, x, y, k)
+
+
+HOLE = ["..XxX.X.",
+        ".Xx00xxX",
+        "Xx0020x0X",
+        "x0002000x",
+        "Xx0200x0X",
+        ".Xx0x0xX.",
+        "..XxXxX.."]
+SCORCH = ["X.XXX.",
+          "XxxxXX",
+          "xx0xxX",
+          "XxxX.X",
+          ".X.X.."]
+CRACK = ["....n", "..Cn.", ".n..."]
+
+
+def damage(r, k):
+    navy.breach(r, (39, 22), HOLE)
+    navy.breach(r, (12, 34), SCORCH)
+    for x, y in ((11, 3), (12, 3), (11, 4), (12, 4), (11, 5), (13, 3), (11, 6), (44, 31), (45, 31), (46, 31), (45, 30), (47, 31)):
+        navy.paint(r, x, y, "-")
+    navy.breach(r, (11, 5), [".xx", "x0.", "x.."])
+    navy.breach(r, (27, 14), ["XX.", "x0X", "Xx.", ".X."])
+    navy.stamp(r, (24, 44), CRACK, layer="canopy", only="solid")
+    navy.stamp(r, (41, 19), navy.FLAMES[k], layer="glow")
+    navy.stamp(r, (13, 31), navy.LICKS[(k + 1) % 3], layer="glow")
+    navy.stamp(r, (26, 12), navy.LICKS[(k + 2) % 3], layer="glow")
+
+
 def frames():
-    return [forge.render(model(d), SIZE, forge.spin(heading=180), centre=(25.5, 25)) for d in (False, True)]
+    level = render()
+    details(level)
+    out = [level]
+    for k in range(3):
+        r = navy.clone(level)
+        damage(r, k)
+        out.append(r)
+    return out
