@@ -1,44 +1,92 @@
-"""KESTREL, the player's balanced striker: falcon wing with cranked wrists, slate head, banded fan tail."""
-import forge
-from forge import Model, SPINE, rect
+"""KESTREL, the balanced striker: a falcon's cranked wing with guns at the wrists, twin engines, twin fins."""
+import numpy as np
 
-SIZE = (51, 51)
-BANKS = (-48, -32, -16, 0, 16, 32, 48)
-WING = [(3, -2.5, 10, 1.2, 1.4), (11, -8, 6.8, 2.7, 1.4), (16.5, -3.5, 7.8, 2.0, 1.1), (22.8, 9.8, 13.4, -.6, .3)]
+from craft.airframe import family, pod, sheet, spine
+from sculpt import Model
+
+W, H = 49, 57
+MARKS = {"nozzle_l": (-4.6, 25, 3.4), "nozzle_r": (4.6, 25, 3.4), "gun_l": (-15.5, -17, 3.6), "gun_r": (15.5, -17, 3.6)}
+TOUCH = {
+    0: [(20, 29, "32211"), (18, 39, "3222222221111")],
+    1: [(22, 7, "32221"), (27, 13, "1"), (27, 14, "1"), (27, 15, "1"), (27, 16, "1"), (27, 17, "1"), (17, 29, "32213111132211"), (11, 34, "_R"),
+        (22, 39, "3"), (29, 39, "111"), (18, 40, "43334"), (18, 41, "43334"), (31, 42, "q")],
+    2: [(22, 7, "32221"), (10, 23, "3333"), (17, 26, "4"), (17, 27, "4"), (17, 36, "4"), (17, 37, "4"), (17, 38, "4"), (16, 29, "2222113111222211"),
+        (32, 29, "333OO3OO"), (32, 30, "333OO3OO"), (9, 34, "_R"), (15, 39, "11222222322222211111"), (29, 40, "rwwq"), (29, 41, "rwwq"), (24, 47, "x")],
+    3: [(22, 7, "32221"), (25, 9, "d"), (7, 20, "3333"), (32, 20, "c"), (20, 29, "1122111222211"), (10, 34, "2"), (11, 35, "2"),
+        (14, 39, "112222222332222221111"), (16, 40, "22444423324443321"), (16, 41, "xtw44423324443rw"), (19, 42, "4443"), (19, 43, "4443"),
+        (26, 45, "2"), (24, 47, "x"), (14, 53, "x"), (34, 53, "x")],
+    4: [(22, 7, "32221"), (28, 29, "1"), (16, 39, "222111122222111111"), (24, 47, "x")],
+    6: [(22, 29, "111222211"), (17, 39, "22222111222111")],
+}
 
 
-def model():
-    m = Model()
-    m.wing(WING, "ivory", "wing", crest=.34, base=3.8, gain=4.2)
-    m.wing([(4, 12, 18, 1.2, .6), (12.2, 18, 23.4, .6, .5)], "ivory", "tail", crest=.45, base=3.6, gain=4.2)
-    for s in (1, -1):
-        cowl = [(-1, 0), (-.5, 1), (1.05, 1), (1.05, -.5), (-.5, -.5)]
-        cowl = [(-x * s, z) for x, z in cowl]
-        m.loft([(-6.5, 5.6 * s, 1, 2.0, 2.4), (-2, 5.4 * s, 1, 2.6, 3.4), (7, 4.5 * s, 1, 2.6, 3.4), (15, 3.4 * s, 1, 2.1, 2.6)],
-               "ivory", "cowl", profile=cowl, base=3.5, gain=4)
-        m.loft([(14.6, 3.3 * s, 1.1, 2.1, 2.7), (17.3, 3.3 * s, 1.2, 2.2, 2.6), (20.8, 3.1 * s, 1.3, 1.5, 1.6)],
-               "steel", "nozzle", profile=SPINE, base=2.7, gain=4)
-        m.loft([(-13, 11 * s, 2.6, .6, .8), (-3, 11 * s, 2.8, .8, 1.3)], "steel", "cannon", base=3.0, gain=4, weight=1.4)
-    m.loft([(-24.5, 0, 1.6, .5, .6), (-21, 0, 1.5, 1.6, 1.5), (-15, 0, 1.3, 3.2, 2.6), (-7, 0, 1.2, 3.8, 4.0), (2, 0, 1.4, 2.7, 5),
-            (12, 0, 1.6, 1.8, 4), (19, 0, 1.6, .6, 1.8)], "ivory", "body", profile=SPINE, base=3.9, gain=4)
-    m.loft([(-15.5, 0, 3.2, .9, .7), (-12, 0, 3.4, 1.9, 2.6), (-6.5, 0, 4.4, 1.9, 3.2), (-1.4, 0, 5.2, .9, 1.2)],
-           "glass", "canopy", profile=[(-1, 0), (-.5, 1), (.85, 1), (1, 0)], base=1.75, gain=2.7, layer="canopy", shadow=False, weight=1.6)
-    m.fin(7, 15.5, 6.8, 3, 5.5, "slate", "fin", cant=.28, sweep=3.4, thick=.6, base=2.5, gain=3)
+def sculpt():
+    m = Model(W, H, axis_z=3.2)
+    family(m)
+    X, Y = m.X, m.Y
+    m.material("red", "fire", lo=1, hi=2, bias=-.3)
+    m.material("port", "fire", flat=3)
+    m.material("starboard", "jade", flat=3)
 
-    m.paint(rect(-5, -21.6, 5, -8), "slate", "body", shift=-.55)
-    m.paint(rect(-3, -26, 3, -21.6), "amber", "body", shift=-.9)
-    m.paint([(-5, -8.1), (-1, -8.1), (-2.4, -2), (-5, .5)], "slate", "body", shift=-1.4, mirror=True)
-    m.paint([(17.8, -8), (26, 4), (26, 16), (16.2, 16)], "slate", "wingR", "wingL", shift=-1.4, mirror=True)
-    m.paint([(-15.8, -7), (-13.8, -7), (-12.4, 14), (-14.4, 14)], "amber", "wingL", shift=-1.3)
-    m.paint([(13.8, -7), (15.8, -7), (15.4, -1), (13.6, -1)], "amber", "wingR", shift=-1)
-    m.paint([(3, 16.4), (13, 21.4), (13, 26), (3, 26)], "slate", "tailR", "tailL", shift=-1.5, mirror=True)
-    m.paint(rect(2, -7, 9, -4.8), "ivory", "cowl", level=0, layer="hull", mirror=True)
-    m.paint([(6, 4.6), (16.6, 3.8), (16.6, 4.8), (6, 5.6)], "ivory", "wingR", "wingL", shift=-1, layer="hull", weight=1.6, mirror=True)
-    m.paint(rect(2, 4.2, 8, 5.2), "ivory", "cowl", shift=-1, layer="hull", weight=1.6, mirror=True)
-    m.paint(rect(2, 10.6, 8, 12.6), "amber", "cowl", shift=-1.2, mirror=True)
-    m.paint([(11.6, -2.4), (14, 0), (11.6, 2.4), (9.2, 0)], "slate", "wingR", level=1.4, weight=1.3)
+    wing = m.poly([(6, -6.5), (13.5, -10.5), (16.5, -10.5), (23.5, 3.5), (23.2, 10), (15, 5.5), (10.5, 11), (6, 11)], mirror=True)
+    m.add("wing", wing, 2.6 + m.airfoil(wing, .9, .3), 2.2, layer="airframe", under="underwing")
+    stab = m.poly([(3, 15.5), (12.6, 21), (12.6, 25.4), (3, 23.6)], mirror=True)
+    m.add("tail", stab, 2.6 + m.airfoil(stab, .9, .4), 2.3, layer="airframe", relief=1.4, under="underwing")
+
+    deck = m.poly([(3, -10.5), (8.4, -7.5), (8.4, 6), (7.4, 17.5), (0, 17.5)], mirror=True)
+    m.add("deck", deck, 3.0 + m.bevel(deck, 2.6, 1.7), 1.4, mat="hull", layer="airframe", under="belly")
+    m.paint(Y < -7.3 + (8.4 - np.abs(X)) * -.55 + 1.6, "duct", on=["deck"])
+    pod(m, "engines", 4.6, [11, 15, 21.5, 24.6], [1.4, 2.7, 2.6, 2.0], [2.6, 3.6, 3.4, 2.8], layer="airframe", under="belly")
+    m.paint((Y > 17.6) & (Y <= 21.6), "metal", on=["engines"])
+    m.paint(Y > 21.6, "nozzle", on=["engines"])
+    m.paint(Y > 21.6, "nozzle", on=["engines"], under=True)
+
+    spine(m, "fuselage", [-27.5, -26, -22, -15, -7, 2, 12, 19], [.4, 1.1, 2.0, 2.7, 2.9, 2.6, 1.9, .8],
+          [3.2, 4.2, 5.8, 7.8, 9.0, 8.8, 7.6, 6.0], mat="hull", layer="airframe", under="belly", relief=.8)
+
+    glass = m.ellipse(0, -14.5, 2.3, 5.6)
+    dome = np.sqrt(np.clip(1 - (X / 2.3) ** 2 - ((Y + 14.5) / 5.6) ** 2, 0, 1))
+    m.add("canopy", glass, 7.4 + 2.2 * dome, 5.0, mat="canopy", layer="canopy")
+
+    for side in (-1, 1):
+        gun = m.poly([(side * 13.6, -8), (side * 13.6, -11), (side * 14.5, -12.5), (side * 14.5, -17), (side * 16.5, -17), (side * 16.5, -12.5),
+                      (side * 17.4, -11), (side * 17.4, -8)])
+        arc = np.sqrt(np.clip(1 - ((X - side * 15.5) / 1.9) ** 2, 0, 1))
+        m.add(f"gun{side}", gun, 3.0 + 1.5 * arc, 2.0, layer="airframe", weight=1.4)
+        m.paint(Y < -11.6, "metal", on=[f"gun{side}"])
+
+        fin = m.poly([(side * 6.2, 11), (side * 7.3, 11), (side * 7.3, 24), (side * 6.2, 24)])
+        rise = np.interp(Y, [11, 18.5, 22.6, 24], [.2, 5.8, 5.8, 4.0])
+        m.add(f"fin{side}", fin, 4.0 + rise, 3.4, layer="airframe", weight=2.2)
+        m.paint(fin & (Y > 21), "red", on=[f"fin{side}"])
+        m.paint(fin & (Y > 13) & (Y <= 21), "slate", on=[f"fin{side}"])
+
+    outer = m.poly([(17.6, -12), (25, -12), (25, 13), (15.6, 7)], mirror=True)
+    band = m.poly([(16.0, -12), (17.6, -12), (15.6, 7), (14.0, 6.2)], mirror=True)
+    for under in (False, True):
+        m.paint(outer, "slate", on=["wing"], under=under)
+        m.paint(band, "red", on=["wing"], under=under)
+        m.paint(np.abs(X) > 10.4, "slate", on=["tail"], under=under)
+    m.paint(Y < -23.6, "slate", on=["fuselage"])
+    m.paint((Y > -7.4) & (Y < -5.8), "red", on=["fuselage"])
+    m.paint((np.abs(X) < 1.6) & (Y > -20) & (Y < -4), "duct", on=["fuselage"], under=True)
+    m.paint(m.rect(9, -3, 12.5, 8, mirror=True), "belly", on=["wing"], under=True)
+
+    m.line([(-2.4, -20.6), (2.4, -20.6)], on="fuselage")
+    m.line([(-2.8, 1), (2.8, 1)], on="fuselage")
+    m.line([(3.4, 1), (8.2, 1)], on="deck", mirror=True)
+    m.line([(3, 10.6), (7.8, 10.6)], on="deck", mirror=True)
+    m.line([(-1.8, -13.4), (1.8, -13.4)], on="canopy", mat="canopy", tone=1)
+    m.line([(7, 0), (22, 6)], on="wing", mirror=True, under=True)
+    m.line([(-3, 6), (3, 6)], on="fuselage", under=True)
+    for x, y in ((-13, 1), (-13, 2), (-13, 3), (-11.6, 1), (-11.6, 2), (-11.6, 3)):
+        m.dot(x, y, "wing", "slate", 2)
+    for x, y in ((12, 1), (13, 1), (12, 2), (13, 2)):
+        m.dot(x, y, "wing", "red", 2)
+    m.dot(-22.6, 8.4, "wing", "port", 3, glow=True)
+    m.dot(22.6, 8.4, "wing", "starboard", 3, glow=True)
     return m
 
 
-def frames():
-    return [forge.render(model(), SIZE, forge.spin(bank=bank), centre=(25.5, 26.0), relief=1.15 if bank > 0 else 1.5) for bank in BANKS]
+def build():
+    return [sheet("kestrel", sculpt(), MARKS, TOUCH)]

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { decks } from './sky.mjs';
 
 const here = import.meta.dirname;
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 255];
@@ -10,9 +11,6 @@ const STEEL = ramp('#1a2230', '#2b3747', '#44566a', '#667c8c', '#92a5a8', '#c9d2
 const DECK = ramp('#33262f', '#54393b', '#7c5446', '#a5745a', '#c79b78', '#e4c7a0');
 const RUST = ramp('#3a1622', '#6b2229', '#a33a2c', '#d4603a', '#ee9a58', '#ffd49a');
 const IVORY = ramp('#2a2c44', '#4c5670', '#7d8b9c', '#b1bdbd', '#dfe2cf', '#fff9e2');
-const LEAF = ramp('#0c2a2c', '#134034', '#205a38', '#3a7a3c', '#66993f', '#a3b94e');
-const SAND = ramp('#8a6a55', '#b08e68', '#cfb283', '#e6d0a0', '#f4e6bd');
-const ROCK = ramp('#2c2a38', '#4a4450', '#70655f', '#988a74', '#bcae8c');
 const LIGHT = (v => v.map(n => n / Math.hypot(...v)))([-.62, -.62, .82]);
 
 let seed = 1;
@@ -54,7 +52,8 @@ const sprite = (name, w, h, frames, tags = [], ms = 80) => sprites.push({ name, 
 function hullShape(L, B, bow, stern) {
   return t => t < 0 || t > 1 ? 0 : B / 2 * Math.min(1, (t / bow) ** .62) * (1 - stern * smooth(.72, 1, t) * .5);
 }
-function ship(name, L, B, build) {
+const turned = pix => { const out = new Pix(pix.h, pix.w); for (let y = 0; y < pix.h; y++) for (let x = 0; x < pix.w; x++) if (pix.get(x, y)) out.data.set(pix.data.subarray((y * pix.w + x) * 4, (y * pix.w + x) * 4 + 4), (x * pix.h + pix.h - 1 - y) * 4); return out; };
+function ship(name, L, B, build, turn = false) {
   const w = B + 10, h = L + 12, cx = w / 2, top = 5, half = hullShape(L, B, .42, .5);
   const color = new Pix(w, h), mask = new Pix(w, h), glow = new Pix(w, h);
   const inside = (x, y) => Math.abs(x + .5 - cx) < half((y + .5 - top) / L);
@@ -85,14 +84,9 @@ function ship(name, L, B, build) {
       if (front && j === b.bh - b.face + 1 && i % 3 === 1 && b.z > 2 && b.bw > 6) { color.set(b.x + i, b.y + j, hex('#ffe08a')); glow.set(b.x + i, b.y + j, hex('#ffe08a')); }
     }
   }
-  sprite(name, w, h, [{ color, waterline: mask, glow }]);
+  if (turn) sprite(name, h, w, [{ color: turned(color), waterline: turned(mask), glow: turned(glow) }]);
+  else sprite(name, w, h, [{ color, waterline: mask, glow }]);
 }
-ship('gunboat', 60, 24, ({ block, color, cx, top }) => {
-  block(-6, 24, 12, 15, 4, STEEL, 5); block(-4, 26, 8, 6, 3, STEEL, 2); block(-3, 41, 6, 6, 2, RUST, 2);
-  block(-7, 48, 4, 5, 1, STEEL, 1); block(3, 48, 4, 5, 1, STEEL, 1);
-  for (let i = 0; i < 6; i++) { color.set(cx - 1 + (i % 2), top + 8 + i, STEEL[1]); }
-  color.rect(cx - 8, top + 21, 16, 2, RUST[2]);
-});
 ship('destroyer', 134, 38, ({ block, color, cx, top }) => {
   block(-11, 46, 22, 21, 5, STEEL, 6); block(-7, 49, 14, 10, 4, STEEL, 3); block(-4, 52, 8, 4, 3, IVORY, 1);
   block(-6, 73, 12, 12, 5, RUST, 4); block(-3, 75, 6, 5, 1, ramp('#0d0f16', '#0d0f16', '#0d0f16', '#0d0f16', '#0d0f16', '#262a34'), 1);
@@ -100,7 +94,12 @@ ship('destroyer', 134, 38, ({ block, color, cx, top }) => {
   color.rect(cx - 13, top + 40, 26, 2, RUST[2]); color.rect(cx - 13, top + 110, 26, 1, RUST[3]);
   for (const y of [20, 24, 28]) color.rect(cx - 2, top + y, 4, 1, STEEL[1]);
 });
-ship('skiff', 19, 9, ({ block, color, cx, top }) => { block(-2, 8, 4, 6, 2, IVORY, 2); color.rect(cx - 1, top + 4, 2, 2, RUST[3]); });
+ship('leviathan', 226, 70, ({ block, color, cx, top }) => {
+  block(-17, 78, 34, 44, 6, STEEL, 7); block(-11, 84, 22, 20, 5, STEEL, 4); block(-6, 90, 12, 8, 4, IVORY, 2);
+  block(-9, 132, 18, 18, 6, RUST, 5); block(-9, 156, 18, 16, 6, RUST, 5); block(-14, 180, 28, 16, 4, STEEL, 4);
+  for (const x of [-27, 21]) for (const y of [90, 112, 134, 156]) block(x, y, 6, 12, 2, STEEL, 2);
+  for (const y of [30, 36, 42]) color.rect(cx - 3, top + y, 6, 1, STEEL[1]);
+}, true);
 
 const dir = make => Array.from({ length: 16 }, (_, i) => ({ color: make(i / 16 * Math.PI * 2) }));
 sprite('turret', 24, 24, dir(turn => {
@@ -113,95 +112,15 @@ sprite('turret', 24, 24, dir(turn => {
   }, () => STEEL, 24, 24);
 }), [{ name: 'dir', from: 0, to: 15 }]);
 
-const FIRE = ramp('#fff8dc', '#ffe28a', '#ffb347', '#f2762e', '#b83c2c', '#6d2a35');
-const SMOKE = ramp('#2a2836', '#3e3a48', '#5a545e', '#7c7474', '#a29a90');
-function blast(size, count, name, puffs) {
-  const lumps = Array.from({ length: puffs }, () => { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * size * .19; return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: size * (.1 + rnd() * .1), t: rnd() * .25 }; });
-  const frames = Array.from({ length: count }, (_, f) => {
-    const k = f / (count - 1), pix = new Pix(size, size), c = size / 2;
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      let z = 0, heat = 0;
-      for (const l of lumps) {
-        const a = clamp((k - l.t * .5) / (1 - l.t * .5)), grow = .55 + 1.1 * Math.sqrt(a), px = c + l.x * (1 + a * 1.1), py = c + l.y * (1 + a) - a * size * .06, r = l.r * grow * (1 - smooth(.72, 1, a));
-        const d = Math.hypot(x + .5 - px, y + .5 - py) / Math.max(.01, r);
-        if (d < 1) { const v = Math.sqrt(1 - d * d); if (v > z) { z = v; heat = 1 - a * 1.6 + v * .35 + ((px - x) + (py - y)) / r * .1; } }
-      }
-      if (k < .12) { const d = Math.hypot(x + .5 - c, y + .5 - c); if (d < size * (.16 + k * 1.3)) { z = 1; heat = 1.4; } }
-      if (!z) continue;
-      if (heat > .28) pix.set(x, y, FIRE[clamp(Math.floor((1.25 - heat) * 5.6), 0, 5)]);
-      else { const lit = heat * 2 + z * 2.1 + .8; pix.set(x, y, SMOKE[clamp(Math.floor(lit), 0, 4)]); }
-    }
-    return { color: pix };
-  });
-  sprite(name, size, size, frames, [{ name: 'play', from: 0, to: count - 1 }], 55);
-}
-seed = 7; blast(38, 10, 'blast_small', 7);
-seed = 5; blast(136, 17, 'blast_large', 22);
-seed = 3;
-sprite('smoke', 16, 16, Array.from({ length: 6 }, (_, f) => {
-  const r = 3 + f * .9, pix = new Pix(16, 16);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const d = Math.min(Math.hypot(x - 7.5, y - 7) / r, Math.hypot(x - 5, y - 9) / (r * .7), Math.hypot(x - 10, y - 9.5) / (r * .62));
-    if (d < 1 && (f < 4 || hash(x >> 1, y >> 1, f) > (f - 3) * .3)) pix.set(x, y, SMOKE[clamp(Math.round(3.4 - (x + y - 11) * .22 - f * .25), 0, 4)]);
-  }
-  return { color: pix };
-}), [{ name: 'play', from: 0, to: 5 }], 90);
-const FOAM = ramp('#3f8f9c', '#8cc9c4', '#d6f0e2', '#fbfff4');
-sprite('splash', 16, 24, Array.from({ length: 7 }, (_, f) => {
-  const pix = new Pix(16, 24), k = f / 6, up = Math.sin(Math.min(1, k * 1.25) * Math.PI) * 13;
-  for (let i = 0; i < 9; i++) {
-    const a = (i - 4) / 4, x = 7.5 + a * (1.5 + k * 5.5), hgt = up * (1 - Math.abs(a) * .75);
-    for (let j = 0; j < hgt; j++) if (k < .5 || hash(i, j >> 1, 3) > (k - .45) * 1.7) pix.set(x + (j > hgt * .6 ? a : 0), 18 - j, FOAM[clamp(1 + Math.round(j / hgt * 2 - a * .6), 0, 3)]);
-  }
-  return { color: pix };
-}), [{ name: 'play', from: 0, to: 6 }], 50);
-seed = 11;
-sprite('splash_large', 40, 52, Array.from({ length: 10 }, (_, f) => {
-  const pix = new Pix(40, 52), k = f / 9, up = Math.sin(Math.min(1, k * 1.15) ** .7 * Math.PI) * 38;
-  for (let i = 0; i < 27; i++) {
-    const a = (i - 13) / 13, x = 19.5 + a * (6 + k * 11), hgt = up * (1 - Math.abs(a) ** 1.4 * .85) * (.75 + hash(i, 1, 9) * .35);
-    for (let j = 0; j < hgt; j++) if (hash(i, j >> 2, 5) > (k - .4) * 1.6) pix.set(x + a * (j / 38) * 6, 42 - j + Math.abs(a) * -2, FOAM[clamp(Math.round(.7 + j / hgt * 2.2 - a * .9), 0, 3)]);
-  }
-  return { color: pix };
-}), [{ name: 'play', from: 0, to: 9 }], 60);
-
-const GLYPHS = {
-  '!': '1/1/1/1/1/0/1', '%': '11001/11010/00010/00100/01000/01011/10011', '(': '01/10/10/10/10/10/01', ')': '10/01/01/01/01/01/10', '+': '000/000/010/111/010/000/000', ',': '00/00/00/00/00/01/10',
-  '-': '000/000/000/111/000/000/000', '.': '0/0/0/0/0/0/1', '/': '0001/0001/0010/0010/0100/1000/1000', ':': '0/0/1/0/0/1/0', "'": '1/1/0/0/0/0/0', '*': '00000/10101/01110/11111/01110/10101/00000',
-  0: '01110/11011/11011/11011/11011/11011/01110', 1: '00110/01110/00110/00110/00110/00110/01111', 2: '11110/00011/00011/01110/11000/11000/11111', 3: '11110/00011/00011/01110/00011/00011/11110', 4: '00111/01011/11011/11011/11111/00011/00011',
-  5: '11111/11000/11110/00011/00011/11011/01110', 6: '01110/11000/11000/11110/11011/11011/01110', 7: '11111/00011/00011/00110/01100/01100/01100', 8: '01110/11011/11011/01110/11011/11011/01110', 9: '01110/11011/11011/01111/00011/00011/01110',
-  A: '01110/11011/11011/11111/11011/11011/11011', B: '11110/11011/11011/11110/11011/11011/11110', C: '01110/11011/11000/11000/11000/11011/01110', D: '11110/11011/11011/11011/11011/11011/11110', E: '1111/1100/1100/1110/1100/1100/1111', F: '1111/1100/1100/1110/1100/1100/1100',
-  G: '01111/11000/11000/11011/11011/11011/01111', H: '11011/11011/11011/11111/11011/11011/11011', I: '11/11/11/11/11/11/11', J: '00011/00011/00011/00011/11011/11011/01110', K: '11011/11011/11110/11100/11110/11011/11011', L: '1100/1100/1100/1100/1100/1100/1111',
-  M: '1100011/1110111/1111111/1101011/1100011/1100011/1100011', N: '110011/111011/111111/110111/110011/110011/110011', O: '01110/11011/11011/11011/11011/11011/01110', P: '11110/11011/11011/11110/11000/11000/11000', Q: '01110/11011/11011/11011/11011/11110/01101',
-  R: '11110/11011/11011/11110/11110/11011/11011', S: '01111/11000/11000/01110/00011/00011/11110', T: '111111/001100/001100/001100/001100/001100/001100', U: '11011/11011/11011/11011/11011/11011/01110', V: '11011/11011/11011/11011/11011/01110/00100', W: '1100011/1100011/1100011/1101011/1111111/1110111/1100011',
-  X: '11011/11011/01110/00100/01110/11011/11011', Y: '11011/11011/11011/01110/00100/00100/00100', Z: '11111/00011/00110/00100/01100/11000/11111',
-};
-sprite('font', 8, 8, Array.from({ length: 59 }, (_, i) => {
-  const pix = new Pix(8, 8), rows = (GLYPHS[String.fromCharCode(32 + i)] || '').split('/');
-  rows.forEach((row, y) => [...row].forEach((bit, x) => bit === '1' && pix.set(x, y, [255, 255, 255, 255])));
-  return { color: pix };
-}));
-
 function round(name, size, colors) {
-  const pix = new Pix(size, size), c = size / 2;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const d = Math.hypot(x + .5 - c, y + .5 - c) / (size / 2); if (d < 1.02) pix.set(x, y, colors[d > .78 ? 0 : d > .45 ? 1 : 2]); }
+  const pix = new Pix(size, size), c = (size - 1) / 2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const d = Math.hypot(x - c, y - c), step = d > c + .35 ? -1 : d > c - .75 ? 0 : d > c - 1.8 ? 1 : 2;
+    if (step >= 0) pix.set(x, y, colors[step]);
+  }
   sprite(name, size, size, [{ color: pix }]);
 }
-for (const [kind, edge, mid, core] of [['red', '#7a1030', '#ff3b4e', '#fff0e0'], ['amber', '#7c2a08', '#ff9a1f', '#fff6c8'], ['rose', '#6a0f48', '#ff4fa0', '#ffe8f4'], ['magenta', '#4c0f6a', '#e645ff', '#ffe6ff'],
-  ['cyan', '#0c3c78', '#35c8ff', '#eaffff'], ['void', '#1c0838', '#8a3cff', '#20082c'], ['mirror', '#3a4a6a', '#c8dcff', '#ffffff'], ['shard', '#28506a', '#a8f0ff', '#ffffff']]) round('bullet_' + kind, 7, [edge, mid, core].map(hex));
-const shot = new Pix(3, 12);
-for (let y = 0; y < 12; y++) { shot.set(1, y, hex(y < 8 ? '#fffbe0' : '#ffc45a')); if (y > 1 && y < 9) { shot.set(0, y, hex('#ffb03c')); shot.set(2, y, hex('#ff8a2c')); } }
-sprite('shot', 3, 12, [{ color: shot }]);
-const LETTER = { power: '#ffd23c', escort: '#5cff8a', sidewinder: '#ff8a3c', signature: '#fff08a', shield: '#4cd8ff', reflector: '#c08aff', bomb: '#ff5a5a' };
-for (const [kind, c] of Object.entries(LETTER)) {
-  const frames = Array.from({ length: 4 }, (_, f) => {
-    const pix = new Pix(18, 18);
-    for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { const d = Math.abs(x - 8.5) + Math.abs(y - 8.5); if (d < 9) pix.set(x, y, d > 7.4 ? hex('#fffdf0') : d > 6 ? hex(c) : hex(f % 2 ? '#1c2634' : '#2c3a4c')); }
-    return { color: pix };
-  });
-  sprite('pickup_' + kind, 18, 18, frames, [], 120);
-}
-
+for (const [kind, size, edge, mid, core] of [['amber', 9, '#4a1808', '#ffb42e', '#fffbe0'], ['magenta', 9, '#3a0c5a', '#d94cff', '#fff0ff'], ['void', 9, '#1c0838', '#8a3cff', '#20082c'], ['mirror', 9, '#2a3454', '#c8dcff', '#ffffff']]) round('bullet_' + kind, size, [edge, mid, core].map(hex));
 const CONCRETE = ramp('#15191f', '#222a31', '#333e45', '#47555a', '#5f6e6f', '#7f8c88', '#a5aea4');
 const SODIUM = [hex('#ff9a3c'), hex('#ffd88a')];
 const BLACKROCK = ramp('#0a1214', '#121e1f', '#1c2d2c', '#2a403b', '#41594e', '#637a68');
@@ -285,6 +204,8 @@ nyoorrn
 .nyorn.
 ..nrn..
 ...n...`);
+
+for (const deck of decks({ Pix, ramp, value, hash, clamp })) sprite(...deck);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

@@ -51,17 +51,15 @@ function distances(solid, w, h) {
 }
 
 function terrain(land, depth) {
-  const pad = depth ? 0 : SHORE_RANGE, w = land.w + pad * 2, h = land.h + pad * 2;
-  const solid = new Uint8Array(w * h), data = Buffer.alloc(w * h * 4);
-  const dry = j => land.data[j + 3] > 127 && (!depth || !depth.data[j + 3] || depth.data[j] >= 250);
-  for (let y = 0; y < land.h; y++) for (let x = 0; x < land.w; x++) solid[(y + pad) * w + x + pad] = dry((y * land.w + x) * 4) ? 1 : 0;
+  const { w, h } = land, solid = new Uint8Array(w * h), data = Buffer.alloc(w * h * 4);
+  for (let i = 0; i < w * h; i++) solid[i] = land.data[i * 4 + 3] > 127 && (!depth.data[i * 4 + 3] || depth.data[i * 4] >= 250) ? 1 : 0;
   const shore = distances(solid, w, h);
   for (let i = 0; i < w * h; i++) {
     const range = Math.min(255, Math.round(shore[i] / SHORE_RANGE * 255));
-    const deep = solid[i] ? 0 : !depth ? range : depth.data[i * 4 + 3] ? 255 - depth.data[i * 4] : 255;
+    const deep = solid[i] ? 0 : depth.data[i * 4 + 3] ? 255 - depth.data[i * 4] : 255;
     if (deep < 255 || range < 255) data.set([deep, range, 255, 255], i * 4);
   }
-  return { w, h, data, padX: pad, padY: pad };
+  return { w, h, data, padX: 0, padY: 0 };
 }
 
 async function readSlices(path, info, scratch) {
@@ -107,7 +105,7 @@ class Packer {
   }
 }
 
-const { sources, idle, missing } = await chooseSources();
+const { sources, layouts, idle, missing } = await chooseSources();
 if (missing.length) throw new Error('The code asks for art that has no source: ' + missing.join(', '));
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-export-'));
 try {
@@ -128,7 +126,7 @@ try {
     for (let f = 0; f < info.durations.length; f++) {
       const color = await read('color', f);
       place(frames, f, color);
-      for (const layer of ['glow', 'waterline']) if (extra.includes(layer)) place(channels[layer] ||= [], f, await read(layer, f));
+      for (const layer of ['glow', 'waterline', 'height']) if (extra.includes(layer)) place(channels[layer] ||= [], f, await read(layer, f));
       if (extra.includes('waterline')) {
         const mask = await read('waterline', f);
         let hull = 0, under = 0;
@@ -136,7 +134,7 @@ try {
         if (under > hull * .7) problems.push(info.name + ': waterline covers most of the hull; it should be only the part at or under the sea');
       }
       if (extra.includes('seabed')) place(channels.bed ||= [], f, await read('seabed', f));
-      if (info.name.startsWith('world/') || extra.includes('depth')) place(channels.terrain ||= [], f, terrain(color, extra.includes('depth') && await read('depth', f)));
+      if (extra.includes('depth')) place(channels.terrain ||= [], f, terrain(color, await read('depth', f)));
     }
     const pivot = points.pivot?.[0] || [info.w >> 1, info.h >> 1];
     sprites[info.name] = { w: info.w, h: info.h, pivot, ms: info.durations, frames, ...channels };
@@ -148,12 +146,12 @@ try {
   if (problems.length) throw new Error('Art problems:\n  ' + problems.join('\n  '));
   const pages = packer.pack();
   const flat = list => list.map(f => f ? [f.item.page, f.item.x, f.item.y, f.item.image.w, f.item.image.h, f.ox, f.oy] : 0);
-  for (const s of Object.values(sprites)) for (const key of ['frames', 'glow', 'waterline', 'terrain', 'bed']) if (s[key]) s[key] = flat(s[key]);
+  for (const s of Object.values(sprites)) for (const key of ['frames', 'glow', 'waterline', 'terrain', 'bed', 'height']) if (s[key]) s[key] = flat(s[key]);
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   for (const [i, page] of pages.entries()) await writeFile(join(out, 'page-' + i + '.png'), encodePng(PAGE, PAGE, page.data));
   const body = Object.entries(sprites).map(([name, s]) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(s)).join(',\n');
-  await writeFile(join(out, 'atlas.json'), '{\n"sources": ' + JSON.stringify(await digest(sources)) + ',\n"size": ' + PAGE + ',\n"pages": ' + JSON.stringify(pages.map((_, i) => 'page-' + i + '.png')) + ',\n"sprites": {\n' + body + '\n}\n}\n');
+  await writeFile(join(out, 'atlas.json'), '{\n"sources": ' + JSON.stringify(await digest({ sources, layouts })) + ',\n"layouts": ' + JSON.stringify(Object.fromEntries(layouts.map(l => [l.name, l.plan]))) + ',\n"size": ' + PAGE + ',\n"pages": ' + JSON.stringify(pages.map((_, i) => 'page-' + i + '.png')) + ',\n"sprites": {\n' + body + '\n}\n}\n');
   console.log('Packed ' + Object.keys(sprites).length + ' sprites, ' + packer.known.size + ' unique frames, ' + pages.length + ' pages into ' + relative(root, out));
   if (idle.length) console.log('Drawn but not asked for by any module: ' + idle.map(s => s.name).join(', '));
 } finally {
