@@ -23,6 +23,8 @@ function reactorCue(boss) {
   return reactor?.phase === 3 && reactor.broken ? 'RIGHT SPIRAL OFFLINE' : '';
 }
 
+const TALLY_TIME = 2.6;
+
 export class Readout {
   constructor() {
     this.best = stored();
@@ -47,7 +49,7 @@ export class Readout {
   update(game, dt) {
     const { strip, slip } = this, p = game.player;
     if (strip) { strip.age += dt; strip.left -= dt; if (strip.left <= 0) this.strip = null; }
-    if (slip) { slip.age += dt; if (interludeProgress(game) < 0) this.slip = null; }
+    if (slip) { if (game._transition <= TALLY_TIME) slip.age += dt; if (interludeProgress(game) < 0) this.slip = null; }
     if (game.events !== this.batch) { this.batch = game.events; for (const event of game.events) this.hear(event, game); }
     if (!this.since) this.open(game);
     this.watchHull(game, p, dt);
