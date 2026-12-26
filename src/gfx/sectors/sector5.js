@@ -6,13 +6,15 @@ import { Clouds, rising } from '../sky/clouds.js';
 import { along } from './stage.js';
 
 const STAGE = layout('world/sector5');
-const TILES = [art('world/cloudscape'), art('world/storm_deck'), art('world/far_sea')];
+const TILES = [art('world/cloudscape'), art('world/cloud_bank'), art('world/far_sea')];
 const SHIP = art('world/far_ship');
 const SLAG = art('world/slag');
 const FLARE = art('world/gas_flare');
 const STEAM = art('world/steam'), THUNDER = art('world/thunder');
 const RAIN = [color('#4a5f86'), color('#7f93b4')];
 const FURNACE = '#e0642c', LANTERN = '#c8803c';
+const PART = '#ff0000';
+const RIFT = [[0, 0, 70], [-30, 62, 56], [26, -66, 54], [-54, 122, 44], [46, -120, 40], [40, 26, 46], [-46, -22, 44]];
 const FLEET = [[70, 60], [112, 118], [58, 170], [206, 300], [176, 356], [90, 470], [132, 540], [214, 610]];
 const HOURS = [
   { at: 0, light: [1, 0.96, 0.98] },
@@ -35,7 +37,7 @@ const DEPTH = {
 };
 
 const sky = new Clouds(TILES, {
-  pace: [0.5, 0.16],
+  pace: [0.55, 0.16],
   plan: STAGE,
   depth: e => DEPTH[e.type === 'boss' ? e.name : e.type]?.(e) || 0,
   wall: ['#5a3c6e', '#3a2a58', '#231c46'],
@@ -43,7 +45,6 @@ const sky = new Clouds(TILES, {
   shade: '#7670aa',
   rim: '#a883a8',
   bolt: '#cdbcff',
-  haze: '#4a3560',
 });
 
 function tone() {
@@ -53,6 +54,15 @@ function tone() {
       .padStart(2, '0'),
   );
   return color('#' + r + g + b);
+}
+
+let torn = 0;
+
+function rift({ game, dt }) {
+  const boss = game?.boss, lost = !boss?.maxHp ? 0 : boss.dead ? 1 : 1 - boss.hp / boss.maxHp;
+  torn += (lost - torn) * Math.min(1, dt * 1.2);
+  if (torn < 0.02) return;
+  for (const [dx, dy, size] of RIFT) sky.stirs.add(135 + dx, 236 + dy, size * (0.7 + 0.5 * torn), PART, torn * 2.2);
 }
 
 function stand(view, e, x, y, tint) {
@@ -154,10 +164,12 @@ sector(5, {
   },
   enter() {
     sky.reset();
+    torn = 0;
   },
   draw(view) {
     hour(view.scroll);
     const tint = tone();
+    rift(view);
     FLEET.forEach(([x, y], i) => {
       const at = (y + Math.floor(view.scroll * 0.16 - view.time * 1.6)) % 700;
       sky.deep.sprite(SHIP, SHIP.at(view.time + i * 0.3), x, ((at + 700) % 700) - 60);

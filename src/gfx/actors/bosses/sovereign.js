@@ -26,6 +26,7 @@ const HALF = 36, SPRING = -40, SILL = 52, ARC = 16, REACH = 52, TOP = -92;
 const EYE = 15, PORTS = [[-55, 2], [56, 2]], ENGINES = [[-118, 77], [117, 89]], MAST = [-55, -101];
 const KINDS = ['power', 'escort', 'sidewinder', 'signature'];
 const DAY = '#cfe6e2', DUSK = '#8a5ad8', DAWN = '#ffe6bc', ALARM = '#ff5a8c', JET = color('#8fd4ff');
+const SUNRISE = ['#e08058', '#f6b46e', '#ffe2aa'].map(c => color(c));
 const GHOST = ['#4a2a9a', '#8a5ad8', '#e4d8ff'].map(c => color(c)), SHADE = color('#44548e'), MIRRORED = color('#8e96cc'),
   BEYOND = color('#6e7cae'), CORE = [-66, 77];
 const FOUND = 3.4, SCAN = 0.9;
@@ -169,7 +170,8 @@ function engines(b, view, x, y) {
 }
 
 function body(b, view, x, y, state, flash = 0) {
-  const [frame] = HULL.tag(state), f = HULL.frames[frame];
+  const [frame] = HULL.tag(state), f = HULL.frames[frame], hour = view.sector.dawn?.() ?? 0;
+  for (let k = Math.min(2, hour - 2); k > 0; k--) within(view.air, HULL, frame, x - k, y + k, x, y, { flags: SILHOUETTE, tint: SUNRISE[hour - 2 - k] });
   if (f.page < 0) view.air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
   else {
     const left = x - HULL.px + f.ox, top = y - HULL.py + f.oy;

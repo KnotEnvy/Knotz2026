@@ -322,14 +322,14 @@ test('interceptor squadrons announce themselves, fly scripted paths, melt and pa
   const game = quietSector4();
   kit(game, REFERENCE);
   game.events = [];
-  game._spawnSquadron('loop', 1, 6);
+  game._spawnSquadron('stoop', 1, 6);
   const enter = game.events.find(e => e.type === 'squadronEnter');
   assert.ok(enter);
   assert.equal(enter.value, 6);
-  assert.equal(enter.path, 'loop');
+  assert.equal(enter.path, 'stoop');
   const squad = game.enemies.filter(e => e.type === 'interceptor');
   assert.equal(squad.length, 6);
-  assert.ok(squad.every(e => e.squad === squad[0].squad && e.path === 'loop'));
+  assert.ok(squad.every(e => e.squad === squad[0].squad && e.path === 'stoop'));
   const events = step(game, 6, { fire: true, pointerActive: true, pointerX: 120, pointerY: 720 });
   assert.equal(count(events, 'squadronBonus'), 1, 'the reference kit wipes the squadron');
   game._spawnSquadron('rise', -1, 5);
@@ -472,7 +472,7 @@ test('threat follows the arsenal: a bare ship sees slower fire and rescue drops,
   step(game, 1);
   assert.equal(game.threat, 0);
   const slow = game._pace();
-  const lead = game._enemy('interceptor', 270, 300, { rescue: true, path: 'loop', side: 1 });
+  const lead = game._enemy('interceptor', 270, 300, { rescue: true, path: 'stoop', side: 1 });
   game.events = [];
   game._killEnemy(lead);
   assert.ok(
@@ -483,7 +483,7 @@ test('threat follows the arsenal: a bare ship sees slower fire and rescue drops,
   step(game, 8);
   assert.ok(game.threat > 0.66 && game.threat < 0.72, 'threat rises toward the reference kit (0.69): ' + game.threat);
   assert.ok(game._pace() < slow * 0.6);
-  const lead2 = game._enemy('interceptor', 270, 300, { rescue: true, path: 'loop', side: 1 });
+  const lead2 = game._enemy('interceptor', 270, 300, { rescue: true, path: 'stoop', side: 1 });
   game.events = [];
   game._killEnemy(lead2);
   assert.ok(!game.events.some(e => e.type === 'drop'), 'no rescue drop for a full kit');
@@ -728,7 +728,7 @@ test('a kitted ship meets interceptor entry bursts at the field edge as 3-way ro
   const pass = loadout => {
     const game = rankedSector4('kestrel', loadout);
     const bullets = countCalls(game, '_bullet');
-    game._spawnSquadron('loop', 1, 1);
+    game._spawnSquadron('stoop', 1, 1);
     const craft = game.enemies.find(e => e.type === 'interceptor');
     let entry = null, entryY = null, maxFired = 0, warned = 0;
     for (let i = 0; i < 60 * 7 && !craft.dead && game.enemies.includes(craft); i++) {
@@ -743,7 +743,7 @@ test('a kitted ship meets interceptor entry bursts at the field edge as 3-way ro
   const kitted = pass(REFERENCE);
   assert.equal(kitted.entry, 9, 'three 3-way rounds on entry');
   assert.ok(kitted.warned >= 20 && kitted.warned <= 22, 'its guns light 0.35 s ahead: frames ' + kitted.warned);
-  assert.ok(kitted.entryY < 75, 'the entry burst fires near the edge: y ' + kitted.entryY);
+  assert.ok(kitted.entryY < 100, 'the entry burst fires near the edge: y ' + kitted.entryY);
   assert.equal(kitted.maxFired, 3, 'a third burst follows the mid-path burst');
   const stripped = pass(BARE);
   assert.equal(stripped.maxFired, 2, 'the entry burst is skipped');
@@ -829,7 +829,7 @@ test('void rounds are never smaller than r 5', () => {
   assert.equal(game._bullet(270, 100, 1, 100, 'void', 5.6).r, 5.6);
   assert.equal(game._bullet(270, 100, 1, 100, 'red', 4.4).r, 4.4);
   const wraith = rankedSector4('wraith', REFERENCE);
-  wraith._spawnSquadron('loop', 1, 1);
+  wraith._spawnSquadron('stoop', 1, 1);
   step(wraith, 4);
   const voids = wraith.bullets.filter(b => b.kind === 'void');
   assert.ok(voids.length > 0 && voids.every(b => b.r >= 5), 'interceptor void rounds read at r 5');

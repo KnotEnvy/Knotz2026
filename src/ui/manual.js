@@ -17,7 +17,7 @@ const PAGES = [
     [
       'Every shot that passes close fills the WAKE gauge. Past the red mark, your next roll is charged: it turns the fire around you into score.',
       'Each aircraft you bring down adds to the chain, and the chain multiplies the score. It runs out in four seconds, and a hit takes most of it.',
-      'WRAITH: one rail through two craft in a line builds the chain more than twice as fast.',
+      'KESTREL also builds it with shots its flak stops, MANTA with craft its missiles hunt down, WRAITH fastest of all with one rail through two in a line.',
       'Every special clears the shots around you: NOVA for KESTREL, BARRIER for MANTA, STORM for WRAITH.',
     ],
     'wake',
