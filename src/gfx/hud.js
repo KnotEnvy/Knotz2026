@@ -48,7 +48,8 @@ export function stock(hud, p, x, y, drop) {
   for (let k = 0; k < p.bombs; k++) place(hud, BOMB, 0, x + 6 - k * 8, y + drop);
 }
 
-function flagship(hud, boss, time, game) {
+const trail = { id: 0, phase: 0, at: 1 };
+function flagship(hud, boss, time, game, dt) {
   const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, foot = game._bossGate(phase + 1),
     health = (boss.hp / boss.maxHp - foot) / (game._bossGate(phase) - foot);
   write(hud, boss.name, 135, 3, { align: 0.5, track: 1 });
@@ -57,6 +58,11 @@ function flagship(hud, boss, time, game) {
     const live = k === phase, guard = live && boss.guard, at = 75 + k * 40;
     const left = guard && boss.plate ? boss.plate.left : health,
       fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, left)), CELL)) : 0;
+    if (live && !guard) {
+      if (trail.id !== boss.id || trail.phase !== k) Object.assign(trail, { id: boss.id, phase: k, at: left });
+      trail.at = Math.max(left, trail.at - dt * 0.12);
+      hud.rect(at + fill, 12, step(Math.min(1, trail.at), CELL) - fill, 5, ivory[4]);
+    }
     hud.rect(at, 12, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[2]);
     hud.rect(at, 12, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[3]);
     if (guard) for (let x = Math.floor(time * 10) % 6; x < fill - 1; x += 6) hud.rect(at + x, 13, 2, 4, ivory[3]);
@@ -161,7 +167,7 @@ export function drawHud(view) {
       points(hud, game, 5, 4);
       stock(hud, p, 253, 3, 13);
     }
-    if (game.boss) flagship(hud, game.boss, time, game);
+    if (game.boss) flagship(hud, game.boss, time, game, view.dt);
     else if (!game.practiceStage) rail(hud, game);
     if (model.wide) hullBar(hud, p, time, model.hurt || 0, 5, 17);
     else if (!model.deck) {
