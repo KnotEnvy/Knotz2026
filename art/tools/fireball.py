@@ -2,6 +2,7 @@
 import numpy as np
 from scipy import ndimage
 
+import billow
 import palette
 from gas import WIND, Gas, lumps
 
@@ -180,5 +181,30 @@ def colourise(grid, ramp=None):
     return out
 
 
+def billowed(grids, scale):
+    """The smoke of every frame redrawn as billows lit from the upper left: the biggest round mass that fits goes where the smoke is deepest, then the next
+    beside it, down to small ones along the edge."""
+    h, w = grids[0].shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    smoky = [n for n, grid in enumerate(grids) if (grid >= SMOKE).any()]
+    for n in smoky:
+        grid, late = grids[n], (n - smoky[0]) / max(1, len(smoky) - 1) > .7
+        mask = grid >= SMOKE
+        deep = ndimage.distance_transform_edt(mask | (grid > 0))
+        room, balls = np.where(mask, deep, 0), []
+        while len(balls) < 60:
+            y, x = np.unravel_index(room.argmax(), room.shape)
+            r = min(room[y, x], 3 + 9 * scale)
+            if r < 1.5:
+                break
+            balls.append((x, y, r + .8))
+            room[(xx - x) ** 2 + (yy - y) ** 2 < (r * 1.05 + .5) ** 2] = 0
+        tone = billow.tones(balls, w, h)
+        if late:
+            tone[tone == 0] = 1
+        grid[mask] = np.where(tone >= 0, SMOKE + tone, -1)[mask]
+    return grids
+
+
 def frames(shots, scale=1.0, least=6, ramp=None, **look):
-    return [colourise(drawn(shot, scale, least, **look), ramp) for shot in shots]
+    return [colourise(grid, ramp) for grid in billowed([drawn(shot, scale, least, **look) for shot in shots], scale)]

@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { LIT, SILHOUETTE, WHITE, color, rgba } from '../../core/batch.js';
+import { LIT, SILHOUETTE, WHITE, color, rgba, struck, strikes } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, embers, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
 import { FIRE, GOLD, SMOKE, SPARK } from '../../fx/effects.js';
@@ -30,7 +30,7 @@ let ship = null;
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = k => 1 - (1 - clamp(k)) ** 3;
-const flare = (b, k) => b.flash > .04 ? rgba(255, 250, 232, Math.min(1, b.flash) * 210 * k) : 0;
+const flare = b => b.flash > .04 ? struck(b.flash * 2) : 0;
 const swing = (from, to, most) => from + clamp(((to - from + Math.PI) % TAU + TAU) % TAU - Math.PI, -most, most);
 const mix = (n, m) => { const v = Math.sin(n * 127.1 + m * 311.7) * 43758.5453; return v - Math.floor(v); };
 const under = (x, y, lift) => [x + Math.round(lift * .62), y + lift];
@@ -195,7 +195,7 @@ function vessels(s, b, view, x, y, frame) {
       light.add(hx, hy, 30, '#ff7a30', .25);
     }
     jib(air, hx + cx, hy + cy, pot.x, pot.y - 2);
-    air.sprite(CRANE, 0, hx + cx, hy + cy, LIT, cold ? COLD : WHITE, flare(b, .2));
+    air.sprite(CRANE, 0, hx + cx, hy + cy, LIT, cold ? COLD : WHITE, flare(b));
     if (pot.state === 'gone') continue;
     const layer = air, lift = Math.round(LIFT - (LIFT - HANG) * pot.low), [gx, gy] = under(pot.x, pot.y, lift);
     const pouring = pot.state === 'pour', hurt = pot.state === 'out' && pot.hp < b.reactor.maxHp * .55;
@@ -263,7 +263,8 @@ function crowns(s, b, view, x, y) {
     const key = side < 0 ? 'l' : 'r', [cx, cy] = HULL.point('crown_' + key), dead = side > 0 && b.phase === 3 && b.reactor?.phase === 3 && b.reactor.broken;
     const telling = !dead && s.told.includes(key), kick = s.fired.includes(key) && b.age - s.shot < .09;
     const cell = dead ? CROWN.tag('dead')[0] : CROWN.at(time * (telling ? 2.4 : 1) + (side > 0 ? .21 : 0), telling || kick ? 'tell' : 'spin');
-    air.sprite(CROWN, cell, x + cx, y + cy, LIT, WHITE, kick ? rgba(255, 244, 214, 180) : flare(b, .25));
+    if (kick) strikes.add(x + cx, y + cy + 4, 8, .03);
+    air.sprite(CROWN, cell, x + cx, y + cy, LIT, WHITE, kick ? struck(1) : flare(b));
     if (CROWN.glow) air.frame(CROWN, CROWN.glow[cell], x + cx, y + cy);
     if (telling) light.add(x + cx, y + cy, 40, '#ff8a3c', .5 * clamp(1 - (b.fireAt - b.age) / TELL));
     if (dead && view.fx.random() < view.dt * 3) smoulder(view, x + cx, y + cy, view.fx.random() < .5);
@@ -275,7 +276,7 @@ function tap(s, b, view, x, y, live) {
   if (live) s.aim = swing(s.aim, b.age < ARRIVE ? Math.PI : Math.atan2(p.x / 2 - px, py - p.y / 2), 2.4 * view.dt);
   const telling = live && s.told.includes('t'), turn = TAP.dir(s.aim, telling ? 'tell' : 'dir'), a = (turn % 16) / 16 * TAU;
   const kick = live && s.fired.includes('t') && b.age - s.shot < .1 ? 1 : 0;
-  air.sprite(TAP, turn, px - Math.round(Math.sin(a) * kick), py + Math.round(Math.cos(a) * kick), LIT, WHITE, flare(b, .3));
+  air.sprite(TAP, turn, px - Math.round(Math.sin(a) * kick), py + Math.round(Math.cos(a) * kick), LIT, WHITE, flare(b));
   if (TAP.glow) air.frame(TAP, TAP.glow[turn], px - Math.round(Math.sin(a) * kick), py + Math.round(Math.cos(a) * kick));
   if (telling) { const [mx, my] = TAP.point('muzzle', turn); light.add(px + mx, py + my, 30, '#ff5a3c', .5 * clamp(1 - (b.fireAt - b.age) / TELL)); }
   if (live && s.told.includes('f')) {
@@ -307,7 +308,7 @@ function furnace(s, b, view, x, y, frame, rage = 0) {
   const { air, light, fx, time, dt } = view, [tx, ty] = HULL.point('throat'), want = b.guard || !s.lit ? 1 : 0;
   s.door = clamp(s.door + (want ? 1 : -1) * dt / .34);
   const [closing] = THROAT.tag('closing'), cracks = b.plate?.cracks || 0, cell = s.door >= 1 ? THROAT.at(time * .8, cracks > 1 ? 'crack_2' : cracks ? 'crack_1' : 'shut') : s.door > 0 ? closing + (s.door > .5 ? 1 : 0) : THROAT.at(time * (1 + rage), 'fire');
-  air.sprite(THROAT, cell, x + tx, y + ty, LIT, WHITE, flare(b, .5));
+  air.sprite(THROAT, cell, x + tx, y + ty, LIT, WHITE, flare(b));
   if (THROAT.glow && (s.lit || s.door < 1)) air.frame(THROAT, THROAT.glow[cell], x + tx, y + ty);
   const open = 1 - s.door, banked = .45 + .55 * open, [gx, gy] = under(x + tx, y + ty, LIFT);
   if (s.lit || open > 0) {
@@ -466,7 +467,7 @@ actor('boss:AURELIA', (b, view) => {
   }
   for (const pot of s.pots) carry(s, b, view, x, y, pot);
   veil(s, b, view);
-  hull(s, b, view, x, y, frame, lift, flare(b, .1));
+  hull(s, b, view, x, y, frame, lift, flare(b));
   furnace(s, b, view, x, y, frame);
   crowns(s, b, view, x, y);
   tap(s, b, view, x, y, true);
@@ -568,8 +569,7 @@ effect('bossDown', (e, view) => {
     if (w.age < HOLD) {
       const k = w.age / HOLD, x = s.x + (Math.sin(w.age * 67) > .3 ? 1 : 0), y = s.y + Math.round(k * 6), lift = Math.round(LIFT - k * 8);
       still.failed = w.age > .8 ? 2 : w.age > .3 ? 1 : 0;
-      hull(s, still, v, x, y, 2, lift, rgba(255, 236, 190, k * k * k * 190));
-      still.flash = k;
+      hull(s, still, v, x, y, 2, lift, 0);
       furnace(s, still, v, x, y, 2, k * k);
       crowns(s, still, v, x, y);
       tap(s, still, v, x, y, false);

@@ -19,7 +19,7 @@ const GLIDE = [1, 2, 1, 0], BEAT = 1.1;
 const LIFT = 26, FALL = [0.62, 1];
 const PART = '#ff0000', HEAT = '#00ff00';
 const SUN = '#ffdcae', FURNACE = '#ff8a3a';
-const BEAM = color('#c8468c'), VOID = color('#a45cff');
+const BEAM = ['#ffd2ea', '#ee6cb0', '#a8347a'].map(c => color(c)), VOID = ['#ece0ff', '#a45cff', '#6634c4'].map(c => color(c));
 const WOUNDS = [
   [],
   [[-34, 2], [-24, 8], [-44, 4], [82, -21], [96, 2], [0, -8], [88, 20]],
@@ -81,9 +81,19 @@ function bays(b, view, at) {
   });
 }
 
+function ribs(view, frame, at, lead, tones) {
+  const f = CHARGE.glow[frame];
+  if (!f) return;
+  const lit = lead < 0.3 ? 3 : lead < 0.55 ? 2 : 1, tall = Math.ceil(f.h / 3), run = lit === 3 && (view.time * 12) % 2 < 1;
+  for (let band = 0; band < lit; band++) {
+    const tone = run ? [1, 0, 1][band] : 3 - lit + band;
+    const strip = { ...f, v: f.v + band * tall, h: Math.min(tall, f.h - band * tall), oy: f.oy + band * tall };
+    view.air.frame(CHARGE, strip, at.x, at.y, 0, tones[tone]);
+  }
+}
+
 function tells(b, view, at, pose) {
-  const { air, light, time } = view,
-    glow = (tag, k, tint = WHITE, alpha = 255) => air.frame(CHARGE, CHARGE.glow[CHARGE.tag(tag)[0] + k], at.x, at.y, 0, tint, 0, alpha);
+  const { air, light } = view, glow = (tag, k) => air.frame(CHARGE, CHARGE.glow[CHARGE.tag(tag)[0] + k], at.x, at.y);
   const stage = lead => (lead < 0.22 ? 2 : lead < 0.42 ? 1 : 0), guard = b.phase === 3 && b.guard;
   if (b.age < 3.6) return;
   const fan = b.fireAt - b.age;
@@ -100,8 +110,7 @@ function tells(b, view, at, pose) {
   if (b.phase > 1 && b.hangarAt - b.age < 0.7) glow('hangar', b.hangarAt - b.age < 0.3 ? 1 : 0);
   if (b.phase > 1) {
     const beams = guard ? 9 : b.latticeAt - b.age, row = b.phase === 3 ? b.rowAt - b.age : 9, lead = Math.min(beams, row);
-    if (lead < 0.8)
-      glow('lattice', (b.phase - 2) * 3 + pose, b.phase === 3 ? VOID : BEAM, 255 * clamp(1.15 - lead / 0.8) * ((time * 12) % 2 < 1.3 ? 1 : 0.6));
+    if (lead < 0.8) ribs(view, CHARGE.tag('lattice')[0] + (b.phase - 2) * 3 + pose, at, lead, b.phase === 3 ? VOID : BEAM);
   }
   if (b.phase === 3 && b.empAt - b.age < 0.6) {
     light.add(at.x, at.y - 54, 30, '#8ad0ff', 1.4 * clamp(1 - (b.empAt - b.age) / 0.6));
@@ -198,7 +207,7 @@ effect('wingBreak', (e, view, x, y) => {
         v.sky?.shadow(WRECK, frame, px, py, lift);
         v.sky?.sink(WRECK, frame, px, py, sunk);
         const dim = sunk * 0.8, tint = rgba(...DUSK.map(c => 255 - (255 - c) * dim), 255);
-        v.air.sprite(WRECK, frame, px, py, LIT, tint, t < 0.12 ? rgba(255, 250, 232, 200) : 0);
+        v.air.sprite(WRECK, frame, px, py, LIT, tint);
         v.air.frame(WRECK, WRECK.glow[frame], px, py, 0, rgba(255, 255 - 90 * dim, 255 - 150 * dim, 255));
         v.light.add(px + ox, py + oy, 46, FURNACE, 0.5 * (1 - sunk));
         if (sunk < 0.6 && v.fx.random() < v.dt * 14) drip(v, px + ox + v.fx.random(-34, 34), py + oy + v.fx.random(-14, 14), v.fx.random() < 0.3);

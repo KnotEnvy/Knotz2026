@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { LIT, WHITE, rgba } from '../../core/batch.js';
+import { LIT, WHITE, rgba, struck } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { blast, embers, flotsam, muzzle, slick, smoulder, splash } from '../../fx/combat.js';
 
@@ -25,7 +25,7 @@ const BREAKUP = [
 
 let ship = null;
 
-const flare = (b, k) => b.flash > .04 ? rgba(255, 250, 232, Math.min(1, b.flash) * 210 * k) : 0;
+const flare = b => b.flash > .04 ? struck(b.flash * 2) : 0;
 const swing = (from, to, most) => from + Math.max(-most, Math.min(most, ((to - from + Math.PI) % TAU + TAU) % TAU - Math.PI));
 const bearing = (sprite, frame) => (frame % 16) / 16 * TAU;
 
@@ -74,7 +74,7 @@ function guns(s, b, view, x, y, frame, live) {
     if (live) s.aim[key] = swing(s.aim[key], b.age < ARRIVE ? Math.PI : Math.atan2(p.x / 2 - tx, ty - p.y / 2), 2.6 * view.dt);
     const telling = live && s.told.includes(key), turn = sprite.dir(s.aim[key], telling ? 'tell' : 'dir'), a = bearing(sprite, turn);
     const kick = live && s.fired.includes(key) && b.age - s.shot < .1 ? 1 : 0, kx = tx - Math.round(Math.sin(a) * kick), ky = ty + Math.round(Math.cos(a) * kick);
-    air.sprite(sprite, turn, kx, ky, LIT, WHITE, flare(b, .3));
+    air.sprite(sprite, turn, kx, ky, LIT, WHITE, flare(b));
     if (sprite.glow) air.frame(sprite, sprite.glow[turn], kx, ky);
     if (!telling) continue;
     const [mx, my] = sprite.point('muzzle', turn), k = Math.max(0, Math.min(1, 1 - (b.fireAt - b.age) / TELL));
@@ -95,7 +95,7 @@ function heart(s, b, view, x, y, frame, open) {
   const { air, light, time } = view, [cx, cy] = HULL.point('core', frame);
   s.iris = Math.max(0, Math.min(1, s.iris + (open ? 1 : -1) * view.dt / .36));
   const [first] = CORE.tag('open'), cell = s.iris <= 0 ? CORE.tag('shut')[0] : s.iris < 1 ? first + Math.min(3, Math.floor(s.iris * 4)) : CORE.at(time * (b.phase > 2 ? 1.7 : 1), 'pulse');
-  air.sprite(CORE, cell, x + cx, y + cy, LIT, WHITE, flare(b, 1));
+  air.sprite(CORE, cell, x + cx, y + cy, LIT, WHITE, flare(b));
   if (CORE.glow) air.frame(CORE, CORE.glow[cell], x + cx, y + cy);
   if (s.iris > 0) light.add(x + cx, y + cy, 52, '#3cd8c4', s.iris * (.5 + .16 * Math.sin(time * (b.phase > 2 ? 13 : 7))));
 }
@@ -210,7 +210,7 @@ actor('boss:VESPER', (b, view) => {
   view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
   downwash(view, x, y, (1 - coming) ** 2);
   if (b.phase === 1) for (let n = 1; n <= 4; n++) { const [rx, ry] = HULL.point('rack_' + n, 0); low.sprite(SCOUT, SCOUT.dir(Math.PI), x + rx, y + ry, LIT); }
-  air.sprite(HULL, frame, x, y, LIT, WHITE, flare(b, .1));
+  air.sprite(HULL, frame, x, y, LIT, WHITE, flare(b));
   if (HULL.glow) air.frame(HULL, HULL.glow[frame], x, y);
   const cracks = b.plate?.cracks || 0;
   if (cracks) air.whole(CRACKS, frame * 3 + (cracks > 1 ? 2 : (1 + b.phase) % 2), x, y, LIT);
@@ -239,13 +239,20 @@ effect('bossDown', (e, view) => {
       const k = w.age / HOLD, x = s.x + (Math.sin(w.age * 61) > .4 ? 1 : 0), y = s.y + Math.round(k * 8), lift = Math.round(LIFT - k * 11);
       if (v.sector.sea) v.sea.shadow(HULL, 2, x, y, lift);
       downwash(v, x, y, 1 + k);
-      v.air.sprite(HULL, 2, x, y, LIT, WHITE, rgba(255, 244, 214, k * k * k * 170));
+      v.air.sprite(HULL, 2, x, y, LIT);
+      if (k > .2) v.air.whole(CRACKS, k > .55 ? 8 : 6, x, y, LIT);
+      for (let n = 1; n <= 7; n++) {
+        if (DEAD[2].includes(n) || k > .15 + n * .11 || Math.sin(w.age * 47 + n * 5) < k * 2.4 - 1) continue;
+        const [nx, ny] = HULL.point('nozzle_' + n, 2);
+        v.air.whole(FLAME, FLAME.at(v.time + n * .07, 'burn'), x + nx, y + ny);
+      }
       burning(v, x, y, 2, 3);
-      still.flash = k;
       s.iris = 1;
       heart(s, still, v, x, y, 2, true);
       guns(s, still, v, x, y, 2, false);
-      v.light.add(x, y - 5, 60 + k * 120, '#bff6ee', .4 + k);
+      if (Math.sin(w.age * 31) > k * 2.6 - 1.2) v.air.whole(LAMPS, LAMPS.at(v.time, 'idle_3'), x, y);
+      const [cx, cy] = HULL.point('core', 2);
+      v.light.add(x + cx, y + cy, 44 + k * 30, '#bff6ee', .35 + k * .35);
       for (const p of parts) { p.x = x; p.y = y; }
       return true;
     }

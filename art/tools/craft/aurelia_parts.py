@@ -1,6 +1,8 @@
 """AURELIA's moving parts: the crucibles it carries, ring guns, the tap gun, crane heads, the furnace throat and its bell, and steam."""
 import numpy as np
 
+import billow
+
 from craft.aurelia import PALETTE, disc, gon, materials
 from craft.vesper_parts import turret
 from sculpt import Model, Palette, Pose, Sheet, colour, develop, layers, rasterise
@@ -263,46 +265,43 @@ def throat(pal):
     return s
 
 
-def billow(size, lobes, grow, pal, bites=(), bite=0, tones=("ivory5", "ivory4", "ivory3", "ivory2"), rim=-.62):
-    """A puff built of round lobes, each lit from the upper left and falling to violet shade at its lower right."""
-    c = size // 2
-    yy, xx = np.mgrid[0:size, 0:size]
-    img = blank(size, size)
-    for dx, dy, r in lobes:
-        lx, ly, lr = c + dx * grow, c + dy * grow, r * grow * .78
-        here = np.hypot(xx - lx, yy - ly) < lr
-        turn = ((xx - lx) + (yy - ly)) / max(lr, 1)
-        step = np.digitize(turn, [rim, .42, 1.02])
-        for i, tone in enumerate(tones):
-            img[here & (step == i)] = (*pal[tone], 255)
-    for dx, dy, r in bites:
-        img[np.hypot(xx - c - dx * grow, yy - c - dy * grow) < r * grow * bite] = 0
-    return img
+WHITE = ("ivory2", "ivory3", "ivory5", "ivory5")
+PALE = ("ivory2", "ivory3", "ivory4", "ivory4")
+STEPS = (-.46, -.06, .5)
 
 
-DUSK = ("ivory3", "ivory2", "ivory2", "ivory1")
+def cluster(size, lobes, pal, tones=WHITE, fringe=0, seed=0, gone=()):
+    """A mass of steam: round lobes, white where the light falls and violet only under their lower right, with small puffs standing off the edge so it ends softly."""
+    c, rng = size // 2, np.random.default_rng(seed)
+    balls = [(c + x, c + y, r) for n, (x, y, r) in enumerate(lobes) if n not in gone]
+    for x, y, r in list(balls)[:fringe * 2]:
+        for _ in range(fringe):
+            a = rng.uniform(0, 2 * np.pi)
+            balls.append((x + np.cos(a) * (r + .6), y + np.sin(a) * (r + .6), rng.uniform(1.3, 2.1)))
+    return billow.paint(billow.tones(balls, size, size, STEPS, -1), [pal[t] for t in tones])
+
+
+def breath(size, pal, tones):
+    sets = billow.puff((size, size), (size // 2 - 1, size // 2 + 4), 7, 5, lobes=5, reach=3.8, spread=6.2, rise=6, wind=2.5, part=.5)
+    return [billow.paint(billow.tones(balls, size, size, STEPS, -1), [pal[t] for t in tones]) for balls in sets]
 
 
 def steam(pal):
-    """Steam: a bright breath that swells, lifts and comes apart; standing billows in dusk tones that a wall is built of, three rags of what is left, and the same breath in dusk."""
+    """Steam: a white breath that swells, lifts and comes apart; standing billows a wall is built of, three rags of what is left, and the same breath a tone lower."""
     size = 23
-    lobes = [(0, 0, 1.0), (-.55, .3, .7), (.5, .35, .75), (.1, -.6, .7), (-.3, -.35, .6)]
-    bites = ((.15, .1, .5), (-.5, -.25, .32), (.55, -.3, .3), (-.2, .6, .3), (.6, .5, .25))
-    breath = ((2.2, 0), (4.0, 0), (5.6, 0), (6.8, 0), (7.6, .5), (8.2, .8), (8.6, 1.05))
     s = Sheet("bosses", "aurelia_steam", size, size, pal)
-    for grow, bite in breath:
-        s.frame({"art": billow(size, lobes, grow, pal, bites, bite)}, 90)
-    walls = ([(.1, .5, .8), (-.6, .1, .75), (.6, 0, .7), (0, -.45, .85), (-.35, -.2, .6)],
-             [(-.3, .5, .75), (.5, .45, .7), (.55, -.2, .8), (-.5, -.3, .8), (0, 0, .7)],
-             [(0, .55, .7), (.6, .2, .75), (-.6, .3, .7), (-.2, -.5, .8), (.4, -.45, .65), (0, 0, .6)],
-             [(.4, .5, .8), (-.5, .45, .65), (-.55, -.25, .75), (.3, -.4, .85), (0, .05, .6)])
-    for shape in walls:
-        s.frame({"art": billow(size, shape, 8.2, pal, tones=DUSK, rim=-.76)}, 120)
+    for img in breath(size, pal, WHITE):
+        s.frame({"art": img}, 90)
+    walls = ([(.5, 4, 5.2), (-4.6, 1, 4.6), (4.6, 0, 4.4), (0, -3.6, 5.4), (-2.8, -1.6, 3.6)],
+             [(-2.4, 4, 4.8), (4, 3.6, 4.4), (4.4, -1.6, 5.2), (-4, -2.4, 5.2), (0, 0, 4.4)],
+             [(0, 4.4, 4.4), (4.8, 1.6, 4.8), (-4.8, 2.4, 4.4), (-1.6, -4, 5.2), (3.2, -3.6, 4.2), (0, 0, 3.8)],
+             [(3.2, 4, 5.2), (-4, 3.6, 4.2), (-4.4, -2, 4.8), (2.4, -3.2, 5.4), (0, .4, 3.8)])
+    for n, shape in enumerate(walls):
+        s.frame({"art": cluster(size, shape, pal, WHITE, 2, n)}, 120)
     for k, shape in enumerate(walls[:3]):
-        torn = [(dx * 1.1, dy * 1.1, r) for dx, dy, r in bites] + [((k - 1) * .3, .2 - k * .2, .42)]
-        s.frame({"art": billow(size, shape, 8.2, pal, torn, .9 + k * .12, tones=DUSK, rim=-.76)}, 120)
-    for grow, bite in breath:
-        s.frame({"art": billow(size, lobes, grow, pal, bites, bite, tones=DUSK, rim=-.76)}, 90)
+        s.frame({"art": cluster(size, [(x * 1.25, y * 1.25, r * (.62 - k * .08)) for x, y, r in shape], pal, PALE, 0, k, gone=(k, ))}, 120)
+    for img in breath(size, pal, PALE):
+        s.frame({"art": img}, 90)
     s.tag("rise", 0, 6)
     s.tag("wall", 7, 10)
     s.tag("rag", 11, 13)
@@ -310,23 +309,15 @@ def steam(pal):
     return s
 
 
-WISPS = [(9, 3, 8, 2), (31, 7, 10, 3), (16, 13, 7, 2), (36, 18, 8, 2), (8, 22, 9, 3), (25, 27, 10, 2), (40, 30, 5, 2), (20, 20, 5, 1), (3, 12, 4, 1)]
-
-
 def curtain(pal):
-    """The thin of the steam between its billows: flat wisps lying one over another with the water showing between, thick, then thinner, then the last of it."""
+    """The thin of the steam between its billows: small puffs with the water showing between, thick, then thinner, then the last of it. It tiles down the screen."""
     w, h = 45, 32
-    yy, xx = np.mgrid[0:h, 0:w]
+    rng = np.random.default_rng(11)
+    puffs = [(4 + (n * 17) % (w - 8) + rng.uniform(-2, 2), n * h / 9 + rng.uniform(-2, 2), rng.uniform(3.4, 5)) for n in range(9)]
     s = Sheet("bosses", "aurelia_curtain", w, h, pal)
-    for count, slim in ((9, 0), (6, 0), (4, 1)):
-        img = blank(w, h)
-        for x, y, reach, half in WISPS[:count]:
-            dy = (yy - y + h // 2) % h - h // 2
-            dx = xx - x
-            here = np.abs(dy) / (half - slim * .5 + .5) + (dx / (reach - 2 * slim)) ** 2 < 1
-            img[here] = (*pal["ivory1"], 255)
-            img[here & (dx < 2) & ~np.roll(here, 1, 0)] = (*pal["ivory2"], 255)
-        s.frame({"art": img}, 200)
+    for count, slim in ((9, 0), (7, .6), (4, 1.2)):
+        balls = [(x + dx, y + dy + h + lap, r - slim) for x, y, r in puffs[:count] for lap in (-h, 0, h) for dx, dy, r in ((0, 0, r), (r * .9, r * .3, r * .7), (-r * .8, r * .5, r * .55))]
+        s.frame({"art": billow.paint(billow.tones(balls, w, h * 3, STEPS, -1), [pal[t] for t in PALE])[h:2 * h]}, 200)
     s.tag("thick", 0, 0)
     s.tag("thin", 1, 1)
     s.tag("last", 2, 2)

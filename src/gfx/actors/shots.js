@@ -1,5 +1,5 @@
 import { arts } from '../core/atlas.js';
-import { color } from '../core/batch.js';
+import { color, strikes } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor } from '../registry.js';
 import { CYAN, STEEL } from '../fx/effects.js';
@@ -64,7 +64,22 @@ function returned(s, x, y, view) {
 const DRAW = { shot: main, lance: main, pierce: main, missile: rocket, sidewinder: rocket, torpedo: rocket, reflect: returned },
   SUPPORT = small(AZURE, DEEP);
 
+let flown = new Map(), spare = new Map();
+function landed(list, dt) {
+  strikes.step(dt);
+  spare.clear();
+  for (const s of list) {
+    const was = flown.get(s), hits = s.hitIds?.length || 0, heavy = s.kind === 'missile' || s.kind === 'torpedo' || s.kind === 'sidewinder';
+    if (was && (s.dead || hits > was.hits)) strikes.add(Math.round(s.x / 2), Math.round(s.y / 2), heavy ? 15 : 10);
+    if (!s.dead) spare.set(s, { x: s.x + s.vx * dt, y: s.y + s.vy * dt, hits, heavy });
+    flown.delete(s);
+  }
+  for (const [, was] of flown) strikes.add(Math.round(was.x / 2), Math.round(was.y / 2), was.heavy ? 15 : 10);
+  [flown, spare] = [spare, flown];
+}
+
 actor('shots', (list, view) => {
+  landed(list, view.dt);
   survey(view.game.bullets);
   for (const s of list) if (!s.dead) (s.style === 'rocket' ? rocket : DRAW[s.kind] || SUPPORT)(s, view.px(s.x), view.px(s.y), view);
 });

@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { rgba, color } from '../../core/batch.js';
+import { rgba, color, struck } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, FIRE as EMBERS } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris, flotsam, slick } from '../../fx/combat.js';
@@ -265,7 +265,7 @@ function tubes(b, at, view) {
 actor('boss:LEVIATHAN', (b, view) => {
   view.steer(0, STEAM);
   const m = recall(b, view), x = view.px(b.x), y = view.px(b.y), frame = HULL.tag(STATE[b.phase - 1])[0];
-  const flash = b.flash > 0.04 ? rgba(255, 250, 232, Math.min(1, b.flash) * 30) : 0;
+  const flash = b.flash > 0.04 ? struck(b.flash * 2) : 0;
   const bob = view.sea.vessel(HULL, frame, x, y + KEEL, { wake: 0, reach: 0.25, flash });
   const at = { x, y: y + bob.y };
   view.mounts.set(b.id, at);
