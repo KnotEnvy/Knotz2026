@@ -40,6 +40,7 @@ export class Sea {
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
     this.pressed = [];
+    this.columns = [];
     this.splatCount = 0;
     this.lands = [];
     this.landCount = 0;
@@ -151,7 +152,7 @@ export class Sea {
     this.left = wrap(across, SIM_W);
     this.top = wrap(this.base[1], SIM_H);
     for (const layer of this.layers) layer.clear();
-    this.pressed.length = 0;
+    this.pressed.length = this.columns.length = 0;
     this.wakeCount = this.landCount = 0;
     const { mountain, roll } = this.state, train = mountain || roll;
     if (train) this.climb = (time * train.speed) / train.length;
@@ -173,7 +174,7 @@ export class Sea {
     const beat = Math.floor(time / sea.beat), turn = Math.floor(beat / leaf.frames.length);
     tiled(this.leaf, leaf, beat - turn * leaf.frames.length, wrap(turn * sea.creep[0], leaf.w), wrap(turn * sea.creep[1], leaf.h));
     const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
-    const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h;
+    const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h + (sea.run || 0);
     for (let lap = 0; lap <= (span > 0 ? Math.max(0, Math.floor((high - from) / span)) : 0); lap++) {
       const least = lap ? Math.max(low - lap * span, from) : low, most = high - lap * span;
       let a = 0, b = list.length >> 2;
@@ -183,12 +184,18 @@ export class Sea {
         else b = mid;
       }
       for (let i = a * 4; i < list.length && list[i + 1] <= most; i += 4) {
-        const [name, period] = sea.kinds[list[i + 2]];
-        const frame = waves.at((time + (list[i + 3] / 256) * period) % period, name, false);
-        if (frame >= 0) marks.sprite(waves, frame, list[i] - across, FIELD_H + scroll + lap * span - list[i + 1]);
+        const [name, period, right = 0, down = 0] = sea.kinds[list[i + 2]], age = (time + (list[i + 3] / 256) * period) % period;
+        const frame = waves.at(age, name, false);
+        if (frame >= 0)
+          marks.sprite(waves, frame, list[i] - across + Math.round(right * age), FIELD_H + scroll + lap * span - list[i + 1] + Math.round(down * age));
       }
     }
     for (const [sprite, frame, x, y] of this.pressed) marks.sprite(sprite, frame, x, y);
+    for (const [x, y, w, h, power] of this.columns) marks.rect(x, y, w, h, rgba(0, 0, power * 80, 0), 255, SILHOUETTE);
+  }
+
+  column(x, y, w, h, power) {
+    this.columns.push([x, y, w, h, power]);
   }
 
   press(sprite, x, y) {
@@ -465,6 +472,7 @@ export class Sea {
       gild: list(2, i => rgb(dawn?.gild?.[i] || '#000000')),
       warm: list(3, i => rgb(dawn?.warm?.[i] || '#000000')),
       sheen: list(3, i => rgb(state.drawn?.sheen?.[i] || '#000000')),
+      lamp: list(3, i => rgb(state.drawn?.lamp?.[i] || '#000000')),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
     };
   }
@@ -568,8 +576,9 @@ export class Sea {
     gl.uniform1f(u.uWash, state.wash);
     gl.uniform4fv(u.uPath, this.flash?.path || k.path);
     gl.uniform3fv(u.uWarm, this.flash ? [...this.flash.gild.slice(0, 3), ...this.flash.gild] : k.warm);
-    gl.uniform4f(u.uWater, state.drawn.floor || 0, state.drawn.chop || 1, state.drawn.quay || 0, 0);
+    gl.uniform4f(u.uWater, state.drawn.floor || 0, state.drawn.chop || 1, state.drawn.quay || 0, state.drawn.rain || 0);
     gl.uniform3fv(u.uSheen, k.sheen);
+    gl.uniform3fv(u.uLamp, k.lamp);
     gl.uniform1fv(u.uSurf, SURF);
     this.flash = null;
     gpu.fill();
