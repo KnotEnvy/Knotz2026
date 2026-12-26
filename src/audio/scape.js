@@ -21,8 +21,8 @@ export class Scape {
     return l;
   }
   update(s, t) {
-    const flying = s.screen === 'play' || s.screen === 'pause', calm = !s.boss && s.warning < 0 && (s.interlude >= 0 || (s.enemies < 3 && s.bullets < 6)), place = flying ? PLACES[s.stage] : 'reef';
-    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (!flying ? -26 : calm ? -15 : -19.5) : -60, calm ? 0.9 : 0.45);
+    const flying = s.screen === 'play' || s.screen === 'pause', calm = !s.boss && s.warning < 0 && (s.interlude >= 0 || (s.enemies < 3 && s.bullets < 6)), place = flying ? PLACES[s.stage] : 'reef', away = s.outcome === 'victory' && s.screen === 'end' ? -16 : -26;
+    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (!flying ? away : calm ? -15 : -19.5) : -60, calm ? 0.9 : 0.45);
     for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
     const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {

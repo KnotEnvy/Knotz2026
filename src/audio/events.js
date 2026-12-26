@@ -1,4 +1,5 @@
 import { lightningAt } from '../timeline.js';
+import { criesAt } from './flocks.js';
 import { panOf } from './voices.js';
 import { MIDBOSS, Tells } from './tells.js';
 
@@ -43,14 +44,19 @@ class Trigger {
   release(t, quiet = false) { if (!this.front) return; for (const v of [this.front, this.run]) this.sounds.voices.stop(v, t, 0.025); this.front = this.run = null; if (!quiet) this.sounds.play('gun.' + this.ship + '.tail', { x: this.x }); }
 }
 const struck = (name, grip, every) => (c, e, g, t) => { c.trigger.touch(t, grip); if (t < (c.due.get(name) ?? 0)) return; const worn = c.tire('hit', 0.18, 1.1); c.due.set(name, t + every * (0.6 + 1.6 * c.random() + worn)); c.play(name, { x: e.x, gain: -7 * worn }); };
+const steel = struck('hit.armour', 0.6, 0.17);
+function drain(c, e, g, t) {
+  const plate = g.boss?.plate; if (!plate) return steel(c, e, g, t);
+  c.trigger.touch(t, 0.6); if (t < (c.due.get('plate') ?? 0)) return; c.due.set('plate', t + 0.15 + 0.08 * c.random()); c.play('plate.hit', { x: e.x, gain: -5 * c.tire('plate', 0.12, 1.2), rate: 1 + 0.35 * (1 - plate.left) });
+}
 const weary = name => (c, e) => c.play(name, { x: e.x, gain: -6 * c.tire('dart', 0.25, 2) });
-const burst = (at, gain, side) => [at, 'boss.burst', gain, side], BURSTS = [0.16, 0.32, 0.64, 0.8, 0.96, 1.12].map((at, i) => burst(at, i - 6));
+const burst = (at, gain, side) => [at, 'boss.burst', gain, side], BURSTS = [0.12, 0.3, 0.52, 0.66, 0.9, 1.02].map((at, i) => burst(at, i - 6));
 const DEATHS = {
-  1: [[0.05, 'vesper.fail'], ...BURSTS, [1.34, 'boss.end', 2], [2.3, 'water.large', 3, -90], [2.62, 'water.large', 1, 110]],
-  2: [...BURSTS, [1.34, 'boss.end', 2], [1.7, 'aurelia.quench'], [2.35, 'water.large', 3, 60], [2.7, 'water.large', 0, -110]],
-  3: [...Array.from({ length: 8 }, (_, i) => burst(0.12 + 0.16 * i, i - 9, (i % 2 ? 1 : -1) * (150 - 16 * i))), [0.3, 'crown.sunder'], [1.4, 'boss.end', 2], [2.55, 'crown.fall']],
-  4: [[0.34, 'boss.end', 1], burst(0.6, -2, -170), burst(0.8, -3, 120), [0.9, 'leviathan.sink', 0, -80], burst(1.1, -3, -60), burst(1.5, -5, 170), [1.9, 'leviathan.sink', -2, 90], burst(1.9, -6, 20)],
-  5: [burst(0.2, -2, -150), [0.2, 'halcyon.wing', 0, -170], burst(0.5, -2, 150), [0.5, 'halcyon.wing', -1, 170], burst(0.8, -1), [1.14, 'boss.end', 2], burst(1.6, -7, 30)],
+  1: [[0.05, 'vesper.fail'], ...BURSTS, [1.34, 'boss.end', 2], [2, 'water.large', 3, -90], [2.35, 'water.large', 1, 110]],
+  2: [...BURSTS, [0.3, 'aurelia.cold', 1, -126], [0.8, 'aurelia.cold', 1, 126, 0.88], [1.34, 'boss.end', 2], [1.5, 'aurelia.pool', 0, 0], [2.28, 'water.large', 3, 60], [2.65, 'water.large', 1, -110]],
+  3: [...Array.from({ length: 7 }, (_, i) => burst(0.12 + 0.16 * i, i - 8, (i % 2 ? 1 : -1) * (150 - 16 * i))), [0.1, 'crown.sunder'], [1.14, 'boss.end', 2], [2.3, 'crown.fall']],
+  4: [burst(0.12, -6, 120), burst(0.26, -4, -90), [0.34, 'boss.end', 1], burst(0.6, -2, -170), burst(0.8, -3, 120), [0.9, 'leviathan.sink', 0, -80], burst(1.1, -3, -60), burst(1.5, -5, 170), [1.9, 'leviathan.sink', -2, 90, 0.86], burst(1.9, -6, 20)],
+  5: [burst(0.2, -2, -150), [0.2, 'halcyon.wing', 0, -170], burst(0.5, -2, 150), [0.5, 'halcyon.wing', -1, 170, 0.9], burst(0.8, -1), [1.14, 'boss.end', 2], burst(1.6, -7, 30)],
   6: [...Array.from({ length: 5 }, (_, i) => [0.2 + 0.28 * i, 'sovereign.crack', i * 0.7 - 1, (i % 2 ? 1 : -1) * 70]), [0.28, 'sovereign.strain'], [1.44, 'boss.end', 1], [1.6, 'mirror.break'], [2.1, 'sovereign.rain']],
 };
 const collapse = (x, stage) => ({ x, parts: [...DEATHS[stage] ?? DEATHS[1]].sort((a, b) => a[0] - b[0]) });
@@ -72,8 +78,8 @@ const opening = (c, e, g) => c.play(g.stage === 3 ? 'crown.gate' : 'boss.open', 
 export const HANDLERS = {
   shoot: (c, e, g, t) => c.trigger.pull(e, g.player ?? {}, t), missileLaunch: p('missile'), sidewinderLaunch: weary('sidewinder'), torpedoLaunch: p('torpedo'),
   reflect: p('reflect'), orbitalEat: weary('intercept'), flakEat: weary('intercept'),
-  chipHit: struck('hit.chip', 0.45, 0.16), railHit: struck('hit.rail', 0.45, 0.16), missileHit: p('hit.missile'), bossArmorHit: struck('hit.armour', 0.6, 0.17), bossCoreHit: struck('hit.core', 0.75, 0.17), rollStrike: p('roll.strike'),
-  explode, squadronBonus: p('squadron', { x: 270, delay: 0.09 }), routeBonus: p('squadron', { x: 270 }), drop: p('drop'), pickup,
+  chipHit: struck('hit.chip', 0.45, 0.16), railHit: struck('hit.rail', 0.45, 0.16), missileHit: p('hit.missile'), bossArmorHit: drain, bossCoreHit: struck('hit.core', 0.75, 0.17), rollStrike: p('roll.strike'),
+  explode, squadronBonus: p('squadron', { x: 270, delay: 0.09 }), routeBonus: p('route'), drop: p('drop'), pickup,
   powerUp: (c, e, g, t) => (c.trigger.rise(t), c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }), escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }), signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }), reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
   reflectorDown: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x }), extend: p('extend', { x: 270 }),
@@ -85,16 +91,17 @@ export const HANDLERS = {
   wave: (c, e) => { const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = c.wing = -c.wing; c.play(name, { delay: 0.35, sweep: [-0.7 * side, 0.6 * side] }); c.play('flyby.light', { delay: heavy ? 1 : 0.75, sweep: [0.7 * side, -0.5 * side], gain: -2, rate: 1.12 }); },
   flank: c => { for (const side of [-1, 1]) c.play('flyby.light', { sweep: [0.85 * side, 0], delay: side > 0 ? 0.3 : 0.06, gain: 3 }); },
   lane: p('alert.lane', { x: 270 }), lanceLock: home(3, 'crown.lock', locking), laserWarn: home(5, 'halcyon.lattice', locking), empCharge: home(5, 'halcyon.charge', locking), flakMark: p('alert.lane', { x: 270 }), lanceFire: home(3, 'crown.lance', p('beam.fire')), laserFire: home(5, 'halcyon.beam', p('beam.fire')), lanceCancel: opening,
-  bossEnter: p('boss.enter', { x: 270 }), bossPhase: (c, e, g) => { const last = Number(e.value) > 2; c.play(last ? 'boss.last' : 'boss.phase', { x: 270 }); if (g.stage === 6) c.play('mirror.break', { x: e.x, gain: -5, rate: last ? 0.9 : 1.15 }); }, bossGuard: p('boss.guard'), bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }), bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }), bossDown: (c, e, g) => { c.play('boom.boss', { x: e.x }); c.falling = collapse(e.x, g.stage); },
-  plateCrack: p('boom.medium'), plateBreak: p('boom.medium', { delay: 0.1 }), reactorOpen: (c, e) => { c.play('aurelia.crane', { x: e.x }); c.play('reactor.open', { x: e.x, delay: 0.6 }); }, coreExposed: home(4, 'leviathan.open', opening), reactorBreak: p('reactor.break'), broadside: p('leviathan.broadside'), turretDown: (c, e, g) => c.play(g.boss && g.stage === 4 ? 'leviathan.turret' : 'boom.medium', { x: e.x }), bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }), gunnerFire: p('shot.fan'), echoFire: p('shot.fast'), flakBurst: p('boom.small'), mineBurst: p('boom.medium'), empPulse: p('halcyon.pulse'),
+  bossEnter: p('boss.enter', { x: 270 }), bossPhase: (c, e, g) => { const last = Number(e.value) > 2; c.play(last ? 'boss.last' : 'boss.phase', { x: 270 }); if (g.stage === 6) c.play('mirror.break', { x: e.x, gain: -5, rate: last ? 0.9 : 1.15 }); }, bossGuard: home(2, 'aurelia.doors', p('boss.guard')), bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }), bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }), bossDown: (c, e, g) => { c.play('boom.boss', { x: e.x }); c.falling = collapse(e.x, g.stage); },
+  plateCrack: (c, e, g) => { const second = Number(e.value) > 1; c.play('plate.crack', { x: e.x, gain: second ? 1.5 : 0, rate: second ? 0.85 : 1 }); if (g.stage === 2) c.play('aurelia.craze', { x: e.x, gain: second ? 1 : -1 }); }, plateBreak: (c, e) => c.has('bossDown') || c.play('plate.break', { x: e.x }), reactorOpen: (c, e) => { c.play('aurelia.crane', { x: e.x }); c.play('reactor.open', { x: e.x, delay: 0.6 }); }, coreExposed: home(4, 'leviathan.open', opening), reactorBreak: (c, e) => { c.play('reactor.break', { x: e.x }); c.play('aurelia.cold', { x: e.x, delay: 0.45 }); }, broadside: p('leviathan.broadside'), turretDown: (c, e, g) => c.play(g.boss && g.stage === 4 ? 'leviathan.turret' : 'boom.medium', { x: e.x }), bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }), gunnerFire: p('shot.fan'), echoFire: p('shot.fast'), flakBurst: p('boom.small'), mineBurst: p('boom.medium'), empPulse: p('halcyon.pulse'),
   hullEnter: p('flyby.heavy'), foundryEnter: p('flyby.heavy'), stationEnter: p('flyby.heavy'), satelliteEnter: p('flyby.heavy'), boxEnter: p('flyby.heavy'), squadronEnter: p('flyby.light'), skyAceDodge: p('flyby.light', { rate: 1.3 }), droneLaunch: home(5, 'halcyon.hatch', p('sidewinder', { gain: -3 })),
   hullDown: p('boom.huge'), foundryDown: p('boom.huge'), stationDown: p('boom.huge'), scavengerSteal: p('salvage.lost'), scavengerEscape: p('salvage.lost'), scavengerDrop: p('drop'), tetherLaunch: (c, e) => { c.reel = c.play('sovereign.tether', { x: e.x }) ?? c.reel; }, tetherCut: (c, e, g, t) => { c.unreel(g, t); c.play('salvage.get', { x: e.x }); }, tetherLost: (c, e, g, t) => { c.unreel(g, t); c.play('salvage.lost', { x: e.x }); }, sovereignGrow: p('sovereign.grow'), mirrorCopy: p('mirror.copy'), echoSpawn: p('shot.fast'), shardBreak: p('intercept'),
 };
+const VOLLEY = 12;
 export const PRIORITY = new Set(['playerHit', 'lifeLost', 'bomb', 'shieldBreak', 'shieldHit', 'lane', 'flank', 'lanceLock', 'lanceFire', 'laserWarn', 'empCharge', 'flakMark', 'bossEnter', 'bossPhase', 'bossDown', 'pickup', 'powerUp', 'extend', 'squadronBonus', 'roll', 'wakeRoll', 'arsenalScatter', 'shoot']);
 export const QUIET = new Set(['hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete', 'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter']);
 
 export class Events {
-  constructor(voices) { this.voices = voices; this.ships = new Set(['kestrel', 'manta', 'wraith']); this.trigger = new Trigger(this); this.wing = 1; this.chain = 0; this.chainAt = -9; this.siren = null; this.tired = new Map(); this.due = new Map(); this.falling = null; this.reel = null; this.tells = new Tells(this); this.batch = { types: new Set(), booms: 0, used: new Set() }; }
+  constructor(voices) { this.voices = voices; this.ships = new Set(['kestrel', 'manta', 'wraith']); this.trigger = new Trigger(this); this.wing = 1; this.chain = 0; this.chainAt = -9; this.siren = null; this.tired = new Map(); this.due = new Map(); this.falling = null; this.reel = null; this.cries = new Set(); this.shore = null; this.tells = new Tells(this); this.batch = { types: new Set(), booms: 0, used: new Set() }; }
   random() { return this.voices.random(); }
   has(type) { return this.batch.types.has(type); }
   once(key) { if (this.batch.used.has(key)) return false; this.batch.used.add(key); return true; }
@@ -109,21 +116,31 @@ export class Events {
   fall(s) {
     if (!this.falling) return; if (s.interlude < 0) { this.falling = null; return; }
     const { x, parts } = this.falling, now = s.interlude * s.interludeLength;
-    while (parts.length && parts[0][0] <= now) { const [, name, gain = 0, side] = parts.shift(); this.play(name, { x: name === 'boss.end' ? 270 : x + (side ?? 220 * (this.random() - 0.5)), gain }); }
+    while (parts.length && parts[0][0] <= now) { const [, name, gain = 0, side, rate] = parts.shift(); this.play(name, { x: name === 'boss.end' ? 270 : x + (side ?? 220 * (this.random() - 0.5)), gain, rate }); }
+  }
+  flocks(game, s) {
+    if (s.time < this.criedAt) this.cries.clear(); this.criedAt = s.time;
+    for (const cry of criesAt(s.stage, game.scroll || 0)) if (!this.cries.has(cry.id)) { this.cries.add(cry.id); this.play('gull', { x: cry.x }); }
+  }
+  ending(s, t) {
+    if (s.screen !== 'end' || s.outcome !== 'victory') { this.shore = null; return; }
+    this.shore ??= { from: t, cries: [1.6, 4.2, 8.5, 12.4] };
+    if (t - this.shore.from >= this.shore.cries[0]) this.play('gull', { x: 60 + 420 * this.random(), gain: 1 - this.shore.cries.shift() / 4 });
   }
   watch(game, dt, s, t) {
     this.now = t;
-    this.fall(s);
+    this.fall(s); this.ending(s, t);
     if (!s.live) { this.voices.stop(this.siren, t, 0.02); this.siren = null; this.trigger.release(t, true); return; }
     this.trigger.follow(game.player, t, dt * (game.tempo ?? 1));
     if (s.warning >= 0 && s.warning < 0.95) { if (!this.siren) this.siren = this.play('alert.boss', { x: 270, offset: s.warning > 0.02 ? s.warning * 3.2 : 0 }); } else this.siren = null;
     if (s.critical && !this.wasCritical) this.play('critical', { x: 270, delay: 0.35 }); this.wasCritical = s.critical;
     const strike = lightningAt(s.time, s.stage); if (!strike) this.strike = null; else if (strike.id !== this.strike) { this.strike = strike.id; this.play('thunder', { x: strike.x * 540, delay: 0.15 + strike.distance * 1.5, gain: -7 * strike.distance }); }
-    if (dt > 0) this.tells.watch(game, s);
-    if (s.boss || !(dt > 0)) return;
-    const seen = {};
-    for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) { const b = game.bullets[i]; if (b.age > dt + 0.004 || b.dead) continue; const name = SHOT[b.kind]; if (name) { const k = seen[name] ||= { x: 0, n: 0 }; k.x += b.x; k.n++; } }
-    if (this.has('lane')) return;
+    if (!(dt > 0)) return;
+    this.tells.watch(game, s); this.flocks(game, s);
+    const seen = {}, volley = { x: 0, n: 0 };
+    for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) { const b = game.bullets[i]; if (b.age > dt + 0.004 || b.dead) continue; volley.x += b.x; volley.n++; const name = SHOT[b.kind]; if (name) { const k = seen[name] ||= { x: 0, n: 0 }; k.x += b.x; k.n++; } }
+    if (volley.n >= VOLLEY) this.play('shot.volley', { x: volley.x / volley.n, gain: Math.min(3, (volley.n - VOLLEY) / 6) - 4 * this.tire('volley', 0.3, 4) });
+    if (s.boss || this.has('lane')) return;
     for (const [name, k] of Object.entries(seen)) this.play(name, { x: k.x / k.n });
   }
 }

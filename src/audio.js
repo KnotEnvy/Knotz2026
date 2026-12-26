@@ -7,6 +7,7 @@ import { Events } from './audio/events.js';
 import { Score, filesFor } from './audio/score.js';
 import { Scape, placeFiles } from './audio/scape.js';
 
+const STAMPS = { cleared: [1, 0], 'new-record': [0.94, 1], lost: [0.82, 0], 'grade-s': [0.88, 1.5], 'grade-a': [0.95, 0.5], 'grade-b': [1.02, 0], 'grade-c': [1.08, -1.5], 'grade-d': [1.15, -3] };
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
@@ -49,7 +50,7 @@ export class AudioEngine {
     this.music = first; await this.bank.hold(new Set([...EFFECT_FILES.slice(0, 2), ...first])); await this.bank.hold(new Set([...this._files(this.stage), ...(this.music ?? [])]));
     for (const f of [...filesFor(stage), 'music-gameover']) prefetch(f);
   }
-  _files(stage) { const flying = this.screen === 'play' || this.screen === 'pause'; return [...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'), 'sfx-gun-' + (this.ship ?? 'kestrel'), ...placeFiles(flying ? stage : 1, this.near), ...(flying ? [...WEATHER_FILES[stage] ?? [], ...MIDBOSS_FILES[stage] ?? []] : []), ...(this.near || !flying ? ['sfx-boss'] : []), ...(this.near ? BOSS_FILES[stage] ?? [] : [])]; }
+  _files(stage) { const flying = this.screen === 'play' || this.screen === 'pause'; return [...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'), 'sfx-gun-' + (this.ship ?? 'kestrel'), ...placeFiles(flying ? stage : 1, this.near), ...(flying ? [...WEATHER_FILES[stage] ?? [], ...MIDBOSS_FILES[stage] ?? []] : []), ...((flying ? stage < 3 : this.screen === 'end') ? ['sfx-gull'] : []), ...(this.near || !flying ? ['sfx-boss'] : []), ...(this.near ? BOSS_FILES[stage] ?? [] : [])]; }
   _chapter(state) {
     if (state.stage !== this.stage) { this.stage = state.stage; this.bank.retry(); this.music = null; for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1)]) prefetch(f); }
     const music = this.score.needs(state); this.near = state.near; this.ship = GUNS.has(state.ship) ? state.ship : 'kestrel'; const signature = [this.ship, this.screen, this.near, ...[...music].sort()].join();
@@ -79,6 +80,7 @@ export class AudioEngine {
     if (name === 'focus' && this.now - (this.lastUi ?? -9) < 0.12) return;
     this.lastUi = this.now; this.voices.play(cue, this.now);
   }
+  stamped(name) { const [rate, gain] = STAMPS[name] ?? STAMPS.cleared; if (this.ready) this.voices.play('stamp', this.now, { rate, gain }); }
   _flushUi() { const p = this.pendingUi; this.pendingUi = null; if (p && wall() - p.at < 450) this.ui(p.name); }
 
   update(game, dt = 0) { if (this.manual !== null) this.manual += Math.max(0, dt); this._tick(game, dt, true); }
