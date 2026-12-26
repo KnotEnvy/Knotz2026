@@ -60,7 +60,7 @@ export class Scape {
     for (const name of new Set(Object.values(PLACES)))
       this.loop(name, t, name === place ? (flying ? air + (TRIM[name] ?? 0) : away) : -60, s.card || s.falling ? 0.2 : fresh ? 0.25 : calm ? 0.9 : 0.45);
     for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
-    const storm = Math.min(1, Math.max(0, (s.stageTime - 3) / 55)), pour = s.falling ? -29 : s.card ? -25 : -25 + 5 * storm;
+    const storm = Math.min(1, Math.max(0, (s.stageTime - 3) / 55)), pour = s.falling ? -30 : s.card ? -27 : -27 + 4 * storm;
     for (const [stage, name] of Object.entries(POURS)) this.loop(name, t, flying && s.stage === Number(stage) ? Math.round(pour * 4) / 4 : -60, s.falling ? 0.2 : 0.6);
     const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {
