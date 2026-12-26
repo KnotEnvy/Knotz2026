@@ -3,6 +3,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 import aseio
+import beams
 import palette
 import pickups
 import sparks as metal
@@ -124,4 +125,4 @@ def capsules():
 
 
 JOBS = {"fx/small": small, "fx/pop": pop, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
-        "fx/shields": shields, "fx/pickups": capsules}
+        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS}
