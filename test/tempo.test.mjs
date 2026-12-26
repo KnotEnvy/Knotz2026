@@ -332,3 +332,17 @@ test('no craft fires amber while a medal route is out', () => {
   run(0.1);
   assert.ok(game.bullets.length > 0 && !wing.dead && game.bullets.every(b => b.kind === 'amber'));
 });
+
+test('a hit costs the same share of the chain on the shield and on the hull, a life all of it', () => {
+  const game = new Game();
+  game.update(0, { start: true });
+  const p = game.player, struck = (shield, hp = 4) => {
+    Object.assign(p, { shield, hp, invuln: 0 });
+    game.combo = 6;
+    game._hurtPlayer(p.x, p.y);
+    return game.combo;
+  };
+  assert.equal(struck(1), 3);
+  assert.equal(struck(0), 3);
+  assert.equal(struck(0, 1), 1);
+});
