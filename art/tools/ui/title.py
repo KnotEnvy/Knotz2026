@@ -10,7 +10,7 @@ from draw import Art, shift
 from palette import ART
 from tone import SWATCHES, c
 
-W, H, HORIZON, SUN = 880, 600, 268, 210
+W, H, HORIZON, SUN = 880, 600, 268, 256
 YY, XX = np.mgrid[0:H, 0:W]
 FLASH_AT = (668, 150)
 VANISH_L, VANISH_R, APEX = -490, 1500, 480
@@ -29,12 +29,18 @@ def run(pieces):
 
 
 XS = np.arange(W)
-NEAR = np.where(XS < APEX, np.exp(-((XS - SUN) / 250) ** 2), .31 * np.exp(-(np.clip(XS - APEX, 0, None) / 210) ** 2))
 SCALE = np.where(XS < APEX, (XS - VANISH_L) / 700, (VANISH_R - XS) / 900)
+SUNWARD = np.clip((APEX - 8 - XS) / 40, 0, 1)
+BY_SUN = np.exp(-((XS - SUN) / 250) ** 2) * SUNWARD
+BY_TOWER = np.exp(-(np.clip(XS - APEX, 0, None) / 190) ** 2) * (XS >= APEX - 10)
 
 
-def fade(lo, hi):
-    return np.clip((NEAR - lo) / (hi - lo), 0, 1)
+def sun(lo, hi):
+    return np.clip((BY_SUN - lo) / (hi - lo), 0, 1)
+
+
+def tower(lo, hi):
+    return np.clip((BY_TOWER - lo) / (hi - lo), 0, 1)
 
 
 DECK = run([(64, 3, 0), (38, 5, 2), (96, 3, -1), (22, 4, 3), (70, 6, -2), (130, 3, 0), (34, 5, 2), (58, 2, -3), (90, 5, 1), (46, 3, 2), (120, 4, -2), (160, 5, 0)])
@@ -49,14 +55,14 @@ INNER_B = run([(140, 3, 0), (60, 2, -2), (100, 5, 2), (180, 3, 0), (90, 4, -2), 
 FULL = np.ones(W)
 
 SHEETS = [
-    dict(right=.055, start=470, run=SHELF_A, planes=[(1, 13, INNER_B, FULL), (2, 2.4, None, fade(.02, .12)), (3, 2.4, None, fade(.12, .24))]),
-    dict(right=.092, start=470, run=SHELF_B, planes=[(1, 15, INNER_A, FULL), (2, 2.2, None, fade(.05, .2))]),
-    dict(right=.135, start=470, run=SHELF_C, planes=[(1, 17, INNER_B, FULL), (2, 2.2, None, fade(.1, .26))]),
+    dict(right=.055, start=470, run=SHELF_A, planes=[(1, 13, INNER_B, FULL), (2, 2.4, None, tower(.06, .39)), (3, 2.4, None, tower(.39, .77))]),
+    dict(right=.092, start=470, run=SHELF_B, planes=[(1, 15, INNER_A, FULL), (2, 2.2, None, tower(.16, .65))]),
+    dict(right=.135, start=470, run=SHELF_C, planes=[(1, 17, INNER_B, FULL), (2, 2.2, None, tower(.32, .84))]),
     dict(left=.192, right=.1826, run=DECK,
-         planes=[(1, 16, INNER_A, FULL), (2, 40, None, fade(.3, .34)), (3, 19, INNER_A, fade(.3, .5)), (4, 11, INNER_B, fade(.3, .55)), (5, 7, INNER_A, fade(.42, .8)),
-                 (5, 2.6, None, fade(.3, .36)), (6, 2.6, None, fade(.4, .5)), (7, 2.6, None, fade(.66, .8))]),
-    dict(left=.232, right=.2206, run=ROLL1, planes=[(1, 40, None, fade(.3, .34)), (1, 16, INNER_B, FULL), (2, 15, INNER_B, fade(.33, .6)), (3, 2.4, None, fade(.45, .7))]),
-    dict(left=.285, right=.271, run=ROLL2, planes=[(1, 18, INNER_A, FULL), (2, 2.2, None, fade(.5, .8))]),
+         planes=[(1, 16, INNER_A, FULL), (2, 40, None, SUNWARD), (3, 19, INNER_A, sun(.3, .5)), (4, 11, INNER_B, sun(.3, .55)), (5, 7, INNER_A, sun(.42, .8)),
+                 (5, 2.6, None, sun(.3, .36)), (6, 2.6, None, sun(.4, .5)), (7, 2.6, None, sun(.66, .8))]),
+    dict(left=.232, right=.2206, run=ROLL1, planes=[(1, 40, None, SUNWARD), (1, 16, INNER_B, FULL), (2, 15, INNER_B, sun(.33, .6)), (3, 2.4, None, sun(.45, .7))]),
+    dict(left=.285, right=.271, run=ROLL2, planes=[(1, 18, INNER_A, FULL), (2, 2.2, None, sun(.5, .8))]),
     dict(left=.36, right=.342, run=ROLL3, planes=[(1, 20, INNER_B, FULL)]),
 ]
 
@@ -267,54 +273,91 @@ def bolt():
     return a
 
 
+def swell_rows():
+    rows, y = [], HORIZON + 2.0
+    while y < H + 12:
+        rows.append(y)
+        y += 1.6 + 21 * ((y - HORIZON) / 182) ** 1.15
+    return rows
+
+
+SWELLS = swell_rows()
+COMB = HORIZON + 182 * ((np.arange(150) + .5) / 60) ** 1.6
+HEAVE = [(1, 0, 1), (1.15, -.5, .8), (1, 0, .5), (.85, .5, .75)]
+
+
 def sea(frame=0):
+    """Open water toward the sun. Far off it is fine broken lines; toward us it gathers into long swells with flat
+    water between them: a crest line that takes the sky and, under it, the face in its own shadow. The sun's path is
+    whole at the horizon and comes apart into separate flakes on the nearer crests. Four frames heave each swell in
+    turn."""
     a = Art(W, H)
     rng = np.random.RandomState(5)
     depth = np.clip((YY - HORIZON) / 182, 0, 2.2)
-    rows = [HORIZON + 1 + 182 * ((j + .5) / 30) ** 1.75 for j in range(62)]
-    band = np.searchsorted(rows, YY[:, 0])
+    band = np.searchsorted(COMB, YY[:, 0])
     jitter = (((band * 37 + 11) % 17) / 16 - .5)[:, None]
-    lean = XX + 150 * depth + jitter * (30 + 90 * depth)
-    path = np.exp(-((XX - SUN + jitter * 14) / (24 + 120 * depth)) ** 2)
+    lean = XX + 150 * depth + jitter * (50 + 120 * depth)
     side = np.clip(1.08 - (lean - 120) / 560, 0, 1)
-    value = 1.0 + 3.2 * side * (1 - .4 * np.minimum(depth, 1.3)) + 1.6 * path * (1 - .3 * np.minimum(depth, 1.3))
-    crest = np.zeros((H, W))
-    foam = np.zeros((H, W), bool)
-    for j, y in enumerate(rows):
-        if y > H + 8:
-            break
+    spread = lambda x, d: np.exp(-((x - SUN) / (22 + 78 * d)) ** 2)
+    value = 1.5 + 3.0 * side * (1 - .4 * np.minimum(depth, 1.3)) + 1.3 * spread(XX + jitter * 30, depth) * (1 - .3 * np.minimum(depth, 1.3))
+    step = np.clip(np.round(value), 1, 6).astype(int)
+    shape = np.zeros((H, W), int)
+    flake = np.zeros((H, W), int)
+    warm = np.zeros((H, W), int)
+    for j, y in enumerate(SWELLS):
         d = (y - HORIZON) / 182
-        thick = 1 + 3.4 * d
-        period = 12 + 150 * d
-        x = -period * rng.rand() - frame * period / 8
+        tall = min(13, .5 + 8 * d)
+        line = 1 + (d > .35) + (d > .9)
+        period = 10 + 170 * d
+        x = -period * rng.rand()
         n = 0
         while x < W + period:
-            half = period * (.2 + .16 * rng.rand())
-            cy = y + (rng.rand() - .5) * thick
-            x0, x1, y0, y1 = max(0, int(x - half)), min(W, int(x + half) + 1), max(0, int(cy - thick - 1)), min(H, int(cy + thick * 2 + 2))
+            state = (n + j + frame) % 4
+            grow, lift, shine = HEAVE[state]
+            half = period * (.2 + .2 * rng.rand())
+            cx = x + (.35 * half * (1 - abs(state - 2) / 2) if d < .15 else 0)
+            cy = y + (rng.rand() - .5) * tall * .5 + lift * (d > .4)
+            down = tall * grow
+            x0, x1 = max(0, int(cx - half * 1.2)), min(W, int(cx + half * 1.2) + 1)
+            y0, y1 = max(0, int(cy - line - 1)), min(H, int(cy + down + 2))
             if x1 > x0 and y1 > y0:
-                dx = (XX[y0:y1, x0:x1] + .5 - x) / half
+                dx = (XX[y0:y1, x0:x1] + .5 - cx) / half
                 dy = YY[y0:y1, x0:x1] + .5 - cy
                 arch = np.sqrt(np.clip(1 - dx * dx, 0, 1))
-                top = (np.abs(dx) < 1) & (dy > -thick * arch) & (dy <= 0)
-                under = (np.abs(dx) < .9) & (dy > 0) & (dy <= thick * .9 * arch)
-                block = crest[y0:y1, x0:x1]
-                block[under] = -1
-                block[top] = 1
-                if d > .5 and n % 3 == j % 3:
-                    foam[y0:y1, x0:x1] |= (np.abs(dx) < .55) & (dy > -thick * arch) & (dy <= -thick * arch + 1 + (d > .9))
-            x += period * (.8 + .5 * rng.rand())
+                skew = np.sqrt(np.clip(1 - ((dx - .1) / 1.1) ** 2, 0, 1))
+                crest = (np.abs(dx) < 1) & (dy > -line * np.sqrt(arch)) & (dy <= 0)
+                face = (dy > 0) & (dy <= down * skew)
+                core = (dy > down * .3) & (dy <= down * .3 + down * .42 * np.sqrt(np.clip(1 - ((dx - .16) / .66) ** 2, 0, 1))) & (d > .55)
+                block = shape[y0:y1, x0:x1]
+                block[face] = -1
+                block[core] = -2
+                block[crest] = 1
+                sun = spread(cx, d)
+                if sun > .3 and (d < .8 or n % 3 != j % 3):
+                    reach = (.95 if d < .3 else .8) * shine * min(1, sun * 1.3)
+                    lit = (np.abs(dx + .1) < reach) & (dy > -(line + (d > .3)) * np.sqrt(arch)) & (dy <= 0)
+                    flake[y0:y1, x0:x1][lit] = 3 if sun > .8 and d < .45 else 2 if sun > .55 else 1
+                    if d > .5:
+                        flake[y0:y1, x0:x1][(np.abs(dx - .62) < .14 * shine) & (dy > -line - 2) & (dy <= -line)] = 1
+                elif sun > .12 and d < .8 and n % 2 == 0:
+                    flake[y0:y1, x0:x1][crest & (np.abs(dx) < .45 * shine)] = -1
+                near = abs(cx - 428) / (26 + 60 * d)
+                if near < 1 and d < .5 and n % 2 == j % 2:
+                    warm[y0:y1, x0:x1][crest & (np.abs(dx) < .7)] = 2 if d < .12 and near < .5 else 1
+            x += period * (.8 + .7 * rng.rand())
             n += 1
-    step = np.clip(np.round(value + crest * .9), 0, 6).astype(int)
-    for k in range(7):
-        a.mask(step == k, c("water", k) if k else c("table", 1))
-    glint = (crest > 0) & (path > .5 + .3 * np.minimum(depth, 1)) & (depth < 1.2)
-    a.mask(glint, c("dawn", 5))
-    a.mask(glint & (path > .72 + .2 * np.minimum(depth, 1)), c("dawn", 6))
-    a.mask(glint & (path > .8) & (depth < .35), c("dawn", 7))
-    a.mask(foam & (step >= 2), c("foam", 1))
-    a.mask(foam & (step < 2), c("water", 5))
-    a.rect(0, HORIZON, 470, 1, c("dawn", 6))
+    tone = np.clip(step + shape, 0, 7)
+    for k in range(8):
+        a.mask(tone == k, c("water", k))
+    path = spread(XX + jitter * 10, depth)
+    a.mask((path > .62) & (depth < .2) & (shape >= 0), c("dawn", 5))
+    a.mask((path > .86) & (depth < .11) & (shape >= 0), c("dawn", 6))
+    a.mask(warm == 1, c("cloud", 4))
+    a.mask(warm == 2, c("cloud", 5))
+    a.mask(flake == -1, c("dawn", 4))
+    for k in (1, 2, 3):
+        a.mask(flake == k, c("dawn", 4 + k))
+    a.rect(0, HORIZON, 436, 1, c("dawn", 6))
     a.mask((YY == HORIZON) & (np.abs(XX - SUN) < 120), c("dawn", 7))
     a.a[:HORIZON] = 0
     return a
@@ -324,7 +367,7 @@ def scud():
     """Small fair-weather cloud between us and the storm, flat underneath and lit from the sun's side and from
     below. It crosses faster than the storm."""
     a = Art(W, H)
-    for cx, base, r, toward in ((258, 224, 12, 245), (134, 240, 8, 285), (190, 207, 6, 270), (58, 229, 9, 300), (322, 168, 5, 230)):
+    for cx, base, r, toward in ((176, 226, 12, 285), (118, 204, 6, 290), (326, 238, 8, 245), (56, 236, 9, 300), (322, 168, 5, 230)):
         lobes = cloud.turret(cx, base - r * .45, r, 20, 7, 5, ORDER, 2, toward, 150, .72)
         lobes += cloud.turret(cx + r * 1.35, base - r * .28, r * .6, 17, 7, 5, ORDER, 1, 300, 120, .7)
         lobes += cloud.turret(cx - r * 1.2, base - r * .22, r * .5, 16, 7, 5, ORDER, 1, 240, 120, .7)
@@ -344,7 +387,7 @@ TIPS = dict(kestrel=[(-23.5, 8, 2.2), (23.5, 8, 2.2)], manta=[(-27, 11, 2.2), (2
 
 
 def aircraft(name):
-    """Returns layers hull, canopy, glow frames (three flame states) and the trail layer."""
+    """Returns the hull, three flame states for the glow layer, and a short thread of vapour off each wingtip."""
     make, k, size, centre, heading, bank = FLEET[name]
     r = hero.view(make(), k, size, centre, heading, bank)
     if name == "kestrel":
@@ -375,10 +418,16 @@ def aircraft(name):
     trail = Art(size[0] + 140, size[1] + 110)
     for p in TIPS[name]:
         x, y = hero.point(p, k, centre, heading, bank)
-        for n in range(int(95 * k / 2.4)):
-            q = np.array([x, y]) + back * (3 + n * 1.5)
-            if n % 9 not in (6, 7) or n < 20:
-                trail.px(int(q[0]) + 0, int(q[1]), c("cloud", 7 if n < 14 else 6 if n < 40 else 5))
+        length = int(11 * k)
+        for n in range(length):
+            q = np.array([x + 140, y]) + back * (2 + n) + side * (n / length) ** 2 * 2
+            t = n / length
+            if t > .72 and n % 4 > 1:
+                continue
+            colour = c("ivory", 5) if t < .22 else c("cloud", 7) if t < .55 else c("cloud", 6)
+            trail.px(int(q[0]), int(q[1]), colour)
+            if t < .3:
+                trail.px(int(q[0]), int(q[1]) + 1, c("cloud", 7) if t < .15 else c("cloud", 6))
     return hull, flames, trail.a
 
 
