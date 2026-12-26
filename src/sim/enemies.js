@@ -1,4 +1,4 @@
-import { ACT_TWO_STAGE, BOSS_WARNING_LEAD } from './constants.js';
+import { ACT_TWO_STAGE, BOSS_WARNING_LEAD, FIELD_TOP } from './constants.js';
 import { LOW_THREAT } from './threat.js';
 import { ACT_ONE_HP } from './act-one.js';
 import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
@@ -62,6 +62,7 @@ export const enemies = {
       e.impactCooldown = Math.max(0, (e.impactCooldown || 0) - h);
       e.burstCooldown = Math.max(0, (e.burstCooldown || 0) - h);
       if (e.type === 'boss') this._updateBoss(e, h);
+      else if (e.lays) this._layRow(e, h);
       else if (!UPDATES[e.type]) this._updateActOneEnemy(e, h, p);
       else if (!e.dead) this[UPDATES[e.type]](e, h, p);
     }
@@ -148,7 +149,7 @@ export const enemies = {
     return !!this.boss || this.stageTime >= this.stageGoal[this.stage] - BOSS_WARNING_LEAD;
   },
   _mayFire(e, p) {
-    return e.x > 6 && e.x < 534 && e.y > 16 && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
+    return e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
   },
   _enemyById(id) {
     for (const e of this.enemies) if (e.id === id) return e;

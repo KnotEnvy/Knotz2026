@@ -23,7 +23,6 @@ test('flagship drills use sector weapons, end after one boss and preserve campai
     assert.equal(g.practiceStage, stage);
     assert.ok(g.boss);
     assert.equal(g.player.level, [0, 8, 14, 20][stage]);
-    assert.equal(g.player.power, g.player.level);
     assert.equal(g.player.escorts, [0, 2, 4, 6][stage]);
     assert.equal(g.player.sidewinder, [0, 1, 2, 3][stage]);
     assert.equal(g.player.signature, [0, 1, 2, 3][stage]);

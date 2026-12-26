@@ -119,6 +119,7 @@ test('destroying the source before hazard collision prevents a last-frame lance 
   b.age = l.firesAt;
   g._updateBossLance(b);
   b.hp = 1;
+  b.learnShift = 99;
   g.player.x = l.x;
   g.player.hp = 1;
   g.player.lives = 1;

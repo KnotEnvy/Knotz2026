@@ -21,7 +21,6 @@ export const core = {
     this._nextExtend = 0;
     this.flash = 0;
     this.wave = 0;
-    this.wakeConversions = 0;
     this.stageGoal = [0, 62, 73, 82, 95, 100, 105];
     this.shipId = SHIP_DEFS[this.shipId] ? this.shipId : 'kestrel';
     this.selectedShip = SHIP_DEFS[this.shipId];
@@ -71,11 +70,7 @@ export const core = {
       reactorsBroken: 0,
       scatters: 0,
       salvageRecovered: 0,
-      salvageLost: 0,
       reflected: 0,
-      orbitalEats: 0,
-      flakEats: 0,
-      squadronBonuses: 0,
     };
     this.summary = null;
     this.boss = null;

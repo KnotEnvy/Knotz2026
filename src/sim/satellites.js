@@ -1,7 +1,7 @@
 import { ELITE_THREAT } from './threat.js';
 
 const SATELLITE_SPEED = 30, SAT_CYCLE = 3.6, SAT_WARN = 1.15, SAT_SWEEP = 0.58, SAT_SWEEP_LOW = 0.4, SAT_SPAN = 230,
-  SAT_LEAD = 125;
+  SAT_LEAD = 125, SAT_REST = 3.8, SAT_CORNERED = 70, SAT_WARN_CORNERED = 0.45;
 const SAT_LASER_WIDTH = 8, SAT_LASER_LEN = 1100, SAT_GAP_MIN = 110;
 
 export const satellites = {
@@ -24,6 +24,7 @@ export const satellites = {
     else {
       if (laser && e.returnPass && this.threat >= ELITE_THREAT && !this.boss) this._satelliteReturn(e, laser);
       else {
+        if (e.laserId) this._restSatellites();
         e.anchored = false;
         e.laserId = 0;
         e.returnPass = false;
@@ -48,6 +49,9 @@ export const satellites = {
       e.fireAt = e.age + e.fireRate * this._pace();
     }
   },
+  _restSatellites() {
+    for (const e of this.enemies) if (e.type === 'satellite') e.fireAt = Math.max(e.fireAt, e.age + SAT_REST * this._pace());
+  },
   _satelliteSweep(e, p) {
     const pivotX = e.x, pivotY = e.y + 14, dy = p.y - pivotY, edge = p.shipId === 'wraith' ? 62 : p.shipId === 'manta' ? 52 : 46;
     const sd = p.x > 270 ? -1 : 1;
@@ -61,14 +65,15 @@ export const satellites = {
     const xl = pivotX + ((yl - pivotY) * Math.cos(a1)) / Math.sin(a1);
     if (sd > 0 ? xl > limit : xl < limit) a1 = Math.atan2(yl - pivotY, limit - pivotX);
     const on = Math.max(0.5, Math.abs(a1 - a0) / rate), sweep = (a1 - a0) / on;
-    this._openSweep(e, { pivotX, pivotY, angle: a0, on, sweep });
+    const warn = SAT_WARN + (Math.abs(startX - p.x) < SAT_CORNERED ? SAT_WARN_CORNERED : 0);
+    this._openSweep(e, { pivotX, pivotY, angle: a0, on, sweep, warn });
     e.returnPass = true;
   },
   _satelliteReturn(e, last) {
     this._openSweep(e, { pivotX: last.pivotX, pivotY: last.pivotY, angle: last.angle1, on: last.on, sweep: -last.sweep }).returnPass = true;
     e.returnPass = false;
   },
-  _openSweep(e, { pivotX, pivotY, angle, on, sweep }) {
+  _openSweep(e, { pivotX, pivotY, angle, on, sweep, warn = SAT_WARN }) {
     const id = ++this._hazardId;
     this.hazards.push({
       id,
@@ -80,7 +85,7 @@ export const satellites = {
       to: SAT_LASER_LEN,
       len: SAT_LASER_LEN,
       width: SAT_LASER_WIDTH,
-      warn: SAT_WARN,
+      warn,
       on,
       age: 0,
       state: 'warn',

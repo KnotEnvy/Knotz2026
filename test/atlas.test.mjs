@@ -25,7 +25,7 @@ for (let stage = 1; stage <= 6; stage++)
     game.update(0, {});
     game.update(0, { start: true });
     Object.assign(game, { stage, stageTime: 0 });
-    Object.assign(game.player, { level: 4, power: 4 });
+    Object.assign(game.player, { level: 4 });
     try {
       for (let n = 0; n < 7200 && game.stage === stage && game.mode === 'playing'; n++) {
         const t = n / 60, sway = Math.sin(t * 1.3), pitch = Math.sin(t * 0.7);

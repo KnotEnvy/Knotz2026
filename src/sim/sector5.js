@@ -1,3 +1,4 @@
+import { FIELD_TOP } from './constants.js';
 import { FLAK_WARN } from './hazards.js';
 import { LOW_THREAT } from './threat.js';
 
@@ -177,7 +178,7 @@ export const sectorFive = {
         Object.assign(e, { box: o.box, climb: !!o.climb, gunners: [], gunnersAlive: 0, hidden: true, lead: !!o.lead, angle: o.climb ? Math.PI : 0 });
         break;
       case 'tailGunner':
-        Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, burstClock: 0, hidden: true });
+        Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, hidden: true });
         break;
       case 'foundryBay':
         Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch, open: 0 });
@@ -191,7 +192,6 @@ export const sectorFive = {
           dodgeDir: 1,
           dodgeCool: o.dodgeCool ?? 0.6,
           burstLeft: 0,
-          burstClock: 0,
         });
         break;
       case 'foundry': {
@@ -275,7 +275,7 @@ export const sectorFive = {
     e.open = e.launch < BAY_OPEN ? Math.min(1, 1 - e.launch / BAY_OPEN) : Math.max(0, e.open - h * 2.5);
     if (e.launch > 0) return;
     if (deck) this._halcyonLaunch(e, parent);
-    else if (e.y > 20 && e.y < 600) {
+    else if (e.y > FIELD_TOP && e.y < 600) {
       this._launchDrones(e, 2 + (this._volley() > 0.7 ? 1 : 0));
       e.launch = BAY_CYCLE * this._pace();
     } else e.launch = 0.25;

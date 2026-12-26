@@ -115,7 +115,7 @@ const parts = {
       await p.evaluate(() => {
         const g = __qaGame;
         g.player.invuln = 999;
-        g.player.level = g.player.power = 3;
+        g.player.level = 3;
         g._spawnBoss();
         Object.assign(g.boss, { age: 24, phase: 3, hp: g.boss.maxHp * 0.3, fireAt: 24 });
       });
