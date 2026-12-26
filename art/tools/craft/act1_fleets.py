@@ -30,4 +30,5 @@ def squadron(craft, gunboat, suffix, livery):
 
 
 def jobs(craft, gunboat):
-    return {name: job for suffix, livery in SQUADRONS.items() for name, job in squadron(craft, gunboat, suffix, livery).items()}
+    mate = {"mate_crown": partial(act1.capital, partial(craft, colours=sq.CROWN.colours), "mate_crown")}
+    return {**{name: job for suffix, livery in SQUADRONS.items() for name, job in squadron(craft, gunboat, suffix, livery).items()}, **mate}

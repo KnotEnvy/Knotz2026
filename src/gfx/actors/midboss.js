@@ -52,6 +52,7 @@ const SHIPS = {
   },
   3: {
     hull: art('enemies/mini_crown'),
+    mate: art('enemies/mate_crown'),
     pose: doors,
     fires: [[], ['fire_1', 'fire_2'], ['fire_1', 'fire_2', 'fire_3', 'fire_4', 'fire_5']],
     smoke: [],
@@ -73,10 +74,11 @@ const crews = new WeakMap();
 const afloat = new Set();
 const of = view => SHIPS[view.game.stage] || SHIPS[1];
 
-function crew(e) {
+function crew(e, ship, game) {
   let s = crews.get(e);
   if (!s) {
-    crews.set(e, (s = { volley: e.volley || 0, shot: -9, heavy: false, hurt: 0, struck: -9, landed: false, x: 0, y: 0, frame: 0 }));
+    const second = game.enemies.some(o => o !== e && o.type === 'mini' && !o.dead && o.baseX < e.baseX);
+    crews.set(e, (s = { hull: (second && ship.mate) || ship.hull, volley: e.volley || 0, shot: -9, heavy: false, hurt: 0, struck: -9, landed: false, x: 0, y: 0 }));
     afloat.add(s);
   }
   return s;
@@ -163,7 +165,7 @@ function arriving(e, s, ship, view) {
   if (stage === 3 && k < 1 && fx.random() < dt * 60)
     fx.particle(x + fx.random(-4, 4), y - 52, fx.random(-12, 12), fx.random(-90, -40), 0.45, VIOLET, { size: 2, drag: 0.5 });
   if (stage === 2 && k < 1 && fx.random() < dt * 30) {
-    const [hx, hy] = ship.hull.point('heavy', 0);
+    const [hx, hy] = s.hull.point('heavy', 0);
     fx.particle(x + hx + fx.random(-14, 14), y + hy, Math.sign(e.fromX - e.baseX) * fx.random(20, 60), fx.random(-30, 10), 0.5, SPARK, { fall: 90 });
   }
   if (k >= 1 && !s.landed) {
@@ -174,7 +176,7 @@ function arriving(e, s, ship, view) {
 }
 
 actor('mini', (e, view) => {
-  const ship = of(view), hull = ship.hull, s = crew(e), { light, fx, time, dt } = view;
+  const ship = of(view), s = crew(e, ship, view.game), hull = s.hull, { light, fx, time, dt } = view;
   const volley = e.volley || 0, lead = e.fireAt - e.age, hurt = e.hurt || 0;
   if (volley !== s.volley) {
     s.volley = volley;
@@ -218,11 +220,11 @@ actor('mini', (e, view) => {
         muzzle(view, x + gx, y + gy, p.x / 2 - (x + gx), p.y / 2 - (y + gy));
       });
   }
-  Object.assign(s, { x, y, frame, seen: time, stage: view.game.stage, lost: hurt });
+  Object.assign(s, { x, y, seen: time, stage: view.game.stage, lost: hurt });
 });
 
 function breakUp(view, ship, s) {
-  const hull = ship.hull, [first] = hull.tag('wreck'), gone = new Set(ship.sheds.slice(0, s.lost).map(p => p.piece));
+  const hull = s.hull, [first] = hull.tag('wreck'), gone = new Set(ship.sheds.slice(0, s.lost).map(p => p.piece));
   const parts = ship.death.filter(p => !gone.has(p.piece)).map(p => loosed(p, s.x, s.y));
   const last = Math.max(...parts.map(p => p.at));
   let pop = 0;

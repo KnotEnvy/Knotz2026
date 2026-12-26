@@ -23,7 +23,7 @@ def turned(root, shape, degrees, side):
     return [(side * (root[0] + x * c + y * s), root[1] - x * s + y * c) for x, y in shape]
 
 
-def model(pose=0, lost=()):
+def model(pose=0, lost=(), blade="ashlar"):
     m = Model()
     m.loft([(-50, 0, 0, 4.2, 6), (-6, 0, 0, 5.2, 6.6), (0, 0, 0, 6.5, 7)], "iron", "shaft", profile=ARMOUR, base=2.3, gain=4.2)
     for y in (-32, -17):
@@ -41,7 +41,8 @@ def model(pose=0, lost=()):
         if side in lost:
             continue
         for name, (root, shape) in (("upper", UPPER), ("lower", LOWER)):
-            m.slab(turned(root, shape, SWING[pose] * (1 if name == "upper" else .8), side), 2, 7.8, "ashlar", name + ("R" if side > 0 else "L"), inset=.2, base=3.6, gain=5.2)
+            m.slab(turned(root, shape, SWING[pose] * (1 if name == "upper" else .8), side), 2, 7.8, blade, name + ("R" if side > 0 else "L"), inset=.2,
+                   base=3.6 if blade == "ashlar" else 2.6, gain=5.2)
     return m
 
 
@@ -134,14 +135,14 @@ def pivot(r):
     return int(round(xs.mean())), int(round(ys.mean()))
 
 
-def render(pose=0, state=0, shed=True):
-    r = sq.render(INK, model(pose, (-1, 1)[:state] if shed else ()), SIZE, CENTRE)
+def render(pose=0, state=0, shed=True, build=None):
+    r = sq.render(INK, (build or model)(pose, (-1, 1)[:state] if shed else ()), SIZE, CENTRE)
     details(r, pose)
     scars(r, state)
     return r
 
 
-def frames():
-    whole = [render(pose, state) for state in range(3) for pose in range(POSES)]
-    wreck = render(0, 2, shed=False)
+def frames(build=None):
+    whole = [render(pose, state, True, build) for state in range(3) for pose in range(POSES)]
+    wreck = render(0, 2, False, build)
     return whole + [sq.piece(INK, wreck, outline, n) for n, outline in enumerate(PIECES.values())]
