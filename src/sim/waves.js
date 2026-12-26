@@ -2,7 +2,7 @@ import { COURSES, WHIRL, courseAt, whirlAt } from './courses.js';
 import { SCROLL_RATE } from './constants.js';
 
 const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
-const GROUND = 120;
+const GROUND = 120, RIBBON_HP = 4, WHIRL_HP = 4;
 const both = [-1, 1];
 const files = (type, course, sides, n, o) =>
   function (s) {
@@ -249,6 +249,7 @@ const WAVES = {
   },
   lighthouse(s) {
     const ribbon = this._courseFile('scout', 'light', 1, 15 + s, { squad: this._newSquad(), gap: 0.12, wait: 0, fall: GROUND, fireAt: 2.9, every: 5 });
+    for (const e of ribbon) e.hp = e.maxHp *= RIBBON_HP;
     return [ribbon.at(-1), null];
   },
   point(s) {
@@ -288,7 +289,7 @@ const WAVES = {
         const delay = i * 0.19;
         const e = this._enemy(type, 270, -90, { delay, fireAt: i % 3 === arm ? 1.7 + i * 0.1 : 99, fireRate: 2.2, squad });
         Object.assign(e, { course: 'whirl', from: arm * Math.PI, y0: eye, fall: GROUND, hidden: true });
-        e.hp = e.maxHp *= 2.4;
+        e.hp = e.maxHp *= WHIRL_HP;
         if (i === 11 && !arm) lead = e;
       }
     return [lead, null];
