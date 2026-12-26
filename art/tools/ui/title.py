@@ -6,9 +6,9 @@ import ase
 import cloud
 import forge
 import hero
-from draw import Art, shift
+from draw import Art, outline, shift
 from palette import ART
-from tone import SWATCHES, c
+from tone import INK, INK_SOFT, PAPER_LO, SWATCHES, c
 
 W, H, HORIZON, SUN = 880, 600, 268, 256
 YY, XX = np.mgrid[0:H, 0:W]
@@ -382,24 +382,36 @@ def scud():
 
 FLEET = dict(kestrel=(hero.kestrel, 2.4, (190, 150), (95, 80), 30, 14), manta=(hero.manta, 1.5, (130, 100), (65, 52), 30, 10),
              wraith=(hero.wraith, 1.15, (110, 84), (55, 44), 30, 12))
-NOZZLES = dict(kestrel=[(-2.8, 25.5, 5), (2.8, 25.5, 5)], manta=[(-3.4, 20, 4.8), (3.4, 20, 4.8)], wraith=[(0, 26, 4)])
-TIPS = dict(kestrel=[(-23.5, 8, 2.2), (23.5, 8, 2.2)], manta=[(-27, 11, 2.2), (27, 11, 2.2)], wraith=[(-22, -6, 2.3), (22, -6, 2.3)])
+NOZZLES = dict(kestrel=[(-4.6, 24.8, 4.9), (4.6, 24.8, 4.9)], manta=[(-3.4, 23, 4.6), (3.4, 23, 4.6)], wraith=[(0, 30.2, 4.2)])
+TIPS = dict(kestrel=[(-23.5, 8, 2.2), (23.5, 8, 2.2)], manta=[(-26.4, 8, 2.2), (26.4, 8, 2.2)], wraith=[(-23.3, -8, 2.3), (23.3, -8, 2.3)])
+
+
+CANOPY = dict(kestrel=(-.9, -15.5, 10.0), manta=(-1.0, -11.6, 10.6), wraith=(-.8, -6.4, 10.4))
+LAMPS = dict(kestrel=[(-22.8, 8.4, 2.6), (22.8, 8.4, 2.6)], manta=[(-25.8, 8.6, 2.6), (25.8, 8.6, 2.6)], wraith=[(-22.8, -9.4, 2.6), (22.8, -9.4, 2.6)])
+PLATE = dict(wide=(2.8, (250, 200), (125, 108)), phone=(1.8, (164, 132), (82, 72)))
+
+
+def rendered(name, k, size, centre):
+    """The airframe at one scale, with its finishing touches. Returns the picture and the lamps that stay unlit by the scene."""
+    make, _, _, _, heading, bank = FLEET[name]
+    r = hero.view(make(), k, size, centre, heading, bank)
+    gx, gy = hero.point(CANOPY[name], k, centre, heading, bank)
+    forge.touch(r, ["YYw", ".Y."] if k > 2 else ["Yw"], (int(gx) - 1, int(gy)), {"Y": ("amber", 4), "w": ("fire", 6)}, layer="canopy")
+    lamps = Art(*size)
+    for (x, y, z), colour in zip(LAMPS[name], (c("fire", 3), c("jade", 3))):
+        px, py = hero.point((x, y, z), k, centre, heading, bank)
+        lamps.rect(int(px), int(py), 2 if k > 2 else 1, 1, colour)
+    if name == "wraith":
+        (x0, y0), (x1, y1) = hero.point((-1.1, -29.5, 3.3), k, centre, heading, bank), hero.point((-1.1, -14.5, 3.6), k, centre, heading, bank)
+        lamps.line(round(x0), round(y0), round(x1), round(y1), c("jade", 3))
+        lamps.line(round(x0 + (x1 - x0) * .55), round(y0 + (y1 - y0) * .55), round(x1), round(y1), c("jade", 4))
+    return r.image(), lamps.a
 
 
 def aircraft(name):
-    """Returns the hull, three flame states for the glow layer, and a short thread of vapour off each wingtip."""
+    """Returns the hull, three states of the glow layer (flame and lamps), and a short thread of vapour off each wingtip."""
     make, k, size, centre, heading, bank = FLEET[name]
-    r = hero.view(make(), k, size, centre, heading, bank)
-    if name == "kestrel":
-        gx, gy = hero.point((-.9, -15.5, 10.2), k, centre, heading, bank)
-        forge.touch(r, ["YYw", ".Y."], (int(gx) - 1, int(gy)), {"Y": ("amber", 4), "w": ("fire", 6)}, layer="canopy")
-        for p0, p1 in (((-.4, -6, 9.1), (-.4, 9, 8.3)),):
-            (x0, y0), (x1, y1) = hero.point(p0, k, centre, heading, bank), hero.point(p1, k, centre, heading, bank)
-            for t in np.linspace(0, 1, 40):
-                px, py = int(x0 + (x1 - x0) * t), int(y0 + (y1 - y0) * t)
-                if r.ramp[py, px] == "slate":
-                    r.level[py, px] = min(4, r.level[py, px] + 1)
-    hull = r.image()
+    hull, lamps = rendered(name, k, size, centre)
     back = np.array([-np.sin(np.radians(heading)), np.cos(np.radians(heading)) * np.cos(hero.LEAN)])
     back /= np.linalg.norm(back)
     side = np.array([-back[1], back[0]])
@@ -414,6 +426,7 @@ def aircraft(name):
                 a0, a1 = np.array([x, y]) + side * half, np.array([x, y]) - side * half
                 g.poly([tuple(a0), tuple(tip), tuple(a1), tuple(np.array([x, y]) - back * half * .6)], colour)
         g.a[hull[..., 3] > 0] = 0
+        g.blit(lamps)
         flames.append(g.a)
     trail = Art(size[0] + 140, size[1] + 110)
     for p in TIPS[name]:
@@ -429,6 +442,23 @@ def aircraft(name):
             if t < .3:
                 trail.px(int(q[0]), int(q[1]) + 1, c("cloud", 7) if t < .15 else c("cloud", 6))
     return hull, flames, trail.a
+
+
+def plate(name, cut="wide"):
+    """The same aircraft as a printed plate: engines cold, an inked keyline round it and its shadow lying on the paper."""
+    k, size, centre = PLATE[cut]
+    hull, lamps = rendered(name, k, size, centre)
+    solid = hull[..., 3] > 0
+    key = outline(solid)
+    under = key & (shift(solid, 1, 0) | shift(solid, 0, 1))
+    a = Art(*size)
+    a.blit(hull)
+    a.blit(lamps)
+    a.mask(key, INK_SOFT)
+    a.mask(under, INK)
+    shadow = Art(*size)
+    shadow.mask(shift(solid | key, round(3.4 * k), round(4.6 * k)), PAPER_LO)
+    return shadow.a, a.a
 
 
 def build(save_picture):
@@ -463,6 +493,25 @@ def build(save_picture):
         lift = lambda im: np.pad(im, ((0, 110), (140, 0), (0, 0)))
         ase.write(ART / f"title/{file}.aseprite", big, [("trail", [trail] * 3), ("hull", [lift(hull)] * 3), ("glow", [lift(f) for f in flames])], [70, 70, 70],
                   [("burn", 0, 2)], [("pivot", [(0, 140 + centre[0], centre[1], 1, 1)], None, None)], SWATCHES)
+        frames = [plate(name, cut) for cut in PLATE]
+        box = PLATE["wide"][1]
+        fit = lambda im: np.pad(im, ((0, box[1] - im.shape[0]), (0, box[0] - im.shape[1]), (0, 0)))
+        ase.write(ART / f"title/plate_{name}.aseprite", box, [("shadow", [fit(f[0]) for f in frames]), ("hull", [fit(f[1]) for f in frames])], [100, 100],
+                  [(cut, n, n) for n, cut in enumerate(PLATE)], [("pivot", [(n, *PLATE[cut][2], 1, 1) for n, cut in enumerate(PLATE)], None, None)], SWATCHES)
+    sheet = Art(3 * 250, 150 + 200 + 132, c("water", 2))
+    sheet.rect(0, 150, sheet.w, 332, c("ivory", 4))
+    for n, name in enumerate(FLEET):
+        hull, flames, trail = aircraft(name)
+        size = FLEET[name][2]
+        x, y = n * 250 + (250 - size[0]) // 2, (150 - size[1]) // 2
+        sheet.blit(trail, x - 140, y)
+        sheet.blit(hull, x, y)
+        sheet.blit(flames[0], x, y)
+        for cut, top in (("wide", 150), ("phone", 350)):
+            shadow, hull = plate(name, cut)
+            sheet.blit(shadow, n * 250 + (250 - shadow.shape[1]) // 2, top)
+            sheet.blit(hull, n * 250 + (250 - hull.shape[1]) // 2, top)
+    save_picture(sheet, "aircraft-sheet", (1, 3))
     import stills
     save_picture(stills.backdrop(800, 450), "title-scene-wide", (1,))
     save_picture(stills.backdrop(270, 480), "title-scene-phone", (1, 3))

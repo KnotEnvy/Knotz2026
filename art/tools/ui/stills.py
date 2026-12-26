@@ -158,10 +158,11 @@ def plate(a, x, y, w, h, ship, number, radius):
     a.ring(cx, cy, radius, 1, INK_FAINT)
     a.rect(cx - radius + 6, cy, radius * 2 - 12, 1, c("chart", 1))
     a.rect(cx, cy - radius + 6, 1, radius * 2 - 12, c("chart", 1))
-    src = craft(source)
-    px, py, _, _ = src.box("pivot")
-    a.blit(src.frame(0, ["hull"]), cx - px, cy - py + 4)
-    a.blit(src.frame(0, ["glow"]), cx - px, cy - py + 4)
+    src = craft(f"plate_{ship}")
+    cut = 0 if radius > 60 else 1
+    px, py, _, _ = src.box("pivot", cut)
+    for layer in ("shadow", "hull"):
+        a.blit(src.frame(cut, [layer]), cx - px, cy - py)
     ty = cy + radius + 10
     ty = paragraph(a, ix, ty, text, iw, "text", INK)
     rule(a, ix, ty + 1, iw, "pencil")
