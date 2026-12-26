@@ -644,18 +644,17 @@ PLUME = [  # each strand of the smoke from where it starts: x, y, rx, ry
     [(276, 318, 12, 8), (261, 318, 10, 6), (247, 316, 8, 4), (236, 314, 5, 2), (220, 311, 4, 2)],
     [(303, 281, 13, 11), (289, 268, 11, 9), (274, 260, 9, 6), (260, 256, 6, 3), (247, 254, 3, 2)],
 ]
-GLOW = [(24, c("oxblood", 3), c("oxblood", 2)), (42, c("oxblood", 2), c("oxblood", 1)), (60, c("oxblood", 1), None)]
+GLOW = [(64, 4, c("oxblood", 1)), (46, 7, c("oxblood", 2)), (28, 10, c("oxblood", 3))]
 TURNS = (3, 7, 11)
 
 
 def plume(state=0):
     """Smoke that begins in the fire and is pulled apart downwind. One mass under two lights: dark along the back it
-    turns to the cliff and lit underneath by what dusk comes through the gate. The fire reaches only the billows
-    just over it: their bellies are red, less with each one, and by the second bend the smoke is grey. Four states
-    carry every billow on to the place of the next."""
+    turns to the cliff and lit underneath by what dusk comes through the gate. The fire lights only the underside
+    just over it, less with each step away, and by the second bend the smoke is grey. Four states carry every billow
+    on to the place of the next."""
     t = state / 4
     mass, girth, turns = np.zeros((H, W), bool), np.zeros((H, W)), np.zeros((H, W), bool)
-    warm = np.zeros((H, W), int)
     for strand in PLUME:
         first, last, before = strand[0], strand[-1], strand[-2]
         seed = (first[0], first[1] + 2, first[2] * .6, first[3] * .6)
@@ -668,29 +667,21 @@ def plume(state=0):
             mass |= body
             girth[body] = min(rx, ry)
             turns &= ~body
-            warm[body] = 0
-            if strand is PLUME[0]:
-                if n in TURNS:
-                    turns |= body & ~ball(-.6 * ry * .3, -.8 * ry * .3) & (XX > x + rx * .1)
-                for level, (reach, belly, rest) in enumerate(GLOW):
-                    if np.hypot(x - FIRE[0], y - FIRE[1] + 6) < reach:
-                        warm[body] = 2 * level + 2 if rest else 0
-                        warm[body & ~ball(-rx * .15, -ry * .55)] = 2 * level + 1
-                        break
+            if strand is PLUME[0] and n in TURNS:
+                turns |= body & ~ball(-.6 * ry * .3, -.8 * ry * .3) & (XX > x + rx * .1)
     side = lambda dx, dy, reach: mass & ~shift(mass, -round(dx * reach), -round(dy * reach))
     thick, slim = girth >= 9, (girth < 9) & (girth >= 4)
+    far = np.hypot(XX + .5 - FIRE[0], YY + .5 - FIRE[1] + 6)
     a = Art(W, H)
     a.mask(mass, c("smoke", 1))
     a.mask(turns & thick, c("smoke", 0))
     a.mask(thick & side(-.8, -.6, 5), c("smoke", 0))
     a.mask(slim & side(-.8, -.6, 2), c("smoke", 0))
     a.mask((thick & side(.5, .86, 6)) | (slim & side(.5, .86, 2)), c("smoke", 2))
-    for level, (reach, belly, rest) in enumerate(GLOW):
-        if rest:
-            a.mask(warm == 2 * level + 2, rest)
-        a.mask(warm == 2 * level + 1, belly)
-    a.mask((warm == 1) & side(.3, .95, 2), c("fire", 2))
-    a.mask((warm > 0) & (warm % 2 == 0) & side(-.8, -.6, 4), c("smoke", 0))
+    a.mask(mass & (far < 18) & ~side(-.8, -.6, 4), c("oxblood", 2))
+    for reach, deep, tone in GLOW:
+        a.mask(side(.5, .86, deep) & (far < reach), tone)
+    a.mask((far < 20) & side(.3, .95, 2), c("fire", 2))
     return a
 
 
