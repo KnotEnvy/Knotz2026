@@ -20,7 +20,7 @@ SHEETS = {
     "explosions": at_sea("fx/blast_small", "fx/blast_medium", "fx/blast_large", "fx/smoke", "fx/ember"),
     "ship_loss": at_sea("fx/blast_ship"),
     "spray": at_sea("fx/splash", "fx/plume", "fx/splash_large", "fx/ripple_ring", "fx/oil_small", "fx/oil_medium", "fx/oil_large", "fx/flotsam"),
-    "hits": at_sea("fx/hit_spark", "fx/graze_spark", "fx/enemy_muzzle", "fx/debris_oxblood", "fx/debris_steel", "fx/kestrel_shot", "fx/kestrel_muzzle",
+    "hits": at_sea("fx/spark_steel", "fx/spark_hull", "fx/spark_armour", "fx/spark_core", "fx/spark_graze", "fx/enemy_muzzle", "fx/debris_oxblood", "fx/debris_steel", "fx/bolt_kestrel", "fx/bolt_manta", "fx/bolt_wraith", "fx/kestrel_muzzle",
                    "fx/kestrel_flame", *(f"fx/bullet_{k}" for k in ("red", "amber", "rose", "magenta", "void", "cyan", "shard", "mirror"))),
     "shields": at_sea("fx/shield_idle", "fx/shield_hit", "fx/reflector_idle", "fx/reflector_hit"),
     "pickups": at_sea(*(f"fx/pickup_{n}" for n in ("power", "escort", "sidewinder", "signature", "shield", "reflector", "bomb", "life"))),

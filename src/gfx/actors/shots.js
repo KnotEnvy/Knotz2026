@@ -4,7 +4,7 @@ import { actor } from '../registry.js';
 import { CYAN, STEEL } from '../fx/effects.js';
 
 const BOLT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('fx/bolt_' + ship)]));
-const CORE = color('#fffae6'), AZURE = color('#4286ec'), PALE = color('#92c6ff'), DEEP = color('#224ea8'), WARM = color('#f67e22');
+const CORE = color('#f2fcff'), AZURE = color('#48b6ff'), PALE = color('#a8e8ff'), DEEP = color('#1a68ce'), WARM = color('#f67e22');
 const COLS = 18, ROWS = 30, CELL = 15;
 const NOSE = 20, WAKE = 46, SPAN = 26;
 const crowd = new Uint8Array(COLS * ROWS);

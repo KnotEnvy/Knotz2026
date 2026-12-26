@@ -40,7 +40,7 @@ export const kills = {
         this.events.push({type:"wingBreak",x:e.x,y:e.y,value:this.stage,w:e.w,h:e.h,angle:e.angle||0});
       }
       if(e.sovereign) {
-        const pose={w:e.w,h:e.h,angle:e.angle||0,escorts:liveEscorts,weapons:e.weapons.map(w=>({type:w.type,ox:w.ox})),style:e.style};
+        const pose={w:e.w,h:e.h,angle:e.angle||0,escorts:liveEscorts,weapons:e.weapons.map(w=>({type:w.type,ox:w.ox,oy:w.oy})),style:e.style};
         Object.assign(this.events[this.events.length-1],pose);
         this.events.push({type:"mirrorShatter",x:e.x,y:e.y,value:this.stage,...pose});
       }
