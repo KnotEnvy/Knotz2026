@@ -5,7 +5,7 @@ import { Lights } from '../core/lights.js';
 import { lightningAt } from '../../timeline.js';
 
 const MARGIN = 8;
-const CELL = 6;
+const FOOT = 32, LEFT = 9, STRIP = [304, 960], TOP = 7679;
 const PART = '#ff0000', HEAT = '#00ff00', BOLT = '#0000ff';
 const rgb = hex => {
   const c = color(hex);
@@ -23,14 +23,19 @@ const ease = v => {
 const FRAGMENT =
   BAYER +
   `
-uniform sampler2D uDeck,uStorm,uSea,uWisp,uMask,uStir,uLight,uMap,uDeep;
-uniform ivec2 uDeckAt,uStormAt,uSeaAt,uWispAt,uDeckOn,uStormOn;
-uniform vec4 uCover;
-uniform vec3 uWall[3],uStormWall[2],uShade,uRim,uDim,uFire[4],uBolt,uAmbient,uHaze,uSoot,uGild[4];
-uniform vec3 uMapAt;
+uniform sampler2D uDeck,uStorm,uSea,uMask,uStir,uLight,uDeep;
+uniform ivec2 uStormAt,uSeaAt,uDeckOn;
+uniform ivec3 uTop;
+uniform vec3 uWall[3],uShade,uRim,uFire[4],uBolt,uAmbient,uHaze;
 uniform bool uVeil;
 out vec4 oColor;
 vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p+n)%n,0); }
+vec4 deck(ivec2 p){
+  int y=uTop.x-p.y;
+  if(y>=uTop.z) y=uTop.y+(y-uTop.y)%(uTop.z-uTop.y);
+  y=clamp(y+${FOOT},0,${TOP});
+  return texelFetch(uDeck,ivec2(clamp(p.x+${LEFT},0,${STRIP[0] - 1})+y/${STRIP[1]}*${STRIP[0]},${STRIP[1] - 1}-y%${STRIP[1]}),0);
+}
 float cell(ivec2 p){ uint h=uint(p.x)*374761393u+uint(p.y)*668265263u; h=(h^(h>>13))*1274126177u; return float((h^(h>>16))&1023u)/1023.; }
 float drift(ivec2 p,float size){
   vec2 f=vec2(p)/size; ivec2 i=ivec2(floor(f)); f=fract(f); f=f*f*(3.-2.*f);
@@ -38,26 +43,18 @@ float drift(ivec2 p,float size){
 }
 vec3 stir(ivec2 p){ return texelFetch(uStir,clamp(p,ivec2(0),ivec2(${270 + MARGIN * 2 - 1},${450 + MARGIN * 2 - 1}))>>1,0).rgb; }
 vec2 mask(ivec2 p){ return texelFetch(uMask,clamp(p,ivec2(0),textureSize(uMask,0)-1),0).rg; }
-vec3 plan(ivec2 p){
-  float y=uMapAt.x-float(p.y);
-  if(uMapAt.z>uMapAt.y&&y>=uMapAt.z) y=uMapAt.y+mod(y-uMapAt.y,uMapAt.z-uMapAt.y);
-  vec2 f=vec2(p.x,y)/${CELL}.; ivec2 i=ivec2(floor(f)); f=fract(f);
-  return mix(mix(texelFetch(uMap,i,0).rgb,texelFetch(uMap,i+ivec2(1,0),0).rgb,f.x),mix(texelFetch(uMap,i+ivec2(0,1),0).rgb,texelFetch(uMap,i+1,0).rgb,f.x),f.y);
-}
-float gap(ivec2 p,vec3 s,float open){ return clamp((drift(p+uDeckOn,31.)-.5)*uCover.y*(1.-abs(open*2.-1.))+uCover.x+open*1.1,0.,1.)+s.r*(.35+1.5*drift(p+uDeckOn,13.)); }
-float crest(ivec2 p){ return tile(uDeck,p+uDeckAt).a; }
+vec3 lit(ivec2 p){ return texelFetch(uLight,clamp(p>>1,ivec2(0),textureSize(uLight,0)-1),0).rgb; }
+float shine(ivec2 p){ return dot(lit(p),vec3(1.)); }
+float gap(ivec2 p,vec3 s){ return .02+max(0.,s.r-.3)*(.5+1.4*drift(p+uDeckOn,19.)); }
+float crest(ivec2 p){ return deck(p).a; }
 
 vec3 below(ivec2 p,vec3 s){
-  float cut=clamp((drift(p+uStormOn,58.)-.5)*uCover.w+uCover.z,0.,1.);
   vec4 c=tile(uStorm,p+uStormAt);
-  vec3 col;
+  vec3 col=c.rgb;
   float bolt=s.b;
-  if(c.a>cut){
-    col=c.rgb;
-    if(tile(uStorm,p+uStormAt-1).a<=cut) col=mix(col,uDim,.45);
-  } else {
+  if(c.a<.02){
     col=tile(uSea,p+uSeaAt).rgb;
-    for(int k=1;k<5;k++) if(tile(uStorm,p+uStormAt-ivec2(0,k)).a>cut){ col=uStormWall[k>2?1:0]; break; }
+    if(tile(uStorm,p+uStormAt-ivec2(5,8)).a>.02) col*=uShade;
     vec4 deep=texelFetch(uDeep,p,0);
     if(deep.a>.5) col=deep.rgb;
     bolt*=.4;
@@ -74,36 +71,29 @@ void main(){
   float sunk=0.;
   if(uVeil){ sunk=mask(p).y; if(sunk<=0.) discard; }
   vec3 s=stir(p);
-  vec3 here=plan(p);
-  float cut=gap(p,s,here.r);
-  vec4 c=tile(uDeck,p+uDeckAt);
-  float high=c.a-cut;
-  bool solid=high>0.;
+  float cut=gap(p,s);
+  vec4 c=deck(p);
+  bool solid=c.a>cut,torn=cut>.03;
   if(uVeil&&(!solid||c.a<1.-sunk)) discard;
   vec3 col;
   float glow=0.;
   if(solid){
     col=c.rgb;
-    float side=float(p.x)-143.,sunset=max(here.b,max((-side-78.)/66.,(side-92.)/58.));
-    if(col.r>.41&&sunset>bayer(p)*.8+.1) col=uGild[col.r<.48?0:col.r<.6?1:col.r<.73?2:3];
-    float up=crest(p-ivec2(1,1)),up2=crest(p-ivec2(2,2)),down=crest(p+ivec2(1,1));
-    if(up<=cut) col=mix(col,uRim,.5);
-    else if(up2<=cut) col=mix(col,uRim,.2);
-    else if(down<=cut) col*=.8;
-    float black=floor(here.g*(3.4+c.a*2.6)-.05)/4.;
-    if(black>0.) col*=mix(vec3(1.),uSoot,min(black,1.));
+    if(torn){
+      if(crest(p-ivec2(1,1))<=cut) col=mix(col,uRim,.4);
+      else if(crest(p+ivec2(1,1))<=cut) col*=.8;
+    }
     if(uVeil&&c.a<1.05-sunk) col=mix(col,uRim,.4);
     if(!uVeil){
       vec2 shadow=mask(p+ivec2(vec2(5.,8.)*c.a));
       if(shadow.x>.5) col*=uShade;
     }
-    glow=.4+(1.-min(1.,high*1.6))*.7;
-    float under=floor(s.b*max(0.,1.-high*3.)*4.+.25)/4.;
+    glow=.4+(1.-min(1.,(c.a-cut)*1.6))*.7;
+    float under=floor(s.b*max(0.,1.1-c.a*2.8)*4.+.25)/4.;
     col=mix(col,uBolt,under*.6);
   } else {
     int wall=0;
-    float over=0.;
-    for(int k=1;k<9;k++){ over=crest(p-ivec2(0,k)); if(over>cut){ if(float(k)<2.5+over*7.) wall=k; break; } }
+    if(torn) for(int k=1;k<8;k++) if(crest(p-ivec2(0,k))>cut){ if(float(k)<cut*18.) wall=k; break; }
     if(wall>0){ col=uWall[wall<2?0:wall<5?1:2]; glow=.8; col=mix(col,uBolt,floor(s.b*4.)/4.*.35); }
     else {
       col=below(p,s);
@@ -111,36 +101,19 @@ void main(){
       col=mix(col,uHaze,.08);
     }
   }
-  vec3 lamp=texelFetch(uLight,p>>1,0).rgb;
-  lamp=floor(lamp*(3.2+c.a*1.6)+.3)/4.;
+  vec3 lamp=lit(p);
+  if(dot(lamp,vec3(1.))>.03){
+    vec2 way=vec2(shine(p+ivec2(5,0))-shine(p-ivec2(5,0)),shine(p+ivec2(0,5))-shine(p-ivec2(0,5)));
+    vec2 slope=vec2(crest(p-ivec2(1,0))-crest(p+ivec2(1,0)),crest(p-ivec2(0,1))-crest(p+ivec2(0,1)));
+    float face=clamp(dot(slope,way/(length(way)+.02))*14.,0.,1.);
+    lamp=floor(lamp*(.8+face*8.)+.2)/4.;
+  }
   col=col*uAmbient+lamp*(glow*.42+.06)+lamp*col*.6;
   float heat=s.g*(glow+.25)+(c.a-.5)*.25*step(.02,s.g);
   int fire=int(floor(heat*4.6+.2));
   if(fire>0) col=mix(col,uFire[min(fire,4)-1],fire==1?.4:.72);
-  if(!uVeil){
-    vec4 w=tile(uWisp,p+uWispAt);
-    float thin=w.a-.63-s.r*.5;
-    if(thin>0.) col=mix(col,w.rgb*uAmbient,thin>.06?.55:.28);
-  }
   oColor=vec4(min(col,1.),1.);
 }`;
-
-function chart({ openings = [], soot = [], glow = [] }, reach) {
-  const w = Math.ceil((270 + MARGIN * 2) / CELL) + 2, h = Math.ceil(reach / CELL) + 90, data = new Uint8Array(w * h * 4);
-  const lay = (spots, channel) => {
-    for (const { x, y, rx, ry, power = 1, soft = 0.5 } of spots) {
-      for (let j = Math.max(0, Math.floor((y - ry) / CELL)); j <= Math.min(h - 1, Math.ceil((y + ry) / CELL)); j++)
-        for (let i = Math.max(0, Math.floor((x + MARGIN - rx) / CELL)); i <= Math.min(w - 1, Math.ceil((x + MARGIN + rx) / CELL)); i++) {
-          const d = Math.hypot((i * CELL - x - MARGIN) / rx, (j * CELL - y) / ry), at = (j * w + i) * 4 + channel;
-          data[at] = Math.max(data[at], 255 * power * ease((1 - d) / soft));
-        }
-    }
-  };
-  lay(openings, 0);
-  lay(soot, 1);
-  lay(glow, 2);
-  return { w, h, data };
-}
 
 export class Clouds {
   constructor(tiles, options) {
@@ -152,30 +125,24 @@ export class Clouds {
     this.deep.shiftX = this.deep.shiftY = MARGIN;
     this.layers = [this.mask, this.stirs.layer, this.deep];
     this.trails = new Map();
-    this.offsets = new Int32Array(12);
+    this.offsets = new Int32Array(6);
   }
 
   build(gpu, batch, w, h) {
     this.gpu = gpu;
     this.batch = batch;
-    this.program = gpu.program('clouds', FULLSCREEN, FRAGMENT, ['uDeck', 'uStorm', 'uSea', 'uWisp', 'uMask', 'uStir', 'uLight', 'uMap', 'uDeep']);
+    this.program = gpu.program('clouds', FULLSCREEN, FRAGMENT, ['uDeck', 'uStorm', 'uSea', 'uMask', 'uStir', 'uLight', 'uDeep']);
     this.maskTarget = gpu.target(w, h);
     this.deepTarget = gpu.target(w, h);
-    const { plan } = this.options, map = chart(plan, plan.loop[1]);
-    this.map = gpu.texture(map.w, map.h, { data: map.data });
     this.stirTarget = gpu.target(w >> 1, h >> 1);
     const o = this.options, flat = list => new Float32Array(list.flatMap(rgb));
     this.colors = {
       wall: flat(o.wall),
-      stormWall: flat(o.stormWall),
       fire: flat(o.fire),
       shade: rgb(o.shade),
       rim: rgb(o.rim),
-      dim: rgb(o.dim),
       bolt: rgb(o.bolt),
       haze: rgb(o.haze),
-      soot: rgb(o.soot),
-      gild: flat(o.gild),
     };
   }
 
@@ -248,35 +215,27 @@ export class Clouds {
     if (heat) this.stirs.flash(x + 5, y + 8, r * 1.25, HEAT, [0.4, 0.75, 1.3][size], [0.55, 0.7, 0.9][size], true);
   }
 
-  place(view) {
-    const o = this.offsets, { pace } = this.options, [deck, storm, sea, wisp] = this.tiles, y = view.scroll, x = view.across;
-    [[deck, pace[0]], [storm, pace[1]], [sea, pace[2]], [wisp, pace[3]]].forEach(([tile, k], i) => {
-      o[i * 2] = wrap(Math.floor(x * k), tile.w);
-      o[i * 2 + 1] = wrap(-Math.floor(y * k), tile.h);
+  place({ scroll, across }) {
+    const o = this.offsets, { pace } = this.options, [, storm, sea] = this.tiles;
+    [[storm, pace[0]], [sea, pace[1]]].forEach(([tile, k], i) => {
+      o[i * 2] = wrap(Math.floor(across * k), tile.w);
+      o[i * 2 + 1] = wrap(-Math.floor(scroll * k), tile.h);
     });
-    o[8] = 4096 + x;
-    o[9] = (1 << 20) | 0;
-    o[9] -= Math.floor(y * pace[0]);
-    o[10] = 9000 + x;
-    o[11] = (1 << 20) - Math.floor(y * pace[1]);
+    o[4] = 4096 + across;
+    o[5] = (1 << 20) - Math.floor(scroll);
   }
 
   paint(scene, light, ambient, veil) {
     const { gpu, colors: k, offsets: o, maskTarget, stirTarget } = this, gl = gpu.gl;
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.program, ...this.tiles.map(tile => tile.relief), maskTarget, stirTarget, light, this.map, this.deepTarget);
-    ['uDeckAt', 'uStormAt', 'uSeaAt', 'uWispAt', 'uDeckOn', 'uStormOn'].forEach((name, i) => gl.uniform2i(u[name], o[i * 2], o[i * 2 + 1]));
-    gl.uniform4fv(u.uCover, this.cover);
-    gl.uniform3f(u.uMapAt, this.view.scroll + 450 + MARGIN, ...this.options.plan.loop);
-    gl.uniform3fv(u.uSoot, k.soot);
-    gl.uniform3fv(u.uGild, k.gild);
+    const u = gpu.use(this.program, ...this.tiles.map(tile => tile.relief), maskTarget, stirTarget, light, this.deepTarget);
+    ['uStormAt', 'uSeaAt', 'uDeckOn'].forEach((name, i) => gl.uniform2i(u[name], o[i * 2], o[i * 2 + 1]));
+    gl.uniform3i(u.uTop, Math.floor(this.view.scroll) + 450 + MARGIN, ...this.options.plan.loop);
     gl.uniform3fv(u.uWall, k.wall);
-    gl.uniform3fv(u.uStormWall, k.stormWall);
     gl.uniform3fv(u.uFire, k.fire);
     gl.uniform3fv(u.uShade, k.shade);
     gl.uniform3fv(u.uRim, k.rim);
-    gl.uniform3fv(u.uDim, k.dim);
     gl.uniform3fv(u.uBolt, k.bolt);
     gl.uniform3fv(u.uHaze, k.haze);
     gl.uniform3fv(u.uAmbient, ambient);
@@ -287,7 +246,6 @@ export class Clouds {
   render(scene, light, view, ambient, reuse = false) {
     const { gpu, batch } = this;
     this.place(view);
-    this.cover = this.options.cover(view);
     gpu.into(this.maskTarget, [0, 0, 0, 0]);
     batch.draw(this.mask, this.maskTarget, { light, blend: 'max' });
     gpu.into(this.deepTarget, [0, 0, 0, 0]);

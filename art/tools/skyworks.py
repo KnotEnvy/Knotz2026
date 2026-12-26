@@ -187,24 +187,28 @@ def airship():
     return m
 
 
-def far_ship(k, frames=4, long_=14):
-    """A destroyer six miles down: a sliver, two lit windows and the thread of its wake."""
-    w, h = 11, 48
-    image = np.zeros((h, w, 4), np.uint8)
+SHIP = ("...a...", "..aba..", "..aba..", ".abbc..", ".abdbc.", ".abdbc.", ".abbbc.", "abgegbc", "abeeebc", "abgegbc", "abbebbc", "abgdgbc", "abbdbbc", "abbbbbc", ".abdbc.", ".abdbc.", ".abbbc.", ".abbbc.", "..bbc..")
+PAINT = {"a": ("iron", 5), "b": ("iron", 4), "c": ("iron", 2), "d": ("iron", 1), "e": ("iron", 6), "g": ("iron", 3)}
+
+
+def far_ship(k, size=(27, 66)):
+    """A destroyer six miles down: bow, turrets, bridge and funnels, the thread of its wake and the wedge it opens."""
+    w, h = size
+    image, mid = np.zeros((h, w, 4), np.uint8), w // 2
     dot = lambda x, y, ramp, step: image.__setitem__((y, x), (*palette.rgb(ramp, step), 255))
-    for y in range(3, h):
-        t = (y - 3) / (h - 3)
-        for x in (5 - round(1 + t * 3.4), 5 + round(1 + t * 3.4)):
-            if t < .4 or (y - k * 2) % 7 < 3.6 - t * 2:
-                dot(x, y, "deep", 4 if t < .55 else 3)
-        if y > long_ and (y < long_ + 7 or (y - k * 3) % 6 < 3 - t * 2):
-            dot(5, y, "spray", 0)
-    for y in range(long_ + 1):
-        wide = 0 if y < 3 else 1
-        for x in range(5 - wide, 6 + wide):
-            dot(x, y, "iron", 2 if x > 5 or y == long_ else 4 if x == 5 else 5)
-    dot(5, 6, "sodium", 3)
-    dot(5, 10, "sodium", 2)
+    for y in range(5, h):
+        t = (y - 5) / (h - 5)
+        out = round(3 + t * 9)
+        if (y - k) % 8 < 8 - t * 5:
+            for x in (mid - out, mid + out):
+                dot(x, y, "deep", 4 if t < .5 else 3)
+        if y > 20 and (y - k * 2) % 8 < 7 - t * 4:
+            for x in range(mid - (t < .55), mid + 1 + (t < .55)):
+                dot(x, y, "deep", 4)
+    for y, row in enumerate(SHIP):
+        for x, mark in enumerate(row):
+            if mark != ".":
+                dot(mid - 3 + x, y + 3, *PAINT[mark])
     return image
 
 
