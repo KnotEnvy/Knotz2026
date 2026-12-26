@@ -51,7 +51,7 @@ export class AudioEngine {
   }
   _files(stage) { const flying = this.screen === 'play' || this.screen === 'pause'; return [...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'), 'sfx-gun-' + (this.ship ?? 'kestrel'), ...placeFiles(flying ? stage : 1, this.near), ...(flying ? WEATHER_FILES[stage] ?? [] : []), ...(this.near || !flying ? ['sfx-boss'] : []), ...(this.near ? BOSS_FILES[stage] ?? [] : [])]; }
   _chapter(state) {
-    if (state.stage !== this.stage) { this.stage = state.stage; this.bank.retry(); this.music = null; for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1), ...(state.stage >= 6 ? ['music-victory'] : [])]) prefetch(f); }
+    if (state.stage !== this.stage) { this.stage = state.stage; this.bank.retry(); this.music = null; for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1)]) prefetch(f); }
     const music = this.score.needs(state); this.near = state.near; this.ship = GUNS.has(state.ship) ? state.ship : 'kestrel'; const signature = [this.ship, this.screen, this.near, ...[...music].sort()].join();
     if (this.music && signature === this.signature) return;
     this.music = music; this.signature = signature; this.bank.hold(new Set([...this._files(this.stage), ...music]));

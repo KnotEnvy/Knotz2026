@@ -3,8 +3,8 @@ import { amp } from './mixer.js';
 
 const LOOKAHEAD = 0.7, WARNING_LEAD = 3.2, LAST_STAGE = 6, OPENING = 6, BREATH = 2.8, DECODE_LEAD = 6, TAIL = 2;
 export const SECTORS = { 1: { field: 'sector1', boss: 'vesper' }, 2: { field: 'sector2', boss: 'aurelia' }, 3: { field: 'sector3', boss: 'crown' } };
-const ACT_END = 3, FINALE = 6, resting = piece => piece === 'interlude' || piece === 'actbreak', restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude');
-const LEVEL = { title: -4.5, sector1: -3.8, vesper: -3.2, sector2: -3.8, aurelia: -3.2, sector3: -3.6, crown: -3.2, actbreak: -2.5, interlude: -3, warning: -3, clear: -2.5, victory: -2.5, gameover: -3, phase: 0.5 };
+const ACT_END = 3, resting = piece => piece === 'interlude' || piece === 'actbreak', restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude');
+const LEVEL = { title: -4.5, sector1: -3.8, vesper: -3.2, sector2: -3.8, aurelia: -3.2, sector3: -3.6, crown: -3.2, actbreak: -2.5, sector4: -3.7, leviathan: -3.2, sector5: -3.7, halcyon: -3.2, sector6: -3.6, sovereign: -3.1, ending: -2.2, interlude: -3, warning: -3, clear: -2.5, victory: -2.5, gameover: -3, phase: 0.5 };
 const FIELD = { calm: { core: -1, fire: -14 }, engaged: { core: 0, fire: -2.5 }, full: { core: 0.5, fire: 1.5 } };
 const MIX = {
   title: { title: { air: 0, pulse: -60 }, hangar: { air: -2.5, pulse: 0 } },
@@ -12,7 +12,7 @@ const MIX = {
 };
 export const keysOf = (piece, section, chunk = 0) => { const { file, sections } = MANIFEST.music[piece], c = sections[section].chunks[chunk]; return Object.values(c.bytes).map(([at, length]) => `${file}@${at}+${length}`); };
 const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
-export const filesFor = stage => { const s = SECTORS[stage]; return [restOf(stage), 'warning', 'clear', 'phase', ...(s ? [s.field, s.boss] : [])].map(p => MANIFEST.music[p].file); };
+export const filesFor = stage => { const s = SECTORS[stage]; return [...(stage >= LAST_STAGE ? ['victory', restOf(stage)] : [restOf(stage), 'clear']), 'warning', 'phase', ...(s ? [s.field, s.boss] : [])].map(p => MANIFEST.music[p].file); };
 
 class Deck {
   constructor(score, piece, mix) {
@@ -26,7 +26,7 @@ class Deck {
   after(q) { if (q.c + 1 < this.data.sections[q.list[q.i]].chunks.length) return { ...q, c: q.c + 1 }; if (q.i + 1 < q.list.length) return { ...q, i: q.i + 1, c: 0 }; return q.loop === null ? null : { ...q, i: q.loop, c: 0 }; }
   play(q, at, offset = 0) {
     const s = this.chunk(q), keys = this.keys(q), sources = [];
-    this.data.stems.forEach((stem, k) => {
+    Object.keys(s.bytes).forEach((stem, k) => {
       const entry = this.score.bank.get(keys[k]); if (!entry) return;
       const source = this.ctx.createBufferSource(), gain = this.ctx.createGain(); source.buffer = entry.buffer; source.connect(gain); gain.connect(this.stems[stem]);
       if (offset) { gain.gain.value = 0; gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + 0.02); }
@@ -88,7 +88,7 @@ export class Score {
     if (want === this.level) this.quiet = t; else if (up ? t - this.levelSince > 1.6 : t - this.quiet > 2.4) { this.level = want; this.levelSince = this.quiet = t; }
     this.deck.blend(MIX[this.deck.piece]?.[this.level], this.deck.boundary(t, up ? 1 : 4), up ? 0.05 : 0.35);
   }
-  after(s) { return s.outcome === 'victory' && !s.practice && s.stage >= FINALE && MANIFEST.music.ending ? 'ending' : 'interlude'; }
+  after(s) { return s.outcome === 'victory' && !s.practice && s.stage >= LAST_STAGE && MANIFEST.music.ending ? 'ending' : 'interlude'; }
   drift(at, t, piece = 'interlude') { if (this.deck?.piece !== piece && t >= this.rest && this.loaded(piece)) this.to(piece, at, { fade: 0.4 }); }
   update(s, t) {
     const at = t + 0.012, playing = this.deck?.piece; this.now = t;

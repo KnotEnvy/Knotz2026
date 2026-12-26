@@ -204,8 +204,8 @@ test('music that was starved of data picks up again when it arrives', async () =
   const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, has = bank.has; await e.run(game, 2); bank.has = () => false; e.step(game, 14); bank.has = has; await e.run(game, 1); assert.equal(e.audio.state.piece, 'sector1'); assert.ok(e.audio.score.deck.parts.at(-1).end > e.ctx.currentTime);
 });
 
-test('a sector without its own music gets the interlude instead of bare wind', async () => {
-  const e = await engine({ stage: 5 }), game = field({ stage: 5 }), warn = console.warn, seen = []; console.warn = (...a) => seen.push(a); try { e.step(game, 2); send(e, game, { type: 'shoot', x: 270, y: 700 }); } finally { console.warn = warn; }
+test('a stage beyond the score gets the interlude instead of bare wind', async () => {
+  const e = await engine({ stage: 7 }), game = field({ stage: 7 }), warn = console.warn, seen = []; console.warn = (...a) => seen.push(a); try { e.step(game, 2); send(e, game, { type: 'shoot', x: 270, y: 700 }); } finally { console.warn = warn; }
   assert.deepEqual(seen, []); assert.equal(e.audio.state.piece, 'interlude'); assert.ok(Number.isFinite(e.audio.state.barPhase)); assert.ok(e.names().includes('gun.kestrel'));
   for (const stage of Object.keys(SECTORS)) for (const file of filesFor(stage)) assert.ok(MANIFEST.files[file]);
 });

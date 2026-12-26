@@ -7,18 +7,18 @@ export const MANIFEST = {
  "files": {
   "music-title": {
    "channels": 2,
-   "seconds": 130.8,
-   "bytes": 1543584
+   "seconds": 128.8,
+   "bytes": 1531392
   },
   "music-sector1": {
    "channels": 2,
-   "seconds": 213.6,
-   "bytes": 2909400
+   "seconds": 207.64,
+   "bytes": 2875560
   },
   "music-vesper": {
    "channels": 2,
-   "seconds": 108,
-   "bytes": 1822536
+   "seconds": 107.56,
+   "bytes": 1816992
   },
   "music-interlude": {
    "channels": 2,
@@ -27,18 +27,18 @@ export const MANIFEST = {
   },
   "music-sector2": {
    "channels": 2,
-   "seconds": 221.6,
-   "bytes": 2883216
+   "seconds": 214.28,
+   "bytes": 2838600
   },
   "music-aurelia": {
    "channels": 2,
-   "seconds": 74.7,
-   "bytes": 1257720
+   "seconds": 73.22,
+   "bytes": 1243848
   },
   "music-sector3": {
    "channels": 2,
-   "seconds": 178,
-   "bytes": 2132664
+   "seconds": 177.36,
+   "bytes": 2129400
   },
   "music-crown": {
    "channels": 2,
@@ -47,8 +47,8 @@ export const MANIFEST = {
   },
   "music-actbreak": {
    "channels": 2,
-   "seconds": 15.4,
-   "bytes": 198048
+   "seconds": 15.08,
+   "bytes": 195312
   },
   "music-warning": {
    "channels": 2,
@@ -57,13 +57,13 @@ export const MANIFEST = {
   },
   "music-clear": {
    "channels": 2,
-   "seconds": 5.8,
-   "bytes": 79872
+   "seconds": 5.16,
+   "bytes": 74376
   },
   "music-victory": {
    "channels": 2,
-   "seconds": 11,
-   "bytes": 168600
+   "seconds": 10.74,
+   "bytes": 166008
   },
   "music-gameover": {
    "channels": 2,
@@ -148,51 +148,51 @@ export const MANIFEST = {
   },
   "amb-maelstrom": {
    "channels": 2,
-   "seconds": 24.8,
-   "rate": 24000,
-   "bytes": 200880
+   "seconds": 16.8,
+   "rate": 16000,
+   "bytes": 117072
   },
   "amb-swell": {
    "channels": 2,
-   "seconds": 24.8,
-   "rate": 24000,
-   "bytes": 231936
+   "seconds": 18.8,
+   "rate": 16000,
+   "bytes": 114228
   },
   "amb-foundry": {
    "channels": 2,
-   "seconds": 22.8,
-   "rate": 24000,
-   "bytes": 222720
+   "seconds": 17.3,
+   "rate": 16000,
+   "bytes": 115416
   },
   "amb-orbit": {
    "channels": 2,
-   "seconds": 20.8,
-   "rate": 24000,
-   "bytes": 163608
+   "seconds": 16.8,
+   "rate": 16000,
+   "bytes": 112968
   },
   "amb-reef": {
    "channels": 2,
    "seconds": 30.8,
-   "rate": 24000,
-   "bytes": 250824
+   "rate": 16000,
+   "bytes": 230040
   },
   "amb-harbour": {
    "channels": 2,
    "seconds": 24.8,
-   "rate": 24000,
-   "bytes": 235368
+   "rate": 16000,
+   "bytes": 154692
   },
   "amb-furnace": {
    "channels": 2,
    "seconds": 11.8,
-   "rate": 24000,
-   "bytes": 104448
+   "rate": 16000,
+   "bytes": 88524
   },
   "amb-engine": {
    "channels": 2,
    "seconds": 6.8,
-   "rate": 24000,
-   "bytes": 74424
+   "rate": 16000,
+   "bytes": 61920
   }
  },
  "music": {
@@ -225,10 +225,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 19.2,
-       "full": 21.8,
+       "full": 21.3,
        "bytes": {
-        "air": [ 489336, 260376 ],
-        "pulse": [ 749712, 259248 ]
+        "air": [ 489336, 256320 ],
+        "pulse": [ 745656, 257232 ]
        }
       } ]
     },
@@ -239,10 +239,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 19.2,
-       "full": 21.8,
+       "full": 21.3,
        "bytes": {
-        "air": [ 1008960, 274872 ],
-        "pulse": [ 1283832, 259752 ]
+        "air": [ 1002888, 270768 ],
+        "pulse": [ 1273656, 257736 ]
        }
       } ]
     }
@@ -282,10 +282,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 12.8,
-       "full": 14.6,
+       "full": 13.84,
        "bytes": {
-        "core": [ 214872, 188712 ],
-        "fire": [ 403584, 216312 ]
+        "core": [ 214872, 184632 ],
+        "fire": [ 399504, 213048 ]
        }
       } ]
     },
@@ -296,10 +296,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 12.8,
-       "full": 14.6,
+       "full": 13.86,
        "bytes": {
-        "core": [ 619896, 185976 ],
-        "fire": [ 805872, 219336 ]
+        "core": [ 612552, 181968 ],
+        "fire": [ 794520, 213552 ]
        }
       } ]
     },
@@ -312,17 +312,17 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 12.82,
        "bytes": {
-        "core": [ 1025208, 151968 ],
-        "fire": [ 1177176, 200736 ]
+        "core": [ 1008072, 151968 ],
+        "fire": [ 1160040, 200736 ]
        }
       },
       {
        "at": 12.8,
        "seconds": 12.8,
-       "full": 14.6,
+       "full": 13.88,
        "bytes": {
-        "core": [ 1377912, 184992 ],
-        "fire": [ 1562904, 213648 ]
+        "core": [ 1360776, 181344 ],
+        "fire": [ 1542120, 210528 ]
        }
       } ]
     },
@@ -333,10 +333,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 12.8,
-       "full": 14.6,
+       "full": 14.34,
        "bytes": {
-        "core": [ 1776552, 183000 ],
-        "fire": [ 1959552, 202920 ]
+        "core": [ 1752648, 181056 ],
+        "fire": [ 1933704, 201576 ]
        }
       } ]
     },
@@ -349,17 +349,17 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 12.82,
        "bytes": {
-        "core": [ 2162472, 152616 ],
-        "fire": [ 2315088, 196152 ]
+        "core": [ 2135280, 152616 ],
+        "fire": [ 2287896, 196152 ]
        }
       },
       {
        "at": 12.8,
        "seconds": 12.8,
-       "full": 14.6,
+       "full": 14.1,
        "bytes": {
-        "core": [ 2511240, 177744 ],
-        "fire": [ 2688984, 220416 ]
+        "core": [ 2484048, 174480 ],
+        "fire": [ 2658528, 217032 ]
        }
       } ]
     }
@@ -444,9 +444,9 @@ export const MANIFEST = {
       {
        "at": 12,
        "seconds": 12,
-       "full": 13.5,
+       "full": 13.06,
        "bytes": {
-        "full": [ 922896, 231912 ]
+        "full": [ 922896, 226368 ]
        }
       } ]
     },
@@ -459,7 +459,7 @@ export const MANIFEST = {
        "seconds": 12,
        "full": 12.02,
        "bytes": {
-        "full": [ 1154808, 209280 ]
+        "full": [ 1149264, 209280 ]
        }
       },
       {
@@ -467,7 +467,7 @@ export const MANIFEST = {
        "seconds": 12,
        "full": 13.5,
        "bytes": {
-        "full": [ 1364088, 231120 ]
+        "full": [ 1358544, 231120 ]
        }
       } ]
     },
@@ -480,7 +480,7 @@ export const MANIFEST = {
        "seconds": 12,
        "full": 13.5,
        "bytes": {
-        "full": [ 1595208, 227328 ]
+        "full": [ 1589664, 227328 ]
        }
       } ]
     }
@@ -549,10 +549,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 6.666666667,
-       "full": 8.466667,
+       "full": 7.746667,
        "bytes": {
-        "core": [ 0, 101928 ],
-        "fire": [ 101928, 78240 ]
+        "core": [ 0, 97392 ],
+        "fire": [ 97392, 72936 ]
        }
       } ]
     },
@@ -563,10 +563,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 13.333333333,
-       "full": 15.133333,
+       "full": 14.413333,
        "bytes": {
-        "core": [ 180168, 184560 ],
-        "fire": [ 364728, 216792 ]
+        "core": [ 170328, 180336 ],
+        "fire": [ 350664, 213840 ]
        }
       } ]
     },
@@ -579,17 +579,17 @@ export const MANIFEST = {
        "seconds": 13.333333333,
        "full": 13.353333,
        "bytes": {
-        "core": [ 581520, 161424 ],
-        "fire": [ 742944, 207792 ]
+        "core": [ 564504, 161424 ],
+        "fire": [ 725928, 207792 ]
        }
       },
       {
        "at": 13.333333,
        "seconds": 13.333333333,
-       "full": 15.133333,
+       "full": 14.373333,
        "bytes": {
-        "core": [ 950736, 196608 ],
-        "fire": [ 1147344, 218760 ]
+        "core": [ 933720, 191976 ],
+        "fire": [ 1125696, 215256 ]
        }
       } ]
     },
@@ -602,8 +602,8 @@ export const MANIFEST = {
        "seconds": 13.333333333,
        "full": 15.133333,
        "bytes": {
-        "core": [ 1366104, 196848 ],
-        "fire": [ 1562952, 126624 ]
+        "core": [ 1340952, 196848 ],
+        "fire": [ 1537800, 126624 ]
        }
       } ]
     },
@@ -616,17 +616,17 @@ export const MANIFEST = {
        "seconds": 13.333333333,
        "full": 13.353333,
        "bytes": {
-        "core": [ 1689576, 162000 ],
-        "fire": [ 1851576, 202752 ]
+        "core": [ 1664424, 162000 ],
+        "fire": [ 1826424, 202752 ]
        }
       },
       {
        "at": 13.333333,
        "seconds": 13.333333333,
-       "full": 15.133333,
+       "full": 14.373333,
        "bytes": {
-        "core": [ 2054328, 183264 ],
-        "fire": [ 2237592, 225792 ]
+        "core": [ 2029176, 179088 ],
+        "fire": [ 2208264, 219672 ]
        }
       } ]
     },
@@ -637,10 +637,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 13.333333333,
-       "full": 15.133333,
+       "full": 14.433333,
        "bytes": {
-        "core": [ 2463384, 194640 ],
-        "fire": [ 2658024, 225192 ]
+        "core": [ 2427936, 190824 ],
+        "fire": [ 2618760, 219840 ]
        }
       } ]
     }
@@ -682,9 +682,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 12.8,
-       "full": 14.3,
+       "full": 13.74,
        "bytes": {
-        "full": [ 76512, 236568 ]
+        "full": [ 76512, 231816 ]
        }
       } ]
     },
@@ -695,9 +695,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 12.8,
-       "full": 14.3,
+       "full": 13.7,
        "bytes": {
-        "full": [ 313080, 238728 ]
+        "full": [ 308328, 233616 ]
        }
       } ]
     },
@@ -710,15 +710,15 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 12.82,
        "bytes": {
-        "full": [ 551808, 214896 ]
+        "full": [ 541944, 214896 ]
        }
       },
       {
        "at": 12.8,
        "seconds": 6.4,
-       "full": 7.9,
+       "full": 7.58,
        "bytes": {
-        "full": [ 766704, 135840 ]
+        "full": [ 756840, 131832 ]
        }
       } ]
     },
@@ -731,7 +731,7 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 12.82,
        "bytes": {
-        "full": [ 902544, 223872 ]
+        "full": [ 888672, 223872 ]
        }
       },
       {
@@ -739,7 +739,7 @@ export const MANIFEST = {
        "seconds": 6.4,
        "full": 7.9,
        "bytes": {
-        "full": [ 1126416, 131304 ]
+        "full": [ 1112544, 131304 ]
        }
       } ]
     }
@@ -818,10 +818,10 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 16,
-       "full": 17.8,
+       "full": 17.48,
        "bytes": {
-        "core": [ 958464, 198384 ],
-        "fire": [ 1156848, 260040 ]
+        "core": [ 958464, 197040 ],
+        "fire": [ 1155504, 258120 ]
        }
       } ]
     },
@@ -834,8 +834,8 @@ export const MANIFEST = {
        "seconds": 16,
        "full": 16.02,
        "bytes": {
-        "core": [ 1416888, 197856 ],
-        "fire": [ 1614744, 251760 ]
+        "core": [ 1413624, 197856 ],
+        "fire": [ 1611480, 251760 ]
        }
       },
       {
@@ -843,8 +843,8 @@ export const MANIFEST = {
        "seconds": 8,
        "full": 9.8,
        "bytes": {
-        "core": [ 1866504, 118824 ],
-        "fire": [ 1985328, 147336 ]
+        "core": [ 1863240, 118824 ],
+        "fire": [ 1982064, 147336 ]
        }
       } ]
     }
@@ -962,9 +962,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 12.8,
-       "full": 15.4,
+       "full": 15.08,
        "bytes": {
-        "full": [ 0, 198048 ]
+        "full": [ 0, 195312 ]
        }
       } ]
     }
@@ -1012,9 +1012,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 3.2,
-       "full": 5.8,
+       "full": 5.16,
        "bytes": {
-        "full": [ 0, 79872 ]
+        "full": [ 0, 74376 ]
        }
       } ]
     }
@@ -1037,9 +1037,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 8,
-       "full": 11,
+       "full": 10.74,
        "bytes": {
-        "full": [ 0, 168600 ]
+        "full": [ 0, 166008 ]
        }
       } ]
     }
@@ -1772,26 +1772,26 @@ export const MANIFEST = {
   "maelstrom": {
    "file": "amb-maelstrom",
    "at": 0.5,
-   "seconds": 24,
-   "level": 15.45
+   "seconds": 16,
+   "level": 15.41
   },
   "swell": {
    "file": "amb-swell",
    "at": 0.5,
-   "seconds": 24,
-   "level": 18.91
+   "seconds": 18,
+   "level": 19.02
   },
   "foundry": {
    "file": "amb-foundry",
    "at": 0.5,
-   "seconds": 22,
-   "level": 14.4
+   "seconds": 16.5,
+   "level": 14.68
   },
   "orbit": {
    "file": "amb-orbit",
    "at": 0.5,
-   "seconds": 20,
-   "level": 15.89
+   "seconds": 16,
+   "level": 15.62
   },
   "reef": {
    "file": "amb-reef",

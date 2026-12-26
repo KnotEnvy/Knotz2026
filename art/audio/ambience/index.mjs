@@ -65,7 +65,7 @@ function furnace() {
 const two = n => [new Float32Array(n), new Float32Array(n)];
 const settle = (out, len, cross, ...bands) => { eq(out, ...bands); return normalise(out.map(x => wrap(x, len, cross)), 0.7); };
 function maelstrom() {
-  const len = 24, cross = 4, r = rng('maelstrom'), n = secs(len + cross), out = two(n), turn = 8, gale = gusts(n, r, 0.12, 0.3);
+  const len = 16, cross = 4, r = rng('maelstrom'), n = secs(len + cross), out = two(n), turn = 8, gale = gusts(n, r, 0.12, 0.3);
   const race = noise(n, r, 'pink'), deep = noise(n, r, 'brown'); eq(race, ['hp', 120, 0.6], ['lp', 1500, 0.6]); eq(deep, ['hp', 45, 0.6], ['lp', 260, 0.6]);
   for (let i = 0; i < n; i++) { const a = TAU * i / SR / turn, near = 0.55 + 0.45 * Math.sin(a), pan = Math.cos(a) * 0.8, g = pans(pan); for (let c = 0; c < 2; c++) out[c][i] += race[i] * near ** 1.5 * g[c] * 0.6 + deep[i] * (0.75 + 0.25 * near); }
   for (let c = 0; c < 2; c++) { const wind = noise(n, r); sweepFilter(wind, 'bp', t => 330 + 240 * gale[Math.min(n - 1, Math.round(t * SR))], 0.85); for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] ** 2 * 0.045; }
@@ -73,23 +73,23 @@ function maelstrom() {
   const wet = reverb(drip, 'hall', 1); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += drip[c][i] * 0.4 + wet[c][i]; return settle(out, len, cross, ['hp', 42, 0.7], ['lp', 4200, 0.6]);
 }
 function swell() {
-  const len = 24, cross = 4, r = rng('swell'), n = secs(len + cross), out = two(n), gale = gusts(n, r, 0.2, 0.35);
+  const len = 18, cross = 4, r = rng('swell'), n = secs(len + cross), out = two(n), gale = gusts(n, r, 0.2, 0.35);
   for (let c = 0; c < 2; c++) { const wind = noise(n, r, 'pink'), rain = noise(n, r), sheet = gusts(n, r, 0.35, 0.15); sweepFilter(wind, 'lp', t => 240 + 480 * gale[Math.min(n - 1, Math.round(t * SR))], 0.25); eq(rain, ['hp', 1300, 0.6], ['lp', 6000, 0.6]); for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] * 0.7 + rain[i] * sheet[i] * 0.075; }
   for (let t = 0.3; t < len + cross - 9; t += 5.4) drop(out, wave(0, r, 0, 1, 8.5), t, 2.4, r.bi() * 0.5); for (let t = 2.5; t < len + cross - 3.4; t += 4.6 + r() * 2.5) drop(out, breaker(r, 0.8 + 0.4 * r()), t, 1.5, r.bi() * 0.75);
   for (const t of [5.2, 15.8, 21]) { const b = noise(secs(1.8), r, 'pink'), f = 95 + 40 * r(); for (let i = 0; i < b.length; i++) { const q = i / SR; b[i] *= Math.min(1, q / 0.4) * Math.min(1, (1.8 - q) / 0.6) * (0.5 + 0.5 * Math.sin(TAU * (9 * q + 0.4 * Math.sin(5 * q)))); } eq(b, ['bp', f * 2, 3], ['bp', f * 2, 1]); drop(out, normalise(b, 0.16), t, 1, r.bi() * 0.6); }
   return settle(out, len, cross, ['hp', 48, 0.7], ['pk', 3300, 0.8, -2], ['lp', 5200, 0.6]);
 }
 function foundry() {
-  const len = 22, cross = 4, r = rng('foundry'), n = secs(len + cross), out = two(n), thin = gusts(n, r, 0.14, 0.35);
+  const len = 16.5, cross = 4, r = rng('foundry'), n = secs(len + cross), out = two(n), thin = gusts(n, r, 0.14, 0.35);
   for (let c = 0; c < 2; c++) { const wind = noise(n, r, 'pink'), flare = noise(n, r, 'pink'), hum = noise(n, r, 'brown'), lick = gusts(n, r, 6, 0.1), far = gusts(n, r, 0.25, 0); sweepFilter(wind, 'bp', t => 520 + 420 * thin[Math.min(n - 1, Math.round(t * SR))], 0.5); eq(flare, ['hp', 140, 0.6], ['lp', 900, 0.6]); eq(hum, ['hp', 60, 0.6], ['lp', 210, 0.6]); for (let i = 0; i < n; i++) out[c][i] += wind[i] * thin[i] * 0.42 + flare[i] * lick[i] * far[i] * 0.34 + hum[i] * 0.5; }
   const yard = two(n); for (let t = 0.8; t < len + cross - 1.5; t += 1.5 * (1 + Math.floor(r() * 3))) { const b = new Float32Array(secs(1.2)), f = 300 + 500 * r(), g = 0.05 + 0.05 * r(); for (const [m, a, tau] of [[1, 0.5, 0.16], [2.76, 0.4, 0.1], [5.4, 0.2, 0.05]]) for (let i = 0; i < b.length; i++) b[i] += Math.sin(TAU * f * m * i / SR) * a * exp(i / SR, tau) * g; drop(yard, b, t, 1, r.bi() * 0.8); }
   eq(yard, ['lp', 2200, 0.6]); const wet = reverb(yard, 'sky', 1); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += yard[c][i] * 0.25 + wet[c][i]; return settle(out, len, cross, ['hp', 55, 0.7], ['lp', 4600, 0.6]);
 }
 function orbit() {
-  const len = 20, cross = 4, r = rng('orbit'), n = secs(len + cross), out = two(n);
-  for (let c = 0; c < 2; c++) { const hull = noise(n, r, 'brown'), air = noise(n, r, 'pink'), slow = gusts(n, r, 0.1, 0.5); eq(hull, ['hp', 38, 0.6], ['lp', 150, 0.6]); eq(air, ['hp', 300, 0.6], ['lp', 1400, 0.6]); for (let i = 0; i < n; i++) { const t = i / SR; out[c][i] += hull[i] * slow[i] * 0.8 + air[i] * 0.06 * slow[i] + 0.05 * Math.sin(TAU * 60 * t) * (0.7 + 0.3 * Math.sin(TAU * t / 10 + c)) + 0.03 * Math.sin(TAU * (90 + 0.1 * c) * t); } }
-  const talk = two(n); for (const [t, seconds] of [[2.2, 1.1], [7.6, 0.7], [8.7, 1.6], [15.4, 1.2], [19.8, 0.9]]) { const b = noise(secs(seconds), r), gate = Array.from({ length: 40 }, () => (r() < 0.35 ? 0 : 0.4 + 0.6 * r())); eq(b, ['bp', 1250, 1.6], ['pk', 700, 1, 5]); for (let i = 0; i < b.length; i++) b[i] *= gate[Math.floor(i / SR * 17) % 40] * 0.07; drop(talk, b, t, 1, r.bi() * 0.6); }
+  const len = 16, cross = 4, r = rng('orbit'), n = secs(len + cross), out = two(n);
+  for (let c = 0; c < 2; c++) { const hull = noise(n, r, 'brown'), air = noise(n, r, 'pink'), slow = gusts(n, r, 0.1, 0.5); eq(hull, ['hp', 38, 0.6], ['lp', 150, 0.6]); eq(air, ['hp', 300, 0.6], ['lp', 1400, 0.6]); for (let i = 0; i < n; i++) { const t = i / SR; out[c][i] += hull[i] * slow[i] * 0.8 + air[i] * 0.06 * slow[i] + 0.05 * Math.sin(TAU * 60 * t) * (0.7 + 0.3 * Math.sin(TAU * t / 8 + c)) + 0.03 * Math.sin(TAU * (90 + 0.1 * c) * t); } }
+  const talk = two(n); for (const [t, seconds] of [[2.2, 1.1], [7.6, 0.7], [8.7, 1.6], [13.4, 1.2], [17.2, 0.9]]) { const b = noise(secs(seconds), r), gate = Array.from({ length: 40 }, () => (r() < 0.35 ? 0 : 0.4 + 0.6 * r())); eq(b, ['bp', 1250, 1.6], ['pk', 700, 1, 5]); for (let i = 0; i < b.length; i++) b[i] *= gate[Math.floor(i / SR * 17) % 40] * 0.07; drop(talk, b, t, 1, r.bi() * 0.6); }
   for (let t = 0.2; t < len + cross - 0.2; t += -Math.log(1 - r()) / 3) { const b = noise(secs(0.012), r); for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.0015) * 0.06 * r(); drop(talk, b, t, 1, r.bi() * 0.8); } eq(talk, ['hp', 500, 0.6], ['lp', 2400, 0.6]);
   const wet = reverb(talk, 'plate', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += talk[c][i] + wet[c][i]; return settle(out, len, cross, ['hp', 36, 0.7], ['lp', 4000, 0.6]);
 }
-export default { maelstrom: { seconds: 24, rate: 24000, render: maelstrom }, swell: { seconds: 24, rate: 24000, render: swell }, foundry: { seconds: 22, rate: 24000, render: foundry }, orbit: { seconds: 20, rate: 24000, render: orbit }, reef: { seconds: 30, rate: 24000, render: reef }, harbour: { seconds: 24, rate: 24000, render: harbour }, furnace: { seconds: 11, rate: 24000, render: furnace }, engine: { seconds: 6, rate: 24000, render: engine } };
+export default { maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 16000, render: swell }, foundry: { seconds: 16.5, rate: 16000, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 30, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };

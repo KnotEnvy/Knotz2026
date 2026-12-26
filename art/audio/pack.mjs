@@ -42,6 +42,13 @@ function chunks(section, bars, beat) {
     return { at: round(from / SR, 1e6), seconds: round(last ? bars * 4 * beat - from / SR : size / SR, 1e9), data: section.map(c => { const x = c.slice(from, to); for (let k = 0; k < seam; k++) { if (i) x[k] *= k / seam; if (!last) x[x.length - 1 - k] *= k / seam; } return x; }) };
   });
 }
+const peakDb = x => 20 * Math.log10(x.reduce((a, c) => c.reduce((m, v) => Math.max(m, Math.abs(v)), a), 1e-9));
+function trimTail(mix, stems, length) {
+  const w = secs(0.02); let end = mix[0].length;
+  while (end - w > length + secs(0.3) && peakDb(mix.map(c => c.subarray(end - w, end))) < -43) end -= w;
+  const cut = c => { const x = c.slice(0, end); if (end < c.length) for (let i = 0; i < 4 * w; i++) x[end - 1 - i] *= i / (4 * w); return x; };
+  return [mix.map(cut), stems.map(s => s.map(cut))];
+}
 async function packMusic(name) {
   const p = (await loadPieces())[name], names = Object.keys(p.sections), data = {}, file = 'music-' + name, parts = []; let offset = 0;
   for (const s of names) data[s] = Object.fromEntries(p.stems.map(k => { const x = readF32(join(cache, `${name}.${s}.${k}.f32`)); return [k, p.master ? eq(x, ...p.master) : x]; }));
@@ -52,8 +59,9 @@ async function packMusic(name) {
   for (const s of names) {
     for (const c of mixes[s]) scale(c, gain); const g = limiterGain(mixes[s], db(-1.5)); reduction = Math.min(reduction, 20 * Math.log10(g.reduce((a, b) => Math.min(a, b), 1)));
     for (const k of p.stems) { for (const c of data[s][k]) scale(c, gain); applyGain(data[s][k], g); } applyGain(mixes[s], g);
-    const { bars } = p.sections[s], cut = Object.fromEntries(p.stems.map(k => [k, chunks(data[s][k], bars, beat)]));
-    entry.sections[s] = { bars, seconds: round(bars * 4 * beat, 1e9), chunks: cut[p.stems[0]].map((c, i) => ({ at: c.at, seconds: c.seconds, full: round(c.data[0].length / SR, 1e6), bytes: Object.fromEntries(p.stems.map(k => { const { out } = layout([cut[k][i].data], 2), bytes = mp3(out, p.stems.length > 1 ? 6 : 5), place = [offset, bytes.length]; parts.push(bytes); offset += bytes.length; return [k, place]; })) })) };
+    const { bars } = p.sections[s], [mix, trimmed] = trimTail(mixes[s], p.stems.map(k => data[s][k]), secs(bars * 4 * beat)); mixes[s] = mix; p.stems.forEach((k, i) => { data[s][k] = trimmed[i]; });
+    const cut = Object.fromEntries(p.stems.map(k => [k, chunks(data[s][k], bars, beat)]));
+    entry.sections[s] = { bars, seconds: round(bars * 4 * beat, 1e9), chunks: cut[p.stems[0]].map((c, i) => ({ at: c.at, seconds: c.seconds, full: round(c.data[0].length / SR, 1e6), bytes: Object.fromEntries(p.stems.filter(k => peakDb(cut[k][i].data) > -70).map(k => { const { out } = layout([cut[k][i].data], 2), bytes = mp3(out, p.stems.length > 1 ? 6 : 5), place = [offset, bytes.length]; parts.push(bytes); offset += bytes.length; return [k, place]; })) })) };
     f32(join(cache, `${name}.${s}.master.f32`), mixes[s]);
   }
   return { file, bytes: Buffer.concat(parts), info: { channels: 2, seconds: round(names.reduce((a, s) => a + mixes[s][0].length / SR, 0) * p.stems.length) }, entry, report: { name, loudness: integrated(joined()).toFixed(1), limiter: reduction.toFixed(1) } };
