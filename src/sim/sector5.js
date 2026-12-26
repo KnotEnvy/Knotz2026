@@ -62,6 +62,7 @@ const BAY_OPEN = 0.45;
 const BOX_LEAD = 1.2;
 const BOMBER_CLIMB_SPEED = 170, BOMBER_DIVE_SPEED = 120;
 const ACE_DODGE_RANGE = 40, ACE_DODGE_TIME = 0.42, ACE_DODGE_SPEED = 360, ACE_DODGE_COOL = 1.2;
+const ACE_LEVEL = [[0, 0, 30, 28]], ACE_ROLLING = [[-2, 0, 14, 30]];
 const MAIN_GUN_SHOTS = new Set(['shot', 'lance', 'pierce']);
 const ACE_WIDE_THREAT = 0.7;
 export const VOID_BATTERY_WIDE_THREAT_S5 = 0.75;
@@ -69,12 +70,18 @@ export const VOID_BATTERY_WIDE_THREAT_S5 = 0.75;
 const FLAK_ROWS = [[-120, FLAK_WARN], [0, FLAK_WARN + 0.35], [120, FLAK_WARN + 0.7]];
 export const ACE_PAIR = [150, 390],
   ACE_WING = [80, 175, 270, 365, 460];
+const BOXES = { boxClimb: [true, 3], boxClimb4: [true, 4], boxDive: [false, 3], boxWest: [true, 3, 130], boxEast: [true, 3, 410], boxCore: [true, 4, 270] };
 const BOX_SLOTS = [[0, 0], [-74, 56], [74, 56], [0, 112]];
 
 export const sectorFive = {
   _spawnSectorFiveBeat(pattern, drops) {
     const p = this.player, lead = drops?.lead;
     if (this._spawnSquads(pattern, lead)) return;
+    if (BOXES[pattern]) {
+      const [climb, count, x = p.x] = BOXES[pattern];
+      this._spawnBox(climb, x, count, lead);
+      return;
+    }
     switch (pattern) {
       case 'acePair':
         this._spawnAces(ACE_PAIR, lead);
@@ -83,30 +90,9 @@ export const sectorFive = {
         this._spawnAces(ACE_WING, lead, 0.3, !!drops?.rescue);
         this._queueFlak([[1.6, 0, 2]]);
         break;
-      case 'boxClimb':
-        this._spawnBox(true, p.x, 3, lead);
-        break;
-      case 'boxClimb4':
-        this._spawnBox(true, p.x, 4, lead);
-        break;
-      case 'boxWest':
-        this._spawnBox(true, 130, 3, lead);
-        break;
-      case 'boxEast':
-        this._spawnBox(true, 410, 3, lead);
-        break;
-      case 'boxCore':
-        this._spawnBox(true, 270, 4, lead);
-        break;
-      case 'boxDive':
-        this._spawnBox(false, p.x, 3, lead);
-        break;
       case 'flakCorridor':
         this._spawnFlakSet(FLAK_ROWS);
         this._spawnDroneDrift(6);
-        break;
-      case 'flakGauntlet':
-        this._spawnFlakSet(FLAK_ROWS);
         break;
       case 'flakPair':
         this._queueFlak([[0, 0, 2], [1.2, -125, 2]]);
@@ -118,7 +104,7 @@ export const sectorFive = {
         this._spawnFoundry('large', 270, [[-104, 0], [-36, 36], [36, 36], [104, 0]], [[-62, -46, 'void'], [62, -46, 'void']], drops);
     }
   },
-  _spawnBox(climb, cx, count = 3, lead = null) {
+  _spawnBox(climb, cx, count, lead) {
     const box = this._newSquad(), xs = [];
     cx = this._clamp(cx, 130, 410);
     this._tell(cx, climb ? 874 : 26, 0, climb ? -1 : 1, BOX_LEAD, 120);
@@ -166,7 +152,7 @@ export const sectorFive = {
   _spawnFoundry(cls, x, bays, guns, drops) {
     const c = FOUNDRY_CLASSES[cls];
     const f = this._enemy('foundry', x, -c.h - 14, { foundryClass: cls });
-    if (drops?.heavy) this._tagDrop(f, drops.heavy.length === 1 ? drops.heavy[0] : [...drops.heavy]);
+    this._tagDrop(f, drops?.heavy);
     bays.forEach(([ox, oy], i) => {
       const bay = this._enemy('foundryBay', x + ox, f.y + oy, { parent: f, ox, oy, hp: c.bayHp, launch: 1.4 + i * 0.6 });
       this._tagDrop(bay, drops?.bays?.[i]);
@@ -192,24 +178,20 @@ export const sectorFive = {
         break;
       case 'tailGunner':
         Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, burstClock: 0, hidden: true });
-        this._board(e, o);
         break;
       case 'foundryBay':
-        Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch ?? 2, open: 0 });
-        this._board(e, o);
+        Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch, open: 0 });
         break;
       case 'skyAce':
         Object.assign(e, {
           lane: x,
-          hoverY: o.hoverY ?? 220,
+          hoverY: o.hoverY,
           leaveAt: o.leaveAt ?? 7,
           dodge: 0,
           dodgeDir: 1,
           dodgeCool: o.dodgeCool ?? 0.6,
           burstLeft: 0,
           burstClock: 0,
-          fireAt: o.fireAt ?? 1.1,
-          fireRate: o.fireRate ?? 1.7,
         });
         break;
       case 'foundry': {
@@ -230,22 +212,8 @@ export const sectorFive = {
         Object.assign(e, { dive: !!o.dive, drift: !!o.drift, fireAt: o.fireAt ?? 0.75, fired: false });
     }
   },
-  _updateSectorFiveEnemy(e, h, p) {
-    switch (e.type) {
-      case 'boxBomber':
-        return this._updateBoxBomber(e, h);
-      case 'tailGunner':
-        return this._updateTailGunner(e, h, p);
-      case 'skyAce':
-        return this._updateAce(e, h, p);
-      case 'foundry':
-        e.y += e.vy * h;
-        return;
-      case 'foundryBay':
-        return this._updateFoundryBay(e, h);
-      case 'drone':
-        return this._updateDrone(e, h, p);
-    }
+  _updateFoundry(e, h) {
+    e.y += e.vy * h;
   },
   _updateBoxBomber(e, h) {
     if (e.age < 0) return;
@@ -276,6 +244,7 @@ export const sectorFive = {
       e.dodge = Math.max(0, e.dodge - h);
       e.lane = this._clamp(e.lane + e.dodgeDir * ACE_DODGE_SPEED * h, 50, 490);
     } else if (e.dodgeCool <= 0 && e.y > 30 && !leaving) this._aceLook(e);
+    e.shapes = e.dodge > 0 ? ACE_ROLLING : ACE_LEVEL;
     const ox = e.x, oy = e.y;
     e.y = leaving ? e.y - 300 * h : e.y + this._clamp(e.hoverY - e.y, -250 * h, 250 * h);
     e.x += (e.lane + e.amp * Math.sin(e.age * e.freq + e.phase) - e.x) * Math.min(1, h * (e.dodge > 0 ? 14 : 6));

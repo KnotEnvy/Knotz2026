@@ -2,9 +2,11 @@ import { art, arts } from '../core/atlas.js';
 import { WHITE } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { fly, heading, hot, lost, mounted, put, sail } from './common.js';
+import { charge, exhaust, firing, flight, leaning, wash, wound } from './life.js';
 import { pickup } from './pickups.js';
 
 const INTERCEPTOR = art('enemies/interceptor');
+const INTERCEPTORS = { 5: art('enemies/foundry_interceptor'), 6: art('enemies/mirror_interceptor') };
 const LAUNCH = art('enemies/launch');
 const LAUNCH_GUN = art('enemies/turret_launch');
 const DESTROYER = art('enemies/destroyer');
@@ -18,8 +20,15 @@ const TURRETS = arts('enemies/turret_', ['triple', 'fan', 'flak', 'void', 'broad
 
 const HULLS = { destroyer: { sprite: DESTROYER, reach: 0.4 }, cruiser: { sprite: CRUISER, reach: 0.3 } };
 const LAMPS = [[-20, -2], [20, -2]];
+const GRIPS = [['left', 'dir', 'right'], ['closed_left', 'closed', 'closed_right']];
 
-actor('interceptor', (e, view) => fly(INTERCEPTOR, INTERCEPTOR.dir(heading(e, view.game)), e, view));
+actor('interceptor', (e, view) => {
+  const sprite = INTERCEPTORS[view.game.stage] || INTERCEPTOR, angle = heading(e, view.game), state = flight(e, view, angle);
+  const frame = leaning(sprite, angle, state), way = sprite.dir(angle);
+  const at = fly(sprite, frame, e, view, { under: (x, y) => exhaust(view, sprite, frame, x, y, way, state.power, e.id) });
+  wound(view, e, at.x, at.y, angle, 4, state);
+  if (e.burstLeft > 0) firing(view, sprite, frame, at.x, at.y, 'red');
+});
 actor('gunboat', (e, view) => {
   const hurt = e.hp < e.maxHp * 0.5, frame = LAUNCH.at(e.age + e.seed, hurt ? 'damaged' : 'level');
   const at = sail(LAUNCH, frame, e, view), p = view.game.player, [sx, sy] = LAUNCH.point('turret', frame);
@@ -68,7 +77,10 @@ actor('scavenger', (e, view) => {
     const loot = pickup(e.carrying.type);
     view.air.whole(loot, loot.at(e.age), view.px(e.x) + Math.round(Math.sin(angle) * 7), view.px(e.y) - Math.round(Math.cos(angle) * 7));
   }
-  fly(SCAVENGER, SCAVENGER.dir(angle, e.carrying ? 'closed' : 'dir'), e, view);
+  const state = flight(e, view, angle), way = SCAVENGER.dir(angle), frame = SCAVENGER.tag(GRIPS[e.carrying ? 1 : 0][state.lean + 1])[0] + way;
+  const at = fly(SCAVENGER, frame, e, view, { under: (x, y) => exhaust(view, SCAVENGER, frame, x, y, way, state.power, e.id) });
+  charge(view, SCAVENGER, frame, e, at.x, at.y, 'rose');
+  wash(view, at.x, at.y, 14, 3, 12);
 });
 actor('mine', (e, view) => {
   const armed = e.fuse < 1.2;

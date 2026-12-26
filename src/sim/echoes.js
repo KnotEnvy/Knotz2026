@@ -45,19 +45,18 @@ export const echoes = {
   },
   _rigEcho(e, x, y, o) {
     Object.assign(e, {
-      style: o.style || this.player.weaponType,
-      ship: o.ship || this.player.shipId,
-      mirror: o.mirror ?? -1,
-      ox: o.ox || 0,
-      oy: o.oy ?? ECHO_OFFSET,
+      style: o.style,
+      ship: o.ship,
+      mirror: o.mirror,
+      ox: o.ox,
+      oy: o.oy,
       lag: o.lag ?? ECHO_DELAY,
       trail: -1,
-      leaveAt: o.leaveAt ?? ECHO_LIFE,
+      leaveAt: ECHO_LIFE,
       x0: x,
       y0: y,
       hidden: true,
       phasing: true,
-      fireAt: o.fireAt ?? ECHO_ENTER + 0.1,
       fireRate: o.fireRate ?? ECHO_FIRE,
     });
   },
@@ -104,7 +103,7 @@ export const echoes = {
         if (b) b.fragile = true;
       }
     } else if (e.style === 'missile') this._mirrorMissile(e.x, e.y + 12, Math.atan2(ty - e.y, tx - e.x), this._vel(160), 1.6);
-    else this._mirrorRail(this._clamp(p.x + (p.vx || 0) * ECHO_RAIL_WARN * 0.6, 24, 516), e.y + 14, ECHO_RAIL_WARN, ECHO_RAIL_ON, e.id);
+    else this._mirrorRail(this._clamp(p.x + p.vx * ECHO_RAIL_WARN * 0.6, 24, 516), e.y + 14, ECHO_RAIL_WARN, ECHO_RAIL_ON, e.id);
     this._eventCoalesced('echoFire', e.x, e.y, e.style);
   },
 };

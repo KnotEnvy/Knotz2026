@@ -34,34 +34,38 @@ const PACE = {
   manta: [[355, 430], [180, 190]],
   wraith: [[440, 510], [215, 235]],
 };
-export const HULL_RADIUS = { kestrel: 6, manta: 8, wraith: 6 };
+const HULL_RADIUS = { kestrel: 6, manta: 8, wraith: 6 };
 const ROLL_SPEED = 740, ROLL_TIME = 0.25, ROLL_TIME_CHARGED = 0.34;
 const ROLL_REST = 1.6, ROLL_REST_CHARGED = 1.8;
 const ROLL_TAIL = 0.12;
 
 export const player = {
+  _airframe() {
+    const { id, weapon, special } = this.selectedShip, shield = id === 'manta' ? 1 : 0;
+    return {
+      shipId: id,
+      weaponType: weapon,
+      specialType: special,
+      r: HULL_RADIUS[id],
+      level: SORTIE_POWER,
+      power: SORTIE_POWER,
+      shield,
+      maxShield: shield,
+      shieldCap: SHIELD_CAP,
+      escorts: 0,
+      escortSlots: [],
+      sidewinder: 0,
+      reflector: 0,
+      signature: 0,
+      orbitals: [],
+      magnetBoost: 0,
+    };
+  },
   selectShip(id) {
     if (!SHIP_DEFS[id] || !['title', 'gameover', 'victory'].includes(this.mode)) return false;
     this.shipId = id;
     this.selectedShip = SHIP_DEFS[id];
-    const p = this.player;
-    p.shipId = id;
-    p.weaponType = this.selectedShip.weapon;
-    p.specialType = this.selectedShip.special;
-    p.shield = id === 'manta' ? 1 : 0;
-    p.maxShield = id === 'manta' ? 1 : 0;
-    p.shieldCap = SHIELD_CAP;
-    p.r = HULL_RADIUS[id];
-    p.level = p.power = SORTIE_POWER;
-    p.escorts = 0;
-    p.escortSlots = [];
-    p.sidewinder = 0;
-    p.signature = 0;
-    p.reflector = 0;
-    p.orbitals = [];
-    p.magnetBoost = 0;
-    this._syncEscortSlots();
-    this._syncOrbitals();
+    const p = Object.assign(this.player, this._airframe());
     this._syncArsenal();
     this._event('shipSelect', p.x, p.y, id);
     return true;
@@ -184,11 +188,8 @@ export const player = {
         this._finishRun('defeat');
         this._event('gameover', p.x, p.y, this.score);
       } else {
-        this._scatterArsenal(p.x, p.y);
         p.hp = p.maxHp;
-        p.level = p.power = 1;
         p.shield = p.maxShield = p.shipId === 'manta' ? 1 : 0;
-        p.shieldCap = SHIELD_CAP;
         p.x = 270;
         p.y = 750;
         p.invuln = 3.2;

@@ -6,15 +6,16 @@ import { SECTOR_FIVE_SPECS, FOUNDRY_CLASSES } from './sector5.js';
 import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
 import { SOVEREIGN_SPECS } from './bosses/sovereign.js';
 
-export const ACT_TWO_TYPES = new Set([
-  'interceptor', 'gunboat', 'hull', 'hullTurret', 'scavenger', 'mine', 'torpedoEnemy', 'boxBomber', 'tailGunner', 'skyAce', 'foundry', 'foundryBay',
-  'drone', 'echo', 'satellite', 'station', 'stationTurret', 'mirrorEscort', 'tether',
-]);
+const UPDATES = {
+  interceptor: '_updateInterceptor', gunboat: '_updateGunboat', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
+  mine: '_updateMine', torpedoEnemy: '_updateTorpedo', boxBomber: '_updateBoxBomber', tailGunner: '_updateTailGunner', skyAce: '_updateAce',
+  foundry: '_updateFoundry', foundryBay: '_updateFoundryBay', drone: '_updateDrone', echo: '_updateEcho', satellite: '_updateSatellite',
+  station: '_updateStation', stationTurret: '_updateStationTurret', mirrorEscort: '_updateMirrorEscort', tether: '_updateTether',
+};
+export const ACT_TWO_TYPES = new Set(Object.keys(UPDATES));
 export const CREWS = { hullTurret: 'turrets', stationTurret: 'turrets', foundryBay: 'bays', tailGunner: 'gunners', mirrorEscort: 'escorts' };
 export const CHILD_TYPES = new Set(Object.keys(CREWS));
-const SECTOR_FIVE_TYPES = new Set(['boxBomber', 'tailGunner', 'skyAce', 'foundry', 'foundryBay', 'drone']);
-const SECTOR_SIX_TYPES = new Set(['echo', 'satellite', 'station', 'stationTurret', 'mirrorEscort', 'tether']);
-const ACT_ONE_SPECS = {
+const SPECS = {
   scout: [22, 15, 150, 160],
   wing: [30, 17, 155, 220],
   bomber: [72, 25, 98, 470],
@@ -22,8 +23,11 @@ const ACT_ONE_SPECS = {
   turret: [90, 22, 94, 420],
   carrier: [125, 27, 75, 600],
   mini: [250, 34, 54, 1200],
+  ...SECTOR_FOUR_SPECS,
+  ...SECTOR_FIVE_SPECS,
+  ...SECTOR_SIX_SPECS,
+  ...SOVEREIGN_SPECS,
 };
-const ACT_TWO_SPECS = { ...SECTOR_FOUR_SPECS, ...SECTOR_FIVE_SPECS, ...SECTOR_SIX_SPECS, ...SOVEREIGN_SPECS };
 const ACT_TWO_HP_SCALE = [1, 1, 1, 1, 1, 2.2, 3.1];
 const POPCORN_HP_SCALE = [1, 1, 1, 1, 1, 1.35, 1.6];
 const POPCORN_TYPES = new Set(['interceptor', 'scavenger', 'mine', 'torpedoEnemy', 'drone', 'echo']);
@@ -38,8 +42,11 @@ const SHAPES = {
   interceptor: [oval(24, 24)],
   gunboat: [oval(24, 54)],
   boxBomber: [oval(60, 24), oval(22, 50)],
-  satellite: [oval(46, 22)],
-  skyAce: [oval(30, 28)],
+  satellite: [oval(46, 9), oval(15, 22, 0, -2)],
+  station: [
+    oval(166, 16, 0, 4), oval(47, 60, 0, 13), oval(20, 20, -72, 38), oval(20, 20, 72, 38), oval(24, 28, -126, 40), oval(24, 28, 126, 40),
+    oval(32, 28, -95, -40), oval(32, 28, 95, -40), oval(22, 20, -140, 4), oval(22, 20, 140, 4),
+  ],
   echo: [oval(30, 36)],
 };
 const POINT_BLANK = 150;
@@ -55,20 +62,18 @@ export const enemies = {
       e.impactCooldown = Math.max(0, (e.impactCooldown || 0) - h);
       e.burstCooldown = Math.max(0, (e.burstCooldown || 0) - h);
       if (e.type === 'boss') this._updateBoss(e, h);
-      else if (ACT_TWO_TYPES.has(e.type)) this._updateActTwoEnemy(e, h, p);
-      else this._updateActOneEnemy(e, h, p);
+      else if (!UPDATES[e.type]) this._updateActOneEnemy(e, h, p);
+      else if (!e.dead) this[UPDATES[e.type]](e, h, p);
     }
   },
-  _updateActTwoEnemy(e, h, p) {
-    if (e.dead) return;
-    if (SECTOR_FIVE_TYPES.has(e.type)) this._updateSectorFiveEnemy(e, h, p);
-    else if (SECTOR_SIX_TYPES.has(e.type)) this._updateSectorSixEnemy(e, h, p);
-    else this._updateSectorFourEnemy(e, h, p);
-  },
   _enemy(type, x, y, o = {}) {
-    if (ACT_TWO_TYPES.has(type)) return this._actTwoEnemy(type, x, y, o);
-    const [baseHp, r, vy, value] = ACT_ONE_SPECS[type];
-    const hp = this.stage < ACT_TWO_STAGE ? ACT_ONE_HP[type][this.stage - 1] * this._hpScale : baseHp * (1 + (this.stage - 1) * 0.22);
+    const late = ACT_TWO_TYPES.has(type), capital = type === 'station' ? STATION_CLASS : HULL_CLASSES[o.hullClass] || FOUNDRY_CLASSES[o.foundryClass];
+    const [baseHp, r, vy, value] = capital ? [capital.hp, capital.w, capital.vy, capital.value] : SPECS[type];
+    const hp = late
+      ? (o.hp || baseHp) * (o.noScale ? 1 : this._actTwoScale(type))
+      : this.stage < ACT_TWO_STAGE
+        ? ACT_ONE_HP[type][this.stage - 1] * this._hpScale
+        : baseHp * (1 + (this.stage - 1) * 0.22);
     const e = {
       id: ++this._id,
       type,
@@ -79,26 +84,38 @@ export const enemies = {
       hp,
       maxHp: hp,
       age: -(o.delay || 0),
-      delay: o.delay || 0,
-      vy: o.vy ?? vy,
       vx: o.vx || 0,
+      vy: o.vy ?? vy,
       turnAt: o.turnAt || 999,
       turnVx: o.turnVx || 0,
       amp: o.amp || 0,
       freq: o.freq || 1.4,
       phase: o.phase || 0,
-      fireAt: o.fireAt ?? this._range(0.9, 2.1),
-      fireRate: o.fireRate || 2.4,
+      fireAt: o.fireAt ?? (late ? 1.2 : this._range(0.9, 2.1)),
+      fireRate: o.fireRate || (late ? 2 : 2.4),
       flash: 0,
       angle: 0,
       seed: this._rand(),
-      value,
+      value: o.value ?? value,
       drop: o.drop || null,
     };
+    if (o.bonusDrops) e.bonusDrops = o.bonusDrops;
+    if (o.rescue) e.rescue = true;
+    if (SHAPES[type]) e.shapes = SHAPES[type];
+    if (late) {
+      this._initSectorFourEnemy(e, x, y, o);
+      this._initSectorFiveEnemy(e, x, y, o);
+      this._initSectorSixEnemy(e, x, y, o);
+      if (CREWS[type]) this._board(e, o);
+    } else e.delay = o.delay || 0;
     if (o.hold) Object.assign(e, { holdY: o.hold[0], holdFor: o.hold[1] });
-    e.shapes = SHAPES[type];
     if (type === 'mini') this._midBossSpawn(e);
-    return this._enlist(e, o.squad);
+    if (o.squad) {
+      e.squad = o.squad;
+      this._squads.get(o.squad).total++;
+    }
+    this.enemies.push(e);
+    return e;
   },
   _board(e, { parent, ox, oy }) {
     Object.assign(e, { parentId: parent.id, ox, oy, x: parent.x + ox, y: parent.y + oy });
@@ -115,51 +132,6 @@ export const enemies = {
     e.x = parent.x + e.ox;
     e.y = parent.y + e.oy;
     return parent;
-  },
-  _enlist(e, squad) {
-    if (squad) {
-      e.squad = squad;
-      this._squads.get(squad).total++;
-    }
-    this.enemies.push(e);
-    return e;
-  },
-  _actTwoEnemy(type, x, y, o = {}) {
-    const capital = type === 'station' ? STATION_CLASS : HULL_CLASSES[o.hullClass] || FOUNDRY_CLASSES[o.foundryClass];
-    const [baseHp, r, vy, value] = capital ? [capital.hp, capital.w, capital.vy, capital.value] : ACT_TWO_SPECS[type];
-    const hp = (o.hp || baseHp) * (o.noScale ? 1 : this._actTwoScale(type));
-    const e = {
-      id: ++this._id,
-      type,
-      x,
-      y,
-      baseX: x,
-      r,
-      hp,
-      maxHp: hp,
-      age: -(o.delay || 0),
-      vx: o.vx || 0,
-      vy: o.vy ?? vy,
-      turnAt: 999,
-      turnVx: 0,
-      amp: o.amp || 0,
-      freq: o.freq || 1.4,
-      phase: o.phase || 0,
-      fireAt: o.fireAt ?? 1.2,
-      fireRate: o.fireRate || 2,
-      flash: 0,
-      angle: o.angle ?? 0,
-      seed: this._rand(),
-      value: o.value ?? value,
-      drop: o.drop || null,
-    };
-    if (o.bonusDrops) e.bonusDrops = o.bonusDrops;
-    if (o.rescue) e.rescue = true;
-    if (SECTOR_FIVE_TYPES.has(type)) this._initSectorFiveEnemy(e, x, y, o);
-    else if (SECTOR_SIX_TYPES.has(type)) this._initSectorSixEnemy(e, x, y, o);
-    else this._initSectorFourEnemy(e, x, y, o);
-    if (SHAPES[type]) e.shapes = SHAPES[type];
-    return this._enlist(e, o.squad);
   },
   _actTwoScale(type) {
     const pop = POPCORN_HP_SCALE[this.stage], full = ACT_TWO_HP_SCALE[this.stage];
@@ -188,8 +160,8 @@ export const enemies = {
     return id;
   },
   _tagDrop(e, type) {
-    if (!e || !type) return;
-    e.drop = type;
+    if (!type) return;
+    e.drop = type.length === 1 ? type[0] : type;
     e.tag = this.stageTime.toFixed(1) + ':' + [].concat(type).join('+');
   },
   _turnTowards(angle, from, to, most) {
@@ -198,7 +170,7 @@ export const enemies = {
   },
   _leadPlayer(e, speed) {
     const p = this.player, time = Math.hypot(p.x - e.x, p.y - e.y) / speed;
-    return [this._clamp(p.x + (p.vx || 0) * time, 20, 520), p.y + this._clamp((p.vy || 0) * time, -80, 80)];
+    return [this._clamp(p.x + p.vx * time, 20, 520), p.y + this._clamp(p.vy * time, -80, 80)];
   },
   _load(e, rounds) {
     e.burstLeft = rounds;
