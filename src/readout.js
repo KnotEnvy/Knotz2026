@@ -164,7 +164,7 @@ export class Readout {
       this.slip = null;
       this.beat = this.quiet || game.practiceStage ? null : { stage: game.stage, age: 0 };
     } else if (type === 'bossEnter') {
-      if (game.practiceStage) this.say(sector.flagship, 2, { tone: 'alert', note: 'Flagship drill', rank: 2 });
+      if (game.practiceStage) this.say('FLAGSHIP DRILL', 2, { tone: 'alert', note: 'Unranked', rank: 2 });
     } else if (type === 'bossDown') {
       this.strip = null;
       this.slip = this.account(game);
