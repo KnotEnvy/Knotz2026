@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compose } from '../src/ui/layout.js';
+import { compose, leaf } from '../src/ui/layout.js';
 import { commendations } from '../src/commendations.js';
 import { Readout } from '../src/readout.js';
 import { SECTORS, STAGES } from '../src/campaign.js';
 import { Game } from '../src/game.js';
+import { Controls } from '../src/controls.js';
 
 const windows = [
   [1920, 1080, 1], [1920, 950, 1], [1366, 768, 1], [1440, 900, 2], [1024, 768, 1], [2560, 1440, 1], [844, 390, 3, true], [390, 844, 3, true],
@@ -124,4 +125,57 @@ test('every sector names a flagship with three phases, and medals stay honest', 
   );
   assert.equal(commendations({ ...base, hitsTaken: 0 })[0].name, 'Untouched');
   assert.deepEqual(commendations({ ...base, outcome: 'gameover', stage: 1 }), []);
+});
+
+const HAND = [
+  [844, 390, 3], [844, 340, 3], [932, 430, 3], [740, 360, 3], [667, 375, 2], [568, 320, 2],
+];
+
+test('a phone on its side gets menus on a grid of their own, never smaller than the field', () => {
+  for (const [width, height, ratio] of HAND) {
+    const view = { width, height, ratio, coarse: true }, field = compose(view), page = leaf(view), name = width + 'x' + height;
+    assert.ok(page.low && !page.wide && !page.sill, name);
+    assert.ok(page.scale > field.scale && page.css >= 1, name + ' reads');
+    assert.ok(page.w >= 505 && page.h >= 291, `${name} holds a page: ${page.w}x${page.h}`);
+    assert.ok(page.thumb * page.css >= 44, name);
+    assert.ok(450 * field.scale >= height * ratio * 0.92, name + ' field fills the height');
+  }
+  const notched = leaf({ width: 844, height: 390, ratio: 3, coarse: true, inset: { top: 0, right: 47, bottom: 21, left: 47 } });
+  assert.ok(notched.w - notched.left - notched.right >= 505 && notched.left * notched.css >= 47);
+});
+
+test('every other window has one grid for menus and field', () => {
+  for (const [width, height, ratio, coarse] of windows.filter(w => w[1] >= 450 || w[0] < w[1])) {
+    const view = { width, height, ratio, coarse };
+    assert.deepEqual(leaf(view), compose(view), width + 'x' + height);
+  }
+});
+
+test('a tablet on its side has the full desk beside the field', () => {
+  for (const [width, height] of [[1024, 768], [1180, 820], [1133, 744], [1366, 1024]]) {
+    const box = compose({ width, height, ratio: 2, coarse: true });
+    assert.ok(box.wide && !box.upright, width + 'x' + height);
+    assert.ok(450 * box.css >= height * 0.8, width + 'x' + height);
+  }
+  assert.ok(compose({ width: 768, height: 1024, ratio: 2, coarse: true }).upright);
+});
+
+test('a finger that is down when the window changes goes on from where the aircraft is', () => {
+  const heard = {}, canvas = { addEventListener: (type, hear) => (heard[type] = hear), setPointerCapture() {}, focus() {} }, player = { x: 300, y: 700 };
+  let zoom = 1;
+  const controls = new Controls(canvas, (x, y) => ({ x: x * zoom, y: y * zoom }));
+  Object.assign(controls, { live: () => true, player: () => player });
+  const finger = (x, y) => ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, preventDefault() {} });
+  heard.pointerdown(finger(100, 100));
+  heard.pointermove(finger(110, 90));
+  assert.deepEqual(controls.aim, { x: 310, y: 690 });
+  Object.assign(player, controls.aim);
+  zoom = 2;
+  controls.anchor();
+  assert.deepEqual(controls.aim, { x: 310, y: 690 });
+  heard.pointermove(finger(115, 90));
+  assert.deepEqual(controls.aim, { x: 320, y: 690 });
+  controls.clear();
+  controls.anchor();
+  assert.equal(controls.pointer, null);
 });

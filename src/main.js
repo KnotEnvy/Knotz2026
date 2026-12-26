@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const layout = new Layout($('stage'));
 const game = new Game();
 const audio = new AudioEngine();
-const renderer = new Renderer($('game'), layout.box);
+const renderer = new Renderer($('game'), layout);
 try {
   await Promise.all([
     renderer.load(k => {

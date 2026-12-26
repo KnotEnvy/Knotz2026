@@ -1,6 +1,7 @@
 import { margin } from './gfx/backdrop.js';
 import { shore } from './gfx/ending.js';
 import { trim } from './gfx/kit.js';
+import { waitPage } from './gfx/transitions.js';
 import { FramePacer } from './gfx/pacer.js';
 import { Controls, DIRECTIONS } from './controls.js';
 import { Flight } from './flight.js';
@@ -73,12 +74,21 @@ export class Shell {
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => this.audio.unlock(), { capture: true });
     this.renderer.canvas.addEventListener('webglcontextlost', () => this.pause());
     this.renderer.redraw = () => this.repaint();
-    const settle = ({ w }) => {
+    const settle = () => {
+      const { w } = this.layout.leaf;
       for (const [name, inset] of [['title', margin(w)], ['shore', shore(w)]])
         this.layout.stage.style.setProperty('--' + name + '-mount', inset + 'px');
     };
-    settle(this.layout.box);
-    this.layout.listeners.push(settle, () => this.repaint());
+    settle();
+    let { upright } = this.layout.field;
+    this.layout.listeners.push(settle, () => {
+      const turned = upright !== this.layout.field.upright;
+      upright = this.layout.field.upright;
+      if (turned) this.pause();
+      this.controls.anchor();
+      this.repaint();
+      if (this.stale) this.renderer.page(waitPage);
+    });
     this.go('title');
     this.last = performance.now();
     requestAnimationFrame(now => this.frame(now));
@@ -92,6 +102,7 @@ export class Shell {
     this.sheet?.root.setAttribute('hidden', '');
     this.sheet = null;
     this.screen = this.root.dataset.screen = name;
+    this.layout.lay(name === 'play' ? 'field' : 'leaf');
     for (const [key, { root }] of Object.entries(this.screens)) root.hidden = key !== name && !(key === 'play' && name === 'pause');
     this.screens.play.root.inert = name !== 'play';
     this.controls.clear();

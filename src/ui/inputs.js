@@ -1,9 +1,22 @@
 import { h, icon, setText } from './dom.js';
 
+const SCALE = 110 / 1.02;
+
 export function slider(shell, id, name, label) {
   const input = h('input', { id, type: 'range', min: 0, max: 100, step: 1, 'aria-label': label + ' volume' }), fill = h('i.fill'),
     knob = h('i.knob', {}, icon('knob-rest'), icon('knob-focus')), value = h('output.label', { for: id });
   input.addEventListener('input', () => shell.set(name, Number(input.value)));
+  const slide = event => {
+    if (event.pointerType !== 'touch') return;
+    event.preventDefault();
+    const { left, width } = input.getBoundingClientRect(), value = Math.round(((event.clientX - left) / width) * SCALE - SCALE / 2 + 50);
+    shell.set(name, Math.max(0, Math.min(100, value)));
+  };
+  input.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') input.setPointerCapture(event.pointerId);
+    slide(event);
+  });
+  input.addEventListener('pointermove', slide);
   shell.listeners.push(() => {
     const level = shell.settings[name];
     input.value = level;

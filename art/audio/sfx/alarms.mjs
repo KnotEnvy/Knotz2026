@@ -18,16 +18,16 @@ function siren(p, at, len, low, high) {
   p.hiss(t => ease(t / (len * 0.5)) * (1 - ease((t - len + 0.12) / 0.12)), null, { gain: 0.2, at, len, wide: true, sweep: ['bp', t => 400 + 1500 * (1 - exp(t, len * 0.4)), 0.4] });
 }
 function quarters(r) {
-  const p = new Patch(3.15, r, 2), horn = new Patch(3.15, r, 2);
-  for (const [at, gain, pan] of [[0.0001, 1.15, 0], [0.8, 1.05, 0.12], [1.6, 1, -0.12]]) {
-    const b = warhorn(r, at > 1 ? 1.05 : 0.6);
+  const p = new Patch(2.4, r, 2), horn = new Patch(2.4, r, 2);
+  for (const [at, gain, pan] of [[0.0001, 1.15, 0], [0.74, 1.05, -0.12]]) {
+    const b = warhorn(r, at > 0.5 ? 1 : 0.58);
     horn.add(b, gain, at, pan);
     for (const [late, g, side] of [[0.13, 0.26, -0.7], [0.21, 0.2, 0.8]]) horn.add(eq(Float32Array.from(b), ['hp', 120, 0.6], ['lp', 900, 0.6]), gain * g, at + late, side);
   }
-  horn.room('hall', 0.3);
+  horn.room('hall', 0.2);
   p.add(horn.c);
-  siren(p, 0.15, 2.98, 48, 190);
-  return p.drive(1.15).room('sky', 0.2).eq(['hp', 36, 0.7], ['lp', 4000, 0.6]).out(0.12);
+  siren(p, 0.15, 1.75, 48, 190);
+  return p.drive(1.15).room('sky', 0.14).eq(['hp', 36, 0.7], ['lp', 4000, 0.6]).out(0.5);
 }
 function tear(p, r, { at, len, from, to, gain, pan }) {
   let next = 0; const grip = [];

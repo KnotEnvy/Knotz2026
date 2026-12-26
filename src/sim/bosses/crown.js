@@ -2,6 +2,7 @@ const CROWN_AIMED_FAN = 0.16, CROWN_FINAL_FAN = 16, CROWN_FINAL_COUNTER_EVERY = 
 const CROWN_FAN_PACE = 95, CROWN_RING_PACE = -28;
 const CROWN_EYE = 24, CROWN_BROW = 72, CROWN_GATE = 190;
 const LANCE_REST = 0.35, LANCE_LOCK = 0.45, LANCE_END = 1.95, LANCE_CLEAR = 0.1;
+export const CROWN_SURFACES = 120;
 
 export const crown = {
   _crownGuns(e,salvo) {

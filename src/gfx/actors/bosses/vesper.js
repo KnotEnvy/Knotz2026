@@ -1,5 +1,5 @@
 import { art, arts } from '../../core/atlas.js';
-import { LIT, rgba } from '../../core/batch.js';
+import { FLIP, LIT, SILHOUETTE, rgba } from '../../core/batch.js';
 import { TAU, clamp } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, embers, flotsam, muzzle, smoulder, splash } from '../../fx/combat.js';
@@ -15,8 +15,8 @@ const SCOUT = art('enemies/scout'), WASH = art('world/sea_wash');
 const OMEN = art('bosses/vesper_omen'), GLINT = art('bosses/vesper_glint');
 
 const LIFT = 26, ARRIVE = 2.8, TELL = 0.5;
-const PASS = { x: 240, from: 530, to: 318, bend: 36, enters: 0.3, wheels: 1.35, slows: 2.25, hangs: 2.65, drift: 16 };
-const HANG = [PASS.x - PASS.bend * 2, PASS.to + PASS.drift];
+const PASS = { from: -70, to: 165, y: 290, bend: 40, enters: 0.3, turns: 1.5, hangs: 2.2 };
+const HANG = [PASS.to + PASS.bend, PASS.y + PASS.bend];
 const GLINTS = [[2.5, 58, 40], [2.86, 104, 26]], SHINE = [[0.5, -62, -4], [1.05, 14, 40]];
 const SUN = '#ffd9a8', RUN = rgba(150, 255, 236);
 const GUNS = [['a', 'gun_a', MAIN], ['b', 'gun_b', MAIN], ['l', 'gun_l', SIDE], ['r', 'gun_r', SIDE]];
@@ -239,27 +239,24 @@ function glint(view, x, y, since) {
   view.light.add(x, y, 70, SUN, 0.5);
 }
 
-function overhead(view, turn, x, y) {
-  view.sea.shadow(turn < 16 ? OMEN : HULL, turn < 16 ? turn : 0, x, y, 0);
+function overhead(view, turn, x, y, weight = 1) {
+  const whole = turn >= 8, sprite = whole ? HULL : OMEN, cast = rgba(Math.round(229 - 76 * weight), 0, 0, 0);
+  view.sea.mask.frame(sprite, sprite.frames[whole ? 0 : turn], x, y, SILHOUETTE | (whole ? 0 : FLIP), cast);
 }
 
 actor('herald:1', (t, view) => {
   heralded = view.time;
   if (!view.sector.sea) return;
   for (const [at, x, y] of GLINTS) glint(view, x, y, t - at);
-  if (view.reduced || t >= PASS.hangs) return overhead(view, 16, HANG[0], HANG[1]);
+  if (view.reduced || t >= PASS.hangs) return overhead(view, 8, HANG[0], HANG[1]);
   if (t < PASS.enters) return;
-  if (t < PASS.wheels) {
-    const k = (t - PASS.enters) / (PASS.wheels - PASS.enters);
-    return overhead(view, 0, PASS.x, Math.round(PASS.from + (PASS.to - PASS.from) * k));
+  if (t < PASS.turns) {
+    const k = (t - PASS.enters) / (PASS.turns - PASS.enters);
+    return overhead(view, 0, Math.round(PASS.from + (PASS.to - PASS.from) * k), PASS.y);
   }
-  if (t < PASS.slows) {
-    const k = (t - PASS.wheels) / (PASS.slows - PASS.wheels), round = (1.55 * k - 0.55 * k * k) * Math.PI;
-    const x = PASS.x - PASS.bend + Math.cos(round) * PASS.bend, y = PASS.to - Math.sin(round) * PASS.bend;
-    return overhead(view, Math.round((round / Math.PI) * 16), Math.round(x), Math.round(y));
-  }
-  const k = (t - PASS.slows) / (PASS.hangs - PASS.slows);
-  overhead(view, 16, HANG[0], Math.round(PASS.to + PASS.drift * (1 - (1 - k) ** 2)));
+  const k = (t - PASS.turns) / (PASS.hangs - PASS.turns), round = (1 - (1 - k) ** 2) * (Math.PI / 2);
+  const x = PASS.to + Math.sin(round) * PASS.bend, y = PASS.y + PASS.bend - Math.cos(round) * PASS.bend;
+  overhead(view, Math.round((round / (Math.PI / 2)) * 8), Math.round(x), Math.round(y));
 });
 
 actor('boss:VESPER', (b, view) => {
@@ -275,7 +272,7 @@ actor('boss:VESPER', (b, view) => {
   }
   if (dive) {
     const to = [x + Math.round(LIFT * 0.62), y + LIFT];
-    overhead(view, 16, Math.round(HANG[0] + (to[0] - HANG[0]) * close), Math.round(HANG[1] + (to[1] - HANG[1]) * close));
+    overhead(view, 8, Math.round(HANG[0] + (to[0] - HANG[0]) * close), Math.round(HANG[1] + (to[1] - HANG[1]) * close), coming);
     for (const [at, dx, dy] of SHINE) glint(view, x + dx, y + dy, b.age - at);
   } else if (view.sector.sea) sea.shadow(HULL, frame, x, y, lift);
   view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
