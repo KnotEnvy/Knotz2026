@@ -176,7 +176,10 @@ try {
   for (let i = 0; i < 180 * 180; i++) big.data.copy(touch.data, i * 4, (icon.w * 2 * 8 + 64) * 4, (icon.w * 2 * 8 + 64) * 4 + 4);
   await save('brand/apple-touch-icon.png', blit(touch, big, 26, 26));
   const card = blank(600, 315), lift = -96;
-  for (const layer of ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scud']) blit(card, await raw('title/scene#' + layer, 0), -150, lift);
+  for (const layer of ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scud']) {
+    const scene = await raw('title/scene#' + layer, 0);
+    blit(card, scene, 290 - (scene.w >> 1), lift);
+  }
   for (const [id, px, py] of [['wraith', 540, 118], ['manta', 442, 158], ['kestrel', 330, 214]]) for (const layer of ['hull', 'glow']) {
     const image = await raw(`${AIRCRAFT[id]}#${layer}`, 0), [bx, by, bw, bh] = box([await raw(`${AIRCRAFT[id]}#hull`, 0)]);
     blit(card, image, px - bx - (bw >> 1), py - by - (bh >> 1));

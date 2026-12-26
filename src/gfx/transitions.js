@@ -6,7 +6,7 @@ import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
 const chart = (name, w, h, x, across) => ({ x, across, h, ...Object.fromEntries(['sheet', 'route', 'inked', 'lit'].map(layer => [layer, art(name + '#' + layer, w, h)])) });
 const LOGO = art('ui/logo_compact'), GATE = Object.fromEntries(['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow'].map(name => [name, art('title/interlude#' + name)]));
-const BOLTS = [.9, 2.05];
+const BOLTS = [.9, 2.05], WORDS = .5;
 const WIDE = chart('ui/chart_route', 800, 450, 22, 126), TALL = chart('ui/chart_route_phone', 270, 284, 9, 42);
 export const CARD_TIME = 3.4;
 export const ACT_PAGE = 3;
@@ -70,31 +70,29 @@ function through(layer, w, h, age, still) {
   const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w), k = still ? .35 : Math.min(1, age / ACT_PAGE), push = k * k * .7 + k * .3;
   const [first] = glow.tag('sea'), [flash, after] = glow.tag('strike'), since = still ? 9 : Math.min(...BOLTS.map(at => age >= at ? age - at : 9));
   const wave = still ? first : sea.at(age, 'sea'), lit = since < .06 ? flash : since < .17 ? after : since > .24 && since < .3 ? flash : wave;
-  const apart = Math.round(push * 80), sink = Math.round(push * 20), climb = Math.round((1 - k) * 22) - 6, past = { dx: -Math.round(push * 12), dy: Math.round(push * 8) }, away = { dx: Math.round(k * 5), dy: climb };
-  const middle = sky.w >> 1, level = glow.points.horizon[0][1] + 10, [hull, craft] = [wreck.frames[0], flight.frames[0]], near = Math.min(hull.ox, craft.ox) - 24, far = Math.max(hull.ox + hull.w, craft.ox + craft.w) + 24, between = craft.ox - 8;
+  const climb = Math.round((1 - k) * 22) - 6, near = { dx: -Math.round(push * 80), dy: Math.round(push * 20) }, far = { dx: Math.round(push * 44), dy: Math.round(push * 9) }, away = { dx: Math.round(k * 5), dy: climb };
+  const middle = Math.round(sky.w * .53), level = glow.points.horizon[0][1] + 10, craft = flight.frames[0], plume = { from: craft.ox - 16, to: craft.ox + craft.w + 5, top: craft.oy - 8, bottom: craft.oy + craft.h + 14 };
   show(layer, sky, 0, view);
-  show(layer, glow, lit, view, { bottom: level });
+  show(layer, glow, lit, view, { bottom: plume.top });
+  show(layer, glow, lit, view, { top: plume.top, bottom: level, from: plume.to });
   show(layer, fleet, 0, view, { dx: Math.round(k * 3) });
   show(layer, sea, wave, view);
   deepen(layer, sea, wave, view, h);
-  show(layer, wreck, 0, view, past);
-  show(layer, glow, lit, view, { top: level, from: near, to: between, ...past });
   show(layer, flight, 0, view, away);
-  show(layer, glow, lit, view, { top: level, from: between, to: far, ...away });
-  for (const [from, to, lamps, dx] of [[0, middle, near, -apart], [middle, sky.w, far, apart]]) {
-    const side = { from, to, dx, dy: sink };
-    show(layer, gate, 0, view, side);
-    deepen(layer, gate, 0, view, h, side);
-    show(layer, glow, lit, view, { ...side, top: level, from: Math.max(from, dx > 0 ? lamps : 0), to: Math.min(to, dx > 0 ? sky.w : lamps) });
-  }
+  show(layer, glow, lit, view, { ...plume, ...away });
+  show(layer, gate, 0, view, { from: middle, ...far });
+  show(layer, gate, 0, view, { to: middle, ...near });
+  show(layer, wreck, wave, view, near);
+  show(layer, glow, lit, view, { top: level, to: middle, ...near });
   mount(layer, view, w, h);
 }
 
 export function actPage(layer, w, h, stage, age, { still = false, top = 0 } = {}) {
   const act = actAt(stage), cx = w >> 1, y = top + (w >= 700 ? 26 : 20), style = { align: .5, depth: 2 };
   through(layer, w, h, age, still);
+  if (!still && age <= WORDS) return;
   write(layer, act.name, cx, y, { ...style, tint: brass[4] });
-  if (!still && age <= .15) return;
-  const under = headline(layer, act.title, cx, y + 15 - (still || age > .2 ? 0 : 3), w - 16, style);
+  if (!still && age <= WORDS + .15) return;
+  const under = headline(layer, act.title, cx, y + 15 - (still || age > WORDS + .2 ? 0 : 3), w - 16, style);
   write(layer, act.line, cx, under, { align: .5, size: 'text', tint: ivory[4] });
 }
