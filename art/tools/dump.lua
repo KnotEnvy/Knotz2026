@@ -25,12 +25,19 @@ local function dump(source, index)
   end
   info.sliced = #sprite.slices > 0
   local special = {}
-  each(sprite.layers, function(layer)
+  if source.only then
+    local found = false
+    each(sprite.layers, function(layer)
+      if not layer.isGroup then layer.isVisible = layer.name == source.only; found = found or layer.isVisible end
+    end)
+    if not found then error(source.path .. " has no layer " .. source.only) end
+  end
+  if not source.only then each(sprite.layers, function(layer)
     if SPECIAL[layer.name] then special[layer.name] = layer end
   end)
   each(sprite.layers, function(layer)
     if SPECIAL[layer.name] or layer.name:sub(1, 1) == "_" then layer.isVisible = false end
-  end)
+  end) end
   for i = 1, #sprite.frames do
     local image = Image(sprite.width, sprite.height, ColorMode.RGB)
     image:drawSprite(sprite, i)

@@ -1,0 +1,66 @@
+.key-rest{border-style:solid;border-width:6px 6px 10px 6px;border-image:url(../assets/ui/key-rest.png) 24 24 40 24 fill stretch}
+.key-focus{border-style:solid;border-width:6px 6px 10px 6px;border-image:url(../assets/ui/key-focus.png) 24 24 40 24 fill stretch}
+.key-pressed{border-style:solid;border-width:6px 6px 10px 6px;border-image:url(../assets/ui/key-pressed.png) 24 24 40 24 fill stretch}
+.key-disabled{border-style:solid;border-width:6px 6px 10px 6px;border-image:url(../assets/ui/key-disabled.png) 24 24 40 24 fill stretch}
+.tab-active{border-style:solid;border-width:5px 6px 5px 6px;border-image:url(../assets/ui/tab-active.png) 20 24 20 24 fill stretch}
+.tab-idle{border-style:solid;border-width:5px 6px 5px 6px;border-image:url(../assets/ui/tab-idle.png) 20 24 20 24 fill stretch}
+.paper{border-style:solid;border-width:4px 7px 7px 4px;border-image:url(../assets/ui/paper.png) 16 28 28 16 fill stretch}
+.chart{border-style:solid;border-width:12px 15px 15px 12px;border-image:url(../assets/ui/chart.png) 48 60 60 48 fill repeat}
+.board{border-style:solid;border-width:8px 11px 11px 8px;border-image:url(../assets/ui/board.png) 32 44 44 32 fill stretch}
+.placard{border-style:solid;border-width:3px 3px 3px 3px;border-image:url(../assets/ui/placard.png) 12 12 12 12 fill stretch}
+.tag{border-style:solid;border-width:6px 8px 9px 12px;border-image:url(../assets/ui/tag.png) 24 32 36 48 fill stretch}
+.track{border-style:solid;border-width:2px 4px 2px 4px;border-image:url(../assets/ui/track.png) 8 16 8 16 fill stretch}
+.touch{border-style:solid;border-width:7px 9px 12px 8px;border-image:url(../assets/ui/touch.png) 28 36 48 32 fill stretch}
+.touch-down{border-style:solid;border-width:10px 9px 9px 8px;border-image:url(../assets/ui/touch-down.png) 40 36 36 32 fill stretch}
+.rule-pencil{height:5px;background:url(../assets/ui/rule-pencil.png) 0 0/16px 5px repeat-x}
+.rule-double{height:5px;background:url(../assets/ui/rule-double.png) 0 0/16px 5px repeat-x}
+.rule-scale{height:5px;background:url(../assets/ui/rule-scale.png) 0 0/16px 5px repeat-x}
+.rule-route{height:5px;background:url(../assets/ui/rule-route.png) 0 0/16px 5px repeat-x}
+.fill{height:7px;background:url(../assets/ui/fill.png) 0 0/16px 7px repeat-x}
+.portrait-kestrel{width:112px;height:98px;background:url(../assets/ui/portrait-kestrel.png) 0 0/336px 98px;animation:portrait-kestrel 0.21000000000000002s steps(3) infinite}@keyframes portrait-kestrel{to{background-position-x:-336px}}
+.portrait-manta{width:73px;height:49px;background:url(../assets/ui/portrait-manta.png) 0 0/219px 49px;animation:portrait-manta 0.21000000000000002s steps(3) infinite}@keyframes portrait-manta{to{background-position-x:-219px}}
+.portrait-wraith{width:52px;height:45px;background:url(../assets/ui/portrait-wraith.png) 0 0/156px 45px;animation:portrait-wraith 0.21000000000000002s steps(3) infinite}@keyframes portrait-wraith{to{background-position-x:-156px}}
+.cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}@keyframes cursor{to{background-position-x:-16px}}
+.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 297px no-repeat}
+.grade-s{width:68px;height:68px;background-position:0px 0px}
+.grade-a{width:68px;height:68px;background-position:-70px 0px}
+.grade-b{width:68px;height:68px;background-position:-140px 0px}
+.grade-c{width:68px;height:68px;background-position:0px -70px}
+.grade-d{width:68px;height:68px;background-position:-70px -70px}
+.stamp-flagship{width:99px;height:30px;background-position:-140px -70px}
+.stamp-cleared{width:93px;height:30px;background-position:0px -140px}
+.stamp-paused{width:81px;height:30px;background-position:-95px -140px}
+.stamp-new-record{width:132px;height:29px;background-position:0px -172px}
+.stamp-lost{width:57px;height:29px;background-position:-134px -172px}
+.badge-kestrel{width:29px;height:29px;background-position:-193px -172px}
+.badge-manta{width:29px;height:29px;background-position:-224px -172px}
+.badge-wraith{width:29px;height:29px;background-position:0px -203px}
+.badge-vesper-met{width:25px;height:25px;background-position:-31px -203px}
+.badge-vesper-locked{width:25px;height:25px;background-position:-58px -203px}
+.badge-aurelia-met{width:25px;height:25px;background-position:-85px -203px}
+.badge-aurelia-locked{width:25px;height:25px;background-position:-112px -203px}
+.badge-crown-met{width:25px;height:25px;background-position:-139px -203px}
+.badge-crown-locked{width:25px;height:25px;background-position:-166px -203px}
+.badge-leviathan-met{width:25px;height:25px;background-position:-193px -203px}
+.badge-leviathan-locked{width:25px;height:25px;background-position:-220px -203px}
+.badge-halcyon-met{width:25px;height:25px;background-position:0px -234px}
+.badge-halcyon-locked{width:25px;height:25px;background-position:-27px -234px}
+.badge-sovereign-met{width:25px;height:25px;background-position:-54px -234px}
+.badge-sovereign-locked{width:25px;height:25px;background-position:-81px -234px}
+.logo-dark{width:150px;height:20px;background-position:0px -261px}
+.clip{width:44px;height:16px;background-position:-152px -261px}
+.knob-rest{width:11px;height:15px;background-position:-198px -261px}
+.knob-focus{width:11px;height:15px;background-position:-211px -261px}
+.switch-off{width:26px;height:14px;background-position:-224px -261px}
+.switch-on{width:26px;height:14px;background-position:0px -283px}
+.switch-off-focus{width:26px;height:14px;background-position:-28px -283px}
+.switch-on-focus{width:26px;height:14px;background-position:-56px -283px}
+.ribbon-gold{width:23px;height:10px;background-position:-84px -283px}
+.ribbon-teal{width:23px;height:10px;background-position:-109px -283px}
+.ribbon-paper{width:23px;height:10px;background-position:-134px -283px}
+.ribbon-hot{width:23px;height:10px;background-position:-159px -283px}
+.icon-roll{width:13px;height:9px;background-position:-184px -283px}
+.icon-bomb{width:13px;height:9px;background-position:-199px -283px}
+.icon-pause{width:13px;height:9px;background-position:-214px -283px}
+.pip-full{width:8px;height:7px;background-position:-229px -283px}
+.pip-empty{width:8px;height:7px;background-position:-239px -283px}
