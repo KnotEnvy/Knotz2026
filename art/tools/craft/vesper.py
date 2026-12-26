@@ -254,7 +254,6 @@ def breakup(pal, f):
         body, glow, line = final * (cut & ~f.glow)[..., None], final * (cut & f.glow)[..., None], blank(W, H)
         line[rim(cut)] = (*pal["steel2"], 255)
         s.frame({"waterline": line, "hull": body, "glow": glow}, 100)
-        s.hidden.add("waterline")
         ys, xs = np.nonzero(cut)
         s.point("mass", int(xs.mean()), int(ys.mean()))
         out.append(s)
