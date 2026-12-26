@@ -10,13 +10,22 @@ const gears = (b, bar, list, v = 0.62) => b.play('pluck', 'gears', bar, arpNotes
 const shop = (b, count) => beats(b, count, i => b.drums('metal', i, i % 2 ? SHOP2 : SHOP));
 function plant(b) { b.track('gears', { stem: 'core', gain: -5, eq: [['hp', 260, 0.7], ['pk', 3400, 0.7, -3], ['lp', 5200, 0.6]], send: { echo: -13, studio: -15 } }); b.tracks.get('metal').gain = -7; b.tracks.get('vlns').gain = -3.5; }
 
+const BLOWS = '1..1..4.1..1.4..';
+function forge(b, bar, count, v = 1) {
+  b.track('blows', { stem: 'core', gain: -2.5, eq: [['hp', 90, 0.7], ['lp', 7000, 0.6]], send: { hall: -10, kit: -14 } });
+  b.track('bellows', { stem: 'core', gain: -4, send: { studio: -14 } });
+  beats(b, count, i => {
+    b.play('hammer', 'blows', bar + i, [...BLOWS].flatMap((k, q) => (k === '.' ? [] : [{ b: q / 4, d: 1, p: k === '4' ? 82 : 78, v: q % 8 ? 0.7 : 1 }])), { vel: v, scatter: 0.35, loose: 2 });
+    b.play('bellows', 'bellows', bar + i, [{ b: 0.5, d: 1.4, p: 0, v: 0.8 }, { b: 2.5, d: 1.4, p: 0, v: 1 }], { vel: v });
+  });
+}
 function lift(b) {
-  plant(b); const c = ['B', 'B', 'C#/B', 'F#']; shop(b, 4); gears(b, 0, c); b.drums('kit', 2, { k: 'X.......X.......', m: '..x...x...x...x.' }); b.drums('kit', 3, LAST); b.sub('sub', 0, line('B1:16 | B1:8 | F#2:8')); b.bass('bass', 0, line('B1:15 r:1 | B1:8 | F#2:4 A#2:4'));
+  plant(b); forge(b, 0, 4); const c = ['B', 'B', 'C#/B', 'F#']; shop(b, 4); gears(b, 0, c); b.drums('kit', 2, { k: 'X.......X.......', m: '..x...x...x...x.' }); b.drums('kit', 3, { k: 'X...X...X.X.X.X.' }); b.sub('sub', 0, line('B1:16 | B1:8 | F#2:8')); b.bass('bass', 0, line('B1:15 r:1 | B1:8 | F#2:4 A#2:4'));
   b.play('strings', 'vlns', 0, line('F#5:16 | E#5:8 | F#5:4 A#5:4'), { attack: 0.5, vel: 0.8 }); b.play('brass', 'horns', 0, line('r:8 | F#3:3 B3:3 C#4:2 | E#4:6 C#4:2 | F#4:8'), { kind: 'horns' }); b.chords('pad', 'pad', 0, c.map(x => [x, 4]), { low: 54, attack: 0.5, release: 0.5, cutoff: 1400, v: 0.75 }); riser(b, 'fx', 16, 2, 0.4);
 }
 const WORK = ['B', 'B', 'C#/B', 'C#/B', 'B', 'D#m', 'C#', 'F#', 'G#m', 'E', 'B', 'F#', 'G#m', 'E', 'C#7', 'F#'];
 function works(b) {
-  plant(b); shop(b, 16); gears(b, 0, WORK); beats(b, 16, i => { b.drums('kit', i, i % 8 === 7 ? LAST : i % 2 ? RISE2 : RISE); if (i % 8 === 0) crash(b, i); b.drums('perc', i, { a: 'x.o.x.o.x.o.x.o.', p: 'X.....x.....x...' }); });
+  plant(b); forge(b, 0, 8, 0.85); shop(b, 16); gears(b, 0, WORK); beats(b, 16, i => { b.drums('kit', i, i % 8 === 7 ? LAST : i < 4 ? { k: 'X.......X.......', m: '..x...x...x...x.' } : i % 2 ? RISE2 : RISE); if (i % 8 === 0) crash(b, i); b.drums('perc', i, { a: 'x.o.x.o.x.o.x.o.', p: 'X.....x.....x...' }); });
   const m = line(FORGE); b.lead('ldsyn', 0, m, { open: 3400, pulse: 0.3 }); b.play('strings', 'vlns', 0, shift(m, 0, 12, 0.8), { attack: 0.05 }); b.play('brass', 'horns', 8, from(m, 32, -12), { kind: 'horns' }); b.guitarLead('ldgtr', 12, from(m, 48), { pan: 0.15 });
   b.play('strings', 'celli', 0, line('B2:4 F#3:4 | D#3:4 B3:4 | C#3:4 G#3:4 | E#3:4 G#3:4 | B2:4 F#3:4 | D#3:4 A#3:4 | C#3:4 E#3:4 | F#3:4 A#3:4 | G#3:4 D#3:4 | E3:4 B3:4 | F#3:4 D#3:4 | F#3:4 C#3:4 | G#3:4 B3:4 | E3:4 G#3:4 | E#3:4 G#3:4 | A#3:4 C#4:4'), { kind: 'celli', attack: 0.07 });
   b.bass('bass', 0, each(WORK, i => (i < 8 ? [[0, 0.7, 0, 1], [0.75, 0.7, 0, 0.8], [1.5, 0.45, 12, 0.75], [2, 0.7, 0, 0.95], [2.75, 0.7, 0, 0.8], [3.5, 0.45, 7, 0.8]] : DRIVE()), 33)); under(b, WORK, 0.8, 33); b.power('rhy', 0, powers(WORK.slice(0, 8), 'm1 m1 m1 a3 m1 m1', 40)); b.power('rhy', 8, powers(WORK.slice(8), 'a3 a3 a2', 40));
