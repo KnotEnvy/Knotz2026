@@ -1,6 +1,6 @@
-import { SR, TAU, Biquad, Drift, Osc, Svf, clamp, eq, exp, hz, noise, secs } from '../lib/dsp.mjs';
+import { SR, TAU, Biquad, Drift, Osc, Svf, clamp, eq, exp, hz, secs } from '../lib/dsp.mjs';
 
-const BRASS = {
+export const BRASS = {
   trumpets: { players: 3, open: 9.5, floor: 1.6, body: [['hp', 170, 0.7], ['pk', 1250, 1.1, 4], ['pk', 2400, 1.2, 2], ['pk', 3600, 1.1, -3], ['lp', 8200, 0.6]], spread: 0.5 },
   horns: { players: 4, open: 5.2, floor: 1.35, body: [['hp', 90, 0.7], ['pk', 420, 1, 4], ['pk', 850, 1.2, 1.5], ['pk', 2200, 1, -4], ['lp', 3900, 0.6]], spread: 0.7 },
   trombones: { players: 3, open: 15, floor: 2.2, body: [['hp', 60, 0.7], ['pk', 220, 1, 1.5], ['pk', 560, 1.1, 3.5], ['pk', 1500, 1, 2], ['pk', 3200, 1, -3], ['lp', 6200, 0.6]], spread: 0.6 },
