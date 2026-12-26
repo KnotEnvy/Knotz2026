@@ -1,0 +1,29 @@
+GIMP Palette
+Name: Storm Atlas sector 6, what the great mirror remembers
+Columns: 7
+#
+ 14  18  34	mercury 0
+ 24  32  56	mercury 1
+ 40  54  84	mercury 2
+ 62  82 114	mercury 3
+ 94 118 146	mercury 4
+136 160 180	mercury 5
+184 202 210	mercury 6
+ 14  42  58	brine 0
+ 22  68  84	brine 1
+ 36 102 112	brine 2
+ 70 144 144	brine 3
+128 188 176	brine 4
+ 18  40  44	lichen 0
+ 30  64  58	lichen 1
+ 52  94  72	lichen 2
+ 92 130  92	lichen 3
+ 62  38  62	flush 0
+104  58  72	flush 1
+150  86  86	flush 2
+190 128 112	flush 3
+220 180 156	flush 4
+ 30  24  60	gloaming 0
+ 52  42  92	gloaming 1
+ 84  68 128	gloaming 2
+126 106 160	gloaming 3
