@@ -3,7 +3,7 @@ import { RINGS } from './rings.js';
 import { SCROLL_RATE } from './constants.js';
 
 const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
-const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 11;
+const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 20, ARM = 7, LEADER_HP = 0.31, WHIRL_VALUE = 1.8;
 const AMBUSH = { 1: [[2592, 218, 170, 110], [2738, 245, 180, 76]], 3: [[3800, 226, 158, 96], [3700, 62, 122, 150], [4120, 216, 146, 110], [4166, 58, 124, 90]] };
 const QUAY_FUSE = 0.42;
 const both = [-1, 1];
@@ -264,8 +264,18 @@ const WAVES = {
     return [wedge[0], null];
   },
   maelstrom() {
-    const squad = this._newSquad(), y0 = GROUND * this.stageTime - MAELSTROM, n = 13;
-    return [this._ringOf('whirl', n * 2, i => (i % n) / n + Math.floor(i / n), { squad, y0, hp: WHIRL_HP * this._mettle(21), fireAt: 2.6, every: 4 })[n - 1], null];
+    const y0 = GROUND * this.stageTime - MAELSTROM, hp = WHIRL_HP * this._mettle(21);
+    const leaders = ['wing', 'scout'].map((type, arm) => {
+      const squad = this._newSquad();
+      const flock = Array.from({ length: ARM }, (_, k) => {
+        const e = this._enemy(k ? type : 'ace', RINGS.whirl.x, -90, { fireAt: k % 3 ? 99 : 2.6 + arm * 1.1, fireRate: 2.4, squad }), plain = e.hp;
+        e.hp = e.maxHp *= k ? hp : hp * LEADER_HP;
+        e.value *= WHIRL_VALUE;
+        return Object.assign(e, { ring: 'whirl', slot: arm + (0.999 * k) / (ARM - 1), y0, fall: GROUND, amp: 0, plain, leads: !k });
+      });
+      return flock[0];
+    });
+    return [leaders[0], leaders[1]];
   },
   gate() {
     const start = 270 + (this.wave % 2 ? 60 : -60);
@@ -367,8 +377,7 @@ export const waves = {
   },
   _ringOf(ring, n, slot, { squad, y0, hp, fireAt, every }) {
     return Array.from({ length: n }, (_, i) => {
-      const type = RINGS[ring].arms && slot(i) < 1 ? 'wing' : 'scout';
-      const e = this._enemy(type, RINGS[ring].x, -90, { fireAt: i % every === 1 ? fireAt + i * 0.06 : 99, fireRate: 2.4, squad });
+      const e = this._enemy('scout', RINGS[ring].x, -90, { fireAt: i % every === 1 ? fireAt + i * 0.06 : 99, fireRate: 2.4, squad });
       e.hp = e.maxHp *= hp;
       return Object.assign(e, { ring, slot: slot(i), y0, fall: GROUND, amp: 0 });
     });
