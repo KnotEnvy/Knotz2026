@@ -1,6 +1,6 @@
 import { WHITE } from './core/batch.js';
 import { clamp } from './core/math.js';
-import { NIGHT, table } from './kit.js';
+import { brass, graticule, NIGHT, table } from './kit.js';
 
 const REPEAT = 40;
 export const SHALLOW = 400;
@@ -57,8 +57,10 @@ export function deepen(layer, sprite, index, view, h, { dy = 0, alpha = 255, ...
 export function mount(layer, view, w, h) {
   if (!view.x) return;
   const right = view.x + view.width;
-  layer.rect(0, 0, view.x, h, NIGHT);
-  layer.rect(right, 0, w - right, h, NIGHT);
-  layer.rect(view.x - 2, 0, 1, h, table[3]);
-  layer.rect(right + 1, 0, 1, h, table[3]);
+  for (const [x, edge, side] of [[0, view.x - 1, -1], [right, right, 1]]) {
+    graticule(layer, 24, (h >> 1) - 18, view.x, h, x);
+    layer.rect(side < 0 ? edge - 2 : edge, 0, 3, h, NIGHT);
+    layer.rect(edge + side, 0, 1, h, brass[2]);
+    layer.rect(edge + side * 4, 0, 1, h, table[3]);
+  }
 }

@@ -2,8 +2,9 @@ import { art, arts } from './core/atlas.js';
 import { PAD, keycap, measure, paragraph, wrap, write } from './core/text.js';
 import { amber, brass, graticule, ivory, neatline, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
 import { bossWarningProgress } from '../timeline.js';
-import { SECTORS, comma, sectorAt, two } from '../campaign.js';
+import { actAt, SECTORS, STAGES, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
+import { flightTime } from '../progress.js';
 import { flank, WIDE } from '../ui/layout.js';
 import { deckKey, drawDeck } from './deck.js';
 
@@ -17,6 +18,7 @@ const BADGES = arts(
   SECTORS.slice(1).map(s => s.badge),
 );
 const PICKUPS = ['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector'].map(name => art('fx/pickup_' + name));
+const OUTER = 128, VAST = 1020;
 const BARE = { shade: null };
 
 function chartPlate(layer, stage, x, y, progress, small) {
@@ -89,20 +91,21 @@ function instruments(layer, x, y, wide, p, small) {
   write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, { tint });
 }
 
+const keyRows = special => [
+  [[...'WASD'].map(keycap).join(' '), 'MOVE'],
+  [keycap('SPACE'), 'FIRE'],
+  [keycap('SHIFT'), 'FOCUS'],
+  [keycap('C'), 'ROLL'],
+  [keycap('X'), special],
+  [keycap('ESC'), 'PAUSE'],
+];
+
 function controls(layer, x, y, wide, special) {
   const right = x + wide - 15, across = wide - 27;
   panel(layer, 'paper', x, y, wide, wide < 232 ? 203 : 192);
   write(layer, 'CONTROLS', x + 12, y + 10, { ...BARE, tint: INK });
   rule(layer, 'double', x + 12, y + 20, across);
-  const rows = [
-    [[...'WASD'].map(keycap).join(' '), 'MOVE'],
-    [keycap('SPACE'), 'FIRE'],
-    [keycap('SHIFT'), 'FOCUS'],
-    [keycap('C'), 'ROLL'],
-    [keycap('X'), special],
-    [keycap('ESC'), 'PAUSE'],
-  ];
-  rows.forEach(([keys, label], k) => {
+  keyRows(special).forEach(([keys, label], k) => {
     write(layer, keys, x + 12, y + 32 + k * 17, { ...BARE, size: 'text', tint: INK });
     write(layer, label, right, y + 33 + k * 17, { ...BARE, align: 1, tint: INK_SOFT });
   });
@@ -170,6 +173,55 @@ function dossier(layer, x, y, wide, game, model) {
   else if (!fallen) paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
 }
 
+function voyageLog(layer, x, y, game) {
+  const here = game.stage, { practiceStage: drill } = game, pitch = 62, at = n => y + 34 + (STAGES.length - n) * pitch;
+  panel(layer, 'paper', x, y, OUTER, 422);
+  write(layer, 'ROUTE', x + 10, y + 10, { ...BARE, tint: INK });
+  write(layer, actAt(here).name, x + OUTER - 14, y + 10, { ...BARE, align: 1, tint: INK_SOFT });
+  rule(layer, 'double', x + 10, y + 20, OUTER - 24);
+  for (const n of STAGES) {
+    const top = at(n), past = !drill && n < here, now = n === here, { name, flagship, badge } = sectorAt(n), medal = BADGES[badge];
+    if (n > 1) for (let dy = 29; dy < pitch - 2; dy += 5) layer.rect(x + 21, top + dy, 1, 3, past || now ? RED : INK_FAINT);
+    place(layer, medal, tagged(medal, past || now ? 'met' : 'locked'), x + 9, top);
+    const [first, ...rest] = wrap(name, OUTER - 54, 'label'), tint = now ? RED_DEEP : past ? INK : INK_FAINT;
+    write(layer, two(n), x + 40, top + 1, { ...BARE, size: 'numeral', tint });
+    [first, ...rest].forEach((line, k) => write(layer, line, x + 40, top + 13 + k * 9, { ...BARE, tint }));
+    if (past) layer.rect(x + 57, top + 5, OUTER - 71, 1, RED);
+    if (now) write(layer, flagship, x + 40, top + 14 + (rest.length + 1) * 9, { ...BARE, size: 'text', tint: INK_SOFT });
+  }
+}
+
+function flightLog(layer, x, y, game) {
+  const { stats: s, player } = game, right = x + OUTER - 14, ship = SHIPS[player.shipId];
+  panel(layer, 'paper', x, y, OUTER, 206);
+  write(layer, 'FLIGHT LOG', x + 10, y + 10, { ...BARE, tint: INK });
+  rule(layer, 'double', x + 10, y + 20, OUTER - 24);
+  write(layer, ship.name, x + 10, y + 32, { ...BARE, size: 'display', tint: RED_DEEP });
+  rule(layer, 'pencil', x + 10, y + 53, OUTER - 24);
+  const rows = [
+    ['TIME', flightTime(game.time).replace(/\.\d$/, '')],
+    ['KILLS', s.kills],
+    ['GRAZES', s.grazes],
+    ['ROLLS', s.rolls],
+    ['HITS TAKEN', s.hitsTaken],
+    ['ACCURACY', s.shotsFired ? Math.round(Math.min(1, s.shotsHit / s.shotsFired) * 100) + '%' : '0%'],
+  ];
+  rows.forEach(([label, value], k) => {
+    write(layer, label, x + 10, y + 68 + k * 21, { ...BARE, tint: INK_SOFT });
+    write(layer, String(value), right, y + 66 + k * 21, { ...BARE, align: 1, size: 'numeral', tint: INK });
+  });
+}
+
+function keyCard(layer, x, y, special) {
+  panel(layer, 'paper', x, y, OUTER, 208);
+  write(layer, 'CONTROLS', x + 10, y + 10, { ...BARE, tint: INK });
+  rule(layer, 'double', x + 10, y + 20, OUTER - 24);
+  keyRows(special).forEach(([keys, label], k) => {
+    write(layer, keys, x + 10, y + 36 + k * 27, { ...BARE, size: 'text', tint: INK });
+    write(layer, label, x + OUTER - 14, y + 37 + k * 27, { ...BARE, align: 1, tint: INK_SOFT });
+  });
+}
+
 const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
 
 const topped = (game, model) => !game.practiceStage && model.record > 0 && game.score > model.record;
@@ -203,6 +255,7 @@ export function sidesKey(view, { x, y, w, h }) {
     topped(game, model) && (model.small ? Math.floor(game.score) : 1),
     model.lesson,
     settle(model.leafed),
+    w >= VAST && Math.floor(game.time * 2),
     model.touch,
     model.small,
   ].join();
@@ -236,6 +289,11 @@ export function drawSides(layer, view, around) {
   else if (best) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage && !model.small) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
+  if (left >= OUTER + gap) {
+    voyageLog(layer, left - gap - OUTER, fy + 12, game);
+    flightLog(layer, right + wide + gap, fy + 12, game);
+    if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA');
+  }
   if (model.touch) {
     if (model.small) phaseCard(layer, right, fy + 166, wide - 60, game);
     else dossier(layer, right, fy + 166, wide - 56, game, model);
