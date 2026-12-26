@@ -775,7 +775,7 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
       }
     }
     const gap = band.calls.find(c => c.value > 0 && c.value < 0.2);
-    if (stage === 4) assert.equal(gap, undefined);
+    if (stage === 3 || stage === 4) assert.equal(gap, undefined);
     else assert.ok(Math.abs(clear + gap.t - band.from - (length - 1.4)) < 0.14, 'and steps aside for the stamp');
     assert.deepEqual(
       heard.map(h => h[1]),
