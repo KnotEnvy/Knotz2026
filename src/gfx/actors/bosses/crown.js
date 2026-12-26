@@ -10,7 +10,7 @@ const BEAM = art('bosses/crown_beam'), FLARE = art('bosses/crown_flare'), SCAR =
 const PIECE = Object.fromEntries(['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s'].map(name => [name, art('bosses/crown_piece_' + name)]));
 
 const LIFT = 30, ARRIVE = 2.8, WAKE = 2.1, HALF = 12, OPEN = 34, SHUT = 26, FLOOR = 450, SIDES = [-1, 1];
-const LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff';
+const LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff', MOON = '#fff0dc';
 const VIOLET_INK = color('#8a62e8'), PALE_INK = color('#d0bcff'), ROSE_INK = color('#ff2c8a'), BLUSH = color('#ff92c4'), CORE = color('#fff4f8');
 const BREAKUP = [
   { sprite: PIECE.iris, vx: 0, vy: 16, at: 0, fall: .7, burn: .5, sink: 1.2, size: 2 },
@@ -219,7 +219,8 @@ function vents(s, b, view, x, y, frame) {
 function hull(s, b, view, x, y, frame, lift, flash, lamps = true) {
   const { sea, air, light } = view;
   sea.shadow(HULL, frame, x, y, lift);
-  light.add(x + Math.round(lift * .62), y + lift + 10, 230, LAMP, lamps ? .24 : .12);
+  light.add(x + Math.round(lift * .62), y + lift + 10, 230, LAMP, lamps ? .08 : .05);
+  light.add(x, y, 120, MOON, lamps ? .26 : .12);
   air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
   air.whole(HEAT, HEAT.at(view.time, 'glow_' + (frame + 1)), x, y);
   if (lamps) air.whole(LAMPS, LAMPS.at(view.time, 'idle_' + (frame + 1)), x, y);

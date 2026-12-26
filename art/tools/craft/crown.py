@@ -14,7 +14,10 @@ JEWELS = {"jewel_l": (-30, 12), "jewel_r": (30, 12)}
 BROW = (0, 36)
 TOWERS = {0: (39, 13), 36: (31, 12.5), -36: (31, 12.5), 72: (25, 12), -72: (25, 12), 108: (20, 11.5), -108: (20, 11.5), 144: (16, 11), -144: (16, 11), 180: (14, 10.5)}
 LANCERS = (-36, 36)
-GEMS = tuple(18 + 36 * k for k in range(10))
+STYLE = {0: "keep", 36: "lancer", -36: "lancer", 72: "plated", -72: "drum", 108: "battery", -108: "ruin", 144: "plated", -144: "drum", 180: "gate"}
+GEMS = (18, -18, 126, -126, 162, -162)
+STAIRS = (54, -54)
+GATES = {"gate_e": 90, "gate_w": -90}
 KEY = {**{str(i): f"iron{i}" for i in range(6)}, **{c: f"ashlar{i}" for i, c in enumerate("abcdef")}, **{c: f"lamp{i}" for i, c in enumerate("VWXY")},
        **{c: f"smoke{i}" for i, c in enumerate("qwert")}}
 TOUCH = {0: [], 1: [], 2: []}
@@ -35,15 +38,15 @@ SPLIT = [at(-88, 60), at(-86, 55), at(-90.5, 51), at(-87, 47), at(-91, 44), at(-
 SCAR = [(-30, 4), (-25, -3), (-19, -1), (-16, 5), (-18, 12), (-24, 17), (-30, 13)]
 WOUNDS = {
     1: dict(
-        gone=[name_of(144), "strut_r", "strut_r_cap", "gem_3"],
+        gone=[name_of(144), "strut_r", "strut_r_cap", "gem_126"],
         torn=[("band", BITE)],
         holes=[("band", BREACH, 3.4)],
         burnt=[("band", [at(110, 41), at(110, 59), at(137, 59), at(137, 41)])],
         ribs=[[at(d, 45.5), at(d, 53.5)] for d in (118, 123, 128)],
         wires=[[at(119, 47), at(123, 49.5), at(127, 47.5)]]),
     2: dict(
-        gone=[name_of(-108), "gem_7"],
-        torn=[("band", SPLIT)],
+        gone=[name_of(-108)],
+        torn=[("band gate_w", SPLIT)],
         holes=[("iris", SCAR, 2.6)],
         burnt=[("band", [at(-76, 41), at(-76, 59), at(-120, 59), at(-120, 41)]), ("iris", [(-32, 2), (-27, -6), (-18, -4), (-13, 4), (-15, 14), (-22, 20), (-31, 17)])],
         ribs=[[(-28, 3), (-19, 4)], [(-28.5, 9), (-18, 9.5)], [(-27, 14.5), (-20, 14)]],
@@ -54,11 +57,11 @@ SMOKE = {1: {"smoke_1": at(123, 50), "smoke_2": at(144, 57)}, 2: {"smoke_3": at(
 
 def materials(m):
     m.material("plate", "iron", bias=-.75, hi=2)
-    m.material("wall", "iron", bias=-.4, hi=3)
+    m.material("wall", "iron", bias=-.5, hi=3)
     m.material("edge", "iron", bias=.25, lo=4, keep=True)
-    m.material("bone", "ashlar", bias=.1, lo=1)
-    m.material("old", "ashlar", bias=-.3, lo=1, hi=3)
-    m.material("inlay", "ashlar", flat=4, keep=True)
+    m.material("bone", "ashlar", bias=.42, lo=2)
+    m.material("old", "ashlar", bias=.08, lo=1, hi=4)
+    m.material("inlay", "ashlar", flat=5, keep=True)
     m.material("deck", "iron", bias=-.9, hi=1)
     m.material("void", "iron", flat=0)
     m.material("pit", "basalt", flat=0)
@@ -68,6 +71,9 @@ def materials(m):
     m.material("wire", "lamp", flat=1)
     m.material("seam", "lamp", flat=0)
     m.material("slit", "lamp", flat=1)
+    m.material("roof", "iron", bias=-.2, lo=1, hi=3)
+    m.material("mortar", "ashlar", flat=1)
+    m.material("window", "lamp", flat=2, keep=True)
 
 
 def disc(m, x, y, r):
@@ -78,31 +84,159 @@ def gon(x, y, r, n=8, turn=.5):
     return [(x + r * np.sin((k + turn) * 2 * np.pi / n), y - r * np.cos((k + turn) * 2 * np.pi / n)) for k in range(n)]
 
 
-def spire(m, name, base, deg, length, half, rise=5.0):
-    """A tower seen from over the ring's centre: an iron bastion on the band, and the bone point it carries thrown outward by its height, in three stages with an iron gallery under each."""
+def place(base, deg, along, side):
+    ux, uy = at(deg, 1)
+    return base[0] + ux * along + uy * side, base[1] + uy * along - ux * side
+
+
+def spire(m, name, base, deg, length, half, style="lancer"):
+    """A tower seen from over the ring's centre, thrown outward by its height. No two kinds are the same age: the keep in three galleried stages, the lance towers banded in iron, stone drums under slate roofs, plated towers from the repair, a gun battery with a flat top, a ruin, and the gatehouse at the back."""
     ux, uy = at(deg, 1)
     bx, by = base
     along = (m.X - bx) * ux + (m.Y - by) * uy
-    off = np.abs((m.X - bx) * uy - (m.Y - by) * ux)
+    side = (m.X - bx) * uy - (m.Y - by) * ux
+    off = np.abs(side)
     step = 4.4
     run = np.clip((along - step) / (length - step), 0, 1)
-    stage = np.minimum(np.floor(run * 3), 2)
-    gallery = (run * 3 - stage < .2) & (stage > 0)
-    shaft = half * (.86 - .2 * stage) * (1 - run) ** .7 + np.where(gallery, 1.0, 0)
-    width = np.where(along < step, half + 1.4, shaft)
-    mask = (along > -3.5) & (along < length) & (off < np.maximum(width, .01))
+    stone = style in ("keep", "drum", "ruin", "gate")
+    spot = lambda r, k: place(base, deg, step + (length - step) * r, k)
+    lit = lambda r, k: m.dot(*spot(r, k), on=name, mat="window", tone=2, glow=True)
+    stud = lambda r, k: m.dot(*spot(r, k), on=name, mat="edge", tone=4)
+    port = lambda r, k: m.dot(*spot(r, k), on=name, mat="void", tone=0)
+    foot_w = half + 1.4
+
+    if style == "gate":
+        end = length - 3.0
+        mask = (along > -3.5) & (along < end) & (off < half * .92)
+        tower = [(end - 1.2, sgn * half * .6) for sgn in (-1, 1)]
+        tips = np.zeros(mask.shape, bool)
+        for ta, ts in tower:
+            mask |= (along - ta) ** 2 + (off - abs(ts)) ** 2 < 4.2 ** 2
+            tips |= (along > ta + 1.5) & (along < ta + 8.5) & (np.abs(off - abs(ts)) < 3.6 * (1 - (along - ta - 1.5) / 7.0))
+        mask |= tips
+        ridge = np.clip(1 - off / (half * .92), 0, 1)
+        top = 10.6 + 1.2 * ridge + np.zeros_like(along)
+        turret = np.zeros(mask.shape, bool)
+        for ta, ts in tower:
+            turret |= (along - ta) ** 2 + (off - abs(ts)) ** 2 < 4.2 ** 2
+        top = np.where(turret, 13.4 + 1.6 * np.clip(1 - np.hypot(along - (end - 1.2), off - half * .6) / 4.2, 0, 1), top)
+        top = np.where(tips & ~turret, 15.0 + .4 * (along - end), top)
+        m.add(name, mask, top, 6.0, mat="old", layer="hull", weight=1.3)
+        m.paint(tips & ~turret, "bone", on=[name])
+        m.paint(tips & (along > end + 5.4), "inlay", on=[name])
+        m.paint(mask & ~turret & ~tips & (off > 2.6) & (along > -1.5) & (along < end - 4.5), "roof", on=[name])
+        m.paint(mask & ~tips & (off < 2.2) & (along > -1.0), "void", on=[name])
+        m.paint(mask & ~tips & (off < 2.2) & (along > end - 2.2), "seam", on=[name])
+        m.paint(turret & (np.hypot(along - (end - 1.2), off - half * .6) < 2.0), "roof", on=[name])
+        m.paint(mask & ~turret & (along < -2.2), "edge", on=[name])
+        for sgn in (-1, 1):
+            m.dot(*place(base, deg, 1.6, sgn * 5.0), on=name, mat="window", tone=2, glow=True)
+        return
+
+    if style == "keep":
+        stage = np.minimum(np.floor(run * 3), 2)
+        frac = run * 3 - stage
+        gallery = (frac < .17) & (stage > 0)
+        shaft = half * (.86 - .2 * stage) * (1 - run) ** .7 + np.where(gallery, 1.2, 0)
+        rise = 11.4 + 5.0 * run + np.where(gallery, .8, 0)
+    elif style == "lancer":
+        stage = np.minimum(np.floor(run * 3), 2)
+        frac = run * 3 - stage
+        gallery = (frac < .2) & (stage > 0)
+        shaft = half * (.86 - .2 * stage) * (1 - run) ** .7 + np.where(gallery, 1.0, 0)
+        rise = 11.4 + 5.0 * run + np.where(gallery, .8, 0)
+    elif style == "drum":
+        gallery = (run > .42) & (run < .5)
+        cone = run >= .5
+        shaft = np.where(cone, half * .72 * np.clip(1 - (run - .5) / .5, 0, 1) ** .95, half * .74 * (1 - run * .15) + np.where(gallery, 1.3, 0))
+        rise = np.where(cone, 14.0 + 3.0 * run, 11.4 + 2.4 * run + np.where(gallery, .9, 0))
+    elif style == "plated":
+        stage = np.minimum(np.floor(run * 3), 2)
+        frac = run * 3 - stage
+        gallery = frac < .14
+        shaft = half * .8 * (1 - run * .95) + np.where(gallery, .9, 0)
+        rise = 11.2 + 4.4 * run + np.where(gallery, .7, 0)
+    elif style == "battery":
+        gallery = (run > .5) & (run < .6)
+        cone = run >= .6
+        shaft = np.where(cone, half * .6 * np.clip(1 - (run - .6) / .4, 0, 1), half * .76 * (1 - run * .12) + np.where(gallery, 1.6, 0))
+        rise = np.where(cone, 14.0 + 3.0 * run, 11.6 + 1.6 * run + np.where(gallery, 1.0, 0))
+    else:
+        gallery = np.zeros(along.shape, bool)
+        shaft = half * .78 * (1 - run * .22)
+        rise = 11.4 + 2.2 * run
+
+    reach = length
+    width = np.where(along < step, foot_w, shaft)
+    mask = (along > -3.5) & (along < reach) & (off < np.maximum(width, .01))
+    if style == "ruin":
+        jag = .6 + .09 * np.sin(side * 1.9 + 1.1) + .05 * np.sin(side * 4.3)
+        mask &= (along < step) | (run < jag)
     ridge = np.clip(1 - off / np.maximum(width, .4), 0, 1)
+    round_ = np.sqrt(np.clip(1 - (1 - ridge) ** 2, 0, 1))
     foot = mask & (along < step)
-    top = np.where(along < step, 9.8 + 1.0 * ridge, 11.4 + rise * run + 3.6 * ridge + np.where(gallery, .8, 0))
-    m.add(name, mask, top, 6.0, mat="bone", layer="hull", weight=1.3)
-    m.paint(foot, "wall", on=[name])
-    m.paint(foot & (along < step - 1.2), "plate", on=[name])
+    body = 3.6 * ridge if style in ("keep", "lancer", "plated") else np.where(run >= .5, 4.4 * ridge, 4.2 * round_) if style == "drum" else np.where(run >= .6, 4.0 * ridge, 4.2 * round_) if style == "battery" else 4.2 * round_
+    top = np.where(along < step, 9.8 + 1.0 * ridge, rise + body)
+    m.add(name, mask, top, 6.0, mat="wall" if style in ("plated", "battery") else "old" if style in ("drum", "ruin") else "bone", layer="hull", weight=1.3)
+    m.paint(foot, "old" if stone else "wall", on=[name])
+    m.paint(foot & (along < step - 1.2) & ~np.asarray(stone), "plate", on=[name])
     m.paint(foot & (off < half - 3.4) & (np.abs(along - .6) < .9), "deck", on=[name])
-    m.paint(foot & (along > step - 1.2), "edge", on=[name])
-    m.paint(mask & ~foot & gallery, "wall", on=[name])
-    m.paint(mask & ~foot & (stage == 0) & ~gallery & (run < .1), "old", on=[name])
-    m.paint(mask & ~foot & (off < .8) & (stage == 1) & ~gallery & (run * 3 - stage > .35) & (run * 3 - stage < .85), "slit", on=[name])
-    m.paint(mask & (along > length - 2.4), "inlay", on=[name])
+    m.paint(foot & (along > step - 1.2), "bone" if stone else "edge", on=[name])
+    shaft_part = mask & ~foot
+
+    if style == "keep":
+        m.paint(shaft_part & gallery, "wall", on=[name])
+        m.paint(shaft_part & gallery & (frac < .06), "edge", on=[name])
+        m.paint(shaft_part & (stage == 0) & (run < .05), "old", on=[name])
+        m.paint(mask & (along > length - 2.4), "inlay", on=[name])
+        m.line([spot(.05, -half * .62), spot(.14, -half * .2), spot(.22, half * .12), spot(.3, half * .4)], on=name, tone=-1)
+        m.line([spot(.42, half * .34), spot(.5, half * .08), spot(.6, -half * .22)], on=name, tone=-1)
+        for r, k in ((.12, half * .42), (.2, half * .34), (.26, -half * .4), (.47, -half * .22), (.55, half * .16), (.8, 0)):
+            lit(r, k)
+        for r in (1 / 3 + .03, 2 / 3 + .03):
+            for k in (-.5, 0, .5):
+                port(r, k * half * (.6 if r < .5 else .36))
+    elif style == "lancer":
+        m.paint(shaft_part & gallery, "wall", on=[name])
+        m.paint(shaft_part & (stage == 0) & ~gallery & (run < .1), "old", on=[name])
+        m.paint(shaft_part & (off < .8) & (stage == 1) & ~gallery & (frac > .35) & (frac < .85), "slit", on=[name])
+        m.paint(mask & (along > length - 2.4), "inlay", on=[name])
+    elif style == "drum":
+        m.paint(shaft_part & gallery, "wall", on=[name])
+        m.paint(shaft_part & gallery & (run < .45), "edge", on=[name])
+        m.paint(shaft_part & cone, "bone", on=[name])
+        m.paint(mask & (along > length - 1.8), "inlay", on=[name])
+        for r in (.14, .28):
+            m.line([spot(r, -half), spot(r, half)], on=name, tone=-1)
+        lit(.2, half * .3)
+        lit(.34, -half * .28)
+    elif style == "plated":
+        m.paint(shaft_part & gallery, "edge", on=[name])
+        m.paint(shaft_part & ~gallery & (stage == 1), "plate", on=[name])
+        m.paint(shaft_part & (run > .76), "bone", on=[name])
+        m.paint(mask & (along > length - 2.0), "inlay", on=[name])
+        for r in (.1, .22, .45, .58):
+            for sgn in (-1, 1):
+                stud(r, sgn * half * .8 * (1 - r) ** .62 * .62)
+        lit(.28, 0)
+    elif style == "battery":
+        m.paint(shaft_part & gallery, "edge", on=[name])
+        m.paint(shaft_part & gallery & (run > .53), "plate", on=[name])
+        m.paint(shaft_part & (run > .2) & (run < .28), "plate", on=[name])
+        m.paint(shaft_part & (run > .82), "bone", on=[name])
+        m.paint(mask & (along > length - 1.8), "inlay", on=[name])
+        for k in (-.55, 0, .55):
+            port(.56, k * half * .76)
+        for sgn in (-1, 1):
+            stud(.1, sgn * half * .5)
+            stud(.38, sgn * half * .5)
+        lit(.7, 0)
+    else:
+        m.paint(shaft_part & (run > jag - .16), "gut", on=[name])
+        m.paint(shaft_part & (run > jag - .2) & (run <= jag - .16), "bone", on=[name])
+        for r in (.14, .3):
+            m.line([spot(r, -half), spot(r, half)], on=name, tone=-1)
+        m.line([spot(.05, half * .3), spot(.2, half * .1), spot(.36, half * .36)], on=name, tone=-2)
 
 
 def sculpt(phase=0, lancers=False):
@@ -111,28 +245,81 @@ def sculpt(phase=0, lancers=False):
     X, Y = m.X, m.Y
     R = np.hypot(X, Y)
     A = np.degrees(np.arctan2(X, Y))
+    old = X < 0
+    arc = lambda deg: np.abs((A - deg + 180) % 360 - 180)
 
     merlon = ((A + 180) % 12) < 7.4
-    band = (R < np.where(merlon, BAND_OUT, BAND_OUT - 1.7)) & (R > BAND_IN)
+    fallen = old & ((arc(-126) < 9) | (arc(-63) < 4) | (arc(-157) < 3))
+    band = (R < np.where(merlon & ~fallen, BAND_OUT, BAND_OUT - 1.7)) & (R > BAND_IN)
     ring = m.add("band", band, 6.0 + m.bevel(band, 2.4, 2.6), 1.0, mat="plate", layer="hull")
     parapet = band & (R > 54.4)
+    walk = band & (R > 50.6) & (R <= 54.4)
+    course = band & (R <= 50.6)
     ring.top[parapet] += 1.8
     ring.top[parapet & merlon] += 1.6
-    m.paint(parapet, "wall", on=["band"])
-    m.paint(parapet & merlon & (R > 56.6), "edge", on=["band"])
+    ring.top[walk] -= 1.4
+    m.paint(parapet & ~old, "wall", on=["band"])
+    m.paint(parapet & ~old & merlon & (R > 56.6), "edge", on=["band"])
+    m.paint(parapet & old, "old", on=["band"])
+    m.paint(parapet & old & merlon & ~fallen & (R > 56.2), "bone", on=["band"])
     m.paint(parapet & ~merlon, "deck", on=["band"])
-    m.paint(band & (R > 50.8) & (R <= 54.4), "deck", on=["band"])
-    m.paint(band & (R > 44.0) & (R < 46.6) & (((A + 186) // 12) % 2 == 0), "wall", on=["band"])
-    m.paint(band & (np.abs(R - 48.6) < .75), "inlay", on=["band"])
-    m.paint(band & (R < 43.4), "edge", on=["band"])
-    for k in range(30):
+    m.paint(walk, "deck", on=["band"])
+    m.paint(course & ~old & (R > 44.0) & (R < 46.6) & (((A + 186) // 12) % 2 == 0), "wall", on=["band"])
+    m.paint(course & ~old & (np.abs(R - 48.6) < .75), "inlay", on=["band"])
+    m.paint(course & ~old & (R < 43.4), "edge", on=["band"])
+    m.paint(course & old, "old", on=["band"])
+    m.paint(course & old & (R < 43.5), "bone", on=["band"])
+    m.paint(course & old & (np.abs(R - 47.2) < .4), "mortar", on=["band"])
+    inner_block, outer_block = np.floor((-A) / 9), np.floor((-A - 4.5) / 9)
+    for ring_no, block, r0, r1 in ((0, inner_block, 43.5, 46.8), (1, outer_block, 47.6, 50.6)):
+        here = course & old & (R >= r0) & (R < r1)
+        for k in ((3, 8, 14), (4, 13, 17))[ring_no]:
+            m.paint(here & (block == k), "plate", on=["band"])
+        for k in ((6, 11), (9, 15))[ring_no]:
+            m.paint(here & (block == k), "bone", on=["band"])
+    for k in range(1, 20):
+        m.line([at(-k * 9, 43.6), at(-k * 9, 46.8)], on="band", tone=-2)
+        m.line([at(-k * 9 - 4.5, 47.6), at(-k * 9 - 4.5, 50.4)], on="band", tone=-2)
+    for k in range(15):
         m.line([at(k * 12 + 6, 43.8), at(k * 12 + 6, 47.0)], on="band", tone=-2)
-    for k, deg in enumerate(GEMS):
+        m.dot(*at(k * 12 + 12, 49.9), on="band", mat="edge", tone=4)
+    for deg in STAIRS:
+        across = arc(deg) * R * np.pi / 180
+        flight = course & (across < 1.9) & (R > 43.6)
+        steps = np.floor(R - 43.6).astype(int) % 2 == 0
+        m.paint(flight, "inlay" if deg < 0 else "edge", on=["band"])
+        m.paint(flight & steps, "mortar" if deg < 0 else "plate", on=["band"])
+        m.paint(course & (across >= 1.9) & (across < 2.7) & (R > 43.6), "deck", on=["band"])
+    for deg in GEMS:
         gx, gy = at(deg, 48.6)
         bezel = disc(m, gx, gy, 3.5)
-        m.add(f"gem_{k}", bezel, 10.4 + m.bevel(bezel, 1.0, 1.4), 6.0, mat="bone", layer="hull")
-        m.paint(bezel & ~disc(m, gx, gy, 2.7), "old", on=[f"gem_{k}"])
-        m.paint(disc(m, gx, gy, 1.5), "void", on=[f"gem_{k}"])
+        m.add(f"gem_{deg % 360}", bezel, 10.4 + m.bevel(bezel, 1.0, 1.4), 6.0, mat="bone", layer="hull")
+        m.paint(bezel & ~disc(m, gx, gy, 2.7), "old", on=[f"gem_{deg % 360}"])
+        m.paint(disc(m, gx, gy, 1.5), "void", on=[f"gem_{deg % 360}"])
+    for name, deg in GATES.items():
+        house = (arc(deg) < 8.5) & (R > BAND_IN - 2.2) & (R < BAND_OUT + 1.4)
+        stone = deg < 0
+        m.add(name, house, 10.8 + m.bevel(house, 1.6, 1.8), 1.0, mat="old" if stone else "wall", layer="hull", weight=1.2)
+        across = arc(deg) * R * np.pi / 180
+        m.paint(house & (across > 5.6), "bone" if stone else "edge", on=[name])
+        m.paint(house & (across > 2.4) & (across <= 5.6) & (R > 44) & (R < 56), "roof", on=[name])
+        m.paint(house & (across < 1.9), "void", on=[name])
+        m.paint(house & (across < 1.9) & ((R > BAND_OUT - .4) | (R < BAND_IN - .6)), "seam", on=[name])
+        for sgn in (-1, 1):
+            m.dot(*at(deg + sgn * 5.2, 52.2), on=name, mat="window", tone=2, glow=True)
+            m.dot(*at(deg + sgn * 5.6, 46.2), on=name, mat="window", tone=2, glow=True)
+    for k, deg in enumerate((-16, -31, -72, -104, -152, -167)):
+        across = arc(deg) * R * np.pi / 180
+        butt = (across < 2.4) & (R > BAND_IN - 3.6) & (R <= BAND_IN + .6)
+        m.add(f"buttress_{k}", butt, 9.4 - (BAND_IN - R) * 1.1, 1.0, mat="bone", layer="hull")
+    for k, (deg, wide) in enumerate(((22, 9), (66, 7), (156, 8))):
+        bastion = (arc(deg) < wide) & (R > BAND_IN - 3.0) & (R <= BAND_IN + .6)
+        m.add(f"bastion_{k}", bastion, 8.8 + m.bevel(bastion, 1.0, 1.0), 1.0, mat="wall", layer="hull")
+        m.paint(bastion & (R < BAND_IN - 2.0), "edge", on=[f"bastion_{k}"])
+        for off in (-wide * .5, 0, wide * .5):
+            m.dot(*at(deg + off, BAND_IN - .9), on=f"bastion_{k}", mat="void", tone=0)
+    for block, r0, r1 in ((6, 43.6, 46.8), (7, 43.6, 46.8), (7, 47.4, 50.4)):
+        m.paint(course & ~old & (np.floor(A / 9) == block) & (R >= r0) & (R < r1), "old", on=["band"])
     well = disc(m, *EYE, IRIS_IN + .5)
     m.add("well", well, 3.0, 1.0, mat="void", layer="hull")
 
@@ -143,9 +330,18 @@ def sculpt(phase=0, lancers=False):
         bar = m.poly([(a[0] + nx * 4.2, a[1] + ny * 4.2), (b[0] + nx * 4.2, b[1] + ny * 4.2), (b[0] - nx * 4.2, b[1] - ny * 4.2), (a[0] - nx * 4.2, a[1] - ny * 4.2)])
         t = np.clip(((X - a[0]) * (b[0] - a[0]) + (Y - a[1]) * (b[1] - a[1])) / (n * n), 0, 1)
         off = np.abs((X - a[0]) * nx + (Y - a[1]) * ny)
-        m.add(name, bar, 8.6 + 3.6 * np.sin(t * np.pi) + 1.6 * np.clip(1 - off / 4.2, 0, 1), 6.0, mat="wall", layer="hull")
-        m.paint(bar & (off < 1.0), "inlay", on=[name])
-        m.paint(bar & (off > 3.2), "edge", on=[name])
+        m.add(name, bar, 8.6 + 3.6 * np.sin(t * np.pi) + 1.6 * np.clip(1 - off / 4.2, 0, 1), 6.0, mat="old" if side < 0 else "wall", layer="hull")
+        if side < 0:
+            m.paint(bar & (off < 1.2), "bone", on=[name])
+            m.paint(bar & (off > 3.3), "mortar", on=[name])
+            for k in (.2, .38, .62, .8):
+                px, py = a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+                m.line([(px + nx * 4, py + ny * 4), (px - nx * 4, py - ny * 4)], on=name, tone=-2)
+        else:
+            m.paint(bar & (off < 1.0), "inlay", on=[name])
+            m.paint(bar & (off > 3.2), "edge", on=[name])
+            for k in (.18, .34, .66, .82):
+                m.dot(a[0] + (b[0] - a[0]) * k + nx * 2.2, a[1] + (b[1] - a[1]) * k + ny * 2.2, on=name, mat="edge", tone=4)
         cx, cy = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
         cap = disc(m, cx, cy, 5.2)
         m.add(name + "_cap", cap, 13.4 + m.bevel(cap, 1.2, 1.4), 6.0, mat="bone", layer="hull")
@@ -163,11 +359,15 @@ def sculpt(phase=0, lancers=False):
     m.paint(iris & (d < IRIS_IN), "void", on=["iris"])
     m.paint(iris & (d >= IRIS_IN) & (d < IRIS_IN + 2.6), "wall", on=["iris"])
     m.paint(iris & (np.abs(d - IRIS_IN - 3.3) < .7), "edge", on=["iris"])
-    m.paint(iris & (d > IRIS_OUT - 2.2), "old", on=["iris"])
+    m.paint(iris & (d > IRIS_OUT - 2.4), "wall", on=["iris"])
+    m.paint(iris & (d > IRIS_OUT - .9), "edge", on=["iris"])
     for k in range(12):
         ax, ay = at(k * 30 + 4, 21.2)
-        bx, by = at(k * 30 + 30, 28.6)
+        bx, by = at(k * 30 + 30, 28.2)
         m.line([(EYE[0] + ax, EYE[1] + ay), (EYE[0] + bx, EYE[1] + by)], on="iris", tone=-2)
+    for k in range(8):
+        hx, hy = at(k * 45 + 22.5, IRIS_OUT - 1.6)
+        m.dot(EYE[0] + hx, EYE[1] + hy, on="iris", mat="inlay", tone=4)
     for name, (x, y) in JEWELS.items():
         seat = disc(m, x, y, 7.6)
         m.add(name, seat, 12.6 + m.bevel(seat, 1.0, 1.2), 6.0, mat="wall", layer="hull")
@@ -190,7 +390,7 @@ def sculpt(phase=0, lancers=False):
             m.paint(pad & (along > 3.2), "edge", on=[f"socket_{deg % 360}"])
             m.paint(pad & (off < half - 2.2) & (np.abs(along - 3.0) < .6), "seam", on=[f"socket_{deg % 360}"])
             continue
-        spire(m, name_of(deg), foot, deg, length, half)
+        spire(m, name_of(deg), foot, deg, length, half, STYLE[deg])
 
     for level in range(1, phase + 1):
         wreck(m, level)
@@ -293,7 +493,7 @@ def lights(pal, lit):
     """Unlit lamps over the hull: a chain of them chasing round the band, one on every tower's point, and the warnings round each gun before it fires."""
     s = Sheet("bosses", "crown_lights", W, H, pal)
     lamp, danger = pal.ramp("lamp"), pal.ramp("danger")
-    chain = lamps_round(55.6, 30, 6)
+    chain = [at(deg, 55.6) for deg in (20, 26, 50, 58, 84, 96, 120, 132, 154, 166)] + [at(-deg, 55.6) for deg in (18, 42, 78, 102, 150, 172)]
     for phase, f in enumerate(lit):
         def put(img, where, tone):
             x, y = pixel(*where)
@@ -305,7 +505,7 @@ def lights(pal, lit):
             for n, where in enumerate(chain):
                 put(img, where, lamp[3] if n % 3 == k else lamp[1])
             for deg, (length, half) in TOWERS.items():
-                if f"tower_{deg % 360}" in f.names and deg not in LANCERS:
+                if f"tower_{deg % 360}" in f.names and STYLE[deg] in ("keep", "drum", "plated", "battery"):
                     put(img, at(deg, FOOT + length - 2.6), lamp[3] if (deg // 36 + k) % 3 else lamp[2])
             for where in lamps_round(IRIS_OUT - 2.6, 12, 15):
                 put(img, (EYE[0] + where[0], EYE[1] + where[1]), lamp[1])
