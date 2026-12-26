@@ -141,19 +141,19 @@ test('grazing charges the storm wake and a charged roll converts nearby bullets'
 test('score milestones award finite survival resources and reset on a new run', () => {
   const game = new Game();
   start(game);
-  game._awardScore(40000);
+  game._awardScore(150000);
   assert.equal(game.player.lives, 4);
   assert.equal(game._nextExtend, 1);
-  assert.ok(game.events.some(event => event.type === 'extend' && event.value === 40000));
+  assert.ok(game.events.some(event => event.type === 'extend' && event.value === 150000));
 
   game.player.hp = 2;
-  game._awardScore(85000);
+  game._awardScore(850000);
   assert.equal(game.player.hp, 4, 'a full life rack should receive repair');
 
   game.player.bombs = 1;
-  game._awardScore(145000);
+  game._awardScore(1200000);
   assert.equal(game.player.bombs, 2, 'full lives and hull should receive a bomb');
-  game._awardScore(270000);
+  game._awardScore(1400000);
   assert.equal(game._nextExtend, 4);
   const resources = [game.player.lives, game.player.hp, game.player.bombs];
   game._awardScore(1000000);
@@ -328,12 +328,12 @@ test('bomb damage obeys the boss armor cycle while still clearing fire', () => {
 test('capped score resources and early relays no longer generate surplus bombs', () => {
   const game = new Game();
   start(game);
-  game._awardScore(50000);
+  game._awardScore(150000);
   assert.equal(game.player.lives, 4);
   game.player.bombs = 2;
-  game._awardScore(110000);
+  game._awardScore(900000);
   assert.equal(game.player.bombs, 2, 'a full rack should not snowball reserve bombs');
-  assert.ok(game.score > 160000, 'a capped milestone may still give points');
+  assert.ok(game.score > 1050000, 'a capped milestone may still give points');
 
   game.stage = 2;
   game.stageTime = 41;

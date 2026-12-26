@@ -344,3 +344,25 @@ test("the typhoon's jets fire a few at a time, and only on their pass", () => {
     assert.ok(Math.max(...born) <= 7, 'at once: ' + Math.max(...born));
   }
 });
+test("no jet circles: sector 5's squadrons and HALCYON's hangar come in, turn, pass level above the player and leave", () => {
+  for (const [name, longest] of [['stoop', 4.8], ['launch', 4.2]])
+    for (const side of [-1, 1]) {
+      const course = COURSES[name], start = courseAt(course, side, 0), low = [];
+      let turned = 0, most = 0, last = null, gone = 0;
+      for (let t = 0; t < 7 && !gone; t += FRAME) {
+        const [x, y, vx, vy] = courseAt(course, side, t), heading = Math.atan2(vy, vx);
+        if (last !== null) {
+          const by = Math.atan2(Math.sin(heading - last), Math.cos(heading - last));
+          turned = Math.sign(by) === Math.sign(turned) || !by ? turned + by : by;
+          most = Math.max(most, Math.abs(turned));
+        }
+        last = heading;
+        low.push([y, Math.abs(vy)]);
+        if (t > 1 && (y < -20 || x < -20 || x > 560)) gone = t;
+      }
+      low.sort((a, b) => b[0] - a[0]);
+      assert.ok(gone && gone < longest, `${name} leaves after ${gone}`);
+      assert.ok(most < 1.5 * Math.PI, `${name} never turns through a circle: ${most}`);
+      assert.ok(low[0][0] - start[1] > 250 && low[0][0] < 560 && low[0][1] < 60, `${name} passes level at y ${low[0][0]}`);
+    }
+});

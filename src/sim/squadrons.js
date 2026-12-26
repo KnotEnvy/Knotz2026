@@ -2,8 +2,8 @@ import { LOW_THREAT } from './threat.js';
 import { COURSES, courseAt } from './courses.js';
 
 const SQUADS = {
-  loopL: [['loop', 1, 6]],
-  loopR: [['loop', -1, 6]],
+  stoopL: [['stoop', 1, 6]],
+  stoopR: [['stoop', -1, 6]],
   riseL: [['rise', 1, 6]],
   riseR: [['rise', -1, 6]],
   sweepL: [['sweep', 1, 6, 150]],
@@ -22,7 +22,7 @@ const SQUADS = {
   swoopL: [['swoop', 1, 6]],
   swoopR: [['swoop', -1, 6]],
 };
-const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
+const START = { rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
 for (const [name, { x, y }] of Object.entries(COURSES)) START[name] = [x, 540 - x, y];
 const EYEWALL = {
   hp: 620,
@@ -40,7 +40,7 @@ export const squadrons = {
     if (!SQUADS[pattern]) return false;
     const craft = SQUADS[pattern].flatMap(([path, side, count, y0]) => this._spawnSquadron(path, side, count, { y0 }));
     const [path, , count] = SQUADS[pattern][0];
-    this._tagDrop(craft[COURSES[path] ? count - 1 : path === 'loop' ? 0 : 2], lead);
+    this._tagDrop(craft[COURSES[path] ? count - 1 : 2], lead);
     return true;
   },
   _spawnHelix() {
@@ -77,8 +77,6 @@ export const squadrons = {
           delay: late + i * stagger,
           speed: path === 'rise' ? 330 : path === 'sweep' ? 320 : 300,
           rescue: i === 0 && o.rescue !== false,
-          loopY: o.loopY,
-          loopR: o.loopR,
           hp: o.hp,
         }),
       );
@@ -87,13 +85,11 @@ export const squadrons = {
   },
   _rigInterceptor(e, x, y, o) {
     Object.assign(e, {
-      path: o.path || 'loop',
+      path: o.path || 'stoop',
       side: o.side || 1,
       x0: x,
       y0: y,
       speed: o.speed || 300,
-      loopY: o.loopY ?? 300,
-      loopR: o.loopR ?? 78,
       hidden: true,
       fireAt: IDLE,
       fired: 0,
@@ -133,7 +129,6 @@ export const squadrons = {
     if (e.berth) return e.fired < 2 && age >= e.passAt + e.fired * EYEWALL.again;
     if (e.fired === 2) return e.extraAt > 0 && age >= e.extraAt;
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
-    if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && vy < 0;
     if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && age > (first ? 0.5 : 2);
     if (e.path === 'helix') return first ? y > 120 : vy < 0 && y < 340;
     if (!first) return e.side > 0 ? x > 330 : x < 210;
@@ -147,17 +142,9 @@ export const squadrons = {
   _interceptorPath(e) {
     const t = Math.max(0, e.age), s = e.side, v = e.speed;
     if (e.berth) return this._flightPath(e, t);
-    if (COURSES[e.path]) return courseAt(COURSES[e.path], s, t);
-    if (e.path === 'loop') {
-      const yL = e.loopY, R = e.loopR, dive = (yL - e.y0) / v, w = v / R, turn = 3 * Math.PI;
-      if (t < dive) return [e.x0, e.y0 + v * t, 0, v];
-      const phi = (t - dive) * w;
-      if (phi < turn) {
-        const cx = e.x0 + s * R;
-        return [cx - s * R * Math.cos(phi), yL + R * Math.sin(phi), s * v * Math.sin(phi), v * Math.cos(phi)];
-      }
-      const climb = (phi - turn) / w;
-      return [e.x0 + 2 * s * R, yL - v * 1.15 * climb, 0, -v * 1.15];
+    if (COURSES[e.path]) {
+      const [left, right, top] = START[e.path], [x, y, vx, vy] = courseAt(COURSES[e.path], s, t);
+      return [x + e.x0 - (s > 0 ? left : right), y + e.y0 - top, vx, vy];
     }
     if (e.path === 'rise') {
       const drift = (150 * (1 - Math.cos(Math.min(Math.PI, t * 0.9)))) / 2;
