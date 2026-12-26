@@ -70,4 +70,37 @@ export function graticule(layer, x, y, w, h) {
     }
 }
 
-export const chartTable = (layer, w, h) => graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
+export const trim = { even: false };
+const EDGE = 9, DEGREE = 24;
+
+export function neatline(layer, w, h) {
+  if (!trim.even || w < 300 || h < 480) return;
+  const x0 = Math.min(12, (h - 456) >> 2), y0 = x0, x1 = w - x0, y1 = h - y0;
+  layer.outline(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6, brass[1]);
+  layer.outline(x0, y0, x1 - x0, y1 - y0, brass[2]);
+  layer.outline(x0 + EDGE - 1, y0 + EDGE - 1, x1 - x0 - EDGE * 2 + 2, y1 - y0 - EDGE * 2 + 2, brass[2]);
+  const half = EDGE >> 1, along = (from, to, middle, put) => {
+    for (let k = 0, at = middle; at < to; k++, at += DEGREE)
+      for (const start of k ? [at, 2 * middle - at] : [at]) {
+        const a = Math.max(from, start), b = Math.min(to, start + DEGREE), odd = k & 1;
+        if (b > a) put(a, b - a, odd);
+      }
+  };
+  along(x0 + EDGE, x1 - EDGE, w >> 1, (x, n, odd) => {
+    for (const y of [y0 + 1, y1 - EDGE + 1]) layer.rect(x, y + (odd ? half - 1 : 0), n, half - 1, brass[3]);
+  });
+  along(y0 + EDGE, y1 - EDGE, h >> 1, (y, n, odd) => {
+    for (const x of [x0 + 1, x1 - EDGE + 1]) layer.rect(x + (odd ? half - 1 : 0), y, half - 1, n, brass[3]);
+  });
+  for (const x of [x0, x1 - EDGE])
+    for (const y of [y0, y1 - EDGE]) {
+      layer.rect(x, y, EDGE, EDGE, brass[2]);
+      layer.rect(x + 1, y + 1, EDGE - 2, EDGE - 2, NIGHT);
+      layer.rect(x + 3, y + 3, EDGE - 6, EDGE - 6, brass[4]);
+    }
+}
+
+export function chartTable(layer, w, h) {
+  graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
+  neatline(layer, w, h);
+}

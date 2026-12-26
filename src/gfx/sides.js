@@ -1,6 +1,6 @@
 import { art, arts } from './core/atlas.js';
 import { PAD, keycap, measure, paragraph, write } from './core/text.js';
-import { amber, brass, graticule, ivory, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
+import { amber, brass, graticule, ivory, neatline, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
 import { bossWarningProgress } from '../timeline.js';
 import { SECTORS, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
@@ -183,6 +183,7 @@ export function sidesKey(view, { x, y, w, h }) {
 export function drawSides(layer, view, around) {
   const { x: fx, y: fy, w, h } = around, { game, model } = view;
   graticule(layer, fx - 265, fy, w, h);
+  neatline(layer, w, h);
   layer.rect(fx - 3, fy - 3, 276, 456, NIGHT);
   layer.outline(fx - 2, fy - 2, 274, 454, brass[2]);
   if (model?.deck && game) {

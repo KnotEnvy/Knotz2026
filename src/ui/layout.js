@@ -9,13 +9,13 @@ export function flank(x) {
   return { panel, gap: Math.min(16, room - panel - 5) };
 }
 
-export function compose({ width, height, ratio = 1, coarse = false, inset = { top: 0, right: 0, bottom: 0, left: 0 } }) {
+export function compose({ width, height, ratio = 1, coarse = false, even = false, inset = { top: 0, right: 0, bottom: 0, left: 0 } }) {
   const across = width * ratio, tall = height * ratio, safe = (height - inset.top - inset.bottom) * ratio;
   const upright = coarse && width - inset.left - inset.right < height * 0.8,
     room = Math.min(((width - inset.left - inset.right) * ratio) / FIELD.w, safe / (FIELD.h + (upright ? TOUCH_SILL : 0)));
   const whole = Math.floor(room + 1e-6), snug = whole / room;
   const flanked = !coarse && across / whole >= WIDE && across / room < WIDE;
-  const scale = (whole >= 2 && (flanked || snug >= (coarse ? 0.8 : SNUG))) || (whole === 1 && room <= 1.15) ? whole : Math.max(0.25, room);
+  const scale = even ? Math.max(1, whole) : (whole >= 2 && (flanked || snug >= (coarse ? 0.8 : SNUG))) || (whole === 1 && room <= 1.15) ? whole : Math.max(0.25, room);
   const cells = v => Math.ceil(v / scale - 0.45), pad = side => Math.ceil((inset[side] * ratio) / scale), w = cells(across),
     h = cells(tall), top = pad('top'), bottom = pad('bottom');
   const spare = h - top - bottom - FIELD.h, sill = upright && spare >= 32, left = pad('left'), right = pad('right');
@@ -56,6 +56,7 @@ export class Layout {
     document.body.append(this.probe);
     this.coarse = matchMedia('(pointer: coarse)');
     this.box = {};
+    this.even = false;
     this.listeners = [];
     this.refresh();
     const again = () => this.refresh();
@@ -70,6 +71,7 @@ export class Layout {
       height: innerHeight,
       ratio: Math.min(devicePixelRatio || 1, 4),
       coarse: this.coarse.matches,
+      even: this.even,
       inset: { top: side('Top'), right: side('Right'), bottom: side('Bottom'), left: side('Left') },
     });
     Object.assign(this.box, next);
