@@ -112,75 +112,10 @@ class Sheet:
             mask[y + k, max(0, x + shift):max(0, x + shift + long)] = True
             self.put(mask, ink)
 
-    def slab(self, points, ink, salt, lip=None, drop=None, deep=1.0, whole=.72):
-        """A slab standing a step above what is round it: its edges toward the moon take the light, with gaps, and the
-        ground under its far edges lies in its shade."""
-        m = self.area(broken(points, salt, deep, 5.0, True))
-        if self.only is not None:
-            m = m & self.only
-        yy, xx = np.mgrid[0:self.h, 0:self.w]
-        if drop is not None:
-            cast = np.zeros_like(m)
-            cast[1:, 1:] = m[:-1, :-1]
-            cast[1:, :] |= m[:-1, :]
-            under = cast & ~m & self.on
-            self.image[under] = self.ink(drop)
-        self.image[m] = self.ink(ink)
-        if lip is not None:
-            out = np.ones_like(m)
-            out[1:, :] &= m[:-1, :]
-            edge = m & ~out
-            left = np.ones_like(m)
-            left[:, 1:] = m[:, :-1]
-            edge |= m & ~left
-            edge &= scatter((xx + 2 * yy) // 4, salt) < whole
-            self.image[edge] = self.ink(lip)
-        return m
-
     def ledge(self, points, ink, shade, skip=(), bare=(), gaps=(), hollow=()):
         """A bed's edge: the tread that takes the light and the hollow under it; bare and hollow say where nothing overhangs."""
         self.line(points, ink, skip, gaps)
         self.line([(x, y + 1) for x, y in points], shade, tuple(skip) + tuple(bare), tuple(gaps) + tuple(hollow))
-
-    def cliff(self, rim, foot, cut, jog=(), turn=0, beds=(), wet=0, dull=(), ramp="crag"):
-        """A face from its rim down to its foot, standing in upright bosses. cut: their widths from the west end. jog: how far
-        each one's head stands below the rim line (or above it, if negative); one that stands four or more below is a column
-        broken short, with its own lit top and the wall behind it in its shade. turn: 0 a face looking south, 1 one turned to
-        the moon. beds: (depth under the head, bosses that lack it) for every joint that crosses. wet: how many rows above
-        the foot the sea keeps dark. dull: bosses whose head takes no light."""
-        rx, ry = zip(*rim)
-        fx, fy = zip(*foot)
-        base, x0 = 1 + turn, int(rx[0])
-        ink = lambda step: (ramp, max(0, min(6, step)))
-        for i, w in enumerate(cut):
-            a, b = x0, x0 + w
-            x0 = b
-            shift = jog[i] if i < len(jog) else 0
-            short = shift >= 4
-            for x in range(a, min(b, self.w)):
-                edge, low = int(round(np.interp(x, rx, ry))), int(round(np.interp(x, fx, fy)))
-                head = edge + shift
-                first, last = x == a, x == b - 1
-                for y in range(max(0, min(head, edge)), min(self.h, low + 1)):
-                    if self.only is not None and not self.only[y, x]:
-                        continue
-                    if y < head:
-                        step = base + 2 + turn if y == edge and i not in dull else base - 1
-                    elif short and y < head + 2:
-                        step = base + 2 + turn - (y - head) - (1 if last else 0)
-                    else:
-                        step = base + (1 if first and y < head + (low - head) * .7 else 0) - (1 if last and y > head + 1 else 0)
-                        if y == head:
-                            step = base + 1 if i in dull else base + 2 + turn + (1 if first else 0)
-                        for depth, lacking in beds:
-                            at = head + depth + (x - int(rx[0])) // 9 + (i * 5) % 7 - 3
-                            if i not in lacking and not last and at > head + 2:
-                                step = base + 1 + (1 if first else 0) if y == at else base - 1 if y == at + 1 and not first else step
-                    if y > low - wet + (i % 3 == 1) - (shift > 0) and y >= head:
-                        step = 1 if first and y < low - 1 else 0
-                    if y == low:
-                        step = 0
-                    self.image[y, x] = self.ink(ink(step))
 
     def face(self, rim, foot, ink):
         """The face between a rim and its foot, both drawn west to east."""
