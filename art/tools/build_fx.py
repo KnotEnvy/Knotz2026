@@ -3,6 +3,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 import aseio
+import beams
 import palette
 import pickups
 import sparks as metal
@@ -10,6 +11,7 @@ import spray
 import blast
 import fronts
 import lightning
+import marks
 from palette import ART
 
 INKS = [(f"{r} {i}", c) for ramps in (palette.FLEET, palette.EFFECTS, {k: palette.SECTOR1[k] for k in ("water", "foam")})
@@ -37,6 +39,7 @@ TAGS = ("burst", "burst_b", "burst_c")
 def bursts(name, make, seeds, durations, low=0):
     with ProcessPoolExecutor(len(seeds)) as pool:
         images = list(pool.map(make, seeds))
+    images = [blast.flash(set, 40 + n) for n, set in enumerate(images)]
     h, w = images[0][0].shape[:2]
     variants(name, dict(zip(TAGS, images)), durations, pivots=[("pivot", w // 2, h // 2 + low)])
 
@@ -82,14 +85,8 @@ def water():
         images = spray.plume(*shape)
         plain(name, images, times, [("burst", 0, len(images) - 1)], "art", [("pivot", [(0, w // 2, int(h - wide * 1.8 - 1))])])
     plain("ripple_ring", spray.ripple(33, 8), 80, [("spread", 0, 7)], "art")
-    for name, size, seed in (("small", (30, 20), 3), ("medium", (44, 30), 8), ("large", (64, 42), 27)):
-        plain(f"oil_{name}", [spray.slick(*size, seed)], 100, (), "art")
     frames, tags = spray.flotsam()
     plain("flotsam", frames, 420, tags, "art")
-
-
-SKIN = (("aqua", 2), ("aqua", 3), ("aqua", 4))
-MIRROR = (("violet", 2), ("violet", 3), ("violet", 4))
 
 
 def sparks():
@@ -112,10 +109,9 @@ def sparks():
 
 
 def shields():
-    hits = [(d, k * 5, k * 5 + 4) for k, d in enumerate(spray.EIGHT)]
-    for name, inks, facets, radius in (("shield", SKIN, 0, 32), ("reflector", MIRROR, 8, 37)):
-        plain(f"{name}_hit", spray.shield_hit(radius * 2 + 11, radius, inks, facets), [33, 40, 50, 60, 70] * 8, hits)
-        plain(f"{name}_idle", spray.shield_idle(radius * 2 + 5, radius, inks, facets=facets), 70, [("idle", 0, 7)])
+    from craft import wards
+    for sheet in wards.build():
+        sheet.save()
 
 
 def capsules():
@@ -124,4 +120,4 @@ def capsules():
 
 
 JOBS = {"fx/small": small, "fx/pop": pop, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
-        "fx/shields": shields, "fx/pickups": capsules}
+        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS, **marks.JOBS}

@@ -1,25 +1,33 @@
-import { SR, TAU, eq, saturate } from '../lib/dsp.mjs';
+import { TAU, eq } from '../lib/dsp.mjs';
 import { Patch, exp, fall, hump, pop } from './kit.mjs';
 import { blast, smack } from './impacts.mjs';
 import { groan } from './player.mjs';
 
 const ease = u => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
-function klaxon(r, len, top) {
-  const b = new Float32Array(Math.round((len + 0.06) * SR)); let p = 0, wobble = 0;
-  for (let i = 0; i < b.length; i++) {
-    const t = i / SR, up = ease(t / 0.075), down = ease((t - len + 0.17) / 0.17), f = top * (0.46 + 0.54 * up) * (1 - 0.42 * down); wobble += (r.bi() * 0.05 - wobble) * 0.004; p += f * (1 + wobble + 0.012 * Math.sin(TAU * 31 * t)) / SR;
-    const s = Math.sin(TAU * p), tooth = Math.tanh(7 * (s - 0.45)) - 0.35 * Math.tanh(4 * Math.sin(TAU * p * 2 + 1)); b[i] = tooth * (0.8 + 0.2 * Math.sin(TAU * p / 6)) * Math.min(1, t / 0.006) * (1 - ease((t - len + 0.03) / 0.09));
-  }
-  eq(b, ['hp', 240, 0.8], ['pk', 560, 2.2, 7], ['pk', 1250, 2.4, 9], ['pk', 2500, 2, 8], ['lp', 5200, 0.7]); saturate(b, 2.2); return b;
+function warhorn(r, len) {
+  const p = new Patch(len + 0.3, r), flutter = 0.06, bend = t => (0.9 + 0.1 * ease(t / 0.16)) * (1 - 0.07 * ease((t - len + 0.22) / 0.22)), blow = t => ease(t / 0.07) * (1 - ease((t - len + 0.2) / 0.28));
+  for (const [f, g] of [[73.4, 1], [73.9, 0.8], [110, 0.7], [146.8, 0.55], [155.6, 0.42], [220, 0.22]])
+    p.fm(t => f * bend(t), 1, t => 0.5 + 1.9 * blow(t) ** 2, t => blow(t) * (1 - flutter + flutter * Math.sin(TAU * 23 * t)), { gain: 0.5 * g });
+  p.tone(t => 36.7 * bend(t), blow, { gain: 0.8, wave: 1.6 });
+  p.hiss(t => blow(t) ** 2, [['hp', 200, 0.6], ['pk', 480, 0.8, 5], ['lp', 1300, 0.6]], { gain: 0.35, colour: 'pink' });
+  p.tone(fall(130, 44, 0.05), pop(0.24, 0.003), { gain: 1.3, wave: 1.3 });
+  return p.eq(['hp', 34, 0.7], ['pk', 380, 0.8, 3], ['pk', 2200, 0.6, -5], ['lp', 3200, 0.6]).out(0.05)[0];
 }
 function siren(p, at, len, low, high) {
   for (const [ports, gain, pan] of [[1, 0.27, -0.35], [1.2, 0.21, 0.35]]) p.tone(t => ports * (low + (high - low) * (1 - exp(t, len * 0.42))) * (1 + 0.022 * Math.sin(TAU * 1.9 * t)), t => ease(t / (len * 0.45)) * (0.85 + 0.15 * Math.sin(TAU * 1.9 * t)) * (1 - ease((t - len + 0.12) / 0.12)), { gain, at, pan, len, wave: 2.6 });
   p.hiss(t => ease(t / (len * 0.5)) * (1 - ease((t - len + 0.12) / 0.12)), null, { gain: 0.2, at, len, wide: true, sweep: ['bp', t => 400 + 1500 * (1 - exp(t, len * 0.4)), 0.4] });
 }
 function quarters(r) {
-  const p = new Patch(3.15, r, 2), horn = new Patch(3.15, r, 2); smack(p, r, 0.003, 500, 5000, 0.5);
-  for (const [at, gain, pan] of [[0.0001, 1.15, 0], [0.8, 1.05, 0.12], [1.6, 0.85, -0.12]]) { const b = klaxon(r, 0.62, 415); horn.add(b, gain, at, pan); for (const [late, g, side] of [[0.115, 0.3, -0.7], [0.19, 0.24, 0.8], [0.34, 0.15, -0.5]]) horn.add(eq(Float32Array.from(b), ['lp', 1900, 0.6]), gain * g, at + late, side); }
-  horn.room('hall', 0.42); p.add(horn.c); siren(p, 0.15, 2.98, 95, 520); return p.drive(1.35).room('sky', 0.26).eq(['hp', 90, 0.7], ['lp', 5000, 0.6]).out(0.12);
+  const p = new Patch(3.15, r, 2), horn = new Patch(3.15, r, 2);
+  for (const [at, gain, pan] of [[0.0001, 1.15, 0], [0.8, 1.05, 0.12], [1.6, 1, -0.12]]) {
+    const b = warhorn(r, at > 1 ? 1.05 : 0.6);
+    horn.add(b, gain, at, pan);
+    for (const [late, g, side] of [[0.13, 0.26, -0.7], [0.21, 0.2, 0.8]]) horn.add(eq(Float32Array.from(b), ['hp', 120, 0.6], ['lp', 900, 0.6]), gain * g, at + late, side);
+  }
+  horn.room('hall', 0.3);
+  p.add(horn.c);
+  siren(p, 0.15, 2.98, 48, 190);
+  return p.drive(1.15).room('sky', 0.2).eq(['hp', 36, 0.7], ['lp', 4000, 0.6]).out(0.12);
 }
 function tear(p, r, { at, len, from, to, gain, pan }) {
   let next = 0; const grip = [];

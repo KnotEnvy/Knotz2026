@@ -6,7 +6,7 @@ export const crown = {
     return (e.phase===2?"lr":"e")+(salvo%2===0?"s":"");
   },
   _crownFire(e,salvo,speed,sway) {
-    const p=this.player,phase=e.phase;
+    const p=this.player,phase=e.phase,from=this.bullets.length;
     const angle=e.age*.28;
     if(phase===1) {
       this._radial(e.x,e.y+CROWN_EYE,19,speed,Math.sin(e.age*.5)*.13,"amber",4.8,Math.PI*.08,Math.PI*.92);
@@ -14,6 +14,7 @@ export const crown = {
     } else if(phase===2) {
       this._radial(e.x-60,e.y+CROWN_EYE,14,speed,angle,"magenta",4.5);
       this._radial(e.x+60,e.y+CROWN_EYE,14,speed,-angle,"cyan",4.5);
+      this._own(from);
       if(salvo%2===0)this._spread(e.x,e.y+CROWN_BROW,p.x,p.y,5,.11,speed+82,"red",5);
     } else {
       this._radial(e.x,e.y+CROWN_EYE,CROWN_FINAL_FAN,speed+20,sway,"magenta",4.6,Math.PI*.06,Math.PI*.94);

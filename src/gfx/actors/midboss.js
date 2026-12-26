@@ -1,7 +1,7 @@
 import { art } from '../core/atlas.js';
 import { clamp } from '../core/math.js';
 import { actor, effect } from '../registry.js';
-import { blast, embers, flotsam, muzzle, slick, smoulder, splash, wet } from '../fx/combat.js';
+import { blast, embers, flotsam, muzzle, smoulder, splash, wet } from '../fx/combat.js';
 import { SPARK, VIOLET } from '../fx/effects.js';
 import { fly, put } from './common.js';
 
@@ -287,5 +287,4 @@ effect('explode', (e, view, x, y) => {
   }
   afloat.delete(s);
   breakUp(view, SHIPS[s.stage] || SHIPS[1], s);
-  if (wet(view, x, y + 12)) view.fx.after(1.6, (v, bx, by) => slick(v, bx, by, 1, 6), x, y + 12);
 });

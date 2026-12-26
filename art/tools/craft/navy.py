@@ -3,6 +3,7 @@ import numpy as np
 from scipy import ndimage
 
 import forge
+import palette
 
 KEY = {
     "k": ("oxblood", 0), "j": ("oxblood", 1), "m": ("oxblood", 2), "r": ("oxblood", 3), "o": ("oxblood", 4), "p": ("oxblood", 5),
@@ -172,6 +173,22 @@ def banked(banks, draw):
         out += [draw(k, forge.spin(heading=k * 22.5, bank=bank)) for k in range(16)]
     tilt[0] = 0
     return out
+
+
+def steady(frames, most=0.3):
+    """Over dark water a bank may shade a part by less than a step from the level frame at the same heading, no further."""
+    for n, r in enumerate(frames[16:], 16):
+        flat = frames[n % 16]
+        for part in set(r.part[r.ramp != ""]):
+            for ramp in set(r.ramp[(r.part == part) & (r.ramp != "")]):
+                here = (r.part == part) & (r.ramp == ramp) & (r.layer != "glow")
+                there = (flat.part == part) & (flat.ramp == ramp) & (flat.layer != "glow")
+                if not here.any() or not there.any():
+                    continue
+                lift = int(np.floor(flat.level[there].mean() - r.level[here].mean() - most + 0.5))
+                if lift > 0:
+                    r.level[here] = np.minimum(r.level[here] + lift, len(palette.RAMPS[ramp]) - 1)
+    return frames
 
 
 def render_headings(model, size, centre, after=None, banks=(0,), **kw):

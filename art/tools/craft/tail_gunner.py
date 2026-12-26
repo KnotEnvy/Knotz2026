@@ -2,10 +2,11 @@
 sixteen headings, then its torn stump."""
 from forge import Model, SPINE, ngon, rect
 
-from craft import navy, skyforge as sky
+from craft import navy, sky_ace, skyforge as sky
 
 SIZE = (21, 21)
 CENTRE = (10.5, 10.5)
+SKIN = "tail_gunner"
 
 
 def model():
@@ -54,4 +55,5 @@ def stump():
 
 
 def frames():
-    return [draw(k) for k in range(16)] + [stump()]
+    out = [draw(k) for k in range(16)] + [stump()]
+    return [sky_ace.mirrored(r) for r in out] if SKIN.startswith("mirror") else out

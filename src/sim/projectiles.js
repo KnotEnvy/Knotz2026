@@ -12,6 +12,9 @@ export const projectiles = {
     this.bullets.push(b);
     return b;
   },
+  _own(from) {
+    for (let i = from; i < this.bullets.length; i++) this.bullets[i].own = true;
+  },
   _aimed(x, y, tx, ty, speed, kind, r = 5) {
     this._spread(x, y, tx, ty, 1, 0, speed, kind, r);
   },

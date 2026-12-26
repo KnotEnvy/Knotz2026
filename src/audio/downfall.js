@@ -1,12 +1,42 @@
 const burst = (at, gain, side) => [at, 'boss.burst', gain, side];
-const twice = (name, fails, breaks, gain = 0) => [
-  [fails, name + '.fail', 0, 0],
+const chain = (name, parts, breaks, gain, breath) => [
+  [0.04, name + '.fail', 0, 0],
+  ...parts.map(([at, part, ...how]) => [at, name + '.' + part, ...how]),
+  ...(breath ? [[breaks - breath, 'hush', breath]] : []),
   [breaks, name + '.end', gain, 0],
 ];
 const DEATHS = {
-  1: twice('vesper', 0.18, 1.5, 2.5),
-  2: twice('aurelia', 0.18, 1.5, 0.5),
-  3: twice('crown', 0.2, 1.3),
+  1: chain(
+    'vesper',
+    [
+      [0.1, 'blow', -3, -110, 1.12],
+      [0.3, 'blow', 0, 120, 0.84],
+      [0.5, 'wire', 0, -150],
+      [0.66, 'blow', -2, 60, 1.05],
+      [0.88, 'wire', 1, 160, 0.84],
+      [1.04, 'blow', 0.5, -40, 0.9],
+      [2, 'plunge', -3, 20, 1.22],
+      [2.2, 'plunge', -1.5, -140, 1.02],
+      [2.38, 'plunge', -1.5, 150, 0.92],
+      [2.62, 'plunge', 1.5, 0, 0.74],
+    ],
+    1.5,
+    2.5,
+    0.26,
+  ),
+  2: chain('aurelia', [], 1.5, 0.5, 0.17),
+  3: chain(
+    'crown',
+    [
+      [0.12, 'blow', 0, 0, 0.8],
+      [0.3, 'blow', -4, 150, 1.12],
+      [0.54, 'blow', -0.5, -140, 0.86],
+      [0.76, 'blow', 0.5, 90, 0.76],
+    ],
+    1.3,
+    0,
+    0.38,
+  ),
   4: [
     [0.02, 'leviathan.strain', 0, 0],
     [0.03, 'boss.burst', -11, -130, 0.72],
@@ -18,16 +48,39 @@ const DEATHS = {
     [0.95, 'leviathan.roll', 0, 0],
     burst(1.3, -12, 240),
     burst(1.75, -13, -160),
-    [6.2, 'leviathan.close', 1.5, 0],
+    [6.2, 'leviathan.close', 2, 0],
     [6.9, 'water.large', 3, -240],
     [6.96, 'water.large', 2, 240, 0.88],
   ],
-  5: twice('halcyon', 0.2, 1.3, 2.5),
-  6: twice('sovereign', 0.2, 1.6),
+  5: [
+    ...chain(
+      'halcyon',
+      [
+        [0.06, 'blow', -2, 0, 1.06],
+        [0.2, 'shear', -1.5, [-60, -260]],
+        [0.47, 'shear', 0, [60, 260], 0.94],
+      ],
+      1.3,
+      3.5,
+    ),
+    [2.06, 'hush', 0.28],
+  ],
+  6: chain(
+    'sovereign',
+    [
+      [0.02, 'blow', 0, -220, 1.06],
+      [0.09, 'blow', -1.5, 220, 1.16],
+      [0.18, 'blow', 0.5, -200, 0.92],
+      [0.3, 'blow', 0, 200, 0.82],
+    ],
+    1.6,
+    0,
+  ),
 };
-const LAST_BLOW = { 1: 2.5, 2: 2.8, 3: 2.9, 4: 6.9, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;
+const LAST_BLOW = { 1: 2.62, 2: 2.8, 3: 2.9, 4: 7.86, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;
 export const collapse = (x, stage) => ({
   x,
+  voices: [],
   quiet: (LAST_BLOW[stage] ?? LAST_BLOW[1]) + SETTLE,
   parts: [...(DEATHS[stage] ?? DEATHS[1])].sort((a, b) => a[0] - b[0]),
 });

@@ -16,7 +16,6 @@ const FLEETS = [null, 'oxblood', 'harbour', 'crown', 'monsoon', 'forge', 'mirror
 const DEBRIS = arts('fx/debris_', [...FLEETS.slice(1), 'steel']);
 export const scrap = view => FLEETS[view.game.stage] || 'steel';
 const FLOTSAM = art('fx/flotsam');
-const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];
 const falling = suffix => ({ scout: art(`enemies/scout${suffix}`), wing: art(`enemies/wing${suffix}`), ace: art(`enemies/ace${suffix}`) });
 const FALLING = falling(''), GARRISONS = { 2: falling('_harbour'), 3: falling('_crown') };
 
@@ -35,7 +34,7 @@ const SIZE = {
   foundry: 2,
   hull: 2,
 };
-const DULL = rgba(128, 158, 150), SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
+const SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
@@ -122,7 +121,7 @@ function vacuum(view, x, y, size, kind) {
   debris(view, x, y, [2, 5, 12][size], [55, 80, 120][size], kind);
 }
 
-export function blast(view, x, y, size, afloat = false, kind = 'steel') {
+export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = true) {
   if (view.sector.airless) {
     vacuum(view, x, y, size, kind);
     return;
@@ -142,7 +141,7 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
   embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size], [0, 0.2, 0.45][size]);
   if (!size && !afloat && fx.random() < 0.6) fx.after(0.24 + delay, (v, sx, sy) => smoulder(v, sx, sy - 3), x, y);
-  view.sky?.burst(x, y, size);
+  view.sky?.burst(x, y, size, heat);
   if (!view.sector.sea || !wet(view, x, y)) return;
   if (afloat || size > 1) {
     fx.ring(x, y + lift, {
@@ -211,19 +210,6 @@ function pop(view, x, y, kind) {
   view.sky?.burst(x, y, 0);
 }
 
-export function slick(view, x, y, size = 2, life = 9) {
-  view.fx.wreck({
-    x,
-    y,
-    sea: true,
-    draw(w, v) {
-      const step = Math.min(size, Math.floor(w.age / 0.9), Math.floor((life - w.age) / 0.7));
-      if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, DULL);
-      return w.age < life;
-    },
-  });
-}
-
 export function flotsam(view, x, y, count, reach) {
   const { fx } = view;
   for (let i = 0; i < count; i++) {
@@ -288,7 +274,6 @@ function crash(view, type, x, y, vx, vy) {
       if (!v.sector.sea) return false;
       if (wet(v, px, py)) {
         splash(v, px, py, 1);
-        slick(v, px, py + 2, 0, 6);
         flotsam(v, px, py, 2, 9);
       } else {
         v.fx.play(BLAST[0], px, py, { sea: true, tag: 'burst_b' });

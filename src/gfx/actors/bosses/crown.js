@@ -1,5 +1,5 @@
 import { art, arts } from '../../core/atlas.js';
-import { LIT, WHITE, color } from '../../core/batch.js';
+import { FLIP, LIT, WHITE } from '../../core/batch.js';
 import { TAU, clamp, noise, settle } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
@@ -12,13 +12,13 @@ const HULL = art('bosses/crown'), HEAT = art('bosses/crown_glow'), LAMPS = art('
 const TINE = art('bosses/crown_tine'), ORB = art('bosses/crown_eye'), LID = art('bosses/crown_lid'),
   JEWEL = art('bosses/crown_jewel'), BROW = art('bosses/crown_brow');
 const BEAM = art('bosses/crown_beam'), FLARE = art('bosses/crown_flare'), SCAR = art('bosses/crown_scar'),
-  MOTE = art('bosses/crown_mote'), SIGIL = art('bosses/crown_sigil'), VAPOUR = art('bosses/crown_vapour');
+  MOTE = art('bosses/crown_mote'), SIGIL = art('bosses/crown_sigil'), VAPOUR = art('bosses/crown_vapour'),
+  EDGE = art('bosses/crown_lance'), ARC = art('bosses/crown_arc');
+const BURST = art('bosses/crown_burst'), SHARD = art('bosses/crown_shard');
 const PIECE = arts('bosses/crown_piece_', ['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s']);
 
 const LIFT = 30, ARRIVE = 2.8, WAKE = 2.1, HALF = 12, OPEN = 34, SHUT = 26, FLOOR = 450, SIDES = [-1, 1];
 const MURK = [150, 140, 200], LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff', MOON = '#fff0dc';
-const VIOLET_INK = color('#8a62e8'), PALE_INK = color('#d0bcff'), ROSE_INK = color('#ff2c8a'), BLUSH = color('#ff92c4'),
-  CORE = color('#fff4f8');
 const BREAKUP = [
   { sprite: PIECE.iris, vx: 0, vy: 16, at: 0, fall: 0.7, burn: 0.5, sink: 1.2, size: 2 },
   { sprite: PIECE.arc_n, vx: 4, vy: -50, at: 0.05, fall: 0.95, burn: 1.2, sink: 1.3, size: 1 },
@@ -75,6 +75,22 @@ function breath(view, x, y, side = 0) {
   });
 }
 
+function feed(layer, eye, tines, look, beat) {
+  for (const t of tines) {
+    const dx = t.x - eye[0], dy = t.y + 2 - eye[1], count = Math.max(1, Math.round(Math.hypot(dx, dy) / 12)),
+      turn = Math.round((((Math.atan2(dy, dx) % Math.PI) + Math.PI) % Math.PI) / (Math.PI / 8)) % 8;
+    for (let n = 0; n < count; n++)
+      layer.sprite(ARC, (look * 8 + turn) * 2 + ((n + beat) & 1), Math.round(eye[0] + (dx * (n + 0.5)) / count), Math.round(eye[1] + (dy * (n + 0.5)) / count));
+  }
+}
+
+function edges(layer, x, top, frame) {
+  for (let y = top; y < FLOOR; y += 32) {
+    layer.sprite(EDGE, frame, x - HALF, y);
+    layer.sprite(EDGE, frame, x + HALF, y, FLIP);
+  }
+}
+
 function lane(s, b, view, eye) {
   const l = b.lance, { low, bullets, light, fx, sea } = view, age = b.age;
   if (!l || l.cancelled || age < l.startsAt || age >= l.endsAt + 0.2) return;
@@ -88,7 +104,7 @@ function lane(s, b, view, eye) {
     for (let y = top + 16, n = 0; y < FLOOR + 16; y += 32, n++) bullets.whole(BEAM, BEAM.at(time + n * 0.04, 'run'), x, y);
     bullets.whole(FLARE, FLARE.at(time, 'burn'), x, top + 9);
     for (let y = top + 50; y < FLOOR; y += 80) light.add(x, y, 100, PALE, 0.7);
-    for (const [tx, ty] of s.tines.map(t => [t.x, t.y])) bullets.line(eye[0], eye[1], tx, ty + 2, CORE, 1);
+    feed(bullets, eye, s.tines, 1, Math.floor(time * 16));
     for (let i = 0; i < 2; i++) {
       const y = top + 24 + fx.random(tall - 24), side = fx.random() < 0.5 ? -1 : 1;
       if (!wet(view, x, y)) continue;
@@ -99,7 +115,6 @@ function lane(s, b, view, eye) {
   }
   const locked = age >= l.locksAt,
     k = locked ? (age - l.locksAt) / (l.firesAt - l.locksAt) : (age - l.startsAt) / (l.locksAt - l.startsAt);
-  low.rect(x - HALF, top, HALF * 2, tall, locked ? ROSE_INK : VIOLET_INK, locked ? 34 + k * 60 : 40 + k * 26);
   const rate = locked ? 150 + k * 160 : 70, count = locked ? 12 : 8;
   for (let i = 0; i < count; i++) {
     const y = FLOOR - ((time * rate * (0.7 + noise(i, 1) * 0.6) + noise(i, 2) * tall) % tall);
@@ -107,24 +122,14 @@ function lane(s, b, view, eye) {
     low.whole(MOTE, MOTE.at(time + noise(i, 4), 'rise'), Math.round(x + (noise(i, 3) * 2 - 1) * (HALF - 3) * pull), Math.round(y));
   }
   if (!locked) {
-    for (const side of SIDES)
-      for (let y = top + 6 + (Math.floor(time * 30) % 12); y < FLOOR; y += 12) low.rect(x + side * HALF - (side < 0 ? 0 : 2), y, 2, 4, PALE_INK, 230);
-    light.add(x, top + 60, 80, LAMP, 0.25);
+    edges(low, x, top, EDGE.tag('aim')[0] + (Math.floor(time * 8) % 4));
+    for (let y = top + 50; y < FLOOR; y += 110) light.add(x, y, 70, LAMP, 0.22 + k * 0.14);
     return;
   }
-  const late = k > 0.72, blink = late && Math.floor(age * 16) % 2 === 0, edge = blink ? CORE : late ? BLUSH : ROSE_INK;
-  for (const side of SIDES) {
-    const at = x + side * HALF - (side < 0 ? 0 : 2);
-    if (late) low.rect(at, top, 2, tall, edge);
-    else for (let y = top + (Math.floor(time * 150) % 10) - 10; y < FLOOR; y += 10) low.rect(at, Math.max(top, y), 2, 6, edge);
-  }
-  for (let y = top + 34 + (Math.floor(time * 150) % 44); y < FLOOR; y += 44)
-    for (let n = 0; n < 5; n++) for (const side of SIDES) low.rect(x + side * (n * 2 + 1) - (side < 0 ? 1 : 0), y - n * 2, 1, 2, edge, 190);
+  const late = k > 0.72;
+  edges(low, x, top, late ? EDGE.tag('late')[0] + (Math.floor(age * 16) % 2) : EDGE.tag('lock')[0] + (Math.floor(time * 16) % 4));
   low.whole(SIGIL, age - l.locksAt < 0.14 ? SIGIL.at(age - l.locksAt, 'form', false) : SIGIL.at(age, 'held'), x, top + 8);
-  for (const t of s.tines) {
-    low.line(eye[0], eye[1], t.x, t.y + 2, VIOLET_INK, 3);
-    low.line(eye[0], eye[1], t.x, t.y + 2, k > 0.5 ? CORE : PALE_INK, 1);
-  }
+  feed(low, eye, s.tines, k > 0.5 ? 1 : 0, Math.floor(time * 12));
   for (let y = top + 50; y < FLOOR; y += 90) light.add(x, y, 90, ROSE, 0.28 + k * 0.32);
   if (fx.random() < view.dt * 14 * k) {
     const y = top + 30 + fx.random(tall - 30);
@@ -413,38 +418,20 @@ function tumble(p, v) {
   return true;
 }
 
-function rays(v, x, y, t) {
-  const out = settle(t / 0.22), fade = clamp(1 - (t - 0.4) / 0.6);
-  if (fade <= 0) return;
-  for (let n = 0; n < 9; n++) {
-    const a = (n / 9) * TAU + noise(n, 7) * 0.5, reach = (80 + noise(n, 9) * 140) * out, from = 12 + (1 - fade) * reach * 0.7,
-      cx = Math.cos(a), cy = Math.sin(a);
-    for (let part = 0; part < 3; part++) {
-      const r0 = from + ((reach - from) * part) / 3, r1 = from + ((reach - from) * (part + 1)) / 3,
-        wide = Math.max(1, Math.round((7 - part * 2) * fade));
-      v.bursts.line(x + cx * r0, y + cy * r0, x + cx * r1, y + cy * r1, VIOLET_INK, wide + 2, 0, 255 * fade);
-      v.bursts.line(x + cx * r0, y + cy * r0, x + cx * r1, y + cy * r1, part ? PALE_INK : CORE, wide);
-    }
-  }
-}
-
-function shock(v, x, y, t, wide) {
-  const k = t / 1.1;
-  if (k <= 0 || k >= 1) return;
-  const r = 24 + settle(k) * wide, steps = 28, thick = k < 0.5 ? 3 : 2;
-  for (let n = 0; n < steps; n++) {
-    if ((n + Math.floor(k * 9)) % 7 === 6 && k > 0.45) continue;
-    const a0 = (n / steps) * TAU, a1 = ((n + 1) / steps) * TAU;
-    v.low.line(
-      x + Math.cos(a0) * r,
-      y + Math.sin(a0) * r * 0.86,
-      x + Math.cos(a1) * r,
-      y + Math.sin(a1) * r * 0.86,
-      k < 0.3 ? CORE : k < 0.6 ? PALE_INK : VIOLET_INK,
-      thick,
-      0,
-      255 * clamp(1.5 - k * 1.5),
-    );
+function shatter(v, x, y) {
+  const { fx } = v;
+  fx.play(BURST, x, y, { tag: 'break' });
+  for (let n = 0; n < 16; n++) {
+    const a = (n / 16) * TAU + fx.random(-0.2, 0.2), speed = fx.random(90, 230);
+    fx.play(SHARD, x + Math.cos(a) * 10, y + Math.sin(a) * 10, {
+      tag: 'abcdef'[n % 6],
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed * 0.86 + 20,
+      drag: 1.5,
+      life: fx.random(0.55, 1.05),
+      delay: n % 4 ? 0.06 : 0,
+      then: (q, px, py) => (wet(q, px, py) ? splash(q, px, py, 0) : q.fx.burst(px, py, 4, 50, 0.3, SPARK, { drag: 2 })),
+    });
   }
 }
 
@@ -515,12 +502,9 @@ effect('bossDown', (e, view) => {
         v.fx.ring(x + 18, y + LIFT + 10, { from: 24, to: 170, life: 1.8, foam: 0.5, up: 0.22, width: 8 });
         v.fx.after(0.35, (q, px, py) => q.fx.ring(px, py, { from: 16, to: 120, life: 1.5, foam: 0.4, up: 0.16, width: 6 }), x + 18, y + LIFT + 10);
         debris(v, x, y, 12, 170);
+        shatter(v, x + ex, y + ey);
       }
-      const t = w.age - HOLD;
-      rays(v, w.x + ex, w.y + ey, t);
-      shock(v, w.x + 18, w.y + LIFT + 10, t, 190);
-      shock(v, w.x + 18, w.y + LIFT + 10, t - 0.3, 140);
-      let left = t < 1.5;
+      let left = w.age - HOLD < 1.5;
       for (const p of parts) {
         p.age = w.age - HOLD - p.at;
         if (p.gone) continue;

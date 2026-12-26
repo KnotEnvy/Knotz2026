@@ -56,6 +56,6 @@ def frames():
             navy.tidy(r, 1)
             finish(r, k)
             return r
-        return navy.banked(navy.BANKS, draw)
+        return navy.steady(navy.banked(navy.BANKS, draw))
     sets = [posed(pose) for pose in CLAWS]
     return [r for bank in range(len(navy.BANKS)) for frames in sets for r in frames[bank * 16:bank * 16 + 16]]

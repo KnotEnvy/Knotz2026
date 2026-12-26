@@ -4,7 +4,7 @@ import { BOSS_WARNING_LEAD } from '../timeline.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
-const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 2.2, ACT_CHORD = 3.9, STAMPED = { 4: 1.2 }, WAIT = 5, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
+const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 2.2, ACT_CHORD = 3.9, STAMPED = { 4: 1.2 }, WAIT = 5, DAWN = 1.9, HELD = 1.33, STAMP = 1.4, DECODE_LEAD = 6, TAIL = 2;
 export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
 const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
 const ACT_END = ACT_TWO_STAGE - 1, resting = piece => piece === 'interlude' || piece === 'actbreak',
@@ -353,9 +353,14 @@ export class Score {
       const act = s.stage === ACT_END, breath = Math.max(BREATH, s.interludeLength - (act ? ACT_CHORD : (STAMPED[s.stage] ?? CHORD))),
         now = s.interlude * s.interludeLength;
       if (this.deck && !resting(playing) && !this.cleared) {
-        this.to(null, t, { fade: 0.16 });
+        this.to(null, t, { fade: s.stage === 2 ? 1.8 : 0.16 });
+        this.sinking = s.stage === 2;
         this.cued = this.cleared = true;
         this.risen = false;
+      }
+      if (this.sinking && now >= HELD) {
+        for (const d of this.leaving) d.out.gain.setTargetAtTime(0, t, 0.03);
+        this.sinking = false;
       }
       if (s.stage >= CAMPAIGN_STAGES && !this.risen && now >= DAWN) {
         this.sting('dawn', at);
@@ -363,8 +368,8 @@ export class Score {
       }
       if (finale(s)) return;
       if (this.cued && now >= breath) {
-        this.sting(fanfare(s.stage), at);
-        this.rest = at + (act ? 2.4 : MANIFEST.music[fanfare(s.stage)].sections.all.seconds + 0.2);
+        if (this.sting(fanfare(s.stage), at)) this.giveWay(at + s.interludeLength - STAMP - now);
+        this.rest = at + (act ? 2.7 : MANIFEST.music[fanfare(s.stage)].sections.all.seconds + 0.2);
         this.cued = false;
       }
       if (this.cleared && !this.cued) this.drift(at, t, restOf(s.stage));
@@ -403,6 +408,12 @@ export class Score {
       if (this.loaded(sector.field)) this.begin(sector.field, at, t);
       else if (this.deck) this.to(null, t, { fade: 0.4 });
     } else this.steer(s, t);
+  }
+  giveWay(t) {
+    if (t < this.now + 0.2) return;
+    const { gain } = this.stinger.out, full = gain.value;
+    gain.setTargetAtTime(full * 0.06, t - 0.12, 0.02);
+    gain.setTargetAtTime(full, t + 0.085, 0.012);
   }
   begin(piece, at, t, fade = 0.25) {
     this.stinger?.stop(t, 0.25);

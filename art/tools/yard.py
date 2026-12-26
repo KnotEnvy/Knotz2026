@@ -5,6 +5,7 @@ from scipy import ndimage
 
 import forge
 import palette
+import shoal
 from blast import noise
 from forge import inside
 
@@ -174,6 +175,28 @@ class Yard:
                 paint(self.ground, rail, "tin", shine)
                 paint(self.ground, near & (np.abs(across - s * gauge / 2 + (1 if dy >= 0 else -1)) < .5), "concrete", 0)
 
+    def tracks(self, lines, bed=True, gauge=2, shine=3):
+        """Track that runs up the picture: a gravel bed, timbers a wagon wide, two rails. Each line is (x, y) points."""
+        rows = np.floor(self.y)
+        laid = []
+        for k, line in enumerate(lines):
+            line = sorted(line, key=lambda p: p[1])
+            mid = np.round(np.interp(rows[:, 0], [p[1] for p in line], [p[0] for p in line]))[:, None]
+            on = (rows >= line[0][1]) & (rows <= line[-1][1]) & (self.ground[..., 3] > 0)
+            laid.append((on, np.floor(self.x) - mid, k))
+        for on, off, k in laid if bed else ():
+            wide = gauge + 4 + (shoal.scatter(rows // 3, k * 7 + np.sign(off)) > .55)
+            gravel, grit = on & (np.abs(off) <= wide), shoal.scatter(self.x * 1.3 + k, self.y * .7)
+            paint(self.ground, gravel, "concrete", 1)
+            paint(self.ground, gravel & (grit > .9), "concrete", 2)
+            paint(self.ground, gravel & (grit < .12), "concrete", 0)
+        for on, off, k in laid if bed else ():
+            tie = on & (np.abs(off) <= gauge + 2) & ((rows + k * 2) % 5 < 2)
+            paint(self.ground, tie, "timber", 1)
+            paint(self.ground, tie & ((rows + k * 2) % 5 == 1), "timber", 0)
+        for on, off, k in laid:
+            paint(self.ground, on & (np.abs(off) == gauge), "tin", shine)
+
     def puddles(self, shape=None, amount=.2, cell=13):
         """Standing water: flat dark sky with one bright broken edge, warmed where a lamp hangs over it."""
         free = ndimage.binary_erosion(self.decked & (self.canopy[..., 3] == 0), iterations=3, border_value=1)
@@ -283,14 +306,12 @@ class Yard:
                 self.decked &= ~mask
 
     def rubble(self, shape, reach=26, top=170):
-        """A stone mound under water beside a mole."""
+        """The bank a mole stands on: two flat shelves seen through the water."""
         gap = ndimage.distance_transform_edt(~self.area(shape))
         self.bank = np.maximum(self.bank, top - gap * top / reach + (self.noise(7, 60) - .5) * 60 * (gap < reach))
-        lump = self.noise(4.2, 61)
-        stones = (gap < reach * .6 + (self.noise(9, 62) - .5) * 14) & (lump > .5)
-        paint(self.seabed, stones, "silt", 1)
-        paint(self.seabed, stones & np.roll(stones, (-1, -1), (0, 1)) & (lump > .58), "silt", 2)
-        paint(self.seabed, stones & (lump > .66) & (gap < reach * .4), "silt", 3)
+        step = shoal.shelves(gap, self.x, self.y, self.seed, (reach * .24, reach * .56), reach * .16)
+        paint(self.seabed, step >= 1, "silt", 1)
+        paint(self.seabed, step >= 2, "silt", 2)
 
     def finish(self, silt=86, reach=22):
         self.settle()

@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
 import { interludeAfter } from '../src/sim/constants.js';
+import { sectorAt } from '../src/campaign.js';
 import { STAGES } from '../src/campaign.js';
 
 const root = resolve(import.meta.dirname, '..'), RATE = 48000;
@@ -294,6 +295,34 @@ test('the siren is locked to the boss warning and stops with it', async () => {
   e.step(game, 0.1);
   const again = e.audio.voices.live.find(v => v.name === 'alert.boss' && !v.stopped);
   assert.ok(again && again.source.offset > MANIFEST.cues['alert.boss'].takes[0][0] + 0.3, 'resumes where the warning is');
+});
+
+test('each letter of the flagship on the warning ticks once, and none when effects are reduced', async () => {
+  for (const steady of [false, true]) {
+    const e = await engine(), game = field({ time: 48, stageTime: 48, steady }), play = e.audio.voices.play;
+    let ticks = 0;
+    e.audio.voices.play = function (name, ...rest) {
+      ticks += name === 'ui.tick';
+      return play.call(this, name, ...rest);
+    };
+    await e.run(game, 14);
+    assert.equal(ticks, steady ? 0 : sectorAt(game.stage).flagship.replace(/\s/g, '').length);
+  }
+});
+
+test('a chain that falls is heard falling; a chain too short to lose is not', async () => {
+  for (const [combo, notes] of [[6, 3], [1.2, 0]]) {
+    const e = await engine(), game = field({ combo }), rates = [], play = e.audio.voices.play;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (name, now, options) {
+      if (name === 'medal') rates.push(options.rate);
+      return play.call(this, name, now, options);
+    };
+    game.combo = 1 + (combo - 1) * 0.4;
+    send(e, game, { type: 'shieldHit', x: 200, y: 600, value: 1 });
+    assert.equal(rates.length, notes);
+    assert.ok(rates.every((r, i) => !i || r < rates[i - 1]));
+  }
 });
 
 test('music follows its form to the sample with whole-sample bars at 44.1 and 48 kHz', async () => {
@@ -711,13 +740,19 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
       ['boom.boss'],
       'held while the game holds',
     );
-    let clear = null;
+    let clear = null, band = null;
     while (game._transition > 0.1) {
       game._transition -= 1 / 60;
       e.step(game);
       await e.audio.settle();
-      if (e.audio.score.stinger?.piece === fanfare(stage)) clear ??= length - game._transition;
+      if (e.audio.score.stinger?.piece === fanfare(stage)) {
+        if (clear === null) band = { calls: e.audio.score.stinger.out.gain.calls, from: e.ctx.currentTime };
+        clear ??= length - game._transition;
+      }
     }
+    const gap = band.calls.find(c => c.value > 0 && c.value < 0.2);
+    if (stage === 4) assert.equal(gap, undefined);
+    else assert.ok(Math.abs(clear + gap.t - band.from - (length - 1.4)) < 0.14, 'and steps aside for the stamp');
     assert.deepEqual(
       heard.map(h => h[1]),
       heard.map(h => h[1]).sort((a, b) => a - b),
@@ -728,7 +763,8 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
         long = part => MANIFEST.cues[name + part].takes[0][1];
       assert.ok(end - fail > 1 && end > fail + long('.fail') * 0.6, 'it fails first, then breaks');
       assert.ok(Math.abs(end - at) < 0.04, 'and breaks with the picture');
-      assert.ok(long('.end') > 4 && clear - end > 1.7, 'and the fanfare waits for the last blow');
+      const rest = Math.max(...heard.filter(h => h[0].startsWith(name) && h[1] >= end).map(([cue, from]) => from - end + MANIFEST.cues[cue].takes[0][1]));
+      assert.ok(rest > 3 && clear - end > 1.7, 'and the fanfare waits for the last blow');
     }
     if (stage === 4)
       for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.roll', 0.95], ['leviathan.close', 6.2], ['water.large', 6.9]])
@@ -766,6 +802,35 @@ test('bosses say what they are about to fire, and an aimed volley says so in eve
       assert.equal(said.filter(n => n === 'alert.aim').length, i ? 0 : 1, stage + ' aim');
       assert.equal(said.filter(n => n.startsWith(SECTORS[stage].boss + '.')).length > 0, true, stage + ' tell');
     }
+});
+
+test('a flagship fails slowly, then faster, and what was failing stops when it breaks', async () => {
+  for (const [stage, name, blows, breath] of [[1, 'vesper', 6, 0.26], [2, 'aurelia', 0, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
+    const e = await engine(), game = field({ stage }), struck = [], play = e.audio.voices.play;
+    let broke = null, held = null;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (cue, now, options) {
+      if (cue === name + '.end') broke = 6 - game._transition;
+      else if (broke === null && cue.startsWith(name + '.') && cue !== name + '.fail') struck.push(now);
+      return play.call(this, cue, now, options);
+    };
+    game.boss = null;
+    game._transitionLength = game._transition = 6;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: stage });
+    await e.audio.settle();
+    let bed = null;
+    for (let i = 0; i < 100; i++) {
+      game._transition -= 0.02;
+      e.step(game, 0.02);
+      const own = e.audio.voices.live.filter(v => v.name.startsWith(name + '.'));
+      bed ??= own.find(v => v.name === name + '.fail');
+      if (broke === null && own.length && own.every(v => v.stopped)) held ??= 6 - game._transition;
+    }
+    assert.equal(struck.length, blows, name);
+    if (blows) assert.ok(struck[1] - struck[0] <= struck.at(-1) - struck[1]);
+    assert.ok(bed?.stopped, name + ' keeps failing after it broke');
+    if (breath) assert.ok(held !== null && Math.abs(broke - held - breath) < 0.05, name + ' does not hold its breath');
+  }
 });
 
 test('what is gathered while a boss comes apart is held until its last blow', async () => {

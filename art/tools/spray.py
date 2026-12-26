@@ -1,6 +1,5 @@
 """Water thrown up, oil laid down, gun flashes and shields: shapes drawn oversize and voted down to flat palette pixels."""
 import numpy as np
-from scipy import ndimage
 
 import forge
 from blast import noise, vote
@@ -94,42 +93,26 @@ def plume(width, height, tall, wide, fingers, frames, seed):
 
 
 def ripple(size, frames, seed=2):
+    """Foam thrown out on the water by something small: a few crescents of unequal weight that spread, thin from their ends and part. Never a whole circle."""
+    rng = np.random.default_rng(seed)
+    arcs = [(.5 + rng.uniform(-.3, .3), 1.15, 1.5, 1), (2.7 + rng.uniform(-.3, .3), .6, 1.1, .86), (4.5 + rng.uniform(-.3, .3), .85, .8, 1.12)]
     out = []
-    gaps = noise(size * SCALE, 4 * SCALE, seed)
     for f in range(frames):
         t = (f + .5) / frames
         p = Plate(size, size)
-        r = np.hypot(p.x, p.y / TILT)
-        for lag, ink in ((0, ("foam", 1)), (.3, ("foam", 0))):
-            u = t - lag
-            if u <= 0:
+        r, turn = np.hypot(p.x, p.y / TILT), np.arctan2(p.y / TILT, p.x)
+        for n, (at, half, weight, pace) in enumerate(arcs):
+            if t > (.95, .6, .78)[n]:
                 continue
-            wide = .75 * (1 - u * .35)
-            whole = gaps > np.clip((u - .3) * .95, 0, .72)
-            p.paint((np.abs(r - 1.5 - u * size * .46) < wide) & whole, ink if u < .55 else ("water", 6))
+            off = np.abs((turn - at + np.pi) % (2 * np.pi) - np.pi)
+            along = np.clip(off / (half * (1 - t * .55)), 0, 1)
+            thick = weight * (1.35 - t * 1.05) * (1 - along ** 2)
+            away = np.abs(r - 1.5 - t * pace * size * .43)
+            p.paint((along < 1) & (away < thick), ("foam", 1) if t < .45 else ("foam", 0) if t < .75 else ("water", 6))
+            if t < .3:
+                p.paint((along < .6) & (away < thick * .4), ("foam", 2))
         out.append(p.image())
     return out
-
-
-def slick(width, height, seed):
-    """Oil lies in lobes; where it thins at the rim it shows a band of colour."""
-    size = max(width, height)
-    warp, bands = noise(size * SCALE, 7 * SCALE, seed)[:height * SCALE, :width * SCALE], noise(size * SCALE, 11 * SCALE, seed + 1)[:height * SCALE, :width * SCALE]
-    p = Plate(width, height)
-    edge = np.hypot(p.x / (width * .46), p.y / (height * .46)) + (warp - .5) * .62 + .2
-    edge = np.maximum(edge, np.maximum(np.abs(p.x) / (width * .49), np.abs(p.y) / (height * .49)) ** 6)
-    p.paint(edge < .96, ("water", 1))
-    p.paint(edge < .76, ("oil", 1))
-    p.paint((edge < .62) & (bands > .56), ("oil", 2))
-    p.paint((edge > .66) & (edge < .84) & (bands > .53), ("violet", 1))
-    p.paint((edge > .72) & (edge < .79) & (bands > .57), ("violet", 2))
-    p.paint((edge > .7) & (edge < .84) & (bands < .45), ("aqua", 1))
-    p.clear((edge < .5) & (warp > .7))
-    blobs, count = ndimage.label(p.cells >= 0)
-    for k in range(1, count + 1):
-        if (blobs == k).sum() < 20 * SCALE * SCALE:
-            p.clear(blobs == k)
-    return p.image()
 
 
 def puffs(size, reach, lobes, frames, seed):

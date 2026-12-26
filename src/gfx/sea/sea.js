@@ -482,6 +482,7 @@ export class Sea {
       lamp: list(3, i => rgb(state.drawn?.lamp?.[i] || '#000000')),
       lump: list(4, i => at(state.drawn?.lump?.[i] || '#000000', dawn?.lump?.[i])),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
+      lane: dawn?.lane || [0, 0, 0, 0],
     };
   }
 
@@ -583,6 +584,7 @@ export class Sea {
     gl.uniform3fv(u.uCool, k.cool);
     gl.uniform1f(u.uWash, state.wash);
     gl.uniform4fv(u.uPath, this.flash?.path || k.path);
+    gl.uniform4fv(u.uLane, this.flash ? [0, 0, 0, 0] : k.lane);
     gl.uniform3fv(u.uWarm, this.flash ? [...this.flash.gild.slice(0, 3), ...this.flash.gild] : k.warm);
     gl.uniform4f(u.uWater, state.drawn.floor || 0, state.drawn.chop || 1, state.drawn.quay || 0, state.drawn.rain || 0);
     gl.uniform3fv(u.uSheen, k.sheen);

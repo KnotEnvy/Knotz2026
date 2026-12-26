@@ -194,48 +194,6 @@ def skeleton():
     return m
 
 
-def gate(radius=126):
-    """The docking ring, thirty yards thick, a third of it shot away."""
-    m = Model()
-    n, gone = 28, {3, 4, 5, 6, 17, 18, 19}
-    for i in range(n):
-        if i in gone:
-            continue
-        a, b = 2 * np.pi * i / n, 2 * np.pi * (i + 1) / n
-        point = lambda t, r: (np.cos(t) * r, np.sin(t) * r)
-        ragged = i + 1 in gone or i - 1 in gone
-        outer, inner = radius, radius - (15 if ragged else 21)
-        plan = [point(a, inner), point(b, inner), point(b, outer), point(a, outer)]
-        slab(m, plan, -9, 7, f"seg{i}", base=2.8 if i % 2 else 3.2)
-        mid = [point(a + .03, inner + 6), point(b - .03, inner + 6), point(b - .03, outer - 5), point(a + .03, outer - 5)]
-        slab(m, mid, 7, 10 if i % 3 else 14, f"hatch{i}", base=3.3 if i % 3 else 2.7, ramp="alloy" if i % 7 else "mylar", gain=4)
-        if i % 4 == 1:
-            slab(m, [point(a + .02, outer), point(b - .02, outer), point(b - .05, outer + 9), point(a + .05, outer + 9)], -5, 4, f"dock{i}", base=2.6)
-    for t, far in ((.35 + np.pi, .86), (.35 + np.pi / 2, .3), (.35 - np.pi / 2, .5)):
-        c, s = np.cos(t), np.sin(t)
-        bar(m, (c * (radius - 20), s * (radius - 20)), (c * radius * (1 - far), s * radius * (1 - far)), 7, -4, 6, f"spoke{t:.1f}", 2.8)
-    return m
-
-
-def hub():
-    """The living quarters: four drums end to end, wings folded broken over them."""
-    m = Model()
-    for k, (y0, y1, r) in enumerate(((-84, -44, 16), (-42, -2, 20), (2, 36, 20), (40, 72, 14))):
-        drum(m, 0, y0, y1, 0, r, f"drum{k}", base=2.4)
-        for y in np.arange(y0 + 9, y1 - 4, 10):
-            m.paint(rect(-22, y, 22, y + 1.2), "alloy", f"drum{k}", shift=-1.2, layer="hull")
-        m.paint(rect(-9, y0 + 6, -2, y0 + 15), "mylar", f"drum{k}", level=1 + k % 2, layer="hull")
-        m.slab(ngon(0, (y0 + y1) / 2, r * .3, 8), r * .8, r + 3, "alloy", f"port{k}", base=1.6, gain=5)
-    slab(m, ngon(0, 0, 8, 10), -12, 12, "neck", base=1.6)
-    sail(m, 20, 74, -38, -10, 6, "wing_a", .2, 4)
-    sail(m, 20, 62, 8, 36, 4, "wing_b", .42, 9)
-    sail(m, -66, -20, 0, 28, 6, "wing_c", .34, 12)
-    drum(m, -30, -60, -30, 2, 9, "pod", "mylar", 1.4)
-    bar(m, (-24, -46), (-12, -46), 4, 0, 4, "arm", 2)
-    slab(m, [(-14, 70), (4, 74), (12, 82), (-6, 88)], 0, 3, "tear", base=2)
-    return m
-
-
 def hoop(m, r, wide, thick, turn, ramp, part, gone=(), n=48, base=2.4, tick=4):
     """One graduated ring of the instrument, turned to its own plane."""
     turn = np.asarray(turn)

@@ -54,12 +54,12 @@ def boxes(rows, cols, seed, tall=3, gap=.7, sparse=.12, size=(7, 16)):
     return m
 
 
-def shed(width, depth, wall=9, roof=6, ramp="tin", lights=4, doors=0, bays=1, seed=1):
+def shed(width, depth, wall=9, roof=6, ramp="tin", lights=4, doors=0, bays=1, seed=1, stone="brick"):
     """A long pitched shed or a run of them: ribbed roof, lit skylights, vents along the ridge."""
     rng = np.random.default_rng(seed)
     m = Model()
     w, d = width / 2, depth / 2
-    m.slab(rect(-w + 1, -d + 1, w - 1, d - .6), 0, wall, "brick", "wall", base=2, gain=2.4)
+    m.slab(rect(-w + 1, -d + 1, w - 1, d - .6), 0, wall, stone, "wall", base=2, gain=2.4)
     run = depth / bays
     for b in range(bays):
         y0, y1 = -d + b * run, -d + (b + 1) * run
@@ -67,7 +67,7 @@ def shed(width, depth, wall=9, roof=6, ramp="tin", lights=4, doors=0, bays=1, se
         m.face([(-w, y0, wall), (w, y0, wall), (w, mid, top), (-w, mid, top)], ramp, f"north{b}", base=3.1, gain=2.6)
         m.face([(-w, y1, wall), (w, y1, wall), (w, mid, top), (-w, mid, top)], ramp, f"south{b}", base=2.5, gain=2.2)
         for x in (-w, w):
-            m.face([(x, y0, wall), (x, y1, wall), (x, mid, top)], "brick", "gable", base=2, gain=3)
+            m.face([(x, y0, wall), (x, y1, wall), (x, mid, top)], stone, "gable", base=2, gain=3)
         for x in np.arange(-w + 4, w - 2, 5):
             m.paint(rect(x, y0, x + 1, y1), ramp, f"north{b}", f"south{b}", shift=-1, layer="hull", weight=1.1)
         m.slab(rect(-w, mid - .8, w, mid + .8), top - .4, top + .6, ramp, "ridge", base=3.8, gain=2, weight=1.4)
@@ -240,21 +240,21 @@ def truck(ramp="slate", load=None):
     return m
 
 
-def tower(width=26, depth=22, height=16, seed=1, clock=False):
+def tower(width=26, depth=22, height=16, seed=1, clock=False, stone="brick"):
     """Dockyard office: brick block, slate roof with a parapet, lit windows on the south front."""
     m = Model()
     w, d = width / 2, depth / 2
-    m.slab(rect(-w, -d, w, d), 0, height, "brick", "wall", base=2.6, gain=3)
+    m.slab(rect(-w, -d, w, d), 0, height, stone, "wall", base=2.6, gain=3)
     m.slab(rect(-w + 2, -d + 2, w - 2, d - 2), height, height + .6, "tin", "roof", base=2.4, gain=2)
     m.slab(rect(-w + 4, -d + 4, w - 6, 0), height + .6, height + 4, "tin", "attic", inset=.2, base=3, gain=3)
-    m.slab(rect(w - 7, -d + 3, w - 4, -d + 6), height, height + 6, "brick", "chimney", base=3, gain=3)
+    m.slab(rect(w - 7, -d + 3, w - 4, -d + 6), height, height + 6, stone, "chimney", base=3, gain=3)
     for z in (3, 9):
         for x in np.arange(-w + 3, w - 2, 4):
             lit = (int(x * 7 + z) + seed) % 5 < 3
             m.face([(x, d + .1, z), (x + 2, d + .1, z), (x + 2, d + .1, z + 3.4), (x, d + .1, z + 3.4)], "sodium" if lit else "puddle", "pane", base=2 if lit else 0, gain=0,
                    layer="glow" if lit else "hull", weight=2.4)
     if clock:
-        m.slab(rect(-4, d - 9, 4, d - 1), height, height + 20, "brick", "clock", base=3, gain=3)
+        m.slab(rect(-4, d - 9, 4, d - 1), height, height + 20, stone, "clock", base=3, gain=3)
         m.slab(rect(-5, d - 10, 5, d), height + 20, height + 22, "concrete", "cornice", base=3.4, gain=3)
         m.slab(rect(-4, d - 9, 4, d - 1), height + 22, height + 30, "tin", "spire", inset=.8, base=3, gain=4)
         m.face([(*p, 0) for p in np.zeros((3, 2))], "tin", "none")
@@ -348,8 +348,8 @@ def hull_on_blocks(length=150, beam_=42):
     return m
 
 
-def coaster(length=112, beam_=26, seed=4, loaded=True):
-    """A feeder ship alongside: bow north, boxes in her waist, bridge aft."""
+def coaster(length=112, beam_=26, seed=4, loaded=True, light=False):
+    """A feeder ship alongside: bow north, boxes in her waist, bridge aft. light: discharged, her hatches shut, in grey."""
     m = Model()
     h, b = length / 2, beam_ / 2
     side = [(0, -h), (b * .5, -h + 9), (b * .86, -h + 19), (b, -h + 32), (b, h - 8), (b * .8, h)]
@@ -359,13 +359,13 @@ def coaster(length=112, beam_=26, seed=4, loaded=True):
         j = (i + 1) % n
         m.face([(*ring[i] * [.96, .99], -2), (*ring[j] * [.96, .99], -2), (*ring[j] * [.98, 1], 1), (*ring[i] * [.98, 1], 1)], "redlead", "keel", base=1.6, gain=2)
         m.face([(*ring[i] * [.98, 1], 1), (*ring[j] * [.98, 1], 1), (*ring[j], 8), (*ring[i], 8)], "slate", "side", base=1.8, gain=2.6)
-    m.face([(*p * [.94, .985], 7.4) for p in ring], "brick", "deck", base=2.2, gain=2, layer="deck")
+    m.face([(*p * [.94, .985], 7.4) for p in ring], "steel" if light else "brick", "deck", base=2.2, gain=2, layer="deck")
     for i in range(n):
         j = (i + 1) % n
         m.face([(*ring[i], 8), (*ring[j], 8), (*ring[j] * [.92, .98], 8), (*ring[i] * [.92, .98], 8)], "slate", "rail", base=3, gain=1)
     m.slab(rect(-b + 3, h - 24, b - 3, h - 8), 7, 15, "ivory", "house", inset=.03, base=2.7, gain=3, layer="super")
     m.slab(rect(-b + 1, h - 24, b - 1, h - 18), 15, 19, "ivory", "bridge", inset=.05, base=3.2, gain=3, layer="super")
-    m.slab(rect(-3, h - 15, 3, h - 9.6), 15, 22, "redlead", "funnel", inset=.1, base=2.8, gain=3, layer="super")
+    m.slab(rect(-3, h - 15, 3, h - 9.6), 15, 22, "steel" if light else "redlead", "funnel", inset=.1, base=2.8, gain=3, layer="super")
     for x in np.arange(-b + 4, b - 4, 4):
         m.face([(x, h - 7.9, 10), (x + 2, h - 7.9, 10), (x + 2, h - 7.9, 12.6), (x, h - 7.9, 12.6)], "sodium", "pane", base=2, gain=0, layer="glow", weight=2)
     m.slab(rect(-3, -h + 12, 3, -h + 16), 7.4, 9.4, "steel", "windlass", base=2.8, gain=3, layer="deck")
@@ -374,7 +374,7 @@ def coaster(length=112, beam_=26, seed=4, loaded=True):
     for r in range(3):
         for c in range(3):
             x, y = (c - 1.5) * 7.4 + .3, -h + 26 + r * 19.6
-            n_ = int(rng.integers(0 if loaded else -1, 3))
+            n_ = 0 if light else int(rng.integers(0 if loaded else -1, 3))
             if n_ < 1:
                 m.slab(rect(x, y, x + 6.8, y + 18), 7.4, 8.4, "steel", "hatch", base=2.4, gain=2, layer="deck")
                 continue

@@ -133,7 +133,7 @@ export class Flight {
     const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE && renderer.atlas.has(['act']);
     if (paged && tapped && left < ACT_PAGE - 0.3) this.depart();
     this.readout.update(game, dt);
-    if (this.readout.stamped) this.shell.audio.stamped?.('cleared');
+    if (this.readout.stamped && !paged) this.shell.audio.stamped?.('cleared');
     if (game.boss && !game.practiceStage && markEncounter(career, game.stage)) saveProgress(career);
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };

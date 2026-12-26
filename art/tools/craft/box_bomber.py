@@ -2,7 +2,7 @@
 furnace engines, the booms bridged by a gun gallery. Built nose north (climbing) and nose south (diving)."""
 from forge import Model, rect
 
-from craft import navy, skyforge as sky
+from craft import navy, sky_ace, skyforge as sky
 
 SIZE = (65, 55)
 CENTRE = (32.5, 27.5)
@@ -10,6 +10,7 @@ INNER, OUTER = 11.0, 21.6
 BARREL = [(-1, 0), (-.82, .62), (-.34, 1), (.34, 1), (.82, .62), (1, 0), (.62, -.45), (-.62, -.45)]
 GALLERY_Y = 12
 HEADING = 180
+SKIN = "box_bomber"
 
 
 def model():
@@ -193,4 +194,4 @@ def frames(heading=None):
         scars(r, heading)
         fires(r, heading, k)
         out.append(r)
-    return out
+    return [sky_ace.mirrored(r) for r in out] if SKIN.startswith("mirror") else out

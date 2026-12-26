@@ -15,7 +15,7 @@ export const UNITS = {
 
 const RULES = [
   [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'], [/^ui\/chart_route/, 'route'],
-  [/^ui\/(?:chart|place)_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
+  [/^ui\/(?:chart|place)_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^fx\/bullet(\d)_\w+$/, 'sector$1'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
   [/^enemies\/(cruiser|destroyer|launch|scavenger)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber)$/, 'sector5'],
   [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'], [/^aircraft\/shade_/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
   [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
@@ -26,7 +26,7 @@ const OWN = {
   sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
   sector4: ['sea_fire', 'sea_fire_small', 'pall', 'typhoon_leaf', 'typhoon_lace', 'typhoon_marks'],
   sector5: ['cloudscape', 'storm_deck', 'far_sea', 'far_ship', 'wisp', 'steam', 'thunder', 'slag', 'gas_flare'],
-  sector6: ['night_earth', 'orbit_weather', 'debris_far', 'debris_mid', 'debris_near'],
+  sector6: ['night_earth', 'orbit_weather', 'orbit_aurora', 'orbit_limb', 'debris_far', 'debris_mid', 'debris_near'],
 };
 
 export function grouping(layouts) {

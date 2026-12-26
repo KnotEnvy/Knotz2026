@@ -32,7 +32,7 @@ export const CUES = {
       ['card.' + stage, { level: card, bus: 'player', max: 1, gap: 0.2, duck: { ambience: [-9, 1, 0.9] } }],
     ]),
   ),
-  stamp: { level: -12, bus: 'ui', max: 2, gap: 0.05, duck: { music: [-8, 0.16, 0.3] } },
+  stamp: { level: -7, bus: 'ui', max: 2, gap: 0.05, duck: { music: [-8, 0.16, 0.3] } },
 
   'gun.kestrel': { level: -21, bus: 'gun', max: 2, gap: 0.05, jitter: 0.03 },
   'gun.kestrel.loop': { level: -19.5, bus: 'gun', max: 2, jitter: 0.02 },
@@ -159,9 +159,13 @@ export const CUES = {
   ...Object.fromEntries(
     ['vesper', 'aurelia', 'crown', 'halcyon', 'sovereign'].flatMap(name => [
       [name + '.fail', { level: -13, bus: 'player', max: 1 }],
-      [name + '.end', { level: -7, bus: 'player', max: 1, duck: ending }],
+      [name + '.end', { level: -7, bus: 'player', max: 1, duck: name === 'aurelia' ? { ...ending, ambience: [-3, 0.5, 1] } : ending }],
     ]),
   ),
+  'vesper.wire': { level: -13, bus: 'player', max: 2, jitter: 0.03 },
+  'vesper.plunge': { level: -10.5, bus: 'player', max: 4, jitter: 0.03 },
+  'halcyon.shear': { level: -9, bus: 'player', max: 2 },
+  ...Object.fromEntries(['vesper', 'crown', 'halcyon', 'sovereign'].map(name => [name + '.blow', { level: -12, bus: 'player', max: 6, jitter: 0.03 }])),
   'leviathan.ready': { level: -15.5, bus: 'alert', max: 1, gap: 0.6, jitter: 0.03, duck: notice },
   'leviathan.tell': { level: -18, bus: 'alert', max: 1, gap: 0.3, jitter: 0.03, duck: notice },
   'leviathan.open': { level: -11.5, bus: 'player', max: 1, gap: 2 },
