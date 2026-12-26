@@ -78,8 +78,8 @@ test('the campaign runs the Crown, an ACT II interlude, sector 4, then LEVIATHAN
   game.events = [];
   game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0);
-  assert.equal(game._transition, 9);
-  const climb = step(game, 9.5);
+  assert.equal(game._transition, 10.2);
+  const climb = step(game, 10.7);
   assert.equal(game.mode, 'playing');
   assert.equal(game.stage, 5);
   assert.equal(game.summary, null);
@@ -97,7 +97,7 @@ test('drills 1-4 start at their flagship with the sector kit, and drill 4 uses t
     game.events = [];
     game._killEnemy(game.boss);
     assert.equal(count(game.events, 'actTwo'), 0, 'drills never play the act break');
-    step(game, 9.5);
+    step(game, 10.7);
     assert.equal(game.mode, 'victory');
   }
   const game = new Game();
@@ -896,6 +896,13 @@ test('LEVIATHAN is flown from stern to bow: each phase she slides to a new berth
   game._killEnemy(boss);
   const down = game.events.find(e => e.type === 'bossDown');
   assert.deepEqual([down.along, down.phase], [LEVIATHAN_BERTHS[3], 3]);
+});
+
+test('LEVIATHAN gives the stern a fifth of her health and the gun bridge and the engine two fifths each', () => {
+  const game = new Game();
+  game.selectShip('kestrel');
+  game.startDrill(4);
+  assert.deepEqual([game._bossGate(1), game._bossGate(2), game._bossGate(3)], [0.8, 0.4, 0]);
 });
 
 test('LEVIATHAN death carries its last pose for the sinking hull, and takes turrets, torpedoes and mines with it', () => {

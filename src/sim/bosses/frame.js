@@ -4,7 +4,7 @@ import { HALCYON_HP } from './halcyon.js';
 import { SOVEREIGN_HP, SOVEREIGN_RANK_HP } from './sovereign.js';
 
 const BOSS_LEARN_AGES = { phase2: 8, phase3: 14.5, defeat: 23.5 };
-const BOSS_GATES = [null, [0.72, 0.44], [0.72, 0.44], [0.72, 0.44], [0.66, 1 / 3], [0.66, 1 / 3], [0.66, 1 / 3]];
+const BOSS_GATES = [null, [0.72, 0.44], [0.72, 0.44], [0.72, 0.44], [0.8, 0.4], [0.66, 1 / 3], [0.66, 1 / 3]];
 const BOSS_LEARN_BY_STAGE = [
   null,
   [0, BOSS_LEARN_AGES.phase2, BOSS_LEARN_AGES.phase3, BOSS_LEARN_AGES.defeat],
