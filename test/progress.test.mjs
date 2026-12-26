@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,CAMPAIGN_STAGES} from '../src/game.js';
+import {Game,CAMPAIGN_STAGES} from './support/steady.js';
 import {readProgress,saveProgress,markEncounter,recordFlight,flightAdvice,readDrillRecords,recordDrill,flightTime,drillClearTier} from '../src/progress.js';
 
 test('flagship drills use sector weapons, end after one boss and preserve campaign high score',()=>{

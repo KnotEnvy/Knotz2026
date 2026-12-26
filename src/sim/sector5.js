@@ -2,8 +2,8 @@ import { FLAK_WARN } from './hazards.js';
 import { LOW_THREAT } from './threat.js';
 
 export const SECTOR_FIVE_BEATS = [
-  [2.5,"loopL",{lead:"sidewinder"}],
-  [4.9,"loopR"],
+  [1.3,"loopL",{lead:"sidewinder"}],
+  [4.2,"loopR"],
   [7.2,"sweepL",{lead:"signature"}],
   [10,"acePair"],
   [14,"boxClimb"],
@@ -88,7 +88,8 @@ export const sectorFive = {
   },
   _spawnBox(climb,cx,count=3,lead=null) {
     const box=this._newSquad(),xs=[];
-    cx=this._clamp(cx,110,430);
+    cx=this._clamp(cx,130,410);
+    this._tell(cx,climb?874:26,0,climb?-1:1,BOX_LEAD,120);
     const slots=count>=4?[[0,0],[-74,56],[74,56],[0,112]]:[[0,0],[-74,56],[74,56]];
     slots.forEach(([dx,dy],i)=>{
       const x=cx+dx,y=climb?925+dy:-40-dy,oy=climb?24:-24;
@@ -169,7 +170,7 @@ export const sectorFive = {
       e.x=parent.x+e.ox;e.y=parent.y+e.oy;e.hidden=parent.hidden;e.angle=parent.angle;
       if(e.age<0||e.hidden)return;
       this._slewAim(e,p,h,3);
-      if(e.age>=e.fireAt&&e.y>24&&e.y<p.y-90) {
+      if(e.age>=e.fireAt&&e.y<p.y-90&&this._mayFire(e,p)) {
         e.burstLeft=2+Math.round(this._volley());e.burstClock=0;e.round=this._voidVolley();
         e.fireAt=e.age+e.fireRate*this._pace();
         this._event("gunnerFire",e.x,e.y,e.burstLeft);
@@ -189,7 +190,7 @@ export const sectorFive = {
       e.x+=(e.lane+e.amp*Math.sin(e.age*e.freq+e.phase)-e.x)*Math.min(1,h*(e.dodge>0?14:6));
       const vx=(e.x-ox)/h;e.vx=vx;e.vy=(e.y-oy)/h;
       e.angle=leaving?Math.PI+this._clamp(vx/500,-.5,.5):this._clamp(-vx/500,-.6,.6);
-      if(!leaving&&e.dodge<=0&&e.age>=e.fireAt&&e.y>40&&e.y<p.y-150) {
+      if(!leaving&&e.dodge<=0&&e.age>=e.fireAt&&e.y<p.y-150&&this._mayFire(e,p)) {
         e.burstLeft=2+Math.round(2*this._volley());e.burstClock=0;e.fireAt=e.age+e.fireRate*this._pace();
       }
       if(e.burstLeft>0&&(e.burstClock-=h)<=0) {
@@ -225,7 +226,7 @@ export const sectorFive = {
       } else {
         if(!e.fired||e.drift||e.age<e.peelAt){e.vx+=(0-e.vx)*k*.5;e.vy+=((e.drift?72:60)-e.vy)*k;}
         else {const dir=e.x<270?-1:1;e.vx+=(dir*240-e.vx)*k;e.vy+=(-30-e.vy)*k;}
-        if(!e.fired&&e.age>=e.fireAt&&e.y>30&&e.y<p.y-140) {
+        if(!e.fired&&e.age>=e.fireAt&&e.y<p.y-140&&this._mayFire(e,p)) {
           e.fired=true;e.peelAt=e.age+.45;this._aimed(e.x,e.y+6,p.x,p.y,this._vel(240),"rose",4.2);
         }
       }

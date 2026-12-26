@@ -1,25 +1,29 @@
-import { INTERLUDE } from './constants.js';
-import { SHIP_DEFS, SHIELD_CAP, SORTIE_POWER } from './player.js';
+import { INTERLUDE, SCROLL_RATE } from './constants.js';
+import { SHIP_DEFS, SHIELD_CAP, SORTIE_POWER, HULL_RADIUS } from './player.js';
 import { ROLL_MAGNET_TIME } from './pickups.js';
 import { THREAT_RISE, THREAT_FALL } from './threat.js';
 import { STAGE_BEATS, LANE_BEATS } from './stages.js';
 import { PATH_HZ, PATH_SIZE } from './sector6.js';
 
+const TICK = 1/120;
+export const FIRE_GAP = .105, FIRE_GAP_FOCUS = .092;
+export const ROLL_BUFFER = .22;
+
 export const core = {
   reset() {
     this.mode = "title"; this.practiceStage=0; this.time = 0; this.stage = 1; this.stageTime = 0;
     this.scroll = 0; this.score = 0; this.combo = 1; this.graze = 0; this._nextExtend = 0;
-    this.shake = 0; this.flash = 0; this.wave = 0; this.wakeConversions = 0;
+    this.flash = 0; this.wave = 0; this.wakeConversions = 0;
     this.stageGoal = [0, 62, 73, 82, 95, 100, 105];
     this.shipId=SHIP_DEFS[this.shipId] ? this.shipId : "kestrel";
     this.selectedShip=SHIP_DEFS[this.shipId];
-    this.player = {x:270,y:750,r:this.shipId==="manta"?9:7,hp:4,maxHp:4,lives:3,bombs:2,power:SORTIE_POWER,level:SORTIE_POWER,
+    this.player = {x:270,y:750,r:HULL_RADIUS[this.shipId],hp:4,maxHp:4,lives:3,bombs:2,power:SORTIE_POWER,level:SORTIE_POWER,
       shipId:this.shipId,weaponType:this.selectedShip.weapon,specialType:this.selectedShip.special,
-      shield:this.shipId==="manta"?1:0,maxShield:this.shipId==="manta"?1:0,shieldCap:SHIELD_CAP,drones:0,
+      shield:this.shipId==="manta"?1:0,maxShield:this.shipId==="manta"?1:0,shieldCap:SHIELD_CAP,
       escorts:0,escortSlots:[],sidewinder:0,reflector:0,signature:0,orbitals:[],arsenal:0,magnetBoost:0,
-      focus:false,invuln:0,roll:0,rollCooldown:0,rollX:0,rollY:-1,rollCharged:false,wake:0,firePulse:0,trail:[],
-      empTime:0,vx:0,vy:0};
-    this.enemies=[]; this.bullets=[]; this.shots=[]; this.pickups=[]; this.particles=[]; this.hazards=[];
+      focus:false,invuln:0,roll:0,rollTime:.25,rollCooldown:0,rollX:0,rollY:-1,rollCharged:false,wake:0,firePulse:0,
+      empTime:0,vx:0,vy:0,rollReady:true};
+    this.enemies=[]; this.bullets=[]; this.shots=[]; this.pickups=[]; this.hazards=[];
     this.stats={kills:0,grazes:0,shotsFired:0,shotsHit:0,pickups:0,powerPeak:SORTIE_POWER,arsenalPeak:0,
       bombsUsed:0,rolls:0,conversions:0,hitsTaken:0,livesLost:0,bossesDefeated:0,reactorsBroken:0,
       scatters:0,salvageRecovered:0,salvageLost:0,reflected:0,orbitalEats:0,flakEats:0,squadronBonuses:0};
@@ -31,9 +35,10 @@ export const core = {
     this._squads=new Map(); this._squadId=0;
     this._pickupId=0; this._scavengerCall=0; this._scavengerFlank=false; this.threat=0;
     this._hpScale=1;
-    this._hazardId=0; this._flakQueue=[]; this._cue={}; this._droneSerial=0;
+    this._hazardId=0; this._flakQueue=[]; this.tells=[]; this.medals=[]; this._cue={}; this._droneSerial=0;
     this.path={x:new Float64Array(PATH_SIZE),y:new Float64Array(PATH_SIZE),head:0,count:0,size:PATH_SIZE,hz:PATH_HZ};
-    this._shardBroken=0;
+    this._shardBroken=0; this._voidCount=0;
+    this._resetTempo(); this._resetReserves();
     this._syncArsenal();
   },
   _start() { const best=this.best,id=this.shipId; this.reset(); this.shipId=id; this.best=best; this.mode="playing"; this._event("stage",270,170,1); },
@@ -48,19 +53,22 @@ export const core = {
     if (pressed("pause")) { this.mode=this.mode==="paused"?"playing":"paused"; this._event("pause",this.player.x,this.player.y); }
     if (this.mode!=="playing") { this._last={...input}; return; }
     if (pressed("bomb")) this._bomb();
-    if (pressed("roll")) this._roll(input);
+    if (pressed("roll")) this._rollWanted=ROLL_BUFFER;
     this._last={...input};
     this._acc=Math.min(0.16,this._acc+dt);
     let ticks=0;
-    while (this._acc>=1/120 && ticks++<16) {
-      this._step(1/120,input); this._acc-=1/120;
+    while (this._acc>=TICK && ticks++<16) {
+      this._acc-=TICK;
+      const pace=this._tempo(TICK);
+      if (this._rollWanted>0) { this._rollWanted-=TICK; if (this._roll(input)) this._rollWanted=0; }
+      if (pace>0) this._step(TICK*pace,input);
       if (this.mode!=="playing") break;
     }
   },
   _step(h,input) {
-    this.time+=h; this.stageTime+=h; this.scroll+=h*(112+this.stage*25);
+    this.time+=h; this.stageTime+=h; this.scroll+=h*SCROLL_RATE(this.stage);
     this._hitAudioClock=Math.max(0,this._hitAudioClock-h);
-    this.shake=Math.max(0,this.shake-22*h); this.flash=Math.max(0,this.flash-2.2*h);
+    this.flash=Math.max(0,this.flash-2.2*h);
     const p=this.player;
     const rolling=p.roll>0;
     p.invuln=Math.max(0,p.invuln-h); p.roll=Math.max(0,p.roll-h);
@@ -68,6 +76,7 @@ export const core = {
     if(rolling&&p.roll<=0)p.magnetBoost=ROLL_MAGNET_TIME;
     p.rollCooldown=Math.max(0,p.rollCooldown-h); p.firePulse=Math.max(0,p.firePulse-6*h);
     if(p.roll<=0)p.rollCharged=false;
+    if(p.rollCooldown<=0&&!p.rollReady){p.rollReady=true;this._event("rollReady",p.x,p.y);}
     this._comboClock-=h;
     if (this._comboClock<=0&&this.combo>1) this.combo=Math.max(1,this.combo-h*.9);
     this._movePlayer(h,input);
@@ -76,7 +85,7 @@ export const core = {
     this._sidewinderClock=Math.max(0,this._sidewinderClock-h);this._signatureClock=Math.max(0,this._signatureClock-h);
     const firing=!!input.fire&&this._transition<=0;
     if (firing&&this._fireClock<=0) {
-      this._fire(); this._fireClock=p.focus?.092:.105;
+      this._fire(); this._fireClock=(p.focus?FIRE_GAP_FOCUS:FIRE_GAP)*this._fireStretch();
     }
     if (firing) this._fireSupport();
     if (!input.fire) this._fireClock=Math.min(0,this._fireClock);
@@ -91,9 +100,10 @@ export const core = {
         this._beatIndex++;
       }
       if(this._heldBeat)this._releaseHeldBeat();
+      this._callReserves(h,beats);
       const lanes=LANE_BEATS[this.stage];
       while(this._laneIndex<lanes.length&&this.stageTime>=lanes[this._laneIndex][0]) {
-        this._spawnLaneSweep(lanes[this._laneIndex][1]);
+        this._markLane([lanes[this._laneIndex][1]]);
         this._laneIndex++;
       }
     }
@@ -107,9 +117,10 @@ export const core = {
     }
     if(this.mode!=='playing')return;
     this._updateEnemies(h);
+    if(this.tells.length)this._updateTells(h);
     if(this.hazards.length||this._flakQueue.length||p.empTime>0)this._updateHazards(h);
     this._updateBullets(h); this._applyReactorCover(); this._updateShots(h);
-    this._updatePickups(h); this._updateParticles(h); this._collide(); this._cleanup();
+    this._updatePickups(h); if(this.medals.length)this._updateMedals(h); this._collide(); this._cleanup();
     this._enforceShotBudget();
   },
   _rand() { this._seed=(Math.imul(1664525,this._seed)+1013904223)>>>0; return this._seed/4294967296; },

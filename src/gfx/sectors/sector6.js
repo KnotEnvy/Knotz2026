@@ -49,7 +49,7 @@ function dead(view, e) {
 }
 
 sector(6, {
-  pace: 60, ambient, layers: orbit.layers, hard: .55, still: true, gloss: .8,
+  pace: 60, ambient, layers: orbit.layers, hard: .55, airless: true, still: true, gloss: .8,
   build: (...rest) => orbit.build(...rest),
   mirror: () => orbit.mirror,
   warm(scene, light) { const view = { game: { player: { x: 270 } }, scroll: 0, time: 0, dt: 0 }; orbit.draw(view); orbit.batch.upload(orbit.layers); orbit.render(scene, light, view); },

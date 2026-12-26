@@ -173,8 +173,9 @@ export class Shell {
   }
 
   apply() {
-    const { settings, renderer, audio } = this;
+    const { game, settings, renderer, audio } = this;
     renderer.reducedEffects = settings.reducedEffects;
+    game.steady = settings.reducedEffects;
     renderer.showHitbox = settings.hitbox;
     this.root.dataset.still = settings.reducedEffects;
     audio.setLevels(settings.music / 100, settings.effects / 100, settings.ambience / 100);

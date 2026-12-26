@@ -1,5 +1,10 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP } from './sim/constants.js';
 import { core } from './sim/core.js';
+import { tempo } from './sim/tempo.js';
+import { reserves } from './sim/reserves.js';
+import { patrols } from './sim/patrols.js';
+import { waters } from './sim/waters.js';
+import { medals } from './sim/medals.js';
 import { player, SHIP_IDS, SHIP_DEFS } from './sim/player.js';
 import { arsenal, overpowerGrowth } from './sim/arsenal.js';
 import { pickups } from './sim/pickups.js';
@@ -25,7 +30,7 @@ import { sovereign } from './sim/bosses/sovereign.js';
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, SHIP_DEFS, STAGE_BEATS };
 
 export class Game {
-  constructor() { this.width = 540; this.height = 900; this.best = 0; this.shipId="kestrel"; this.reset(); }
+  constructor() { this.width = 540; this.height = 900; this.best = 0; this.steady = false; this.shipId="kestrel"; this.reset(); }
   get highScore() { return this.best; }
   get act() { return actOf(this.stage); }
   get bestScore() { return this.best; }
@@ -34,7 +39,7 @@ export class Game {
   get bulletCap() { return this.stage>=ACT_TWO_STAGE?ACT_TWO_BULLET_CAP:BULLET_CAP; }
 }
 Object.assign(Game.prototype,
-  core, player, arsenal, pickups, projectiles, hazards, collisions, kills, enemies, threat, stages,
+  core, tempo, reserves, patrols, waters, medals, player, arsenal, pickups, projectiles, hazards, collisions, kills, enemies, threat, stages,
   actOne, sectorFour, sectorFive, sectorSix, bossFrame, vesper, aurelia, crown, leviathan, halcyon,
   sovereign);
 export default Game;

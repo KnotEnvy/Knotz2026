@@ -1,6 +1,7 @@
 export const FIELD = { w: 270, h: 450 };
 export const WIDE = 720;
 const TOUCH_SILL = 44;
+const SNUG = .92;
 
 export function flank(x) {
   const room = x - 3, panel = Math.min(232, room - 10);
@@ -11,7 +12,7 @@ export function compose({ width, height, ratio = 1, coarse = false, inset = { to
   const across = width * ratio, tall = height * ratio, safe = (height - inset.top - inset.bottom) * ratio;
   const upright = coarse && width - inset.left - inset.right < height * .8, room = Math.min((width - inset.left - inset.right) * ratio / FIELD.w, safe / (FIELD.h + (upright ? TOUCH_SILL : 0)));
   const whole = Math.floor(room + 1e-6), snug = whole / room;
-  const scale = whole >= 2 && snug >= (coarse ? .8 : .66) || whole === 1 && room <= 1.15 ? whole : Math.max(.25, room);
+  const scale = whole >= 2 && snug >= (coarse ? .8 : SNUG) || whole === 1 && room <= 1.15 ? whole : Math.max(.25, room);
   const cells = v => Math.ceil(v / scale - .45), pad = side => Math.ceil(inset[side] * ratio / scale), w = cells(across), h = cells(tall), top = pad('top'), bottom = pad('bottom');
   const spare = h - top - bottom - FIELD.h, sill = upright && spare >= 32, left = pad('left'), right = pad('right');
   const x = left + (w - left - right - FIELD.w >> 1), y = sill ? top + Math.max(0, spare - 190) : top + (Math.max(0, spare) >> 1);

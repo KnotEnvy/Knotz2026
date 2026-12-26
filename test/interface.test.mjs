@@ -18,7 +18,8 @@ test('the whole field fits every window on one pixel grid', () => {
 });
 
 test('common windows get whole pixels, or the scale that fills the height', () => {
-  assert.equal(compose({ width: 1920, height: 1080 }).scale, 2);
+  assert.equal(compose({ width: 1920, height: 1080 }).scale, 2.4);
+  assert.equal(compose({ width: 1920, height: 960 }).scale, 2);
   assert.equal(compose({ width: 390, height: 844, ratio: 3, coarse: true }).scale, 4);
   const laptop = compose({ width: 1366, height: 768 });
   assert.deepEqual([laptop.w, laptop.h], [800, 450]);

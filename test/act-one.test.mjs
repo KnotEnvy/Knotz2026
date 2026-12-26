@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf } from '../src/game.js';
+import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf } from './support/steady.js';
 
 const sortie = (ship = 'kestrel') => {
   const game = new Game(); game.selectShip(ship);
@@ -156,12 +156,12 @@ test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curta
     'a flagship meets an arrival-ledger kit with its authored HP');
 });
 
-test('every opening beat lands after its intro card (2.5 s or later)', () => {
+test('the first formation arrives within two seconds and fires nothing in the first second', () => {
   for (let stage = 1; stage <= 4; stage++) {
-    assert.ok(STAGE_BEATS[stage][0][0] >= 2.5, 'sector ' + stage + ' opens at ' + STAGE_BEATS[stage][0][0]);
+    assert.ok(STAGE_BEATS[stage][0][0] >= 1 && STAGE_BEATS[stage][0][0] <= 2, 'sector ' + stage + ' opens at ' + STAGE_BEATS[stage][0][0]);
     const game = sortie(); game.stage = stage; game.player.invuln = 99;
-    for (let i = 0; i < 148; i++) game.update(1/60, {});
-    assert.equal(game.enemies.length, 0, 'nothing flies under the sector ' + stage + ' card');
+    for (let i = 0; i < 60; i++) game.update(1/60, {});
+    assert.equal(game.enemies.length, 0);
     assert.ok(!game.bullets.length);
   }
 });

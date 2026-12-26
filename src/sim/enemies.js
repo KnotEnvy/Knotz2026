@@ -16,6 +16,11 @@ const ACT_TWO_SPECS = {...SECTOR_FOUR_SPECS,...SECTOR_FIVE_SPECS,...SECTOR_SIX_S
 const ACT_TWO_HP_SCALE = [1,1,1,1,1,2.2,3.1];
 const POPCORN_HP_SCALE = [1,1,1,1,1,1.35,1.6];
 const POPCORN_TYPES = new Set(["interceptor","scavenger","mine","torpedoEnemy","drone","echo"]);
+const oval = (w,h,x=0,y=0) => [x,y,w,h];
+const SHAPES = {scout:[oval(24,20)],wing:[oval(28,24)],ace:[oval(30,32)],bomber:[oval(46,24),oval(20,44)],
+  turret:[oval(24,54)],carrier:[oval(54,42)],mini:[oval(56,50)],interceptor:[oval(24,24)],gunboat:[oval(24,54)],
+  boxBomber:[oval(60,24),oval(22,50)],satellite:[oval(46,22)],skyAce:[oval(30,28)],echo:[oval(30,36)]};
+const POINT_BLANK = 150;
 const HEAVY_FULL_THREAT = .84, HEAVY_EASE = 1.6;
 
 export const enemies = {
@@ -46,6 +51,8 @@ export const enemies = {
       vx:o.vx||0,turnAt:o.turnAt||999,turnVx:o.turnVx||0,amp:o.amp||0,freq:o.freq||1.4,phase:o.phase||0,
       fireAt:o.fireAt??this._range(.9,2.1),fireRate:o.fireRate||2.4,
       flash:0,angle:0,seed:this._rand(),value,drop:o.drop||null};
+    if(o.hold)Object.assign(e,{holdY:o.hold[0],holdFor:o.hold[1]});
+    e.shapes=SHAPES[type];
     if(o.squad){e.squad=o.squad;const squad=this._squads.get(o.squad);if(squad)squad.total++;}
     this.enemies.push(e);return e;
   },
@@ -71,6 +78,7 @@ export const enemies = {
     if(SECTOR_FIVE_TYPES.has(type))this._initSectorFiveEnemy(e,x,y,o);
     else if(SECTOR_SIX_TYPES.has(type))this._initSectorSixEnemy(e,x,y,o);
     else this._initSectorFourEnemy(e,x,y,o);
+    if(SHAPES[type])e.shapes=SHAPES[type];
     if(o.squad){e.squad=o.squad;const squad=this._squads.get(o.squad);if(squad)squad.total++;}
     this.enemies.push(e);return e;
   },
@@ -79,6 +87,8 @@ export const enemies = {
     if(POPCORN_TYPES.has(type))return pop;
     return pop+(full-pop)*this._clamp((this.threat-LOW_THREAT)/(HEAVY_FULL_THREAT-LOW_THREAT),0,1)**HEAVY_EASE;
   },
+  _inSight(e) { return e.y+(e.h||e.r)>14; },
+  _mayFire(e,p) { return e.x>6&&e.x<534&&e.y>16&&Math.hypot(e.x-p.x,e.y-p.y)>=POINT_BLANK; },
   _enemyById(id) { for(const e of this.enemies)if(e.id===id)return e; return null; },
   _newSquad() { const id=++this._squadId;this._squads.set(id,{total:0,killed:0});return id; },
   _tagDrop(e,type) {

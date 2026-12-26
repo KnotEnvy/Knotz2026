@@ -2,7 +2,7 @@ import { SALVAGE_GRACE } from './pickups.js';
 import { LOW_THREAT } from './threat.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
-export const SECTOR_FOUR_BEATS = [[2.5,"loopL"],[4.9,"loopR"],[7.2,"riseL"],[9.5,"sweepL"],
+export const SECTOR_FOUR_BEATS = [[1.3,"loopL"],[4.2,"loopR"],[7.2,"riseL"],[9.5,"sweepL"],
  [12,"destroyer"],[15,"loopR"],[18.5,"sweepR"],
  [24,"scavCurtain"],[30.5,"loopL"],
  [33.5,"boatLines"],[39,"riseR"],
@@ -21,6 +21,7 @@ const SCAVENGER_CAP = 4;
 const SCAVENGER_SPEED = 330;
 const CRUISER_TORPEDO_CYCLE = 3.2;
 const SECOND_BURST_THREAT = .65;
+const SIDE_LEAD = .45;
 
 export const sectorFour = {
   _spawnSectorFourBeat(pattern) {
@@ -44,8 +45,9 @@ export const sectorFour = {
       this._spawnWave("curtain");
       this._launchScavengers(4,null,true);
     } else if(pattern==="boatLines") {
+      const berths=this._berths(2,52,125).xs;
       for(let i=0;i<3;i++)for(const side of [-1,1])
-        this._enemy("gunboat",side<0?95:445,-30-i*105,{vx:side*-3,amp:side*14,freq:.8,phase:i,
+        this._enemy("gunboat",berths[side<0?0:1],-30-i*125,{vx:side*-3,amp:side*14,freq:.8,phase:i,
           fireAt:.9+i*.3+(side>0?.45:0),fireRate:1.8,rescue:true,drop:i===2&&side<0?"power":null});
     } else if(pattern==="minefield") {
       const first=this.stageTime<50;
@@ -63,9 +65,11 @@ export const sectorFour = {
     else if(path==="rise"){x0=side>0?72:468;y0=1090;}
     else {x0=side>0?-40:580;y0=o.y0??170;}
     if(o.x0!=null)x0=o.x0;if(o.y0!=null&&path!=="sweep")y0=o.y0;
-    const craft=[];
+    const craft=[],late=path==="loop"?0:SIDE_LEAD;
+    if(path==="rise")this._tell(this._clamp(x0,20,520),874,0,-1,1);
+    else if(path==="sweep")this._tell(side>0?26:514,y0,side,0,.9);
     for(let i=0;i<count;i++)
-      craft.push(this._enemy("interceptor",x0,y0,{path,side,squad,delay:i*stagger,speed:path==="rise"?330:path==="sweep"?320:300,rescue:i===0,
+      craft.push(this._enemy("interceptor",x0,y0,{path,side,squad,delay:late+i*stagger,speed:path==="rise"?330:path==="sweep"?320:300,rescue:i===0&&o.rescue!==false,
         loopY:o.loopY,loopR:o.loopR}));
     this.events.push({type:"squadronEnter",x:this._clamp(x0,0,540),y:this._clamp(y0,0,900),value:count,path,side});
     return craft;
@@ -129,7 +133,7 @@ export const sectorFour = {
       const trigger=e.fired===0?(e.path==="rise"?y<p.y-170&&y<600:e.path==="loop"?y>(early?20:40):early?x>0&&x<540:x>40&&x<500):
         e.fired===1?(e.path==="loop"?e.y>=e.loopY-4&&e.vy<0:e.path==="rise"?y<260:e.side>0?x>330:x<210):
         e.fired===2&&e.extraAt>0&&e.age>=e.extraAt;
-      if(trigger&&!e.hidden&&y>20&&y<p.y-120) {
+      if(trigger&&!e.hidden&&y<p.y-120&&this._mayFire(e,p)) {
         e.fired++;e.burstLeft=1+Math.round(3*this._volley());e.burstClock=0;e.wide=e.fired===1&&early;
         if(e.wide)e.burstLeft=Math.min(3,e.burstLeft);
         e.extraAt=e.fired===2&&this.threat>=SECOND_BURST_THREAT?e.age+.85:0;
@@ -140,7 +144,7 @@ export const sectorFour = {
       }
     } else if(e.type==="gunboat") {
       e.y+=e.vy*h;e.x=e.baseX+e.vx*e.age+e.amp*Math.sin(e.age*e.freq+e.phase);
-      if(e.age>=e.fireAt&&e.y>30&&e.y<560) {
+      if(e.age>=e.fireAt&&e.y<560&&this._mayFire(e,p)) {
         e.burstLeft=2+Math.round(2*this._volley());e.burstClock=0;e.fireAt=e.age+e.fireRate*this._pace();
         e.followAt=this.threat>=SECOND_BURST_THREAT?e.age+.9:0;
       }
@@ -162,7 +166,7 @@ export const sectorFour = {
       const want=Math.atan2(p.y-e.y,p.x-e.x);
       let diff=want-e.aim;diff=Math.atan2(Math.sin(diff),Math.cos(diff));
       e.aim+=this._clamp(diff,-2.6*h,2.6*h);
-      const armed=parent.type==="boss"?parent.age>3.6:true;
+      const armed=parent.type==="boss"?parent.age>3.6:this._mayFire(e,p);
       if(armed&&e.age>=e.fireAt&&ready) {
         this._turretFire(e,p,parent.type==="boss");
         e.fireAt=e.age+e.fireRate*this._pace();
@@ -175,7 +179,6 @@ export const sectorFour = {
       e.y+=e.vy*h;e.x=e.baseX+e.amp*Math.sin(e.age*e.freq+e.phase);e.fuse-=h;
       if(e.fuse<=0) {
         this._radial(e.x,e.y,12+Math.round(6*this._volley()),this._vel(145),e.seed*Math.PI*2,"magenta",4.6);
-        this._burst(e.x,e.y,14,"magenta",150,"explode");
         this._eventCoalesced("mineBurst",e.x,e.y);
         e.dead=true;
       }
@@ -187,7 +190,6 @@ export const sectorFour = {
       }
       e.vx=Math.cos(e.heading)*e.speed;e.vy=Math.sin(e.heading)*e.speed;
       e.x+=e.vx*h;e.y+=e.vy*h;e.angle=e.heading-Math.PI/2;
-      if(this._rand()<h*24)this._particle(e.x-e.vx*.05,e.y-e.vy*.05,0,0,.3,3,"white","smoke");
     }
   },
   _interceptorPath(e) {
@@ -273,7 +275,7 @@ export const sectorFour = {
       return;
     }
     if(!target&&e.age>=e.leaveAt&&e.y<-40){e.dead=true;return;}
-    if(!target&&e.age>=e.fireAt&&e.y>20&&e.y<p.y-160) {
+    if(!target&&e.age>=e.fireAt&&e.y<p.y-120&&this._mayFire(e,p)) {
       this._aimed(e.x,e.y+8,p.x,p.y,this._vel(215),"rose",4.2);e.fireAt=e.age+3*this._pace();
     }
   },

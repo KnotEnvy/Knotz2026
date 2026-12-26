@@ -151,13 +151,13 @@ def teardrop(k, flicker, size=23):
     return rimmed(settle(value, size, 5), [("scarlet", 1), ("scarlet", 2), ("scarlet", 3), ("scarlet", 4), HOT])
 
 
-def corona(k, size=15):
+def corona(k, size=13):
     """The shot nothing can sweep away: a hole in the sky with violet fire curling slowly round it."""
     xx, yy = grid(size)
     d, angle = np.hypot(xx, yy), np.arctan2(yy, xx)
-    flame = 4.7 + 1.6 * np.clip(np.cos(7 * (angle - d * .3) - k * np.pi / 2), 0, 1)
+    flame = 3.9 + 1.2 * np.clip(np.cos(7 * (angle - d * .3) - k * np.pi / 2), 0, 1)
     value = np.full(xx.shape, -1)
-    for reach, ink in ((flame, 1), (4.7, 2), (3.9, 3), (2.7, 0)):
+    for reach, ink in ((flame, 1), (3.9, 2), (3.2, 3), (2.2, 0)):
         value[d < reach] = ink
     return rimmed(settle(value, size, 4), [RIM, ("violet", 2), ("violet", 3), ("violet", 4)])
 

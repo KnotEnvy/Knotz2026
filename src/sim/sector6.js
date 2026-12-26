@@ -1,8 +1,8 @@
 import { LOW_THREAT } from './threat.js';
 
 export const SECTOR_SIX_BEATS = [
-  [2.5,"loopL",{lead:"power"}],
-  [4.9,"loopR"],
+  [1.3,"loopL",{lead:"power"}],
+  [4.2,"loopR"],
   [7.2,"sweepL",{lead:"sidewinder"}],
   [9.5,"riseR"],
   [14,"echoPair"],
@@ -46,8 +46,8 @@ const SECTOR_SIX_ELITE = .8;
 export const PATH_HZ = 120, PATH_SIZE = 360;
 const ECHO_DELAY = 2.5;
 const ECHO_OFFSET = 410, ECHO_LIFE = 6.5, ECHO_ENTER = .8, ECHO_FIRE = 1.6;
-const ECHO_RAIL_WARN = .55, ECHO_RAIL_ON = .2;
-const SATELLITE_SPEED = 30, SAT_CYCLE = 3.6, SAT_WARN = .9, SAT_SWEEP = .72, SAT_SWEEP_LOW = .46, SAT_SPAN = 280, SAT_LEAD = 80;
+const ECHO_RAIL_WARN = .75, ECHO_RAIL_ON = .2;
+const SATELLITE_SPEED = 30, SAT_CYCLE = 3.6, SAT_WARN = 1.15, SAT_SWEEP = .58, SAT_SWEEP_LOW = .4, SAT_SPAN = 230, SAT_LEAD = 80;
 const SAT_LASER_WIDTH = 8, SAT_LASER_LEN = 1100, SAT_GAP_MIN = 110;
 const SHARD_SPEED = 140;
 export const STATION_ARMOR = .35;
@@ -109,7 +109,7 @@ export const sectorSix = {
       if(!parent||parent.dead){this._loseChild(e,parent);return;}
       e.x=parent.x+e.ox;e.y=parent.y+e.oy;
       this._slewAim(e,p,h,2.6);
-      if(parent.state!=="leave"&&e.age>=e.fireAt&&e.y>30&&e.y<Math.min(640,p.y-140)) {
+      if(parent.state!=="leave"&&e.age>=e.fireAt&&this._mayFire(e,p)&&e.y<Math.min(640,p.y-140)) {
         this._stationTurretFire(e,p);e.fireAt=e.age+e.fireRate*this._pace();
       }
     } else if(t==="mirrorEscort")this._updateMirrorEscort(e,p);
@@ -151,7 +151,7 @@ export const sectorSix = {
     } else {e.y-=340*h;e.trail=-1;}
     e.vx=(e.x-ox)/h;e.vy=(e.y-oy)/h;
     if(Math.hypot(e.vx,e.vy)>8)e.angle=Math.atan2(-e.vx,e.vy);
-    if(e.age<e.leaveAt&&e.age>=e.fireAt&&e.y>30&&e.y<p.y-140) {
+    if(e.age<e.leaveAt&&e.age>=e.fireAt&&e.y<p.y-140&&this._mayFire(e,p)) {
       this._echoFire(e,p);
       if(!this.boss&&this.threat>=SECTOR_SIX_ELITE&&!e.volley){e.volley=1;e.fireAt=e.age+.22;}
       else {e.volley=0;e.fireAt=e.age+e.fireRate*this._pace();}
@@ -181,7 +181,7 @@ export const sectorSix = {
   },
   _spawnSatellite(dir,y,lead,delay) {
     const e=this._enemy("satellite",dir>0?-30:570,y,{dir,vx:dir*SATELLITE_SPEED,vy:0,delay,fireAt:1.2});
-    e.baseY=y;this._tagDrop(e,lead);
+    e.baseY=y;this._tagDrop(e,lead);this._tell(dir>0?26:514,y,dir,0,1+delay);
     this.events.push({type:"satelliteEnter",x:dir>0?0:540,y,value:dir,delay});
     return e;
   },
@@ -196,7 +196,7 @@ export const sectorSix = {
     const entering=e.dir>0?e.x<70:e.x>470;
     if(!e.anchored){e.x+=e.vx*(entering?3:1)*h;e.y=e.baseY+Math.sin(e.age*.9)*6;}
     e.angle=Math.atan2(-e.vx,0);
-    if(!e.anchored&&e.age>=e.fireAt&&e.x>50&&e.x<490&&Math.abs(p.x-e.x)<240&&p.y-e.y>260) {
+    if(!e.anchored&&e.age>=e.fireAt&&!this.hazards.some(hz=>hz.rotating)&&e.x>50&&e.x<490&&Math.abs(p.x-e.x)<240&&p.y-e.y>260) {
       this._satelliteSweep(e,p);e.fireAt=e.age+e.fireRate*this._pace();
     }
   },

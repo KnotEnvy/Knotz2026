@@ -15,7 +15,8 @@ export const hazards = {
     let write=0;
     for(const hz of this.hazards) {
       hz.age+=h;let keep=true;
-      if(hz.kind==="flakBand") {
+      if(hz.kind==="lane")keep=this._updateLane(hz);
+      else if(hz.kind==="flakBand") {
         if(hz.state==="mark"&&hz.age>=hz.warn)this._burstFlakBand(hz);
         else if(hz.state==="burst"&&hz.age>=hz.warn+.5)keep=false;
       } else if(hz.kind==="laser") {
@@ -35,7 +36,7 @@ export const hazards = {
     }
     this.hazards.length=write;
   },
-  _clearHazards() { this.hazards.length=0;this._flakQueue.length=0;this._resetEmp(); },
+  _clearHazards() { this.hazards.length=0;this.tells.length=0;this._flakQueue.length=0;this._resetEmp(); },
   _queueFlak(list) {
     for(const [delay,dy,gaps] of list)this._flakQueue.push({at:this.stageTime+delay,dy,gaps});
     this._flakQueue.sort((a,b)=>a.at-b.at);

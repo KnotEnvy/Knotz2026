@@ -1,8 +1,5 @@
 const SHOT_BUDGET = 650;
 const SMALL_SHOTS = new Set(["shot","lance","escort","flak","orbital","reflect"]);
-const PARTICLE_CAP = 380;
-const PARTICLE_HARD_CAP = 520;
-const CRITICAL_PARTICLES = new Set(["boss","phase","ring","bomb","scatter","damage","shield","power","pickup","roll","explode"]);
 const VOID_MIN_RADIUS = 5;
 const SHARD_R = 5.4;
 
@@ -47,11 +44,10 @@ export const projectiles = {
       const homing=shot.kind==="missile"||shot.kind==="sidewinder";
       if(shot.kind==="torpedo") {
         shot.vy=Math.max(-900,shot.vy-h*1100);
-        if(this._rand()<h*30)this._particle(shot.x,shot.y+10,0,60,.22,3,"cyan","engine");
       } else if(homing) {
         let target=null,nearest=null,nearestDistance=Infinity;
         for(const enemy of this.enemies) {
-          if(enemy.dead||enemy.y<=-50||enemy.hidden||enemy.phasing)continue;
+          if(enemy.dead||enemy.hidden||enemy.phasing||!this._inSight(enemy))continue;
           if(enemy.id===shot.targetId){target=enemy;break;}
           const dx=enemy.x-shot.x,dy=enemy.y-shot.y,distance=dx*dx+dy*dy;
           if(distance<nearestDistance){nearestDistance=distance;nearest=enemy;}
@@ -66,10 +62,9 @@ export const projectiles = {
           const v=Math.hypot(shot.vx,shot.vy);
           if(v>speed){shot.vx*=speed/v;shot.vy*=speed/v;}
         }
-        if(this._rand()<h*(shot.kind==="sidewinder"?28:50))
-          this._particle(shot.x,shot.y,0,55,shot.kind==="sidewinder"?.32:.18,3,shot.kind==="sidewinder"?"white":"amber",shot.kind==="sidewinder"?"smoke":"engine");
       }
       shot.x+=shot.vx*h;shot.y+=shot.vy*h;shot.age+=h;
+      if(shot.ttl!==undefined&&shot.age>=shot.ttl)shot.dead=true;
     }
   },
   _enforceShotBudget() {
@@ -98,22 +93,5 @@ export const projectiles = {
     const b=this._bullet(x,y,angle,speed,"mirror",6);
     if(b){b.style="missile";b.fragile=true;b.homing=homing;b.turn=1.25;}
     return b;
-  },
-  _particle(x,y,vx,vy,life,size,color,kind) {
-    const n=this.particles.length;
-    if(n>=PARTICLE_CAP&&(n>=PARTICLE_HARD_CAP||!CRITICAL_PARTICLES.has(kind)))return;
-    this.particles.push({x,y,vx,vy,life,maxLife:life,size,color,kind});
-  },
-  _burst(x,y,count,color,speed,kind="spark") {
-    for(let i=0;i<count;i++) {
-      const a=this._rand()*Math.PI*2,s=this._range(speed*.2,speed);
-      this._particle(x,y,Math.cos(a)*s,Math.sin(a)*s,
-        this._range(.25,.75),this._range(2,7),color,kind);
-    }
-  },
-  _updateParticles(h) {
-    for(const f of this.particles) {
-      f.x+=f.vx*h;f.y+=f.vy*h;f.vx*=1-h*1.5;f.vy*=1-h*1.5;f.life-=h;
-    }
   },
 };
