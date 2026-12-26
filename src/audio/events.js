@@ -85,7 +85,9 @@ export class Events {
     while (parts.length && parts[0][0] <= now) {
       const [, name, gain = 0, side, rate] = parts.shift();
       const sweep = Array.isArray(side) ? side.map(d => d / 300) : null;
-      this.play(name, { x: name === 'boss.end' ? 270 : x + (sweep ? 0 : side ?? 220 * (this.random() - 0.5)), sweep, gain, rate });
+      const voice = this.play(name, { x: name === 'boss.end' ? 270 : x + (sweep ? 0 : side ?? 220 * (this.random() - 0.5)), sweep, gain, rate });
+      if (name.endsWith('.fail')) this.falling.bed = voice;
+      if (name.endsWith('.end')) this.voices.stop(this.falling.bed, this.now, 0.05);
     }
   }
   flocks(game, s) {
