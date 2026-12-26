@@ -45,7 +45,7 @@ test('the authored drop schedule carries one escort pair, sidewinder and signatu
   for (const s of [1, 2, 3]) assert.deepEqual(wraith(s), tally(authored(s)), 'Wraith flies sector ' + s + ' on the same ledger');
   for (const s of [1, 2, 3]) {
     const beats = STAGE_BEATS[s], i = beats.findIndex(([, , d]) => [].concat(d?.heavy || [], d?.lead || []).includes('escort'));
-    assert.ok(beats.slice(i + 1, i + 3).some(([, pattern]) => pattern === 'flank'), 'sector ' + s + ': the escort pair meets side entries next');
+    assert.ok(beats.slice(i + 1).some(([at, pattern]) => pattern === 'flank' && at < beats[i][0] + 10), 'sector ' + s + ': the escort pair meets side entries within ten seconds');
   }
 });
 

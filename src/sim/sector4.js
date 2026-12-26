@@ -2,13 +2,13 @@ import { SALVAGE_GRACE } from './pickups.js';
 import { LOW_THREAT } from './threat.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
-export const SECTOR_FOUR_BEATS = [[1.3,"loopL"],[4.2,"loopR"],[7.2,"riseL"],[9.5,"sweepL"],
+export const SECTOR_FOUR_BEATS = [[1.3,"loopL"],[2.2,"route"],[4.2,"loopR"],[7.2,"riseL"],[9.5,"sweepL"],
  [12,"destroyer"],[15,"loopR"],[18.5,"sweepR"],
- [24,"scavCurtain"],[30.5,"loopL"],
- [33.5,"boatLines"],[39,"riseR"],
- [46,"minefield"],[50,"sweepL"],[52.5,"minefield"],[56.5,"loopR"],
- [60,"cruiser"],[65,"riseL"],[69,"sweepR"],
- [80,"pincerSweep"],[82.5,"riseBoth"],[86,"pincerLoop"],[89.5,"pincerSweep"],[92,"riseBoth"]];
+ [24,"scavCurtain"],[27.6,"helix"],[30.5,"loopL"],
+ [33.5,"boatLines"],[39,"riseR"],[42.6,"helix"],[45,"fork"],
+ [46,"minefield"],[50,"sweepL"],[52.5,"minefield"],[56.5,"loopR"],[57.4,"route"],
+ [60,"cruiser"],[65,"riseL"],[69,"sweepR"],[74.6,"helix"],[77.4,"fork"],
+ [80,"pincerSweep"],[82.5,"riseBoth"],[84.6,"route"],[86,"pincerLoop"],[89.5,"pincerSweep"],[92,"riseBoth"]];
 export const SECTOR_FOUR_LANES = [[19,150],[43,385],[71,165],[84,375],[90,170]];
 export const SECTOR_FOUR_SPECS = {interceptor:[55,14,0,260],gunboat:[900,21,52,900],
   hullTurret:[1100,16,0,1500],scavenger:[45,11,0,450],mine:[120,13,50,180],torpedoEnemy:[42,9,0,160]};
@@ -17,6 +17,7 @@ export const HULL_CLASSES = {
   cruiser:{hp:9000,w:62,h:176,vy:38,value:20000,turretHp:1600}
 };
 export const HULL_ARMOR = .35;
+const HELIX = {hp:190,time:5.4,depth:500,reach:128};
 const SCAVENGER_CAP = 4;
 const SCAVENGER_SPEED = 330;
 const CRUISER_TORPEDO_CYCLE = 3.2;
@@ -49,6 +50,8 @@ export const sectorFour = {
       for(let i=0;i<3;i++)for(const side of [-1,1])
         this._enemy("gunboat",berths[side<0?0:1],-30-i*125,{vx:side*-3,amp:side*14,freq:.8,phase:i,
           fireAt:.9+i*.3+(side>0?.45:0),fireRate:1.8,rescue:true,drop:i===2&&side<0?"power":null});
+    } else if(pattern==="helix") {
+      for(const side of [-1,1])for(const [i,e] of this._spawnSquadron("helix",side,7,{plain:true,rescue:false,hp:HELIX.hp}).entries())if(i%3)e.fired=3;
     } else if(pattern==="minefield") {
       const first=this.stageTime<50;
       for(let row=0;row<3;row++)for(let k=0;k<4;k++) {
@@ -59,18 +62,19 @@ export const sectorFour = {
     }
   },
   _spawnSquadron(path,side,count=6,o={}) {
-    const squad=o.bonus===false?0:this._newSquad(),stagger=o.stagger??(path==="rise"?.17:.2);
+    const squad=o.bonus===false?0:this._newSquad(o.plain),stagger=o.stagger??(path==="rise"?.17:.2);
     let x0,y0;
     if(path==="loop"){x0=side>0?118:422;y0=-40;}
     else if(path==="rise"){x0=side>0?72:468;y0=1090;}
+    else if(path==="helix"){x0=270;y0=-50;}
     else {x0=side>0?-40:580;y0=o.y0??170;}
     if(o.x0!=null)x0=o.x0;if(o.y0!=null&&path!=="sweep")y0=o.y0;
-    const craft=[],late=path==="loop"?0:SIDE_LEAD;
+    const craft=[],late=path==="loop"||path==="helix"?0:SIDE_LEAD;
     if(path==="rise")this._tell(this._clamp(x0,20,520),874,0,-1,1);
     else if(path==="sweep")this._tell(side>0?26:514,y0,side,0,.9);
     for(let i=0;i<count;i++)
       craft.push(this._enemy("interceptor",x0,y0,{path,side,squad,delay:late+i*stagger,speed:path==="rise"?330:path==="sweep"?320:300,rescue:i===0&&o.rescue!==false,
-        loopY:o.loopY,loopR:o.loopR}));
+        loopY:o.loopY,loopR:o.loopR,hp:o.hp}));
     this.events.push({type:"squadronEnter",x:this._clamp(x0,0,540),y:this._clamp(y0,0,900),value:count,path,side});
     return craft;
   },
@@ -130,8 +134,8 @@ export const sectorFour = {
       if(e.age<0)return;
       if(e.fired===0&&this.threat<LOW_THREAT)e.fired=1;
       const early=this.threat>=SECOND_BURST_THREAT;
-      const trigger=e.fired===0?(e.path==="rise"?y<p.y-170&&y<600:e.path==="loop"?y>(early?20:40):early?x>0&&x<540:x>40&&x<500):
-        e.fired===1?(e.path==="loop"?e.y>=e.loopY-4&&e.vy<0:e.path==="rise"?y<260:e.side>0?x>330:x<210):
+      const trigger=e.fired===0?(e.path==="rise"?y<p.y-170&&y<600:e.path==="loop"?y>(early?20:40):e.path==="helix"?y>120:early?x>0&&x<540:x>40&&x<500):
+        e.fired===1?(e.path==="loop"?e.y>=e.loopY-4&&e.vy<0:e.path==="rise"?y<260:e.path==="helix"?vy<0&&y<340:e.side>0?x>330:x<210):
         e.fired===2&&e.extraAt>0&&e.age>=e.extraAt;
       if(trigger&&!e.hidden&&y<p.y-120&&this._mayFire(e,p)) {
         e.fired++;e.burstLeft=1+Math.round(3*this._volley());e.burstClock=0;e.wide=e.fired===1&&early;
@@ -208,6 +212,10 @@ export const sectorFour = {
     if(e.path==="rise") {
       const drift=150*(1-Math.cos(Math.min(Math.PI,t*.9)))/2;
       return [e.x0+s*drift,e.y0-v*t,s*150*.45*Math.sin(Math.min(Math.PI,t*.9)),-v];
+    }
+    if(e.path==="helix") {
+      const w=Math.PI/HELIX.time,r=2.3;
+      return [e.x0+s*HELIX.reach*Math.cos(r*t),e.y0+HELIX.depth*Math.sin(w*t),-s*HELIX.reach*r*Math.sin(r*t),HELIX.depth*w*Math.cos(w*t)];
     }
     if(e.turnX!=null) {
       const tt=(e.turnX-e.x0)*s/v;

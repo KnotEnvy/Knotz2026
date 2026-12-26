@@ -3,7 +3,7 @@ import { actor } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
 
 const KINDS = Object.fromEntries(['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb', 'life'].map(kind => [kind, art('fx/pickup_' + kind)]));
-const MEDAL = art('fx/medal'), METALS = ['steel', 'steel', 'ivory', 'azure', 'aqua'];
+const HOOP = art('fx/route'), MEDAL = art('fx/medal'), METALS = ['steel', 'steel', 'ivory', 'azure', 'aqua'];
 
 actor('pickups', (list, view) => {
   for (const item of list) {
@@ -16,6 +16,11 @@ actor('pickups', (list, view) => {
   for (const [i, medal] of view.game.medals.entries()) {
     if (medal.age < 0) continue;
     const x = view.px(medal.x), y = view.px(medal.y);
+    if (medal.laid) {
+      view.pickups.whole(HOOP, HOOP.at(medal.age + medal.x * .003), x, y);
+      if (y > 0 && y < 450) view.light.add(x, y, 24, '#4cd8e8', .35);
+      continue;
+    }
     view.pickups.whole(MEDAL, MEDAL.at(medal.age + i * .05, METALS[medal.tier]), x, y);
     if (medal.age > .5 && view.fx.random() < view.dt * 12) view.fx.particle(x, y, 0, 0, .25, CYAN);
   }

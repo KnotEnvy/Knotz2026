@@ -62,7 +62,7 @@ export const HANDLERS = {
   shoot: (c, e, g, t) => c.trigger.pull(e, g.player ?? {}, t), missileLaunch: p('missile'), sidewinderLaunch: weary('sidewinder'), torpedoLaunch: p('torpedo'),
   reflect: p('reflect'), orbitalEat: weary('intercept'), flakEat: weary('intercept'),
   chipHit: struck('hit.chip', 0.45, 0.16), railHit: struck('hit.rail', 0.45, 0.16), missileHit: p('hit.missile'), bossArmorHit: struck('hit.armour', 0.6, 0.17), bossCoreHit: struck('hit.core', 0.75, 0.17), rollStrike: p('roll.strike'),
-  explode, squadronBonus: p('squadron', { x: 270, delay: 0.09 }), drop: p('drop'), pickup,
+  explode, squadronBonus: p('squadron', { x: 270, delay: 0.09 }), routeBonus: p('squadron', { x: 270 }), drop: p('drop'), pickup,
   powerUp: (c, e, g, t) => (c.trigger.rise(t), c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }), escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }), signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }), reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
   reflectorDown: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x }), extend: p('extend', { x: 270 }),

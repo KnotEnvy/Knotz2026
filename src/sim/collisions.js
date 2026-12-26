@@ -13,7 +13,7 @@ const WAKE_REACH = 46, TURNED_DAMAGE = 14;
 const GRAZE_REACH = 24, GRAZE_WAKE = .045, GRAZE_WAKE_CLOSE = .05;
 const CONTACT = .72;
 const FLAK_SCREEN_TIME = .3;
-const TORPEDO_BOW = 12;
+const TORPEDO_BOW = 12, TORPEDO_FILL = 3;
 const SHARD_CELL = 24;
 const BIG_TARGETS = new Set(["boss","bomber","turret","carrier","mini","hull","hullTurret","gunboat",
   "boxBomber","foundry","foundryBay","station","stationTurret","satellite","mirrorEscort"]);
@@ -244,8 +244,9 @@ export const collisions = {
     for(const shot of this.shots) {
       if(shot.dead||shot.kind!=="torpedo")continue;
       for(const b of this.bullets) {
+        if((shot.eaten||0)>=TORPEDO_FILL)break;
         if(b.dead||b.kind==="void"||(b.x-shot.x)**2+(b.y-shot.y)**2>=(TORPEDO_BOW+b.r)**2)continue;
-        b.dead=true;
+        b.dead=true;shot.eaten=(shot.eaten||0)+1;
         if(!eaten){ex=b.x;ey=b.y;}
         eaten++;
       }

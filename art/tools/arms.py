@@ -68,6 +68,20 @@ def medal(metal, face):
     return out
 
 
+def hoop(face):
+    size, centre = 21, 10
+    y, x = np.mgrid[:size, :size] - centre
+    far, lit = np.hypot(x, y), -(x + y)
+    out = np.zeros((size, size, 4), np.uint8)
+    out[(far > 7.5) & (far < 10.5)] = (*rgb("steel", 0), 255)
+    for least, step in ((-99, 1), (-7, 2), (2, 3), (9, 4)):
+        out[(far > 8.5) & (far < 9.5) & (lit >= least)] = (*rgb("aqua", step), 255)
+    star = medal("aqua", face)
+    inner = out[5:16, 5:16]
+    inner[star[..., 3] > 0] = star[star[..., 3] > 0]
+    return out
+
+
 def jobs(plain):
     colours = [(f"{r} {i}", c) for r in ("cobalt", "ivory", "amber", "steel", "fire") for i, c in enumerate(palette.RAMPS[r])]
 
@@ -75,4 +89,7 @@ def jobs(plain):
         frames = [medal(metal, face) for metal in METALS for face in FACES]
         plain("fx/medal", frames, [60] * len(frames), [(metal, k * 4, k * 4 + 3) for k, metal in enumerate(METALS)], "glow", colours=colours)
 
-    return {"arms/medals": medals}
+    def route():
+        plain("fx/route", [hoop(face) for face in FACES], [110] * 4, [("spin", 0, 3)], "glow", colours=colours)
+
+    return {"arms/medals": medals, "arms/route": route}
