@@ -9,6 +9,7 @@ const RUN = { k: 'X.....x.X.x.....', s: '....X.......X...', b: 'x...x...x...x...
 const TURN = { k: 'X.....x.X...X...', s: '....X...x.xxX...', 2: '..........x.....', 3: '...........x.x..', 4: '..............xX' };
 const HAMMERED = ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Bb', 'Cm', 'D7'], LIFTED = ['Gm', 'Gm', 'Eb', 'F', 'Gm', 'Bb', 'Cm', 'F'];
 const LAMPLIT = ['Bb', 'F/A', 'Gm', 'Eb', 'Bb', 'F/A', 'Eb', 'F', 'Gm', 'Eb', 'Bb/D', 'F', 'Cm', 'Eb', 'F', 'D7'];
+const FIRM = { bend: 0.25, glide: 0.45 };
 const low = c => rootNear(c, 31), each = (list, steps) => list.flatMap((c, i) => steps(i).map(([q, d, k, v]) => ({ b: i * 4 + q, d, p: low(c) + k, v })));
 const GRIND = i => (i % 2 ? [[0, 0.7, 0, 1], [1.5, 0.45, 0, 0.8], [2, 0.45, 12, 0.7], [2.5, 0.9, 0, 0.95], [3.5, 0.45, 10, 0.8]] : [[0, 0.7, 0, 1], [0.75, 0.24, 0, 0.6], [1.5, 0.9, 0, 0.95], [2.5, 0.45, 12, 0.75], [3, 0.45, 7, 0.8], [3.5, 0.45, 0, 0.85]]);
 const DRIVE = i => [0, 1, 2, 3, 4, 5, 6, 7].map(k => [k / 2, 0.44, [0, 0, 12, 0, 7, 0, 12, i % 2 ? 10 : 7][k], k % 3 ? 0.76 : 1]);
@@ -20,7 +21,7 @@ function intro(b) {
   b.drums('kit', 2, { k: 'X.....x...X.....', h: '..x...x...x...x.' }); b.drums('kit', 3, { k: 'X...X...X.X.X.X.', s: '........o.oxxxXX', 3: '..........x.x...' }); b.drums('perc', 0, { P: 'X...............' });
   b.bass('bass', 0, each(['Gm', 'Gm', 'Gm', 'D7'], i => (i < 2 ? [[0, 3.5, 0, 0.9]] : GRIND(i)))); b.sub('sub', 0, line('G1:16 | G1:8 | D2:8'));
   b.play('strings', 'celli', 0, line('G2:16 | G2:8 | F#2:8'), { kind: 'celli', trem: 0.45, attack: 0.3 }); b.play('strings', 'vlns', 0, line('D5:16 | D5:8 | D5:4 F#5:4'), { trem: 0.5, vel: 0.6, attack: 0.4 });
-  b.play('brass', 'mutes', 0, line('D4:3 G4:3 A4:2 | D5:7 r:1 | D4:3 G4:3 A4:2 | D5:4 C5:4'), { kind: 'trumpets', vel: 0.8 }); riser(b, 'fx', 16, 1.8, 0.35);
+  b.play('brass', 'mutes', 0, line('r:8 | D4:3 G4:3 A4:2 | D5:8 | r:2 D5:3 C5:3'), { kind: 'trumpets', vel: 0.8 }); riser(b, 'fx', 16, 1.8, 0.35);
 }
 function hammer(b) {
   for (let i = 0; i < 8; i++) { b.drums('metal', i, i % 2 ? DOCK2 : DOCK); b.drums('kit', i, i === 7 ? TURN : i % 2 ? YARD2 : YARD); b.drums('perc', i, { p: i % 2 ? '......x.....x.x.' : 'X.....x.........' }); }
@@ -31,14 +32,14 @@ function hammer(b) {
 function hammer2(b) {
   for (let i = 0; i < 8; i++) { b.drums('metal', i, i % 2 ? DOCK2 : DOCK); b.drums('kit', i, i === 7 ? TURN : i % 2 ? RUN2 : RUN); b.drums('perc', i, { p: 'X.....x...X.....', a: 'x.o.x.o.x.o.x.o.' }); }
   b.drums('kit', 0, { C: 'X...............' }); b.drums('kit', 4, { c: 'x...............' }); b.bass('bass', 0, each(LIFTED, DRIVE), { bright: 0.75 }); under(b, LIFTED); b.power('rhy', 0, powers(LIFTED, 'a3 m1 m1 a3', 43));
-  const m = line(HAMMER_LIFT); b.lead('ldsyn', 0, shift(m, 0, 12), { cutoff: 420, open: 2700, sub: 0.6 }); b.play('brass', 'horns', 0, m, { kind: 'horns' }); b.guitarLead('ldgtr', 4, shift(m.filter(n => n.b >= 15.4), -16, 12), { pan: 0.15 });
+  const m = line(HAMMER_LIFT); b.lead('ldsyn', 0, shift(m, 0, 12), { feel: FIRM, cutoff: 420, open: 2700, sub: 0.6 }); b.play('brass', 'horns', 0, m, { kind: 'horns' }); b.guitarLead('ldgtr', 4, shift(m.filter(n => n.b >= 15.4), -16, 12), { feel: FIRM, pan: 0.15 });
   b.play('strings', 'celli', 0, line('G3:6 F3:2 | D3:8 | Eb3:4 G3:4 | F3:6 A3:2 | Bb3:4 G3:4 | F3:4 D3:4 | Eb3:4 G3:4 | A3:4 C4:4'), { kind: 'celli', attack: 0.07 }); stab(b, 6, 'Eb4:3^ Eb4:3 G4:2 | F4:3^ F4:3 A4:2', 'trumpets', 0.8); riser(b, 'fx', 32, 1.7, 0.4);
 }
 function lamps(b) {
   for (let i = 0; i < 16; i++) { b.drums('kit', i, i % 8 === 7 ? TURN : i % 2 ? RUN2 : RUN); b.drums('metal', i, { D: i > 7 ? '....X.......X...' : '', A: i % 4 === 3 ? '..........x...x.' : i % 4 === 0 ? 'x...............' : '' }); b.drums('perc', i, { p: 'X.....x...x.....', ...(i > 7 ? { a: 'x.o.x.o.x.o.x.o.' } : {}) }); if (i % 4 === 0) b.drums('kit', i, { [i % 8 ? 'c' : 'C']: 'X...............' }); }
   b.bass('bass', 0, each(LAMPLIT, i => (i < 8 ? [[0, 1.4, 0, 1], [1.5, 1.4, 0, 0.9], [3, 0.45, 7, 0.75], [3.5, 0.45, 12, 0.8]] : DRIVE(i)))); under(b, LAMPLIT); b.power('rhy', 0, powers(LAMPLIT, 'a3 a3 a2', 43));
   b.chords('pad', 'pad', 0, LAMPLIT.map(c => [c, 4]), { low: 50, count: 3, attack: 0.1, release: 0.35, cutoff: 1100, v: 0.7 });
-  const m = line(LAMPS), rest = shift(m.filter(n => n.b >= 32), -32); b.lead('ldsyn', 0, m, { open: 3000 }); b.play('brass', 'horns', 0, shift(m, 0, -12), { kind: 'horns' }); b.guitarLead('ldgtr', 8, rest, { pan: 0.12 }); b.play('strings', 'vlns', 12, shift(rest.filter(n => n.b >= 16), -16, 0, 0.9), { attack: 0.06 });
+  const m = line(LAMPS), rest = shift(m.filter(n => n.b >= 32), -32); b.lead('ldsyn', 0, m, { feel: FIRM, open: 3000 }); b.play('brass', 'horns', 0, shift(m, 0, -12), { kind: 'horns' }); b.guitarLead('ldgtr', 8, rest, { feel: FIRM, pan: 0.12 }); b.play('strings', 'vlns', 12, shift(rest.filter(n => n.b >= 16), -16, 0, 0.9), { attack: 0.06 });
   b.play('strings', 'celli', 0, line('F3:4 D3:4 | C3:4 F3:4 | D3:4 G3:4 | Bb3:4 G3:4 | F3:4 Bb3:4 | A3:4 C4:4 | G3:4 Bb3:4 | A3:8 | G3:4 Bb3:4 | G3:4 Eb3:4 | F3:4 Bb3:4 | C4:4 A3:4 | G3:4 C4:4 | G3:4 Bb3:4 | A3:4 C4:4 | D4:4 A3:4'), { kind: 'celli', attack: 0.08 });
   b.play('brass', 'trpts', 7, line('F4:2 A4:2 C5:2 F5:2^'), { kind: 'trumpets', vel: 0.8 }); b.play('brass', 'trpts', 12, line('C5:3 Eb5:3 G5:2 | G5:3 G5:3 Bb5:2 | A5:8 | F#5:2 D5:2 A4:4'), { kind: 'trumpets', vel: 0.72 }); b.play('brass', 'bones', 8, line('G3:8 | Eb3:8 | D3:8 | F3:8 | C3:8 | Eb3:8 | F3:8 | D3:8'), { kind: 'trombones', vel: 0.8 });
 }
@@ -56,7 +57,7 @@ function breaker(b) {
   for (let i = 0; i < 16; i++) { b.drums('kit', i, i % 8 === 7 ? TURN : i < 8 ? (i % 2 ? swell2 : swell) : i % 2 ? RUN2 : RUN); b.drums('metal', i, i < 8 ? { D: '........X.......', I: i % 2 ? '..o..o.....o..o.' : '' } : i % 2 ? DOCK2 : DOCK); b.drums('perc', i, { P: i < 8 ? 'X.....X.........' : 'X.......X.......' }); if (i % 4 === 0) b.drums('kit', i, { [i % 8 ? 'c' : 'C']: 'X...............' }); }
   b.bass('bass', 0, each(a, () => [[0, 1.4, 0, 1], [1.5, 0.9, 0, 0.85], [2.5, 0.45, 12, 0.7], [3, 0.9, 7, 0.8]])); b.bass('bass', 8, each(z, DRIVE), { bright: 0.75 }); under(b, [...a, ...z], 0.85);
   b.power('rhy', 0, a.map((c, i) => ({ b: i * 4, d: 3.8, p: rootNear(c, 41, false), v: 0.85 }))); b.power('rhy', 8, powers(z, 'a3 m1 m1 a3', 43));
-  const m = line(BREAKER); b.play('brass', 'horns', 0, m, { kind: 'horns' }); b.play('brass', 'bones', 0, shift(m.filter(n => n.b < 32), 0, 0, 0.9), { kind: 'trombones', attack: 0.05 }); b.lead('ldsyn', 0, shift(m, 0, 12), { cutoff: 420, open: 2600, sub: 0.6 }); b.play('brass', 'trpts', 12, shift(m.filter(n => n.b >= 48), -48, 12, 0.85), { kind: 'trumpets' });
+  const m = line(BREAKER); b.play('brass', 'horns', 0, m, { kind: 'horns' }); b.play('brass', 'bones', 0, shift(m.filter(n => n.b < 32), 0, 0, 0.9), { kind: 'trombones', attack: 0.05 }); b.lead('ldsyn', 0, shift(m, 0, 12), { feel: FIRM, cutoff: 420, open: 2600, sub: 0.6 }); b.play('brass', 'trpts', 12, shift(m.filter(n => n.b >= 48), -48, 12, 0.85), { kind: 'trumpets' });
   b.play('strings', 'ost', 0, arpNotes(a, '0121012101210121', 50, 0.62), { kind: 'violas', attack: 0.012, release: 0.05, marcato: 0.6, vib: 0 }); b.play('strings', 'celli', 8, line('D3:4 G3:4 | G3:4 Bb3:4 | A3:4 F3:4 | G3:4 Eb3:4 | Bb3:4 D4:4 | A3:4 C4:4 | Bb3:4 G3:4 | F#3:4 A3:4'), { kind: 'celli', attack: 0.08 });
   b.play('timp', 'timp', 0, a.flatMap((c, i) => [0, 2.5, 3].map(q => ({ b: i * 4 + q, d: 1, p: rootNear(c, 38), v: q ? 0.55 : 0.8 })))); riser(b, 'fx', 32, 1.8, 0.4); riser(b, 'fx', 64, 1.8, 0.4);
 }

@@ -13,7 +13,7 @@ export const CHORUS = `B4:2 D5:2 B5:4 | A5:3 E5:5 | C#5:2 E5:2 C#6:4 | B5:3 F#5:
   | G5:2 B5:2 D6:4 | D6:3 C6:3 Bb5:2 | C6:3 D6:3 E6:2 | D6:8`;
 export const SOAR = `${slow(MOTIF)} | F#5:8 | C#5:4 D5:4 | ${slow('A4:3 D5:3 E5:2 | A5:5 B5:1 C#6:2')} | D6:8 | C6:4 E6:4 | D6:14 r:2`;
 export const VILLAIN = `${MOTIF_MINOR} | F5:3 E5:3 D5:2
-  | A4:3 D5:3 E5:2 | Bb5:5 A5:1 G5:2 | G5:3 F5:3 Eb5:2 | E5:4 C#5:4`;
+  | A4:3 D5:3 E5:2 | Bb5:5 A5:1 G5:2 | G5:3 F5:3 Eb5:2 | A5:6^ E5:2`;
 export const DOOM = `${slow(MOTIF_MINOR)} | F5:8 | E5:4 C#5:4`;
 
 export const HAMMER = `r:7 D4:3 G4:3 A4:2 D5:5 C5:1 Bb4:2 A4:6 G4:1 F4:1 D4:3 G4:3 A4:2 D5:5 Eb5:1 D5:2 C5:3 Bb4:3 G4:2 A4:5 F#4:4`;

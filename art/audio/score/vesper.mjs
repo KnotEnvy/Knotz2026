@@ -33,8 +33,9 @@ function hunt(b) {
   b.power('rhy', 14, powers(['Bb', 'A'], 'a3 a3 a2')); b.bass('bass', 14, line('Bb1:3^ Bb1:3 D2:2 | A1:3^ A1:3 C#2:2'));
   stab(b, 0, "D3:1'^ r:2 D3:1'^ Eb3:2^ r:2 | r:4 Ab3:1'^ G3:1' F3:2 | D3:1'^ r:2 D3:1'^ Eb3:2^ r:2 | r:4 Ab3:1'^ G3:1' F3:1' Eb3:1'"); stab(b, 0, "A4:1'^ r:2 A4:1'^ Bb4:2^ r:2 | r:8 | A4:1'^ r:2 A4:1'^ Bb4:2^ r:2", 'trumpets');
   const v = line(VILLAIN); b.play('brass', 'horns', 4, shift(v, 0, -12), { kind: 'horns' }); b.play('brass', 'bones', 4, shift(v, 0, -12, 0.8), { kind: 'trombones' });
-  b.lead('ldsyn', 4, shift(v, 0, 0, 0.9), { cutoff: 1000, open: 2300, pulse: 0.3, sub: 0.6 });
-  b.play('strings', 'vlns', 8, line('F5:4 A5:4 | D6:3 C6:3 Bb5:2 | Bb5:3 G5:3 Eb5:2 | A5:4 G5:4'), { attack: 0.05 });
+  b.lead('ldsyn', 4, shift(v, 0, 0, 1.1), { cutoff: 1100, open: 2900, pulse: 0.3, sub: 0.6 });
+  b.track('ldsyn').gain += 2.5; b.play('brass', 'trpts', 10, line('r:8 | A4:6^ E4:2'), { kind: 'trumpets', vel: 0.85 });
+  b.play('strings', 'vlns', 8, line('F5:4 A5:4 | D6:3 C6:3 Bb5:2 | Bb5:3 G5:3 Eb5:2 | C#6:6 A5:2'), { attack: 0.05 });
   b.play('strings', 'ost', 4, arpNotes(p2, '0101210101012101', 57, 0.75), { kind: 'violas', attack: 0.012, release: 0.05, marcato: 0.6, vib: 0 });
   stab(b, 12, "A4:1'^ r:2 A4:1'^ Bb4:2^ r:2 | r:4 D5:1'^ C5:1' Bb4:2 | D5:3^ D5:3 F5:2 | E5:3^ E5:3 C#5:2", 'trumpets'); stab(b, 12, "D3:1'^ r:2 D3:1'^ Eb3:2^ r:2 | r:4 Ab3:1'^ G3:1' F3:2 | Bb3:3^ Bb3:3 D4:2 | A3:3^ A3:3 C#4:2");
   b.chords('pad', 'pad', 0, ['Dm', 'Dm', 'Dm', 'Dm', ...p2, 'Dm', 'Dm', 'Bb', 'A'].map(c => [c, 4]), { low: 53, attack: 0.05, cutoff: 1100, v: 0.6 });
