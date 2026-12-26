@@ -12,7 +12,7 @@ const BOSS_LEARN_BY_STAGE = [null,
   [0, 24, 46, 68],
   [0, 24, 48, 74],
   [0, 30, 60, 92]];
-const BOSS_PHASE_MIN = .55;
+const BOSS_PHASE_MIN = .55, VESPER_PHASE_MIN = [0, .5, .36, .33];
 const BOSS_GUARD_K = 2.6;
 const BOSS_GUARD_K_BY_STAGE = [0, BOSS_GUARD_K, 5.2, 5.2, 20, 20, 20];
 const BOSS_GUARD_PAR = [0, .19, .14, .15, .016, .017, .016];
@@ -114,7 +114,7 @@ export const bossFrame = {
   _bossLearnEnd(e) { return this._bossLearn()[e.phase]; },
   _bossPhaseMin(e) {
     const start=e.phase>1?this._bossLearn()[e.phase-1]:0;
-    return BOSS_PHASE_MIN*(this._bossLearnEnd(e)-start);
+    return (this.stage===1?VESPER_PHASE_MIN[e.phase]:BOSS_PHASE_MIN)*(this._bossLearnEnd(e)-start);
   },
   _bossUnlocked(e) {
     return this._bossLearnAge(e)>=this._bossLearnEnd(e)&&e.age>=(e.phaseStart||0)+this._bossPhaseMin(e);

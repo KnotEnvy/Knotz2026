@@ -88,20 +88,20 @@ test('shooting the armour off speeds the boss clock: a maxed arsenal kills Vespe
   for (const ship of SHIPS) {
     const drill = duel(ship, 1, DRILL_VESPER), maxed = duel(ship, 1, MAXED), reference = duel(ship, 1, REFERENCE);
     assert.ok(drill.time > 13.8 && drill.time < 16.5, ship + ' the drill kit under a held aim takes 14-16 s: ' + drill.time.toFixed(2));
-    assert.ok(maxed.time > 12.5 && maxed.time < 14, ship + ' a P15 full kit kills Vesper in about 13 s: ' + maxed.time.toFixed(2));
-    assert.ok(reference.time > 12.5 && reference.time < 14, ship + ' the P25 reference kit cannot skip the phases: ' + reference.time.toFixed(2));
-    assert.ok(drill.time - maxed.time > 1, ship + ' power is rewarded');
+    assert.ok(maxed.time > 9.2 && maxed.time < 11.5, ship + ' a P15 full kit kills Vesper in about 10 s: ' + maxed.time.toFixed(2));
+    assert.ok(reference.time > 9.2 && reference.time < 10.5, ship + ' the P25 reference kit cannot skip the phases: ' + reference.time.toFixed(2));
+    assert.ok(drill.time - maxed.time > 3 && maxed.time >= reference.time, ship + ' power is rewarded');
     assert.deepEqual(maxed.guards, [1, 2, 3], 'every phase still raises its guard cue');
     assert.deepEqual(maxed.ends, [1, 2, 3], 'and ends it');
   }
 });
 
-test('no boss phase is shorter than 55% of its authored learn window, however strong the arsenal', () => {
-  const minimum = [4.4, 3.5, 4.9];
+test('no boss phase is shorter than its floor, however strong the arsenal: Vesper gives way sooner than the later flagships', () => {
+  const floors = { 1: [4, 2.3, 2.9], 2: [4.9, 3.8, 5.7], 3: [5.2, 4.9, 6.6] };
   for (const stage of [1, 2, 3]) {
     const { starts, time } = duel('manta', stage, { level: 60, escorts: 6, sidewinder: 12, signature: 12 });
     const ends = [...starts.slice(1), time];
-    starts.forEach((start, i) => assert.ok(ends[i] - start >= minimum[i] - 1/60,
+    starts.forEach((start, i) => assert.ok(ends[i] - start >= floors[stage][i] - 1/60,
       `stage ${stage} phase ${i + 1} lasted ${(ends[i] - start).toFixed(2)} s`));
   }
 });
@@ -135,7 +135,7 @@ test('the guard countdown (guardUntil) falls faster than real time while the flo
   assert.equal(boss.guard, true); assert.equal(boss.guardUntil, 8);
   for (let i = 0; i < 120; i++) { boss.age += 1/120; game._damageEnemy(boss, 18); game._updateBossGuard(boss, 1/120); }
   assert.ok(boss.learnShift > .5, 'soaked damage buys learn age');
-  assert.ok(boss.guardUntil < 8 - .5 && boss.guardUntil >= 4.4, 'the unlock moves earlier but not past the phase minimum');
+  assert.ok(boss.guardUntil < 8 - .5 && boss.guardUntil >= 4, 'the unlock moves earlier but not past the phase minimum');
   boss.age = boss.guardUntil + .01; game.events = []; game._updateEnemies(1/120);
   assert.equal(boss.phase, 2); assert.ok(types(game).includes('bossGuardEnd'));
   assert.ok(boss.age < 8, 'phase two arrives before the authored eight seconds');
