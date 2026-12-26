@@ -221,20 +221,24 @@ export class Atlas {
     group.state = 'opening';
     const loaded = await this.fetch(group), coast = loaded.at(-1);
     if (group.turn !== turn) return;
-    const images = await Promise.all(loaded.slice(0, -1).map(blob => createImageBitmap(blob, OPEN)));
-    if (group.turn !== turn) {
-      for (const image of images) image.close();
-      return;
-    }
     if (coast && !group.charted)
       for (const [name, shore] of Object.entries(JSON.parse(coast))) Object.assign(wanted.get(name) || {}, coastline(shore));
     group.charted = true;
+    const images = [];
     Object.assign(group, { images, state: 'landing', landed: 0 });
+    for (const blob of loaded.slice(0, -1)) {
+      const image = await createImageBitmap(blob, OPEN);
+      if (group.turn !== turn) {
+        image.close();
+        return;
+      }
+      images.push(image);
+    }
   }
 
   step() {
     for (const group of this.groups.values()) {
-      if (group.state !== 'landing' || [...this.groups.values()].some(other => other !== group && other.unit === group.unit && other.texture))
+      if (!group.images?.[group.landed] || [...this.groups.values()].some(other => other !== group && other.unit === group.unit && other.texture))
         continue;
       this.land(group);
       return true;
