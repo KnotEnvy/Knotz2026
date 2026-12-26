@@ -118,6 +118,7 @@ export const actOne = {
       e.y += e.vy * h * (hovering ? HOVER : 1);
       e.angle = Math.atan2(e.vx + (e.age > e.turnAt ? e.turnVx : 0) + e.amp * e.freq * Math.cos(e.age * e.freq + e.phase), e.vy) * 0.35;
     }
+    if (e.type === 'mini') this._midBossStep(e, h);
     if (e.echo && e.age >= e.echo.at) this._midBossEcho(e);
     if (e.age >= e.fireAt && e.y < 680 && this._mayFire(e, p)) {
       this._enemyFire(e, p);
