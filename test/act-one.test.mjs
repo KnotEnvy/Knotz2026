@@ -501,6 +501,7 @@ test("the Crown's final phase fires its amber counter-fan on alternate salvos (p
   boss.age = 30;
   const waves = [0, 1, 2, 3].map(() => {
     const before = game.bullets.length;
+    game._crownGuns(boss, (boss.salvo || 0) + 1);
     game._bossFire(boss);
     return game.bullets.slice(before);
   });

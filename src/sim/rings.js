@@ -1,11 +1,9 @@
 const TURN = Math.PI * 2;
 const CLOSE_RATE = 5, CLOSE_MOST = 0.4, PIERCED = 1.5;
-const ease = k => 1 - (1 - Math.min(1, k)) ** 2;
 
 export const RINGS = {
   light: { x: 150, r: 95, spin: -3.065, holds: 4.4 },
   whirl: { x: 270, near: 70, far: 205, wrap: 1.3 * Math.PI, spin: 1.6, holds: 5.7, fling: 0.8, arms: 2 },
-  eye: { x: 270, y: 425, rx: 214, ry: 372, spin: 1.05, holds: 5.2, wide: 1.85, closes: 1.3 },
 };
 
 export function ringAt(kind, slot, age) {
@@ -14,14 +12,9 @@ export function ringAt(kind, slot, age) {
     const a = spin * age + slot * TURN;
     return [ring.r * Math.cos(a), ring.r * Math.sin(a)];
   }
-  if (kind === 'whirl') {
-    const arm = Math.floor(slot), back = slot - arm, r = Math.sqrt(ring.near ** 2 + (ring.far ** 2 - ring.near ** 2) * back);
-    const a = spin * age + arm * Math.PI - (ring.wrap * (r - ring.near)) / (ring.far - ring.near);
-    return [r * Math.cos(a), r * Math.sin(a)];
-  }
-  const { rx, ry, wide, closes, holds } = ring, out = Math.max(0, age - holds), a = spin * age + slot * TURN;
-  const k = wide - (wide - 1) * ease(age / closes) + 0.7 * out * out;
-  return [k * rx * Math.cos(a), k * ry * Math.sin(a)];
+  const arm = Math.floor(slot), back = slot - arm, r = Math.sqrt(ring.near ** 2 + (ring.far ** 2 - ring.near ** 2) * back);
+  const a = spin * age + arm * Math.PI - (ring.wrap * (r - ring.near)) / (ring.far - ring.near);
+  return [r * Math.cos(a), r * Math.sin(a)];
 }
 
 const PEEL = { step: 0.11, turn: 3, speed: 240, rise: 0.22 };
@@ -35,7 +28,7 @@ export const rings = {
   _closeRanks(h) {
     const packs = new Map();
     for (const e of this.enemies) {
-      if (!e.ring || e.dead || e.loose) continue;
+      if (!e.ring || e.dead) continue;
       const key = e.ring + (RINGS[e.ring].arms ? Math.floor(e.slot) : '');
       if (!packs.has(key)) packs.set(key, []);
       packs.get(key).push(e);

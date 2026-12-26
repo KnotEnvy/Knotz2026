@@ -154,35 +154,37 @@ function quench(r) {
   return p.drive(1.2).room('field', 0.16).eq(['hp', 90, 0.7], ['lp', 7500, 0.6]).out(0.5);
 }
 function shadow(r) {
-  const p = new Patch(3.5, r), over = t => 0.12 + 0.88 * hump(0.75, 0.55)(t) + 0.95 * ease((t - 2.1) / 0.75), shut = t => 1 - ease((t - 2.95) / 0.5), turn = [0, 0, 0];
-  for (const [i, f] of [38.5, 41.2, 44].entries()) {
-    const pace = t => f * (1.09 - 0.15 * ease((t - 0.45) / 0.7) - 0.1 * ease((t - 1.4) / 0.5) + 0.34 * ease((t - 2.05) / 0.8));
-    p.tone(pace, t => over(t) * shut(t), { gain: 0.55, wave: 2.6 });
-    p.hiss(t => { turn[i] += pace(t) * 0.5 / 48000; return over(t) * shut(t) * exp((turn[i] % 1) / pace(t), 0.014); }, [['hp', 60, 0.6], ['pk', 190, 0.8, 5], ['lp', 620, 0.6]], { gain: 1.1, colour: 'pink' });
+  const p = new Patch(2, r), over = t => ease(t / 0.12) * (0.32 + 0.68 * ease(t / 1.1)), shut = t => 1 - ease((t - 1.4) / 0.5), turn = [0, 0, 0];
+  for (const [i, f] of [57, 61.5, 66].entries()) {
+    const pace = t => f * (1.05 - 0.2 * ease((t - 1.15) / 0.55));
+    p.hiss(t => { turn[i] += pace(t) / 48000; return over(t) * shut(t) * exp((turn[i] % 1) / pace(t), 0.0045); }, [['hp', 90, 0.6], ['pk', 420, 0.7, 6], ['lp', 2600, 0.6]], { gain: 1.5 });
+    p.tone(pace, t => over(t) * shut(t), { gain: 0.5, wave: 4 });
   }
-  p.hiss(t => over(t) * shut(t), null, { gain: 0.7, colour: 'pink', sweep: ['lp', t => 160 + 620 * over(t), 0.1] });
-  for (const [at, len, from, to, k] of [[1.5, 0.5, 17, 34, 1], [2.3, 0.42, 26, 52, 0.84]])
-    for (let t = 0; t < len; t += j(r, 0.2) / (from * (to / from) ** (t / len))) p.ring([[196 * k, 0.5, 0.03], [334 * k, 0.5, 0.022], [561 * k, 0.36, 0.014]], { gain: 0.4 * Math.sin(Math.PI * Math.min(1, t / len + 0.05)), at: at + t, len: 0.15 });
-  p.tone(fall(92, 38, 0.09), pop(0.24, 0.006), { gain: 1.1, at: 2.9, len: 0.6, wave: 1.6 });
-  return p.drive(1.3).room('field', 0.14).eq(['hp', 30, 0.7], ['pk', 270, 0.6, 6], ['lp', 2400, 0.6]).out(0.35);
+  for (const [at, len, from, to, gain, k] of [[0.3, 0.42, 15, 34, 1.3, 1], [0.92, 0.36, 20, 58, 1.8, 0.86]])
+    for (let t = 0; t < len; t += j(r, 0.2) / (from * (to / from) ** (t / len))) {
+      const up = k * (1 + 0.3 * (t / len) ** 2);
+      p.ring([[221 * up, 0.5, 0.03], [392 * up, 0.6, 0.026], [655 * up, 0.55, 0.018], [1080 * up, 0.4, 0.011]], { gain: gain * (0.4 + 0.6 * t / len) * j(r, 0.2), at: at + t, len: 0.16 });
+      p.hiss(pop(0.0009, 0.0001), [['hp', 900, 0.6], ['lp', 5000, 0.6]], { gain: 0.6 * gain, at: at + t, len: 0.012 });
+    }
+  return p.drive(1.3).room('field', 0.12).eq(['hp', 48, 0.7], ['lp', 6000, 0.6]).out(0.3);
 }
 function stoop(r) {
-  const p = new Patch(3.2, r), near = t => 0.1 + 0.9 * ease(t / 2.15) ** 1.7, past = t => 1 - ease((t - 2.25) / 0.85), slow = grain(r, 3.2, 0.6), sheet = grain(r, 9, 0.3);
-  p.hiss(t => near(t) * past(t) * slow(t), null, { gain: 2.4, colour: 'brown', sweep: ['lp', t => 90 + 330 * near(t), 0.12] });
-  p.hiss(t => near(t) ** 2 * past(t) * slow(t + 4), null, { gain: 0.7, colour: 'pink', sweep: ['bp', glide(260, 760, 2.2, 1.5), 0.3] });
-  for (const [f, g] of [[46.2, 0.7], [69.8, 0.4], [117, 0.22], [186, 0.12]]) p.tone(t => f * (1 - 0.06 * ease((t - 2) / 0.8)), t => near(t) * past(t) * (0.75 + 0.25 * sheet(t)), { gain: 0.6 * g });
-  p.tone(fall(74, 34, 0.14), pop(0.34, 0.02), { gain: 0.8, at: 2.17, len: 1, wave: 1.3 });
-  return p.drive(1.2).room('sky', 0.16).eq(['hp', 28, 0.7], ['pk', 320, 0.6, 4], ['lp', 1700, 0.6]).out(0.4);
+  const p = new Patch(2.2, r), flutter = grain(r, 24, 0.5);
+  for (const [at, rise, gone, gain] of [[0.02, 0.17, 0.11, 0.6], [0.4, 0.17, 0.12, 0.85], [0.76, 0.36, 0.22, 1.5]]) {
+    const beat = t => ease(t / rise) ** 2 * exp(Math.max(0, t - rise), gone);
+    p.hiss(t => beat(t) * flutter(t + at), null, { gain: 2.4 * gain, at, colour: 'pink', sweep: ['bp', t => 240 + 900 * ease(t / rise) ** 2 * exp(Math.max(0, t - rise), gone * 1.4), 0.35] });
+    p.hiss(beat, [['hp', 60, 0.6], ['lp', 330, 0.6]], { gain: 2 * gain, at, colour: 'brown' });
+    p.tone(t => 52 + 34 * ease(t / rise), beat, { gain: 0.6 * gain, at, wave: 1.5 });
+  }
+  return p.drive(1.25).room('sky', 0.14).eq(['hp', 38, 0.7], ['pk', 700, 0.5, 4], ['lp', 5200, 0.6]).out(0.35);
 }
 function lintel(r) {
-  const p = new Patch(5, r), rest = 3.8, sink = t => 0.16 + 0.84 * ease(t / 1.05), held = t => sink(t) * (1 - 0.45 * ease((t - 1.3) / 1.2)) * (1 - ease((t - rest) / 0.7)), slip = grain(r, 7, 0.5);
-  for (const [f, g] of [[73.4, 0.6], [74.2, 0.5], [110.1, 0.3], [146.8, 0.22]]) p.tone(t => f * (1 - 0.5 * ease(t / rest)), held, { gain: g, wave: 1.3 });
-  p.hiss(t => held(t) * slip(t), null, { gain: 1.6, colour: 'brown', sweep: ['lp', glide(420, 120, rest), 0.12] });
-  for (const [f, g] of [[303, 0.2], [594, 0.13], [981, 0.07]]) p.tone(t => f * (1 - 0.05 * t / rest) * (1 + 0.002 * Math.sin(TAU * 4 * t)), t => held(t) * (0.5 + 0.5 * slip(t + f)), { gain: g });
-  p.tone(fall(88, 29, 0.12), pop(0.42, 0.005), { gain: 1.7, at: rest, len: 1.1, wave: 1.5 });
-  p.hiss(pop(0.09, 0.003), [['hp', 50, 0.6], ['lp', 420, 0.6]], { gain: 1.3, at: rest, len: 0.5, colour: 'pink' });
-  p.ring([[422, 0.4, 0.3], [711, 0.3, 0.2], [1165, 0.18, 0.12]], { gain: 0.3, at: rest + 0.01, len: 1 });
-  return p.drive(1.25).room('hall', 0.2).eq(['hp', 26, 0.7], ['lp', 2600, 0.6]).out(0.5);
+  const p = new Patch(2.5, r), sing = t => ease(t / 0.8) * (1 - 0.5 * ease((t - 1.45) / 0.4)) * exp(Math.max(0, t - 1.5), 0.4), rub = grain(r, 31, 0.6);
+  for (const [f, g] of [[587.3, 0.5], [589.1, 0.42], [881, 0.3], [1362.5, 0.3], [1366, 0.22], [2496, 0.14], [3894, 0.06]]) p.tone(t => f * (1 + 0.0016 * Math.sin(TAU * 5.1 * t)), t => sing(t) * (0.85 + 0.15 * rub(t)), { gain: g });
+  p.hiss(t => sing(t) * rub(t) ** 2, [['bp', 2500, 0.8]], { gain: 0.1 });
+  for (const [at, f, gain] of [[0.0001, 1174.7, 0.5], [0.33, 1760, 0.34], [0.62, 1318.5, 0.3]]) p.ring([[f, 0.5, 0.24], [f * 2.32, 0.3, 0.12], [f * 4.25, 0.16, 0.05]], { gain, at, len: 1.4 });
+  p.tone(73.4, sing, { gain: 0.4, wave: 1.4 });
+  return p.room('hall', 0.22).eq(['hp', 60, 0.7], ['lp', 9000, 0.6]).out(0.4);
 }
 const c = (n, make, bank = 'place') => ({ n, make, bank });
 export default {

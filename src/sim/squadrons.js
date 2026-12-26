@@ -1,6 +1,5 @@
 import { LOW_THREAT } from './threat.js';
 import { COURSES, courseAt } from './courses.js';
-import { RINGS, ringAt } from './rings.js';
 
 const SQUADS = {
   loopL: [['loop', 1, 6]],
@@ -20,10 +19,17 @@ const SQUADS = {
   braid: [['shoe', 1, 6], ['shoe', -1, 6]],
   scissor: [['scissor', 1, 6], ['scissor', -1, 6]],
   chase: [['chase', 1, 5], ['chase', -1, 5]],
+  swoopL: [['swoop', 1, 6]],
+  swoopR: [['swoop', -1, 6]],
 };
 const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
 for (const [name, { x, y }] of Object.entries(COURSES)) START[name] = [x, 540 - x, y];
-const EYEWALL = { count: 20, hp: 620 };
+const EYEWALL = {
+  hp: 620,
+  flights: [['gyreDown', 0, 1.45], ['gyreOver', 0.8, 1.5], ['gyreUp', 1, 3.2], ['gyreDown', 2.1, 1.45], ['gyreOver', 2.7, 1.5]],
+  berths: [[0, 0], [40, -46], [34, 50], [74, 98]],
+  again: 0.8,
+};
 const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
 export const SECOND_BURST_THREAT = 0.65;
 const SIDE_LEAD = 0.45;
@@ -44,10 +50,16 @@ export const squadrons = {
       });
   },
   _spawnEyewall() {
-    const { count } = EYEWALL, hp = EYEWALL.hp * this._mettle(37), squad = this._newSquad(true);
-    for (let i = 0; i < count; i++) Object.assign(this._enemy('interceptor', 270, -200, { path: 'eye', squad, hp }), { ring: 'eye', slot: i / count, y0: 0 });
-    for (const x of [90, 270, 450]) this._tell(x, 874, 0, -1, 1);
-    this.events.push({ type: 'squadronEnter', x: 270, y: 0, value: count, path: 'eye', side: 1 });
+    const { flights, berths } = EYEWALL, hp = EYEWALL.hp * this._mettle(37), squad = this._newSquad(true);
+    flights.forEach(([path, delay, passAt], n) => {
+      const { x, y } = COURSES[path];
+      berths.forEach((berth, i) =>
+        Object.assign(this._enemy('interceptor', x, y, { path, squad, hp, delay }), { berth, sway: n * 1.7 + i * 1.9, passAt: i % 2 ? Infinity : passAt + i * 0.1 }),
+      );
+    });
+    for (const right of [0, 98]) this._tell(COURSES.gyreUp.x + right, 874, 0, -1, 1.2);
+    this._tell(26, COURSES.gyreOver.y, 1, 0, 1);
+    this.events.push({ type: 'squadronEnter', x: 270, y: 0, value: flights.length * berths.length, path: 'gyre', side: 1 });
   },
   _spawnSquadron(path, side, count = 6, o = {}) {
     const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
@@ -89,8 +101,7 @@ export const squadrons = {
     });
   },
   _updateInterceptor(e, h, p) {
-    const [x, y, vx, vy] = e.ring ? this._ringPath(e, h) : this._interceptorPath(e);
-    if (e.ring && e.age > RINGS[e.ring].holds) e.loose = true;
+    const [x, y, vx, vy] = this._interceptorPath(e);
     Object.assign(e, { x, y, vx, vy, angle: Math.atan2(-vx, vy), hidden: e.age < 0 || y > 905 || x < -20 || x > 560 });
     if (e.age < 0) return;
     if (e.fired === 0 && this.threat < LOW_THREAT) e.fired = 1;
@@ -100,7 +111,7 @@ export const squadrons = {
     if (due) e.fireAt = IDLE;
     if (due && !e.hidden && y < p.y - 120 && this._mayFire(e, p)) {
       e.fired++;
-      e.wide = e.fired === 1 && early && !(e.ring && e.id % 2);
+      e.wide = e.fired === 1 && early;
       const rounds = 1 + Math.round(3 * this._volley());
       this._load(e, e.wide ? Math.min(3, rounds) : rounds);
       e.extraAt = e.fired === 2 && early ? e.age + 0.85 : 0;
@@ -112,28 +123,30 @@ export const squadrons = {
   },
   _interceptorAhead(e) {
     const age = e.age + AIM;
-    if (!e.ring) {
-      const [x, y, , vy] = this._interceptorPath({ ...e, age });
-      return { x, y, vy, age };
-    }
-    const { x, y } = RINGS[e.ring], [dx, dy] = ringAt(e.ring, e.slot, age);
-    return { x: x + dx, y: y + dy, vy: 0, age };
+    const [x, y, , vy] = this._interceptorPath({ ...e, age });
+    return { x, y, vy, age };
   },
   _interceptorReady(e, early, p) {
     if (e.fired > 2) return false;
     const { x, y, vy, age } = this._interceptorAhead(e), first = e.fired === 0;
     if (y >= p.y - 120 || !this._mayFire({ x, y }, p)) return false;
+    if (e.berth) return e.fired < 2 && age >= e.passAt + e.fired * EYEWALL.again;
     if (e.fired === 2) return e.extraAt > 0 && age >= e.extraAt;
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
     if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && vy < 0;
     if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && age > (first ? 0.5 : 2);
-    if (e.path === 'eye') return !e.loose && age > RINGS.eye.closes && y < 60 && e.fired < (this.threat < LOW_THREAT ? 2 : 1);
     if (e.path === 'helix') return first ? y > 120 : vy < 0 && y < 340;
     if (!first) return e.side > 0 ? x > 330 : x < 210;
     return early ? x > 0 && x < 540 : x > 40 && x < 500;
   },
+  _flightPath({ path, berth: [back, right], sway }, t) {
+    const [x, y, vx, vy] = courseAt(COURSES[path], 1, t), speed = Math.hypot(vx, vy), ux = vx / speed, uy = vy / speed;
+    const gust = 9 * Math.sin(1.7 * t + sway * 0.2), drift = right + 6 * Math.sin(2.6 * t + sway), lag = back + 5 * Math.cos(2.1 * t + sway);
+    return [x - ux * lag - uy * drift + gust, y - uy * lag + ux * drift, vx, vy];
+  },
   _interceptorPath(e) {
     const t = Math.max(0, e.age), s = e.side, v = e.speed;
+    if (e.berth) return this._flightPath(e, t);
     if (COURSES[e.path]) return courseAt(COURSES[e.path], s, t);
     if (e.path === 'loop') {
       const yL = e.loopY, R = e.loopR, dive = (yL - e.y0) / v, w = v / R, turn = 3 * Math.PI;

@@ -148,4 +148,21 @@ function orbit() {
   for (let t = 0.2; t < len + cross - 0.2; t += -Math.log(1 - r()) / 3) { const b = noise(secs(0.012), r); for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.0015) * 0.11 * r(); drop(talk, b, t, 1, r.bi() * 0.8); } eq(talk, ['hp', 190, 0.6], ['lp', 3600, 0.6]);
   const wet = reverb(talk, 'plate', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += talk[c][i] + wet[c][i]; return settle(out, len, cross, ['hp', 36, 0.7], ['lp', 4000, 0.6]);
 }
-export default { maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 22050, quality: 4, render: swell }, foundry: { seconds: 16.5, rate: 16000, quality: 1, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
+function downpour() {
+  const len = 4.4, cross = 1.2, r = rng('downpour'), n = secs(len + cross), out = two(n), gust = gusts(n, r, 0.35, 0.45), at = t => Math.min(n - 1, Math.round(t * SR));
+  const shared = noise(n, r);
+  for (let c = 0; c < 2; c++) {
+    const sheet = noise(n, r).map((v, i) => 0.6 * v + 0.8 * shared[i]), drum = noise(n, r, 'pink');
+    eq(sheet, ['hp', 2600, 0.6], ['lp', 8500, 0.6]);
+    eq(drum, ['hp', 260, 0.6], ['lp', 1100, 0.6]);
+    for (let i = 0; i < n; i++) out[c][i] += (sheet[i] * 0.035 + drum[i] * 0.04) * gust[i];
+  }
+  for (let t = 0.05; t < len + cross - 0.1; t += -Math.log(1 - r()) / (210 * gust[at(t)])) {
+    const deck = r() < 0.3, f = deck ? 520 + 700 * r() : 1500 + 3600 * r() ** 1.3, tau = deck ? 0.009 : 0.0022 + 0.004 * r(), g = 0.05 + 0.4 * r() ** 4, b = new Float32Array(secs(tau * 7));
+    let p = 0;
+    for (let i = 0; i < b.length; i++) { const q = i / SR; p += f * (deck ? 1 : 1 + 22 * q) / SR; b[i] = (Math.sin(TAU * p) + 0.8 * (r() * 2 - 1) * exp(q, 0.0006)) * exp(q, tau) * g; }
+    drop(out, b, t, 1, r.bi() * 0.95);
+  }
+  return settle(out, len, cross, ['hp', 200, 0.7], ['lp', 9000, 0.6]);
+}
+export default { downpour: { seconds: 4.4, rate: 16000, quality: 7, render: downpour }, maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 22050, quality: 4, render: swell }, foundry: { seconds: 16.5, rate: 16000, quality: 2, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
