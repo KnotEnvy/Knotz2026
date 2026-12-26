@@ -40,8 +40,9 @@ async critical(){
  const page=await open({viewport:{width:320,height:568},hasTouch:true,...(type===chromium?{isMobile:true}:{})});
  for(const viewport of [{width:320,height:568},{width:844,height:390}]){
   await page.setViewportSize(viewport);await page.waitForFunction(({width,height})=>innerWidth===width&&innerHeight===height,viewport);await page.waitForTimeout(80);
+  await page.waitForFunction(()=>lanceAtlas.has(['play','sector3'])&&!document.getElementById('playScreen').hasAttribute('data-page'));
   await page.evaluate(()=>{const g=lanceGame;g.startDrill(3);const b=g.boss;b.phase=2;b.age=12;b.hp=b.maxHp*.5;b.fireAt=999;g._updateEnemies(0);b.age=b.lance.locksAt;g._updateBossLance(b);g.player.hp=1;g.player.invuln=999;g.update=()=>{g.events=[]};});
-  await page.waitForFunction(()=>lanceAtlas.has(['play','sector3']));await page.waitForTimeout(100);
+  await page.waitForTimeout(100);
   const layout=await page.evaluate(()=>({signal:document.getElementById('flightSignal').textContent,canvas:document.getElementById('gameFrame').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.touch-controls button')].map(b=>b.getBoundingClientRect().toJSON()),width:document.documentElement.scrollWidth}));
   assert.match(layout.signal,/CRITICAL.*LANCE LOCKED/);assert.equal(layout.width,viewport.width);assert.ok(layout.canvas.bottom<=viewport.height);assert.ok(layout.buttons.length===4&&layout.buttons.every(b=>b.height>=44&&b.bottom<=viewport.height));
   report.checks['criticalLocked-'+viewport.width]=layout;await page.screenshot({path:new URL(`${type.name()}-${viewport.width}-critical-locked-assisted.png`,out).pathname});
