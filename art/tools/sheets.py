@@ -1,5 +1,6 @@
-"""Contact sheets of everything in art/, at 1x and 4x: python art/tools/sheets.py <output folder>"""
+"""Contact sheets of everything in art/, at 1x and 4x: python art/tools/sheets.py <output folder> [sheet ...]"""
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -7,23 +8,32 @@ from PIL import Image
 
 import aseio
 import lettering
+import sector1
 import water
 from palette import ART, RAMPS, rgb
 
 WIDTH = 470
 SEA, STORM, SAND = rgb("water", 3), rgb("steel", 2), rgb("sand", 3)
+def at_sea(*names):
+    return [(n, SEA) for n in names]
+
+
+CHUNKS = tuple(f"world/{n}" for n in sector1.CHUNKS)
 SHEETS = {
-    "fleet": [("aircraft/kestrel", SEA), ("aircraft/kestrel", STORM), ("enemies/scout", SEA), ("enemies/scout", STORM), ("enemies/bomber", SEA),
-              ("enemies/gunboat", SEA), ("enemies/deck_turret", SEA)],
-    "effects": [("fx/blast_medium", SEA), ("fx/kestrel_flame", SEA), ("fx/kestrel_shot", SEA), ("fx/kestrel_muzzle", SEA), ("fx/shot_round", SEA),
-                ("fx/shot_needle", SEA), ("fx/pickup_power", SEA), ("ui/font_large", STORM), ("ui/font_small", STORM)],
-    "world": [("world/atoll", SEA), ("world/islet", SEA), ("world/sandbar", SEA), ("world/reef", SEA), ("world/palm", SAND), ("world/crown", SAND),
-              ("world/rock", SAND), ("world/hut", SAND)],
-    "water": [(f"world/water_{n}", STORM) for n in ("ripple", "caustic", "foam", "gust", "shoal", "depth_ramp")],
+    "fleet": at_sea("aircraft/kestrel", "enemies/scout", "enemies/bomber", "enemies/gunboat", "enemies/gunboat_north", "enemies/deck_turret"),
+    "explosions": at_sea("fx/blast_small", "fx/blast_medium", "fx/blast_large", "fx/smoke", "fx/ember"),
+    "ship_loss": at_sea("fx/blast_ship"),
+    "spray": at_sea("fx/splash", "fx/plume", "fx/splash_large", "fx/ripple_ring", "fx/oil_small", "fx/oil_medium", "fx/oil_large", "fx/flotsam"),
+    "hits": at_sea("fx/hit_spark", "fx/graze_spark", "fx/enemy_muzzle", "fx/debris_oxblood", "fx/debris_steel", "fx/kestrel_shot", "fx/kestrel_muzzle",
+                   "fx/kestrel_flame", "fx/shot_round", "fx/shot_needle"),
+    "shields": at_sea("fx/shield_idle", "fx/shield_hit", "fx/reflector_idle", "fx/reflector_hit"),
+    "pickups": at_sea(*(f"fx/pickup_{n}" for n in ("power", "escort", "sidewinder", "signature", "shield", "reflector", "bomb", "life"))),
+    "lettering": [("ui/font_large", STORM), ("ui/font_small", STORM)],
+    "chunks": at_sea(*CHUNKS),
+    "props": [(f"world/{n}", SAND) for n in ("palm", "crown", "rock", "hut")],
+    "life": at_sea("world/gull", "world/ray", "world/shoal", "world/skiff", "world/skiff_moored", "world/fisher", "world/seaplane"),
+    "water": [(f"world/water_{n}", STORM) for n in ("ripple", "swell", "caustic", "foam", "foam_streak", "foam_froth", "gust", "depth_ramp")],
 }
-
-
-CHUNKS = ("world/atoll", "world/islet", "world/sandbar", "world/reef")
 
 
 def afloat(name):
@@ -70,15 +80,20 @@ def swatches():
     return out
 
 
+def build(title, folder):
+    rows = [row(*e) for e in SHEETS[title]] if title in SHEETS else [swatches()]
+    sheet = Image.new("RGB", (WIDTH, sum(r.height for r in rows)))
+    y = 0
+    for r in rows:
+        sheet.paste(r, (0, y))
+        y += r.height
+    sheet.save(folder / f"{title}.png")
+    sheet.resize((sheet.width * 4, sheet.height * 4), Image.NEAREST).save(folder / f"{title}@4x.png")
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
-    for title, entries in {**SHEETS, "palette": None}.items():
-        rows = [row(*e) for e in entries] if entries else [swatches()]
-        sheet = Image.new("RGB", (WIDTH, sum(r.height for r in rows)))
-        y = 0
-        for r in rows:
-            sheet.paste(r, (0, y))
-            y += r.height
-        sheet.save(folder / f"{title}.png")
-        sheet.resize((sheet.width * 4, sheet.height * 4), Image.NEAREST).save(folder / f"{title}@4x.png")
+    titles = sys.argv[2:] or [*SHEETS, "palette"]
+    with ProcessPoolExecutor(6) as pool:
+        list(pool.map(build, titles, [folder] * len(titles)))

@@ -1,5 +1,6 @@
 """Water thrown up, oil laid down, sparks and shields: shapes drawn oversize and voted down to flat palette pixels."""
 import numpy as np
+from scipy import ndimage
 
 import forge
 from blast import noise, vote
@@ -124,6 +125,10 @@ def slick(width, height, seed):
     p.paint((edge > .72) & (edge < .79) & (bands > .57), ("violet", 2))
     p.paint((edge > .7) & (edge < .84) & (bands < .45), ("aqua", 1))
     p.clear((edge < .5) & (warp > .7))
+    blobs, count = ndimage.label(p.cells >= 0)
+    for k in range(1, count + 1):
+        if (blobs == k).sum() < 20 * SCALE * SCALE:
+            p.clear(blobs == k)
     return p.image()
 
 

@@ -1,7 +1,6 @@
 """Small sprites placed pixel by pixel. Each character is a palette colour from KEY."""
 import numpy as np
 
-import palette
 from palette import rgb
 
 KEY = {

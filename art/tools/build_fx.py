@@ -1,6 +1,4 @@
 """Effects sources: explosions, spray, sparks, debris, shields and pickups. Jobs are registered in build.py."""
-import numpy as np
-
 import aseio
 import palette
 import pickups
