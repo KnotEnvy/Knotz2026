@@ -461,7 +461,7 @@ def tiles():
         aseio.write(ART / f"world/crown_{name}.aseprite", (w, h), layers, [100], (), (), COLOURS, hidden=("chart",))
         pieces.append(dict(chunk=f"crown_{name}", x=int(x), y=int(y)))
     solid = c.land[c.top - LOOP[1]:, EDGE:-EDGE]
-    stage.save(dict(sector=3, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, fires=[[round(v, 2) for v in f] for f in c.fires], falls=c.falls(), pools=c.pools, sparks=c.sparks,
+    stage.save(dict(sector=3, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, fires=[[round(v, 2) for v in f] for f in c.fires], falls=c.falling, pools=c.pools, sparks=c.sparks,
                     race=[[c.shift(x, y), int(y + [z for at, z in STEPS if at <= k / (len(RACE) - 1)][-1])] for k, (x, y) in enumerate(RACE)], lanes=stage.agreed(solid, ART / "world/sector3.json")), ART / "world/sector3.json")
 
 

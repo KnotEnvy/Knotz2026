@@ -14,8 +14,8 @@ COLOURS = [(f"{r} {i}", c) for r in ("crag", "kelp", "hewn", "forged", "iron", "
 
 
 LIGHT = (-.74, -.67)
-# what a sheet's hidden layer of marks says: a beacon fire, a lantern's flame with its pool, a pool of window light
-MARKS = {"fire": (255, 0, 0, 255), "lamp": (255, 255, 0, 255), "pool": (255, 128, 0, 255)}
+# what a sheet's hidden layer of marks says: a beacon fire, a lantern's flame with its pool, a pool of window light, lava falling
+MARKS = {"fire": (255, 0, 0, 255), "lamp": (255, 255, 0, 255), "pool": (255, 128, 0, 255), "fall": (255, 0, 255, 255)}
 
 
 def scatter(a, b=0):
@@ -313,6 +313,99 @@ class Sheet:
         under[:-1] = cliff[1:]
         self.image[t & under & (scatter(xx // 3, salt + 2) < .78)] = self.ink((ramp, lip))
         return t
+
+    # fire
+    def warm(self, mask):
+        """Rock in the light of lava: its own steps, in the colours of scorched stone."""
+        mask = mask & self.on
+        for rgb in {tuple(c) for c in self.image[mask][:, :3]}:
+            ramp, step = palette.LOOKUP[rgb]
+            if ramp in ("crag", "hewn", "forged"):
+                self.image[mask & (self.image[..., :3] == rgb).all(-1)] = self.ink(("scorch", min(3, max(1, step - 1))))
+
+    def lava(self, points, wide=5.0, salt=0, glow=3):
+        """Lava down its bed: skinned over dark, lighter in the seams of the skin, open and bright along the thread of the
+        current, plates of crust riding on it; the banks stand in its light."""
+        yy, xx = np.mgrid[0:self.h, 0:self.w].astype(float)
+        best, along, off, run = np.full((self.h, self.w), 1e9), np.zeros((self.h, self.w)), np.zeros((self.h, self.w)), 0.0
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            long = np.hypot(dx, dy)
+            t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / long ** 2, 0, 1)
+            d = np.hypot(xx - (x0 + t * dx), yy - (y0 + t * dy))
+            near = d < best
+            best, along = np.where(near, d, best), np.where(near, run + t * long, along)
+            off = np.where(near, np.sign((xx - x0) * dy - (yy - y0) * dx) * d, off)
+            run += long
+        half = wide / 2 * (.75 + .6 * scatter(along // 9, salt))
+        bed = (best <= half) & self.on
+        self.warm((best <= half + glow) & ~bed)
+        self.image[bed] = self.ink(("scorch", 0))
+        self.glow[bed] = (*palette.rgb("magma", 0), 255)
+        seam = bed & (np.abs(off - (scatter(along // 10, salt + 1) - .5) * half * 1.3) < .7) & (scatter(along // 5, salt + 2) < .7)
+        self.glow[seam] = (*palette.rgb("magma", 2), 255)
+        thread = bed & (np.abs(off + (scatter(along // 12, salt + 3) - .5) * half * .9) < .6) & (scatter(along // 7, salt + 4) < .6)
+        self.glow[thread] = (*palette.rgb("magma", 3), 255)
+        self.glow[thread & (scatter(along // 7, salt + 5) < .3)] = (*palette.rgb("magma", 4), 255)
+        plate = bed & (scatter(along // 8, salt + 6) > .78) & (np.abs(off) > half * .35) & ~seam
+        self.glow[plate] = 0
+        self.image[plate] = self.ink(("scorch", 1))
+        return bed
+
+    def fall(self, x, y0, y1, half=2, mark=True):
+        """Lava going over an edge: threads of it down the face, the face beside it in its light."""
+        self.warm(self.box(x - half - 3, y0 - 1, x + half + 4, y1 + 2))
+        for dx in range(-half, half + 1):
+            for y in range(y0, y1 + 1):
+                thread = scatter(x + dx, 0) * .6 + scatter((x + dx) // 2 + (y - y0) // 5, 5) * .6
+                level = int(np.clip(np.floor(.4 + thread * 2.6), 0, 3))
+                self.image[y, x + dx] = self.ink(("scorch", 0))
+                self.glow[y, x + dx] = (*palette.rgb("magma", level), 255)
+                if mark:
+                    self.marks[y, x + dx] = MARKS["fall"]
+
+    def pool(self, cx, cy, rx, ry, deep=6, salt=0):
+        """A pit with lava standing in it: the far wall in the light from below, the skin with its seams, and the place
+        where it wells up white."""
+        yy, xx = np.mgrid[0:self.h, 0:self.w].astype(float)
+        pit = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1
+        level = ((xx - cx) / rx) ** 2 + ((yy - cy - deep) / ry) ** 2 <= 1
+        wall, lake = pit & ~level, pit & level
+        self.image[wall] = self.ink(("scorch", 2))
+        self.image[wall & (scatter(xx // 3, salt) < .35)] = self.ink(("scorch", 1))
+        self.image[wall & (scatter(xx // 3, salt) > .8)] = self.ink(("scorch", 3))
+        lip = np.zeros_like(pit)
+        lip[1:] = pit[1:] & ~pit[:-1]
+        self.image[lip] = self.ink(("scorch", 0))
+        self.image[lake] = self.ink(("scorch", 0))
+        self.glow[lake] = (*palette.rgb("magma", 0), 255)
+        wx, wy = cx - rx * .3, cy + deep + ry * .1
+        d = np.hypot((xx - wx) / rx, (yy - wy) / ry)
+        a = np.arctan2(yy - wy, xx - wx)
+        ray = np.abs(((a * 5 / (2 * np.pi) + scatter(np.floor(d * 6), salt + 1) * .25) % 1) - .5) < .06 + .05 / (1 + d * 6)
+        ring = np.abs(d - .5 - .1 * np.sin(a * 3 + salt)) < .05
+        self.glow[lake & (ray | ring) & (scatter(np.floor(a * 9) + np.floor(d * 9) * 7, salt + 2) < .8)] = (*palette.rgb("magma", 2), 255)
+        self.glow[lake & (d < .28)] = (*palette.rgb("magma", 2), 255)
+        self.glow[lake & (d < .2)] = (*palette.rgb("magma", 3), 255)
+        self.glow[lake & (d < .11)] = (*palette.rgb("magma", 4), 255)
+        edge = lake.copy()
+        edge[:-1] &= ~lake[1:]
+        self.glow[edge] = (*palette.rgb("magma", 1), 255)
+
+    def crack(self, points, salt=0):
+        """A crack with fire in it."""
+        hold, self.only = self.only, self.on if self.only is None else self.only
+        self.line([(x + 1, y) for x, y in points], ("scorch", 1))
+        self.line([(x - 1, y) for x, y in points], ("scorch", 2), gaps=((.2, .3), (.7, .8)))
+        self.line(points, ("scorch", 0))
+        cells = []
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            steps = int(max(abs(x1 - x0), abs(y1 - y0)))
+            cells += [(round(x0 + (x1 - x0) * k / max(steps, 1)), round(y0 + (y1 - y0) * k / max(steps, 1))) for k in range(steps)]
+        for n, (x, y) in enumerate(cells):
+            if 0 <= x < self.w and 0 <= y < self.h and self.only[y, x] and scatter(n // 4, salt) < .7:
+                self.glow[y, x] = (*palette.rgb("magma", 2 if scatter(n // 4, salt + 1) < .7 else 3), 255)
+        self.only = hold
 
     def mark(self, x, y, kind):
         self.marks[y, x] = MARKS[kind]
@@ -1287,16 +1380,147 @@ def aqueduct_west():
 
 def aqueduct_east():
     """The aqueduct beyond the fallen span, going on over the lake toward the forge."""
-    s = Sheet(123, 70)
-    s.cast(s.area([(0, 35), (123, 4), (123, 10), (0, 41)]), 24, .5)
-    s.arcade(0, 123, 35, start=10, west=10)
-    s.block(2, 62, 6, 4, 2, H(4), H(1), H(5))
+    s = Sheet(123, 74)
+    s.cast(s.area([(0, 39), (123, 8), (123, 14), (0, 45)]), 24, .5)
+    s.arcade(0, 123, 39, start=10, west=10)
+    s.block(2, 66, 6, 4, 2, H(4), H(1), H(5))
+    return s
+
+
+def forge_east():
+    """The forge: the mountain on the east shore, climbing east in four great steps whose cliffs look south-west. The lava
+    wells up in a pit on the highest of them and runs down the mountain's whole length, over each cliff in turn and at
+    last over the shore into the sea. North of the pit the mountain goes on up in two steps more."""
+    s = Sheet(146, 780)
+    s.crag([(146, 8), (130, 6), (118, 12), (110, 22), (112, 34), (104, 42), (100, 54), (104, 66), (96, 76), (84, 82), (74, 90), (66, 102), (60, 116), (64, 130), (58, 142), (60, 156),
+            (66, 164), (62, 176), (52, 184), (44, 196), (42, 212), (48, 224), (46, 240), (40, 252), (42, 274), (35, 288), (32, 310), (36, 330), (32, 352), (30, 372), (29, 392), (28, 414),
+            (27, 430), (16, 440), (8, 460), (12, 476), (6, 490), (4, 520), (10, 548), (14, 566), (20, 580), (24, 596), (28, 608), (36, 616), (50, 621), (58, 630), (64, 646), (72, 660),
+            (86, 670), (98, 677), (102, 690), (106, 706), (114, 716), (126, 722), (138, 726), (146, 728)], 4, C(2), 101, wet=4, shade=0, lip=3, deep=1.2)
+    s.keep()
+    s.crag([(146, 14), (131, 12), (121, 17), (115, 25), (117, 35), (109, 45), (105, 54), (109, 66), (100, 80), (87, 87), (78, 94), (71, 104), (65, 117), (69, 130), (63, 143), (65, 155),
+            (71, 164), (66, 179), (56, 188), (49, 198), (47, 212), (53, 224), (51, 241), (45, 253), (47, 275), (40, 290), (37, 310), (41, 330), (37, 352), (35, 372), (34, 392), (33, 414),
+            (31, 432), (21, 443), (13, 461), (17, 476), (11, 491), (9, 520), (15, 546), (19, 563), (25, 577), (29, 593), (33, 604), (40, 611), (51, 615), (60, 626), (68, 642), (76, 654),
+            (89, 663), (102, 671), (107, 687), (111, 702), (118, 711), (128, 716), (146, 721)], 8, C(3), 102, deep=1.0)
+    north = [(146, 0), (0, 0)]
+    for rim, top, salt, lip in (([(14, 548), (24, 552), (30, 566), (44, 568), (54, 562), (62, 572), (66, 584), (78, 585), (88, 590), (94, 602), (108, 604), (118, 598), (128, 608), (134, 620),
+                                  (146, 628)], 4, 103, 5),
+                                ([(10, 450), (20, 456), (26, 470), (38, 474), (48, 468), (56, 480), (54, 494), (62, 500), (74, 504), (82, 516), (96, 520), (104, 512), (116, 520), (124, 534),
+                                  (138, 538), (146, 550)], 3, 104, 5),
+                                ([(30, 372), (40, 376), (48, 388), (46, 400), (58, 408), (72, 404), (84, 410), (92, 422), (104, 426), (114, 420), (124, 428), (134, 430), (146, 440)], 4, 105, 5),
+                                ([(36, 300), (46, 312), (50, 326), (60, 330), (68, 328), (76, 335), (84, 340), (88, 352), (98, 356), (110, 352), (120, 360), (128, 372), (140, 374), (146, 382)],
+                                 3, 106, 5),
+                                ([(56, 148), (64, 152), (70, 166), (84, 168), (92, 160), (102, 170), (106, 184), (118, 188), (128, 182), (138, 194), (146, 210)], 4, 107, 5),
+                                ([(72, 54), (80, 58), (86, 72), (98, 74), (108, 68), (116, 80), (120, 92), (132, 94), (146, 104)], 4, 108, 6)):
+        s.crag([(0, rim[0][1])] + rim + north, 16, C(top), salt, lip=lip, deep=1.3, run=4)
+    # the pit and the lava's way down
+    s.crag([(92, 276), (98, 266), (110, 262), (124, 264), (134, 272), (136, 284), (128, 294), (114, 298), (100, 294)], 5, C(4), 109, deep=.8, run=3)
+    s.pool(114, 279, 17, 10, 5)
+    s.lava([(115, 291), (117, 306), (98, 324), (82, 332), (77, 334)], 5, 1)
+    s.fall(76, 335, 351)
+    s.lava([(75, 352), (68, 377), (88, 395), (118, 419), (123, 427)], 5, 2)
+    s.fall(124, 428, 444)
+    s.lava([(125, 445), (106, 467), (76, 479), (65, 497)], 5, 3)
+    s.fall(63, 499, 515)
+    s.lava([(61, 516), (68, 544), (86, 566), (80, 582)], 5, 4)
+    s.fall(79, 585, 601)
+    s.lava([(77, 602), (64, 612), (52, 619)], 5, 5)
+    s.free()
+    s.fall(50, 620, 628)
+    s.keep()
+    s.crack([(96, 262), (86, 250), (84, 236), (74, 224)], 1)
+    s.crack([(132, 262), (140, 248), (138, 232)], 2)
+    s.crack([(100, 130), (110, 142), (108, 158), (118, 170)], 3)
+    s.crack([(40, 480), (30, 492), (32, 506), (22, 516)], 4)
+    s.crack([(110, 560), (122, 572), (120, 586)], 5)
+    # steps, stones under the cliffs, what grows away from the heat
+    s.riser([(88, 26), (96, 32), (106, 31), (114, 38), (124, 40)], C(3), C(5), gaps=((.2, .3), (.62, .72)))
+    s.riser([(66, 108), (74, 114), (84, 113), (92, 120)], C(3), C(5), gaps=((.4, .55),))
+    s.riser([(120, 128), (128, 134), (138, 133), (146, 140)], C(3), C(5), gaps=((.3, .42),))
+    s.riser([(52, 232), (60, 238), (70, 237), (78, 244)], C(2), C(4), gaps=((.4, .55),))
+    s.riser([(46, 344), (54, 350), (62, 349)], C(3), C(5))
+    s.riser([(92, 372), (100, 378), (110, 377), (118, 384)], C(3), C(5), gaps=((.3, .42),))
+    s.riser([(20, 478), (28, 484), (36, 483)], C(2), C(4))
+    s.riser([(92, 478), (100, 484), (112, 483), (120, 490), (132, 492)], C(2), C(4), gaps=((.2, .3), (.62, .72)))
+    s.riser([(22, 524), (30, 530), (40, 529), (48, 536)], C(3), C(5), gaps=((.4, .55),))
+    s.riser([(100, 552), (108, 558), (118, 557), (126, 564)], C(3), C(5), gaps=((.3, .42),))
+    s.riser([(96, 630), (104, 636), (114, 635), (122, 642)], C(2), C(4), gaps=((.4, .55),))
+    for x, y, w, ink in ((62, 172, 3, 4), (74, 184, 2, 3), (86, 196, 4, 4), (98, 204, 2, 3), (112, 214, 3, 4), (130, 222, 2, 3), (44, 328, 3, 3), (56, 338, 2, 4), (96, 368, 3, 3), (118, 380, 2, 3),
+                         (38, 402, 3, 4), (52, 412, 2, 3), (78, 428, 4, 3), (100, 440, 2, 3), (18, 474, 3, 3), (30, 486, 2, 4), (82, 526, 3, 3), (104, 540, 2, 3), (128, 556, 3, 4),
+                         (22, 574, 3, 3), (44, 590, 2, 3), (96, 618, 4, 3), (120, 632, 2, 3), (136, 640, 3, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(118, 22), (125, 20), (129, 26), (123, 30), (117, 28)], K(1), salt=110, deep=.7, run=3)
+    s.rows(119, 23, K(2), (0, 4), (1, 4))
+    s.plane([(124, 660), (131, 658), (135, 664), (129, 668), (123, 666)], K(1), salt=111, deep=.7, run=3)
+    s.rows(125, 661, K(2), (0, 4), (1, 4))
+    s.rows(78, 58, C(6), (0, 2), (0, 3), (1, 2))
+    s.dots(C(6), (112, 100), (70, 140), (132, 180), (20, 470), (120, 700))
+    s.free()
+    s.crag([(70, 46), (75, 40), (82, 42), (86, 50), (84, 60), (77, 64), (71, 58)], 12, C(3), 112, wet=3, deep=.8, run=3)
+    for x, y, w in ((110, 14, 5), (96, 42, 4), (74, 62, 4), (60, 104, 4), (54, 144, 4), (46, 192, 4), (42, 254, 4), (34, 300, 4), (32, 356, 4), (28, 420, 4), (8, 466, 4), (6, 524, 4),
+                    (16, 572, 4), (30, 612, 4), (64, 652, 4), (88, 674, 5), (104, 710, 4), (128, 726, 5)):
+        s.tuft(x, y, w)
+    return s
+
+
+def forge_west():
+    """The shore over against the forge: low, broad, black with old flows and cracked, fire in the cracks. One upland
+    stands in the middle of it with a knoll on its back, and in the north a thin stream still runs down to the sea."""
+    s = Sheet(104, 390)
+    s.crag([(0, 14), (16, 12), (30, 16), (40, 24), (50, 22), (60, 30), (68, 42), (72, 54), (76, 63), (86, 73), (90, 84), (100, 96), (98, 112), (90, 122), (96, 140), (92, 156), (86, 168), (84, 184),
+            (86, 200), (80, 216), (74, 228), (76, 244), (70, 258), (72, 274), (66, 288), (60, 300), (62, 316), (54, 328), (46, 340), (40, 352), (36, 365), (26, 371), (12, 376), (0, 380)],
+           4, C(2), 121, wet=4, shade=0, lip=3, deep=1.2)
+    s.keep()
+    s.crag([(0, 20), (15, 18), (28, 22), (38, 30), (49, 28), (57, 35), (63, 45), (67, 56), (71, 65), (80, 76), (85, 87), (94, 99), (92, 110), (84, 121), (90, 139), (86, 154), (80, 166), (78, 184),
+            (80, 199), (74, 214), (68, 226), (70, 243), (64, 257), (66, 273), (60, 286), (54, 298), (56, 314), (49, 325), (41, 337), (35, 349), (31, 361), (23, 366), (11, 371), (0, 374)],
+           6, C(3), 122, deep=1.0)
+    s.crag([(0, 300), (8, 298), (14, 288), (24, 286), (30, 274), (40, 270), (44, 258), (54, 254), (56, 240), (64, 234), (66, 220), (60, 208), (62, 196), (56, 186), (48, 180), (46, 166),
+            (38, 160), (30, 150), (28, 130), (34, 112), (30, 96), (20, 84), (8, 80), (0, 82)], 14, C(4), 123, deep=1.3)
+    s.crag([(0, 200), (6, 198), (10, 188), (18, 186), (22, 176), (20, 164), (14, 154), (6, 150), (0, 152)], 14, C(4), 124, lip=6, deep=1.0)
+    s.lava([(0, 50), (14, 54), (26, 48), (40, 56), (54, 52), (60, 54), (65, 57)], 4, 6)
+    s.free()
+    s.fall(67, 58, 66, 1)
+    s.keep()
+    for k, points in enumerate(([(20, 332), (30, 320), (28, 308), (36, 300)], [(62, 270), (54, 262), (56, 248)], [(82, 132), (74, 140), (76, 152), (66, 160)], [(40, 100), (50, 110), (48, 124)],
+                                [(16, 250), (24, 240), (22, 226)], [(70, 92), (60, 86), (58, 72)], [(72, 196), (66, 206), (68, 216)], [(8, 120), (16, 130), (14, 142)])):
+        s.crack(points, 10 + k)
+    s.riser([(6, 30), (14, 34), (24, 33), (32, 40)], C(2), C(4), gaps=((.4, .55),))
+    s.riser([(50, 70), (58, 76), (68, 75), (76, 82)], C(2), C(4), gaps=((.3, .42),))
+    s.riser([(60, 104), (68, 110), (78, 109), (84, 116)], C(2), C(4), gaps=((.4, .55),))
+    s.riser([(4, 110), (12, 108), (18, 100)], C(3), C(5))
+    s.riser([(34, 232), (42, 228), (48, 220)], C(3), C(5))
+    s.riser([(8, 336), (16, 342), (26, 341), (32, 348)], C(2), C(4), gaps=((.4, .55),))
+    for x, y, w, ink in ((3, 316, 3, 4), (11, 306, 2, 3), (22, 302, 4, 4), (33, 290, 2, 3), (46, 274, 3, 4), (58, 256, 2, 3), (66, 240, 3, 3), (62, 214, 2, 3), (50, 196, 3, 4), (40, 178, 2, 3),
+                         (26, 214, 3, 3), (24, 190, 2, 4)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(6, 92), (13, 90), (16, 96), (10, 100), (5, 98)], K(1), salt=125, deep=.7, run=3)
+    s.rows(7, 93, K(2), (0, 4), (1, 4))
+    s.dots(C(6), (22, 120), (10, 166), (40, 240))
+    s.free()
+    for x, y, w in ((28, 14, 5), (58, 30, 4), (74, 64, 4), (98, 98, 4), (94, 142, 4), (84, 186, 4), (74, 230, 4), (70, 276, 4), (60, 318, 4), (44, 344, 4), (24, 374, 5)):
+        s.tuft(x, y, w)
+    return s
+
+
+def forge_rock():
+    """A rock of the west shore below the forge."""
+    s = Sheet(48, 160)
+    s.crag([(0, 10), (12, 8), (22, 14), (30, 24), (34, 38), (32, 54), (38, 66), (36, 82), (30, 94), (32, 108), (26, 122), (18, 132), (8, 138), (0, 142)], 4, C(2), 126, wet=4, shade=0, lip=3)
+    s.keep()
+    s.crag([(0, 16), (11, 14), (19, 19), (25, 27), (29, 39), (27, 54), (33, 67), (31, 80), (25, 91), (27, 106), (21, 118), (15, 126), (7, 132), (0, 135)], 8, C(3), 127, deep=1.0)
+    s.crag([(0, 100), (6, 99), (10, 90), (16, 88), (18, 78), (24, 74), (26, 62), (22, 50), (24, 38), (18, 28), (8, 22), (0, 24)], 14, C(4), 128, lip=6, deep=1.0)
+    s.riser([(0, 60), (8, 62), (13, 55), (20, 56)], C(3), C(5), gaps=((.4, .55),))
+    for x, y, w, ink in ((4, 118, 3, 4), (12, 108, 2, 3), (20, 96, 3, 4)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.rows(18, 30, C(6), (0, 2), (0, 3), (1, 2))
+    s.free()
+    for x, y, w in ((22, 12, 5), (34, 40, 4), (36, 84, 4), (26, 124, 4), (6, 140, 5)):
+        s.tuft(x, y, w)
     return s
 
 
 # name: drawing, left edge, how far north of the sector's start its top row lies, and whether it takes the place of
 # everything inside its sheet or only lies over what is there
-PIECES = {"crag_headland": (headland, 196, 634, True), "crag_bluff": (bluff, 0, 365, True), "gate_west": (gate_west, 0, 1310, True), "gate_east": (gate_east, 176, 1310, True), "lake_west": (lake_west, 0, 1610, True), "lake_east": (lake_east, 160, 1722, True), "aqueduct_west": (aqueduct_west, 0, 2562, True), "aqueduct_east": (aqueduct_east, 163, 2596, True), "hall_roof": (hall, 0, 3816, False)}
+PIECES = {"crag_headland": (headland, 196, 634, True), "crag_bluff": (bluff, 0, 365, True), "gate_west": (gate_west, 0, 1310, True), "gate_east": (gate_east, 176, 1310, True), "lake_west": (lake_west, 0, 1610, True), "lake_east": (lake_east, 160, 1722, True), "aqueduct_west": (aqueduct_west, 0, 2562, True), "aqueduct_east": (aqueduct_east, 163, 2600, True), "forge_east": (forge_east, 140, 3380, True), "forge_west": (forge_west, 0, 3370, True), "forge_rock": (forge_rock, 0, 2810, True), "hall_roof": (hall, 0, 3816, False)}
 
 
 def write():
@@ -1311,7 +1535,7 @@ def write():
 def lay(c):
     """The hand-drawn pieces in place of what the chart had inside their sheets: the picture, what glows, where the land is,
     where its shade lies on the water, and the fires and lamps that burn there."""
-    c.picture = c.ground.image()
+    c.picture, c.falling = c.ground.image(), c.falls()
     for name, (_, x, north, whole) in PIECES.items():
         ground, glow, shade, marks = (aseio.read(ART / f"ground/{name}.aseprite", layer)[0] for layer in ("ground", "glow", "shade", "marks"))
         h, w = ground.shape[:2]
@@ -1324,7 +1548,16 @@ def lay(c):
             c.fires = [f for f in c.fires if not inside(f[0], f[1])]
             c.pools = [p for p in c.pools if not inside(p[0], p[1])]
             c.sparks = [p for p in c.sparks if not inside(p[0], p[1])]
+            c.falling = [f for f in c.falling if not inside(f[0], f[1])]
+            fall = (marks == MARKS["fall"]).all(-1)
+            for col in np.nonzero(fall.any(0))[0]:
+                rows = np.nonzero(fall[:, col])[0]
+                for run in np.split(rows, np.nonzero(np.diff(rows) > 1)[0] + 1):
+                    foot = run[-1] + 1
+                    c.falling.append([int(x + col - EDGE), int(north - run[0]), int(north - foot), int(foot >= h or ground[foot, col, 3] == 0)])
             for kind, rgba in MARKS.items():
+                if kind == "fall":
+                    continue
                 for row, col in zip(*np.nonzero((marks == rgba).all(-1))):
                     px, py = int(x + col - EDGE), int(north - row)
                     if kind == "fire":
