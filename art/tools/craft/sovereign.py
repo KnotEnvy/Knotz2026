@@ -360,8 +360,8 @@ def torn(s, hole):
 def towers(s, state):
     """The west tower is the one that was built: crews, a lantern, a mast. The east one is its copy and is not right."""
     wreck, share = state == "ballet", {"intact": .8, "theft": .42, "ballet": .16}[state]
-    s.block(s.box(-64, -64, -45, 66), steel(-64, -45, True), "5", "0")
-    for y in (-34, -12, 16, 44):
+    s.block(s.box(-64, -40, -45, 66), steel(-64, -45, True), "5", "0")
+    for y in (-12, 16, 44):
         s.rect(-63, y, -46, y, "1")
     s.rect(-56, 22, -50, 31, "3")
     for x, y in ((-56, 22), (-50, 22), (-56, 31), (-50, 31)):
@@ -381,15 +381,33 @@ def towers(s, state):
         torn(s, s.mask([(-60, -6), (-54, -10), (-50, 0), (-53, 12), (-59, 8)]))
         torn(s, s.mask([(-62, 36), (-55, 34), (-52, 42), (-58, 47)]))
     else:
-        s.block(s.box(-60, -74, -50, -65), steel(-60, -50, True), "5", "0")
-        s.rect(-56, -100, -56, -75, "5")
-        s.rect(-55, -100, -55, -75, "2")
+        s.block(s.box(-62, -60, -47, -41), steel(-62, -47, True), "5", "0")
+        s.block(s.box(-65, -43, -44, -41), "3", "5", "1")
+        for n, x in enumerate((-60, -56, -52)):
+            s.rect(x, -56, x + 2, -46, "0")
+            s.put(x + 1, -57, "0")
+            if state == "intact" or n == 1:
+                for y in range(-56, -46):
+                    for dx in (0, 1):
+                        s.lamp(x + dx, y, "j" if dx == 0 and y < -49 else "i")
+                s.lamp(x + 1, -57, "i")
+        s.block(s.mask([(-64, -60), (-56, -77), (-54, -77), (-45, -60)]), lambda x, y: "3" if x < -55 else "1", "5", "0")
+        s.rect(-63, -61, -46, -61, "0")
+        s.rect(-56, -100, -56, -78, "5")
+        s.rect(-55, -100, -55, -78, "2")
         s.rect(-59, -92, -52, -92, "4")
-        s.rect(-58, -84, -53, -84, "3")
+        s.rect(-58, -85, -53, -85, "3")
         s.lamp(-56, -101, "F")
         s.lamp(-55, -101, "F")
-        windows(s, (-58, -54), (-71,), .9 if state == "intact" else 0, 9)
-    decks(s, -60, -49, range(-59, -37, 6) if not wreck else (-27, -21), share, 3)
+        s.rect(-59, -36, -59, -16, "2")
+        s.rect(-51, -36, -51, -16, "1")
+        s.rect(-56, -35, -54, -17, "0")
+        for n, y in enumerate(range(-33, -18, 4)):
+            if noise(n, 2, 3) < share + .1:
+                s.lamp(-55, y, "j")
+                s.lamp(-55, y + 1, "i")
+    if wreck:
+        decks(s, -60, -49, (-27, -21), share, 3)
 
     body = s.mask([(44, -44), (58, -50), (68, -43), (68, 73), (44, 73)])
     s.block(body, steel(44, 67, False), "4", "0")
@@ -468,17 +486,17 @@ def crest(s, state):
     if state == "ballet":
         return
     s.block(s.mask([(-11, -96), (-7, -103), (8, -103), (12, -96)]), "2", "5", "0")
-    for n, (x, tip) in enumerate(((-8, -108), (-4, -114), (0, -106), (4, -111), (8, -105))):
+    for n, (x, tip) in enumerate(((-8, -106), (-4, -109), (0, -105), (4, -108), (8, -104))):
         if state == "theft" and n in (1, 3):
             s.line((x, -103), (x, tip + 5), "4")
             s.line((x, tip + 5), (x + 4, tip + 3), "2")
             continue
         s.rect(x, tip, x, -103, "4")
         s.put(x, tip, "5")
-    s.rect(-6, -109, -2, -109, "3")
-    s.rect(3, -107, 6, -107, "2")
+    s.rect(-6, -107, -2, -107, "3")
+    s.rect(3, -106, 6, -106, "2")
     if state == "intact":
-        s.lamp(-4, -115, "j")
+        s.lamp(-4, -110, "j")
 
 
 def base(s, state):
@@ -579,34 +597,51 @@ def eye():
 
 
 def iris(wide=0.0, heat=0, frame=0):
-    """What looks at you: a steel ring, a pink field, and a slit that opens when it is about to act."""
+    """What looks at you: a lens, not an animal's eye. A steel bezel, two rings of glass one inside the other, and six blades that close on the stolen morning when it is about to act."""
     s = Sheet((36, 36), (18, 18))
-    outer, inner, edge = [("D", "E", "F"), ("E", "F", "G"), ("F", "G", "H"), ("G", "H", "H")][heat]
-    tall = 11 - wide
+    hot = [None, ("E", "F", "G"), ("F", "G", "H"), ("G", "H", "H")][heat]
+    open_ = (4.6, 3.4, 2.4)[heat - 1] if heat else 6.4 - wide * 3.4
+    turn = math.radians(frame * 7 + heat * 16)
     for y in range(-17, 17):
         for x in range(-17, 17):
-            d = math.hypot(x + .5, y + .5)
+            fx, fy = x + .5, y + .5
+            d = math.hypot(fx, fy)
             if d > 16.5:
                 continue
-            t = -(x + y + 1) / (d * 1.414 + .01)
+            t = -(fx + fy) / (d * 1.414 + .01)
             if d > 14.2:
                 s.put(x, y, "4" if t > .35 else "3" if t > -.2 else "1")
                 continue
-            if d > 13:
+            if d > 13.2:
                 s.put(x, y, "0")
                 continue
-            a = math.degrees(math.atan2(y + .5, x + .5))
-            key = outer if d > 8.5 + ((a + frame * 15) % 30 < 9) * 2.5 else inner
-            slit = (1.6 + wide * 2.6) * math.sqrt(1 - ((y + .5) / tall) ** 2) if abs(y + .5) < tall else 0
-            if abs(x + .5) <= slit:
-                key = "0"
-            elif slit > 0 and abs(x + .5) <= slit + 1.2:
-                key = edge
+            a = math.atan2(fy, fx)
+            hexagon = max(abs(fx * math.cos(turn + k * math.pi / 3) + fy * math.sin(turn + k * math.pi / 3)) for k in range(3))
+            if d > 11:
+                ring = "wvut" if heat < 2 else "FEDD" if heat == 2 else "HGFE"
+                key, lit = (ring[0] if t > .72 else ring[1] if t > .1 else ring[2] if t > -.5 else ring[3]), True
+            elif d > 10.2:
+                key, lit = "0", False
+            elif d > 8.6:
+                ring = ("vts", "FED", "GFE", "HGF")[heat]
+                key, lit = (ring[0] if t > .8 else ring[1] if t > -.3 else ring[2]), True
+            elif hexagon > open_ + 1:
+                blade = (a - turn) % (math.pi / 3)
+                key, lit = ("0" if blade < .16 else "3" if t > .3 else "2" if t > -.4 else "1"), False
+            elif hexagon > open_:
+                key, lit = (hot[2] if hot else "5" if t > 0 else "4"), bool(hot)
+            elif hot:
+                key, lit = (hot[1] if hexagon < open_ * .55 else hot[0]), True
+            else:
+                sun = math.hypot(fx, fy + .2)
+                key, lit = (("y" if sun < 1.8 else "b3" if sun < 3.4 else "b2") if fy < 0 else "b4" if abs(fx) < 1.1 and fy < 3.6 else "u" if fy < 1 else "t"), True
             s.put(x, y, key)
-            if key != "0":
+            if lit:
                 s.put(x, y, key, "glow")
-    for x, y in ((-7, -8), (-6, -8), (-7, -7), (-6, -7), (-8, -7), (-5, -9)):
-        s.lamp(x, y, "H")
+    for x, y in ((-10, -8), (-9, -9), (-8, -10), (-10, -9), (-9, -10)):
+        s.lamp(x, y, "w")
+    for x, y in ((-6, -5), (-5, -6)):
+        s.lamp(x, y, "v")
     return s
 
 

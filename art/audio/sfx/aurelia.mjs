@@ -27,4 +27,4 @@ function thunder(r) {
   return p.drive(1.5).room('sky', 0.3).eq(['hp', 36, 0.7], ['lp', 3600, 0.6]).out(1.4);
 }
 const c = (n, make, bank = 'aurelia') => ({ n, make, bank });
-export default { 'reactor.open': c(1, door), 'reactor.break': c(1, boiler), 'aurelia.shot': c(4, r => { const [x] = stoke(r); return [x, x.slice()]; }), thunder: c(3, thunder, 'weather') };
+export default { 'reactor.open': c(1, door), 'reactor.break': c(1, boiler), 'aurelia.shot': c(4, r => { const [x] = stoke(r); return [x, x.slice()]; }), thunder: c(2, thunder, 'weather') };

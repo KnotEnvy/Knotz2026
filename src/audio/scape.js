@@ -8,7 +8,7 @@ export const placeFiles = (stage, boss = false) => [PLACES[stage], boss && LAIRS
 
 export class Scape {
   constructor(ctx, mixer, bank) { this.ctx = ctx; this.mixer = mixer; this.bank = bank; this.loops = new Map(); }
-  loop(name, t, db) {
+  loop(name, t, db, pace = 0.45) {
     const data = MANIFEST.ambience[name], entry = this.bank.get(data.file); let l = this.loops.get(name);
     if (!l) {
       if (!entry || db <= -60) return null;
@@ -16,13 +16,13 @@ export class Scape {
       source.buffer = entry.buffer; source.loop = true; source.loopStart = start; source.loopEnd = start + data.seconds; gain.gain.value = 0; source.connect(gain); gain.connect(pan); pan.connect(this.mixer.bus('place')); source.start(t, start);
       l = { source, gain, pan, db: -99, trim: data.level, rate: 1 }; this.loops.set(name, l);
     }
-    if (db !== l.db) { l.db = db; l.gain.gain.setTargetAtTime(db <= -60 ? 0 : amp(db + l.trim), t, 0.45); l.quietAt = db <= -60 ? t + 3 : null; }
+    if (db !== l.db) { l.db = db; l.gain.gain.setTargetAtTime(db <= -60 ? 0 : amp(db + l.trim), t, pace); l.quietAt = db <= -60 ? t + 3 : null; }
     if (l.quietAt && t > l.quietAt) { l.source.stop(t); l.source.onended = () => { l.source.disconnect(); l.gain.disconnect(); l.pan.disconnect(); }; this.loops.delete(name); return null; }
     return l;
   }
   update(s, t) {
-    const flying = s.screen === 'play' || s.screen === 'pause', place = flying ? PLACES[s.stage] : 'reef';
-    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (flying ? -20 : -27) : -60);
+    const flying = s.screen === 'play' || s.screen === 'pause', calm = !s.boss && s.warning < 0 && (s.interlude >= 0 || (s.enemies < 3 && s.bullets < 6)), place = flying ? PLACES[s.stage] : 'reef';
+    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (!flying ? -26 : calm ? -15 : -19.5) : -60, calm ? 0.9 : 0.45);
     for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
     const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {
