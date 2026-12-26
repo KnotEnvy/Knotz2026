@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { Game } from '../src/game.js';
 import { actorFor, sectorFor } from '../src/gfx/registry.js';
 import { choose } from '../src/gfx/core/atlas.js';
 import { FramePacer } from '../src/gfx/pacer.js';
 import { states } from '../src/gfx/sea/states.js';
 import { placed } from '../src/gfx/sectors/place.js';
+import { along } from '../src/gfx/sectors/stage.js';
 import { inspectAtlas } from '../art/tools/atlas.mjs';
 import { runtimeFiles } from '../scripts/runtime.mjs';
 
@@ -19,7 +21,7 @@ test('every sprite the code asks for is in the atlas or has a stand-in, and the 
 });
 
 test('a sprite with neither art nor a stand-in is reported as missing', () => {
-  assert.ok(choose(new Set()).missing.includes('world/quay'));
+  assert.ok(choose(new Set()).missing.includes('world/trolley'));
   assert.ok(!choose(new Set()).missing.includes('bosses/vesper'), 'a size is enough for a placeholder');
 });
 
@@ -52,6 +54,35 @@ test('scenery repeats without gaps and moves with the scroll', () => {
       if (b) assert.equal(b.y - a.y, 1);
     }
     assert.ok(now.length >= 1);
+  }
+});
+
+test('gunboats keep to the clear water of the sector 1 stage', async () => {
+  const { lanes, loop, speed } = JSON.parse(await readFile(new URL('../art/world/sector1.json', import.meta.url), 'utf8'));
+  assert.equal(speed, sectorFor(1).pace);
+  const game = new Game({ seed: 5 }), pace = sectorFor(1).pace, seen = new Set();
+  game._start();
+  while (game.stage === 1 && !game.boss) {
+    game.player.invuln = 9;
+    game.update(1 / 60, {});
+    for (const e of game.enemies) {
+      const row = e.y / 2;
+      if (e.type !== 'turret' || row < -40 || row > 490) continue;
+      seen.add(e.id);
+      const at = game.scroll * pace / 137 + 450 - row, lane = lanes.find(l => at >= l.from && at < l.to);
+      assert.ok(at < loop[1] && lane?.x && e.x / 2 >= lane.x[0] && e.x / 2 <= lane.x[1], 'gunboat at ' + Math.round(e.x / 2) + ' meets land ' + Math.round(at) + ' up the stage');
+    }
+  }
+  assert.ok(seen.size >= 3);
+});
+
+test('a stage repeats its loop without gaps once the boss is on', () => {
+  const list = [{ y: 100 }, { y: 1100 }, { y: 1500 }, { y: 1900 }];
+  for (let scroll = 0; scroll < 9000; scroll += 61) {
+    const rows = [...along(list, [1000, 2000], scroll, () => 60)].map(({ item, y }) => item.y + ':' + y);
+    assert.equal(new Set(rows).size, rows.length);
+    const near = scroll > 1600 ? 1 : 0;
+    assert.ok(rows.length >= near, 'empty at ' + scroll);
   }
 });
 

@@ -38,9 +38,9 @@ export const maelstrom = {
   strength: [.5, .35, 0, 1.8], streak: .45, sun: [-.3, .9], depthNoise: .05, shoal: [.05, 0],
   ramp: ['#080611', '#0e0b1d', '#16122c', '#201a3f', '#2d2654', '#403870', '#5c5694', '#8683bb'],
   level: [4.4, 2.6],
-  foam: ['#3c3f74', '#6a74ac', '#b4c4e8'], spark: '#d8ecff', shade: '#6a68a0',
+  foam: ['#363a6c', '#5a6aa4', '#94a8d8'], spark: '#d8ecff', shade: '#6a68a0',
   glint: [0, 0], shore: [1.2, 26, 4, 10], caustic: [0, 0],
-  caps: [1.42, .2], fade: [.014, .006], cloud: { speed: .07, cover: 1.6, dark: .8 }, wash: 1.2,
+  caps: [1.66, .13], fade: [.017, .006], cloud: { speed: .07, cover: 1.6, dark: .8 }, wash: 1.2,
   bloom: { power: .85, crest: .62, crests: .8, colors: ['#1a7c94', '#6cf0dc'] },
   eye: { x: 135, y: 200, radius: 96, power: 1 },
 };

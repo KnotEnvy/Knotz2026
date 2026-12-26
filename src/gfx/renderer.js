@@ -20,9 +20,10 @@ export const WIDTH = 270;
 export const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
-const ORDER = ['low', 'air', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
+const ORDER = ['wash', 'low', 'air', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
 const STEP = 1 / 120;
 const CRAFT_LIGHT = .62;
+const SWING = .7;
 const HERO_LIGHT = .84;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
@@ -43,10 +44,13 @@ export class Renderer {
     this.lost = false;
     this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
-    this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, time: 0, dt: 0 };
+    this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, across: 0, drift: 0, time: 0, dt: 0 };
     Object.assign(this.view, this.layers);
     this.stage = 0;
-    this.lastScroll = 0;
+    this.lastRun = 0;
+    this.flow = { ahead: 0, across: 0, wantAhead: 0, wantAcross: 0, y: 0, x: 0 };
+    this.view.flow = this.flow;
+    this.view.steer = (ahead, across) => { this.flow.wantAhead = ahead; this.flow.wantAcross = across; };
   }
 
   async load(progress = () => {}) {
@@ -112,13 +116,32 @@ export class Renderer {
     this.lights.reset();
     this.sea.configure(this.sector.sea || states.lagoon);
     this.view.sector = this.sector;
-    this.lastScroll = this.scrollOf(game);
+    this.lastRun = this.runOf(game);
+    const { pace } = this.sector;
+    Object.assign(this.flow, { ahead: pace, across: 0, wantAhead: pace, wantAcross: 0, y: this.lastRun, x: 0 });
+    this.view.across = 0;
+    this.view.scroll = this.lastRun;
     this.sector.enter?.(this.view);
   }
 
-  scrollOf(game) {
+  runOf(game) {
     const units = 112 + game.stage * 25, ahead = Math.min(STEP, Math.max(0, game._acc || 0)) * units;
     return Math.floor((game.scroll + ahead) * (this.sector.pace / units) + 1e-4);
+  }
+
+  travel(game) {
+    const { flow, view, sector } = this, run = this.runOf(game), beats = (run - this.lastRun) / sector.pace, ease = 1 - Math.exp(-beats / SWING);
+    this.lastRun = run;
+    for (const [key, want] of [['ahead', flow.wantAhead], ['across', flow.wantAcross]]) flow[key] = Math.abs(want - flow[key]) < .3 ? want : flow[key] + (want - flow[key]) * ease;
+    flow.wantAhead = sector.pace;
+    flow.wantAcross = 0;
+    flow.y += flow.ahead * beats;
+    flow.x += flow.across * beats;
+    const scroll = Math.floor(flow.y + 1e-4), across = Math.floor(flow.x + 1e-4);
+    view.slide = scroll - view.scroll;
+    view.drift = view.across - across;
+    view.scroll = scroll;
+    view.across = across;
   }
 
   draw(game, dt = 0, model = {}) {
@@ -127,14 +150,15 @@ export class Renderer {
     this.lastGameScroll = game.scroll;
     dt = Math.min(.05, dt);
     const view = this.view, { sea, lights, fx, sector, layers } = this;
-    const scroll = this.scrollOf(game);
-    Object.assign(view, { game, dt, model, scroll, slide: scroll - this.lastScroll, time: game.time, reduced: this.reducedEffects, showHitbox: this.showHitbox, compact: this.compact });
-    this.lastScroll = scroll;
+    this.travel(game);
+    Object.assign(view, { game, dt, model, time: game.time, reduced: this.reducedEffects, showHitbox: this.showHitbox, compact: this.compact });
     for (const name of ORDER) layers[name].clear();
     lights.clear();
     words.length = 0;
     view.mounts.clear();
-    sea.begin(scroll, game.time);
+    sea.begin(view.scroll, game.time, view.across);
+    view.sky = sector.sky || null;
+    view.sky?.begin(view);
     sector.draw(view);
     const boss = game.boss;
     if (boss && !boss.dead) (actorFor('boss:' + boss.name) || actorFor('boss'))?.(boss, view);
@@ -145,7 +169,7 @@ export class Renderer {
     actorFor('hazards')(game.hazards, view);
     actorFor('pickups')(game.pickups, view);
     fx.update(view);
-    lights.step(dt, view.slide);
+    lights.step(dt, view.slide, view.drift);
     drawTransition(view);
     drawHud(view);
     this.words = words.slice();
@@ -165,7 +189,10 @@ export class Renderer {
     if (usesSea) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
     else sector.render(this.scene, this.light, view);
     gpu.into(this.scene);
-    for (const name of ORDER) batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
+    for (const name of ORDER) {
+      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
+      if (name === 'air') sector.veil?.(this.scene, this.light, view);
+    }
     this.stats.calls = batch.calls;
     this.stats.sprites = all.reduce((n, l) => n + l.count, 0);
     this.stats.frames++;
