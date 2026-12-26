@@ -5,43 +5,13 @@ import { CYAN, GOLD, VIOLET } from './effects.js';
 
 const GRAZE = art('fx/spark_graze'), LIFE = art('fx/pickup_life');
 const SPECIAL = arts('fx/special_', ['nova', 'barrier', 'storm']);
-const NAMES = {
-  power: 'POWER',
-  escort: 'ESCORTS',
-  sidewinder: 'SIDEWINDER',
-  signature: 'SIGNATURE',
-  shield: 'SHIELD',
-  reflector: 'REFLECTOR',
-  bomb: 'SPECIAL',
-};
-const TINTS = {
-  power: '#ffd23c',
-  escort: '#92c6ff',
-  sidewinder: '#ff8a3c',
-  signature: '#fff08a',
-  shield: '#4cd8ff',
-  reflector: '#c08aff',
-  bomb: '#ff5a5a',
-};
-const TIERS = new Set([7, 14, 25]), BELOW = 34, CLEAR = 60, FLOOR = 432;
-const met = new Set();
+const TIERS = new Set([7, 14, 25]);
 
-effect('stage', e => {
-  if (e.value === 1) met.clear();
-});
 effect(['pickup', 'salvageRecover'], (e, view, x, y) => {
   if (e.value === 'life') view.fx.play(LIFE, x, y - 30, { vy: -14, drag: 0.8, life: 1.5, layer: 'pickups' });
-  if (e.type === 'pickup' && NAMES[e.value] && !met.has(e.value) && !view.game.boss) {
-    met.add(e.value);
-    const p = view.game.player;
-    const at = view.px(p.y), under = at + CLEAR < FLOOR;
-    view.fx.label(NAMES[e.value], view.px(p.x), under ? at + BELOW : at - BELOW, TINTS[e.value], 1, under ? 1 : -1);
-  }
   view.fx.burst(x, y, 10, 80, 0.4, GOLD);
 });
 effect('routeBonus', (e, view, x, y) => {
-  const p = view.game.player;
-  view.fx.label('MEDAL ROUTE', view.px(p.x), view.px(p.y) - BELOW, TINTS.escort, 1.2);
   view.fx.burst(x, y, 18, 110, 0.5, CYAN, { size: 2 });
 });
 effect('powerUp', (e, view, x, y) => {
