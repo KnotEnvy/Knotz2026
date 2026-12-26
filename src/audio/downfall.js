@@ -21,4 +21,9 @@ const DEATHS = {
   5: twice('halcyon', 0.2, 1.3),
   6: twice('sovereign', 0.2, 1.6),
 };
-export const collapse = (x, stage) => ({ x, parts: [...(DEATHS[stage] ?? DEATHS[1])].sort((a, b) => a[0] - b[0]) });
+const LAST_BLOW = { 1: 2.5, 2: 2.8, 3: 2.9, 4: 6.9, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;
+export const collapse = (x, stage) => ({
+  x,
+  quiet: (LAST_BLOW[stage] ?? LAST_BLOW[1]) + SETTLE,
+  parts: [...(DEATHS[stage] ?? DEATHS[1])].sort((a, b) => a[0] - b[0]),
+});
