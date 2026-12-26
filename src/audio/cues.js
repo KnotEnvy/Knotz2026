@@ -131,7 +131,7 @@ export const CUES = {
     max: 1,
     duck: { music: [-6, 2.5, 0.8], gun: [-6, 2.9], enemy: [-6, 2.9], combat: [-4, 2.9], ambience: [-8, 3] },
   },
-  'alert.lane': { level: -14, bus: 'alert', max: 1, gap: 8, duck: alarm },
+  'alert.lane': { level: -12, bus: 'alert', max: 1, gap: 8, duck: alarm },
   'alert.charge': {
     level: -14.5,
     bus: 'alert',

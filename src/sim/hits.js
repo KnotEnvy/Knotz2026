@@ -159,7 +159,7 @@ export const hits = {
     const left = e.hp - amount;
     if (floor > 0 && left <= floor) {
       if (!e.guard) this._raiseGuard(e);
-      e.guardAbsorb = (e.guardAbsorb || 0) + Math.min(amount, floor - left);
+      e.guardAbsorb += Math.min(amount, floor - left);
     }
     e.hp = Math.max(floor, left);
   },

@@ -36,7 +36,6 @@ export const scavengers = {
       const x = from ? from.x + side * (70 + i * 18) : side > 0 ? 520 : 20, y = from ? from.y + 30 : -18 - i * 20;
       this._enemy('scavenger', x, y, { vx: -side * 60, vy: from ? 160 : 120, leaveAt: beat ? 11 : 8, fireAt: 1.4 + i * 0.3 });
     }
-    return count;
   },
   _updateScavenger(e, h, p) {
     if (e.carrying) {

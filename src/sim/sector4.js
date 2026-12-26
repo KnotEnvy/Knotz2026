@@ -104,7 +104,6 @@ export const sectorFour = {
       }
       case 'hullTurret':
         Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0, burstClock: 0 });
-        this._board(e, o);
         break;
       case 'scavenger':
         Object.assign(e, { targetPickupId: null, carrying: null, leaveAt: o.leaveAt ?? 9, fireAt: o.fireAt ?? 1.6 });
@@ -117,24 +116,6 @@ export const sectorFour = {
         e.speed = o.speed ?? 80;
         e.pen = o.pen || 0;
         e.angle = e.heading - Math.PI / 2;
-    }
-  },
-  _updateSectorFourEnemy(e, h, p) {
-    switch (e.type) {
-      case 'interceptor':
-        return this._updateInterceptor(e, h, p);
-      case 'gunboat':
-        return this._updateGunboat(e, h, p);
-      case 'hull':
-        return this._updateHull(e, h);
-      case 'hullTurret':
-        return this._updateHullTurret(e, h, p);
-      case 'scavenger':
-        return this._updateScavenger(e, h, p);
-      case 'mine':
-        return this._updateMine(e, h);
-      case 'torpedoEnemy':
-        return this._updateTorpedo(e, h, p);
     }
   },
   _updateGunboat(e, h, p) {

@@ -17,17 +17,15 @@ export function overpowerGrowth(over) {
 }
 
 export const arsenal = {
-  _increasePower(amount = 1) {
+  _increasePower(amount) {
     const p = this.player;
-    amount = Math.max(1, Math.floor(amount));
     p.level += amount;
     p.power = p.level;
     this.stats.powerPeak = Math.max(this.stats.powerPeak, p.level);
     this._event('powerUp', p.x, p.y, p.level);
     this._syncArsenal();
-    return true;
   },
-  _addEscorts(pairs = 1) {
+  _addEscorts(pairs) {
     const p = this.player;
     let converted = 0;
     for (let i = 0; i < pairs; i++) {
@@ -39,8 +37,8 @@ export const arsenal = {
     if (converted) this._increasePower(converted);
     this._syncArsenal();
   },
-  _addShield(pickups = 1, perPickup = 1) {
-    const p = this.player, charges = Math.max(0, pickups * perPickup);
+  _addShield(charges) {
+    const p = this.player;
     const gained = Math.min(charges, Math.max(0, SHIELD_CAP - p.shield)), overflow = charges - gained;
     p.shield += gained;
     p.maxShield = Math.max(p.maxShield, p.shield);
@@ -65,7 +63,7 @@ export const arsenal = {
     p.shield = Math.min(p.shield, SHIELD_CAP);
     p.maxShield = Math.min(p.maxShield, SHIELD_CAP);
     p.arsenal = p.level - 1 + p.escorts + p.sidewinder * 1.5 + p.signature * 1.5 + p.shield;
-    if (this.stats) this.stats.arsenalPeak = Math.max(this.stats.arsenalPeak || 0, p.arsenal);
+    this.stats.arsenalPeak = Math.max(this.stats.arsenalPeak, p.arsenal);
   },
   _syncOrbitals() {
     const p = this.player, count = p.shipId === 'wraith' ? Math.min(ORBITALS_SHOWN, p.signature) : 0;
@@ -221,7 +219,7 @@ export const arsenal = {
     p.firePulse = 1;
     this._event('shoot', p.x, p.y - 20);
   },
-  _fireEscorts(stretch = 1) {
+  _fireEscorts(stretch) {
     const p = this.player;
     if (!p.escorts || p.empTime > 0) return;
     p.escortBeat = !p.escortBeat;

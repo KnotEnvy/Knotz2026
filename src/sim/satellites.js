@@ -14,7 +14,7 @@ export const satellites = {
     return e;
   },
   _rigSatellite(e, o) {
-    Object.assign(e, { dir: o.dir || 1, laserId: 0, sweep: 0, fireAt: o.fireAt ?? 1.4, fireRate: o.fireRate ?? SAT_CYCLE, anchored: false });
+    Object.assign(e, { dir: o.dir, laserId: 0, sweep: 0, fireRate: SAT_CYCLE, anchored: false });
   },
   _updateSatellite(e, h, p) {
     e.hidden = e.age < 0;
