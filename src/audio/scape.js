@@ -13,7 +13,7 @@ export class Scape {
     if (!l) {
       if (!entry || db <= -60) return null;
       const source = this.ctx.createBufferSource(), gain = this.ctx.createGain(), pan = this.ctx.createStereoPanner(), start = entry.start + data.at;
-      source.buffer = entry.buffer; source.loop = true; source.loopStart = start; source.loopEnd = start + data.seconds; gain.gain.value = 0; source.connect(gain); gain.connect(pan); pan.connect(this.mixer.bus('ambience')); source.start(t, start);
+      source.buffer = entry.buffer; source.loop = true; source.loopStart = start; source.loopEnd = start + data.seconds; gain.gain.value = 0; source.connect(gain); gain.connect(pan); pan.connect(this.mixer.bus('place')); source.start(t, start);
       l = { source, gain, pan, db: -99, trim: data.level, rate: 1 }; this.loops.set(name, l);
     }
     if (db !== l.db) { l.db = db; l.gain.gain.setTargetAtTime(db <= -60 ? 0 : amp(db + l.trim), t, 0.45); l.quietAt = db <= -60 ? t + 3 : null; }
@@ -22,9 +22,9 @@ export class Scape {
   }
   update(s, t) {
     const flying = s.screen === 'play' || s.screen === 'pause', place = flying ? PLACES[s.stage] : 'reef';
-    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (flying ? -39 : -37) : -60);
-    for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -36 : -60);
-    const engine = this.loop('engine', t, flying && !s.outcome ? -41 : -60);
+    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (flying ? -20 : -27) : -60);
+    for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
+    const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {
       const rate = (SHIP[s.ship] ?? 1) * (1 + 0.05 * s.thrust); if (Math.abs(rate - engine.rate) > 0.004) { engine.rate = rate; engine.source.playbackRate.setTargetAtTime(rate, t, 0.12); }
       engine.pan.pan.setTargetAtTime(panOf(s.player.x) * 0.6, t, 0.1);
