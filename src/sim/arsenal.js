@@ -6,15 +6,16 @@ export const MAX_ESCORTS = 6;
 const ORBIT_RADIUS = 46;
 export const ORBITAL_COOL = .6;
 const ORBITALS_SHOWN = 6;
+const BOLTS = [[5,12,25],[6,10,14],[7,10,7],[5,10,4],[3,10,2],[2,8,0]];
+const HEFT_STRETCH = [1,1,1.15,1.3], RAIL_GAP = [12,12,15,18];
+const FLAK_REACH = .5;
 export function overpowerGrowth(over) { return over>0?1.6*Math.log1p(over/6):0; }
 
 export const arsenal = {
   _increasePower(amount=1) {
     const p=this.player;amount=Math.max(1,Math.floor(amount));
-    p.level+=amount;p.power=p.level;p.drones=0;
+    p.level+=amount;p.power=p.level;
     this.stats.powerPeak=Math.max(this.stats.powerPeak,p.level);
-    this.flash=Math.max(this.flash,.25);
-    this._burst(p.x,p.y,25,"cyan",125,"power");
     this._event("powerUp",p.x,p.y,p.level);
     this._syncArsenal();
     return true;
@@ -70,10 +71,9 @@ export const arsenal = {
     const p=this.player;if(p.bombs<=0)return;
     const special=p.specialType;
     p.bombs--;this.stats.bombsUsed++;
-    p.invuln=Math.max(p.invuln,2.4);this.shake=special==="storm"?18:15;this.flash=.85;
+    p.invuln=Math.max(p.invuln,2.4);this.flash=.85;this._hold("bomb");
     const erased=this.bullets.length;
     const specialColor=special==="barrier"?"cyan":special==="storm"?"magenta":"gold";
-    for(const b of this.bullets) this._particle(b.x,b.y,0,0,.28,3,specialColor,"spark");
     this.bullets.length=0;
     if(this.hazards.length){let w=0;for(const hz of this.hazards)if(hz.kind==="emp")this.hazards[w++]=hz;this.hazards.length=w;}
     if(this.boss?.lance){this.boss.lance.cancelled=true;this.boss.lance.active=false;this._event('lanceCancel',this.boss.lance.x,this.boss.lance.y);}
@@ -93,68 +93,66 @@ export const arsenal = {
       this._damageEnemy(e,e.type==="boss"?bossDamage:damage);e.flash=1;
       if(e.hp<=0)this._killEnemy(e,true);
     }
-    this._burst(p.x,p.y,special==="barrier"?20:special==="storm"?36:48,
-      specialColor,special==="barrier"?220:special==="storm"?440:540,"bomb");
     this._event("bomb",p.x,p.y,special);
     this._event("special",p.x,p.y,special);
   },
   _shot(shot) { this.shots.push(shot); this.stats.shotsFired++; return shot; },
+  _heft() { const l=this.player.level;return l>=25?3:l>=14?2:l>=7?1:0; },
+  _fireStretch() { return HEFT_STRETCH[this._heft()]; },
   _fire() {
-    const p=this.player,level=p.level,structural=Math.min(level,STREAM_CEILING);
-    const over=Math.max(0,level-STREAM_CEILING),scale=1+over*OVERPOWER_DAMAGE,grow=overpowerGrowth(over);
+    const p=this.player,level=p.level,structural=Math.min(level,STREAM_CEILING),heft=this._heft(),stretch=this._fireStretch();
+    const over=Math.max(0,level-STREAM_CEILING),scale=(1+over*OVERPOWER_DAMAGE)*stretch,grow=overpowerGrowth(over);
     const hitGrow=grow*.5;
     if(p.weaponType==="spread") {
-      const n=structural+1,center=(n-1)/2,core=Math.max(1.5,center-1);
+      const [n,gap]=BOLTS.find(b=>level>=b[2]),center=(n-1)/2,r=(level>=4?4.5:3.5);
+      const damage=(structural+1)/n*(p.focus?8:7)*scale;
       for(let i=0;i<n;i++) {
-        const off=i-center,fan=Math.max(0,Math.abs(off)-core)*Math.sign(off);
-        this._shot({x:p.x+off*(p.focus?6:8),y:p.y-20,
-          vx:fan*(p.focus?16:62),vy:-870,r:(level>=4?4.5:3.5)+grow,hitR:(level>=4?4.5:3.5)+hitGrow,
-          damage:(p.focus?8:7)*scale,kind:p.focus?"lance":"shot",age:0});
+        const off=i-center,edge=Math.abs(off)>center-1&&n>3?Math.sign(off):0;
+        this._shot({x:p.x+off*gap*(p.focus?.75:1),y:p.y-20,
+          vx:edge*(p.focus?16:62),vy:-960,r:r+grow,hitR:r+hitGrow,
+          damage,kind:p.focus?"lance":"shot",heft,age:0});
       }
     } else if(p.weaponType==="missile") {
       const n=Math.min(4,1+Math.ceil(structural/2)),center=(n-1)/2;
       for(let i=0;i<n;i++) {
         const off=i-center;
-        this._shot({x:p.x+off*13,y:p.y-20,vx:off*(p.focus?12:48),vy:-800,
-          r:3.8+grow,hitR:3.8+hitGrow,damage:(p.focus?8:7)*scale,kind:"shot",age:0});
+        this._shot({x:p.x+off*13,y:p.y-20,vx:off*(p.focus?12:48),vy:-880,
+          r:3.8+grow,hitR:3.8+hitGrow,damage:(p.focus?8:7)*scale,kind:"shot",heft,age:0});
       }
       if(this._missileClock<=0) {
         const count=Math.min(4,1+Math.floor((structural-1)/2));
         for(let i=0;i<count;i++) {
           const side=count===1?0:(i%2?1:-1)*(1+Math.floor(i/2));
           this._shot({x:p.x+side*17,y:p.y-12,vx:side*80,vy:-460,
-            r:6+grow*.5,hitR:6+hitGrow*.5,damage:(25+structural*2)*scale,kind:"missile",age:0,targetId:null});
+            r:6+grow*.5,hitR:6+hitGrow*.5,damage:(25+structural*2)*scale/stretch,kind:"missile",age:0,targetId:null});
         }
         this._missileClock=Math.max(.42,.62-structural*.025);
         this._event("missileLaunch",p.x,p.y,p.shipId);
       }
     } else {
-      const n=level>=14?5:level>=10?4:structural>=6?3:structural>=3?2:1;
-      const damage=((p.focus?14:12)+(structural-1)*1.6)*scale*(n>3?3/n:1);
-      for(let i=0;i<n;i++) {
-        const off=n===1?0:n===2?(i?9:-9):(i-(n-1)/2)*12;
-        this._shot({x:p.x+off,y:p.y-22,vx:0,vy:-1020,
-          r:4+structural*.15+grow,hitR:4+structural*.15+hitGrow,damage,kind:"pierce",age:0,pierceRemaining:2+Math.floor(structural/2),hitIds:[]});
-      }
+      const n=structural>=6?3:structural>=3?2:1,damage=((p.focus?14:12)+(structural-1)*1.6)*scale;
+      const gap=n===2?18:RAIL_GAP[heft];
+      for(let i=0;i<n;i++)
+        this._shot({x:p.x+(i-(n-1)/2)*gap,y:p.y-22,vx:0,vy:-1080,
+          r:4+structural*.15+grow,hitR:4+structural*.15+hitGrow+heft*1.5,damage,kind:"pierce",heft,age:0,pierceRemaining:2+Math.floor(structural/2),hitIds:[]});
     }
-    this._fireEscorts();
+    this._fireEscorts(stretch);
     p.firePulse=1;this._event("shoot",p.x,p.y-20);
   },
-  _fireEscorts() {
+  _fireEscorts(stretch=1) {
     const p=this.player;if(!p.escorts||p.empTime>0)return;
-    const scale=1+(p.level-1)*.04;
+    const scale=(1+(p.level-1)*.04)*stretch;
+    p.escortBeat=!p.escortBeat;
     for(const slot of p.escortSlots) {
       const spread=p.focus?0:slot.side*(.035+slot.rank*.02);
-      if(p.shipId==="kestrel") {
-        for(const dx of [-3,3])this._shot({x:slot.x+dx,y:slot.y-12,vx:spread*870,vy:-880,
-          r:2.8,damage:4*scale,kind:"escort",style:"cannon",age:0});
-      } else if(p.shipId==="manta") {
-        this._shot({x:slot.x,y:slot.y-12,vx:spread*700,vy:-700,
+      if(p.shipId==="kestrel")
+        this._shot({x:slot.x+(p.escortBeat?3:-3),y:slot.y-12,vx:spread*870,vy:-960,
+          r:3.6,damage:14*scale,kind:"escort",style:"cannon",age:0});
+      else if(p.shipId==="manta")
+        this._shot({x:slot.x,y:slot.y-12,vx:spread*700,vy:-760,
           r:3.4,damage:8*scale,kind:"escort",style:"rocket",age:0});
-      } else {
-        this._shot({x:slot.x,y:slot.y-14,vx:0,vy:-1000,r:2.6,damage:6.5*scale,
+      else this._shot({x:slot.x,y:slot.y-14,vx:0,vy:-1080,r:2.6,damage:6.5*scale,
           kind:"escort",style:"rail",age:0,pierceRemaining:2,hitIds:[]});
-      }
     }
   },
   _fireSupport() {
@@ -184,7 +182,7 @@ export const arsenal = {
       for(const side of [-1,1]) {
         const a=side*angle;
         this._shot({x:p.x+side*wing,y:p.y+(angle>1.6?12:-6),vx:Math.sin(a)*760,vy:-Math.cos(a)*760,
-          r:3.2,damage,kind:"flak",age:0});
+          r:3.2,damage,kind:"flak",ttl:FLAK_REACH,age:0});
       }
     }
     this._signatureClock=Math.max(.1,.3-sig*.025);
@@ -221,7 +219,7 @@ export const arsenal = {
         o.x=p.x+Math.cos(o.angle)*ORBIT_RADIUS;o.y=p.y+Math.sin(o.angle)*ORBIT_RADIUS*.82;
         o.cool=Math.max(0,o.cool-h*haste);o.fire=Math.max(0,(o.fire||0)-h);
         if(firing&&o.fire<=0) {
-          for(const dx of [-3,3])this._shot({x:o.x+dx,y:o.y-6,vx:0,vy:-960,r:2.2,damage:3*scale,kind:"orbital",age:0});
+          this._shot({x:o.x,y:o.y-6,vx:0,vy:-960,r:3,damage:6*scale,kind:"orbital",age:0});
           o.fire=.32/haste;
         }
       });

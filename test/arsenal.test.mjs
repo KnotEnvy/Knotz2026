@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from '../src/game.js';
+import { Game } from './support/steady.js';
 
 const start = (ship = 'kestrel') => {
   const game = new Game(); game.selectShip(ship);
@@ -29,22 +29,20 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
     return game.shots.filter(s => s.kind === 'shot' || s.kind === 'pierce');
   };
   assert.equal(shots(1).length, 2);
-  assert.equal(shots(8).length, 9, 'Kestrel reaches nine streams at the ceiling');
-  assert.equal(shots(20).length, 9);
-  assert.ok(shots(20)[0].damage > shots(8)[0].damage * 1.7, 'each level past 8 adds about 6% damage');
+  assert.deepEqual([4, 8, 14, 25].map(level => shots(level).length), [5, 7, 6, 5], 'past the ceiling Kestrel fires fewer, heavier bolts');
+  assert.ok(shots(20)[0].damage > shots(8)[0].damage * 1.7, 'each bolt hits harder');
   assert.ok(shots(20)[0].r > shots(8)[0].r, 'and slightly larger shots');
   assert.equal(shots(6, 'wraith').length, 3, 'Wraith reaches triple rails at the structural ceiling');
   assert.equal(shots(9, 'wraith').length, 3);
-  assert.equal(shots(10, 'wraith').length, 4, 'a fourth rail at power 10');
-  assert.equal(shots(14, 'wraith').length, 5, 'a fifth rail at power 14');
+  assert.equal(shots(30, 'wraith').length, 3, 'three rails, further apart, is the widest volley');
   const volley = (level, ship = 'wraith') => shots(level, ship).reduce((sum, s) => sum + s.damage, 0);
   assert.ok(volley(14) > volley(8), 'Wraith volley damage still grows with power');
   for (const level of [10, 13, 14, 20]) {
-    const n = level >= 14 ? 5 : 4, scale = 1 + (level - 8) * .06, base = (12 + 7 * 1.6) * scale;
-    assert.ok(Math.abs(volley(level) - 3 * base) < 1e-9, 'level ' + level + ' keeps three rails of damage across ' + n);
+    const base = (12 + 7 * 1.6) * (1 + (level - 8) * .06) * start('wraith')._fireStretch.call({ _heft: () => level >= 14 ? 2 : 1 });
+    assert.ok(Math.abs(volley(level) - 3 * base) < 1e-9, 'level ' + level + ' pays back its slower cadence in damage');
   }
   const spread = shots(14, 'wraith').map(s => s.x - shots(14, 'wraith')[0].x);
-  assert.deepEqual(spread.map(Math.round), [0, 12, 24, 36, 48], 'five parallel rails, 12 px apart');
+  assert.deepEqual(spread.map(Math.round), [0, 15, 30], 'three parallel rails, 15 px apart');
   const game = start(); for (let i = 0; i < 40; i++) give(game, 'power');
   assert.equal(game.player.level, 41); assert.equal(game.player.power, 41);
 });
@@ -64,7 +62,6 @@ test('every pickup type applies its contract effect and event', () => {
   give(game, 'signature'); assert.equal(p.signature, 1); assert.ok(game.events.some(e => e.type === 'signatureUp' && e.value === 1));
   const bombs = p.bombs; give(game, 'bomb'); assert.equal(p.bombs, bombs + 1);
   assert.equal(p.arsenal, 3 + 2 + 1.5 + 1.5 + 1);
-  assert.equal(p.drones, 0, 'drones stay deprecated');
   assert.equal(game.stats.pickups, 8);
 
   const manta = start('manta');
@@ -96,7 +93,7 @@ test('escorts trail with a spring lag, spread wide unfocused and collapse forwar
   assert.ok(p.escortSlots.every(s => s.y < p.y), 'focus pulls escorts forward');
   assert.ok(p.escortSlots.every((s, i) => Math.abs(s.x - p.x) < wide[i]), 'and tightens the formation');
   game.shots.length = 0; game._fire();
-  assert.equal(game.shots.filter(s => s.kind === 'escort' && s.style === 'cannon').length, 8, 'Kestrel escorts fire twin cannons');
+  assert.equal(game.shots.filter(s => s.kind === 'escort' && s.style === 'cannon').length, 4, 'each Kestrel escort fires one shell, alternating barrels');
   for (const [ship, style] of [['manta', 'rocket'], ['wraith', 'rail']]) {
     const other = start(ship); give(other, 'escort'); other.shots.length = 0; other._fire();
     assert.equal(other.shots.filter(s => s.kind === 'escort' && s.style === style).length, 2);
@@ -143,8 +140,8 @@ test('signature systems: Kestrel flak covers the rear, Manta torpedoes pierce sm
   assert.equal(wraith.player.orbitals.length, 6, 'orbital count shows up to six');
   wraith.update(1/60, { fire: true });
   const orbitalShots = wraith.shots.filter(s => s.kind === 'orbital');
-  assert.equal(orbitalShots.length, 12, 'each orbital fires twin rails');
-  assert.ok(orbitalShots.every(s => Math.abs(s.damage - 3 * (1 + 0 * .04)) < 1e-9), 'at half damage each');
+  assert.equal(orbitalShots.length, 6, 'each orbital fires one rail');
+  assert.ok(orbitalShots.every(s => Math.abs(s.damage - 6) < 1e-9));
   for (const o of wraith.player.orbitals) {
     const d = Math.hypot(o.x - wraith.player.x, (o.y - wraith.player.y) / .82);
     assert.ok(Math.abs(d - 46) < 1);
@@ -180,7 +177,7 @@ test('a scatter bundles the arsenal into at most ten tokens and burns about 20% 
   const scatter = game.events.find(e => e.type === 'arsenalScatter');
   assert.equal(scatter.value, 18); assert.equal(scatter.tokens, tokens.length); assert.equal(scatter.burned, 2);
   assert.ok(types(game).includes('reflectorDown'), 'reflector time is lost');
-  assert.deepEqual([p.level, p.power, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector, p.drones], [1, 1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([p.level, p.power, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector], [1, 1, 0, 0, 0, 0, 0]);
   for (const t of tokens) {
     const speed = Math.hypot(t.vx, t.vy);
     assert.ok(speed >= 200 && speed <= 340); assert.equal(t.life, 9); assert.equal(t.salvage, true);

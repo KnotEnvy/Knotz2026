@@ -5,8 +5,8 @@ const VOLLEY_FULL = .75;
 export const RESCUE_THREAT = .5;
 const RESCUE_THREAT_S5 = .6;
 export const RESCUE_THREAT_S6 = .65;
-const SECTOR_FIVE_SPEED = 1.12, SECTOR_FIVE_PACE = .88;
-const SECTOR_SIX_SPEED = 1.14, SECTOR_SIX_PACE = .8;
+const SECTOR_FIVE_SPEED = 1.06, SECTOR_FIVE_PACE = 1.02;
+const SECTOR_SIX_SPEED = 1.1, SECTOR_SIX_PACE = .9;
 
 export const threat = {
   _threatTarget() {

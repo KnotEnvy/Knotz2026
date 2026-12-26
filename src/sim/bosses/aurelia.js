@@ -38,7 +38,6 @@ export const aurelia = {
     boss.cover={x:r.x,y:r.y,until:boss.age+3.2,side:r.side,width:88};
     const previousWake=this.player.wake;this.player.wake=Math.min(1,previousWake+.2);this._awardScore(1000);
     if(previousWake<.5&&this.player.wake>=.5)this._event('wakeReady',this.player.x,this.player.y,this.player.wake);
-    this._burst(r.x,r.y,24,'gold',190,'hit');
     this._event('reactorBreak',r.x,r.y,r.side);
     this._applyReactorCover();
   },

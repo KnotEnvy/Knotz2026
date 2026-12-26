@@ -1,6 +1,6 @@
 import { ORBITAL_COOL } from './arsenal.js';
 import { SALVAGE_GRACE } from './pickups.js';
-import { CHILD_TYPES } from './enemies.js';
+import { ACT_TWO_TYPES, CHILD_TYPES } from './enemies.js';
 import { LOW_THREAT } from './threat.js';
 import { HULL_ARMOR } from './sector4.js';
 import { FOUNDRY_ARMOR } from './sector5.js';
@@ -9,6 +9,9 @@ import { LEVIATHAN_ARMOR } from './bosses/frame.js';
 
 const REFLECTOR_RADIUS = 44;
 const REFLECT_COST = .06;
+const WAKE_REACH = 46, TURNED_DAMAGE = 14;
+const GRAZE_REACH = 24, GRAZE_WAKE = .045, GRAZE_WAKE_CLOSE = .05;
+const CONTACT = .72;
 const FLAK_SCREEN_TIME = .3;
 const SHARD_CELL = 24;
 const BIG_TARGETS = new Set(["boss","bomber","turret","carrier","mini","hull","hullTurret","gunboat",
@@ -28,7 +31,7 @@ export const collisions = {
       if(shot.dead)continue;
       for(const hitEnemy of this.enemies) {
         let e=hitEnemy;
-        if(e.dead||e.y< -70||e.hidden||e.phasing||shot.hitIds?.includes(e.id))continue;
+        if(e.dead||e.hidden||e.phasing||!this._inSight(e)||shot.hitIds?.includes(e.id))continue;
         const reactor=e.reactor;
         if(reactor&&!reactor.broken&&e.age>=reactor.opensAt&&!shot.hitIds?.includes(reactor.id)&&Math.hypot(shot.x-reactor.x,shot.y-reactor.y)<reactor.r+(shot.hitR||shot.r)){
           if(!shot.countedHit){this.stats.shotsHit++;shot.countedHit=true;}
@@ -41,7 +44,8 @@ export const collisions = {
           continue;
         }
         const dx=shot.x-e.x,dy=shot.y-e.y;
-        const hit=e.w ? dx*dx/(e.w*e.w)+dy*dy/(e.h*e.h)<1 :
+        const hit=e.shapes ? e.shapes.some(s=>(dx-s.x)*(dx-s.x)/(s.w*s.w)+(dy-s.y)*(dy-s.y)/(s.h*s.h)<1) :
+          e.w ? dx*dx/(e.w*e.w)+dy*dy/(e.h*e.h)<1 :
           dx*dx+dy*dy<((shot.hitR||shot.r)+e.r*.78)**2;
         if(!hit)continue;
         if(e.turretsAlive>0||e.baysAlive>0||e.gunnersAlive>0||e.escortsAlive>0) {
@@ -55,7 +59,7 @@ export const collisions = {
         const armorStopped=(e.type==="boss"&&e.hp===previousHp)||((e.type==="boss"||e.type==="hull"||e.type==="station")&&e.turretsAlive>0)||
           ((e.type==="boss"||e.type==="foundry")&&e.baysAlive>0)||(e.type==="boss"&&e.escortsAlive>0);
         const heavy=shot.kind==="missile"||shot.kind==="torpedo";
-        e.flash=heavy?.95:shot.kind==="pierce"?.72:.5;
+        if(!armorStopped)e.flash=heavy?.95:shot.kind==="pierce"?.72:.5;
         const burst=shot.kind==="missile"||(shot.kind==="torpedo"&&BIG_TARGETS.has(e.type));
         if(this._pierces(shot)&&!burst) {
           shot.hitIds.push(e.id);
@@ -64,7 +68,6 @@ export const collisions = {
         } else shot.dead=true;
         if(burst) {
           const torpedo=shot.kind==="torpedo",radius=torpedo?70:52;
-          this._burst(shot.x,shot.y,torpedo?22:14,torpedo?"cyan":"amber",torpedo?160:110,"missile");
           for(const other of this.enemies) {
             if(other===e||other.dead)continue;
             if(Math.hypot(other.x-shot.x,other.y-shot.y)<radius) {
@@ -86,20 +89,18 @@ export const collisions = {
           e.impactCooldown=shot.kind==="pierce"?.05:e.type==="boss"?.075:.09;
         }
         if(this._hitAudioClock<=0){this._event("hit",shot.x,shot.y,e.type);this._hitAudioClock=.065;}
-        if(this._rand()<.2)this._particle(shot.x,shot.y,this._range(-35,35),
-          this._range(-40,40),.18,3,"white","hit");
         if(e.hp<=0)this._killEnemy(e);
         if(shot.dead)break;
       }
     }
     if(p.roll>0) {
       for(const e of this.enemies) {
-        if(e.dead||e.y< -70||e.phasing||e.lastRollHit===this._rollSerial)continue;
+        if(e.dead||e.phasing||!this._inSight(e)||e.lastRollHit===this._rollSerial)continue;
         const radius=e.type==="boss"?(p.rollCharged?90:75):e.r+(p.rollCharged?30:20);
         if(Math.hypot(e.x-p.x,e.y-p.y)>radius)continue;
         e.lastRollHit=this._rollSerial;
         this._damageEnemy(e,e.type==="boss"?(p.rollCharged?175:60):(p.rollCharged?135:45));
-        e.flash=1;this._burst(e.x,e.y,18,"cyan",150,"roll");
+        e.flash=1;
         this.events.push({type:"rollStrike",x:e.x,y:e.y,value:e.type,charged:p.rollCharged});
         if(e.hp<=0)this._killEnemy(e);
       }
@@ -115,13 +116,12 @@ export const collisions = {
     for(const b of this.bullets) {
       if(b.dead) continue;
       const dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;
-      if(p.roll>0 && p.rollCharged && d2<(32+b.r)**2) {
+      if(p.roll>0 && p.rollCharged && d2<(WAKE_REACH+b.r)**2) {
         b.dead=true;
         const points=Math.round(180*this.combo),previousWake=p.wake;
         this._awardScore(points);
         p.wake=Math.min(1,p.wake+.025);
-        this._particle(b.x,b.y,0,0,.36,6,"cyan","ring");
-        this._burst(b.x,b.y,4,"cyan",75,"convert");
+        this._returnFire(b,TURNED_DAMAGE+p.level*.5);
         this.wakeConversions++;this.stats.conversions++;
         const existing=this.events.find(event=>event.type==="wakeConvert");
         if(existing){existing.value++;existing.points+=points;existing.resource+=p.wake-previousWake;}
@@ -140,7 +140,6 @@ export const collisions = {
         }
         if(eaten) {
           b.dead=true;eats++;this.stats.orbitalEats++;
-          this._particle(b.x,b.y,0,0,.25,5,"cyan","ring");
           continue;
         }
       }
@@ -148,23 +147,24 @@ export const collisions = {
       if(d2<hitRadius*hitRadius&&p.invuln<=0) {
         b.dead=true;flushDefense();this._hurtPlayer(b.x,b.y);
         if(this.mode==='gameover')return;
-      } else if(!b.grazed&&d2<(p.r+b.r+23)**2) {
+      } else if(!b.grazed&&d2<(p.r+b.r+GRAZE_REACH)**2) {
         b.grazed=true;this.graze++;this.stats.grazes++;
         this._awardScore(Math.ceil(25*this.combo));
         this.combo=Math.min(8,this.combo+.025);this._comboClock=3;
         const previous=p.wake;
-        p.wake=Math.min(1,p.wake+.06);
+        const near=1-Math.max(0,Math.sqrt(d2)-hitRadius)/GRAZE_REACH;
+        p.wake=Math.min(1,p.wake+GRAZE_WAKE+GRAZE_WAKE_CLOSE*Math.max(0,near));
+        this._event("brush",b.x,b.y,near);
         if(previous<.5&&p.wake>=.5)this._event("wakeReady",p.x,p.y,p.wake);
         if(this.graze%8===0)this._event("graze",p.x,p.y,this.graze);
-        this._particle(b.x,b.y,this._range(-20,20),-30,.25,2,"cyan","graze");
       }
     }
     flushDefense();
     if(p.invuln<=0) {
       for(const e of this.enemies) {
         if(e.dead||e.hidden||e.phasing||NO_CONTACT_TYPES.has(e.type))continue;
-        const dx=e.x-p.x,dy=e.y-p.y;
-        if(dx*dx+dy*dy<(p.r+e.r*.66)**2) {
+        const dx=p.x-e.x,dy=p.y-e.y;
+        if(e.shapes?e.shapes.some(s=>((dx-s.x)/(s.w*CONTACT+p.r))**2+((dy-s.y)/(s.h*CONTACT+p.r))**2<1):dx*dx+dy*dy<(p.r+e.r*.66)**2) {
           this._hurtPlayer(p.x,p.y);
           if(this.mode==='gameover')return;
           if(e.type!=="boss") {e.hp-=80;if(e.hp<=0)this._killEnemy(e);}
@@ -206,6 +206,7 @@ export const collisions = {
     else if(e.type==="station"&&e.turretsAlive>0)amount*=STATION_ARMOR;
     if(WEAK_KIT_TYPES.has(e.type)&&this.threat<LOW_THREAT)amount*=WEAK_KIT_TURRET_BONUS;
     if(e.type!=="boss") {e.hp-=amount;return;}
+    amount*=this._bossFray(e);
     if(e.turretsAlive>0||e.baysAlive>0||e.escortsAlive>0)amount*=LEVIATHAN_ARMOR;
     const floor=this._bossUnlocked(e)?0:(e.phase===1?Math.floor(e.maxHp*.66)-1:
       e.phase===2?Math.floor(e.maxHp/3)-1:1);
@@ -233,7 +234,7 @@ export const collisions = {
         if(dx*dx+dy*dy<r*r) {
           b.dead=true;shot.dead=true;
           if(!eaten){ex=b.x;ey=b.y;}
-          eaten++;this._particle(b.x,b.y,0,0,.2,4,"gold","spark");
+          eaten++;
           break;
         }
       }
@@ -246,15 +247,18 @@ export const collisions = {
   _reflectBullet(b) {
     const p=this.player;
     p.reflector=Math.max(0,p.reflector-REFLECT_COST);
+    this._returnFire(b,12+p.level*.5);
+  },
+  _returnFire(b,damage) {
     let target=null,best=Infinity;
     for(const e of this.enemies) {
-      if(e.dead||e.y< -40||e.hidden)continue;
+      if(e.dead||e.hidden||!this._inSight(e))continue;
       const d=(e.x-b.x)**2+(e.y-b.y)**2;if(d<best){best=d;target=e;}
     }
     const angle=target?Math.atan2(target.y-b.y,target.x-b.x):-Math.PI/2;
     this._shot({x:b.x,y:b.y,vx:Math.cos(angle)*760,vy:Math.sin(angle)*760,r:4,
-      damage:12+p.level*.5,kind:"reflect",age:0});
-    this._particle(b.x,b.y,0,0,.22,5,"violet","ring");
+      damage,kind:"reflect",age:0});
+
   },
   _breakFragile() {
     const cols=this._shardCols||=Array.from({length:25},()=>[]);
@@ -277,7 +281,7 @@ export const collisions = {
           if(b.dead)continue;
           const dx=b.x-shot.x,dy=b.y-shot.y,r=reach+b.r;
           if(dx*dx+dy*dy>=r*r)continue;
-          b.dead=true;broke++;this._particle(b.x,b.y,0,0,.2,4,"white","spark");
+          b.dead=true;broke++;
           if(!this._pierces(shot)){shot.dead=true;spent=true;break;}
         }
       }
@@ -292,7 +296,7 @@ export const collisions = {
     let write=0;
     for(let read=0;read<this.enemies.length;read++) {
       const e=this.enemies[read];
-      const gone=(e.type==="hull"||e.type==="foundry"||e.type==="station"?e.y-e.h>=920:e.y>=(e.hidden?1200:990))||e.x<=-130||e.x>=670||
+      const gone=(e.vy<0&&e.y< -60&&!ACT_TWO_TYPES.has(e.type))||(e.type==="hull"||e.type==="foundry"||e.type==="station"?e.y-e.h>=920:e.y>=(e.hidden?1200:990))||e.x<=-130||e.x>=670||
         (e.y< -110&&e.age>1&&ESCAPE_TYPES.has(e.type))||
         (departed!==0&&(e.id===departed||(e.type==="stationTurret"&&e.parentId===departed)));
       if(!e.dead&&!gone)this.enemies[write++]=e;
@@ -301,33 +305,23 @@ export const collisions = {
       else if(!e.dead&&e.squad)this._squads.delete(e.squad);
     }
     this.enemies.length=write;
-
     write=0;
     for(let read=0;read<this.bullets.length;read++) {
       const b=this.bullets[read];
       if(!b.dead&&b.x> -35&&b.x<575&&b.y> -180&&b.y<945)this.bullets[write++]=b;
     }
     this.bullets.length=write;
-
     write=0;
     for(let read=0;read<this.shots.length;read++) {
       const s=this.shots[read];
       if(!s.dead&&s.y> -40&&s.y<940&&s.x> -30&&s.x<570)this.shots[write++]=s;
     }
     this.shots.length=write;
-
     write=0;
     for(let read=0;read<this.pickups.length;read++) {
       const i=this.pickups[read];
       if(!i.dead&&i.y<950)this.pickups[write++]=i;
     }
     this.pickups.length=write;
-
-    write=0;
-    for(let read=0;read<this.particles.length;read++) {
-      const f=this.particles[read];
-      if(f.life>0)this.particles[write++]=f;
-    }
-    this.particles.length=write;
   },
 };

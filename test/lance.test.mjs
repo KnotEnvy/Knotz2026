@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../src/game.js';
+import {Game} from './support/steady.js';
 function arena(stage=3,phase=2,ship='kestrel'){
  const g=new Game();g.selectShip(ship);g.startDrill(stage);const b=g.boss;g.player.shield=0;
  b.phase=phase;b.age=phase===1?3:phase===2?11:31;b.hp=b.maxHp*(phase===1?.9:phase===2?.5:.25);b.fireAt=999;
