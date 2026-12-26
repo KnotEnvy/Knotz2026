@@ -1,6 +1,7 @@
 import { PAD } from '../gfx/core/text.js';
 import { h, icon, key, line } from './dom.js';
 import { keyTable } from './options.js';
+import { stores } from './stores.js';
 
 const PAGES = [
   ['The keys', ['On a touch screen, drag anywhere to fly. The guns fire while your finger is down.'], 'keys'],
@@ -34,20 +35,6 @@ const PAGES = [
 ];
 
 const PLATED = new Set(['flying', 'wake']);
-const STORES = [
-  ['power', 'Stronger guns'],
-  ['escort', 'Wingmen'],
-  ['sidewinder', 'Homing missiles'],
-  ['signature', 'A second gun'],
-  ['shield', 'Stops one hit'],
-  ['reflector', 'Turns shots back'],
-];
-const stores = () =>
-  h(
-    'ul.stores',
-    {},
-    STORES.map(([name, use]) => h('li', {}, icon('pickup-' + name), h('b.label', { text: name }), h('span.text', { text: use }))),
-  );
 
 export class Manual {
   constructor(shell) {
