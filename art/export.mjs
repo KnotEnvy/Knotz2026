@@ -4,35 +4,15 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { chooseSources, digest } from './tools/atlas.mjs';
 import { encodePng } from './tools/png.mjs';
-import { choose } from '../src/gfx/core/atlas.js';
-import '../src/gfx/renderer.js';
 
 const root = resolve(import.meta.dirname, '..');
 const art = join(root, 'art');
 const out = join(root, 'assets/atlas');
 const PAGE = 1024;
 const SHORE_RANGE = 48;
-const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'dev'];
 const aseprite = process.env.ASEPRITE || 'aseprite';
-
-async function findSources() {
-  const found = [];
-  for (const group of GROUPS) {
-    const walk = async directory => {
-      if (!existsSync(directory)) return;
-      for (const entry of await readdir(directory, { withFileTypes: true })) {
-        const path = join(directory, entry.name);
-        if (entry.isDirectory()) await walk(path);
-        else if (/\.(aseprite|ase)$/.test(entry.name)) {
-          found.push({ path, name: relative(art, path).replaceAll('\\', '/').replace(/\.\w+$/, '') });
-        }
-      }
-    };
-    await walk(join(art, group));
-  }
-  return found.sort((a, b) => (a.name < b.name ? -1 : 1));
-}
 
 function trim(image) {
   const { w, h, data } = image;
@@ -127,8 +107,7 @@ class Packer {
   }
 }
 
-const found = await findSources(), { used, missing } = choose(new Set(found.map(s => s.name)));
-const sources = found.filter(s => used.has(s.name)), idle = found.filter(s => !used.has(s.name) && !s.name.startsWith('dev/'));
+const { sources, idle, missing } = await chooseSources();
 if (missing.length) throw new Error('The code asks for art that has no source: ' + missing.join(', '));
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-export-'));
 try {
@@ -174,7 +153,7 @@ try {
   await mkdir(out, { recursive: true });
   for (const [i, page] of pages.entries()) await writeFile(join(out, 'page-' + i + '.png'), encodePng(PAGE, PAGE, page.data));
   const body = Object.entries(sprites).map(([name, s]) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(s)).join(',\n');
-  await writeFile(join(out, 'atlas.json'), '{\n"size": ' + PAGE + ',\n"pages": ' + JSON.stringify(pages.map((_, i) => 'page-' + i + '.png')) + ',\n"sprites": {\n' + body + '\n}\n}\n');
+  await writeFile(join(out, 'atlas.json'), '{\n"sources": ' + JSON.stringify(await digest(sources)) + ',\n"size": ' + PAGE + ',\n"pages": ' + JSON.stringify(pages.map((_, i) => 'page-' + i + '.png')) + ',\n"sprites": {\n' + body + '\n}\n}\n');
   console.log('Packed ' + Object.keys(sprites).length + ' sprites, ' + packer.known.size + ' unique frames, ' + pages.length + ' pages into ' + relative(root, out));
   if (idle.length) console.log('Drawn but not asked for by any module: ' + idle.map(s => s.name).join(', '));
 } finally {

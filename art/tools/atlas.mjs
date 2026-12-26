@@ -1,0 +1,38 @@
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import { choose } from '../../src/gfx/core/atlas.js';
+import '../../src/gfx/renderer.js';
+
+const art = join(import.meta.dirname, '..');
+const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'dev'];
+
+async function findSources() {
+  const found = [], walk = async directory => {
+    if (!existsSync(directory)) return;
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) await walk(path);
+      else if (/\.aseprite$/.test(entry.name)) found.push({ path, name: relative(art, path).replaceAll('\\', '/').replace(/\.\w+$/, '') });
+    }
+  };
+  for (const group of GROUPS) await walk(join(art, group));
+  return found.sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
+export async function chooseSources() {
+  const found = await findSources(), { used, missing, pending } = choose(new Set(found.map(s => s.name)));
+  return { sources: found.filter(s => used.has(s.name)), idle: found.filter(s => !used.has(s.name) && !s.name.startsWith('dev/')), missing, pending };
+}
+
+export async function digest(sources) {
+  const hash = createHash('sha1');
+  for (const s of sources) hash.update(s.name).update(await readFile(s.path));
+  return hash.digest('hex');
+}
+
+export async function inspectAtlas() {
+  const atlas = JSON.parse(await readFile(join(art, '../assets/atlas/atlas.json'), 'utf8')), { sources, missing, pending } = await chooseSources();
+  return { missing, pending, stale: atlas.sources !== await digest(sources) };
+}

@@ -7,6 +7,7 @@ node_modules/
 /scripts/*
 !/scripts/build.mjs
 !/scripts/preview.mjs
+!/scripts/runtime.mjs
 .codex/
 .agents/
 .aws/
