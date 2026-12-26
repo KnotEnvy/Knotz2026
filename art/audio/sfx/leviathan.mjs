@@ -63,15 +63,6 @@ function complain(r, from, to, len, floor = 210) {
   p.hiss(t => bite(t) * stick(t), [['hp', 1800, 0.6], ['lp', 8500, 0.6]], { gain: 1.4 });
   return p.drive(2.2).eq(['hp', floor, 0.8], ['hp', floor * 0.86, 0.7], ['hs', 1800, 0.7, floor < 100 ? -4 : 2]).out(0.3)[0];
 }
-function girder(r) {
-  const p = new Patch(0.9, r), k = j(r, 0.14);
-  smack(p, r, 0.0012, 1500, 11000, 2);
-  p.metal(30, 800 * k, 6500, 0.13, { gain: 1.3 });
-  p.tone(t => k * (2600 - 1500 * ease(t / 0.12)), pop(0.05), { gain: 0.4, len: 0.3 });
-  clank(p, r, 0.12, 0.9, 690 * k, 0.05);
-  clank(p, r, 0.24, 0.6, 520 * k, 0.05);
-  return p.drive(1.4).eq(['hp', 260, 0.7]).out(0.3)[0];
-}
 const frame = (p, r, at, gain, pan, k = 1) => {
   smack(p, r, 0.004, 260, 5200, 1.5 * gain, at);
   p.tone(fall(165 * k, 52 * k, 0.045), t => ease(t / 0.002) * exp(t, 0.17), { gain: 1.5 * gain, at, len: 1, pan: pan * 0.4, wave: 2.6 });
