@@ -92,6 +92,14 @@ function instruments(layer, x, y, wide, p, small) {
   write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, { tint });
 }
 
+const padRows = special => [
+  [PAD.stick, 'MOVE'],
+  [PAD.a, 'FIRE'],
+  ['LB', 'FOCUS'],
+  [PAD.x, 'ROLL'],
+  [PAD.b, special],
+  [PAD.menu, 'PAUSE'],
+];
 const keyRows = special => [
   [[...'WASD'].map(keycap).join(' '), 'MOVE'],
   [keycap('SPACE'), 'FIRE'],
@@ -223,11 +231,11 @@ function flightLog(layer, x, y, game) {
   });
 }
 
-function keyCard(layer, x, y, special) {
+function keyCard(layer, x, y, special, pad) {
   panel(layer, 'paper', x, y, OUTER, 208);
   write(layer, 'CONTROLS', x + 10, y + 10, { ...BARE, tint: INK });
   rule(layer, 'double', x + 10, y + 20, OUTER - 24);
-  keyRows(special).forEach(([keys, label], k) => {
+  (pad ? padRows : keyRows)(special).forEach(([keys, label], k) => {
     write(layer, keys, x + 10, y + 36 + k * 27, { ...BARE, size: 'text', tint: INK });
     write(layer, label, x + OUTER - 14, y + 37 + k * 27, { ...BARE, align: 1, tint: INK_SOFT });
   });
@@ -270,6 +278,7 @@ export function sidesKey(view, { x, y, w, h }) {
     settle(model.leafed),
     w >= VAST && Math.floor(game.time * 2),
     model.touch,
+    model.pad,
     model.small,
   ].join();
 }
@@ -305,7 +314,7 @@ export function drawSides(layer, view, around) {
   if (left >= OUTER + gap && !model.small) {
     voyageLog(layer, left - gap - OUTER, fy + 12, game);
     flightLog(layer, right + wide + gap, fy + 12, game);
-    if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA');
+    if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA', model.pad);
   }
   if (model.touch) {
     if (model.small) phaseCard(layer, right, fy + 166, wide - model.thumb - 9, game);

@@ -290,7 +290,7 @@ export function drawHud(view) {
       chain(hud, game, model, 265, 11, reduced);
       if (!model.wide) wakeBar(hud, p);
     }
-    if (game.boss) flagship(hud, game.boss, model.deck ? 135 : 141, time, game, view.dt, bold);
+    if (game.boss) flagship(hud, game.boss, bold ? 131 : model.deck ? 135 : 141, time, game, view.dt, bold);
     else if (!game.practiceStage) rail(hud, game, bold);
   }
   if (act >= 0) warning(hud, game, act, reduced);

@@ -183,7 +183,7 @@
 [data-touch=true] #touchPause .label{display:none}
 [data-touch=true][data-wide=true] .triggers{left:calc(var(--fx) + 270px + var(--gap));right:auto;bottom:max(var(--bottom) + 8px,var(--below));width:var(--panel);grid-template-columns:repeat(3,1fr)}
 [data-touch=true][data-wide=true] .triggers .touch{height:84px}
-[data-touch=true][data-small=true][data-wide=true] .triggers{grid-template-columns:58px 71px 91px}
+[data-touch=true][data-small=true][data-wide=true] .triggers:has(.icon-barrier){grid-template-columns:58px 71px 91px}
 [data-touch=true][data-small=true] .triggers .touch{height:120px;gap:9px}
 [data-touch=true][data-small=true] .triggers .label{font:16px/14px "Atlas Display"}
 [data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - max(50px,var(--thumb)));right:auto;top:calc(var(--fy) + 166px);width:max(50px,var(--thumb));height:max(50px,var(--thumb))}

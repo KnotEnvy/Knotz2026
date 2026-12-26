@@ -1,5 +1,5 @@
 import { art, arts } from './core/atlas.js';
-import { keycap, measure, paragraph, wrap, write } from './core/text.js';
+import { keycap, measure, PAD, paragraph, wrap, write } from './core/text.js';
 import { brass, ivory, oxblood, chartTable, table, INK, INK_FAINT, INK_SOFT, panel, piece, place, RED_DEEP, rule, tagged } from './kit.js';
 import { deepen, look, mount, SHALLOW, show } from './picture.js';
 import { actAt, comma, sectorAt, SECTORS, STAGES, two } from '../campaign.js';
@@ -120,7 +120,7 @@ function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, rig
   if (waiting) write(layer, 'Loading the sector', from, h - 24, { size: 'text', tint: ivory[3] });
 }
 
-export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false, left: inset = 0, right: outset = 0, game } = {}) {
+export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, pad = false, waiting = false, left: inset = 0, right: outset = 0, game } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > 0.12;
   const slip = still || age > 0.17 ? 0 : 3, heading = act.name + '   ' + act.title;
   chartTable(layer, w, h);
@@ -143,7 +143,7 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
     write(layer, sector.line, right, oy + 62, { align: 1, size: 'text', tint: ivory[4] });
     if (!flanked) flagTag(layer, right - 148, oy + 76, sector.flagship);
     if (waiting || !touch)
-      write(layer, waiting ? 'Loading the sector' : keycap('ENTER') + ' fly on', right, oy + 433, { align: 1, size: 'text', tint: ivory[3] });
+      write(layer, waiting ? 'Loading the sector' : (pad ? PAD.a : keycap('ENTER')) + ' fly on', right, oy + 433, { align: 1, size: 'text', tint: ivory[3] });
     return;
   }
   const cx = w >> 1, here = stage - 1, lines = wrap(sector.name, 262, 'titling').length, tall = 46 + lines * 32 + OPEN.h;

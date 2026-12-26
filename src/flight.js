@@ -54,6 +54,7 @@ export class Flight {
       small: box.small,
       thumb: Math.max(50, box.thumb),
       touch: box.coarse,
+      pad: this.shell.hand === 'pad',
       sill: box.sill,
       deck: box.deck,
       head: box.head,
@@ -113,6 +114,7 @@ export class Flight {
         sectorCard(layer, w, h, card.stage, card.age, {
           still: settings.reducedEffects,
           touch: shell.layout.field.coarse,
+          pad: shell.hand === 'pad',
           left: shell.layout.leaf.left,
           right: shell.layout.leaf.right,
           waiting: !ready && card.age > CARD_TIME,
