@@ -224,6 +224,7 @@ export class Renderer {
     sea.begin(view.scroll, game.time, view.across);
     view.sky = sector.sky || null;
     view.sky?.begin(view);
+    view.blaze = 0;
     sector.draw(view);
     const boss = game.boss, warned = bossWarningProgress(game);
     if (boss && !boss.dead) actorFor('boss:' + boss.name)(boss, view);
@@ -256,7 +257,7 @@ export class Renderer {
     const all = [lights.layer, ...(usesSea ? sea.layers : []), ...(sector.layers || []), ...ORDER.map(n => layers[n])];
     batch.upload(all);
     const strike = this.reducedEffects ? null : lightningAt(game.time, game.stage),
-      blaze = strike && sector.lightning ? strike.flash : 0;
+      blaze = sector.lightning && !this.reducedEffects ? Math.max(strike ? strike.flash : 0, view.blaze) : 0;
     const base = (sector.lightning || [0, 0, 0]).map(v => v * blaze);
     gpu.into(this.light, [...base, 1]);
     batch.draw(lights.layer, this.light, { light: this.scene, blend: 'add' });

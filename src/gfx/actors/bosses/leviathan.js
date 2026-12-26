@@ -5,7 +5,6 @@ import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, CYAN } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris } from '../../fx/combat.js';
 import { lightningAt } from '../../../timeline.js';
-import { BOSS_WARNING_LEAD } from '../../../sim/constants.js';
 import { CELL } from '../../core/atlas.js';
 import { hot } from '../common.js';
 import { LEVIATHAN_BERTHS } from '../../../sim/bosses/leviathan.js';
@@ -30,7 +29,6 @@ const PLUNGE = art('bosses/leviathan_plunge');
 const ADRIFT = art('bosses/leviathan_adrift');
 const WORK = art('bosses/leviathan_work');
 const EACH = 16;
-const ASTERN = -105;
 
 const HEART_AT = 778;
 const PIVOT = 880;
@@ -82,8 +80,9 @@ const beam = s => {
   return 0;
 };
 
-let heralded = -9, ran = 0;
-const CRESTS = [color('#f8fae6'), color('#c6d4c6'), color('#93b5a2')];
+let heralded = -9;
+const RAIN = [color('#c6d4c6'), color('#93b5a2')];
+const GLIMPSES = [[0.9, art('bosses/leviathan_glimpse_far'), 262, 0.85], [2.2, art('bosses/leviathan_glimpse_near'), 345, 1]];
 
 function recall(b, view) {
   let m = memo.get(b);
@@ -307,63 +306,36 @@ function tells(b, ship, view) {
   }
 }
 
-function caught(view, cx, cy, rx, ry) {
-  const { glow } = view.sea;
-  for (let row = Math.floor((cy - ry - ran) / 5); row <= Math.floor((cy + ry - ran) / 5); row++)
-    for (let col = Math.floor((cx - rx) / 9) - 1; col <= Math.floor((cx + rx) / 9); col++) {
-      const n = noise(col, row);
-      if (n < 0.42) continue;
-      const long = 4 + Math.floor(noise(row, col + 7) * 7), x = col * 9 + Math.floor(noise(col + 3, row) * 6), y = Math.round(row * 5 + ran) + Math.floor(noise(col, row + 5) * 3);
-      const q = 1 - Math.hypot((x + long / 2 - cx) / rx, (y - cy) / ry);
-      if (q <= 0) continue;
-      glow.rect(x, y, long, 1, q > 0.5 ? CRESTS[0] : q > 0.22 ? CRESTS[1] : CRESTS[2]);
-      if (q > 0.5 && n > 0.78 && long > 4) glow.rect(x + 1, y - 1, long - 3, 1, CRESTS[1]);
-    }
-}
-
-function shaft(view, x, y, i, age, most, hunting) {
-  const p = view.game.player, still = hunting && view.reduced, px = still ? 135 + (i ? 34 : -34) : view.px(p.x), py = still ? 340 : view.px(p.y),
-    gap = Math.hypot(px - x, py - y);
-  const weave = (i ? -1 : 1) * (0.3 + 0.26 * Math.sin(age * 0.7 + i * 2.4)), cast = Math.max(0, Math.min(1, (-age - 0.3) / 1.4)) * Math.sin(age * 2.1 + i * 1.7) * 0.5;
-  const angle = Math.atan2(py - y, px - x) + (still ? 0 : hunting ? (weave + cast) * Math.min(1, 320 / gap) : weave);
-  const far = Math.min(most, gap * 1.04), steps = far > 250 ? Math.round(far / 36) : 6, ex = x + Math.cos(angle) * far, ey = y + Math.sin(angle) * far;
-  for (let n = 1; n <= steps; n++)
-    view.light.add(x + (Math.cos(angle) * n * far) / (steps * 1.25), y + (Math.sin(angle) * n * far) / (steps * 1.25), 9 + (n * 24) / steps, BEAM, 0.6);
-  view.light.add(ex, ey, 40, BEAM, 0.9);
-  view.light.add(ex, ey, 112, BEAM, 1.8, 0.64);
-  view.light.add(x, y, 11, BEAM, 0.6);
-  caught(view, Math.round(ex), Math.round(ey), 46, 29);
-  const from = Math.max(0.55, -y / (ey - y)), drops = 26;
-  for (let n = 0; n < drops; n++) {
-    const u = from + (1 - from) * (view.reduced ? noise(n, i) : view.fx.random()), wide = 6 + u * 30, off = ((view.reduced ? noise(n, i + 9) : view.fx.random()) * 2 - 1) * wide;
-    view.air.rect(Math.round(x + (ex - x) * u + off), Math.round(y + (ey - y) * u + off * 0.3), 1, Math.abs(off) < wide * 0.5 ? 3 : 2, Math.abs(off) < wide * 0.5 ? CRESTS[1] : CRESTS[2]);
-  }
-}
-
-function searchlights(b, m, ship, view) {
-  if (b.phase !== 1) return;
-  const early = m.hunted && b.age < 2;
+function searchlights(b, ship, view) {
+  if (b.phase !== 1 || b.age < 2) return;
+  const p = view.game.player, px = view.px(p.x), py = view.px(p.y), chance = n => (view.reduced ? noise(n, 3) : view.fx.random());
   LENSES.forEach(([dx, s], i) => {
-    if (early || b.age >= 2 + i * 0.45) shaft(view, ship.x + dx, ship.y(s), i, b.age, m.hunted ? 250 + 400 * Math.max(0, Math.min(1, 1.5 - b.age / 2)) : 250, early);
+    if (b.age < 2 + i * 0.45) return;
+    const x = ship.x + dx, y = ship.y(s), want = Math.atan2(py - y, px - x), angle = want + (i ? -1 : 1) * (0.3 + 0.26 * Math.sin(b.age * 0.7 + i * 2.4));
+    const far = Math.min(250, Math.hypot(px - x, py - y) * 1.04), ex = x + Math.cos(angle) * far, ey = y + Math.sin(angle) * far;
+    for (let n = 1; n <= 6; n++) view.light.add(x + (Math.cos(angle) * n * far) / 7.5, y + (Math.sin(angle) * n * far) / 7.5, 9 + n * 4, BEAM, 0.6);
+    view.light.add(ex, ey, 40, BEAM, 0.9);
+    view.light.add(x, y, 11, BEAM, 0.6);
+    for (let n = 0; n < 26; n++) {
+      const u = 0.45 + 0.55 * chance(n + i * 40), wide = 4 + u * 26, off = (chance(n + i * 40 + 90) * 2 - 1) * wide, near = Math.abs(off) < wide * 0.5;
+      view.air.rect(Math.round(x + (ex - x) * u + off), Math.round(y + (ey - y) * u + off * 0.3), 1, near ? 3 : 2, RAIN[near ? 0 : 1]);
+    }
   });
 }
+
+const blaze = age => (age < 0 || age >= 0.5 ? 0 : age < 0.06 ? age / 0.06 : age < 0.11 ? 0.3 : age < 0.2 ? 1 : 1 - (age - 0.2) / 0.3);
 
 actor('herald:4', (t, view) => {
   heralded = view.time;
-  ran += view.slide;
-  const { sea, fx } = view, k = view.dt * 30, front = Math.min(470, (t - 0.2) * 190), age = t - BOSS_WARNING_LEAD;
-  if (front > 0) {
-    for (const dx of SCREWS)
-      for (let n = 0; n < 2; n++)
-        sea.splat(135 + dx + fx.random(-6, 6), fx.random(-10, front), fx.random(4, 7), fx.random(4, 8), { foam: 0.6 * k, air: 0.8 * k, up: 0.08 * k });
-    for (const side of [-1, 1]) {
-      const y = fx.random(-10, front);
-      sea.splat(135 + side * (66 + y * 0.1 + fx.random(0, 8)), y, 3, 5, { foam: 0.4 * k, air: 0.3 * k, up: 0.05 * k });
-    }
+  if (view.reduced) {
+    if (t > 0.5) view.low.sprite(GLIMPSES[0][1], GLIMPSES[0][1].tag('still')[0], 135, GLIMPSES[0][2]);
+    return;
   }
-  LENSES.forEach(([dx, s], i) => {
-    if (t >= 1.3 + i * 0.4) shaft(view, 135 + dx, ASTERN - Math.round(s - LEVIATHAN_BERTHS[1] / 2), i, age, 650, true);
-  });
+  for (const [at, sprite, keel, power] of GLIMPSES) {
+    const k = blaze(t - at);
+    view.blaze = Math.max(view.blaze, k * power);
+    if (k > 0.2) view.low.sprite(sprite, sprite.tag('flash')[0] + (Math.floor((t - at) / 0.06) & 1), 135, keel);
+  }
 });
 
 function ruins(b, m, ship, view) {
@@ -447,8 +419,8 @@ function wake(b, m, ship, view) {
 
 actor('boss:LEVIATHAN', (b, view) => {
   const m = recall(b, view), x = view.px(b.x), y = view.px(b.y), ship = { x, y: s => y - Math.round(s - m.along) };
-  m.hunted ??= Math.abs(view.time - b.age - heralded) < 0.5;
-  ran += view.slide;
+  m.seen ??= Math.abs(view.time - b.age - heralded) < 0.5;
+  if (m.seen) view.blaze = Math.max(view.blaze, blaze(b.age - 1) * 0.9);
   view.steer(STEAM + Math.max(0, m.rate), 0);
   view.mounts.set(b.id, { x, y });
   quarterdeck(b, m, ship, view);
@@ -463,7 +435,7 @@ actor('boss:LEVIATHAN', (b, view) => {
   harbour(b, ship, view);
   burning(b, m, ship, view);
   funnels(b, ship, view);
-  searchlights(b, m, ship, view);
+  searchlights(b, ship, view);
   tells(b, ship, view);
   wake(b, m, ship, view);
 });
