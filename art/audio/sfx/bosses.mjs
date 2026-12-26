@@ -23,15 +23,6 @@ function vesperSide(r) {
   const p = new Patch(0.56, r); ratchet(p, r, { len: 0.42, first: 0.11, last: 0.045, base: 1040, rise: 1.5, gain: 0.8 }); p.tone(glide(680, 1500, 0.44), swell(0.44, 1.8), { gain: 0.35, wave: 2 });
   return p.drive(1.4).room('field', 0.2).eq(['hp', 320, 0.7], ['lp', 5600, 0.6]).out(0.08);
 }
-function vesperFail(r) {
-  const p = new Patch(3, r, 2), cough = grain(r, 17, 0.35);
-  for (const [from, side, late] of [[560, -0.6, 0], [610, 0.6, 0.35]]) {
-    const f = t => (from * exp(Math.max(0, t - late), 1.1) + 58) * (1 + 0.03 * Math.sin(TAU * (5 + 4 * t) * t)), env = t => Math.min(1, t / 0.05) * exp(Math.max(0, t - 1.2), 0.6) * cough(t);
-    for (const [m, g] of [[1, 0.45], [2.02, 0.28], [3.98, 0.12]]) p.tone(t => f(t) * m, env, { gain: g, pan: side, wave: 1.6 });
-    p.hiss(env, null, { gain: 0.8, pan: side, colour: 'pink', sweep: ['bp', t => 2.6 * f(t) + 160, 0.6] });
-  }
-  groan(p, r, { at: 0.5, len: 1.5, from: 330, to: 130, gain: 0.8 }); return p.drive(1.5).room('sky', 0.16).eq(['hp', 60, 0.7], ['lp', 5200, 0.6]).out(1);
-}
 function deckGun(r) {
   const p = new Patch(0.8, r), k = j(r, 0.05); voiced(p, r, { from: 400 * k, to: 86 * k, tau: 0.14, growl: 0.3 }); p.tone(fall(180 * k, 54, 0.03), pop(0.09), { gain: 0.8, wave: 1.4 }); smack(p, r, 0.004, 380, 3600, 0.7); p.metal(14, 420 * k, 2600, 0.05, { gain: 0.4, at: 0.05 });
   return p.drive(1.7).room('field', 0.24).eq(['hp', 48, 0.7], ['pk', 520, 1, 3], ['lp', 3600, 0.7]).out(0.2);
@@ -59,12 +50,6 @@ function cold(r) {
   for (const [m, g, pan] of [[1, 0.6, 0], [1.012, 0.45, -0.4], [2.03, 0.3, 0.4], [4.1, 0.14, 0]]) p.tone(t => 118 * m * sag(t), env, { gain: g, pan, wave: 3 }); p.hiss(t => { turn += 21 * sag(t) / SR; return env(t) * (0.5 + 0.5 * Math.sin(TAU * turn)); }, null, { gain: 1.1, colour: 'pink', sweep: ['bp', t => 1500 * sag(t) + 130, 0.45] });
   for (let t = 0.7, d = 0.07; t < 2.1; t += d * (0.7 + 0.6 * r()), d *= 1.22) p.ring([[1900 + 1500 * r(), 0.4, 0.012], [760 + 400 * r(), 0.5, 0.03]], { gain: 0.5, at: t, len: 0.2, pan: r.bi() * 0.6 });
   groan(p, r, { at: 0.75, len: 1.1, from: 260, to: 120, gain: 0.7 }); anvil(p, r, 1.62, 0.5, 92, 0.2); p.tone(fall(110, 48, 0.03), pop(0.12), { gain: 0.8, at: 1.62, len: 0.5 }); return p.drive(1.5).room('field', 0.2).eq(['hp', 44, 0.7], ['pk', 850, 0.6, 7], ['hs', 2400, 0.7, 5], ['lp', 5600, 0.6]).out(0.5);
-}
-function pool(r) {
-  const p = new Patch(4.3, r, 2), boil = grain(r, 16, 0.15), simmer = t => Math.min(1, t / 0.25) * exp(Math.max(0, t - 1.4), 0.75); p.tone(fall(120, 41, 0.06), pop(0.4), { gain: 1.2, wave: 2.2 }); splash(p, r, 2.2, 0.0001, false); steam(p, r, 0.05, 3.2, 1.2, 4800, 800);
-  p.hiss(t => simmer(t) * boil(t), [['hp', 60, 0.6], ['pk', 240, 0.8, 5], ['lp', 700, 0.6]], { gain: 1.9, colour: 'brown', wide: true }); for (let i = 0; i < 26; i++) { const f = 110 + 190 * r(); p.tone(t => f * (1 + 5 * t), pop(0.045, 0.006), { gain: 0.3, at: 0.2 + 2.2 * r(), len: 0.22, pan: r.bi() * 0.6 }); }
-  for (const [i, at] of [0.55, 0.8, 0.95, 1.1, 1.3].entries()) { steam(p, r, at, 0.9, 0.5, 6000, 2200); smack(p, r, 0.012, 120, 1500, 0.5, at); p.metal(8, 240 + 80 * i, 2200, 0.07, { gain: 0.3, at, len: 0.5, pan: (i % 2 ? 1 : -1) * 0.5 }); }
-  groan(p, r, { at: 1.5, len: 1.9, from: 230, to: 90, gain: 1, pan: -0.35 }); groan(p, r, { at: 2.1, len: 1.7, from: 170, to: 70, gain: 0.9, pan: 0.4 }); return p.drive(1.5).room('hall', 0.14).eq(['hp', 40, 0.7], ['lp', 6000, 0.6]).out(1.3);
 }
 
 function crownTell(r) {
@@ -100,16 +85,6 @@ function crownLance(r) {
   p.hiss(t => hold(t) * tear(t), [['hp', 900, 0.6], ['lp', 5200, 0.6]], { gain: 1.3, wide: true });
   p.hiss(t => ease((t - 0.35) / 0.15) * exp(Math.max(0, t - 0.5), 0.45) * churn(t), [['hp', 50, 0.6], ['lp', 480, 0.6]], { gain: 1.5, colour: 'brown', wide: true });
   return p.drive(2.3).room('hall', 0.2).eq(['hp', 32, 0.7], ['pk', 900, 0.6, 6], ['hs', 2600, 0.7, 4], ['lp', 6500, 0.6]).out(0.8);
-}
-function crownSunder(r) {
-  const p = new Patch(1.5, r, 2), len = 1.2, up = swell(len, 2, 0.03), shake = grain(r, 26, 0.45);
-  for (const [n, pan] of [['D3', 0], ['A3', -0.5], ['Eb4', 0.5], ['Bb4', -0.3], ['E5', 0.3]]) p.fm(glide(N(n), N(n) * 1.5, len, 2), 1.007, t => 0.6 + 4 * (t / len) ** 2, t => up(t) * shake(t), { gain: 0.36, pan });
-  p.hiss(t => up(t), null, { gain: 1, wide: true, sweep: ['bp', glide(260, 5200, len, 1.6), 0.5] }); glass(p, r, 26, { lo: 900, hi: 4200, spread: len, shape: 0.6, tau: 0.05, gain: 0.25 }); return p.drive(1.6).room('hall', 0.22).eq(['hp', 90, 0.7], ['lp', 7000, 0.6]).out(0.2);
-}
-function crownFall(r) {
-  const p = new Patch(4.4, r, 2), rubble = grain(r, 19, 0.1); p.tone(fall(120, 40, 0.1), pop(0.5, 0.004), { gain: 1.1, wave: 2 }); smack(p, r, 0.03, 60, 900, 1.3); splash(p, r, 2.8, 0.05, false); anvil(p, r, 0.0001, 0.5, 98, 0.9); splash(p, r, 1.6, 0.62, false);
-  p.hiss(t => Math.min(1, t / 0.1) * exp(t, 0.8) * rubble(t), [['hp', 90, 0.6], ['lp', 1300, 0.6]], { gain: 1.6, colour: 'pink', wide: true }); glass(p, r, 34, { at: 0.1, lo: 700, hi: 3400, spread: 2.2, tau: 0.09, gain: 0.15 }); groan(p, r, { at: 0.9, len: 2.2, from: 190, to: 70, gain: 0.9, pan: 0.3 });
-  return p.drive(1.6).room('hall', 0.26).eq(['hp', 34, 0.7], ['lp', 5200, 0.6]).out(1.6);
 }
 
 function levReady(r) {
@@ -150,12 +125,6 @@ function halCharge(r) {
 function halHatch(r) {
   const p = new Patch(0.8, r); steam(p, r, 0.0001, 0.5, 1, 3600, 1300); clank(p, r, 0.14, 1, 290, 0.07); p.tone(fall(170, 72, 0.03), pop(0.06), { gain: 0.6, at: 0.14, len: 0.3 }); clank(p, r, 0.34, 0.6, 390, 0.05); return p.drive(1.5).room('field', 0.22).eq(['hp', 80, 0.7], ['lp', 5600, 0.6]).out(0.2);
 }
-function halWing(r) {
-  const p = new Patch(4.2, r), grit = grain(r, 60, 0), k = j(r, 0.1); p.metal(30, 180, 2600, 0.16, { gain: 0.9 }); p.hiss(t => ease(t / 0.02) * (1 - ease((t - 0.4) / 0.25)) * grit(t), null, { gain: 1.6, sweep: ['bp', t => 2600 - 2600 * t, 0.55] }); groan(p, r, { at: 0.1, len: 0.8, from: 420, to: 180, gain: 1.2 });
-  const away = t => ease(t / 0.5) * exp(Math.max(0, t - 1.3), 0.55); for (const m of [1, 1.34, 2.05]) p.tone(t => m * k * (520 * exp(t, 1.5) + 110) * (1 + 0.03 * Math.sin(TAU * 4.2 * t)), away, { gain: 0.24 / m, at: 0.35, wave: 1.4 });
-  p.hiss(t => away(t) * (0.6 + 0.4 * Math.sin(TAU * 5.1 * t)), null, { gain: 1.1, at: 0.35, colour: 'pink', sweep: ['bp', t => 300 + 1500 * exp(t, 1.1), 0.4] }); p.hiss(hump(0.09, 0.5), [['hp', 45, 0.6], ['lp', 420, 0.6]], { gain: 1.3, at: 2.5, colour: 'brown' }); p.tone(fall(70, 36, 0.1), pop(0.3, 0.02), { gain: 0.6, at: 2.52 });
-  return p.drive(1.5).room('sky', 0.3).eq(['hp', 42, 0.7], ['lp', 5600, 0.6]).out(1.1);
-}
 
 function sovTell(r) {
   const p = new Patch(0.78, r), len = 0.53, up = swell(len, 1.5, 0.03); for (const [f, g] of [[1175, 0.42], [1181, 0.36], [1760, 0.24], [2637, 0.12]]) p.tone(t => f * (1 + 0.004 * Math.sin(TAU * 7 * t)), up, { gain: g }); p.hiss(up, [['bp', 1500, 3]], { gain: 0.5 }); p.ring([[2350, 0.6, 0.05], [3890, 0.35, 0.03], [6210, 0.2, 0.02]], { gain: 0.8, at: len });
@@ -176,13 +145,6 @@ function sovTether(r) {
 function sovGrow(r) {
   const p = new Patch(1.5, r); clank(p, r, 0.0001, 1, 520, 0.05); smack(p, r, 0.02, 90, 800, 0.9); ['A5', 'Eb5', 'D5', 'A4'].forEach((n, i) => { p.fm(N(n), 2.76, t => 1.8 * exp(t, 0.08) + 0.2, pop(0.2, 0.002), { gain: 0.4, at: 0.05 + i * 0.075 }); p.tone(N(n) / 4, pop(0.16, 0.004), { gain: 0.3, at: 0.05 + i * 0.075, wave: 2 }); });
   return p.drive(1.4).room('plate', 0.3).eq(['hp', 75, 0.7], ['lp', 6500, 0.6]).out(0.5);
-}
-function sovStrain(r) {
-  const p = new Patch(1.5, r), len = 1.28, up = swell(len, 1.8, 0.03), shake = grain(r, 31, 0.4); for (const n of ['D3', 'A3', 'D4', 'G#4', 'D5', 'E5', 'A5']) p.fm(glide(N(n) * 0.9, N(n) * 1.12, len, 1.6), 1.004, t => 0.4 + 2.6 * (t / len) ** 2, t => up(t) * shake(t), { gain: 0.26 });
-  p.hiss(up, null, { gain: 0.8, sweep: ['bp', glide(300, 6000, len, 1.4), 0.5] }); glass(p, r, 24, { lo: 1400, hi: 5200, spread: len, shape: 0.5, tau: 0.03, gain: 0.3 }); return p.drive(1.5).room('plate', 0.24).eq(['hp', 90, 0.7], ['lp', 8000, 0.6]).out(0.18);
-}
-function sovRain(r) {
-  const p = new Patch(5.4, r), notes = ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6', 'F#6', 'A6']; glass(p, r, 64, { spread: 4, shape: 1.7, tau: 0.22, gain: 0.3, notes }); p.hiss(t => ease(t / 0.2) * exp(t, 1.1), [['hp', 1600, 0.6], ['lp', 6500, 0.6]], { gain: 0.12 }); return p.room('hall', 0.5).eq(['hp', 300, 0.7], ['lp', 7000, 0.6]).out(1.4);
 }
 
 function grapnelTell(r) {
@@ -225,12 +187,12 @@ function rodDown(r) {
 }
 const c = (n, make, bank) => ({ n, make, bank });
 export default {
-  'boss.shot': c(4, r => { const [x] = deckGun(r); return [x, x.slice()]; }, 'vesper'), 'vesper.main': c(2, r => { const [x] = vesperMain(r); return [x, x.slice()]; }, 'vesper'), 'vesper.side': c(2, r => { const [x] = vesperSide(r); return [x, x.slice()]; }, 'vesper'), 'vesper.fail': c(1, vesperFail, 'vesper'),
-  'aurelia.tell': c(2, stoke, 'aurelia'), 'aurelia.crane': c(1, crane, 'aurelia'), 'aurelia.doors': c(1, doors, 'aurelia'), 'aurelia.craze': c(1, craze, 'aurelia'), 'aurelia.cold': c(1, cold, 'aurelia'), 'aurelia.pool': c(1, pool, 'aurelia'),
-  'crown.tell': c(2, crownTell, 'crown-wide'), 'crown.wake': c(1, crownWake, 'crown-wide'), 'crown.seek': c(1, crownSeek, 'crown-wide'), 'crown.lock': c(1, crownLock, 'crown-wide'), 'crown.lance': c(1, crownLance, 'crown-wide'), 'crown.sunder': c(1, crownSunder, 'crown-wide'), 'crown.fall': c(1, crownFall, 'crown-wide'),
+  'boss.shot': c(4, r => { const [x] = deckGun(r); return [x, x.slice()]; }, 'vesper'), 'vesper.main': c(2, r => { const [x] = vesperMain(r); return [x, x.slice()]; }, 'vesper'), 'vesper.side': c(2, r => { const [x] = vesperSide(r); return [x, x.slice()]; }, 'vesper'),
+  'aurelia.tell': c(2, stoke, 'aurelia'), 'aurelia.crane': c(1, crane, 'aurelia'), 'aurelia.doors': c(1, doors, 'aurelia'), 'aurelia.craze': c(1, craze, 'aurelia'), 'aurelia.cold': c(1, cold, 'aurelia'),
+  'crown.tell': c(2, crownTell, 'crown-wide'), 'crown.wake': c(1, crownWake, 'crown-wide'), 'crown.seek': c(1, crownSeek, 'crown-wide'), 'crown.lock': c(1, crownLock, 'crown-wide'), 'crown.lance': c(1, crownLance, 'crown-wide'),
   'leviathan.ready': c(2, levReady, 'leviathan'), 'leviathan.tell': c(2, levTell, 'leviathan'), 'leviathan.open': c(1, levOpen, 'leviathan'), 'leviathan.beat': c(2, levBeat, 'leviathan'),
-  'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(2, halBeam, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'), 'halcyon.wing': c(1, halWing, 'halcyon'),
-  'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'), 'sovereign.strain': c(1, sovStrain, 'sovereign'), 'sovereign.rain': c(1, sovRain, 'sovereign'),
+  'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(2, halBeam, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'),
+  'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'),
   'grapnel.tell': c(2, grapnelTell, 'grapnel'), 'grapnel.fire': c(2, grapnelFire, 'grapnel'), 'grapnel.down': c(1, grapnelDown, 'grapnel'), 'dropforge.tell': c(2, forgeTell, 'dropforge'), 'dropforge.fire': c(2, forgeFire, 'dropforge'), 'dropforge.down': c(1, forgeDown, 'dropforge'), 'rod.tell': c(2, rodTell, 'rod'), 'rod.fire': c(2, rodFire, 'rod'), 'rod.down': c(1, rodDown, 'rod'),
 };
 export { anvil, clank, ease, glide, grain, swell };

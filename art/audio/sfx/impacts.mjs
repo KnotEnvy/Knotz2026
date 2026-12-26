@@ -61,11 +61,12 @@ function water(r, size, stereo) { const p = new Patch(0.45 + 0.65 * size, r, ste
 function deep(p, r, { at, from, to, tau, gain, wave = 2.2 }) { p.tone(fall(from, to, tau * 0.18), t => (1 - exp(t, 0.004)) * (0.6 * exp(t, tau * 0.5) + 0.4 * exp(t, tau)), { gain, at, wave }); }
 function struck(r) {
   const p = new Patch(2, r, 2); p.add(blast(r, { len: 1.8, low: 52, tau: 0.3, bright: 3000, debris: 1.2, stereo: true, lumps: 5, wet: 0.18, front: 0.9, earthy: true }), 1, 0.0001); deep(p, r, { at: 0.0001, from: 170, to: 46, tau: 0.45, gain: 0.8 });
-  p.metal(26, 150, 1700, 0.22, { gain: 0.7, at: 0.01 }); return p.drive(1.5).room('sky', 0.12).eq(['hp', 34, 0.7], ['pk', 340, 0.6, 5], ['pk', 2000, 0.6, 5], ['lp', 7000, 0.6]).out(0.6);
+  for (const pan of [-0.6, 0.6]) { p.hiss(t => (1 - exp(t, 0.0001)) * (0.75 * exp(t, 0.0014) + 0.25 * exp(t, 0.011)), [['hp', 1300, 0.5], ['lp', 11500, 0.6]], { gain: 2.6, len: 0.16, pan }); p.metal(18, 700, 7000, 0.07, { gain: 0.6, at: 0.002, len: 0.6, pan }); }
+  p.metal(26, 150, 1700, 0.22, { gain: 0.5, at: 0.01 }); return p.drive(1.7).room('sky', 0.1).eq(['hp', 34, 0.7], ['pk', 70, 0.8, 3], ['pk', 360, 0.7, -3], ['pk', 2400, 0.6, 5], ['lp', 11000, 0.6]).out(0.6);
 }
 function burstOpen(r) {
   const p = new Patch(1.5, r, 2), k = j(r, 0.16); p.add(blast(r, { len: 1.35, low: 58 * k, tau: 0.24, bright: 2300 * k, debris: 0.9, stereo: true, lumps: 5, wet: 0.2, front: 0.4, earthy: true }), 1, 0.0001); deep(p, r, { at: 0.0001, from: 130 * k, to: 50 * k, tau: 0.3, gain: 0.6 });
-  return p.drive(1.5).room('sky', 0.12).eq(['hp', 40, 0.7], ['pk', 340, 0.6, 5], ['pk', 1900, 0.6, 5], ['lp', 6500, 0.6]).out(0.5);
+  return p.drive(1.5).room('sky', 0.12).eq(['hp', 40, 0.7], ['pk', 360, 0.7, -2], ['pk', 2300, 0.6, 5], ['lp', 9000, 0.6]).out(0.5);
 }
 function goesDown(r) {
   const p = new Patch(5, r, 2), at = 0.16; p.hiss(t => (t / at) ** 2 * (t < at ? 1 : 0), null, { gain: 0.5, len: at, wide: true, colour: 'pink', sweep: ['bp', t => 240 + 1500 * (t / at) ** 2, 0.35] });
