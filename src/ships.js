@@ -26,7 +26,7 @@ export const SHIPS = {
     speed: 5,
     fire: 3,
     hull: 2,
-    text: 'A rail that pierces and ghosts that orbit. Fast, thin-skinned, exact.',
+    text: 'Fast, thin-skinned, exact. Line targets up: rails that pierce build the chain faster.',
     arms: ['Piercing rails', 'Orbiting ghosts', 'Shots to score'],
   },
 };

@@ -1,11 +1,12 @@
 import { art, arts } from './core/atlas.js';
 import { keycap, wrap, write } from './core/text.js';
 import { brass, ivory, oxblood, chartTable, table, INK, panel, piece, place, tagged } from './kit.js';
-import { deepen, look, mount, show } from './picture.js';
+import { deepen, look, mount, SHALLOW, show } from './picture.js';
 import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
 const LOGO = art('ui/logo_compact'), GATE = arts('title/interlude#', ['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow']);
 const FOLDED = arts('ui/chart_route_fold#', ['sheet', 'route', 'inked']), OPEN = art('ui/chart_route_open#sheet'), RAIL = art('ui/chart_route_rail#sheet');
+const BLANK = [280, 297];
 const BOLTS = [0.9, 2.05], WORDS = 0.5, UNFOLD = [0.12, 0.17, 0.22];
 export const CARD_TIME = 3.4;
 export const ACT_PAGE = 3;
@@ -21,42 +22,72 @@ function flagTag(layer, x, y, name) {
   write(layer, 'Flagship: ' + name, x + 18, y + 6, { size: 'text', shade: null, tint: INK });
 }
 
-function foldedSheet(layer, k, here, x, y, rise) {
+function part(layer, sprite, k, sx, sy, w, h, x, top, short) {
+  if (!short) {
+    piece(layer, sprite, k, sx, sy, w, h, x, top + sy);
+    return;
+  }
+  const end = sy + h, from = Math.max(sy, BLANK[1]);
+  if (sy < BLANK[0]) piece(layer, sprite, k, sx, sy, w, Math.min(end, BLANK[0]) - sy, x, top + sy);
+  if (end > from) piece(layer, sprite, k, sx, from, w, end - from, x, top + from - BLANK[1] + BLANK[0]);
+}
+
+function foldedSheet(layer, k, here, x, y, rise, short) {
   const { sheet, route, inked } = FOLDED, { w, h } = sheet;
-  place(layer, sheet, k, x, y);
-  place(layer, route, k, x, y);
-  if (k < here) piece(layer, inked, k, 0, h - rise, w, rise, x, y + h - rise);
+  part(layer, sheet, k, 0, 0, w, h, x, y, short);
+  part(layer, route, k, 0, 0, w, h, x, y, short);
+  if (k < here) part(layer, inked, k, 0, h - rise, w, rise, x, y, short);
 }
 
-function openSheet(layer, k, wide, x, y) {
-  const { w, h } = OPEN;
-  layer.rect(x + 2, y + 3, wide, h, table[0]);
-  piece(layer, OPEN, k, (w - wide) >> 1, 0, wide, h, x, y);
+function openSheet(layer, k, wide, x, y, short) {
+  const { w, h } = OPEN, tall = h - (short ? BLANK[1] - BLANK[0] : 0);
+  layer.rect(x + 2, y + 3, wide, tall, table[0]);
+  part(layer, OPEN, k, (w - wide) >> 1, 0, wide, h, x, y, short);
   if (wide === w) return;
-  layer.rect(x, y, 5, h, ivory[2]);
-  layer.rect(x + wide - 5, y, 5, h, ivory[2]);
+  layer.rect(x, y, 5, tall, ivory[2]);
+  layer.rect(x + wide - 5, y, 5, tall, ivory[2]);
 }
 
-function voyage(layer, here, first, last, x, y, age, still) {
+function voyage(layer, here, first, last, x, y, age, still, short) {
   const { w: folded, h } = FOLDED.sheet, spread = OPEN.w - folded, turns = still ? 3 : UNFOLD.filter(at => age >= at).length;
   const grown = folded + Math.round((spread * turns) / 3), left = OPEN.w + folded - grown;
   const flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - 0.35) / 0.9) * 18) / 18;
   for (let k = first; k <= last; k++) {
     const wide = k === here ? grown : k === here - 1 ? left : folded;
-    if (wide === folded) foldedSheet(layer, k, here, x, y, k === here - 1 ? Math.round(h * flown) : h);
+    if (wide === folded) foldedSheet(layer, k, here, x, y, k === here - 1 ? Math.round(h * flown) : h, short);
     x += wide;
   }
   for (let k = last, right = x; k >= first; k--) {
     const wide = k === here ? grown : k === here - 1 ? left : folded;
     right -= wide;
-    if (wide !== folded) openSheet(layer, k, wide, right, y);
+    if (wide !== folded) openSheet(layer, k, wide, right, y, short);
   }
 }
 
-export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false } = {}) {
+function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip }) {
+  const sector = sectorAt(stage), here = stage - 1, more = here < STAGES.length - 1 ? 1 : 0, from = Math.max(16, inset),
+    chart = w - Math.max(16, outset) - RAIL.w - OPEN.w - more * FOLDED.sheet.w, y = (h - OPEN.h + BLANK[1] - BLANK[0]) >> 1;
+  part(layer, RAIL, here, 0, 0, RAIL.w, RAIL.h, chart, y, true);
+  voyage(layer, here, here, here + more, chart + RAIL.w, y, age, still, true);
+  place(layer, LOGO, tagged(LOGO, 'dark'), from - 2, 14);
+  write(layer, act.name, from, 50, { tint: brass[4] });
+  write(layer, act.title, from, 62, { tint: brass[4] });
+  write(layer, 'SECTOR ' + two(stage), from, 82, { size: 'display', depth: 2, tint: oxblood[4] });
+  if (!landed) return;
+  const under = headline(layer, sector.name, from, 104 - slip, chart - from - 12);
+  write(layer, sector.line, from, under + 4, { size: 'text', tint: ivory[4] });
+  flagTag(layer, from, under + 20, sector.flagship);
+  if (waiting) write(layer, 'Loading the sector', from, h - 24, { size: 'text', tint: ivory[3] });
+}
+
+export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false, left: inset = 0, right: outset = 0 } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > 0.12;
   const slip = still || age > 0.17 ? 0 : 3, heading = act.name + '   ' + act.title;
   chartTable(layer, w, h);
+  if (h < SHALLOW) {
+    shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip });
+    return;
+  }
   if (wide) {
     const oy = Math.max(0, (h - 450) >> 1), left = (w - FOLDED.sheet.w * 5 - OPEN.w) >> 1, right = w - left;
     voyage(layer, stage - 1, 0, STAGES.length - 1, left, oy + 122, age, still);
@@ -89,7 +120,7 @@ export function waitPage(layer, w, h) {
 }
 
 function through(layer, w, h, age, still) {
-  const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w),
+  const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w, h),
     k = still ? 0.35 : Math.min(1, age / ACT_PAGE), push = k * k * 0.7 + k * 0.3;
   const [first] = glow.tag('sea'), [flash, after] = glow.tag('strike'),
     since = still ? 9 : Math.min(...BOLTS.map(at => (age >= at ? age - at : 9)));
