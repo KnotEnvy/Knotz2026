@@ -7,7 +7,7 @@ import { gunboat } from './gunboat.js';
 const squadron = suffix => Object.fromEntries(['scout', 'wing', 'ace', 'bomber', 'carrier', 'mini', 'mini_turret']
   .map(name => [name, art(`enemies/${name}${suffix}`)]));
 const RED = squadron('');
-const FLEETS = { 2: squadron('_harbour') };
+const FLEETS = { 2: squadron('_harbour'), 3: squadron('_crown') };
 const of = view => FLEETS[view.game.stage] || RED;
 
 const turning = (type, lift) => (e, view) => {

@@ -4,15 +4,15 @@ from functools import partial
 
 from craft import act1, squadron as sq
 
-SQUADRONS = {"harbour": sq.HARBOUR}
+SQUADRONS = {"harbour": sq.HARBOUR, "crown": sq.CROWN}
 
 
 def carrier(craft, name):
-    """The flying crane's rotors turn while it is whole, so level is a short loop."""
+    """Turning rotors or breathing lamps: a whole carrier is never still, so level is a short loop."""
     mod = importlib.import_module(f"craft.{name}")
     count = mod.LEVELS + 3
     slices = [(n, [(k, *p) for k in range(count)]) for n, p in mod.SLICES.items()]
-    craft(name, "enemies", [70] * mod.LEVELS + act1.FLICKER[1:], [("level", 0, mod.LEVELS - 1), ("damaged", mod.LEVELS, count - 1)],
+    craft(name, "enemies", [getattr(mod, "LEVEL_MS", 70)] * mod.LEVELS + act1.FLICKER[1:], [("level", 0, mod.LEVELS - 1), ("damaged", mod.LEVELS, count - 1)],
           act1.STATES, pivots=slices)
 
 

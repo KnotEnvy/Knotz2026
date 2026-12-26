@@ -6,7 +6,7 @@ import { blast, embers, flotsam, slick, smoulder, splash } from '../fx/combat.js
 
 const fleet = (boat, gun, debris) => ({ boat: art(`enemies/${boat}`), gun: art(`enemies/${gun}`), debris });
 const RED = fleet('gunboat_north', 'deck_turret', 'oxblood');
-const FLEETS = { 2: fleet('gunboat_harbour', 'deck_turret_harbour', 'steel') };
+const FLEETS = { 2: fleet('gunboat_harbour', 'deck_turret_harbour', 'steel'), 3: fleet('gunboat_crown', 'deck_turret_crown', 'steel') };
 const of = view => FLEETS[view.game.stage] || RED;
 const BLAST = art('fx/blast_ship');
 const SWAP = .33, FOUNDER = 1.5, SINKING = 4.2;

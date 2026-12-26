@@ -14,9 +14,9 @@ for name in ("sector4", "squadrons"):
 class Livery:
     """One squadron's hand-pixel keys and the two ramps its outline is carried by."""
 
-    def __init__(self, keys, rim, inks):
+    def __init__(self, keys, rim, inks, lift=None, floor=None):
         self.key = {c: (ramp, start + i) for ramp, start, chars in keys for i, c in enumerate(chars)}
-        self.rim = rim
+        self.rim, self.lift, self.floor = rim, lift or {}, floor or {}
         ramps = {**palette.FLEET, **{n: palette.RAMPS[n] for n in inks}}
         self.colours = [(f"{n} {i}", c) for n, cols in ramps.items() for i, c in enumerate(cols)]
 
@@ -67,7 +67,13 @@ class Livery:
                         self.paint(r, x, y, k, layer)
 
     def edge(self, r):
-        """Light the upper-left lip of the outline and set the lower-right one, so the shape holds on this sector's ground."""
+        """Keep every face off the ground's value, light the upper-left lip of the outline and set the lower-right one."""
+        lit_skin = ~np.isin(r.layer, ("damage", "glow"))
+        for ramp, steps in self.lift.items():
+            r.level[(r.ramp == ramp) & lit_skin] += steps
+        for ramp, least in self.floor.items():
+            flat = (r.ramp == ramp) & lit_skin
+            r.level[flat] = np.maximum(r.level[flat], least)
         h, w = r.ramp.shape
         for y in range(h):
             for x in range(w):
@@ -90,8 +96,8 @@ HARBOUR = Livery(
 
 CROWN = Livery(
     [("iron", 0, "012345"), ("ashlar", 0, "abcdef"), ("violet", 0, "VWXY"), ("fire", 1, "MOPQR"), ("smoke", 0, "sStu"), ("biolum", 2, "xyz")],
-    {"iron": (5, 3, 3), "ashlar": (4, 2, 3)},
-    ("iron", "ashlar", "violet", "biolum"))
+    {"iron": (4, 3, 3), "ashlar": (5, 3, 4)},
+    ("iron", "ashlar", "violet", "biolum"), lift={"iron": 1}, floor={"iron": 1, "ashlar": 4})
 
 
 def project(point, heading, centre):
