@@ -10,7 +10,7 @@ try{
  await page.route('**/src/main.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:await response.text()+'\nwindow.lanceGame=game;'});});
  await page.addInitScript(()=>{localStorage.setItem('2026-career',JSON.stringify({bossSeen:3}));localStorage.setItem('2026-settings',JSON.stringify({music:0,effects:80,ambience:60}));});
  await page.goto(origin);await page.locator('#enterHangarButton').click();await page.locator('[data-ship="manta"]').click();await page.locator('[data-drill="3"]').click();
- const box=await page.locator('#game').boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height*750/900);await page.mouse.down();await page.keyboard.down('Shift');
+ const box=await page.locator('#gameFrame').boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height*750/900);await page.mouse.down();await page.keyboard.down('Shift');
  let locked=false,fired=false,paused=false,finish=null;
  for(let i=0;i<600;i++){
   const s=await page.evaluate(()=>({time:lanceGame.time,mode:lanceGame.mode,player:{x:lanceGame.player.x,y:lanceGame.player.y,hp:lanceGame.player.hp,lives:lanceGame.player.lives},boss:lanceGame.boss?{x:lanceGame.boss.x,age:lanceGame.boss.age,phase:lanceGame.boss.phase,lance:lanceGame.boss.lance}:null,stats:{...lanceGame.stats},summary:lanceGame.summary}));
@@ -35,7 +35,7 @@ try{
   await page.setViewportSize(viewport);
   await page.evaluate(()=>{const g=lanceGame;g.startDrill(3);const b=g.boss;b.phase=2;b.age=12;b.hp=b.maxHp*.5;b.fireAt=999;g._updateEnemies(0);b.age=b.lance.locksAt;g._updateBossLance(b);g.player.hp=1;g.player.invuln=999;g.update=()=>{g.events=[]};});
   await page.waitForTimeout(100);
-  const layout=await page.evaluate(()=>({signal:document.getElementById('flightSignal').textContent,canvas:document.getElementById('game').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.touch-controls button')].map(b=>b.getBoundingClientRect().toJSON()),width:document.documentElement.scrollWidth}));
+  const layout=await page.evaluate(()=>({signal:document.getElementById('flightSignal').textContent,canvas:document.getElementById('gameFrame').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.touch-controls button')].map(b=>b.getBoundingClientRect().toJSON()),width:document.documentElement.scrollWidth}));
   assert.match(layout.signal,/CRITICAL.*LANCE LOCKED/);assert.equal(layout.width,viewport.width);assert.ok(layout.canvas.bottom<=viewport.height);assert.ok(layout.buttons.every(b=>b.height>=44&&b.bottom<=viewport.height));
   report.checks['criticalLocked-'+viewport.width]=layout;await page.screenshot({path:new URL(`${type.name()}-${viewport.width}-critical-locked-assisted.png`,out).pathname});
   await page.evaluate(()=>{const b=lanceGame.boss;b.age=b.lance.firesAt;lanceGame._updateBossLance(b);});await page.waitForTimeout(80);

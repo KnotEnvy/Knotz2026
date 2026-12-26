@@ -6,13 +6,13 @@ const origin=process.env.GAME_URL||'http://127.0.0.1:4173/',out=new URL('../arti
 const browser=await type.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||process.env.CHROMIUM_EXECUTABLE||undefined,args:type===chromium?['--no-sandbox']:[]});
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),report={origin,browser:type.name(),errors:[],method:'Assisted access and phase-two arrangement. Subsequent aiming, projectiles, reactor damage, timing and cover use actual browser controls and normal simulation. Layout-only freezes are labeled separately.',checks:{}};
 page.on('pageerror',e=>report.errors.push(e.message));
-await page.route('**/src/main.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:await response.text()+'\nwindow.reactorGame=game;window.reactorAudio=audio;'});});
+await page.route('**/src/main.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:await response.text()+'\nwindow.reactorGame=game;window.reactorRenderer=renderer;window.reactorAudio=audio;'});});
 await page.addInitScript(()=>{localStorage.setItem('2026-career',JSON.stringify({bossSeen:2}));localStorage.setItem('2026-settings',JSON.stringify({music:0,effects:80,ambience:60}));});
 try{
  await page.goto(origin);await page.locator('#enterHangarButton').click();await page.locator('[data-ship="manta"]').click();await page.locator('[data-drill="2"]').click();
  await page.evaluate(()=>{const g=reactorGame,b=g.boss;b.age=11;b.hp=2350;b.phase=2;b.fireAt=12.15;g.bullets=[];});
  await page.waitForTimeout(100);await page.locator('#game').screenshot({path:new URL(type.name()+'-opening-assisted.png',out).pathname});
- const box=await page.locator('#game').boundingBox();
+ const box=await page.locator('#gameFrame').boundingBox();
  await page.mouse.move(box.x+box.width*.5,box.y+box.height*750/900);await page.mouse.down();await page.keyboard.down('Shift');
  let previous=null,broken=null;
  for(let i=0;i<70;i++){
@@ -35,10 +35,8 @@ try{
    await page.waitForTimeout(100);await page.locator('#game').screenshot({path:new URL(`${type.name()}-${viewport.width}-${side<0?'left':'right'}-layout-assisted.png`,out).pathname});
   }
   await page.evaluate(()=>{const g=reactorGame,b=g.boss;g.player.hp=1;g.player.shield=0;b.reactor.broken=true;b.cover={x:432,y:343,width:88,until:b.age+.15};
-   const c=document.getElementById('game').getContext('2d'),draw=c.fillText.bind(c);window.reactorTimerSample=null;
-   c.fillText=(text,...args)=>{if(/^COVER /.test(text))window.reactorTimerSample={text,alpha:c.globalAlpha,font:c.font};return draw(text,...args);};
   });await page.waitForTimeout(100);
-  const timer=await page.evaluate(()=>reactorTimerSample);assert.equal(timer.alpha,1,'active countdown stays opaque at expiry, including critical hull');assert.match(timer.font,/20px/);
+  const timer=await page.evaluate(()=>reactorRenderer.words.find(w=>/^COVER /.test(w.text)));assert.ok(timer);assert.equal(timer.alpha,255,'active countdown stays opaque at expiry, including critical hull');
   report.checks['criticalExpiryTimer-'+viewport.width]=timer;
   await page.screenshot({path:new URL(`${type.name()}-${viewport.width}-critical-expiry-assisted.png`,out).pathname});
  }

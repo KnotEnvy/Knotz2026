@@ -17,6 +17,8 @@ function advance(font, code) {
   return g ? g.w + GAP : SPACE;
 }
 
+export const words = [];
+
 export function measure(text, size = 'small') {
   let w = 0;
   for (let i = 0; i < text.length; i++) w += advance(FONTS[size], text.charCodeAt(i));
@@ -28,6 +30,7 @@ export function write(layer, text, x, y, { tint = WHITE, align = 0, shade = SHAD
   text = String(text).toUpperCase();
   x = Math.round(x - measure(text, size) * align);
   y = Math.round(y);
+  words.push({ text, x, y, w: measure(text, size), alpha });
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i), g = glyph(font, code), step = advance(font, code);
     if (g) {

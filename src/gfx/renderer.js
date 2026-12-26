@@ -6,6 +6,7 @@ import { Lights } from './core/lights.js';
 import { Sea, MARGIN } from './sea/sea.js';
 import { states } from './sea/states.js';
 import { Effects } from './fx/effects.js';
+import { words } from './core/text.js';
 import { drawHud } from './hud.js';
 import { drawTransition } from './transitions.js';
 import { drawSides } from './sides.js';
@@ -37,6 +38,7 @@ export class Renderer {
     this.showHitbox = false;
     this.compact = false;
     this.lost = false;
+    this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
     this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, time: 0, dt: 0 };
     Object.assign(this.view, this.layers);
@@ -127,6 +129,7 @@ export class Renderer {
     this.lastScroll = scroll;
     for (const name of ORDER) layers[name].clear();
     lights.clear();
+    words.length = 0;
     view.mounts.clear();
     sea.begin(scroll, game.time);
     sector.draw(view);
@@ -142,6 +145,7 @@ export class Renderer {
     lights.step(dt, view.slide);
     drawTransition(view);
     drawHud(view);
+    this.words = words.slice();
     this.compose(game, dt);
   }
 

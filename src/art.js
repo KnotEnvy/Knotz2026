@@ -43,7 +43,7 @@ async function prepareArt(progress) {
       craft.set(id,{image:sheet,x:x+left,y:y+top,w:sw,h:sh,outlined,wreck});
     }
   }
-  return images.every(Boolean);
+  return true;
 }
 export function drawCraft(c,id,x,y,width,height=width,outline=false) {
   const sprite=craft.get(id);if(!sprite)return false;

@@ -10,7 +10,7 @@ const DIM = color('#5f8090');
 export function drawSides(layer, view, around, width, height) {
   const { x, y, w, h } = around;
   layer.rect(0, 0, w, h, GROUND);
-  for (let i = -h; i < w + h; i += 46) for (let k = 0; k < 9; k++) layer.line(i + k, 0, i + k - h, h, BAND);
+  for (let i = x % 46 - 46; i < w; i += 46) layer.rect(i, 0, 9, h, BAND);
   layer.rect(x - 2, y - 2, width + 4, height + 4, EDGE);
   layer.rect(x - 1, y - 1, width + 2, height + 2, GROUND);
   if (x < 90) return;
