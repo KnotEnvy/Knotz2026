@@ -116,6 +116,7 @@ export class Flight {
           left: shell.layout.leaf.left,
           right: shell.layout.leaf.right,
           waiting: !ready && card.age > CARD_TIME,
+          game: shell.game,
         }),
       );
     card.step = step;
@@ -143,7 +144,7 @@ export class Flight {
       this.card = { stage: game.stage, age: 0 };
       this.lesson = null;
       this.shell.sweep();
-      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, this.shell.layout.leaf), ['base', 'route']);
+      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, { ...this.shell.layout.leaf, game }), ['base', 'route']);
       return;
     }
     if (paged) {

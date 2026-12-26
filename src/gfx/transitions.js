@@ -1,11 +1,17 @@
 import { art, arts } from './core/atlas.js';
-import { keycap, wrap, write } from './core/text.js';
-import { brass, ivory, oxblood, chartTable, table, INK, panel, piece, place, tagged } from './kit.js';
+import { keycap, measure, paragraph, wrap, write } from './core/text.js';
+import { brass, ivory, oxblood, chartTable, table, INK, INK_FAINT, INK_SOFT, panel, piece, place, RED_DEEP, rule, tagged } from './kit.js';
 import { deepen, look, mount, SHALLOW, show } from './picture.js';
-import { actAt, sectorAt, STAGES, two } from '../campaign.js';
+import { actAt, comma, sectorAt, SECTORS, STAGES, two } from '../campaign.js';
+import { SHIPS } from '../ships.js';
 
 const LOGO = art('ui/logo_compact'), GATE = arts('title/interlude#', ['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow']);
 const FOLDED = arts('ui/chart_route_fold#', ['sheet', 'route', 'inked']), OPEN = art('ui/chart_route_open#sheet'), RAIL = art('ui/chart_route_rail#sheet');
+const MEDALS = arts(
+  'ui/warning_',
+  SECTORS.slice(1).map(s => s.badge),
+);
+const LEAF = 158, BARE = { shade: null };
 const BLANK = [280, 297];
 const BOLTS = [0.9, 2.05], WORDS = 0.5, UNFOLD = [0.12, 0.17, 0.22];
 export const CARD_TIME = 3.4;
@@ -64,6 +70,40 @@ function voyage(layer, here, first, last, x, y, age, still, short) {
   }
 }
 
+function sheetHead(layer, x, y, title, name, under) {
+  panel(layer, 'paper', x, y, LEAF, OPEN.h + 3);
+  write(layer, title, x + 12, y + 12, { ...BARE, tint: INK });
+  rule(layer, 'double', x + 12, y + 23, LEAF - 27);
+  write(layer, measure(name, 'display') > LEAF - 27 ? name.replace(/^THE /, '') : name, x + 12, y + 36, { ...BARE, size: 'display', tint: RED_DEEP });
+  write(layer, under[0] + under.slice(1).toLowerCase(), x + 12, y + 55, { ...BARE, size: 'text', tint: INK_SOFT });
+  rule(layer, 'pencil', x + 12, y + 70, LEAF - 27);
+}
+
+function aircraftSheet(layer, x, y, { player: p, score }) {
+  const ship = SHIPS[p.shipId], right = x + LEAF - 15, rows = [
+    ['Score', comma(score)], ['Lives', p.lives], [ship.special, p.bombs], ['Hull', p.hp], ['Shield', p.shield], ['Power', p.level], ['Escorts', p.escorts],
+    ['Sidewinder', p.sidewinder], ['Signature', p.signature],
+  ];
+  sheetHead(layer, x, y, 'Your aircraft', ship.name, ship.role);
+  rows.forEach(([label, value], k) => {
+    const top = y + 86 + k * 23;
+    write(layer, label, x + 12, top + 1, { ...BARE, tint: INK_SOFT });
+    write(layer, String(value), right, top - 1, { ...BARE, align: 1, size: 'numeral', tint: value ? INK : INK_FAINT });
+    if (k < rows.length - 1) layer.rect(x + 12, top + 14, LEAF - 27, 1, ivory[3]);
+  });
+}
+
+function flagshipSheet(layer, x, y, { badge, flagship, hull, phases, advice }) {
+  sheetHead(layer, x, y, 'Flagship file', flagship, hull);
+  phases.forEach((name, k) => {
+    write(layer, String(k + 1), x + 13, y + 85 + k * 23, { ...BARE, size: 'numeral', tint: INK_SOFT });
+    write(layer, name, x + 25, y + 87 + k * 23, { ...BARE, tint: INK });
+  });
+  rule(layer, 'pencil', x + 12, y + 158, LEAF - 27);
+  paragraph(layer, advice, x + 12, y + 172, LEAF - 27, { ...BARE, tint: INK });
+  place(layer, MEDALS[badge], 0, x + ((LEAF - 60) >> 1), y + 232);
+}
+
 function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip }) {
   const sector = sectorAt(stage), here = stage - 1, more = here < STAGES.length - 1 ? 1 : 0, from = Math.max(16, inset),
     chart = w - Math.max(16, outset) - RAIL.w - OPEN.w - more * FOLDED.sheet.w, y = (h - OPEN.h + BLANK[1] - BLANK[0]) >> 1;
@@ -80,7 +120,7 @@ function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, rig
   if (waiting) write(layer, 'Loading the sector', from, h - 24, { size: 'text', tint: ivory[3] });
 }
 
-export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false, left: inset = 0, right: outset = 0 } = {}) {
+export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false, left: inset = 0, right: outset = 0, game } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > 0.12;
   const slip = still || age > 0.17 ? 0 : 3, heading = act.name + '   ' + act.title;
   chartTable(layer, w, h);
@@ -89,14 +129,19 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
     return;
   }
   if (wide) {
-    const oy = Math.max(0, (h - 450) >> 1), left = (w - FOLDED.sheet.w * 5 - OPEN.w) >> 1, right = w - left;
-    voyage(layer, stage - 1, 0, STAGES.length - 1, left, oy + 122, age, still);
+    const oy = Math.max(0, (h - 450) >> 1), chart = (w - FOLDED.sheet.w * 5 - OPEN.w) >> 1,
+      flanked = game && chart >= LEAF + 24, left = flanked ? chart - LEAF - 12 : chart, right = w - left;
+    voyage(layer, stage - 1, 0, STAGES.length - 1, chart, oy + 122, age, still);
+    if (flanked) {
+      aircraftSheet(layer, left, oy + 122, game);
+      flagshipSheet(layer, right - LEAF, oy + 122, sector);
+    }
     place(layer, LOGO, tagged(LOGO, 'dark'), left - 2, oy + 10);
     write(layer, heading, left, oy + 42, { tint: brass[4] });
     if (landed) headline(layer, sector.name, left, oy + 58 - slip, 500);
     write(layer, 'SECTOR ' + two(stage), right, oy + 42, { align: 1, size: 'display', depth: 2, tint: oxblood[4] });
     write(layer, sector.line, right, oy + 62, { align: 1, size: 'text', tint: ivory[4] });
-    flagTag(layer, right - 148, oy + 76, sector.flagship);
+    if (!flanked) flagTag(layer, right - 148, oy + 76, sector.flagship);
     if (waiting || !touch)
       write(layer, waiting ? 'Loading the sector' : keycap('ENTER') + ' fly on', right, oy + 433, { align: 1, size: 'text', tint: ivory[3] });
     return;

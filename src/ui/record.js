@@ -111,7 +111,7 @@ export class FlightRecord {
     const values = {
       endScore: comma(s.score),
       endGrazes: comma(s.grazes),
-      endRolls: s.rolls,
+      endRolls: comma(s.rolls),
       endLives: Math.max(0, s.livesRemaining),
       endHits: s.hitsTaken,
       endAccuracy: Math.round(Math.min(1, s.accuracy) * 100) + '%',
