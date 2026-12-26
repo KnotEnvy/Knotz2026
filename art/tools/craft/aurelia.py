@@ -405,12 +405,6 @@ def frames(only=None):
     return pal, [shoot(furnace(p)) for p in pick(3)], [shoot(hull(-1, s)) for s in pick(3)], [shoot(hull(1, s)) for s in pick(3)]
 
 
-def mark(img, yd, x, y, rgb):
-    px, py = yd.pixel(x, y)
-    if 0 <= px < yd.w and 0 <= py < yd.h:
-        img[py, px] = (*rgb, 255)
-
-
 def gutted(f, shape):
     gut = f.alpha & (f.mat == f.names.index("gut")) if "gut" in f.names else np.zeros((f.h, f.w), bool)
     return gut & f.yard.area(shape)
