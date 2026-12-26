@@ -55,24 +55,10 @@ function crew(b) {
 function downwash(view, x, y, power) {
   const { sea, fx, dt } = view, r = (a, b) => fx.random(a, b);
   if (!view.sector.sea || power <= 0) return;
-  if (sea.state.drawn) {
-    if (power > 0.4) sea.press(WASH, x, y);
-    if (r(0, 1) < dt * 26 * power) {
-      const a = r(0, TAU);
-      sea.splat(x + Math.sin(a) * r(84, 100), y + 6 + Math.cos(a) * r(64, 78), 4, 2.5, { up: 0.04 });
-    }
-    return;
-  }
-  for (const keel of [-15, 15]) {
-    if (r(0, 1) < dt * 46 * power) sea.splat(x + keel + r(-3, 3), y + r(-30, 46), 7, 10, { up: -0.16 * power, air: 0.2 * power });
-    if (r(0, 1) < dt * 44 * power) sea.splat(x + keel + r(-9, 9), y + r(46, 62), 3.5, 3, { up: 0.08, foam: 0.42 * power, air: 0.26 });
-    if (r(0, 1) < dt * 34 * power) sea.splat(x + keel * 2 + r(-3, 3), y + r(-14, 52), 3, 4, { foam: 0.36 * power, up: 0.05 });
-  }
-  if (r(0, 1) < dt * 30 * power) sea.splat(x + r(-1, 1) * 66, y + r(-26, 4), 8, 5, { up: 0.05, foam: 0.12 * power, air: 0.2 * power });
-  if (r(0, 1) < dt * 22 * power) sea.splat(x + r(-12, 12), y + r(-98, -64), 10, 7, { up: 0.07, foam: 0.16 * power, air: 0.34 * power });
+  if (power > 0.4) sea.press(WASH, x, y);
   if (r(0, 1) < dt * 26 * power) {
     const a = r(0, TAU);
-    sea.splat(x + Math.sin(a) * r(70, 92), y + 8 + Math.cos(a) * r(52, 70), 4, 2.5, { foam: 0.3 * power, up: 0.04 });
+    sea.splat(x + Math.sin(a) * r(84, 100), y + 6 + Math.cos(a) * r(64, 78), 4, 2.5, { up: 0.04 });
   }
 }
 
