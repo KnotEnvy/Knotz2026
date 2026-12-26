@@ -10,7 +10,7 @@ const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_
 const VANES = 16, CELL = 38, BAND = 150;
 const LOADOUT = [['power', 'level'], ['escort', 'escorts'], ['sidewinder', 'sidewinder'], ['signature', 'signature'], ['shield', 'shield'], ['reflector', 'reflector']];
 const TONES = { plain: [slate[2], ivory[4]], alert: [oxblood[4], ivory[5]], gain: [glass[2], glass[3]], prize: [brass[3], brass[5]] };
-const SHADE = [150, 132, 110, 84, 56, 28];
+const SHADE = [192, 184, 168, 132, 76, 36];
 const step = (value, count) => Math.round(value * count);
 const tagged = (sprite, name) => sprite.tag(name)[0];
 

@@ -5,7 +5,7 @@
 #endScreen{--mount:var(--shore-mount)}
 #stage[data-wide=true]>#titleScreen,#stage[data-wide=true]>#endScreen{left:max(var(--left),var(--mount));right:max(var(--right),var(--mount));bottom:var(--bottom)}
 .wordmark{position:absolute;left:34px;top:16px;width:250px;height:108px;background:url(../assets/ui/wordmark.png) 0 0/250px 108px}
-.motto{position:absolute;left:40px;top:128px;color:var(--cream);letter-spacing:1px}
+.motto{position:absolute;left:40px;top:121px;color:var(--cream);letter-spacing:1px}
 .motto,.act,.entry,#endScreen header,.coda{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 .menu{position:absolute;left:38px;top:calc(var(--h) - 154px);display:grid;justify-items:start}
 .entry{position:relative;height:22px;padding:4px 10px 4px 14px;color:var(--dim);font:16px/14px "Atlas Display";text-transform:uppercase}
@@ -157,14 +157,15 @@
 [data-touch=true] .touch{height:max(60px,var(--thumb))}
 [data-touch=true] #touchPause{position:absolute;right:max(8px,var(--right));top:calc(var(--top) + 8px);width:max(44px,var(--thumb));height:var(--thumb)}
 [data-touch=true] #touchPause .label{display:none}
-[data-touch=true][data-wide=true] .triggers{left:calc(var(--fx) + 270px + var(--gap));right:auto;width:var(--panel);grid-template-columns:1fr 1fr}
-[data-touch=true][data-wide=true] .triggers #touchFocus{grid-column:span 2;order:1}
+[data-touch=true][data-wide=true] .triggers{left:calc(var(--fx) + 270px + var(--gap));right:auto;width:var(--panel);grid-template-columns:repeat(3,1fr)}
+[data-touch=true][data-wide=true] .triggers .touch{height:84px}
 [data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - 50px);right:auto;top:calc(var(--fy) + 166px);width:50px}
 [data-sill=true] .triggers{left:calc(var(--fx) + 5px);right:auto;width:260px;--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,64px);bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);grid-template-columns:repeat(3,1fr);gap:7px}
 [data-sill=true] .touch{height:var(--pad)}
 [data-sill=true] #touchPause{left:calc(var(--fx) + 268px - max(34px,var(--thumb)));right:auto;top:calc(var(--fy) + 26px);width:max(34px,var(--thumb));height:var(--thumb)}
+[data-sill=true][data-margin=true] #touchPause{left:calc(var(--fx) + 277px);top:calc(var(--fy) + 6px)}
 [data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}
-[data-deck=true] #touchPause{left:calc(var(--fx) + 228px);top:calc(var(--fy) - var(--head));width:42px;height:calc(var(--head) - 3px)}
+[data-deck=true] #touchPause{left:calc(var(--fx) + 228px);top:calc(var(--fy) - var(--head) + 1px);width:40px;height:calc(var(--head) - 7px)}
 .touch[data-lit] .label{color:var(--brass)}
 .touch[data-spent]{color:var(--faint)}
 .touch[data-spent] .art{opacity:.35}

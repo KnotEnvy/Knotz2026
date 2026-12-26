@@ -1,12 +1,12 @@
 import { art } from './core/atlas.js';
 import { keycap, wrap, write } from './core/text.js';
-import { brass, ivory, oxblood, graticule, INK, panel, piece, place, table } from './kit.js';
+import { brass, ivory, oxblood, slate, graticule, INK, panel, piece, place, table } from './kit.js';
 import { deepen, look, mount, show } from './picture.js';
 import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
 const chart = (name, w, h, x, across) => ({ x, across, h, ...Object.fromEntries(['sheet', 'route', 'inked', 'lit'].map(layer => [layer, art(name + '#' + layer, w, h)])) });
 const LOGO = art('ui/logo_compact'), GATE = Object.fromEntries(['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow'].map(name => [name, art('title/interlude#' + name)]));
-const BOLTS = [.9, 2.05], WORDS = .5;
+const BOLTS = [.9, 2.05], WORDS = .5, FOLD = 30;
 const WIDE = chart('ui/chart_route', 800, 450, 22, 126), TALL = chart('ui/chart_route_phone', 270, 284, 9, 42);
 export const CARD_TIME = 3.4;
 export const ACT_PAGE = 3;
@@ -23,16 +23,25 @@ function flagTag(layer, x, y, name) {
 }
 
 function voyage(layer, { sheet, route, inked, lit, x: from, across, h }, stage, w, y, age, still) {
-  const here = stage - 1, pitch = Math.min(across, Math.floor((w - 12 - across * 2) / 4)), at = k => k * pitch + (k > here ? across - pitch : 0), left = (w - at(5) - across) >> 1;
-  const flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .3) / .9) * 18) / 18, rise = Math.round(h * flown);
-  for (const k of STAGES.keys()) {
-    const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, left + at(k), y + top);
+  const here = stage - 1, fit = Math.min(6, Math.floor((w - 12) / across)), first = here < 3 ? 0 : 6 - fit, folded = fit < 6 ? FOLD : 0, left = (w - fit * across - folded) >> 1;
+  const at = k => left + (first ? folded : 0) + (k - first) * across, level = k => y - k % 2 * 2, flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .3) / .9) * 18) / 18, rise = Math.round(h * flown);
+  for (const k of STAGES.keys()) if (k >= first && k < first + fit) {
+    const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, at(k), level(k) + top);
     strip(sheet);
     strip(route);
     if (k < here) strip(inked, k === here - 1 ? h - rise : 0);
   }
-  piece(layer, lit, here, from + here * across, 0, across, h, left + at(here), y - (still || age > .12 ? 0 : 3));
+  piece(layer, lit, here, from + here * across, 0, across, h, at(here), level(here) - (still || age > .12 ? 0 : 3));
+  if (folded) fold(layer, first ? 1 : 6, first ? left : at(first + fit), y + 104);
   return left;
+}
+
+function fold(layer, stage, x, y) {
+  layer.rect(x + 3, y + 2, FOLD, 302, slate[0]);
+  layer.rect(x, y, FOLD, 302, ivory[2]);
+  layer.rect(x, y, 1, 302, ivory[3]);
+  layer.rect(x + 5, y + 25, FOLD - 10, 1, slate[2]);
+  write(layer, two(stage), x + (FOLD >> 1), y + 6, { align: .5, size: 'numeral', shade: null, tint: slate[2] });
 }
 
 export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false } = {}) {
@@ -41,7 +50,7 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
   graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
   if (wide) {
     const oy = Math.max(0, (h - 450) >> 1), left = voyage(layer, WIDE, stage, w, oy, age, still) + 2, right = w - left;
-    place(layer, LOGO, LOGO.tag('dark')[0], left - 8, oy + 10);
+    place(layer, LOGO, LOGO.tag('dark')[0], left - 2, oy + 10);
     write(layer, heading, left, oy + 42, { tint: brass[4] });
     if (landed) headline(layer, sector.name, left, oy + 58 - slip, 500);
     write(layer, 'SECTOR ' + two(stage), right, oy + 42, { align: 1, size: 'display', depth: 2, tint: oxblood[4] });

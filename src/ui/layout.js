@@ -17,7 +17,7 @@ export function compose({ width, height, ratio = 1, coarse = false, inset = { to
   const scale = whole >= 2 && (flanked || snug >= (coarse ? .8 : SNUG)) || whole === 1 && room <= 1.15 ? whole : Math.max(.25, room);
   const cells = v => Math.ceil(v / scale - .45), pad = side => Math.ceil(inset[side] * ratio / scale), w = cells(across), h = cells(tall), top = pad('top'), bottom = pad('bottom');
   const spare = h - top - bottom - FIELD.h, sill = upright && spare >= 32, left = pad('left'), right = pad('right');
-  const thumb = Math.ceil(44 * ratio / scale), strip = Math.max(36, thumb + 3), deck = sill && spare >= strip + GAUGES + thumb + 6, head = deck ? strip : 0;
+  const thumb = Math.ceil(44 * ratio / scale), strip = Math.max(40, thumb + 7), deck = sill && spare >= strip + GAUGES + thumb + 6, head = deck ? strip : 0;
   const x = left + (w - left - right - FIELD.w >> 1), y = sill ? top + head + Math.max(0, spare - head - 160) : top + (Math.max(0, spare) >> 1);
   return { scale, ratio, w, h, x, y, top, bottom, left, right, coarse, sill, deck, head, wide: w >= WIDE, below: h - y - FIELD.h, css: scale / ratio, getBoundingClientRect() { return this; } };
 }

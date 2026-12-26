@@ -1,4 +1,4 @@
-import { brass, NIGHT, panel } from './kit.js';
+import { NIGHT, panel } from './kit.js';
 import { arsenal, chain, hullBar, points, stock, wakeBar } from './hud.js';
 
 const steps = p => [p.lives, p.bombs, p.hp, p.level, p.escorts, p.sidewinder, p.signature, p.shield, Math.ceil(p.reflector || 0), Math.round(p.wake * 16)];
@@ -12,12 +12,11 @@ export function drawDeck(layer, { game, model, time }, { x, y, h }) {
   const p = game.player, { head } = model;
   panel(layer, 'board', x - 3, y - head - 2, 279, head);
   layer.rect(x + 223, y - head + 3, 1, head - 11, NIGHT);
-  points(layer, game, x + 6, y - head + 5);
-  chain(layer, game, x + 6, y - head + 19);
-  stock(layer, p, x + 206, y - head + 4, 15);
+  points(layer, game, x + 10, y - head + 6);
+  chain(layer, game, x + 10, y - head + 21);
+  stock(layer, p, x + 206, y - head + 5, 16);
   panel(layer, 'board', x - 3, y + 453, 279, h - y - 450);
-  hullBar(layer, p, time, model.hurt || 0, x + 6, y + 462);
-  wakeBar(layer, p, x + 263, y + 462);
-  arsenal(layer, p, x + 8, y + 475, 44, 'numeral');
-  layer.rect(x + 5, y + 471, 260, 1, brass[0]);
+  hullBar(layer, p, time, model.hurt || 0, x + 10, y + 463);
+  wakeBar(layer, p, x + 261, y + 463);
+  arsenal(layer, p, x + 10, y + 477, 43, 'numeral');
 }

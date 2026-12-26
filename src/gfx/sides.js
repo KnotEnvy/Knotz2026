@@ -81,12 +81,12 @@ function controls(layer, x, y, wide, special) {
   paragraph(layer, 'Graze shots to fill WAKE. Past the red mark, the roll is charged.', x + 12, y + 158, across, { ...BARE, tint: INK });
 }
 
-function dossier(layer, x, y, wide, game) {
+function dossier(layer, x, y, wide, game, brief = false) {
   const right = x + wide - 15, across = wide - 27;
   const sector = sectorAt(game.stage), badge = BADGES[sector.badge], boss = game.boss, fallen = game._transition > 0, phase = boss ? boss.phase : fallen ? 4 : 0;
-  panel(layer, 'paper', x, y, wide, 192);
+  panel(layer, 'paper', x, y, wide, brief ? 136 : 192);
   write(layer, 'FLAGSHIP FILE', x + 12, y + 10, { ...BARE, tint: INK });
-  write(layer, 'SECTOR ' + two(game.stage), right, y + 10, { ...BARE, align: 1, tint: INK_SOFT });
+  if (!brief) write(layer, 'SECTOR ' + two(game.stage), right, y + 10, { ...BARE, align: 1, tint: INK_SOFT });
   rule(layer, 'double', x + 12, y + 20, across);
   place(layer, badge, tagged(badge, 'met'), x + 12, y + 32);
   write(layer, sector.flagship, x + 46, y + 32, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
@@ -99,6 +99,7 @@ function dossier(layer, x, y, wide, game) {
     if (done) layer.rect(x + 25, ty + 3, end - x - 22, 1, RED);
     if (live) { layer.rect(right - 5, ty + 1, 5, 5, RED); layer.rect(end + 5, ty + 3, right - 11 - end, 1, INK_FAINT); }
   });
+  if (brief) return;
   rule(layer, 'pencil', x + 12, y + 126, across);
   if (fallen) place(layer, STAMP, tagged(STAMP, 'cleared'), x + wide - 114, y + 142);
   else paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
@@ -138,7 +139,7 @@ export function drawSides(layer, view, around) {
   if (topped(game, model)) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
-  if (model.touch) return;
+  if (model.touch) { if (wide > 220) dossier(layer, right, fy + 166, wide - 60, game, true); return; }
   if (model.lesson && !sighted(game)) controls(layer, right, fy + 166, wide, SHIPS[game.player.shipId]?.special || 'NOVA');
   else dossier(layer, right, fy + 166 + settle(model.leafed), wide, game);
 }
