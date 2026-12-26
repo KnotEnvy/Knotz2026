@@ -562,7 +562,6 @@ function closing(view, state, x, y, c) {
   if (!state.closed) {
     state.closed = true;
     fx.play(PLUNGE, cx, cy + 10, { tag: 'wall', layer: 'low', sea: true });
-    for (const [dx, dy, wait] of [[-92, 14, 0.16], [84, 8, 0.28], [-18, 24, 0.44]]) fx.after(wait, (v, sx, sy) => splash(v, sx, sy, 2), cx + dx, cy + dy);
     for (const [wait, from, to, life, foam, width] of SWELLS)
       fx.after(wait, (v, sx, sy) => v.fx.ring(sx, sy, { from, to, life, foam, up: 0.5 * foam, width }), cx, cy);
     sea.splat(cx, cy + 6, 96, 22, { up: 1, foam: 1, air: 1 });
