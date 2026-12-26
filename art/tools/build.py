@@ -7,6 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 import aseio
+import bullets
 import build_fx
 import build_world
 import build_yards
@@ -14,7 +15,7 @@ import forge
 import lettering
 import palette
 import pixels
-from craft import act1, act5, monsoon
+from craft import act1, act5, monsoon, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -127,7 +128,7 @@ def lettering_sheets():
 
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
 JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
-JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft)})
+JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft), **bullets.jobs(plain), **zero.jobs(craft), **tether.jobs(plain)})
 
 
 def run(job):

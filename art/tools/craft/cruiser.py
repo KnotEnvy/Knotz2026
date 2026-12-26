@@ -8,13 +8,13 @@ from forge import Model, rect
 from craft import monsoon, navy, ship
 from craft.monsoon import COS, SIN
 
-SIZE = (75, 189)
+SIZE = (75, 199)
 DECK = 7.0
-CENTRE = (37.5, 94.5 + DECK * SIN)
-MID = (37, 94)
+CENTRE = (37.5, 99.5 + DECK * SIN)
+MID = (37, 99)
 MOUNTS = [(-15, -64), (15, -64), (-16, -20), (16, -20), (0, 23), (0, 62)]
 SEATS = [9, 9, 9, 9, 8, 8]
-DECKLINE = [(0, -88), (3.8, -85), (9.6, -79), (15.6, -72), (20.8, -65), (24.4, -57), (26.6, -44), (27.3, -20), (27.3, 14), (26.8, 38), (25, 56), (22.4, 72), (19.4, 86)]
+DECKLINE = [(0, -94), (2.2, -90), (5.6, -84), (10, -76), (14.6, -68), (19.4, -59), (23.6, -49), (26.2, -38), (27.3, -20), (27.3, 14), (26.4, 36), (24, 54), (20.6, 70), (17.4, 80), (14.4, 87)]
 
 
 def Y(dy, z=DECK):
@@ -27,9 +27,10 @@ def plan(points):
 
 def model():
     m = Model()
-    ship.hull(m, DECKLINE, Y, DECK, flare=1.135, bow_back=4)
-    ship.forecastle(m, DECKLINE, Y, DECK, DECK + 3, -41)
+    ship.hull(m, DECKLINE, Y, DECK, flare=1.15, bow_back=7, stern_back=2, knuckle=True, plate=2.1)
+    ship.forecastle(m, DECKLINE, Y, DECK, DECK + 3, -41, plate=2.3)
     for s in (1, -1):
+        ship.sponson(m, 15 * s, Y(-64, DECK + 3), 10.8, 2.5, DECK + 3, 2.3)
         # armour belt blisters amidships
         m.slab(plan([(s * 24, -28), (s * 29.6, -22), (s * 29.6, 34), (s * 24, 40)]), 1, 4.4, "gunmetal", "blister",
                inset=.04, base=2.8, gain=3.4, layer="hull")
@@ -37,7 +38,7 @@ def model():
         m.paint(plan(rect(x0, 74, x1, 77)), "amber", "deck", level=2)
     # boat deck amidships, a low plate the superstructure stands on
     m.slab(plan([(-13, -34), (13, -34), (16, -8), (16, 30), (11, 50), (-11, 50), (-16, 30), (-16, -8)]), DECK, DECK + 2, "gunmetal", "boatdeck",
-           inset=.02, base=3.2, gain=3, layer="deck")
+           inset=.02, base=2.8, gain=3, layer="deck")
     return m
 
 
@@ -91,7 +92,9 @@ def details(r, turn, k, state):
     def on(x, dy, z=DECK):
         return monsoon.project((x, Y(dy), z), turn, CENTRE)
 
-    ship.plating(r, at, [(-19, 40), (19, -40), (17, 48), (-20, -46), (8, 74), (-14, 72), (0, -76)], [-72, -48, -30, 42, 72], 27)
+    ship.dress(r, MID, planked=[(-93, -42), (46, 86)],
+               plates=[(-26, -38, -14, -24, 1), (14, -36, 26, -22, 0), (-26, -10, -17, 6, 0), (17, 4, 26, 20, 1), (-26, 24, -17, 40, 1), (17, 28, 26, 42, 0), (-12, -41, 12, -35, 1)],
+               glints=[(-20, -44), (-23, 12), (-18, 48), (10, 66), (-6, -82), (-24, -20)])
     # bow: hawse pipes, chains, pennant number, breakwater
     for s in (1, -1):
         x, y = on(8.4 * s, -73.5, 10)
@@ -161,9 +164,9 @@ def details(r, turn, k, state):
 
     # catapult and floatplane
     for off, key in ((-2, "6"), (-1, "2"), (1, "6"), (2, "1")):
-        monsoon.line(r, at(-17, 84 + off), at(15, 73 + off), key, layer="deck")
-    for n in range(-15, 15, 4):
-        y = 84 - (n + 17) * 11 / 32
+        monsoon.line(r, at(-14, 83 + off), at(13, 73 + off), key, layer="deck")
+    for n in range(-12, 13, 4):
+        y = 83 - (n + 14) * 10 / 27
         monsoon.stamp(r, at(n, int(y) - 1), ["4", "3", "1"], layer="deck", only="solid")
     if state != "wreck":
         for dy, row in enumerate(FLOATPLANE):
@@ -194,9 +197,9 @@ def frame(k, state):
 
 
 PIECES = [
-    [(0, 0), (75, 0), (75, 57), (62, 61), (55, 56), (47, 64), (39, 57), (31, 63), (22, 56), (14, 62), (0, 58)],
-    [(0, 58), (14, 62), (22, 56), (31, 63), (39, 57), (47, 64), (55, 56), (62, 61), (75, 57), (75, 134), (63, 139), (54, 133), (46, 141), (37, 135), (29, 142), (20, 134), (11, 140), (0, 136)],
-    [(0, 136), (11, 140), (20, 134), (29, 142), (37, 135), (46, 141), (54, 133), (63, 139), (75, 134), (75, 189), (0, 189)],
+    [(0, 0), (75, 0), (75, 62), (62, 66), (55, 61), (47, 69), (39, 62), (31, 68), (22, 61), (14, 67), (0, 63)],
+    [(0, 63), (14, 67), (22, 61), (31, 68), (39, 62), (47, 69), (55, 61), (62, 66), (75, 62), (75, 139), (63, 144), (54, 138), (46, 146), (37, 140), (29, 147), (20, 139), (11, 145), (0, 141)],
+    [(0, 141), (11, 145), (20, 139), (29, 147), (37, 140), (46, 146), (54, 138), (63, 144), (75, 139), (75, 199), (0, 199)],
 ]
 
 
