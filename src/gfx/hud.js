@@ -7,6 +7,7 @@ import { comma, sectorAt } from '../campaign.js';
 const DROP = slate[0], BRIGHT = ivory[5], DIM = ivory[3];
 const ICONS = art('ui/hud_icons'), LIFE = art('ui/hud_life'), BOMB = art('ui/hud_bomb'), MARKER = art('ui/hud_marker'), HULL = art('ui/hud_hull');
 const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_hazard'), STAMP = art('ui/stamp');
+const PRESS = [[-.1, -14], [-.05, -6], [0, 0], [.07, -9]], LOW = 200;
 const VANES = 16, CELL = 38, BAND = 150;
 const LOADOUT = [['power', 'level'], ['escort', 'escorts'], ['sidewinder', 'sidewinder'], ['signature', 'signature'], ['shield', 'shield'], ['reflector', 'reflector']];
 const TONES = { plain: [slate[2], ivory[4]], alert: [oxblood[4], ivory[5]], gain: [glass[2], glass[3]], prize: [brass[3], brass[5]] };
@@ -87,15 +88,17 @@ function shade(layer, y, rows, fall) {
 function warning(layer, game, progress, reduced) {
   const seconds = progress * BOSS_WARNING_LEAD, left = BOSS_WARNING_LEAD - seconds;
   const open = reduced ? 1 : seconds < .06 ? .3 : seconds < .12 ? 1.08 : left < .06 ? .2 : left < .12 ? .6 : 1;
-  const tall = Math.round(44 * open), y = BAND + 23 - (tall >> 1) - 8, frame = reduced ? 0 : Math.floor(seconds / .06) % HAZARD.length;
+  const tall = Math.round(56 * open), y = BAND + 23 - (tall >> 1) - 8, frame = reduced ? 0 : Math.floor(seconds / .06) % HAZARD.length;
   layer.rect(0, y, 270, tall + 16, NIGHT);
   for (let x = 0; x < 270; x += 16) { place(layer, HAZARD, frame, x, y); place(layer, HAZARD, HAZARD.length - 1 - frame, x, y + tall + 8); }
   layer.rect(0, y + 8, 270, tall, oxblood[4]);
   layer.rect(0, y + 8, 270, 1, oxblood[5]);
   layer.rect(0, y + 7 + tall, 270, 1, oxblood[2]);
   if (open < 1) return;
-  write(layer, 'WARNING', 135, BAND + 6, { size: 'titling', shade: oxblood[1], align: .5, track: 2, depth: 2 });
-  write(layer, 'FLAGSHIP SIGHTED: ' + sectorAt(game.stage).flagship, 135, BAND + 37, { shade: oxblood[2], align: .5, track: 1 });
+  write(layer, 'WARNING', 135, BAND - 1, { size: 'titling', shade: oxblood[1], align: .5, track: 2, depth: 2 });
+  const { flagship } = sectorAt(game.stage), half = (measure(flagship, 'display') >> 1) + 9;
+  write(layer, flagship, 135, BAND + 33, { size: 'display', shade: oxblood[1], align: .5 });
+  for (const x of [12, 135 + half]) layer.rect(x, BAND + 38, 123 - half, 2, oxblood[2]);
 }
 
 function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduced) {
@@ -108,7 +111,8 @@ function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduce
 }
 
 function tally(hud, game, slip, reduced) {
-  const age = slip.age, rows = slip.rows, drop = reduced || age > .7 ? 0 : age > .65 ? 2 : age > .6 ? -40 : -200, x = 36, y = 96 + drop, h = 70 + rows.length * 13;
+  const age = slip.age, rows = slip.rows, drop = reduced || age > .7 ? 0 : age > .65 ? 2 : age > .6 ? -40 : -300, since = age - slip.stampAt, press = reduced ? -1 : PRESS.findLastIndex(([at]) => since >= at), jolt = press === 2 ? 2 : press === 3 && since < .11 ? 1 : 0;
+  const low = game.stage === 6, x = 36, y = (low ? LOW - drop : 96 + drop) + jolt, h = 70 + rows.length * 13, ink = [x + 92, y + h - 38];
   panel(hud, 'paper', x, y, 201, h);
   write(hud, 'SECTOR ' + String(game.stage).padStart(2, '0'), x + 12, y + 12, { tint: INK_SOFT, shade: null });
   write(hud, sectorAt(game.stage).name, x + 186, y + 12, { tint: INK, shade: null, align: 1 });
@@ -118,8 +122,11 @@ function tally(hud, game, slip, reduced) {
     write(hud, label, x + 12, y + 34 + k * 13, { tint: INK_SOFT, shade: null });
     write(hud, typeof value === 'number' ? comma(value) : value, x + 186, y + 32 + k * 13, { tint: INK, shade: null, align: 1, size: 'numeral' });
   });
-  const struck = age - 1.15 - rows.length * .14;
-  if (struck > 0 || reduced) place(hud, STAMP, tagged(STAMP, 'cleared'), x + 92, y + h - 38 - (struck < .05 && !reduced ? 2 : 0));
+  if (since >= (reduced ? 0 : PRESS[3][0])) place(hud, STAMP, tagged(STAMP, 'cleared'), ...ink);
+  if (press < 0 || since > .12) return;
+  const lift = PRESS[press][1];
+  if (lift) hud.rect(ink[0] - 2 - (lift >> 1), ink[1] + 1, 97, 28, NIGHT, 90);
+  panel(hud, 'board', ink[0] - 4, ink[1] - 2 + lift, 101, 34);
 }
 
 export function drawHud(view) {
@@ -131,14 +138,14 @@ export function drawHud(view) {
     else if (!game.practiceStage) rail(hud, game);
     if (model.wide) hullBar(hud, p, time, model.hurt || 0, 5, 17);
     else if (!model.deck) {
-      shade(view.wash, 450, 6, -1);
+      shade(view.plate, 450, 6, -1);
       chain(hud, game, 5, 16);
       arsenal(hud, p, 5, 425, 30);
       hullBar(hud, p, time, model.hurt || 0, 5, 438);
       wakeBar(hud, p, 265, 438);
     }
   }
-  if (act >= 0) warning(view.wash, game, act, reduced);
+  if (act >= 0) warning(view.plate, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
   else if (model.strip) strip(hud, model.strip, 28, reduced);
 }
