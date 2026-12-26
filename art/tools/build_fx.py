@@ -2,6 +2,7 @@
 import aseio
 import palette
 import pickups
+import sparks as metal
 import spray
 import blast
 from palette import ART
@@ -69,14 +70,15 @@ def water():
     plain("flotsam", frames, 420, tags, "art")
 
 
-HOT, COLD, SKIN = ((("fire", 3), ("fire", 4), ("fire", 6)), (("cobalt", 2), ("cobalt", 3), ("cobalt", 4)), (("aqua", 2), ("aqua", 3), ("aqua", 4)))
+SKIN = (("aqua", 2), ("aqua", 3), ("aqua", 4))
 MIRROR = (("violet", 2), ("violet", 3), ("violet", 4))
 
 
 def sparks():
-    star = [(2.2, 5, 0), (1.6, 6, 0), (0, 6, 2.6), (0, 6.2, 4.6)]
-    variants("hit_spark", {"hit": spray.rays(13, star, 1, HOT), "hit_b": spray.rays(13, star, 5, HOT)}, 33)
-    plain("graze_spark", spray.rays(11, [(1.2, 4, 0), (.8, 5, 0), (0, 5, 2.2), (0, 5.2, 4)], 2, COLD), 33, [("spark", 0, 3)])
+    for name, make, times in (("steel", metal.steel, [30, 33, 40, 50]), ("hull", metal.hull, [33, 33, 40, 50, 60, 70]), ("armour", metal.armour, [30, 33, 40, 50]),
+                              ("core", metal.core, [33, 40, 50, 60, 70])):
+        variants(f"spark_{name}", {"a": make(), "b": make(1)}, times)
+    variants("spark_graze", {tag: metal.graze(k) for k, tag in enumerate("abcd")}, 40)
     flash = spray.gun_flash()
     plain("enemy_muzzle", flash, [40, 50] * 16, [("dir", 0, 31)])
     ember = []
@@ -86,9 +88,9 @@ def sparks():
         p.dot(0, 0, size * .75, ("fire", step))
         ember.append(p.image())
     plain("ember", ember, 70, [("fade", 0, 5)])
-    for ramp, name in (("oxblood", "oxblood"), ("steel", "steel")):
-        frames, tags = spray.debris(ramp)
-        plain(f"debris_{name}", frames, 50, tags, "art")
+    for kind in spray.SCRAP:
+        frames, tags = spray.debris(kind)
+        plain(f"debris_{kind}", frames, 50, tags, "art")
 
 
 def shields():

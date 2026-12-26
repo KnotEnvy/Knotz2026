@@ -1,14 +1,17 @@
 import { art } from '../core/atlas.js';
 import { rgba } from '../core/batch.js';
 import { effect } from '../registry.js';
-import { FIRE, SPARK, FOAM, SMOKE, STEEL, GOLD, SAND, CYAN } from './effects.js';
+import { FIRE, SPARK, FOAM, SMOKE, GOLD, SAND, CYAN } from './effects.js';
 
 const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_large')];
 const SHELL = [art('fx/shell_small'), art('fx/shell_medium'), art('fx/shell_large')];
 const PUFF = art('fx/smoke');
 const SPLASH = art('fx/splash'), PLUME = art('fx/plume'), COLUMN = art('fx/splash_large'), RING = art('fx/ripple_ring');
-const HIT = art('fx/hit_spark'), EMBER = art('fx/ember'), MUZZLE = art('fx/enemy_muzzle');
-const DEBRIS = { oxblood: art('fx/debris_oxblood'), steel: art('fx/debris_steel') };
+const SPARKS = { steel: art('fx/spark_steel'), hull: art('fx/spark_hull'), armour: art('fx/spark_armour'), core: art('fx/spark_core') };
+const EMBER = art('fx/ember'), MUZZLE = art('fx/enemy_muzzle');
+const FLEETS = [null, 'oxblood', 'harbour', 'crown', 'monsoon', 'forge', 'mirror'];
+const DEBRIS = Object.fromEntries([...FLEETS.slice(1), 'steel'].map(kind => [kind, art('fx/debris_' + kind)]));
+export const scrap = view => FLEETS[view.game.stage] || 'steel';
 const FLOTSAM = art('fx/flotsam');
 const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];
 const falling = suffix => ({ scout: art(`enemies/scout${suffix}`), wing: art(`enemies/wing${suffix}`), ace: art(`enemies/ace${suffix}`) });
@@ -18,6 +21,7 @@ const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tail
 const DULL = rgba(128, 158, 150);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
+const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
 const variant = (fx, size) => size < 2 ? pick(fx, 'burst', 'burst_b') : 'burst';
 export const wet = (view, x, y) => !!view.sector.sea && !view.sea.landAt(x, y);
@@ -142,7 +146,7 @@ export function muzzle(view, x, y, vx, vy) {
 effect('explode', (e, view, x, y) => {
   const type = e.value, { fx } = view;
   if (type === 'boss' || (type === 'turret' && view.sector.sea)) return;
-  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = view.game.stage === 1 ? 'oxblood' : 'steel';
+  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view);
   blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
   if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
@@ -158,17 +162,11 @@ function glint(view, x, y, radius, tint, power) {
   view.light.flash(x, y, radius, tint, .09, power);
 }
 effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => glint(view, x, y - 3, 30, '#ffe6c0', .6));
-effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.fx.play(HIT, x + Math.round(view.fx.random(-3, 3)), y + Math.round(view.fx.random(-3, 3)), { tag: pick(view.fx, 'hit', 'hit_b') }));
-effect(['bossCoreHit', 'missileHit'], (e, view, x, y) => {
-  view.fx.play(HIT, x, y, { tag: pick(view.fx, 'hit', 'hit_b') });
-  view.fx.burst(x, y, 4, 80, .3, SPARK);
-  glint(view, x, y, 34, '#ffb060', .7);
-  if (e.type === 'missileHit') view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: pick(view.fx, 'burst', 'burst_b') });
-});
-effect('bossArmorHit', (e, view, x, y) => {
-  const { fx } = view;
-  for (let i = 0; i < 3; i++) { const side = fx.random() < .5 ? -1 : 1; fx.particle(x, y, side * fx.random(60, 130), fx.random(-10, 70), .22, STEEL, { drag: 3 }); }
-});
+const spark = (view, metal, x, y) => view.fx.play(SPARKS[metal], x, y, { tag: pick(view.fx, 'a', 'b') });
+effect(['chipHit', 'railHit'], (e, view, x, y) => spark(view, PLATED.has(e.value) ? 'hull' : 'steel', x + Math.round(view.fx.random(-2, 2)), y + Math.round(view.fx.random(-2, 2))));
+effect('bossCoreHit', (e, view, x, y) => { spark(view, 'core', x, y); glint(view, x, y, 34, '#ffb060', .7); });
+effect('missileHit', (e, view, x, y) => { view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: variant(view.fx, 0) }); glint(view, x, y, 34, '#ffb060', .7); });
+effect('bossArmorHit', (e, view, x, y) => spark(view, 'armour', x, y));
 effect('medal', (e, view, x, y) => view.fx.burst(x, y, 2 + e.value, 50, .25, CYAN));
 effect('mineBurst', (e, view, x, y) => { blast(view, x, y, 1, true); splash(view, x, y, 1); });
 effect('shoot', (e, view, x, y) => {
