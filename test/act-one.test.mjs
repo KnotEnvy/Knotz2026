@@ -157,7 +157,7 @@ test('rescue leads drop power below RESCUE_THREAT (0.5) in Act I, and nothing ge
   const drops = threat => {
     const game = quiet('kestrel', 2);
     game.threat = threat;
-    game._spawnStageBeat('drift', { rescue: 1 });
+    game._spawnStageBeat('vee', { rescue: 1 });
     const lead = game.enemies.find(e => e.rescue);
     assert.ok(lead, 'the drift centre scout is the rescue lead');
     game.events = [];
@@ -168,7 +168,7 @@ test('rescue leads drop power below RESCUE_THREAT (0.5) in Act I, and nothing ge
   assert.deepEqual(drops(0.45), ['power']);
   assert.deepEqual(drops(0.55), [], 'a kit above the rank gate gets no rescue power');
   const game = quiet('kestrel', 1);
-  game._spawnWave('split');
+  game._spawnWave('vee');
   game._spawnWave('bomber');
   assert.ok(game.enemies.every(e => !e.drop && !e.rescue));
 });
@@ -187,14 +187,14 @@ test('Act I generated drops are flavour: no escort, sidewinder, signature or shi
   for (let i = 0; i < 60; i++) {
     const g = quiet('kestrel', 1);
     g._seed = 1000 + i;
-    g._spawnStageBeat('drift');
+    g._spawnStageBeat('vee');
     const before = g.score;
     g.events = [];
     for (const e of [...g.enemies]) g._killEnemy(e);
     const bonus = g.events.find(e => e.type === 'squadronBonus');
-    assert.ok(bonus && bonus.value === 3 && (bonus.drops === 0 || bonus.drops === 1));
-    assert.equal(bonus.points, 450, 'a wipe always pays 150 per craft');
-    assert.ok(g.score - before >= 450);
+    assert.ok(bonus && bonus.value === 5 && (bonus.drops === 0 || bonus.drops === 1));
+    assert.equal(bonus.points, 750, 'a wipe always pays 150 per craft');
+    assert.ok(g.score - before >= 750);
     wipes++;
     items += bonus.drops;
     for (const d of g.events.filter(e => e.type === 'drop')) wipeTypes.add(d.value);
@@ -345,13 +345,13 @@ test('key drops are in hand before the attack that shows them off (measured at c
 test('a recovery lead replaces a missing ledger item once, and only when nothing matching is still in play', () => {
   const at = (ship = 'kestrel') => {
     const game = quiet(ship, 2), beats = STAGE_BEATS[2];
-    game._beatIndex = beats.findIndex(([t]) => t > 26);
+    game._beatIndex = beats.findIndex(([, name]) => name === 'bomber') + 1;
     game.threat = 0.6;
     kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });
     return game;
   };
   const tokens = game => {
-    game._spawnStageBeat('drift', { recover: 1 });
+    game._spawnStageBeat('vee', { recover: 1 });
     const lead = game.enemies.find(e => e.recover);
     game.events = [];
     game._killEnemy(lead);
@@ -379,7 +379,7 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   const power = level => {
     const game = at();
     kit(game, { level, escorts: 4, sidewinder: 1, signature: 2 });
-    game._spawnStageBeat('drift', { recover: 1 });
+    game._spawnStageBeat('vee', { recover: 1 });
     const lead = game.enemies.find(e => e.recover);
     const owed = game._actOneOwed().power;
     game.events = [];
@@ -490,4 +490,23 @@ test("the Crown's final phase fires its amber counter-fan on alternate salvos (p
     waves.map(w => w.filter(b => b.kind === 'amber').length),
     [0, 16, 0, 16],
   );
+});
+
+test('a part shot off a mid-boss leaves nothing behind to hit or to fly into', () => {
+  const reach = [[1, -78, 26], [2, -63, -76], [3, -40, 20]];
+  for (const [stage, x, y] of reach) {
+    const g = quiet('kestrel', stage), e = g._enemy('mini', 270, 185, { hold: [185, 60] });
+    const touched = () => {
+      Object.assign(g.player, { x: e.x + x, y: e.y + y });
+      return [g._shotTouches(e, { x: e.x + x, y: e.y + y, r: 4 }), g._craftTouches(e)];
+    };
+    e.age = 3;
+    g._midBossStep(e, 0);
+    assert.deepEqual(touched(), [true, true], 'whole, sector ' + stage);
+    e.hp = e.maxHp * 0.6;
+    g._midBossStep(e, 0);
+    assert.equal(e.hurt, 1);
+    assert.deepEqual(touched(), [false, false], 'left part gone, sector ' + stage);
+    assert.ok(g._shotTouches(e, { x: e.x, y: e.y - 60, r: 4 }), 'the body still takes fire');
+  }
 });

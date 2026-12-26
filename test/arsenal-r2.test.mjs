@@ -255,16 +255,16 @@ test('wiping a whole formation drops one equipment item (never power); one escap
   const wipe = quiet();
   wipe.stage = 4;
   wipe.stageTime = 30;
-  wipe._spawnStageBeat('drift');
+  wipe._spawnWave('vee');
   const squad = wipe.enemies.filter(e => e.squad);
-  assert.equal(squad.length, 3);
+  assert.equal(squad.length, 7);
   wipe.events = [];
   for (const e of squad) wipe._killEnemy(e);
   const bonus = wipe.events.filter(e => e.type === 'squadronBonus');
   assert.equal(bonus.length, 1);
-  assert.equal(bonus[0].value, 3);
+  assert.equal(bonus[0].value, 7);
   assert.equal(bonus[0].drops, 1);
-  const last = squad[2];
+  const last = squad[6];
   assert.equal(bonus[0].x, last.x);
   assert.equal(bonus[0].y, last.y);
   assert.equal(wipe.pickups.length, 1, 'the bonus is a single item at the last kill');
@@ -274,7 +274,7 @@ test('wiping a whole formation drops one equipment item (never power); one escap
   const spoiled = quiet();
   spoiled.stage = 4;
   spoiled.stageTime = 30;
-  spoiled._spawnStageBeat('drift');
+  spoiled._spawnWave('vee');
   const [runner, ...rest] = spoiled.enemies;
   runner.y = 1000;
   spoiled._cleanup();
@@ -284,7 +284,7 @@ test('wiping a whole formation drops one equipment item (never power); one escap
   assert.ok(!types(spoiled).includes('squadronBonus'));
   assert.equal(spoiled.pickups.length, 0);
 
-  for (const pattern of ['split', 'wing', 'ace', 'bomber', 'cross']) {
+  for (const pattern of ['vee', 'wing', 'ace', 'bomber', 'cross']) {
     const g = quiet();
     g.stage = 1;
     g.stageTime = 30;
