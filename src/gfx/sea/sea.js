@@ -244,9 +244,9 @@ export class Sea {
     spot(stern + back * 4, 0, 4, beam * .42, { air: .34 * fast });
   }
 
-  tick() {
+  tick(beats = 1) {
     const gpu = this.gpu, gl = gpu.gl, state = this.state;
-    for (let i = 0; i < this.wakeCount; i++) this.trail(this.wakes[i]);
+    for (let i = 0; i < this.wakeCount; i++) for (let k = 0; k < beats; k++) this.trail(this.wakes[i]);
     gpu.into(this.impulse, [0, 0, 0, 0]);
     if (this.splatCount) {
       gpu.use(this.splatProgram);
@@ -261,12 +261,12 @@ export class Sea {
     let u = gpu.use(this.rippleProgram, this.ripple[0], this.impulse);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
-    gl.uniform1f(u.uDamp, .965);
-    gl.uniform1f(u.uSpread, state.ripple);
+    gl.uniform1f(u.uDamp, .965 ** beats);
+    gl.uniform1f(u.uSpread, Math.min(.48, state.ripple * beats));
     gpu.into(this.ripple[1]);
     gpu.fill();
     this.ripple.reverse();
-    const blow = [Math.cos(state.wind) * state.drift * TICK, Math.sin(state.wind) * state.drift * TICK], step = [0, 0];
+    const blow = [Math.cos(state.wind) * state.drift * TICK * beats, Math.sin(state.wind) * state.drift * TICK * beats], step = [0, 0];
     for (let i = 0; i < 2; i++) { this.drift[i] += blow[i]; step[i] = Math.trunc(this.drift[i]); this.drift[i] -= step[i]; }
     u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture);
     this.field(u);
@@ -276,7 +276,7 @@ export class Sea {
     gl.uniform2i(u.uMid, this.moved[0], this.moved[1]);
     gl.uniform1f(u.uCap, state.caps[0]);
     gl.uniform1f(u.uCapGain, state.caps[1]);
-    gl.uniform4f(u.uDecay, state.fade[0], state.fade[1], .004, .02);
+    gl.uniform4f(u.uDecay, state.fade[0] * beats, state.fade[1] * beats, .004 * beats, .02 * beats);
     gl.uniform1f(u.uGrain, this.random() * 40);
     gl.uniform2fv(u.uBase, this.base);
     gpu.into(this.foam[1]);
@@ -303,8 +303,9 @@ export class Sea {
       this.moved[8 + i * 2] = -Math.round(Math.cos(w) * band.speed * t);
       this.moved[9 + i * 2] = -Math.round(Math.sin(w) * band.speed * t);
     });
+    const beats = this.half ? 2 : 1, beat = TICK * beats;
     this.pending = Math.min(this.pending + dt, TICK * 3);
-    while (this.pending >= TICK) { this.pending -= TICK; this.tick(); }
+    while (this.pending >= beat) { this.pending -= beat; this.tick(beats); }
   }
 
   render(scene, light, ambient, hull = ambient) {

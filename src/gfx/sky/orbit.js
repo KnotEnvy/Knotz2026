@@ -151,7 +151,8 @@ export class Orbit {
     gl.uniform1f(u.uRibbon, wrap(Math.floor(view.scroll * pace[0]), 660) + 40);
   }
 
-  render(scene, light, view) {
+  render(scene, light, view, reuse = false) {
+    if (reuse) return;
     const { gpu, batch } = this;
     this.light = light;
     gpu.into(this.mirror);

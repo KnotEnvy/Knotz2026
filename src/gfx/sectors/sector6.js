@@ -19,10 +19,10 @@ const orbit = new Orbit(TILES, WRECKAGE, {
 });
 
 sector(6, {
-  pace: 60, ambient: [.86, .9, 1], layers: orbit.layers, hard: .55, gloss: .8,
+  pace: 60, ambient: [.86, .9, 1], layers: orbit.layers, hard: .55, still: true, gloss: .8,
   build: (...rest) => orbit.build(...rest),
   mirror: () => orbit.mirror,
   warm(scene, light) { const view = { game: { player: { x: 270 } }, scroll: 0, time: 0, dt: 0 }; orbit.draw(view); orbit.batch.upload(orbit.layers); orbit.render(scene, light, view); },
   draw: view => orbit.draw(view),
-  render: (scene, light, view) => orbit.render(scene, light, view),
+  render: (scene, light, view, reuse) => orbit.render(scene, light, view, reuse),
 });

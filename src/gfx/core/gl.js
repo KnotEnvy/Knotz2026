@@ -114,6 +114,14 @@ export class Gpu {
     }
   }
 
+  copy(from, to, x = 0, y = 0) {
+    const gl = this.gl, { w, h } = from;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fbo);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.fbo);
+    gl.blitFramebuffer(0, 0, w, h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fbo);
+  }
+
   blend(mode) {
     const gl = this.gl;
     if (mode === 'none') { gl.disable(gl.BLEND); return; }

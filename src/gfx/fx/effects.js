@@ -32,6 +32,7 @@ export class Effects {
     this.tasks = [];
     this.breakers = [];
     this.seed = 99;
+    this.thin = 1;
     this.reset();
   }
 
@@ -55,6 +56,7 @@ export class Effects {
   }
 
   burst(x, y, count, speed, life, ramp, options) {
+    count = Math.ceil(count * this.thin);
     for (let i = 0; i < count; i++) {
       const a = this.random(Math.PI * 2), s = speed * (.25 + this.random() * .75);
       this.particle(x, y, Math.cos(a) * s, Math.sin(a) * s, life * (.5 + this.random() * .6), ramp, options);
