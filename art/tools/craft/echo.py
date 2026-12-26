@@ -6,6 +6,7 @@ import numpy as np
 from craft import escort, kestrel, manta, wraith
 from palette import rgb
 from sculpt import Palette, Pose, Sheet, develop, layers, rasterise
+from sculpt.finish import colour, shift
 
 ORDER = ("airframe", "canopy", "markings", "finish", "glow")
 ECHO_SIZE, ECHO_SCALE = 56, .82
@@ -118,7 +119,29 @@ def echo(ship):
         seams(f, m, ECHO_SCALE, SEAMS[ship])
         sheet.frame(layers(f, PAL, ORDER), 80)
     sheet.tag("dir", 0, 15)
+    ghost = source.sculpt()
+    ghost.lines, ghost.dots = [], []
+    for near in (False, True):
+        ghost.materials = {n: glass(n, near) for n in ghost.material_names()}
+        for k in range(16):
+            f = posed(ghost, ECHO_SCALE, k * 22.5, ECHO_SIZE)
+            f.glow[:] = False
+            image = colour(f, PAL)
+            if near:
+                image[f.alpha & (~shift(f.alpha, 1, 0, False) | ~shift(f.alpha, 0, 1, False)), :3] = PAL["nebula3"]
+            sheet.frame({"airframe": image}, 80)
+    sheet.tag("far", 16, 31)
+    sheet.tag("near", 32, 47)
     return sheet
+
+
+def glass(name, near):
+    """An echo before it is steel: the same machine in dark violet glass, dim at first, then modelled and edged with light."""
+    if name == "canopy" or name in DARK:
+        return dict(ramp="nebula", flat=0)
+    if name in PAINT:
+        return dict(ramp="nebula", hi=1, lo=0, bias=-.3) if near else dict(ramp="nebula", flat=0)
+    return dict(ramp="nebula", hi=2, lo=0, bias=-.7) if near else dict(ramp="nebula", hi=1, lo=0, bias=-.5)
 
 
 def deflector(f, pulse):

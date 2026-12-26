@@ -22,11 +22,11 @@ SHARDS = {"a": [(1, 2), (11, 0), (12, 3), (3, 6)], "b": [(2, 1), (10, 3), (5, 9)
 SHEETS = {
     "bays": (halcyon.SIZE, PIVOT, [80] * 21, [("west", 0, 6), ("mid", 7, 13), ("east", 14, 20)]),
     "flow": (halcyon.SIZE, PIVOT, [90] * 24, [("hurt", 0, 11), ("ruin", 12, 23)]),
-    "charge": (halcyon.SIZE, PIVOT, [90] * 29, [("fan_west", 0, 8), ("fan_east", 9, 17), ("tail", 18, 20), ("hangar", 21, 22), ("lattice", 23, 28)]),
+    "charge": (halcyon.SIZE, PIVOT, [90] * 41, [("fan_west", 0, 8), ("fan_east", 9, 17), ("tail", 18, 20), ("hangar", 21, 22), ("lattice", 23, 40)]),
     "wreck": (halcyon.SIZE, PIVOT, [100] * 9, [("west", 0, 2), ("east", 3, 5), ("spine", 6, 7), ("tail", 8, 8)]),
     "shard": (SHARD_SIZE, SHARD_MID, [70] * 16, [(n, k * 4, k * 4 + 3) for k, n in enumerate(SHARDS)]),
 }
-sky.KEY["W"] = ("danger", 4)
+sky.KEY.update({"W": ("danger", 4), "V": ("danger", 3), "U": ("danger", 2), "T": ("danger", 1)})
 
 CRAFT = ["...a...",
          "..aaa..",
@@ -183,15 +183,35 @@ def hangar(stage):
     return r
 
 
-def lattice(state):
-    """The ribs themselves are the lattice: they light a breath before the beams stand."""
+def lattice(state, stage):
+    """The ribs themselves are the lattice. The charge runs out along the wings from the spine, pools at the lower end of
+    every rib and stands there hot a breath before the beams do."""
     r = sky.blank(W, H)
     iron, _ = halcyon.truss()
     _, bare = halcyon.exposed(state)
     bar = (iron != "") & (iron != "run")
-    upright = bar & (np.roll(bar, 1, 0) | np.roll(bar, -1, 0))
-    for y, x in zip(*np.nonzero(bare & upright)):
-        sky.paint(r, x, y, "W", "glow")
+    upright = bare & bar & (np.roll(bar, 1, 0) | np.roll(bar, -1, 0))
+    ys, xs = np.nonzero(upright)
+    if not len(xs):
+        return r
+    span = np.abs(xs - PIVOT[0]).max()
+    reach = (.4, .72, 1.01)[stage] * span
+    for y, x in zip(ys, xs):
+        far = abs(x - PIVOT[0])
+        if far > reach:
+            continue
+        below = 0
+        while below < 7 and y + below + 1 < H and upright[y + below + 1, x]:
+            below += 1
+        front = stage < 2 and reach - far < span * .12
+        left = right = 0
+        while left < 4 and upright[y, x - left - 1]:
+            left += 1
+        while right < 4 and upright[y, x + right + 1]:
+            right += 1
+        if left + right > 2 and min(left, right) > 0 and below >= 2 + stage:
+            continue
+        sky.paint(r, x, y, "W" if below < 1 + stage or (front and below < 3) else "V" if below < 3 + stage else "U" if stage else "T", "glow")
     return r
 
 
@@ -206,7 +226,7 @@ def posed(draw):
 
 def charge():
     return (posed(lambda: [fan(-1, k) for k in range(3)]) + posed(lambda: [fan(1, k) for k in range(3)]) + [tail(k) for k in range(3)]
-            + [hangar(k) for k in range(2)] + [f for state in ("hurt", "ruin") for f in posed(lambda: [lattice(state)])])
+            + [hangar(k) for k in range(2)] + [f for state in ("hurt", "ruin") for f in posed(lambda: [lattice(state, k) for k in range(3)])])
 
 
 def ruined():
