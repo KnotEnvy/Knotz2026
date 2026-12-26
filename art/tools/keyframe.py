@@ -234,7 +234,7 @@ def compose(time=2.0):
         s.put(muzzle[0], px + side, py - 17)
 
     s.put(frames("fx/pickup_power")[2], 60, 322)
-    ball, dart = frames("fx/shot_round"), frames("fx/shot_needle")
+    ball, dart = frames("fx/bullet_amber"), frames("fx/bullet_red")
     for ring, reach in enumerate((34, 66, 98)):
         for k in range(5):
             a = np.radians(112 + (k - 2) * 17)

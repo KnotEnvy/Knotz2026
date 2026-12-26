@@ -113,12 +113,6 @@ def deck_turret():
     craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
 
-def effects():
-    g = pixels.grid
-    plain("fx/shot_round", [g(t) for t in pixels.ROUND], [90, 90], [("fly", 0, 1)], "glow")
-    plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
-
-
 def lettering_sheets():
     for font in ("small", "large"):
         order, frames = lettering.sheet(font)
