@@ -368,8 +368,8 @@ export class Score {
       }
       if (finale(s)) return;
       if (this.cued && now >= breath) {
-        if (this.sting(fanfare(s.stage), at)) this.giveWay(at + s.interludeLength - STAMP - now);
-        this.rest = at + (act ? 2.7 : MANIFEST.music[fanfare(s.stage)].sections.all.seconds + 0.2);
+        if (this.sting(fanfare(s.stage), at) && !act) this.giveWay(at + s.interludeLength - STAMP - now);
+        this.rest = at + (act ? 2.4 : MANIFEST.music[fanfare(s.stage)].sections.all.seconds + 0.2);
         this.cued = false;
       }
       if (this.cleared && !this.cued) this.drift(at, t, restOf(s.stage));

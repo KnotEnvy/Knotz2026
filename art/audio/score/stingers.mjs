@@ -28,14 +28,14 @@ function crowned(b) {
   b.play('choir', 'choir', 0, line('D4:4 F4:1 G4:1 A4:7'), { vowel: 'ah', vel: 1 }); b.play('choir', 'choir', 0, line('A4:4 Bb4:1 C5:1 F#5:7'), { vowel: 'ah', vel: 0.9 }); b.play('strings', 'celli', 0, line('D3:4 Bb2:1 C3:1 D3:7'), { kind: 'celli', attack: 0.03 });
 }
 function mustered(b) {
-  floor(b); b.drums('kit', 0, { S: 'x..x..x.xxXxX...', C: '............X...' }); b.roll('kit', 'g', 4, 6, 0.3, 0.9, 8); b.drums('perc', 0, { P: 'X.......X...X...' }); b.play('brass', 'trpts', 0, line(LOW), { kind: 'trumpets' });
-  b.play('brass', 'horns', 0, line('D3:2.25 D4:1.75 D4:1 E4:1 F#4:7'), { kind: 'horns' }); b.play('brass', 'bones', 0, line('D2:4 Bb1:1 C2:1 D2:7'), { kind: 'trombones', attack: 0.05 }); b.play('choir', 'choir', 1, line('A3:7'), { vowel: 'oh', vel: 0.9 });
-  b.play('strings', 'celli', 0, line('D3:4 F3:1 G3:1 A3:7'), { kind: 'celli', trem: 0.3, attack: 0.05 });
+  b.sub('sub', 0, line('A#1:4 G1:1 A1:1 D2:6')); b.play('timp', 'timp', 0, line('Bb1:2 Bb1:2 G1:1 A1:1 D2:4')); b.drums('perc', 0, { P: 'X.....X.X...X...' }); b.roll('kit', 'g', 4, 6, 0.3, 0.8, 8);
+  const low = line('A2:0.75 D3:0.75 E3:0.75 A3:1.75 Bb3:1 C4:1 D4:7'); b.play('brass', 'bones', 0, low, { kind: 'trombones', attack: 0.03 }); b.play('brass', 'horns', 0, line(LOW), { kind: 'horns' }); b.play('strings', 'celli', 0, line('Bb2:4 G2:1 A2:1 D3:7'), { kind: 'celli', trem: 0.4, attack: 0.03 });
+  b.play('choir', 'choir', 0, line('D3:4 D3:1 E3:1 A3:7'), { vowel: 'oh', vel: 1 }); b.play('choir', 'choir', 0, line('F3:4 G3:1 A3:1 D4:7'), { vowel: 'oh', vel: 0.9 }); b.chords('pad', 'pad', 0, [['Bbmaj7', 2], ['Gm', 0.5], ['Am', 0.5], ['Dsus2', 3.5]], { low: 45, attack: 0.03, release: 0.8, v: 0.8 });
 }
 function aloft(b) {
-  b.sub('sub', 0, line('D2:4 A#1:1 C2:1 D2:6')); b.drums('kit', 0, { k: 'X..X..X...X.X...', s: '....X.....XxX...', C: 'X...........X...', r: 'x.x.x.x.x.x.....' }); b.lead('ldsyn', 0, line(CALL)); b.play('strings', 'vlns', 0, line(CALL), { attack: 0.03 });
-  b.play('pluck', 'arp', 0, line('D5:0.5 A5:0.5 F5:0.5 A5:0.5 D5:0.5 A5:0.5 E5:0.5 A5:0.5 F5:0.5 Bb5:0.5 G5:0.5 C6:0.5 F#5:0.5 A5:0.5 D6:0.5 A5:0.5 F#5:0.5 A5:0.5 D6:0.5 A5:0.5')); b.play('brass', 'bones', 0, line('D3:2.25 D3:1.75 Bb2:1 C3:1 D3:7'), { kind: 'trombones', vel: 0.8 });
-  b.bass('bass', 0, line('D2:4^ A#1:1^ C2:1^ D2:7^')); b.power('rhy', 0, [{ b: 0, d: 1.9, p: 38, v: 1 }, { b: 2, d: 0.45, p: 46, v: 1 }, { b: 2.5, d: 0.45, p: 48, v: 1 }, { b: 3, d: 3.6, p: 38, v: 1 }]); b.chords('pad', 'pad', 0, [['D', 2], ['Bb', 0.5], ['C', 0.5], ['Dadd9', 3.5]], { low: 57, attack: 0.03, release: 0.8, v: 0.9 });
+  b.sub('sub', 0, line('G1:4 D#2:1 F2:1 G1:6')); b.drums('kit', 0, { C: 'X...........X...', r: 'x.x.x.x.x.x.x...' }); b.play('strings', 'vlns', 0, line(CALL), { attack: 0.03 }); b.play('bell', 'bells', 0, line('r:6 B5:0.5 D6:0.5 G6:0.5 B6:3'), { vel: 0.8 });
+  b.play('pluck', 'arp', 0, line('G4:0.5 D5:0.5 A5:0.5 D5:0.5 Bb4:0.5 D5:0.5 A5:0.5 D5:0.5 Eb5:0.5 G5:0.5 F5:0.5 A5:0.5 G5:0.5 B5:0.5 D6:0.5 B5:0.5 G5:0.5 B5:0.5 D6:0.5 G6:0.5')); b.play('choir', 'choir', 0, line('D5:4 G5:1 A5:1 B5:7'), { vowel: 'ah', vel: 0.9 });
+  b.play('brass', 'horns', 0, line('Bb3:4 Eb4:1 F4:1 G4:7'), { kind: 'horns', attack: 0.05 }); b.play('strings', 'celli', 0, line('G2:4 Eb3:1 F3:1 G2:7'), { kind: 'celli', attack: 0.03 }); b.chords('pad', 'pad', 0, [['Gm9', 2], ['Ebmaj7', 0.5], ['F', 0.5], ['Gadd9', 3.5]], { low: 55, attack: 0.03, release: 0.8, v: 1 });
 }
 function victory(b) {
   for (let i = 0; i < 4; i++) b.drums('kit', i, i < 3 ? { k: 'X.....x.X.x.....', s: '....X.......X..x', r: 'x...x...x...x...', ...(i ? {} : { C: 'X...............', c: 'X...............' }) } : { k: 'X.......X.......', s: 'X..xX.xXXxXxXXXX', 3: '....x.x.........' });
