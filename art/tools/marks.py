@@ -1,17 +1,17 @@
 """The small signs of the playfield, drawn: darts that point where craft will come from, shells that hang with their
-fuses burning before a flak band goes off, the glint on a gun about to fire, short lengths of lightning for tethers and
-stunned wingmen."""
+fuses burning before a flak band goes off, the glint on a gun about to fire, the sparks a heavy gun throws sideways,
+short lengths of lightning for tethers and stunned wingmen."""
 import numpy as np
 
 import aseio
 import palette
 from palette import ART, rgb
 
-INKS = [(f"{r} {i}", c) for r in ("danger", "fire", "violet", "amber", "scarlet", "oxblood") for i, c in enumerate(palette.RAMPS[r])]
+INKS = [(f"{r} {i}", c) for r in ("danger", "fire", "violet", "amber", "scarlet", "oxblood", "azure", "ivory") for i, c in enumerate(palette.RAMPS[r])]
 
 
-def save(path, frames, tags, ms, pivot):
-    aseio.write(ART / f"{path}.aseprite", frames[0].shape[1::-1], [("art", frames)], [ms] * len(frames), tags, [("pivot", [(0, *pivot)])], INKS)
+def save(path, frames, tags, ms, pivot, layer="art"):
+    aseio.write(ART / f"{path}.aseprite", frames[0].shape[1::-1], [(layer, frames)], [ms] * len(frames), tags, [("pivot", [(0, *pivot)])], INKS)
 
 
 def stamp(rows, key):
@@ -71,6 +71,20 @@ def fuse():
     key = dict(a=("amber", 0), b=("amber", 1), c=("amber", 2), d=("amber", 3), e=("amber", 4), w=("fire", 6))
     frames = [stamp(shell(kind, stage, flick), key) for stage in range(3) for kind in range(4) for flick in range(2)]
     save("fx/flak_fuse", frames, [("far", 0, 7), ("near", 8, 15), ("last", 16, 23)], 90, (2, SEAT))
+
+
+SPARKS = (("..3.", "w4..", "...."), ("....", "w43.", "...2"), ("..43.", "ww4..", "....2"), ("...3.", "w44..", "..3.2"))
+
+
+def spark():
+    """What a heavy gun throws sideways from its muzzle as it fires, for the right-hand side."""
+    key = {"w": ("ivory", 5), "4": ("azure", 4), "3": ("azure", 3), "2": ("azure", 2)}
+    frames = []
+    for rows in SPARKS:
+        img = np.zeros((3, 5, 4), np.uint8)
+        img[:, :len(rows[0])] = stamp(rows, key)
+        frames.append(img)
+    save("fx/muzzle_spark", frames, [("two", 0, 1), ("three", 2, 3)], 33, (0, 1), "glow")
 
 
 GLINTS = (
@@ -137,5 +151,5 @@ def stun():
 
 TETHER = (((1.5, ("violet", 1)), (1.0, ("violet", 2)), (.5, ("violet", 4))),)
 FEED = (((1.2, ("violet", 1)), (.6, ("violet", 3))), ((1.5, ("violet", 2)), (.6, ("danger", 4))))
-JOBS = {"marks/tell": tell, "marks/fuse": fuse, "marks/glint": glint, "marks/stun": stun,
+JOBS = {"marks/tell": tell, "marks/fuse": fuse, "marks/glint": glint, "marks/stun": stun, "marks/spark": spark,
         "marks/tether": lambda: arcs("enemies/mirror_arc", TETHER, 83), "marks/feed": lambda: arcs("bosses/crown_arc", FEED, 91)}
