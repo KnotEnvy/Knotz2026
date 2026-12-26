@@ -1,5 +1,5 @@
 import { Game } from './game.js';
-import { AudioEngine } from './audio.js';
+import { AudioEngine } from './audio/engine.js';
 import { Renderer } from './gfx/renderer.js';
 import { Layout } from './ui/layout.js';
 import { Shell } from './shell.js';

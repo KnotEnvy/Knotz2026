@@ -13,7 +13,7 @@ globalThis.fetch = async url => {
   fetched.push(file);
   return { ok: true, arrayBuffer: async () => new Uint8Array(MANIFEST.files[file].bytes).fill(names.indexOf(file)).buffer };
 };
-const { AudioEngine } = await import('../src/audio.js');
+const { AudioEngine } = await import('../src/audio/engine.js');
 const { CUES } = await import('../src/audio/cues.js');
 const { HANDLERS, PRIORITY } = await import('../src/audio/handlers.js');
 const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');

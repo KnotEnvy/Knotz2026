@@ -46,7 +46,7 @@ async function record(
   const page = await blank();
   const result = await page.evaluate(
     async o => {
-      const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio.js'),
+      const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio/engine.js'),
         { MANIFEST } = await import('/src/audio/manifest.js');
       if (o.turn)
         for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) {

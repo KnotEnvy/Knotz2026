@@ -1,7 +1,7 @@
 import { actAt, sectorAt, two } from '../campaign.js';
 import { h, icon, key, line, setText } from './dom.js';
 import { route } from './route.js';
-import { slider, sound } from './settings.js';
+import { slider, sound } from './inputs.js';
 
 export class PauseBoard {
   constructor(shell) {

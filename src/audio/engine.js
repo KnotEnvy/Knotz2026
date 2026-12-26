@@ -1,13 +1,13 @@
-import { STORMS, bossWarningProgress, interludeProgress, interludeLength } from './timeline.js';
-import { SHIP_IDS } from './game.js';
-import { MANIFEST } from './audio/manifest.js';
-import { Bank, prefetch } from './audio/bank.js';
-import { Mixer } from './audio/mixer.js';
-import { Voices } from './audio/voices.js';
-import { Events } from './audio/events.js';
-import { MIDBOSS } from './audio/tells.js';
-import { SECTORS, Score, filesFor } from './audio/score.js';
-import { Scape, placeFiles } from './audio/scape.js';
+import { STORMS, bossWarningProgress, interludeProgress, interludeLength } from '../timeline.js';
+import { SHIP_IDS } from '../game.js';
+import { MANIFEST } from './manifest.js';
+import { Bank, prefetch } from './bank.js';
+import { Mixer } from './mixer.js';
+import { Voices } from './voices.js';
+import { Events } from './events.js';
+import { MIDBOSS } from './tells.js';
+import { SECTORS, Score, filesFor } from './score.js';
+import { Scape, placeFiles } from './scape.js';
 
 const STAMPS = {
   cleared: [1, 0],

@@ -1,5 +1,5 @@
 import { h, key, line } from './dom.js';
-import { slider, sound, toggle } from './settings.js';
+import { slider, sound, toggle } from './inputs.js';
 
 const KEYS = [
   ['W A S D', 'stick', 'Move'], ['SPACE', 'a', 'Fire'], ['SHIFT', '', 'Focus'], ['C', 'x', 'Roll'], ['X', 'b', 'Special'], ['ESC', 'menu', 'Pause'],

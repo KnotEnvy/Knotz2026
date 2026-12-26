@@ -99,4 +99,3 @@ Object.assign(
   halcyon,
   sovereign,
 );
-export default Game;
