@@ -1,6 +1,7 @@
 """THE CROWN's moving parts: the two towers that leave it to build the lance, the pupil and its lids, the side jewels, the brow gun, and the lance itself with what it leaves on the sea."""
 import numpy as np
 
+from craft import crown_end
 from craft.crown import PALETTE, TOWERS, at, materials, spire
 from sculpt import Model, Palette, Pose, Sheet, develop, layers, rasterise
 from sculpt.canvas import blank
@@ -329,4 +330,4 @@ def vapour(pal):
 
 def build():
     pal = Palette(*PALETTE)
-    return [lancer(pal), orb(pal), lids(pal), jewel(pal), brow(pal), beam(pal), flare(pal), scar(pal), mote(pal), sigil(pal), vapour(pal)]
+    return [lancer(pal), orb(pal), lids(pal), jewel(pal), brow(pal), beam(pal), flare(pal), scar(pal), mote(pal), sigil(pal), vapour(pal)] + crown_end.build(Palette(*PALETTE))
