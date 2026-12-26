@@ -10,6 +10,8 @@ Columns: 8
  48 139 140	water 5
  82 162 146	water 6
 132 190 158	water 7
+180 204 158	water 8
+214 210 164	water 9
 176 214 180	foam 0
 220 236 206	foam 1
 248 250 230	foam 2
@@ -75,3 +77,13 @@ Columns: 8
  96 142 152	pool 1
 150 180 176	pool 2
 234 202 170	pool 3
+  9  30  55	between 0
+ 12  44  75	between 1
+ 13  61  93	between 2
+ 16  80 109	between 3
+ 23 102 122	between 4
+ 38 126 134	between 5
+ 65 150 143	between 6
+107 176 152	between 7
+156 197 158	between 8
+197 207 161	between 9

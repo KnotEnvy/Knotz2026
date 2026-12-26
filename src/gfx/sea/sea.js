@@ -3,7 +3,7 @@ import { CELL } from '../core/atlas.js';
 import { Layer, FLIP, SILHOUETTE, WHITE, rgba, color } from '../core/batch.js';
 import { wrap } from '../core/math.js';
 import { TILE, LACE, waveTile, strokeTile, laceTile } from './patterns.js';
-import { SIM_W, SIM_H, SWELLS, GRID, SEA_VERTEX, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
+import { SIM_W, SIM_H, SWELLS, GRID, SEA_VERTEX, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT, DRAWN_FRAGMENT } from './shaders.js';
 
 export const MARGIN = 8;
 const TICK = 1 / 30;
@@ -13,6 +13,8 @@ const TAU = Math.PI * 2;
 const KEEL = premultiplied('#081c30', 0.8);
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const NEAR = [[3, 150], [2, 196], [1, 232]];
+const SURF = [9, 8, 6.5, 5, 3.5, 2.2, 1.2, .6, 1.6, 3, 4.6, 6.2];
+const FIELD_W = 270, FIELD_H = 450;
 
 function premultiplied(hex, alpha) {
   const c = color(hex);
@@ -31,7 +33,10 @@ export class Sea {
     this.surface = new Layer(512);
     this.glow = new Layer(256);
     this.mask = new Layer(1024);
-    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask];
+    this.marks = new Layer(1024);
+    this.froth = new Layer(64);
+    this.leaf = new Layer(64);
+    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks, this.froth, this.leaf];
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
     this.splatCount = 0;
@@ -59,7 +64,7 @@ export class Sea {
     this.states = states;
     this.lace ||= laceTile();
     for (const state of Object.values(states))
-      if (!this.tiles.has(state)) {
+      if (!state.drawn && !this.tiles.has(state)) {
         const w = state.wind, [m, s] = [state.mid, state.small];
         this.tiles.set(state, [
           waveTile(5, w - m.spread, m.fan, m.short, m.long, 15),
@@ -84,7 +89,19 @@ export class Sea {
     this.program = gpu.program('sea', SEA_VERTEX, SEA_FRAGMENT, [
       'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed',
     ]);
-    this.targets = { bed: gpu.target(w, h), terrain: gpu.target(w, h), under: gpu.target(w, h), surface: gpu.target(w, h), mask: gpu.target(w, h) };
+    this.drawn = gpu.program('drawn', FULLSCREEN, DRAWN_FRAGMENT, [
+      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks', 'uFroth', 'uLeaf',
+    ]);
+    this.targets = {
+      bed: gpu.target(w, h),
+      terrain: gpu.target(w, h),
+      under: gpu.target(w, h),
+      surface: gpu.target(w, h),
+      mask: gpu.target(w, h),
+      marks: gpu.target(w, h),
+      froth: gpu.target(w, h),
+      leaf: gpu.target(w, h),
+    };
     this.impulse = gpu.target(SIM_W, SIM_H);
     this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
     this.foam = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
@@ -139,6 +156,36 @@ export class Sea {
     this.state.swell.forEach(([length], i) => {
       this.swellMove[i * 4] = wrap((time * this.state.swellSpeed * Math.sqrt(length)) / length, 1) * TAU;
     });
+  }
+
+  setDown({ waves, net, lace, leaf, plan }) {
+    const { scroll, across, time, marks } = this, sea = plan.sea;
+    if (!sea) return;
+    const tiled = (layer, sprite, frame = sprite.at(time), right = 0, down = 0) => {
+      const bottom = FIELD_H + scroll + down;
+      for (let y = bottom - sprite.h * Math.ceil((bottom + MARGIN) / sprite.h); y < FIELD_H + MARGIN; y += sprite.h)
+        for (let x = -wrap(across - right, sprite.w) - sprite.w; x < FIELD_W + MARGIN; x += sprite.w) layer.sprite(sprite, frame, x, y);
+    };
+    tiled(this.froth, lace);
+    tiled(marks, net);
+    const beat = Math.floor(time / sea.beat), turn = Math.floor(beat / leaf.frames.length);
+    tiled(this.leaf, leaf, beat - turn * leaf.frames.length, wrap(turn * sea.creep[0], leaf.w), wrap(turn * sea.creep[1], leaf.h));
+    const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
+    const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h;
+    for (let lap = 0; lap <= (span > 0 ? Math.max(0, Math.floor((high - from) / span)) : 0); lap++) {
+      const least = lap ? Math.max(low - lap * span, from) : low, most = high - lap * span;
+      let a = 0, b = list.length >> 2;
+      while (a < b) {
+        const mid = (a + b) >> 1;
+        if (list[mid * 4 + 1] < least) a = mid + 1;
+        else b = mid;
+      }
+      for (let i = a * 4; i < list.length && list[i + 1] <= most; i += 4) {
+        const [name, period] = sea.kinds[list[i + 2]];
+        const frame = waves.at((time + (list[i + 3] / 256) * period) % period, name, false);
+        if (frame >= 0) marks.sprite(waves, frame, list[i] - across, FIELD_H + scroll + lap * span - list[i + 1]);
+      }
+    }
   }
 
   at(x, y) {
@@ -329,13 +376,14 @@ export class Sea {
       step[i] = Math.trunc(this.drift[i]);
       this.drift[i] -= step[i];
     }
-    u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture, this.targets.terrain);
+    const waves = this.waveTextures.get(state) || this.waveTextures.values().next().value;
+    u = gpu.use(this.foamProgram, this.foam[0], this.impulse, waves, this.laceTexture, this.targets.terrain);
     this.field(u);
     gl.uniform1f(u.uTear, (state.tear ?? 0.24) * beats);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
     gl.uniform2i(u.uDrift, step[0], step[1]);
-    gl.uniform2i(u.uMid, this.moved[0], this.moved[1]);
+    gl.uniform2i(u.uMid, this.moved?.[0] || 0, this.moved?.[1] || 0);
     gl.uniform1f(u.uCap, state.caps[0]);
     gl.uniform1f(u.uCapGain, state.caps[1]);
     gl.uniform4f(u.uDecay, state.fade[0] * beats, state.fade[1] * beats, 0.004 * beats, 0.02 * beats);
@@ -361,15 +409,18 @@ export class Sea {
   update(dt) {
     const state = this.state, w = state.wind, t = this.time;
     this.moved ||= new Int32Array(12);
-    [[state.mid, -1], [state.mid, 1], [state.small, -1], [state.small, 1]].forEach(([band, side], i) => {
-      const a = w + side * band.spread, d = t * band.speed * (side > 0 ? 0.86 : 1);
-      this.moved[i * 2] = -Math.round(Math.cos(a) * d);
-      this.moved[i * 2 + 1] = -Math.round(Math.sin(a) * d);
-    });
-    [state.chop, state.rollers].forEach((band, i) => {
-      this.moved[8 + i * 2] = -Math.round(Math.cos(w) * band.speed * t);
-      this.moved[9 + i * 2] = -Math.round(Math.sin(w) * band.speed * t);
-    });
+    if (state.drawn) this.setDown(state.drawn);
+    else {
+      [[state.mid, -1], [state.mid, 1], [state.small, -1], [state.small, 1]].forEach(([band, side], i) => {
+        const a = w + side * band.spread, d = t * band.speed * (side > 0 ? 0.86 : 1);
+        this.moved[i * 2] = -Math.round(Math.cos(a) * d);
+        this.moved[i * 2 + 1] = -Math.round(Math.sin(a) * d);
+      });
+      [state.chop, state.rollers].forEach((band, i) => {
+        this.moved[8 + i * 2] = -Math.round(Math.cos(w) * band.speed * t);
+        this.moved[9 + i * 2] = -Math.round(Math.sin(w) * band.speed * t);
+      });
+    }
     const beats = this.half ? 2 : 1, beat = TICK * beats;
     this.pending = Math.min(this.pending + dt, TICK * 3);
     while (this.pending >= beat) {
@@ -398,14 +449,14 @@ export class Sea {
     };
     const list = (count, pick) => new Float32Array(Array.from({ length: count }, (_, i) => pick(i)).flat());
     return {
-      ramp: list(12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])),
+      ramp: list(state.drawn ? 24 : 12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])),
       foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
       bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')),
-      spark: at(state.spark, dawn?.spark),
       shade: at(state.shade, dawn?.shade),
-      dawn: [...rgb(dawn?.light || '#000000'), dawn ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0],
+      dawn: [...rgb(dawn?.light || '#000000'), dawn?.warmth ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0],
       cool: at('#ffffff', dawn?.cool),
-      gild: list(2, i => rgb(dawn?.gild[i] || '#000000')),
+      gild: list(2, i => rgb(dawn?.gild?.[i] || '#000000')),
+      warm: list(3, i => rgb(dawn?.warm?.[i] || '#000000')),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
     };
   }
@@ -422,6 +473,7 @@ export class Sea {
     batch.draw(this.surface, t.surface, { light });
     gpu.into(t.mask, [0, 0, 0, 0]);
     batch.draw(this.mask, t.mask, { light, blend: 'max' });
+    if (state.drawn) return this.paint(scene, light, ambient, hull);
     gpu.into(scene);
     gpu.blend('none');
     const u = gpu.use(
@@ -457,7 +509,6 @@ export class Sea {
     gl.uniform1f(u.uSteps, steps);
     gl.uniform2fv(u.uLevel, state.level);
     gl.uniform3fv(u.uFoamColor, k.foam);
-    gl.uniform3fv(u.uSpark, k.spark);
     gl.uniform3fv(u.uShade, k.shade);
     gl.uniform4fv(u.uDawn, k.dawn);
     gl.uniform3fv(u.uCool, k.cool);
@@ -467,7 +518,6 @@ export class Sea {
     gl.uniform1f(u.uLustre, state.lustre ?? 1);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);
-    gl.uniform2fv(u.uGlint, state.glint);
     gl.uniform4fv(u.uShore, state.shore);
     gl.uniform2fv(u.uCaustic, state.caustic);
     gl.uniform1f(u.uDepthNoise, state.depthNoise);
@@ -480,6 +530,39 @@ export class Sea {
     gl.uniform3i(u.uGrid, across, this.w, this.h);
     gl.bindVertexArray(gpu.empty);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, (across * 2 + 4) * down);
+    batch.draw(this.glow, scene, { light });
+  }
+
+  paint(scene, light, ambient, hull) {
+    const { gpu, batch, targets: t, state } = this, gl = gpu.gl;
+    gpu.into(t.marks, [0, 0, 0, 0]);
+    batch.draw(this.marks, t.marks, { light });
+    gpu.into(t.froth, [1, 0, 0, 0]);
+    batch.draw(this.froth, t.froth, { light });
+    gpu.into(t.leaf, [0.27, 0.52, 0.53, 1]);
+    batch.draw(this.leaf, t.leaf, { light });
+    gpu.into(scene);
+    gpu.blend('none');
+    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth, t.leaf);
+    const k = this.uniforms ||= this.colours();
+    gl.uniform1f(u.uTime, this.time);
+    gl.uniform1i(u.uTop, this.top);
+    gl.uniform1i(u.uLeft, this.left);
+    gl.uniform2fv(u.uBase, this.base);
+    gl.uniform2fv(u.uSun, state.sun);
+    gl.uniform3fv(u.uRamp, k.ramp);
+    gl.uniform1f(u.uSteps, state.ramp.length);
+    gl.uniform3fv(u.uFoamColor, k.foam);
+    gl.uniform3fv(u.uAmbient, ambient);
+    gl.uniform3fv(u.uHull, hull);
+    gl.uniform3fv(u.uShade, k.shade);
+    gl.uniform3fv(u.uCool, k.cool);
+    gl.uniform1f(u.uWash, state.wash);
+    gl.uniform4fv(u.uPath, this.flash?.path || k.path);
+    gl.uniform3fv(u.uWarm, k.warm);
+    gl.uniform1fv(u.uSurf, SURF);
+    this.flash = null;
+    gpu.fill();
     batch.draw(this.glow, scene, { light });
   }
 }

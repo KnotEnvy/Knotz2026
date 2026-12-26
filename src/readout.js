@@ -162,7 +162,7 @@ export class Readout {
     if (type === 'stage') {
       this.open(game);
       this.slip = null;
-      this.beat = this.quiet || game.practiceStage ? null : { stage: game.stage, age: 0 };
+      this.beat = game.practiceStage ? null : { stage: game.stage, age: 0 };
     } else if (type === 'bossEnter') {
       if (game.practiceStage) this.say('FLAGSHIP DRILL', 2, { tone: 'alert', note: 'Unranked', rank: 2 });
     } else if (type === 'bossDown') {

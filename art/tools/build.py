@@ -17,6 +17,7 @@ import build_yards
 import forge
 import fortress
 import palette
+import sea
 import shallows
 from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, sovereign, tether, zero
 from palette import ART
@@ -121,6 +122,7 @@ JOBS = {
     "deck_turret": deck_turret,
     **build_world.JOBS,
     **shallows.JOBS,
+    **sea.JOBS,
     **fortress.JOBS,
     **build_fx.JOBS,
     **build_yards.JOBS,

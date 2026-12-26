@@ -19,6 +19,7 @@ const STAMPS = {
   'grade-c': [1.08, -1.5],
   'grade-d': [1.15, -3],
 };
+const CLEARED = [1, 1, 0.94, 0.88, 0.97, 0.82, 1.08];
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
@@ -112,6 +113,7 @@ export class AudioEngine {
       ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank(MIDBOSS[stage])] : []),
       ...((flying ? stage < 3 : this.screen === 'end') ? ['sfx-gull'] : []),
       ...(this.near || !flying ? ['sfx-boss'] : []),
+      ...(this.near || this.arriving || !flying ? ['sfx-place'] : []),
       ...bank(this.near && SECTORS[stage]?.boss),
     ];
   }
@@ -124,8 +126,9 @@ export class AudioEngine {
     }
     const music = this.score.needs(state);
     this.near = state.near;
+    this.arriving = state.stageTime < 2;
     this.ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
-    const signature = [this.ship, this.screen, this.near, ...[...music].sort()].join();
+    const signature = [this.ship, this.screen, this.near, this.arriving, ...[...music].sort()].join();
     if (this.music && signature === this.signature) return;
     this.music = music;
     this.signature = signature;
@@ -180,7 +183,10 @@ export class AudioEngine {
   }
   stamped(name) {
     const [rate, gain] = STAMPS[name] ?? STAMPS.cleared;
-    if (this.ready) this.voices.play('stamp', this.now, { rate, gain });
+    if (!this.ready) return;
+    const stage = name === 'cleared' ? this.stage : 0;
+    this.voices.play('stamp', this.now, { rate: rate * (CLEARED[stage] ?? 1), gain });
+    if (stage) this.voices.play('place.' + stage, this.now, { x: 270, gain: -7 });
   }
   _flushUi() {
     const p = this.pendingUi;
@@ -251,6 +257,7 @@ export class AudioEngine {
       outcome: inside ? outcome : null,
       time: Number(g.time) || 0,
       stage: Math.max(1, Math.floor(Number(g.stage) || 1)),
+      stageTime: Number(g.stageTime) || 0,
       warning: bossWarningProgress(g),
       interlude: interludeProgress(g),
       interludeLength: interludeLength(g),

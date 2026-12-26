@@ -47,7 +47,7 @@ export const MID_BOSS = [
     shapes: [part(0, -48, 14, 56), part(0, -88, 38, 14), part(0, 32, 50, 44), part(0, 88, 14, 28)],
   },
 ];
-const MID_BOSS_ECHO = 0.3, REEL = 0.7, WINGS = [-110, 650];
+const MID_BOSS_ECHO = 0.3, REEL = 0.7, WINGS = [-110, 650], DROP = 480, LAND = 0.8;
 const settle = k => 1 - (1 - k) ** 2;
 
 export const midBoss = {
@@ -61,8 +61,9 @@ export const midBoss = {
   },
   _midBossStep(e, h) {
     if (e.age < e.arrive) {
-      const k = settle(e.age / e.arrive);
-      e.y = this.stage === 3 ? e.fromY + (e.holdY - e.fromY) * k : e.holdY;
+      const t = e.age / e.arrive, k = settle(t);
+      if (this.stage === 3) e.y = e.fromY + (e.holdY - e.fromY) * k;
+      else e.y = e.holdY - (this.stage === 1 ? DROP * Math.max(0, 1 - (t / LAND) ** 2) : 0);
       if (this.stage === 2) e.x += (e.fromX - e.baseX) * (1 - k);
       return;
     }

@@ -6,7 +6,7 @@ import { SPARK, VIOLET } from '../fx/effects.js';
 import { fly, put } from './common.js';
 
 const FIRE = art('enemies/mini_fire');
-const TELL = 0.7, AFTER = 0.45, LIFT = 22, HEIGHT = 240, LAND = 0.8, WASH = 0.2, SHUDDER = 0.35;
+const TELL = 0.7, AFTER = 0.45, LIFT = 22, HEIGHT = 240, WASH = 0.2, SHUDDER = 0.35;
 const STATES = ['level', 'damaged', 'crippled'];
 
 const doors = (charge, spent) => (charge > 0 ? (charge < 0.45 ? 1 : 2) : spent > 0.4 ? 2 : spent > 0 ? 1 : 0);
@@ -153,14 +153,14 @@ function landing(view, x, y) {
 function arriving(e, s, ship, view) {
   const stage = view.game.stage, k = clamp(e.age / e.arrive), { fx, dt } = view, x = view.px(e.x), y = view.px(e.y);
   if (stage === 1) {
-    const fell = k / LAND, rise = fell < 1 ? HEIGHT * (1 - fell * fell) : -7 * Math.sin((Math.PI * (k - LAND)) / (1 - LAND));
-    if (fell >= 1 && !s.landed) {
-      s.landed = true;
-      landing(view, x, y);
+    const high = view.px(e.holdY - e.y), sea = view.px(e.holdY), near = 1 - high / HEIGHT;
+    if (high <= 0 && !s.landed) {
+      s.landed = e.age || dt;
+      landing(view, x, sea);
     }
-    if (fell < 1 && Math.floor(e.age / WASH) !== Math.floor((e.age - dt) / WASH) && wet(view, x, y + LIFT))
-      fx.ring(x, y + LIFT, { from: 6, to: 30 + fell * 60, life: 0.6, foam: 0.3 + fell * 0.3, up: 0.08, width: 4 });
-    return Math.round(rise);
+    if (high > 0 && Math.floor(e.age / WASH) !== Math.floor((e.age - dt) / WASH) && wet(view, x, sea + LIFT))
+      fx.ring(x, sea + LIFT, { from: 6, to: 30 + near * 60, life: 0.6, foam: 0.3 + near * 0.3, up: 0.08, width: 4 });
+    return [Math.round(high), s.landed && k < 1 ? Math.round(7 * Math.sin((Math.PI * (e.age - s.landed)) / (e.arrive - s.landed))) : 0];
   }
   if (stage === 3 && k < 1 && fx.random() < dt * 60)
     fx.particle(x + fx.random(-4, 4), y - 52, fx.random(-12, 12), fx.random(-90, -40), 0.45, VIOLET, { size: 2, drag: 0.5 });
@@ -172,7 +172,7 @@ function arriving(e, s, ship, view) {
     s.landed = true;
     if (stage === 3 && wet(view, x, y + LIFT)) fx.ring(x, y + LIFT, { from: 10, to: 76, life: 1, foam: 0.45, up: 0.16, width: 5 });
   }
-  return 0;
+  return [0, 0];
 }
 
 actor('mini', (e, view) => {
@@ -187,9 +187,9 @@ actor('mini', (e, view) => {
   }
   const charge = volley % 2 ? clamp(1 - lead / TELL) : 0, spent = s.heavy ? clamp(1 - (e.age - s.shot) / AFTER) : 0;
   const frame = hull.tag(STATES[hurt])[0] + ship.pose(charge, spent);
-  const rise = arriving(e, s, ship, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
-  const shown = rise || reels ? { ...e, x: e.x + reels * 2, y: e.y - rise * 2 } : e;
-  const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + Math.max(0, rise) });
+  const [high, dip] = arriving(e, s, ship, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
+  const shown = dip || reels ? { ...e, x: e.x + reels * 2, y: e.y + dip * 2 } : e;
+  const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + high });
   const [hx, hy] = hull.point('heavy', frame);
   while (s.hurt < hurt) {
     shed(view, hull, ship.sheds[s.hurt++], x, y);
