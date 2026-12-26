@@ -20,11 +20,11 @@ function pass(r) {
   return p.drive(1.7).room('field', 0.2).eq(['hp', 44, 0.7], ['pk', 1100, 0.6, 5], ['lp', 5200, 0.6]).out(0.7);
 }
 function overload(r) {
-  const p = new Patch(0.78, r), len = 0.6, up = swell(len, 1.3, 0.02), arc = grain(r, 90, 0.05), shake = grain(r, 34, 0.5);
+  const p = new Patch(1.42, r), len = 1.24, up = swell(len, 1.1, 0.02), arc = grain(r, 90, 0.05), shake = grain(r, 34, 0.5);
   for (const [m, g] of [[1, 0.5], [1.012, 0.4], [2.03, 0.3], [3.6, 0.14]]) p.tone(glide(150 * m, 640 * m, len, 1.5), t => up(t) * shake(t), { gain: g, wave: 3 });
   p.hiss(t => up(t) * arc(t), [['hp', 900, 0.6], ['lp', 6500, 0.6]], { gain: 1.1 });
   p.hiss(up, null, { gain: 1, colour: 'pink', sweep: ['bp', glide(260, 2400, len), 0.4] });
-  for (let i = 0; i < 6; i++) clank(p, r, 0.0001 + 0.58 * (i / 6) ** 0.7, 0.5, 300 + 90 * i, 0.03);
+  for (let i = 0; i < 11; i++) clank(p, r, 0.0001 + 1.2 * (i / 11) ** 0.7, 0.5, 280 + 55 * i, 0.03);
   return p.drive(1.8).room('field', 0.18).eq(['hp', 80, 0.7], ['pk', 1500, 0.6, 3], ['lp', 7000, 0.6]).out(0.12);
 }
 function rend(r) {
