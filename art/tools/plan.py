@@ -17,7 +17,7 @@ from palette import ART
 
 FAR = 900
 MOORED = {"coaster": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "buoy_green": (10, 10),
-          "tanker": (54, 240), "tanker_bow": (60, 130), "tanker_stern": (60, 120), "lightship": (24, 86)}
+          "tanker": (54, 240), "freighter": (42, 190), "dock": (64, 152), "barque": (28, 170), "tanker_bow": (60, 130), "tanker_stern": (60, 120), "lightship": (24, 86)}
 
 
 def two():
@@ -56,8 +56,8 @@ def four():
     pieces = [("rig", 3760, 206), ("liner_lost", 4310, 21)]
     life = [
         dict(sprite="buoy_red", x=62, y=70, layer="sea"), dict(sprite="lightship", x=206, y=360, layer="lightship"), dict(sprite="buoy_red", x=78, y=590, layer="sea"), birds("ne", 20, 300, 44, 8, 5),
-        ship("tanker", 22, 860, 13), ship("tanker", 250, 1080, 11), ship("barge", 236, 1330, 13, tow=1), ship("tug", 236, 1385, 13), ship("tanker", 20, 1480, 10), ship("barge_ore", 52, 1700, 14, tow=1), ship("barge", 52, 1778, 14, tow=1), ship("tug", 52, 1834, 14),
-        ship("tanker", 252, 1700, 12), birds("nw", 240, 1500, -40, 8, 4),
+        ship("tanker", 22, 860, 13), ship("freighter", 236, 1060, 11), ship("barge", 236, 1330, 13, tow=1), ship("tug", 236, 1385, 13), ship("dock", 23, 1430, 9), ship("tug", 25, 1542, 9, tow=1), ship("barge_ore", 52, 1700, 14, tow=1), ship("barge", 52, 1778, 14, tow=1), ship("tug", 52, 1834, 14),
+        ship("barque", 228, 1740, 12), ship("tanker", 266, 2060, 12), birds("nw", 240, 1500, -40, 8, 4),
         spout(232, 2400, 3), birds("ne", -10, 2520, 52, 10, 6), spout(34, 2900, -2),
         *adrift(80, 2960, "red", "tin"), *adrift(196, 3080, "teal", "red", "tin"), burning(214, 3130, 30, 3), ship("tanker_stern", 226, 3230, 0, ablaze=[[-10, -30], [12, -14], [-22, -8]]), burning(170, 3300, 34, 4),
         ship("tanker_bow", 52, 3420, 0, ablaze=[[-4, 24], [-20, 12]]), burning(66, 3330, 30, 4), *adrift(120, 3400, "tin", "teal", "red"), burning(24, 3540, 22, 2), dict(sprite="workboat", x=138, y=3560, layer="sea"),

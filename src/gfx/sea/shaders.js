@@ -44,8 +44,9 @@ vec3 mount(vec2 p){
   float v=dot(p,uMountDir),u=dot(p,vec2(-uMountDir.y,uMountDir.x));
   float s=v*uMount.x-uMount.z+.15*sin(u*.0148+v*.0021)+.06*sin(u*.037-v*.006+2.);
   float k=floor(s+.68);
-  float tall=clamp(.66+.42*sin(u*.0150+k*2.4)+.2*sin(u*.041+k*4.7),0.,1.15);
-  return vec3(s-k-(tall-.5)*.1,tall,u+k*37.);
+  float own=sin(k*1.9);
+  float tall=clamp(.63+.2*sin(k*3.3+.5)+.42*sin(u*(.0150+.0062*own)+k*2.4)+(.2+.12*sin(k*2.7))*sin(u*(.041-.012*own)+k*4.7),0.,1.15);
+  return vec3(s-k-(tall-.5)*.1-.035*sin(u*.021+k*3.1),tall,u+k*37.);
 }
 uniform vec4 uRoll;
 vec2 train(vec2 p,float depth){

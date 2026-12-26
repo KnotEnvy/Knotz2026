@@ -145,7 +145,8 @@ export class Sea {
   ridge(x, y) {
     const { heading, length } = this.state.mountain, c = Math.cos(heading), n = Math.sin(heading), v = x * c + y * n, u = y * c - x * n;
     const s = v / length - this.climb + .15 * Math.sin(u * .0148 + v * .0021) + .06 * Math.sin(u * .037 - v * .006 + 2), k = Math.floor(s + .68);
-    const tall = Math.min(1.15, Math.max(0, .66 + .42 * Math.sin(u * .015 + k * 2.4) + .2 * Math.sin(u * .041 + k * 4.7))), d = s - k - (tall - .5) * .1;
+    const own = Math.sin(k * 1.9), broad = .42 * Math.sin(u * (.015 + .0062 * own) + k * 2.4), fine = (.2 + .12 * Math.sin(k * 2.7)) * Math.sin(u * (.041 - .012 * own) + k * 4.7);
+    const tall = Math.min(1.15, Math.max(0, .63 + .2 * Math.sin(k * 3.3 + .5) + broad + fine)), d = s - k - (tall - .5) * .1 - .035 * Math.sin(u * .021 + k * 3.1);
     const fall = Math.min(1, Math.abs(d) / (d > 0 ? .2 : .66)), rest = 1 - fall * fall * (3 - 2 * fall);
     return tall * (d > 0 ? rest : rest ** 1.6);
   }

@@ -223,3 +223,97 @@ def blaze(k, frames=8, size=(37, 41), seed=0):
     for low, step in ((.08, 1), (.26, 2), (.44, 3), (.64, 4)):
         sheet(image, (field > low) & ~(gap & (y < h * .6)), "fire", step)
     return image
+
+
+def freighter(length=188, beam_=40):
+    """A tramp with everything lashed down: five holds under green tarpaulin, lorries and crates on deck, her house amidships and derricks folded flat."""
+    m = Model()
+    h, b = length / 2, beam_ / 2
+    side = [(0, -h), (b * .4, -h + 7), (b * .76, -h + 19), (b * .96, -h + 36), (b, -h + 56), (b, h - 26), (b * .88, h - 9), (b * .54, h - 1)]
+    ring = np.array(side + [(0, h)] + [(-x, y) for x, y in side[:0:-1]])
+    shell(m, ring, [(.94, .99, -3), (.98, 1, 1, "redlead", "keel", 1), (1, 1, 9, "slate", "side", .8), (.93, .985, 9, "steel", "rail", 2.4)], 8.2, "timber", 1.1)
+    for k, (y0, y1) in enumerate(((-h + 28, -h + 46), (-h + 52, -h + 74), (h - 74, h - 54), (h - 48, h - 30))):
+        half = b * (.44 if k == 0 else .6)
+        m.slab(rect(-half - 1.4, y0 - 1.4, half + 1.4, y1 + 1.4), 8, 10.4, "steel", f"coaming{k}", base=1.8, gain=3, layer="deck")
+        m.slab(rect(-half, y0, half, y1), 10.4, 13, "teal", f"tarp{k}", inset=.06, base=1.7, gain=3, layer="deck")
+        for x in np.arange(-half + 4, half - 1, 5):
+            m.paint(rect(x, y0, x + 1, y1), "teal", f"tarp{k}", shift=-1, layer="deck")
+    for x, y, w, d, tall, ramp in ((-6, -h + 61, 5, 11, 5, "ochre"), (5, -h + 62, 5, 11, 5, "ochre"), (-4, h - 66, 9, 7, 6, "timber"), (6, h - 63, 6, 8, 4, "redlead"), (3, h - 40, 10, 8, 5, "timber")):
+        m.slab(rect(x - w / 2, y - d / 2, x + w / 2, y + d / 2), 13, 13 + tall, ramp, f"cargo{x}{y}", inset=.08, base=2, gain=3, layer="super")
+        if ramp == "ochre":
+            m.slab(rect(x - w / 2 + .4, y - d / 2 + .5, x + w / 2 - .4, y - d / 2 + 4), 18, 20, "ochre", f"cab{x}", base=2.8, gain=3, layer="super")
+    m.slab(rect(-b + 4, -14, b - 4, 14), 8, 17, "tin", "house", inset=.03, base=2, gain=3, layer="super")
+    m.slab(rect(-b + 8, -12, b - 8, 5), 17, 24, "tin", "upper", inset=.04, base=2.5, gain=3, layer="super")
+    m.slab(rect(-b, -14, b, -9), 24, 28, "tin", "bridge", inset=.04, base=2.9, gain=3, layer="super")
+    m.slab(ngon(0, 8, 5, 10), 17, 33, "steel", "funnel", inset=.1, base=2, gain=3, layer="super")
+    m.paint(rect(-7, 5, 7, 8.4), "ochre", "funnel", level=2, layer="super")
+    m.slab(ngon(0, 8, 3.4, 8), 33, 33.4, "smoke", "bore", base=0, gain=0, layer="super")
+    for x in np.arange(-b + 6, b - 6, 4.4):
+        m.face([(x, 14.2, 11), (x + 2, 14.2, 11), (x + 2, 14.2, 14), (x, 14.2, 14)], "sodium", "pane", base=1.2, gain=0, layer="glow", weight=1.6)
+    for y, out in ((-h + 49, 18), (h - 51, 18)):
+        m.slab(rect(-1.4, y - 1.4, 1.4, y + 1.4), 8, 32, "ochre", "mast", base=2.4, gain=2, layer="super", weight=1.5)
+        beam(m, (-9, y), (9, y), 1.6, 26, 2, "ochre", "yoke", base=2.4, layer="super", weight=1.4)
+        for x in (-8, 8):
+            for way in (-1, 1):
+                beam(m, (x, y + way * 2), (x * .9, y + way * (out + 2)), 1.5, 15, 1.6, "ochre", "derrick", base=2, layer="super", weight=1.3)
+    m.slab(rect(-4, -h + 15, 4, -h + 21), 8, 11, "steel", "windlass", base=2.6, gain=3, layer="deck")
+    return m
+
+
+def dock(length=150, beam_=62):
+    """A floating dock on a tow line with a trawler still sitting in it on her blocks."""
+    m = Model()
+    h, b = length / 2, beam_ / 2
+    m.slab(rect(-b, -h, b, h), -4, 5, "rust", "pontoon", base=1.6, gain=3)
+    m.face([(-b + 8, -h + 1, 5.3), (b - 8, -h + 1, 5.3), (b - 8, h - 1, 5.3), (-b + 8, h - 1, 5.3)], "tin", "floor", base=.9, gain=2, layer="deck")
+    for y in np.arange(-h + 8, h - 2, 9):
+        m.paint(rect(-b, y, b, y + 1.2), "tin", "floor", shift=-1, layer="deck")
+    for s in (-1, 1):
+        wall = rect(s * b - (0 if s < 0 else 9), -h + 3, s * b + (9 if s < 0 else 0), h - 3)
+        m.slab(wall, 5, 25, "rust", f"wall{s}", inset=.02, base=1.9, gain=3, layer="super")
+        m.face([(x, y, 25.3) for x, y in rect(wall[0][0] + 1.4, -h + 5, wall[1][0] - 1.4, h - 5)], "tin", f"walk{s}", base=2, gain=2, layer="super")
+        for y in np.arange(-h + 12, h - 8, 12):
+            m.paint(rect(-b - 1, y, b + 1, y + 1), "tin", f"walk{s}", shift=-1, layer="super")
+        for y in (-h + 16, h - 30):
+            m.slab(rect(s * (b - 4.5) - 3, y, s * (b - 4.5) + 3, y + 13), 25, 32, "ochre" if y * s > 0 else "tin", f"hut{s}{y:.0f}", inset=.05, base=2.2, gain=3, layer="super")
+        m.slab(ngon(s * (b - 4.5), 6, 1.6, 6), 25, 34, "redlead", "lamp", base=3, gain=0, layer="glow", weight=1.6)
+    side = [(0, -50), (5, -42), (9, -28), (10.4, -10), (10.4, 26), (8.4, 40), (4.6, 46)]
+    ring = np.array(side + [(-x, y) for x, y in side[:0:-1]])
+    shell(m, ring, [(.5, .9, 7), (.9, .97, 12, "redlead", "belly", 1.4), (1, 1, 20, "steel", "strake", 1.6), (.9, .97, 20.2, "steel", "gunwale", 3)], 19, "timber", 1.6)
+    m.slab(rect(-5.6, 10, 5.6, 28), 19, 27, "tin", "wheelhouse", inset=.05, base=2.6, gain=3, layer="super")
+    m.slab(rect(-3, 22, 3, 27), 27, 35, "ochre", "stackpipe", inset=.1, base=2.2, gain=3, layer="super")
+    m.slab(rect(-4.4, -24, 4.4, -12), 19, 21.4, "steel", "fishhold", base=2.2, gain=3, layer="deck")
+    m.slab(rect(-1, -31, 1, -29), 19, 34, "ochre", "foremast", base=2.6, gain=2, layer="super", weight=1.6)
+    for x, y in ((-15, -34), (15, -20), (-15, 20), (15, 34)):
+        beam(m, (x * 1.4, y), (x * .7, y), 2, 14, 2.4, "timber", "shore", base=2.2, layer="deck", weight=1.2)
+    return m
+
+
+def barque(length=150, beam_=25):
+    """A grain ship out of another age, running under bare poles: three masts with their yards braced round, two rags of canvas left."""
+    m = Model()
+    h, b = length / 2, beam_ / 2
+    side = [(0, -h), (b * .3, -h + 9), (b * .64, -h + 21), (b * .92, -h + 40), (b, -h + 62), (b * .98, h - 34), (b * .8, h - 12), (b * .5, h)]
+    ring = np.array(side + [(-x, y) for x, y in side[:0:-1]])
+    shell(m, ring, [(.92, .99, -3), (.96, 1, 1, "redlead", "keel", 1), (1, 1, 6, "slate", "side", .9), (1, 1, 9, "ivory", "strake", 1.6), (.9, .985, 9.2, "timber", "rail", 3)], 7.6, "timber", 1.9)
+    for x in np.arange(-b, b, 3):
+        m.paint(rect(x, -h, x + .8, h), "timber", "deck", shift=-1, layer="deck")
+    beam(m, (0, -h + 4), (0, -h - 17), 2.2, 10, 2, "ochre", "bowsprit", base=2.2, layer="super", weight=1.5)
+    for y0, y1, half, tall in ((-h + 30, -h + 42, 5, 5), (-14, 4, 5.4, 6), (h - 30, h - 8, 7, 6)):
+        m.slab(rect(-half, y0, half, y1), 7.6, 7.6 + tall, "tin", f"cabin{y0:.0f}", inset=.05, base=2.2, gain=3, layer="super")
+    for y0 in (-26, 14):
+        m.slab(rect(-4.4, y0, 4.4, y0 + 8), 7.6, 9.6, "teal", f"hatch{y0}", inset=.06, base=1.8, gain=3, layer="deck")
+    for n, (y, reach) in enumerate(((-h + 48, 23), (6, 25), (h - 36, 19))):
+        m.slab(ngon(0, y, 1.6, 6), 7, 62 - n * 4, "ochre", "mast", inset=.4, base=2.4, gain=2, layer="super", weight=1.6)
+        for k, z in enumerate((22, 34, 45)):
+            half, slew = reach * (1 - k * .2), .3 + .05 * k
+            dx, dy = half * np.cos(slew), half * np.sin(slew)
+            beam(m, (-dx, y + dy), (dx, y - dy), 1.7, z, 2, "ochre", f"yard{n}{k}", base=2.3, layer="super", weight=1.5)
+            if (n, k) in ((0, 0), (1, 1)):
+                cut = [(-.92, 0), (-.5, 8), (-.36, 4), (-.1, 11), (.12, 7), (.3, 10), (.42, 3), (.46, 0)]
+                m.face([(t * dx, y - t * dy - d * .7, z + 1 - d * .35) for t, d in cut], "ivory", f"rag{n}", base=2.1, gain=3, layer="super")
+            elif k < 2:
+                beam(m, (-dx * .8, y + dy * .8 - 1), (dx * .8, y - dy * .8 - 1), 2.4, z + 1.6, 1.4, "ivory", f"furl{n}{k}", base=1.7, layer="super", weight=1.1)
+    for x in (-b * .5, b * .5):
+        m.face([(x - 1, h - 7.6, 9.6), (x + 1.2, h - 7.6, 9.6), (x + 1.2, h - 7.6, 12), (x - 1, h - 7.6, 12)], "sodium", "pane", base=1.6, gain=0, layer="glow", weight=1.8)
+    return m
