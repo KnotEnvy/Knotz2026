@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { compose, leaf } from '../src/ui/layout.js';
 import { commendations } from '../src/commendations.js';
 import { Readout } from '../src/readout.js';
+import { FACES } from '../src/gfx/core/faces.js';
 import { SECTORS, STAGES } from '../src/campaign.js';
 import { Game } from '../src/game.js';
 import { Controls } from '../src/controls.js';
@@ -181,4 +182,31 @@ test('a finger that is down when the window changes goes on from where the aircr
   controls.clear();
   controls.anchor();
   assert.equal(controls.pointer, null);
+});
+
+const inLarge = text => {
+  const { advance, kern, space } = FACES.display;
+  return [...text.toUpperCase()].reduce((w, ch, i, all) => w + (kern[all[i - 1] + ch] || 0) + (advance[ch] || space), 0);
+};
+
+test('every message fits the field in the large face of a phone on its side', () => {
+  const readout = new Readout(), said = [], game = new Game();
+  readout.say = (text, _, { note } = {}) => said.push(text, note);
+  for (const key of ['level', 'escorts', 'sidewinder', 'signature', 'shield', 'reflector', 'bombs', 'lives']) {
+    readout.unnamed = [key];
+    readout.watchStores(game.player, 0);
+  }
+  game.boss = { plate: { left: 1 } };
+  for (const event of [
+    { type: 'bossEnter' }, { type: 'bossGuard' }, { type: 'reactorOpen', value: -1 }, { type: 'reactorOpen', value: 1 }, { type: 'extend' },
+    { type: 'arsenalScatter' }, { type: 'lifeLost' },
+  ])
+    readout.hear(event, Object.assign(game, { practiceStage: 1 }));
+  assert.ok(said.length >= 28, 'all of them were said');
+  for (const text of said.filter(Boolean)) assert.ok(inLarge(text) <= 256, `${text} is ${inLarge(text)} wide`);
+});
+
+test('medals write their thousands as the flight record does', () => {
+  const [, , grazes] = commendations({ outcome: 'victory', stage: 6, shipId: 'manta', hitsTaken: 0, livesLost: 0, grazes: 1270, accuracy: 0, kills: 0 });
+  assert.equal(grazes.note, '1,270 grazes');
 });

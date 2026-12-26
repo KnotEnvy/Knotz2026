@@ -78,6 +78,7 @@ export class Manual {
     const touch = this.shell.layout.box.coarse, [keys, flying] = this.leaves;
     this.order = touch ? [1, 2, 3, 0] : [0, 1, 2, 3];
     (touch ? flying : keys).firstChild.after(this.drag);
+    this.drag.hidden = !touch && !matchMedia('(any-pointer: coarse)').matches;
     this.turn(0, true);
   }
   home() {

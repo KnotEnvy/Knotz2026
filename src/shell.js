@@ -176,6 +176,7 @@ export class Shell {
       dt = this.pacer.step(now - this.last, playing);
     this.last = now;
     const pressed = this.controls.poll();
+    if (pressed.length) this.handle('pad');
     this.stock();
     if (this.stale) this.repaint();
     if (playing) {
@@ -189,8 +190,14 @@ export class Shell {
     if (this.screens[this.screen].alive && now - this.painted >= (this.screens[this.screen].pace ?? PAINT)) this.surfacePaint(now);
   }
 
+  handle(hand) {
+    if (this.hand === hand) return;
+    this.hand = this.root.dataset.hand = hand;
+  }
+
   keydown(event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    this.handle('keys');
     const { code, repeat } = event;
     if (code === 'KeyM' && !repeat) {
       this.toggleMute();
