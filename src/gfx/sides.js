@@ -129,7 +129,8 @@ export function drawSides(layer, view, around) {
   place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
   instruments(layer, right, fy + 12, wide, game);
   panel(layer, 'tag', right, fy + 136, wide, 19);
-  write(layer, 'BEST ' + comma(Math.max(model.best || 0, game.practiceStage ? 0 : game.score)), right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
+  const best = Math.floor(Math.max(model.best || 0, game.practiceStage ? 0 : game.score));
+  write(layer, best ? 'BEST ' + comma(best) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
   if (model.touch) return;
   if (model.lesson && !sighted(game)) controls(layer, right, fy + 166, wide, SHIPS[game.player.shipId]?.special || 'NOVA');
