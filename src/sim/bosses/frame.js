@@ -16,8 +16,9 @@ const BOSS_PHASE_MIN = .55;
 const BOSS_GUARD_K = 2.6;
 const BOSS_GUARD_K_BY_STAGE = [0, BOSS_GUARD_K, 5.2, 5.2, 20, 20, 20];
 const BOSS_GUARD_PAR = [0, .19, .14, .15, .016, .017, .016];
-const BOSS_HP = [0, 4400, 10800, 12600, LEVIATHAN_HP, HALCYON_HP, SOVEREIGN_HP];
+const BOSS_HP = [0, 6800, 19000, 23000, LEVIATHAN_HP, HALCYON_HP, SOVEREIGN_HP];
 const BOSS_GUARD_SMOOTH = .4;
+const PLATE_HP = [0, .5, .4, .4], PLATE_CRACKS = [2 / 3, 1 / 3];
 const FRAY_FROM = 1.4, FRAY_RATE = 3;
 const BOSS_CADENCE = [null,[.9,.68,.6],[.78,.58,.5],[.8,.6,.52]];
 const ACT_ONE_BOSS_PACE_BASE = 1.5, ACT_ONE_BOSS_PACE_K = .6;
@@ -64,8 +65,7 @@ export const bossFrame = {
     const unlocked=this._bossUnlocked(e);
     const phase=e.phase<3&&unlocked&&e.hp<e.maxHp*this._bossGate(e.phase)?e.phase+1:e.phase;
     if(phase>e.phase) {
-      if(e.guard)this._event("bossGuardEnd",e.x,e.y,e.phase);
-      e.guard=false;e.guardUntil=0;
+      if(e.guard)this._dropGuard(e);
       e.phase=phase;e.phaseStart=e.age;this.flash=Math.max(this.flash,.35);this._hold("phase");
       e.fireAt=e.age+1.15;this.bullets.length=0;
       if(e.tell)e.tell=null;
@@ -79,8 +79,7 @@ export const bossFrame = {
       }
     }
     if(e.phase===3&&e.guard&&this._bossUnlocked(e)) {
-      e.guard=false;e.guardUntil=0;
-      this._event("bossGuardEnd",e.x,e.y,3);
+      this._dropGuard(e);
     }
     if(this.stage<=3&&!e.tell&&e.age>2.8&&e.age>=e.fireAt-BOSS_TELL)
       e.tell=this.stage===1?this._vesperGuns(e.phase,(e.salvo||0)+1):this.stage===2?this._aureliaGuns(e,(e.salvo||0)+1):this._crownGuns(e,(e.salvo||0)+1);
@@ -123,8 +122,26 @@ export const bossFrame = {
   _bossUnlockAt(e) {
     return Math.max(this._bossLearnEnd(e)-(e.learnShift||0),(e.phaseStart||0)+this._bossPhaseMin(e));
   },
+  _raiseGuard(e) {
+    e.guard=true;e.guardUntil=this._bossUnlockAt(e);
+    if(PLATE_HP[this.stage])e.plate={hp:e.maxHp*PLATE_HP[this.stage],span:Math.max(.01,e.guardUntil-e.age),left:1,cracks:0};
+    this._event("bossGuard",e.x,e.y,e.phase);
+  },
+  _dropGuard(e) {
+    if(e.plate)this._event("plateBreak",e.x,e.y,e.phase);
+    e.guard=false;e.guardUntil=0;e.plate=null;
+    this._event("bossGuardEnd",e.x,e.y,e.phase);
+  },
+  _chipPlate(e) {
+    const plate=e.plate,room=e.guardUntil-(e.phaseStart||0)-this._bossPhaseMin(e);
+    e.learnShift=(e.learnShift||0)+Math.max(0,Math.min(room,e.guardAbsorb/plate.hp*plate.span));
+    e.guardAbsorb=0;e.guardUntil=this._bossUnlockAt(e);
+    plate.left=this._clamp((e.guardUntil-e.age)/plate.span,0,1);
+    while(plate.left<PLATE_CRACKS[plate.cracks])this._event("plateCrack",e.x,e.y,++plate.cracks);
+  },
   _updateBossGuard(e,h) {
     if(!(h>0))return;
+    if(e.plate){this._chipPlate(e);return;}
     const absorbed=e.guardAbsorb||0;e.guardAbsorb=0;
     e.absorbRate=(e.absorbRate||0)+(absorbed/e.maxHp/h-(e.absorbRate||0))*Math.min(1,h/BOSS_GUARD_SMOOTH);
     if(!e.guard)return;

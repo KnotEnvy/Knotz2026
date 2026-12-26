@@ -40,6 +40,10 @@ test('cover clears newly arriving fire for its fixed duration, freezes while pau
   const age=b.age;g.mode='paused';g.update(.1,{});assert.equal(b.age,age);g.mode='playing';
   b.age=b.cover.until;g.bullets=[{x:p.x,y:p.y,r:5}];g._applyReactorCover();g._collide();assert.equal(p.hp,3);
 });
+test('a broken reactor takes a bite out of the ship that carried it',()=>{
+  const g=arena(),b=g.boss;b.age=b.reactor.opensAt;const hull=b.hp;shotAt(g,b.reactor.x,b.reactor.y,999);
+  assert.ok(Math.abs(hull-b.hp-b.maxHp*.06)<1);
+});
 test('piercing fire strikes a reactor once per projectile, and specials cannot buy the side objective',()=>{
   const g=arena(),b=g.boss,r=b.reactor;b.age=r.opensAt;g._updateEnemies(0);
   const shot=shotAt(g,r.x,r.y,13,'pierce');g._collide();
@@ -50,7 +54,7 @@ test('a centered firing plan leaves the optional reactors intact for every airfr
   for(const ship of ['kestrel','manta','wraith'])for(const focus of [false,true]){
     const g=new Game();g.selectShip(ship);g.startDrill(2);const phases=new Set();
     Object.assign(g.player,{level:4,power:4,escorts:0,sidewinder:0,signature:0,lives:9});g._syncEscortSlots();g._syncOrbitals();
-    for(let frame=0;frame<60*75&&g.mode==='playing';frame++){
+    for(let frame=0;frame<60*120&&g.mode==='playing';frame++){
       g.update(1/60,{fire:true,focus});if(g.boss)phases.add(g.boss.phase);
     }
     assert.equal(g.mode,'victory',ship+' retains the ordinary main-hull route');

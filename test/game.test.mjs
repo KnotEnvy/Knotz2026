@@ -224,7 +224,7 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.age = 10;
   boss.hp = boss.maxHp * .44 + 20;
   game._damageEnemy(boss, 400);
-  assert.ok(boss.guardUntil <= 14.5 && boss.guardUntil > 14.4);
+  assert.ok(boss.guardUntil <= 14.5 && boss.guardUntil > 10);
   boss.age = 14.5;
   game.update(1/60, {});
   assert.equal(boss.phase, 3);
@@ -238,7 +238,7 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = 20;
   game._damageEnemy(boss, 100);
   assert.equal(boss.hp, 1);
-  assert.ok(boss.guardUntil <= 23.5 && boss.guardUntil > 23.4);
+  assert.ok(boss.guardUntil <= 23.5 && boss.guardUntil > 19);
   boss.age = 23.5;
   game.update(1/60, {});
   assert.equal(boss.guard, false);

@@ -84,13 +84,13 @@ test('selectShip resets the airframe to a bare sortie loadout', () => {
   assert.equal(game.player.shield, 1); assert.equal(game.player.maxShield, 1);
 });
 
-test('guarded damage speeds the boss clock: a maxed arsenal kills Vesper far sooner than the drill kit', () => {
+test('shooting the armour off speeds the boss clock: a maxed arsenal kills Vesper sooner than the drill kit', () => {
   for (const ship of SHIPS) {
     const drill = duel(ship, 1, DRILL_VESPER), maxed = duel(ship, 1, MAXED), reference = duel(ship, 1, REFERENCE);
-    assert.ok(drill.time > 21 && drill.time < 24.5, ship + ' drill kit keeps the authored pace: ' + drill.time.toFixed(2));
-    assert.ok(maxed.time > 13 && maxed.time < 18, ship + ' a P15 full kit kills Vesper in 13-18 s: ' + maxed.time.toFixed(2));
-    assert.ok(reference.time > 12 && reference.time < 15.5, ship + ' the P25 reference kit kills Vesper in 12-15.5 s: ' + reference.time.toFixed(2));
-    assert.ok(drill.time - maxed.time > 3 && maxed.time > reference.time, ship + ' power is rewarded');
+    assert.ok(drill.time > 13.8 && drill.time < 16.5, ship + ' the drill kit under a held aim takes 14-16 s: ' + drill.time.toFixed(2));
+    assert.ok(maxed.time > 12.5 && maxed.time < 14, ship + ' a P15 full kit kills Vesper in about 13 s: ' + maxed.time.toFixed(2));
+    assert.ok(reference.time > 12.5 && reference.time < 14, ship + ' the P25 reference kit cannot skip the phases: ' + reference.time.toFixed(2));
+    assert.ok(drill.time - maxed.time > 1, ship + ' power is rewarded');
     assert.deepEqual(maxed.guards, [1, 2, 3], 'every phase still raises its guard cue');
     assert.deepEqual(maxed.ends, [1, 2, 3], 'and ends it');
   }
@@ -103,6 +103,28 @@ test('no boss phase is shorter than 55% of its authored learn window, however st
     const ends = [...starts.slice(1), time];
     starts.forEach((start, i) => assert.ok(ends[i] - start >= minimum[i] - 1/60,
       `stage ${stage} phase ${i + 1} lasted ${(ends[i] - start).toFixed(2)} s`));
+  }
+});
+
+test('an Act I flagship under armour cracks twice and breaks when it is shot, sooner than if it is left alone', () => {
+  for (const stage of [1, 2, 3]) {
+    const run = damage => {
+      const game = quiet(); game.stage = stage; game._spawnBoss(); const boss = game.boss, seen = [], lefts = [];
+      boss.age = 3; boss.y = 285; boss.hp = boss.maxHp * .72 - 10; game._damageEnemy(boss, 1);
+      assert.equal(boss.plate.left, 1);
+      for (let i = 0; i < 120 * 12 && boss.phase === 1; i++) {
+        boss.age += 1/120; boss.fireAt = 999; game.events = [];
+        if (damage) game._damageEnemy(boss, boss.maxHp * damage / 120);
+        game._updateBoss(boss, 1/120); seen.push(...types(game).filter(t => /^(plate|bossG|bossPhase)/.test(t)));
+        if (boss.plate) lefts.push(boss.plate.left);
+      }
+      return { seen, lefts, age: boss.age, plate: boss.plate };
+    };
+    const shot = run(.2), idle = run(0);
+    assert.deepEqual(shot.seen, ['plateCrack', 'plateCrack', 'plateBreak', 'bossGuardEnd', 'bossPhase']);
+    assert.ok(shot.lefts.every((left, i) => !i || left < shot.lefts[i - 1]), 'every volley takes some of it');
+    assert.equal(shot.plate, null);
+    assert.ok(idle.age - shot.age > 1, `sector ${stage}: firing ends the armour ${(idle.age - shot.age).toFixed(2)} s sooner`);
   }
 });
 

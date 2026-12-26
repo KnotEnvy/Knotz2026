@@ -13,6 +13,7 @@ const WAKE_REACH = 46, TURNED_DAMAGE = 14;
 const GRAZE_REACH = 24, GRAZE_WAKE = .045, GRAZE_WAKE_CLOSE = .05;
 const CONTACT = .72;
 const FLAK_SCREEN_TIME = .3;
+const TORPEDO_BOW = 12;
 const SHARD_CELL = 24;
 const BIG_TARGETS = new Set(["boss","bomber","turret","carrier","mini","hull","hullTurret","gunboat",
   "boxBomber","foundry","foundryBay","station","stationTurret","satellite","mirrorEscort"]);
@@ -59,7 +60,7 @@ export const collisions = {
         const armorStopped=(e.type==="boss"&&e.hp===previousHp)||((e.type==="boss"||e.type==="hull"||e.type==="station")&&e.turretsAlive>0)||
           ((e.type==="boss"||e.type==="foundry")&&e.baysAlive>0)||(e.type==="boss"&&e.escortsAlive>0);
         const heavy=shot.kind==="missile"||shot.kind==="torpedo";
-        if(!armorStopped)e.flash=heavy?.95:shot.kind==="pierce"?.72:.5;
+        if(!armorStopped||e.plate)e.flash=heavy?.95:shot.kind==="pierce"?.72:.5;
         const burst=shot.kind==="missile"||(shot.kind==="torpedo"&&BIG_TARGETS.has(e.type));
         if(this._pierces(shot)&&!burst) {
           shot.hitIds.push(e.id);
@@ -106,6 +107,7 @@ export const collisions = {
       }
     }
     if(p.signature>0&&p.shipId==="kestrel")this._flakScreen();
+    if(p.shipId==="manta")this._torpedoBow();
     let reflected=0,eats=0;
     const flushDefense=()=>{
       if(reflected){this.stats.reflected+=reflected;this._event("reflect",p.x,p.y,reflected);}
@@ -211,10 +213,7 @@ export const collisions = {
     const floor=this._bossUnlocked(e)?0:Math.max(1,Math.floor(e.maxHp*this._bossGate(e.phase))-1);
     const attempted=e.hp-amount;
     if(floor>0&&attempted<=floor) {
-      if(!e.guard) {
-        e.guard=true;e.guardUntil=this._bossUnlockAt(e);
-        this._event("bossGuard",e.x,e.y,e.phase);
-      }
+      if(!e.guard)this._raiseGuard(e);
       e.guardAbsorb=(e.guardAbsorb||0)+Math.min(amount,floor-attempted);
     }
     e.hp=Math.max(floor,attempted);
@@ -238,6 +237,22 @@ export const collisions = {
         }
       }
     }
+    this._screened(eaten,ex,ey);
+  },
+  _torpedoBow() {
+    let eaten=0,ex=0,ey=0;
+    for(const shot of this.shots) {
+      if(shot.dead||shot.kind!=="torpedo")continue;
+      for(const b of this.bullets) {
+        if(b.dead||b.kind==="void"||(b.x-shot.x)**2+(b.y-shot.y)**2>=(TORPEDO_BOW+b.r)**2)continue;
+        b.dead=true;
+        if(!eaten){ex=b.x;ey=b.y;}
+        eaten++;
+      }
+    }
+    this._screened(eaten,ex,ey);
+  },
+  _screened(eaten,ex,ey) {
     if(!eaten)return;
     this.stats.flakEats+=eaten;
     const existing=this.events.find(event=>event.type==="flakEat");
