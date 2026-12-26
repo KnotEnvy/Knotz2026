@@ -89,16 +89,19 @@ function soft(seed, grid) {
   return out;
 }
 
+const nearest = d => (d >= LACE / 2 ? d - LACE : d < -LACE / 2 ? d + LACE : d);
+
 function net() {
   const n = LACE, rnd = random(8), out = new Uint8Array(n * n), gate = soft(19, 6), k = (Math.PI * 2) / n;
   const points = Array.from({ length: 58 }, () => [rnd() * n, rnd() * n]);
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
       const px = x + 2.2 * Math.sin(y * k * 4) + 1.3 * Math.sin(y * k * 9 + 1), py = y + 1.8 * Math.sin(x * k * 5 + 2);
+      const g = gate[y * n + x];
+      if (g <= 0.3) continue;
       let a = 1e9, b = 1e9, c = 1e9;
       for (const [qx, qy] of points) {
-        const dx = ((((px - qx) % n) + n * 1.5) % n) - n / 2, dy = (((((py - qy) % n) + n * 1.5) % n) - n / 2) * 1.55,
-          d = Math.hypot(dx, dy);
+        const dx = nearest(px - qx), dy = nearest(py - qy) * 1.55, d = dx * dx + dy * dy;
         if (d < a) {
           c = b;
           b = a;
@@ -108,8 +111,8 @@ function net() {
           b = d;
         } else if (d < c) c = d;
       }
-      const g = gate[y * n + x], line = b - a < 0.5 + 1.6 * g && g > 0.3;
-      out[y * n + x] = line ? (c - a < 2.6 && g > 0.5 ? 255 : 128) : 0;
+      const near = Math.sqrt(a);
+      if (Math.sqrt(b) - near < 0.5 + 1.6 * g) out[y * n + x] = Math.sqrt(c) - near < 2.6 && g > 0.5 ? 255 : 128;
     }
   return out;
 }
