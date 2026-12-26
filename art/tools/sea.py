@@ -1,22 +1,22 @@
-"""The sea of sector 1, drawn the way the title's sea is drawn: flat tones, and waves as a lit line over a dark lens.
+"""The sea of sector 1: one surface, drawn.
 
-Depth is flat steps of the water ramp with clean edges: the deep and its trenches, drowned plateaus, the slope, the shelf, and
-the water over the sand. Every wave is a small drawing with eight frames of life: it rises, travels a few pixels down the wind,
-breaks and is gone, then rises again in the same place. They stand in sets, a heavy swell with smaller ones gathered round it
-and calm water between. The shallows keep pools of sand, a net of light and beds of weed and coral; the dawn lies across the
-water as a road of warm strokes; and foam is a lace of drawn cells that the game thins out as it drains.
+All of the water carries one pattern of leaves, light on the windward side and shade under it, lying across the wind on a
+slanted lattice that closes over a tile; the game lays it down the whole sea and lets it drift. Depth is a soft field of tone
+under that pattern: channels and shoals set down by hand along the sector, in half steps of the water ramp, their edges broken
+by the leaves themselves. On it stand a few sets of heavy swells, each a long soft shape a tone lighter above its crest and a
+tone darker below. The shelf keeps its flat steps, pools of sand, a net of light and beds of weed and coral; the dawn lights
+the leaves that face it; and foam is a threshold map of round clumps that the game thins out as it drains.
 """
-import re
 
 import numpy as np
 from scipy import ndimage
 
 import aseio
-from chart import curve
 from palette import ART
 
 CUTS = (20, 90, 150, 186, 204, 228, 244)
 DEEP = 2
+STEPS = 20     # of the water ramp: step 2t + 1 is tone t, the steps between are half tones, step 0 lies under the darkest
 CODES = {".": 0, "x": 1, "o": 2, "O": 3, "*": 4, "w": 5, "W": 6, "X": 7}
 INK = np.array([(k * 30, 0, 0, 255 * (k > 0)) for k in range(8)], np.uint8)
 
@@ -25,91 +25,28 @@ def drawing(rows):
     return np.array([[CODES[c] for c in row] for row in rows])
 
 
-def row(width, at, spec):
-    """A line of a drawing from its runs: row(12, 2, "o3O4o2") is two blanks, three o, four O, two o, a blank."""
-    out = ["."] * width
-    for ink, count in re.findall(r"(\D)(\d+)", spec):
-        out[at:at + int(count)] = ink * int(count)
-        at += int(count)
-    assert at <= width, spec
-    return "".join(out)
-
-
-def part(line, low, high):
-    """The middle of a line, by share of its inked length."""
-    on = np.nonzero(line)[0]
-    out = np.zeros_like(line)
-    if len(on):
-        a, b = on[0] + int(round(len(on) * low)), on[0] + int(round(len(on) * high))
-        out[a:b] = line[a:b]
-    return out
-
-
-def lens(rows, gaps, cap=False, reach=5, tops=1):
-    """Eight frames from one drawing: the hollow first, then the lit line, the whole lens travelling, the crest parting at
-    `gaps`, scraps. The first `tops` rows are lit: the crest line, and under it the shoulder of a heavy swell."""
-    full = drawing(rows)
-    h, w = full.shape
-    lit, belly = list(full[:tops]), list(full[tops:])
-    blank = np.zeros(w, int)
-    crest = lit[0]
-    parted = crest.copy()
-    for a, b in gaps:
-        parted[a:b] = 0
-    pieces = np.where(parted == 3, 2, parted)
-    scraps = blank.copy()
-    lab, n = ndimage.label(pieces)
-    for k in range(1, n + 1):
-        on = np.nonzero(lab == k)[0]
-        if len(on) > 3:
-            scraps[on[1]:on[-1]] = 2
-    last = part(scraps, .3, .62)
-    top = np.where(crest == 3, 4, crest) if cap else crest
-    under, none = lit[1:], [blank] * (tops - 1)
-    stages = [
-        ([blank, *none, part(belly[0], .25, .75)], 0, 0),
-        ([part(crest, .22, .78), *(part(u, .2, .8) for u in under), belly[0], *(part(b, .15, .85) for b in belly[1:len(belly) // 2])], 0, 0),
-        ([crest, *under, *belly], 0, 0),
-        ([crest, *under, *belly], 1, 0),
-        ([top, *under, *belly], 2, 0),
-        ([parted, *(np.where(part(u, .1, .9) == 3, 2, part(u, .1, .9)) for u in under), belly[0], *(part(b, .2, .8) for b in belly[1:max(2, len(belly) - 1)])], 3, 0),
-        ([scraps, *none, part(belly[0], .2, .8), *(part(b, .3, .7) for b in belly[1:len(belly) // 2])], 4, 1),
-        ([last, *none, part(belly[0], .36, .64)], 5, 1),
-    ]
-    frames = []
-    for lines, dx, dy in stages:
-        f = np.zeros((h + 1, w + reach), int)
-        for k, line in enumerate(lines):
-            at = int(round(dx * reach / 5))
-            f[k + dy, at:at + w] = line
-        frames.append(f)
-    return frames
-
-
 def strip(*frames):
     wide = max(len(r) for f in frames for r in f)
     return [drawing([r.ljust(wide, ".") for r in f]) for f in frames]
 
 
-def heavy(width, crest, shoulder, foot, *body, gaps):
-    rows = [row(width, *crest), row(width, *shoulder), row(width, *foot), *(row(width, *b) for b in body)]
-    return lens(rows, gaps, reach=7, tops=3), HEAVY_MS
+WIND = (.35, .94)       # down the wind, one for the sector: crests lie across it, rising to the right
 
 
 def wake(long, count=16):
     """Foam carried off down the wind from the foot of a rock: two strands that part as they go, scraps between them,
     sixteen frames to run four places on."""
-    ax, ay, pitch = .74, .67, long / 8
+    (ax, ay), pitch = WIND, long / 8
     frames = []
     for f in range(count):
-        image = np.zeros((int(long * ay) + 12, int(long * ax) + 14), int)
+        image = np.zeros((int(long * ay) + 12, int(long * ax) + 16), int)
         for k in range(8):
             for side in (-1, 0, 1):
                 s = ((k + (.25, 0, .55)[side + 1]) * pitch + f * pitch / 4) % long
                 if side == 0 and k % 2:
                     continue
                 off = side * (1.5 + s * .17) + (0, .6, -.5, .3)[k % 4]
-                x, y = int(round(5 + s * ax - off * ay)), int(round(4 + s * ay + off * ax))
+                x, y = int(round(7 + s * ax - off * ay)), int(round(4 + s * ay + off * ax))
                 size = (4 if s < long * .25 else 3 if s < long * .5 else 2 if s < long * .8 else 1) + (k % 3 == 0)
                 ink = 6 if s < long * .3 else 5 if s < long * .62 else 4
                 image[y, x:x + size - (side == 0)] = ink if side else max(4, ink - 1)
@@ -119,108 +56,85 @@ def wake(long, count=16):
     return frames
 
 
-HEAVY_MS = [280, 280, 640, 640, 640, 360, 300, 260]
-SWELL_MS = [220, 220, 520, 520, 520, 260, 220, 220]
-CHOP_MS = [110, 120, 260, 260, 220, 130, 120, 110]
-RIPPLE_MS = [100, 100, 220, 220, 200, 110, 100, 100]
+# how a swell lives: (share of its length, of its light, of its shade, pixels down the wind, lip)
+SWELL_LIFE = ((.55, .4, .5, 0, 0), (.82, .75, .8, 0, 0), (1, 1, 1, 0, 0), (1, 1, 1, 1, 1), (1, 1, 1, 2, 1), (1, .7, .9, 3, 2), (.9, 0, .7, 3, 0), (.7, 0, .35, 4, 0))
+
+
+def swell(half, light, dark, lips):
+    """A heavy swell: a long soft shape lying across the wind, its crest slanted and bowed, a tone lighter for `light`
+    rows above the crest and a tone darker for `dark` rows below, a lip of light breaking along `lips`. Eight frames: it
+    gathers, stands, rolls a few pixels down the wind, loses its light and sinks."""
+    frames = []
+    w, h = half * 2 + 10, int(half * .68) + light + dark + 14
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    for long, lit, shade, travel, lip in SWELL_LIFE:
+        u = x - (half + 3 + round(travel * WIND[0]))
+        reach = half * long
+        crest = (int(half * .34) + light + 5 + travel) - u * .34 + (u / half) ** 2 * 3.4 + np.sin(u / 6.5 + half) * 1.1
+        full = np.clip(1 - (np.abs(u) / reach) ** 2.6, 0, 1)
+        v, on = y - np.round(crest), full > .05
+        up, down = np.round(light * lit * full ** .7), np.round(dark * shade * full ** .5)
+        image = np.zeros((h, w), int)
+        image[on & (v >= 0) & (v < down)] = 7
+        image[on & (v >= 0) & (v < np.round(down * .6))] = 1
+        image[on & (v >= -up) & (v < 0)] = 2
+        if lip:
+            for k, (a, b) in enumerate(lips):
+                if lip == 2:
+                    a, b = a + 1 + k, b - 2
+                image[on & (u >= a) & (u < b) & (v == -up) & (up > 0)] = 3
+        frames.append(image)
+    return frames
+
+
+HEAVY_MS = [300, 300, 640, 640, 640, 420, 360, 300]
+SWELL_MS = [240, 240, 520, 520, 520, 340, 280, 240]
 BREAK_MS = [200, 170, 150, 170, 220, 300, 340, 300]
-GUST_MS = [130] * 8
 
 MARKS = {
-    # heavy swells of the deep: a lit shoulder two rows deep under the crest line, a body of several rows with a darker heart
-    "h0": heavy(62, (18, "o12O14o9"), (8, "o11O28o11"), (3, "o20O16o20"), (1, "x8X44x8"), (0, "x10X42x10"), (2, "x14X32x13"), (6, "x12X24x14"), (12, "x38"), (21, "x22"), gaps=[(27, 31), (41, 44)]),
-    "h1": heavy(50, (14, "o9O11o8"), (6, "o9O22o9"), (2, "o16O12o17"), (0, "x7X35x7"), (1, "x10X28x10"), (4, "x10X20x12"), (9, "x32"), (16, "x18"), gaps=[(22, 25)]),
-    "h2": heavy(44, (20, "o6O10o5"), (10, "o10O18o5"), (4, "o14O14o10"), (2, "x8X28x6"), (0, "x10X26x8"), (3, "x10X18x10"), (9, "x26"), (15, "x14"), gaps=[(27, 30)]),
-    "h3": heavy(56, (10, "o10O12o6"), (4, "o12O20o14"), (1, "o18O14o20"), (0, "x8X38x9"), (1, "x10X34x10"), (4, "x12X24x12"), (10, "x34"), (18, "x20"), gaps=[(18, 21), (30, 32)]),
-    # the swells that follow them
-    "s0": (lens(["......ooooooooOOOOOooo..........",
-                 "...oooooooOOOOOOOOooooooo.......",
-                 "xxxxxXXXXXXXXXXXXXXXXXXXXxxxxxx.",
-                 "...xxxxxxXXXXXXXXXXxxxxxxxx.....",
-                 ".......xxxxxxxxxxxxxx..........."], [(12, 14)], tops=2), SWELL_MS),
-    "s1": (lens(["....oooooooOOOooo......",
-                 "xxxxXXXXXXXXXXXXXXxxxx.",
-                 "...xxxxxxxxxxxxxxx....."], [(10, 12)]), SWELL_MS),
-    "s2": (lens(["...ooooooOOOOooooo....",
-                 "xxxxXXXXXXXXXXXXXxxxx.",
-                 "..xxxxxxxxxxxxxxxx....",
-                 "......xxxxxxxx........"], [(8, 10), (14, 16)], cap=True), SWELL_MS),
-    "s3": (lens(["...oooooOOOoooo...",
-                 ".xxxxxxxxxxxxxxxx.",
-                 "...xxxxxxxxxxx...."], [(7, 9), (13, 14)]), SWELL_MS),
-    # the working chop
-    "c0": (lens(["..ooooOOoo..",
-                 "xxxxxxxxxxxx",
-                 "..xxxxxxx..."], [(5, 7)], cap=True), CHOP_MS),
-    "c1": (lens(["..oooOOooo.",
-                 "xxxxxxxxxxx",
-                 "...xxxxx..."], [(6, 8)]), CHOP_MS),
-    "c2": (lens([".oooOo.",
-                 "xxxxxxx"], [(3, 4)]), CHOP_MS),
-    "c3": (lens([".oooo",
-                 "xxxx."], [(2, 3)]), CHOP_MS),
-    "c4": (lens(["ooooo.",
-                 ".xxxxx"], [(2, 3)]), CHOP_MS),
-    # ripples over the shelf
-    "r0": (lens([".ooOo.",
-                 "xxxxxx"], [(3, 4)], reach=3), RIPPLE_MS),
-    "r1": (lens(["oooo",
-                 ".xxx"], [(2, 3)], reach=3), RIPPLE_MS),
-    "r2": (lens(["..oooOOoo.",
-                 "xxxxxxxxxx",
-                 "..xxxxx..."], [(4, 6)], reach=3), RIPPLE_MS),
-    "r3": (lens(["oOo",
-                 "xxx"], [], reach=3), RIPPLE_MS),
-    "r4": (lens([".ooooo.",
-                 "xxxxxxx"], [(3, 4)], reach=3), RIPPLE_MS),
-    # the sun on a facet, for an instant
-    "k0": (strip([".*."], [".*.", "*W*", ".*."], [".w."], [".*."]), [80, 100, 80, 80]),
-    # breakers on the weather face of a reef: the swell gathers, bursts white, and drains away in broken patches
+    # the heavy swells and the lesser ones that stand with them
+    "h0": (swell(36, 5, 7, ((-20, -5), (3, 17))), HEAVY_MS),
+    "h1": (swell(30, 5, 6, ((-13, 2), (9, 19))), HEAVY_MS),
+    "h2": (swell(26, 4, 6, ((-8, 8),)), HEAVY_MS),
+    "m0": (swell(20, 4, 5, ((-6, 6),)), SWELL_MS),
+    "m1": (swell(16, 3, 4, ()), SWELL_MS),
+    "m2": (swell(13, 3, 4, ()), SWELL_MS),
+    # breakers on the weather face of a reef: the swell gathers, bursts into round clumps of white and drains in pieces
     "b0": (strip(
         ["", "...oooooooo.....", "..xxxxxxxxxx...."],
         ["", "..ooooOOOOoo....", ".xxxxxxxxxxxx...", "...xxxxxxxx....."],
-        ["", "..oo*wwww*oo....", ".xxxxxxxxxxxxx..", "...xxxxxxxxx...."],
-        ["", "...*wWWWWWw*o...", "..*wWWwWWWWw*...", "..xxwwwwwwxxxx..", "....xxxxxxxx...."],
-        ["", "....wWWwWWWw*...", "...*wWWWwWWww*..", "...*ww*wWw*ww*..", "....x*w*ww*x....", "......xxxx......"],
-        ["", ".....wWw*..*w*..", "....*wWww*.ww*..", "...*ww*.*wWw*...", ".....*ww*..*w*..", ".......*........"],
-        ["", "......ww*...*...", "....*w*..*ww*...", ".....*..*w*.....", ".......*........"],
-        ["", ".......*....*...", ".....*...*w*....", "........*......."]), BREAK_MS),
+        ["....*ww*........", "..o*wWWw*woo....", ".xxxwwwwwwxxx...", "...xxxxxxxx....."],
+        ["...*www*..*w*...", "..wWWWWWw*wWWw..", ".*WWWWWWWWWWWW*.", "..wWWWWWwwWWWw..", "...*ww*x.*ww*...", ".....xxxxxx....."],
+        ["...*ww*....w*...", "..wWWWw*..wWWw..", ".*WWWw*.*wWWWW*.", "..wWWw*..*wWWw..", "...*w*.....w*..."],
+        ["...ww......*....", "..wWWw*..*wWw...", "..*WW*.ww.*W*...", "...**.wWWw......", "......*ww*......"],
+        ["", "...ww.....*w....", "..*Ww*..w..*....", "......*Ww*......"],
+        ["", "...*.......*....", ".......w*......."]), BREAK_MS),
     "b1": (strip(
-        ["", "..ooooo...", ".xxxxxxx.."],
-        ["", ".ooOOOoo..", "xxxxxxxxx.", "..xxxxx..."],
-        ["", ".o*www*o..", "xxxxxxxxx.", "..xxxxxx.."],
-        ["", "..wWWWWw*.", ".*wWwWWw*.", ".xwwwwwxx.", "...xxxxx.."],
-        ["", "...WwWWw..", "..*wWWwww.", "..*w*Ww*w*", "...*w*w*..", "....xxx..."],
-        ["", "...wWw*...", "..*wWww*..", ".*ww*.*w*.", "...*w*...."],
-        ["", "....ww*...", "..*w*..*..", "...*..*w*."],
-        ["", ".....*....", "...*..*w.."]), BREAK_MS),
+        ["", "..oooo...", ".xxxxxx.."],
+        ["", ".ooOOoo..", "xxxxxxxx.", "..xxxx..."],
+        ["...ww....", ".*wWWw*..", "xxwwwwxx.", "..xxxx..."],
+        ["..*ww*...", ".wWWWWw..", "*WWWWWW*.", ".wWWWWw*.", "..*ww*x..", "...xx...."],
+        ["..*ww*...", ".wWWWw*..", "*WWWWw*..", ".wWWw*.w.", "..*w*...."],
+        ["..ww.....", ".wWWw.*w.", ".*ww*.wW*", "...*..*w.", "..ww....."],
+        ["", "..ww...*.", ".*Ww..ww.", "..*......"],
+        ["", "..*....*.", "...w....."]), BREAK_MS),
     "b2": (strip(
         ["", "....oooooooooooooo........", "..xxxxxxxxxxxxxxxxxx......"],
         ["", "...ooooooOOOOOOOoooo......", ".xxxxxxxxxxxxxxxxxxxxx....", "....xxxxxxxxxxxxxx........"],
-        ["", "...ooo*wwwwww*wwww*oo.....", ".xxxxxxxxxxxxxxxxxxxxxx...", "....xxxxxxxxxxxxxxx......."],
-        ["", "....*wWWWWWWwWWWWWw*o.....", "...*wWWwWWWWWWwWWWWw*.....", "..xxwwwwwwwwwwwwwwwxxxx...", ".....xxxxxxxxxxxxxxx......"],
-        ["", ".....wWWwWWWWwwWWWWw*.....", "....*wWWWwWWwWWWwWWww*....", "....*ww*wwWww*wwWw*ww*....", ".....x*w*ww*w*ww*w*x......", ".......xxxxxxxxxxx........"],
-        ["", "......wWw*...*wWWw*.......", ".....*wWWww*.wWw*.*ww*....", "....*ww*.*wWw*..*wWw*.....", "......*ww*..*ww*...*w*....", "........*.....*..........."],
-        ["", ".......ww*....*ww*........", ".....*w*..*ww*...*w*......", "......*..*w*...*w*........", "........*......*.........."],
-        ["", "........*......w*.........", "......*....*w*............", ".........*................"]), BREAK_MS),
-    # wind on the water: a patch of small dark strokes that shiver
-    "g0": (strip(
-        ["..............................", "............xx................", "..............................", "..............................", "..............................", ".............................."],
-        ["......xxx.....................", "............xxx.....xx........", "...xx.........................", "..........xxx.................", "..............................", ".............................."],
-        ["......xxxx........xxx.........", "...........xxx......xxx.......", "..xxx...........oo......xx....", "..........xxxx......xx........", ".....xx.........xxx...........", ".............................."],
-        [".......xxx.........xxx........", "..xx........xxx.o.....xxx.....", "...xxx...........oo......xxx..", "...........xxxx......xxx......", "......xxx........xxx......xx..", "............xx................"],
-        ["........xxx.........xx........", "...xx........xxx.......xxx....", "....xxx..........oo.......xxx.", "............xxx.......xxx.....", ".......xxx........xxx......xx.", ".............xxx......xx......"],
-        [".........xx...................", "....xx........xx........xxx...", ".....xx...................xxx.", ".............xxx.......xx.....", "........xxx........xx.........", "..............xxx......xxx...."],
-        ["..............................", ".........................xx...", "......x....................xx.", "..............xx..............", ".........xx.........x.........", "...............xx.......xx...."],
-        ["..............................", "..............................", "..............................", "..............................", "..............................", ".........................x...."]), GUST_MS),
+        ["....*ww*.....*ww*.........", "..oo*WWw*www*wWWw*oo......", ".xxxxwwwwwwwwwwwwxxxxx....", "....xxxxxxxxxxxxxx........"],
+        ["...*www*...*www*..*w*.....", "..wWWWWWw*wWWWWWw*WWw*....", ".*WWWWWWWWWWWWWWWWWWWW*...", "..wWWWWWWwWWWWWWwwWWWw....", "...*www*x.*www*xx*ww*.....",
+         ".....xxxxxxxxxxxxxx......."],
+        ["...*ww*.....*ww*...w*.....", "..wWWWw*..*wWWWw*.wWWw....", ".*WWWw*..*wWWWWw*.wWW*....", "..wWWw*.w..wWWw*..*w*.....", "...*w*......*w*..........."],
+        ["...ww........ww....*......", "..wWWw*.....wWWw*.wWw.....", "..*WW*.*ww*.*WW*..*W*.....", "...**..wWWw..**...........", ".......*ww*..............."],
+        ["", "...ww........*w...........", "..*Ww*..ww...wW*...w......", ".......*Ww*..............."],
+        ["", "...*..........*...........", "........w*................"]), BREAK_MS),
     # foam carried off from the foot of a stack
     "w0": (wake(34), [125] * 16),
     "w1": (wake(20), [125] * 16),
 }
-MARKS["g1"] = ([np.hstack([f, np.zeros((6, 2), int), np.roll(f[::-1], 1, 1)[:, :22]]) for f in MARKS["g0"][0]], GUST_MS)
 KINDS = list(MARKS)
-PERIOD = {"h": 4.2, "s": 4.2, "c": 2.1, "r": 2.1, "k": 2.6, "b": 2.5, "g": 5.2, "w": 2.0}
-SIZE = (72, 36)
+PERIOD = {"h": 4.4, "m": 4.4, "b": 2.5, "w": 2.0}
+SIZE = (88, 50)
 
 
 def boxed(image):
@@ -235,7 +149,6 @@ def footprint(kind):
 
 
 FOOT = {k: footprint(k) for k in KINDS}
-BODY = {k: boxed(MARKS[k][0][2] > 0) & (k[0] in "hscr") for k in KINDS}
 
 
 def write_marks():
@@ -254,8 +167,8 @@ def disc(r):
 
 
 def cells(size, centres, frame, count, sway=(1.5, 1.1)):
-    """Rounded cells round hand-placed centres, each centre on a small round of its own: who owns a pixel, who is next, and
-    how far it is from the wall between them."""
+    """Rounded cells round hand-placed centres, each centre on a small round of its own: who owns a pixel, who is next,
+    how far it is from the wall between them, and how far from its own centre."""
     w, h = size
     y, x = np.mgrid[0:h, 0:w] + .5
     d = []
@@ -266,7 +179,7 @@ def cells(size, centres, frame, count, sway=(1.5, 1.1)):
     d = np.array(d)
     order = np.argsort(d, 0)
     near, far = np.take_along_axis(d, order[:1], 0)[0], np.take_along_axis(d, order[1:2], 0)[0]
-    return order[0], order[1], far - near
+    return order[0], order[1], far - near, near
 
 
 # the net of light on the sand
@@ -277,11 +190,11 @@ NET_CELLS = [(5, 4, 0), (21, 7, 3), (38, 3, 5), (54, 9, 1), (12, 17, 6), (30, 19
 
 
 def net_frames(count=8):
-    """The light runs in the gaps between the cells, thick where three meet; some walls are left out."""
+    """The light runs in the gaps between the cells, thick where three meet; two walls in three are left out."""
     frames = []
     for f in range(count):
-        who, next_, gap = cells((NET, NET), NET_CELLS, f, count)
-        joined = (who + next_) % 9 < 4
+        who, next_, gap, _ = cells((NET, NET), NET_CELLS, f, count)
+        joined = (who + next_) % 9 < 6
         wall = (gap < 1.5) & ~joined
         inside = np.zeros((NET, NET), bool)
         for k in range(len(NET_CELLS)):
@@ -296,8 +209,8 @@ def write_net():
     aseio.write(ART / "world/sea_net.aseprite", (NET, NET), [("net", [NET_INK[f] for f in net_frames()])], [125] * 8, [("net", 0, 7)], [("pivot", [(0, 0, 0)])])
 
 
-# foam: a lace of small cells. Each pixel says how thick the foam must lie before it shows there, so that a sheet of it
-# opens into holes, then lace, then scraps as it drains
+# foam: round clumps. Each pixel says how thick the foam must lie before it shows there: thin foam is a few dots at the
+# hearts of the clumps, thicker foam rounds them out, and only a sheet of it closes the seams between them
 LACE = 64
 LACE_CELLS = [(4 + 8 * i + (j * 5 + i * 3) % 7 - 3, 4.5 + 9.14 * j + (i * 7 + j * 2) % 5 - 2, (i * 3 + j * 5) % 8) for j in range(7) for i in range(8)
               if (i * 3 + j * 5 + i * j % 3) % 5 not in (0, 3)]
@@ -307,10 +220,10 @@ LACE_LEVELS = (31, 77, 128, 168, 209)
 def lace_frames(count=8):
     frames = []
     for f in range(count):
-        who, next_, gap = cells((LACE, LACE), LACE_CELLS, f, count, (.9, .7))
-        level = 1 + (gap >= 1.1) + (gap >= 2.6) + (gap >= 4.2)
-        scrap = (gap < 1.1) & ((who * 3 + next_) % 5 == 0)
-        value = np.array(LACE_LEVELS)[np.where(scrap, 0, level)]
+        who, _, gap, near = cells((LACE, LACE), LACE_CELLS, f, count, (.9, .7))
+        near = near / (2.3 + (who * 5 % 4) * .55)
+        level = np.where(near < .45, 0, np.where(near < .8, 1, np.where((near < 1.15) & (gap >= .8), 2, np.where(gap >= 1.2, 3, 4))))
+        value = np.array(LACE_LEVELS)[level]
         frames.append(np.dstack([value, value * 0, value * 0, value * 0 + 255]).astype(np.uint8))
     return frames
 
@@ -319,45 +232,129 @@ def write_lace():
     aseio.write(ART / "world/sea_lace.aseprite", (LACE, LACE), [("lace", lace_frames())], [125] * 8, [("lace", 0, 7)], [("pivot", [(0, 0, 0)])])
 
 
-# the sun's road: warm strokes on the facets that face it. Each stroke has a rank, and the road shows the high ranks only
-# at its heart, so that it is dense there and thins outward, and fades from its edge as the sun climbs
-SUN = (128, 96)
-LONG = (4, 8, 3, 13, 5, 10, 3, 16, 6, 4, 11, 5)
-RANK = (1, 4, 6, 2, 5, 6, 3, 5, 4, 6, 5, 3, 6, 4, 5, 6, 2, 5, 6, 4, 6, 5, 3, 6)
-LIFE = ((.5, 0), (1, 0), (1, 0), (1, 1), (.7, 1), (.4, 2), (0, 0), (0, 0))
+# the leaves: every crest of the pattern as runs of pixels, each run a row higher than the last (a row lower where the
+# run is negative), with how thick its light and its shade lie: the left end steep, the top flat, like an arch seen
+# from the windward side
+LEAF = (128, 96)
+ROW, NEXT = (16, -6), (8, 5)            # along a row of crests; to the next row down the wind
+LEAVES = (
+    ((1, 2, 3, 4, 5), 2, 3), ((2, 3, 4, 4), 2, 2), ((1, 2, 2, 4, 5, -2), 3, 2), ((2, 3, 5), 2, 2), ((1, 1, 2, 3, 5, 6), 3, 3), ((2, 4, 6), 2, 3),
+    ((1, 2, 3, 4, -1), 2, 2), ((1, 2, 3, 3, 5, -2), 2, 3), ((3, 4, 5), 1, 2), ((1, 3, 4, 6), 2, 2), ((2, 2, 3), 1, 1), ((1, 2, 4), 2, 1),
+    ((1, 2, 2, 3, 4, 6, -2), 3, 3), ((1, 2, 3, 4, 5, 6, 5, -3), 3, 3), ((2, 3, 4, 5, 5, 6), 2, 3),
+)
+FLECKS = (((2, 3), 1, 0), ((3,), 1, 0), ((2, 2), 0, 1), ((1, 2), 1, 0), ((3, 2), 0, 1), ((2,), 1, 0))
+NUDGE_X = (0, 3, -2, 1, -3, 0, 2, -1, 3, -3, 1)
+NUDGE_Y = (0, 2, -1, 0, 1, -2, 1)
+CALM = ((30, 20, 14, 7), (94, 62, 16, 8), (60, 86, 11, 6))      # open water: x, y, half width, half height
+# how a leaf lives: (light added, pixels slid down the wind, parted, shade added)
+LEAF_LIFE = ((-1, 0, False, 1), (0, 0, False, 0), (0, 1, False, -1), (-1, 1, True, 0))
+LEAF_MS = 90
 
 
-def sun_strokes():
-    """(x, y, length, rank 1-6, weight 0-2, first frame): set down row by row, no two touching. The long ones are the
-    brightest and belong to the heart of the road."""
-    rng = np.random.default_rng(41)
-    out, k = [], 0
-    for y in range(1, SUN[1] - 2, 4):
-        x = int(rng.integers(0, 14))
-        while x < SUN[0] - 2:
-            long, rank = LONG[k % len(LONG)], RANK[k % len(RANK)]
-            weight = 2 if rank >= 4 and long >= 8 else 1 if rank >= 2 and long >= 5 else 0
-            out.append((x, y + int(rng.integers(0, 2)), min(long, SUN[0] - x), rank, weight, int(rng.integers(0, 8))))
-            x += long + 5 + int(rng.integers(0, 12))
-            k += 1
-    return out
+def leaf_points():
+    """Where the leaves lie on the tile: (x, y, a number of its own). The lattice closes over the tile; the rows are
+    drawn closer here and wider there, and a few patches are left open."""
+    w, h = LEAF
+    found = {}
+    for i in range(-12, 24):
+        for j in range(-12, 30):
+            x, y = i * ROW[0] + j * NEXT[0], i * ROW[1] + j * NEXT[1]
+            if 0 <= x < w and 0 <= y < h:
+                found[(x, y)] = (x * 7 + y * 13 + (x * y) % 11) % 97
+    out = []
+    for (x, y), k in sorted(found.items()):
+        px = x + NUDGE_X[k % len(NUDGE_X)] + int(round(3 * np.sin(2 * np.pi * y / h + 2.1)))
+        py = y + NUDGE_Y[k % len(NUDGE_Y)] + int(round(2.2 * np.sin(2 * np.pi * x / w + 1.3) + 2.8 * np.sin(4 * np.pi * y / h + .4)))
+        away = lambda cx, cy, rx, ry: (((px - cx + w / 2) % w - w / 2) / rx) ** 2 + (((py - cy + h / 2) % h - h / 2) / ry) ** 2
+        if k % 11 != 5 and all(away(*calm) >= 1 for calm in CALM):
+            out.append((px % w, py % h, k))
+    return [(x + MENDED[x, y][0], y + MENDED[x, y][1], k) if (x, y) in MENDED else (x, y, k) for x, y, k in out if MENDED.get((x, y), 0) is not None]
 
 
-def sun_frames(count=8):
-    frames = [np.zeros((SUN[1], SUN[0], 4), np.uint8) for _ in range(count)]
-    for x, y, long, rank, weight, first in sun_strokes():
-        for f in range(count):
-            share, slip = LIFE[(f + first) % count]
-            size = int(round(long * share))
-            if size:
-                at = x + slip + (long - size) // 2
-                tall = 2 if weight == 2 else 1
-                frames[f][y:y + tall, at:min(at + size, SUN[0])] = (0, 0, rank * 36 + weight * 12, 255)
+def leaf(runs, light, shade, slide=0, part=False):
+    """Pixels of one leaf round its heart: (dx, dy, value), value 1 light, -1 shade."""
+    cols, level = [], 0
+    for k, run in enumerate(runs):
+        level += (k > 0) * (-1 if run > 0 else 1)
+        cols += [level] * abs(run)
+    n = len(cols)
+    cx, cy = n // 2, cols[n // 2]
+    out = {}
+    for c, at in enumerate(cols):
+        full = np.sin(np.pi * (c + .5) / n) ** .8
+        tl = 0 if light <= 0 else max(1, int(round(light * full)))
+        td = 0 if shade <= 0 else int(round(shade * full + .2))
+        if part and n // 2 - 1 <= c <= n // 2:
+            tl = 0
+        for k in range(td):
+            out.setdefault((c + 2 - cx, at + 1 + k - cy), -1)
+        for k in range(tl):
+            out[(c + slide - cx, at - k - cy + (slide > 0) * (c > n // 2))] = 1
+    return [(dx, dy, v) for (dx, dy), v in out.items()]
+
+
+CREEP = (1, 2)      # how far the whole pattern goes down the wind in one turn of its loop
+# corrections by hand, after looking at the tile at seven times its size: the leaf standing at (x, y) is taken out, or moved
+MENDED = {(84, 21): None, (72, 24): (0, 2), (25, 78): (-2, 1)}
+
+
+def crept(x, y, k, f, flecks=False):
+    """Where a leaf stands in a frame, and how it lives there. It goes down the wind as an inchworm does: the light slides
+    ahead, the body follows, half of the way at each of two beats. The beat depends on where the leaf lies down the
+    wind, so the steps pass over the water in bands, a quarter of the leaves at a time, and the sea never steps all at once."""
+    beat = int((x * WIND[0] + y * WIND[1]) / 4.5 + k % (5 if flecks else 3))
+    first, second = -beat % 16, (8 - beat) % 16
+    return x + (f >= first), y + (f >= first) + (f >= second), ((f + beat) // 4) % 4
+
+
+def leaf_frames(count=16):
+    """The pattern through its loop, as -1, 0, 1, and for every pixel the way to the heart of the leaf it lies with and
+    that leaf's rank, 1 to 6."""
+    w, h = LEAF
+    yy, xx = np.mgrid[0:h, 0:w]
+    ux, uy = np.array(ROW) / np.hypot(*ROW)
+    frames, points = [], leaf_points()
+    for f in range(count):
+        image = np.zeros((h, w), int)
+        best, off, rank = np.full((h, w), 1e9), np.zeros((h, w, 2), int), np.zeros((h, w), int)
+        for x, y, k in points:
+            runs, light, shade = LEAVES[k % len(LEAVES)]
+            px, py, life = crept(x, y, k, f)
+            grow, slide, part, deep = LEAF_LIFE[life]
+            for dx, dy, v in leaf(runs, max(1, light + grow), max(0, shade + deep), slide, part):
+                image[(py + dy) % h, (px + dx) % w] = v
+            dx, dy = (px - xx + w // 2) % w - w // 2, (py - yy + h // 2) % h - h // 2
+            d = np.hypot((dx * ux + dy * uy) / 8, (-dx * uy + dy * ux) / 3.7)
+            closer = d < best
+            best = np.where(closer, d, best)
+            off[closer] = np.stack([dx, dy], -1)[closer]
+            rank[closer] = 1 + k % 6
+        for x, y, k in points:
+            runs, light, shade = FLECKS[k % len(FLECKS)]
+            px, py, life = crept(x, y, k, f, True)
+            if life == 3 or k % 5 == 0:
+                continue
+            ax, ay = px + 8 + NUDGE_X[(k + 3) % len(NUDGE_X)], py - 4 + NUDGE_Y[(k + 2) % len(NUDGE_Y)] + (life == 2)
+            spots = [((ay + dy) % h, (ax + dx) % w, v) for dx, dy, v in leaf(runs, light, shade)]
+            if not any(image[(r + a) % h, (q + b) % w] for r, q, _ in spots for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                for r, q, v in spots:
+                    image[r, q] = v
+        frames.append((image, np.clip(off, (-16, -8), (15, 7)), rank))
     return frames
 
 
-def write_sun():
-    aseio.write(ART / "world/sea_sun.aseprite", SUN, [("sun", sun_frames())], [125] * 8, [("sun", 0, 7)], [("pivot", [(0, 0, 0)])])
+def leaf_inks(count=16):
+    """The tile as the game reads it. Red: what the pixel is (0 shade, 1 water, 2 light, 3 the middle of the top of a light, where
+    the sun catches) times 64, and its leaf's rank times 8. Green and blue: the way to the leaf's heart."""
+    out = []
+    for f, off, rank in leaf_frames(count):
+        kind = f + 1 + ((f == 1) & (np.roll(f, 1, 0) != 1) & (np.abs(off[..., 0]) < 5))
+        out.append(np.dstack([kind * 64 + rank * 8 + 4, (off[..., 0] + 16) * 8 + 4, (off[..., 1] + 8) * 16 + 8, np.full(f.shape, 255)]).astype(np.uint8))
+    return out
+
+
+def write_leaf():
+    aseio.write(ART / "world/sea_leaf.aseprite", LEAF, [("leaf", leaf_inks())], [LEAF_MS] * 16, [("leaf", 0, 15)], [("pivot", [(0, 0, 0)])])
 
 
 def stamps(*drawings, inks):
@@ -514,55 +511,32 @@ def tongued(m, pitch, turn=0, scale=1.0):
     return m
 
 
-# what lies in the deep, set down by hand along the sector: (kind, width, points) in stage coordinates. A bank is a rise of
-# the floor inside an outline, a step lighter, its width the margin round its heart; a reef is one of REEFS at a point; a
-# trench runs along a line, a step darker with a darker heart; a bar is sand a few fathoms down, lighter still
-FLOOR = (
-    ("bank", 10, [(-10, 40), (40, 96), (104, 118), (168, 104), (196, 70), (150, 36), (80, 24), (20, 12)]),
-    ("bank", 8, [(30, 650), (70, 690), (130, 700), (190, 684), (206, 652), (150, 636), (90, 630)]),
-    ("bank", 8, [(170, 1700), (196, 1750), (240, 1776), (290, 1770), (290, 1720), (230, 1700)]),
-    ("bank", 9, [(184, 2870), (200, 2950), (230, 3040), (262, 3060), (270, 2980), (236, 2900)]),
-    ("bank", 8, [(140, 3320), (176, 3366), (226, 3376), (262, 3350), (230, 3322), (180, 3312)]),
-    ("reef", 0, [(120, 236)]), ("reef", 3, [(246, 196)]), ("reef", 2, [(60, 408)]), ("reef", 1, [(212, 560)]), ("reef", 3, [(80, 596)]),
-    ("reef", 0, [(214, 800)]), ("reef", 2, [(120, 1010)]), ("reef", 1, [(96, 1200)]), ("reef", 3, [(196, 1440)]), ("reef", 0, [(110, 1640)]),
-    ("reef", 2, [(226, 1900)]), ("reef", 1, [(100, 2030)]), ("reef", 3, [(196, 2260)]), ("reef", 0, [(206, 2440)]), ("reef", 2, [(120, 2700)]),
-    ("reef", 1, [(206, 2760)]), ("reef", 3, [(150, 3010)]), ("reef", 0, [(120, 3230)]), ("reef", 2, [(226, 3560)]), ("reef", 1, [(110, 3700)]),
-    ("reef", 3, [(196, 3900)]), ("reef", 0, [(170, 4130)]), ("reef", 2, [(110, 4400)]), ("reef", 1, [(170, 4640)]), ("reef", 0, [(110, 4900)]),
-    ("reef", 3, [(180, 5200)]), ("reef", 2, [(160, 5480)]), ("reef", 1, [(110, 5760)]),
-    ("trench", 15, [(236, 40), (214, 120), (222, 210), (196, 300), (204, 372)]),
-    ("bar", 10, [(150, 100), (172, 118), (196, 122), (212, 142)]),
-    ("bar", 8, [(236, 276), (252, 296), (256, 322), (246, 344)]),
-    ("trench", 13, [(188, 470), (160, 540), (150, 620), (120, 700), (96, 760)]),
-    ("bar", 11, [(208, 628), (226, 650), (250, 656), (262, 680)]),
-    ("bar", 8, [(40, 706), (58, 728), (84, 732), (96, 752)]),
-    ("trench", 12, [(150, 880), (166, 960), (158, 1050), (170, 1140)]),
-    ("trench", 12, [(150, 1300), (156, 1390), (140, 1470), (150, 1560)]),
-    ("bar", 9, [(196, 1596), (214, 1622), (240, 1628), (250, 1652)]),
-    ("trench", 14, [(190, 1700), (176, 1790), (150, 1860), (146, 1950)]),
-    ("bar", 9, [(122, 2070), (140, 2092), (164, 2096), (172, 2122)]),
-    ("trench", 11, [(140, 2230), (132, 2320), (150, 2400), (146, 2480)]),
-    ("trench", 12, [(170, 2600), (186, 2690), (176, 2780), (200, 2860)]),
-    ("bar", 10, [(222, 2908), (240, 2932), (262, 2940), (266, 2966)]),
-    ("trench", 14, [(214, 3040), (226, 3120), (204, 3200)]),
-    ("bar", 8, [(166, 3168), (180, 3186), (200, 3190), (206, 3212)]),
-    ("trench", 12, [(170, 3460), (160, 3540), (176, 3620), (166, 3700)]),
-    ("bar", 9, [(196, 3476), (212, 3498), (236, 3502), (244, 3524)]),
-    ("trench", 13, [(140, 3800), (132, 3880), (150, 3960), (140, 4060)]),
-    ("trench", 13, [(134, 4200), (150, 4300), (128, 4400), (140, 4500)]),
-    ("bar", 9, [(108, 4566), (126, 4590), (150, 4596), (158, 4620)]),
-    ("trench", 13, [(142, 4700), (126, 4800), (146, 4900), (134, 5000)]),
-    ("bar", 9, [(146, 5086), (160, 5108), (184, 5112), (190, 5136)]),
-    ("trench", 13, [(128, 5230), (146, 5330), (130, 5430), (140, 5520)]),
-    ("trench", 13, [(140, 5640), (128, 5740), (146, 5840), (134, 5950)]),
+# the deep, set down by hand along the sector in stage coordinates. A channel is a wandering valley, (x, y, half width)
+# from point to point; a shoal is a rise, (x, y, half width, half height, turn, tones). They follow the diagonal of the
+# coast they pass, and no stretch has the shape of another
+CHANNELS = (
+    [(44, -30, 34), (104, 62, 40), (158, 154, 28), (202, 246, 38), (240, 338, 28), (296, 430, 34)],
+    [(284, 452, 26), (236, 500, 30), (184, 566, 36), (152, 660, 30), (150, 760, 30), (160, 880, 26), (140, 1000, 24), (150, 1120, 26), (160, 1240, 22),
+     (150, 1380, 26), (164, 1500, 30), (202, 1600, 34), (230, 1720, 40), (200, 1840, 30), (150, 1960, 34), (128, 2080, 30), (116, 2200, 36), (88, 2300, 34),
+     (128, 2400, 26), (164, 2500, 24), (170, 2620, 22), (160, 2740, 24), (176, 2860, 22), (190, 2980, 26), (210, 3080, 26), (200, 3180, 22), (170, 3280, 18),
+     (160, 3400, 18), (176, 3520, 22), (200, 3640, 26), (180, 3760, 28), (140, 3860, 34), (130, 3960, 36), (160, 4060, 30), (170, 4140, 32)],
+    # VESPER's water: a basin that swings from reef to reef, and closes on itself
+    [(170, 4140, 32), (140, 4300, 30), (176, 4480, 38), (200, 4640, 30), (160, 4800, 40), (124, 4960, 30), (150, 5120, 36), (186, 5300, 30), (164, 5480, 40),
+     (130, 5660, 30), (156, 5840, 36), (170, 6060, 32)],
+    [(60, 1560, 20), (96, 1640, 26), (150, 1700, 22)],
+    [(30, 2190, 22), (70, 2250, 26), (88, 2300, 30)],
+    [(250, 3900, 20), (214, 3960, 26), (160, 4060, 26)],
 )
+SHOALS = (
+    (236, 46, 80, 44, -.4, 1.1), (150, 330, 30, 22, -.5, .7), (150, 420, 40, 30, -.4, .5), (232, 640, 46, 60, .3, 1.0), (104, 700, 50, 30, -.3, .7),
+    (186, 950, 16, 50, .1, .8), (122, 1300, 18, 46, -.1, .7), (112, 1640, 56, 34, -.4, .9), (182, 2120, 40, 30, -.5, .8), (250, 1560, 40, 50, .3, .8),
+    (56, 2390, 50, 34, -.3, .9), (192, 2450, 18, 40, .2, .6), (150, 2680, 20, 44, -.2, .6), (196, 2880, 16, 40, .2, .5), (172, 3100, 20, 40, -.3, .6),
+    (150, 3560, 18, 40, .3, .6), (96, 3900, 44, 40, -.4, .9), (214, 4080, 30, 44, .3, .7),
+    (108, 4420, 40, 52, .3, .9), (216, 4860, 30, 60, -.2, .8), (104, 5230, 36, 54, .2, 1.0), (206, 5560, 34, 50, -.3, .9), (110, 5900, 30, 44, .3, .7),
+)
+# the wander of every edge: (turns over the loop, wavelength across, phase, weight)
+WANDER = ((9, 140, 0, .2), (14, -90, 1.7, .16), (23, 60, .6, .1), (31, -200, 2.9, .09))
 
-# a sunken reef: knolls a step lighter than the water over them, lit on the sun's side, each with its shadow
-REEFS = (
-    ((0, 0, 24, 7), (20, 7, 15, 5), (-18, -5, 13, 4), (4, 13, 11, 3), (38, 12, 8, 3), (-32, 2, 6, 2), (-6, -12, 8, 2)),
-    ((0, 0, 10, 4), (18, 5, 8, 3), (33, 8, 11, 4), (50, 14, 7, 3), (-13, -5, 6, 2)),
-    ((0, 0, 16, 6), (12, 7, 11, 4), (-12, 5, 9, 3), (2, -8, 8, 2)),
-    ((0, 0, 7, 3), (14, -4, 5, 2), (10, 7, 8, 3), (26, 3, 6, 2), (-10, 6, 5, 2), (22, 12, 4, 2)),
-)
 # pools of sand on the shelf, each a few flat ovals: (dx, dy, half width, half height)
 POOLS = (
     ((0, 0, 19, 6), (13, 4, 13, 4), (-10, -4, 11, 3), (4, 8, 9, 2)),
@@ -600,85 +574,55 @@ def oval(shape, row, col, wide, tall):
 
 
 def zones(c):
-    """Depth as flat steps: the deep, drowned plateaus, the slope, the shelf, the shallows and the water on the sand. Soft
-    edges are drawn with lenses."""
+    """The shelf as flat steps: the slope, the shelf, the shallows and the water on the sand, their soft edges drawn with
+    lenses. Below them 0 is the deep and 1 its drowned plateaus, which the field of the deep takes up."""
     filled = np.where(c.land, 255.0, c.depth)
     near, far = ndimage.gaussian_filter(filled, 3), ndimage.gaussian_filter(filled, 6)
     out = np.zeros(c.shape, int)
     for k, cut in enumerate(CUTS):
         m = tidy((far if k < 2 else near) > cut, (7, 5, 4, 3, 3, 2, 2)[k], (300, 200, 120, 60, 40, 30, 12)[k])
-        if k < 3:
+        if 0 < k < 3:
             tongued(m, (7, 9, 13)[k], k * 3, (1, .8, .6)[k])
         out += m & (out == k)
     return np.where(c.creek, np.minimum(out, 3), out)
 
 
-SWELL = (1, .8, 1.25, .9, 1.1, .7, 1.3, .85, 1.15, .75)
+def deep(c, zone):
+    """Depth of the open water as a soft field of tone, in half steps: the chart's own plateaus, the channels, the shoals
+    and a slow wander that closes over the loop."""
+    lo, hi = c.loop
+    y, x = np.mgrid[0:c.h, 0:c.w].astype(float)
+    f = 2 + ndimage.gaussian_filter((zone >= 1).astype(float), 7) * 1.1
 
+    def laps(ys):
+        """A thing by the loop's ends is laid again a lap away, so the water joins where the journey does."""
+        return [0] + ([c.span] if min(ys) < lo + 260 and max(ys) > lo - 260 else []) + ([-c.span] if max(ys) > hi - 260 else [])
 
-def ribbon(c, points, wide, slim=1.0, blunt=.7):
-    """A long shape built the way the waves are: flat lenses laid one under the other along a line, thin at both ends."""
-    out = np.zeros(c.shape, bool)
-    for p, low in c.echoes(points):
-        line = curve(p, False, 24)
-        along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
-        k = 0
-        for at in np.arange(0, along[-1], 2.5):
-            x, y = (np.interp(at, along, line[:, i]) for i in (0, 1))
-            share = np.sin(np.pi * np.clip(at / along[-1], .04, .96)) ** blunt
-            half = wide * share * slim
-            if y >= low and half >= 1:
-                col, at_row = c.at(x, y)
-                out |= oval(c.shape, at_row, col, half * 1.5 * SWELL[k % len(SWELL)], max(1.5, half * .5))
-            k += 1
-    return out
-
-
-def lensed(mask, turn=0, pitch=3):
-    """An outline filled the way the waves are drawn: flat lenses one under the other, no two the same length."""
-    out = np.zeros_like(mask)
-    rows = np.nonzero(mask.any(1))[0]
-    if not len(rows):
-        return out
-    for at in range(rows[0], rows[-1] + 1, pitch):
-        edges = np.flatnonzero(np.diff(np.concatenate([[0], mask[at].astype(int), [0]])))
-        for a, b in zip(edges[::2], edges[1::2]):
-            if b - a > 5:
-                out |= oval(mask.shape, at, (a + b) / 2 + (turn % 3 - 1) * 2, (b - a) / 2 * (.84 + .16 * SWELL[turn % len(SWELL)]), pitch * .8)
-            turn += 1
-    return ndimage.binary_opening(out, np.ones((2, 1), bool))
-
-
-def seabed(c, zone):
-    """The painter's own sea bed in open water: banks, sunken reefs, trenches and bars."""
-    tone = zone + DEEP
-    for n, (kind, wide, points) in enumerate(FLOOR):
-        if kind == "bank":
-            whole = c.mask(points)
-            m, heart = lensed(whole, n), lensed(ndimage.binary_erosion(whole, disc(wide)), n + 3)
-            tone = np.where(m & (zone == 0), np.where(heart, DEEP + 2, DEEP + 1), tone)
-            continue
-        if kind == "reef":
-            m, heart = (np.zeros(c.shape, bool) for _ in "mh")
-            for p, low in c.echoes(points):
-                col, at = c.at(*p[0])
-                if p[0][1] < low:
+    valley = np.zeros(c.shape)
+    for line in CHANNELS:
+        for (ax, ay, aw), (bx, by, bw) in zip(line, line[1:]):
+            for lap in laps((ay, by)):
+                (pa, ra), (pb, rb) = c.at(ax, ay + lap), c.at(bx, by + lap)
+                top, low = max(0, int(min(ra, rb) - 110)), min(c.h, int(max(ra, rb) + 110))
+                if top >= low:
                     continue
-                for dx, dy, half, tall in REEFS[wide]:
-                    m |= oval(c.shape, at + dy, col + dx, half, tall)
-                    if half >= 8:
-                        heart |= oval(c.shape, at + dy - 1, col + dx - 2, half - 5, tall - 2)
-            open_ = zone <= 1
-            shade = moved(m, 2, 2) & ~m & open_ & (tone <= DEEP + 1)
-            tone = np.where(m & open_, tone + 1 + heart, np.where(shade, tone - 1, tone))
-            continue
-        blunt = .7 if kind == "trench" else .3
-        m, heart = ribbon(c, points, wide, 1, blunt), ribbon(c, points, wide, .45, blunt)
-        if kind == "trench":
-            tone = np.where(m & (zone <= 1), np.where(heart & (zone == 0), DEEP - 2, np.minimum(tone, DEEP - 1 + zone)), tone)
-        else:
-            tone = np.where(m & (zone <= 1), np.maximum(tone, np.where(heart, DEEP + 3, DEEP + 2)), tone)
-    return tone
+                box = slice(top, low)
+                t = np.clip(((x[box] - pa) * (pb - pa) + (y[box] - ra) * (rb - ra)) / ((pb - pa) ** 2 + (rb - ra) ** 2), 0, 1)
+                d = np.hypot(x[box] - (pa + t * (pb - pa)), y[box] - (ra + t * (rb - ra)))
+                valley[box] = np.maximum(valley[box], np.exp(-(d / (aw + t * (bw - aw))) ** 2))
+    f -= 1.6 * valley * (.72 + .28 * np.sin(2 * np.pi * y / 192 + 1.3))
+    for sx, sy, rx, ry, turn, rise in SHOALS:
+        for lap in laps((sy,)):
+            col, row = c.at(sx, sy + lap)
+            top, low = max(0, int(row - 3 * max(rx, ry))), min(c.h, int(row + 3 * max(rx, ry)))
+            if top >= low:
+                continue
+            box = slice(top, low)
+            u, v = (x[box] - col) * np.cos(turn) + (y[box] - row) * np.sin(turn), -(x[box] - col) * np.sin(turn) + (y[box] - row) * np.cos(turn)
+            f[box] += rise * np.exp(-((u / rx) ** 2 + (v / ry) ** 2))
+    for turns, across, phase, weight in WANDER:
+        f += weight * np.sin(2 * np.pi * (turns * y / c.span + x / across) + phase)
+    return np.clip(np.floor(f * 2 + .5) / 2, 0, 3.5)
 
 
 def pools(c, zone, tone):
@@ -724,41 +668,18 @@ def relief(c, tone):
     return np.where(lip, tone + 1, np.where(shade, tone - 1, tone))
 
 
-# a set of waves: (kind, right, down) from where the leader stands
-SETS = {
-    "deep": (
-        (("h0", 0, 0), ("h2", 40, 14), ("h1", -30, 22), ("s0", -34, -12), ("s2", 76, -6), ("s1", 30, 34), ("s3", 98, 22), ("c0", 14, -14), ("c2", 108, 6), ("c1", -44, 10),
-         ("c3", 4, 44), ("c4", 66, 38), ("c2", -18, 40)),
-        (("h3", 0, 0), ("h1", -36, 16), ("s2", 70, 9), ("s0", 24, 30), ("s3", -30, -10), ("s1", 74, 26), ("c0", 30, -12), ("c2", 96, 2), ("c4", -50, 6), ("c1", 4, 42),
-         ("c3", 60, 44)),
-        (("h1", 0, 0), ("h2", 26, 15), ("s1", -32, 10), ("s0", 62, -10), ("s3", -14, 28), ("s2", 82, 20), ("c1", 12, -12), ("c2", -40, -4), ("c0", 44, 32), ("c3", 104, 8),
-         ("c4", 20, 40)),
-        (("h2", 0, 0), ("s0", -30, 13), ("s1", 50, 12), ("s3", 26, -11), ("c0", -12, -8), ("c2", 70, 0), ("c4", 14, 24), ("c3", 82, 22)),
-        (("h0", 0, 0), ("h3", 24, 18), ("h2", -34, 34), ("s2", -30, 6), ("s0", 74, 4), ("s1", 92, 28), ("s3", 22, 46), ("c1", 16, -13), ("c0", 60, -14), ("c2", -46, 22),
-         ("c3", 122, 14), ("c4", 60, 44), ("c2", -8, 52)),
-    ),
-    "plateau": (
-        (("s1", 0, 0), ("s3", -22, 6), ("c1", 28, -6), ("c2", 16, 10), ("c3", 44, 6)),
-        (("s2", 0, 0), ("s1", 26, -8), ("c0", -16, 7), ("c4", 10, 13), ("c2", 50, 2), ("c3", -6, -6)),
-        (("c0", 0, 0), ("c2", 16, 5), ("c4", -9, 5), ("c3", 8, -5)),
-    ),
-    "slope": (
-        (("s3", 0, 0), ("c0", 20, 7), ("c2", -9, 6), ("c3", 32, -3), ("c4", 8, -6)),
-        (("c1", 0, 0), ("c2", 14, 6), ("c4", -8, 5), ("c3", 22, -4)),
-        (("c0", 0, 0), ("c3", -7, -5), ("c2", 15, -5), ("c4", 6, 7)),
-    ),
-    "shelf": (
-        (("r2", 0, 0), ("r0", 13, 5), ("r4", -9, 5), ("r1", 23, -3), ("r3", 4, -5)),
-        (("r4", 0, 0), ("r1", 10, 5), ("r3", -6, 4), ("r0", 14, -4)),
-        (("r0", 0, 0), ("r3", 9, -4), ("r1", -7, 5)),
-        (("r2", 0, 0), ("r4", 14, 6), ("r3", -5, -4), ("r1", 24, 2), ("r0", 6, 11)),
-    ),
-}
-# where the lesser sets stand: (waters by tone, step across, step up, lead in, one in so many left out)
-GROUND = (("plateau", (0, 1, 2, 3), 104, 62, 8, 3), ("slope", (4,), 62, 38, 6, 5), ("shelf", (5, 6, 7, 8, 9), 50, 32, 4, 4))
+# a set of swells: (kind, right, down) from where the leader stands
+SETS = (
+    (("h0", 0, 0), ("m0", 46, 30), ("m1", -34, 26), ("m2", 30, 58)),
+    (("h1", 0, 0), ("m1", 54, 22), ("m0", -22, 36)),
+    (("h2", 0, 0), ("m0", -38, 20), ("m2", 38, 30), ("m1", 4, 52)),
+    (("h0", 0, 0), ("h2", 32, 38), ("m2", -30, 22), ("m1", 72, 64)),
+    (("h1", 0, 0), ("m2", 42, 28)),
+)
+
 
 def set_down(c, tone):
-    """Every wave of the sector: (kind, x, y, phase). Their lenses are laid into `tone`."""
+    """Every mark of the sector: (kind, x, y, phase)."""
     rng = np.random.default_rng(c.seed)
     taken = c.land | c.bed.on | (ndimage.distance_transform_edt(~c.land) < 3)
     busy = np.zeros(c.shape, bool)
@@ -766,7 +687,7 @@ def set_down(c, tone):
     lo, hi = c.loop
 
     def place(kind, x, y, phase, waters=None, free=False):
-        """x, y: stage position of the sprite's top left corner."""
+        """x, y: stage position of the sprite's top left corner. `waters`: the tones it may lie on, lowest and highest."""
         at, col = c.top - y, x + 8
         wide = min(SIZE[0], c.w - col)
         if at < 2 or col < 2 or wide < 4 or at + SIZE[1] + 2 > c.h or (not free and FOOT[kind][:, max(wide - 3, 0):].any()) or y - SIZE[1] < 4 or y >= hi or (y >= lo > y - SIZE[1] - 2):
@@ -775,80 +696,52 @@ def set_down(c, tone):
         spots = [(at, col)] + ([(at - c.span, col)] if lo <= y < lo + 130 else [])
         for r, k in spots:
             box = (slice(r, r + SIZE[1]), slice(k, k + wide))
-            if ((busy if free else taken)[box] & foot).any() or (waters is not None and not np.isin(tone[box][foot], waters).all()):
+            if ((busy if free else taken)[box] & foot).any() or (waters and ((tone[box][foot] < waters[0]) | (tone[box][foot] > waters[1])).any()):
                 return False
         for r, k in spots:
             box = (slice(r, r + SIZE[1]), slice(k, k + wide))
             taken[box] |= foot
             busy[box] |= foot
-            if BODY[kind].any():
-                under = BODY[kind][:, :wide]
-                tone[box] = np.where(under, np.bincount(tone[box][under]).argmax(), tone[box])
         out.append((kind, x, y, phase % 1))
         return True
 
-    beat = lambda x, y, long: (x * .74 - y * .67) / long
-    # a set rolls through down the wind: seconds by which a wave so far right and down comes after its leader
-    roll = lambda dx, dy: (dx * .74 + dy * .67) / 60
-
     # every stack drags a wake from its lee foot
     for x, y, r, *_ in c.stacks:
-        place("w0" if r > 14 else "w1", int(x + r * .5), int(y - r * .3), rng.random(), free=True)
+        place("w0" if r > 14 else "w1", int(x + r * .1), int(y - r * .25), rng.random(), free=True)
     # breakers stand where the swell strikes living reef
     surf = ndimage.gaussian_filter(c.surf, 2)
-    for y in range(10, hi - 4, 7):
-        for col in np.nonzero(surf[c.top - y] > .34)[0][::9]:
-            place("b" + str((col + y) % 3), int(col) - 8 - (12 if (col + y) % 3 == 2 else 7), y + 2, beat(col, y, 70) + rng.random() * .3, free=True)
-    # the great sets stand wherever open water has room for one, a clear stretch of calm from the next; a set breathes
-    # together, and no two sets keep time
+    for y in range(10, hi - 4, 9):
+        for col in np.nonzero(surf[c.top - y] > .34)[0][(y // 9) % 3::11]:
+            place("b" + str((col + y) % 3), int(col) - 8 - (12 if (col + y) % 3 == 2 else 7), y + 2, (col * WIND[0] - y * WIND[1]) / 70 + rng.random() * .3, free=True)
+    # the sets stand wherever open water of middling depth has room for one, a clear stretch of calm from the next. A set
+    # rolls through down the wind, and no two sets keep time
     stood, turn = [], 0
-    for y in range(24, hi, 23):
-        for x in range((y * 7) % 31 - 24, 236, 31):
-            ax, ay = x + int(rng.integers(-6, 7)), y + int(rng.integers(-5, 6))
-            r, q = c.top - ay + 4, ax + 8 + 30
-            if not (0 <= r < c.h and 0 <= q < c.w) or tone[r, q] > 3 or c.land[r, q] or any(np.hypot((ax - bx) / 132, (ay - by) / 86) < 1 for bx, by in stood[-30:]):
+    for y in range(30, hi, 29):
+        for x in range((y * 7) % 37 - 30, 230, 37):
+            ax, ay = x + int(rng.integers(-8, 9)), y + int(rng.integers(-6, 7))
+            if any(np.hypot((ax - bx) / 150, (ay - by) / 104) < 1 for bx, by in stood[-30:]):
                 continue
-            start, (leader, *others) = rng.random() * 8.4, SETS["deep"][turn % len(SETS["deep"])]
-            if not place(leader[0], ax, ay, start / PERIOD["h"], (0, 1, 2, 3, 4)):
+            start, (leader, *others) = rng.random() * 8.8, SETS[turn % len(SETS)]
+            if not place(leader[0], ax, ay, start / PERIOD["h"], (1.5, 3.5)):
                 continue
             stood.append((ax, ay))
             turn += 1
             for kind, dx, dy in others:
-                place(kind, ax + dx, ay - dy, (start - roll(dx, dy)) / PERIOD[kind[0]], (0, 1, 2, 3, 4))
-    for name, waters, across, up, lead, rest in GROUND:
-        allowed = [t for t in range(11) if min(waters) - 1 <= t <= max(waters) + 1]
-        k = 0
-        for line, y in enumerate(range(20, hi, up)):
-            for x in range((line * 67) % across - across, 270, across):
-                k += 1
-                ax, ay = x + int(rng.integers(-14, 15)), y + int(rng.integers(-9, 10))
-                r, q = c.top - ay + 4, ax + 8 + lead
-                start = rng.random() * 8.4
-                if (rest and k % rest == 0) or not (0 <= r < c.h and 0 <= q < c.w) or tone[r, q] not in waters or c.land[r, q]:
-                    continue
-                for kind, dx, dy in SETS[name][k % len(SETS[name])]:
-                    place(kind, ax + dx, ay - dy, (start - roll(dx, dy)) / PERIOD[kind[0]], allowed)
-    # wind on the calm water between them, and the sun on a facet here and there
-    for n, y in enumerate(range(40, hi, 41)):
-        for x in ((n * 53) % 110 + 6, (n * 53 + 31) % 110 + 136):
-            place("g" + str(n % 2), x, y, beat(x, y, 160), (0, 1, 2, 3))
-    for n, y in enumerate(range(16, hi, 23)):
-        x = (n * 97) % 250 + 6
-        place("k0", x, y, rng.random(), (0, 1, 2, 3, 4))
+                place(kind, ax + dx, ay - dy, (start - (dx * WIND[0] + dy * WIND[1]) / 40) / PERIOD[kind[0]], (1.5, 3.5))
     return sorted(out, key=lambda m: m[2])
 
 
 def compose(c):
-    """Tone of every pixel of water, the waves on it, where the net of light may lie and where foam gathers at the rocks."""
+    """Tone of every pixel of water as a step of the ramp, the marks on it, and where the net of light may lie."""
     zone = zones(c)
     shadow = heads(c, ndimage.maximum_filter(c.lee, 11) & (zone >= 3) & (zone <= 4) & ~c.land & ~c.bed.on)
-    tone = pools(c, zone, seabed(c, zone))
+    tone = pools(c, zone, np.where(zone <= 1, deep(c, zone), zone + DEEP).astype(float))
     tone = relief(c, np.where(shadow, tone - 1, tone))
     marks = set_down(c, tone)
     head, foot = c.top - c.loop[1], c.top - c.loop[0]
     tone[:head] = tone[foot - head:foot]
     net = ((tone >= DEEP + 4) | ((tone == DEEP + 3) & (ndimage.distance_transform_edt(tone >= DEEP + 3) > 5))) & ~c.land & ~c.bed.on
-    return np.clip(tone, 0, 9), marks, net
+    return np.clip(np.round(tone * 2).astype(int) + 1, 0, STEPS - 1), marks, net
 
 
 def plan(marks):
@@ -860,7 +753,7 @@ def write():
     write_marks()
     write_net()
     write_lace()
-    write_sun()
+    write_leaf()
 
 
 JOBS = {"world/sea": write}

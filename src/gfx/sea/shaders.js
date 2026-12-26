@@ -495,9 +495,10 @@ uniform sampler2D uLace;
 uniform sampler2D uBed;
 uniform sampler2D uMarks;
 uniform sampler2D uFroth;
+uniform sampler2D uLeaf;
 uniform vec2 uBase;
 uniform vec2 uSun;
-uniform vec3 uRamp[12];
+uniform vec3 uRamp[24];
 uniform float uSteps;
 uniform vec3 uFoamColor[3];
 uniform vec3 uAmbient;
@@ -532,41 +533,53 @@ void main(){
   float slick=froth.b;
 
   vec4 ground=texelFetch(uTerrain,clamp(here+bend,ivec2(0),last),0),own=texelFetch(uTerrain,here,0);
-  int chart=255-int(ground.r*255.+.5),tone=chart>>4,marked=255-int(own.b*255.+.5);
+  int chart=255-int(ground.r*255.+.5),rung=chart>>3,marked=255-int(own.b*255.+.5);
   float shore=own.g*48.;
   bool land=chart==255;
+  vec4 blade=texelFetch(uLeaf,here,0);
+  int word=int(blade.r*255.+.5),part=word>>6,rank=word>>3&7;
+  ivec2 heart=ivec2(int(blade.g*255.+.5)>>3,int(blade.b*255.+.5)>>4)-ivec2(16,8);
+  bool deep=!land&&rung<9;
+  if(deep){
+    int far=255-int(texelFetch(uTerrain,clamp(here+bend+ivec2(round(vec2(heart)*(.4+float(rank)*.1))),ivec2(0),last),0).r*255.+.5);
+    if(far>>3<9) rung=far>>3;
+  }
   vec4 drawn=texelFetch(uMarks,here,0);
-  int code=int(drawn.r*8.5+.5),high=tone<4?1:0,lift=code==1?-1-high:code==7?-2-high:code==2?1+high:code==3?2+high:0;
-  bool net=code==0&&drawn.g>.25&&(chart>>3&1)==1&&!land;
+  int code=int(drawn.r*8.5+.5);
+  if(part!=1&&code<4){
+    int whole=int(texelFetch(uMarks,clamp(here+heart,ivec2(0),last),0).r*8.5+.5);
+    if(whole<4||whole==7) code=whole;
+  }
+  int lift=code==1?-2:code==7?-1:code==2?3:code==3?5:0;
+  bool net=code==0&&drawn.g>.25&&(chart>>2&1)==1&&!land;
   float surge=dot(push,uSun);
-  if(surge>.3) lift=max(lift,surge>.75?2:1); else if(surge<-.3&&lift<1) lift=-1;
+  if(surge>.3) lift=max(lift,surge>.75?4:2); else if(surge<-.3&&lift<1) lift=-2;
   bool knot=drawn.g>.75;
   if(net&&lift<=0) lift=knot?2:1;
 
+  ivec2 sway=ivec2(round(sin(world.y*.13+beat*.125)),round(sin(world.x*.11+beat*.1)));
+  vec4 bed=texelFetch(uBed,clamp(here+sway,ivec2(0),last),0);
+  int ruffle=bed.a>.5||land||net||!(deep||rank%3==0)?0:part==0?-1:part>1?1:0;
   float bright=max(light.r,max(light.g,light.b));
   float band=floor(min(1.,bright*(1.+(dither-.5)*.45))*4.+.35)/4.;
   float dark=max(step(.5,mask.r),float(marked>>7));
-  int level=tone+lift+int(floor(band*2.2-dark*1.35*(1.-band*.7)+.5));
+  int level=rung+lift+ruffle+2*int(floor(band*2.2-dark*1.35*(1.-band*.7)+.5));
   vec3 color=ramp(level);
   if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*.5*(1.-band*.6));
 
   vec2 to=(vec2(here)-uPath.xy)/uPath.z;
   float gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.);
-  int stroke=int(drawn.b*255.+.5),rank=stroke/36;
   bool road=false;
-  if(dark<.5&&gild>.3&&code==2) color=uWarm[gild>.5?1:0];
-  else if(dark<.5&&gild>.3&&code==3) color=uWarm[gild>.55?2:1];
-  else if(dark<.5&&code==0&&rank>0&&!land&&(tone<5||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=uWarm[(stroke-rank*36)/12]; road=true; }
-  else if(dark<.5&&net&&gild>(knot?.3:.5)) color=uWarm[knot&&gild>.5?2:1];
+  if(dark<.5&&gild>.3&&code==3) color=uWarm[gild>.55?2:1];
+  else if(dark<.5&&code==0&&part==3&&!land&&(deep||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=uWarm[gild<.3?0:gild<.5?1:2]; road=true; }
+  else if(dark<.5&&net&&knot&&gild>.5) color=uWarm[2];
 
-  ivec2 sway=ivec2(round(sin(world.y*.13+beat*.125)),round(sin(world.x*.11+beat*.1)));
-  vec4 bed=texelFetch(uBed,clamp(here+sway,ivec2(0),last),0);
   if(bed.a>.5&&lift<=0&&!road&&code<4) color=bed.rgb*mix(vec3(1.),uShade,dark*.9)*(1.+band*.5)*mix(uCool,vec3(1.),smoothstep(.1,.6,bed.g));
-  else if(bed.a>.5&&net) color=ramp(7);
+  else if(bed.a>.5&&net) color=ramp(15);
   vec4 drowned=texelFetch(uUnder,clamp(here+bend,ivec2(0),last),0);
   if(drowned.a>0.){
     float see=floor(drowned.a*4.+dither*.6)/4.;
-    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[3],.42)*(1.-dark*.3),see*.86);
+    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[7],.42)*(1.-dark*.3),see*.86);
   }
   if(band>0.) color=mix(color,light/max(bright,.001),band*.1);
 
@@ -610,7 +623,7 @@ void main(){
   else if(bare) result=texelFetch(uBed,here,0).rgb*mix(vec3(1.),uShade,dark)*.86;
   if(slick>.12&&foam<1.){
     float film=floor(slick*4.);
-    result=mix(result,uRamp[0]*.75,min(.75,film*.26));
+    result=mix(result,uRamp[1]*.75,min(.75,film*.26));
     if(fract(slick*5.+lace.b*.4)>.86&&slick<.7) result=mix(result,vec3(.55,.42,.6),.35);
   }
 

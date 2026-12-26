@@ -35,7 +35,8 @@ export class Sea {
     this.mask = new Layer(1024);
     this.marks = new Layer(1024);
     this.froth = new Layer(64);
-    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks, this.froth];
+    this.leaf = new Layer(64);
+    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks, this.froth, this.leaf];
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
     this.splatCount = 0;
@@ -89,7 +90,7 @@ export class Sea {
       'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed',
     ]);
     this.drawn = gpu.program('drawn', FULLSCREEN, DRAWN_FRAGMENT, [
-      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks', 'uFroth',
+      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks', 'uFroth', 'uLeaf',
     ]);
     this.targets = {
       bed: gpu.target(w, h),
@@ -99,6 +100,7 @@ export class Sea {
       mask: gpu.target(w, h),
       marks: gpu.target(w, h),
       froth: gpu.target(w, h),
+      leaf: gpu.target(w, h),
     };
     this.impulse = gpu.target(SIM_W, SIM_H);
     this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
@@ -156,17 +158,18 @@ export class Sea {
     });
   }
 
-  setDown({ waves, net, lace, sun, plan }) {
+  setDown({ waves, net, lace, leaf, plan }) {
     const { scroll, across, time, marks } = this, sea = plan.sea;
     if (!sea) return;
-    const tiled = (layer, sprite) => {
-      const frame = sprite.at(time), bottom = FIELD_H + scroll;
+    const tiled = (layer, sprite, frame = sprite.at(time), right = 0, down = 0) => {
+      const bottom = FIELD_H + scroll + down;
       for (let y = bottom - sprite.h * Math.ceil((bottom + MARGIN) / sprite.h); y < FIELD_H + MARGIN; y += sprite.h)
-        for (let x = -wrap(across, sprite.w) - sprite.w; x < FIELD_W + MARGIN; x += sprite.w) layer.sprite(sprite, frame, x, y);
+        for (let x = -wrap(across - right, sprite.w) - sprite.w; x < FIELD_W + MARGIN; x += sprite.w) layer.sprite(sprite, frame, x, y);
     };
     tiled(this.froth, lace);
     tiled(marks, net);
-    tiled(marks, sun);
+    const beat = Math.floor(time / sea.beat), turn = Math.floor(beat / leaf.frames.length);
+    tiled(this.leaf, leaf, beat - turn * leaf.frames.length, wrap(turn * sea.creep[0], leaf.w), wrap(turn * sea.creep[1], leaf.h));
     const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
     const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h;
     for (let lap = 0; lap <= (span > 0 ? Math.max(0, Math.floor((high - from) / span)) : 0); lap++) {
@@ -446,7 +449,7 @@ export class Sea {
     };
     const list = (count, pick) => new Float32Array(Array.from({ length: count }, (_, i) => pick(i)).flat());
     return {
-      ramp: list(12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])),
+      ramp: list(state.drawn ? 24 : 12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])),
       foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
       bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')),
       shade: at(state.shade, dawn?.shade),
@@ -536,9 +539,11 @@ export class Sea {
     batch.draw(this.marks, t.marks, { light });
     gpu.into(t.froth, [1, 0, 0, 0]);
     batch.draw(this.froth, t.froth, { light });
+    gpu.into(t.leaf, [0.27, 0.52, 0.53, 1]);
+    batch.draw(this.leaf, t.leaf, { light });
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth);
+    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth, t.leaf);
     const k = this.uniforms ||= this.colours();
     gl.uniform1f(u.uTime, this.time);
     gl.uniform1i(u.uTop, this.top);

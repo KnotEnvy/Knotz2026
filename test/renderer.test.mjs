@@ -47,7 +47,7 @@ test('sea states share one shape', () => {
   const needed = Object.keys(first[1]);
   for (const [name, state] of rest) for (const key of needed) assert.ok(key in state, name + ' lacks ' + key);
   for (const [name, state] of Object.entries(states)) {
-    assert.ok(state.ramp.length <= 12, name);
+    assert.ok(state.ramp.length <= (state.drawn ? 24 : 12), name);
     assert.equal(state.swell.length, 4, name);
     assert.equal(state.foam.length, 3, name);
   }

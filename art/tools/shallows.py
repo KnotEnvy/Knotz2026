@@ -424,7 +424,7 @@ def finish(c):
 
 
 def coded(c, tone, net):
-    """What the sea needs to know, packed for the shader: the tone of the water and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs up a beach and how hard the swell strikes a rock."""
+    """What the sea needs to know, packed for the shader: the step of the water ramp and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs up a beach and how hard the swell strikes a rock."""
     surf = ndimage.maximum_filter(c.beach, 7) & ~c.land & (c.shore < 11)
     face, *_ = c.facing(ndimage.distance_transform_edt(~c.land) - ndimage.distance_transform_edt(c.land), 3)
     # foam gathers at living rock, and round the foot of a stack but not round its spire
@@ -442,7 +442,7 @@ def coded(c, tone, net):
     reef = ~c.land & ~rocks & ~surf & ~c.creek & (coral > 0) & (coral < 5) & (swell > .3) & (c.shore > 8)
     collar = np.where(reef, np.clip(np.round(swell * 6.5), 1, 6), collar).astype(int)
     marks = c.wet * 128 + surf * 64 + collar * 8
-    return np.dstack([np.where(c.land, 0, 255 - tone * 16 - net * 8), np.round(np.where(reef, coral, c.shore) / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
+    return np.dstack([np.where(c.land, 0, 255 - tone * 8 - net * 4), np.round(np.where(reef, coral, c.shore) / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
 
 
 def build(props=True):
@@ -507,7 +507,7 @@ def tiles():
             row = LOOP[1] - e["y"]
             solid[row - h // 2:row + h // 2, max(0, e["x"] - w // 2):e["x"] + w // 2] = True
     stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json"),
-                    sea=dict(kinds=[[k, sea.PERIOD[k[0]]] for k in sea.KINDS], marks=sea.plan(waves))), ART / "world/sector1.json")
+                    sea=dict(kinds=[[k, sea.PERIOD[k[0]]] for k in sea.KINDS], marks=sea.plan(waves), creep=list(sea.CREEP), beat=sea.LEAF_MS / 1000)), ART / "world/sector1.json")
 
 
 JOBS = {"world/shallows": tiles}
