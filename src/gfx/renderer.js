@@ -190,7 +190,7 @@ export class Renderer {
     else sector.render(this.scene, this.light, view);
     gpu.into(this.scene);
     for (const name of ORDER) {
-      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
+      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT), hard: sector.hard, gloss: name === 'air' ? sector.gloss : (sector.gloss || 0) * .35, mirror: sector.mirror?.() });
       if (name === 'air') sector.veil?.(this.scene, this.light, view);
     }
     this.stats.calls = batch.calls;
