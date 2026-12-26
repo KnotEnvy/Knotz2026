@@ -1,24 +1,22 @@
 """Build every .aseprite source from its model: python art/tools/build.py [name ...]"""
 import importlib
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
 import numpy as np
 
 import aseio
-import blast
-import flora
+import build_fx
+import build_world
 import forge
 import lettering
 import palette
 import pixels
-import sector1
-import water
 from craft import act1
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
-LAND = [(f"{r} {i}", c) for r, cols in palette.SECTOR1.items() for i, c in enumerate(cols)]
 
 
 def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=None):
@@ -78,26 +76,48 @@ def scout():
     craft("scout", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "canopy", "markings"])
 
 
-def gunboat():
-    from craft.gunboat import MOUNT
-    x, y = project((*MOUNT, 6.4), forge.spin(180), (18.5, 40))
-    craft("gunboat", "enemies", [100], [("level", 0, 0)], ["waterline", "hull", "deck", "super", "glow"], pivots=[("pivot", [(0, 18, 40)]), ("turret", [(0, x, y)])])
+FIRES = [(3, ["..2..", ".232.", ".343.", "24542", "1355.", ".243.", "..21."]), (2, [".2..", "243.", "3542", "1343", ".21."]), (2, ["..2.", ".343", "2454", ".321"])]
+
+
+def gunboat(name="gunboat", heading=180):
+    mod = importlib.import_module("craft.gunboat")
+    single, centre = mod.frames, (23.5, 40)
+    turns = mod.turns(heading)
+    mod.frames = lambda: single(heading)
+
+    def burn(lit, bare):
+        for k in range(6, 9):
+            for n, wound in enumerate(mod.WOUNDS):
+                wide, rows = FIRES[n]
+                x, y = project(wound, turns[k], centre)
+                shift = (0, 1, -1)[(k + n) % 3]
+                rows = [r[::-1] for r in rows] if (k + n) % 2 else rows
+                hot = {c: ("fire", min(6, max(1, int(c) + shift))) for c in "12345"}
+                for r in (lit[k], bare[k]):
+                    keep = r.ramp.copy()
+                    forge.touch(r, rows, (x - wide + 1, y - len(rows) + 2), hot, layer="glow")
+                    r.ramp[keep == ""] = ""
+    seat = [(k, *project((*mod.MOUNT, 6.4), t, centre)) for k, t in enumerate(turns)]
+    craft("gunboat", "enemies", [260, 220, 260, 260, 220, 260, 90, 90, 90, 100], [("level", 0, 5), ("damaged", 6, 8), ("wreck", 9, 9)],
+          ["waterline", "hull", "deck", "super", "damage", "glow"], name=name, pivots=[("pivot", [(0, 23, 40)]), ("turret", seat)], finish=burn)
+    mod.frames = single
+
+
+def gunboat_north():
+    gunboat("gunboat_north", 0)
 
 
 def deck_turret():
-    craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 14, 16)])])
+    craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
 
 def effects():
-    frames = blast.Blast().images()
-    plain("fx/blast_medium", frames, [40, 50, 60, 60, 70, 70, 80, 80, 90, 90, 100, 110], [("burst", 0, len(frames) - 1)], "glow")
     g = pixels.grid
     plain("fx/kestrel_shot", [g(t) for t in pixels.SHOT], [50, 50], [("fly", 0, 1)], "glow")
     plain("fx/kestrel_muzzle", [g(t) for t in pixels.MUZZLE], [33, 33], [("flash", 0, 1)], "glow", [("pivot", [(0, 4, 6)])])
     plain("fx/kestrel_flame", [g(t) for t in pixels.FLAME], [50, 50, 50], [("burn", 0, 2)], "glow", [("pivot", [(0, 2, 0)])])
     plain("fx/shot_round", [g(t) for t in pixels.ROUND], [90, 90], [("fly", 0, 1)], "glow")
     plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
-    plain("fx/pickup_power", pixels.power_frames(), [260] + [60] * 6 + [160], [("idle", 0, 7)], "glow")
 
 
 def lettering_sheets():
@@ -107,38 +127,16 @@ def lettering_sheets():
                     [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
 
 
-def world():
-    for name, make in sector1.CHUNKS.items():
-        c = make()
-        depth = np.dstack([c.depth] * 3 + [np.where(c.depth > 0, 255, 0)]).astype(np.uint8)
-        h, w = c.depth.shape
-        aseio.write(ART / f"world/{name}.aseprite", (w, h), [("depth", [depth]), ("seabed", [c.seabed]), ("ground", [c.ground]), ("canopy", [c.canopy])],
-                    [100], (), (), LAND, hidden=("depth",))
-    props = {"palm": [flora.render(flora.palm(s, 10.5 + s % 3 * 1.2, 7 + s % 3), (33, 33), (16.5, 19)) for s in range(1, 9)],
-             "crown": [flora.render(flora.crown(s, r, r * .9), (35, 35)) for s, r in ((1, 5.5), (2, 7), (3, 7), (4, 8.5), (5, 8.5), (6, 10.5))],
-             "rock": [flora.render(flora.rock(s, a, b, c), (23, 23)) for s, a, b, c in ((1, 5, 4, 3), (2, 7, 6, 5), (3, 10, 8, 7), (4, 14, 10, 9))],
-             "hut": [flora.render(flora.hut(14, 11), (25, 25)), flora.render(flora.hut(9, 8, 4, 4), (25, 25))]}
-    for name, frames in props.items():
-        plain(f"world/{name}", frames, [100] * len(frames), colours=LAND)
-    t = water.tiles()
-    ramp = lambda v: (*palette.rgb("water", v), 255)
-    swell = np.zeros((*t["ripple"].shape, 4), np.uint8)
-    for v, step in ((-1, 1), (0, 2), (1, 3), (2, 4)):
-        swell[t["ripple"] == v] = ramp(step)
-    net = np.zeros((*t["caustic"].shape, 4), np.uint8)
-    for v, step in ((0, 5), (1, 6), (2, 7)):
-        net[t["caustic"] == v] = ramp(step)
-    grey = lambda a: np.dstack([a, a, a, np.full(a.shape, 255)]).astype(np.uint8)
-    steps = np.digitize(np.arange(256), water.DEPTH_STEPS)
-    line = np.array([[ramp(s) for s in steps]] * 8, np.uint8)
-    for name, image in dict(water_ripple=swell, water_caustic=net, water_foam=grey(t["foam"]), water_gust=grey(t["gust"]), water_shoal=grey(water.shoal_tile()), water_depth_ramp=line).items():
-        plain(f"world/{name}", [image], [100], colours=LAND)
+JOBS = dict(kestrel=kestrel, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft)})
 
 
-JOBS = dict(kestrel=kestrel, scout=scout, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world,
-            **act1.jobs(craft))
+def run(job):
+    JOBS[job]()
+    return job
+
 
 if __name__ == "__main__":
-    for job in sys.argv[1:] or JOBS:
-        JOBS[job]()
-        print("built", job)
+    with ProcessPoolExecutor(8) as pool:
+        for job in pool.map(run, [j for j in JOBS if not sys.argv[1:] or any(j.startswith(a) for a in sys.argv[1:])]):
+            print("built", job)

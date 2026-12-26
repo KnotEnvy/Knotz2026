@@ -19,7 +19,8 @@ def load(name):
 
 FLEET = load("fleet")
 SECTOR1 = load("sector1")
-RAMPS = {**FLEET, **SECTOR1}
+EFFECTS = load("effects")
+RAMPS = {**FLEET, **SECTOR1, **EFFECTS}
 LOOKUP = {rgb: (ramp, step) for ramp, cols in RAMPS.items() for step, rgb in enumerate(cols)}
 
 

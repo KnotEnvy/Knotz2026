@@ -24,7 +24,8 @@ def frames(name, layer=None):
 
 
 class Scene:
-    def __init__(self):
+    def __init__(self, width=W, height=H):
+        W, H = self.size = width, height
         self.depth = np.zeros((H, W), np.uint8)
         self.seabed = np.zeros((H, W, 4), np.uint8)
         self.land = np.zeros((H, W, 4), np.uint8)
@@ -36,7 +37,7 @@ class Scene:
         self.image = None
 
     def open_water(self, scroll=60):
-        bank = frames("world/water_shoal")[0][..., 0]
+        bank = np.vstack(frames("world/water_shoal"))[..., 0]
         self.depth = np.roll(bank, scroll, 0)[:H].copy()
 
     def chunk(self, name, x, y):
@@ -44,6 +45,7 @@ class Scene:
         sector1.place(self.depth, self.seabed, self.land, terrain.Chunk(parts[0][..., 0], *parts[1:]), x, y)
 
     def region(self, sprite, x, y):
+        W, H = self.size
         h, w = sprite.shape[:2]
         ys, xs = np.nonzero(sprite[..., 3])
         ys, xs, sy, sx = ys + y - h // 2, xs + x - w // 2, ys, xs
@@ -55,6 +57,7 @@ class Scene:
         self.shade[ys, xs] = np.maximum(self.shade[ys, xs], steps)
 
     def light(self, x, y, radius, steps=2):
+        W, H = self.size
         yy, xx = np.mgrid[0:H, 0:W]
         d = np.hypot(xx - x, (yy - y) * 1.15)
         check = ((xx + yy) % 2) * 2.0
@@ -79,6 +82,25 @@ class Scene:
     def put_at(self, sprite, x, y):
         h, w = sprite.shape[:2]
         self.put(sprite, x + w // 2, y + h // 2)
+
+
+def moor(scene, hull, x, y, moving=False):
+    """A small boat: a thin skirt of foam, darker water in its lee, and a short wake if it is under way."""
+    W, H = scene.size
+    y0, y1 = max(0, y - 90), min(H, y + 40)
+    box = np.zeros((y1 - y0, W), bool)
+    ys, xs, _, _ = scene.region(hull, x, y)
+    box[ys - y0, xs] = True
+    out = ndimage.distance_transform_edt(~box)
+    skirt = np.clip(1.15 - out / 2.2, 0, 1) * .62
+    if moving:
+        foam, _ = water.wake((W, y1 - y0), (x + .5, ys.max() + 1 - y0), (x + .5, ys.min() + 3 - y0), 4, length=60, speed=.7)
+        skirt = np.maximum(skirt, foam)
+    scene.foam[y0:y1] = np.maximum(scene.foam[y0:y1], skirt)
+    lee = np.zeros_like(box)
+    for k in (1, 2, 3):
+        lee |= np.roll(box, (k, k), (0, 1))
+    scene.shade[y0:y1][lee & ~box] = 1
 
 
 def afloat(scene, hull, mask, x, y):
@@ -185,7 +207,7 @@ def compose(time=2.0):
     s.surface(time)
     s.shade[:] = 0
     s.put(boat, bx, by)
-    s.put(frames("enemies/deck_turret")[9], bx, by + 11)
+    s.put(frames("enemies/deck_turret")[9], bx, by + 10)
 
     s.shadow(bomber[1], 78 + 15, 92 + 21)
     s.shadow(player, px + 13, py + 18)

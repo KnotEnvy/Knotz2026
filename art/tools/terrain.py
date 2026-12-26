@@ -7,6 +7,7 @@ from scipy import ndimage
 import flora
 import palette
 from blast import noise
+from forge import inside
 
 
 MARGIN = 56
@@ -18,6 +19,7 @@ class Chunk:
     seabed: np.ndarray
     ground: np.ndarray
     canopy: np.ndarray
+    home: tuple = (0, 0)
 
 
 def capsule(x, y, a, b, ra, rb):
@@ -63,14 +65,71 @@ def cast(sprite_mask, target, dx, dy, steps=1):
         target[y, x, :3] = palette.darker(target[y, x, :3], steps)
 
 
+def split(r):
+    """A half-sunk render as (above water, below water): what is under takes the reef's colours."""
+    image = r.image()
+    under = (r.height < .4) & (image[..., 3] > 0)
+    drowned = np.zeros_like(image)
+    for y, x in zip(*np.nonzero(under)):
+        drowned[y, x] = (*palette.rgb("coral", max(0, r.level[y, x] - 1)), 255)
+    image[under] = 0
+    return image, drowned
+
+
+def grow(seabed, reef, shore, rng, amount, growth, dim=0):
+    """Coral in gardens: broad patches of one colour, a few big heads with small ones in their lee, clean sand between."""
+    h, w = reef.shape
+    names, weights = zip(*growth)
+    share = np.cumsum(np.array(weights) / sum(weights))
+    region = noise(max(h, w), 26, int(rng.integers(1e6)))[:h, :w]
+    region = np.argsort(np.argsort(region.ravel())).reshape(h, w) / region.size
+    alley = noise(max(h, w), 9, int(rng.integers(1e6)))[:h, :w]
+    rim = (reef > -12) & (reef < -1) & (shore > 14)
+    inner = (reef <= -12) & (shore > 20)
+    spots = np.argwhere((rim | (inner & (rng.random((h, w)) < .22))) & (alley > .46))
+    items, taken = [], []
+    for _ in range(int(len(spots) * amount / 46)):
+        cy, cx = spots[rng.integers(len(spots))]
+        ramp = names[int(np.searchsorted(share, region[cy, cx]).clip(0, len(names) - 1))]
+        kind = rng.choice(["head", "plate", "stag"], p=[.3, .4, .3])
+        lead = rng.choice([4.5, 6.5, 8.5], p=[.45, .38, .17])
+        for k in range(rng.integers(2, 5)):
+            r = lead if k == 0 else max(2.3, lead * rng.uniform(.35, .6))
+            a, d = rng.uniform(-.6, 2.6), (0 if k == 0 else lead + r * .55)
+            px, py = cx + np.cos(a) * d, cy + np.sin(a) * d
+            if not (4 < px < w - 5 and 4 < py < h - 5) or shore[int(py), int(px)] < 13 or reef[int(py), int(px)] > 1:
+                continue
+            if any(np.hypot(px - q, py - p) < (r + s) * .9 for q, p, s in taken):
+                continue
+            taken.append((px, py, r))
+            items.append((py, px, r, kind if r > 3 else "head", ramp))
+    for k, (py, px, r, kind, ramp) in enumerate(sorted(items)):
+        size = int(r * 3.4) | 1
+        sprite = flora.render(flora.coral(k * 7 + w, kind, r, ramp), (size, size), cast=.8)
+        if dim:
+            for y, x in zip(*np.nonzero(sprite[..., 3])):
+                sprite[y, x, :3] = palette.darker(sprite[y, x, :3], dim)
+        layer = np.zeros_like(seabed)
+        stamp(layer, sprite, px, py)
+        mask = layer[..., 3] > 0
+        shade = np.roll(mask, (2, 2), (0, 1)) & ~mask
+        paint(seabed, shade, "reef", 0)
+        seabed[mask] = layer[mask]
+
+
 def smooth(mask, rounds=2):
     for _ in range(rounds):
         mask = ndimage.convolve(mask.astype(int), np.ones((3, 3), int), mode="nearest") >= 5
     return mask
 
 
-def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(), shelf_drop=15, fingers=4.5):
-    """land, shelf, jungle: ridges of (x, y, radius) lists. palms: (x, y, variant). rocks: (x, y, w, d, h)."""
+def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(), shelf_drop=15, fingers=4.5,
+           coral=0.0, growth=(("coral", .45), ("fan", .3), ("reef", .25)), sunk=(), awash=(), top=158, pads=(), dim=0, ragged=0.0, pit=None):
+    """land, shelf, jungle: ridges of (x, y, radius) lists. palms: (x, y, variant). rocks: (x, y, w, d, h).
+    coral: how much of the shelf rim is grown over. sunk: (x, y, Render) half-drowned structures. awash: extra rocks
+    standing in the water with surf round them. top: depth value of the shelf. extras: (x, y, sprite, shadow).
+    dim: steps the coral is darkened with depth. ragged: breaks a drop-off into bays and buttresses.
+    pit: (x, y, radius) of a shaft too deep to see into, painted because depth can only ever be raised."""
     w, h = size[0] + 2 * MARGIN, size[1] + 2 * MARGIN
     y, x = np.mgrid[0:h, 0:w] + .5 - MARGIN
     big = max(w, h)
@@ -87,12 +146,14 @@ def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(
         run = (around * 34 + rough * 2.2)
         groove = np.abs(((run / 7.5) % 1) - .5) * 2
         reef = reef + rough * .9 + (groove - .4) * fingers * np.clip((reef + 9) / 8, 0, 1)
+        if ragged:
+            reef = reef + ragged * sum((noise(big, c, seed + int(c))[:h, :w] - .5) * c for c in (31, 15, 7, 4))
         lagoon = noise(big, 17, seed + 3)[:h, :w]
-        top = 158 + (lagoon - .5) * 96
+        top = top + (lagoon - .5) * 96
         depth = np.maximum(depth, np.where(reef < 0, top, top - reef * top / shelf_drop))
         zone = np.where((reef > -14) & (reef < 2) & (shore > 12), 1.0, np.where((reef < -12) & (shore > 17), .13, 0))
         field = np.full((h, w), 99.0)
-        for _ in range(int(zone.sum() / 5)):
+        for _ in range(0 if dim else int(zone.sum() / 5)):
             px, py = rng.uniform(0, w), rng.uniform(0, h)
             if rng.random() > zone[int(py), int(px)]:
                 continue
@@ -106,10 +167,34 @@ def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(
         crest = heads & ~np.roll(heads, (2, 1), (0, 1)) & np.roll(heads, (-1, -1), (0, 1))
         paint(seabed, crest, "reef", 2)
         paint(seabed, crest & (noise(big, 9, seed + 8)[:h, :w] > .56), "reef", 3)
+        if coral:
+            grow(seabed, reef, shore, np.random.default_rng(seed + 77), coral, growth, dim)
+    if pit:
+        gap = np.hypot(x - pit[0], (y - pit[1]) * 1.1) - pit[2] + (noise(big, 6, seed + 31)[:h, :w] - .5) * 7
+        for limit, step in ((3, 2), (-1, 1), (-6, 0)):
+            paint(seabed, gap < limit, "water", step)
+        depth = np.where(gap < 3, np.minimum(depth, 150), depth)
+    solid = np.zeros((h, w), bool)
+    wrecks = np.zeros((h, w, 4), np.uint8)
+    for px, py, r in sunk:
+        above, below = split(r)
+        stamp(seabed, below, px + MARGIN, py + MARGIN)
+        layer = np.zeros_like(seabed)
+        stamp(layer, above, px + MARGIN, py + MARGIN)
+        lee = np.zeros((h, w), bool)
+        for k in (1, 2, 3, 4):
+            lee |= np.roll(layer[..., 3] > 0, (k, k), (0, 1))
+        paint(seabed, lee & (seabed[..., 3] == 0), "reef", 0)
+        wrecks[layer[..., 3] > 0] = layer[layer[..., 3] > 0]
+        solid |= layer[..., 3] > 0
+    for px, py, rw, rd, rh in awash:
+        solid |= np.hypot((x - px) / (rw / 2 + .5), (y - py + rh * .1) / (rd / 2 + .5)) < 1
+    if solid.any():
+        depth = np.maximum(depth, 255 - 13 * ndimage.distance_transform_edt(~solid))
     depth = np.clip(depth, 0, 255)
     dry = shore < 0
     dry = smooth(dry, 1)
-    depth = np.where(dry, 255, np.minimum(depth, 254))
+    depth = np.where(dry | solid, 255, np.minimum(depth, 254))
 
     ground = np.zeros((h, w, 4), np.uint8)
     inland = -ndimage.distance_transform_edt(dry) + 0.0
@@ -124,7 +209,18 @@ def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(
     paint(ground, dry & (inland < -5.5) & smooth(slope > .042, 1), "sand", 4)
     paint(ground, dry & (inland < -5.5) & smooth(slope < -.046, 1), "sand", 2)
 
-    canopy = np.zeros((h, w, 4), np.uint8)
+    for pad in pads:
+        flat = inside(np.asarray(pad, float), x, y) & dry
+        paint(ground, flat, "rock", 3)
+        paint(ground, flat & ~np.roll(flat, (-1, -1), (0, 1)), "rock", 2)
+        paint(ground, flat & (((x + 3) % 16 < 1) | ((y + 5) % 14 < 1)), "rock", 2)
+        paint(ground, flat & ~np.roll(flat, (1, 1), (0, 1)), "rock", 4)
+        paint(ground, flat & (noise(big, 6, seed + 21)[:h, :w] > .7), "rock", 2)
+    wrack = noise(big, 3.4, seed + 15)[:h, :w]
+    if coral:
+        paint(ground, dry & (inland < -4) & (inland > -5.3) & (wrack > .7) & (ridge > .5), "timber", 2)
+
+    canopy = wrecks
     props = []
     if jungle:
         wood = merge([spine(x, y, r) for r in jungle]) + rough * .8
@@ -147,7 +243,7 @@ def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(
             props.append((True, py, px, sprite, (3, 3)))
     for px, py, variant in palms:
         props.append((False, py + 4, px, flora.render(flora.palm(variant, reach=10.5 + variant % 3 * 1.2, fronds=7 + variant % 3), (33, 33), (16.5, 19)), (6, 6)))
-    for px, py, rw, rd, rh in rocks:
+    for px, py, rw, rd, rh in (*rocks, *awash):
         size_ = int(max(rw, rd) + rh) + 6 | 1
         props.append((False, py, px, flora.render(flora.rock(int(px * 7 + py), rw, rd, rh), (size_, size_)), (max(1, int(rh * .4)),) * 2))
     for px, py, sprite, drop in extras:
@@ -162,4 +258,5 @@ def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(
         canopy[mask] = layer[mask]
     ys, xs = np.nonzero(depth >= 1)
     box = slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)
-    return Chunk(depth.astype(np.uint8)[box], seabed[box], ground[box], canopy[box])
+    return Chunk(depth.astype(np.uint8)[box], seabed[box], ground[box], canopy[box],
+                 ((xs.min() + xs.max() + 1) // 2 - MARGIN, (ys.min() + ys.max() + 1) // 2 - MARGIN))

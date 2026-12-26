@@ -1,7 +1,6 @@
 """Small sprites placed pixel by pixel. Each character is a palette colour from KEY."""
 import numpy as np
 
-import palette
 from palette import rgb
 
 KEY = {
@@ -144,44 +143,6 @@ YwwwY
 .....
 .....
 """]
-
-POWER = """
-.....nnnnn.....
-....nYyyyon....
-...nNnnnnnNn...
-..nyyyyyyyyon..
-.nyyooooooordn.
-nByoNNNNNNNordn
-nByNwwwwwNNNdNn
-nByNwwwwwwNNdNn
-nByNwwNNwwNNdNn
-nByNwwwwwwNNdNn
-nByNwwwwwNNNdNn
-nByNwwNNNNNNdNn
-nbyowwNNNNNordn
-.nyooNNNNNordn.
-..nroooooordn..
-...nNnnnnnNn...
-....nroordn....
-.....nnnnn.....
-"""
-
-
-def power_frames(count=8):
-    """A light band sweeps the brass rim and letter from upper left to lower right."""
-    base = grid(POWER)
-    h, w = base.shape[:2]
-    y, x = np.mgrid[0:h, 0:w]
-    frames = []
-    for k in range(count):
-        out = base.copy()
-        band = np.abs((x + y) - (k * 7 - 6)) < 2.5
-        for yy, xx in zip(*np.nonzero(band & (base[..., 3] > 0))):
-            ramp, step = palette.LOOKUP[tuple(int(v) for v in base[yy, xx, :3])]
-            if ramp == "amber":
-                out[yy, xx, :3] = rgb(ramp, step + 2)
-        frames.append(out)
-    return frames
 
 
 def needle_frames(size=17, length=11.5, scale=8):
