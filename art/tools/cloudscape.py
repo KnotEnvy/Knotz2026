@@ -34,6 +34,7 @@ class Sky(Mass):
         super().__init__(SHEET if whole_ else Sheet(SHEET.w, 2 * REACH, SHEET.left), seed)
         self.base = FOOT if whole_ else REACH - round(around)
         self.home, self.owner = self.sheet.blank(0.0), None
+        self.dim, self.sunk = self.sheet.blank(0, int), 0
 
     def turret(self, x, y, r, tall, buds=6, seed=None):
         """A tower of cumulus: one great head, a skirt of uneven smaller ones, and two more heaped on it towards the light."""
@@ -76,8 +77,19 @@ class Sky(Mass):
         at, *_ = self.sheet.window(x, j + self.base, rest[0], rest[0])
         old = self.high[at]
         super().dome(x, j + self.base, *rest, **more)
-        self.home[at] = np.where(self.high[at] > old + .3, self.owner or j, self.home[at])
+        won = self.high[at] > old + .3
+        self.home[at], self.dim[at] = np.where(won, self.owner or j, self.home[at]), np.where(won, self.sunk, self.dim[at])
 
+
+    def heap(self, x, y, r, base):
+        """Billows crowding up out of the sheet: a bowed front towards the light, lower heads behind it, no two of a size."""
+        self.owner, rng = y, self.rng
+        lean = rng.uniform(1.9, 2.8)
+        for k in range(rng.integers(5, 9)):
+            a, front = lean + rng.uniform(-1.5, 1.5), rng.random() < .6
+            out, s = r * (rng.uniform(.5, .8) if front else rng.uniform(0, .5)), r * rng.choice((.34, .5, .66, .84), p=(.22, .3, .28, .2))
+            self.dome(x + np.cos(a) * out * 1.25, y + np.sin(a) * out * .8, s, base + s * (.5 if front else .34), .74, 2, 3)
+        self.owner = None
 
     def smoke(self, x, y, far, wide):
         """What a stack gives off, torn into uneven heads and carried down wind."""
@@ -92,7 +104,7 @@ def floor(m):
     inside = s.blank(False, bool)
     for n, well in enumerate(WELLS):
         inside |= s.fill([(x, y + FOOT) for x, y in ragged(well, 300 + n, .12, 3)])
-    rng, swell = np.random.default_rng(9), s.drift(77, 2, 38, 1)
+    rng, swell, thick = np.random.default_rng(9), s.drift(77, 2, 38, 1), np.clip(s.drift(78, 3, 46, 1) * 3 - .9, 0, 1.6)
     plates = []
     for y in np.arange(-60, 7600, 21):
         for x in np.arange(-30, 310, 44):
@@ -103,14 +115,19 @@ def floor(m):
             if not inside[cell][0]:
                 plates.append((py, px, r, rng.uniform(7, 15)))
     for py, px, r, h in sorted(plates, key=lambda p: p[3]):
-        m.dome(px, py, r, h, .62, 1.2, 7)
-        if r > 25:
-            m.owner = py
-            turn = rng.uniform(2, 3)
-            for k in range(rng.choice((0, 1, 2, 3))):
-                a, wide = turn + k * .62, r * (.62, .44, .34)[k]
-                m.dome(px + np.cos(a) * (r - wide) * .8, py + np.sin(a) * (r - wide) * .5, wide, h + 2.6 - k * .5, .62, 1.2, 7)
-            m.owner = None
+        m.sunk = int(h < 9.6)
+        m.dome(px, py, r, h * rng.choice((1, 1.15, 1.3)), .62, 1.2, rng.choice((2.6, 3.4, 5)))
+    m.sunk = 0
+    over = ndimage.distance_transform_edt(~inside)
+    for y in np.arange(-40, 7560, 15):
+        for x in np.arange(-24, 300, 26):
+            px, py = x + rng.uniform(-11, 11), y + rng.uniform(-7, 7)
+            cell = s.cell(np.array([np.clip(px, -16, 286)]), np.array([py + FOOT]))
+            brink, side = over[cell][0], np.clip((abs(px - 135) - 66) / 44, 0, 1)
+            if brink > 7 and rng.random() < .26 * side * thick[cell][0] + (.15 if brink < 26 else 0):
+                m.heap(px, py, rng.uniform(15, 33), 7 + 5 * rng.random())
+    for x, y, r in ((64, 6592, 34), (212, 6566, 27), (146, 6742, 30), (92, 6700, 20), (188, 6480, 24), (40, 2130, 30), (220, 3530, 26), (30, 3400, 30)):
+        m.heap(x, y, r, 9)
     open_ = m.high < .8
     slit = open_ & ~brush.whole(open_, 700)
     m.high[slit], m.home[slit] = 1.5, m.home[tuple(ndimage.distance_transform_edt(open_, return_distances=False, return_indices=True)[:, slit])]
@@ -120,6 +137,7 @@ CROWNS = [
     (172, 2400, 100, 78, ((1, .09, -.6), (2, .06, 1.2), (3, .06, .3), (5, .03, 2)), 31), (34, 2612, 44, 46, ((1, .1, 1), (3, .07, 2)), 32),
     (140, 4800, 62, 58, ((1, .11, 2.4), (2, .06, 0), (3, .07, 1)), 51), (262, 1560, 40, 40, ((1, .1, 2), (3, .08, 1)), 53),
 ]
+HEARTS = [(round(x - r * .16), round(y + r * .1 + (lift + 12) * SLANT), round(r * .56)) for x, y, r, lift, *_ in CROWNS]
 LENSES = [
     (34, 5720, 66, 30, 3), (258, 5690, 44, 22, 2), (250, 6010, 72, 34, 3), (18, 6030, 46, 20, 2), (22, 6350, 78, 36, 4), (270, 6310, 40, 20, 2), (256, 6660, 72, 32, 3), (30, 6660, 46, 22, 2),
     (4, 6920, 56, 28, 3), (276, 6920, 56, 28, 3), (238, 7110, 58, 24, 2), (24, 7170, 68, 34, 3), (252, 7350, 74, 36, 4), (20, 7430, 48, 22, 2),
@@ -254,8 +272,19 @@ def whole(out, dye, top):
     return np.where(seen, brush.tidy(out, seen, 6), -1), dye, top
 
 
+def fray(out, dye, top):
+    """Where a sheet ends over the drop it thins into threads, drawn out along the wind."""
+    s = SHEET
+    gap, (a, b) = ndimage.distance_transform_edt(out < 0, return_indices=True)
+    strand, where, holes = s.drift(91, 9, 960, -26), s.drift(92, 5, 120, 2), s.drift(93, 34, 1900, -50)
+    reach = np.clip(where * 2.4 - .85, 0, 1) * np.clip(strand * 2.6 - .9, 0, 1) * 22
+    on = brush.whole((out < 0) & (gap < reach) & (holes > .24 + gap * .012), 7)
+    edge = on & (brush.shifted(on | (out >= 0), 0, -1) == 0)
+    out[on], dye[on], top[on] = np.where(edge, 1, np.where(gap < 6, 2, 1))[on], dye[a, b][on], 0
+
+
 def picture():
-    """Tone, ramp and height. Ramps: 0 gilt, 1 rose, 2 plum, 3 soot, 4 high evening, 5 forge light."""
+    """Tone, ramp, height, and the tones of the boiling hearts alone. Ramps: 0 gilt, 1 rose, 2 plum, 3 soot, 4 high evening, 5 forge light."""
     raised = []
     for x, y, r, lift, lobes, seed in CROWNS:
         sheet, boil = crown(x, y, r, lobes, seed)
@@ -273,13 +302,17 @@ def picture():
     shade = brush.shaded(np.where(solid, m.high, -30.0), .8, 56) > 4
     for y, plates in raised:
         for plate, lift, _ in plates:
-            far = int(lift * .85)
             on, of = rows(y)
-            shade[on] |= brush.shifted(brush.whole(plate > .8, 20), far, -far)[of]
+            far = np.maximum(0, lift * .85 - np.maximum(m.high[on], 0) * .75).astype(int)
+            row, col = np.mgrid[of, 0:SHEET.w]
+            shade[on] |= brush.whole(plate > .8, 20)[np.maximum(0, row - far), np.maximum(0, col - far)]
     x, climb = m.sheet.across(), m.sheet.climb() - FOOT
     tone, body = lighted(m.high, shade, solid)
+    half = ~shade & (brush.shaded(np.where(solid, m.high, -30.0), .8, 30) > 1.1)
+    tone = np.where(solid, np.maximum(tone - np.maximum(half, m.dim), 1 - shade), tone)
     tone, ramp = kilns(tone, warmth(tone, body, m.home), body, x, climb)
     out, dye, top = whole(*slanted(np.where(solid, m.high, -1), tone, ramp))
+    boiling = np.zeros_like(out)
     for y, plates in raised:
         for n, (plate, lift, up) in enumerate(plates):
             on = brush.whole(plate > .8, 20)
@@ -292,15 +325,69 @@ def picture():
             a, b, c = (brush.shifted(v, 0, int(lift * SLANT)) for v in whole(*slanted(np.where(on, plate, -1), tone, ramp)))
             at, of = rows(y)
             put = a[of] >= 0
+            boiling[at][put] = int(up == 1 and n == 1)
             out[at][put], dye[at][put], top[at][put] = a[of][put], b[of][put], c[of][put] + lift
+    fray(out, dye, top)
     keep = slice(MARGIN, MARGIN + WIDE)
-    return out[:, keep], dye[:, keep], np.where(out >= 0, np.clip(.22 + .78 * (np.clip(top, 0, 110) / 110) ** .7, .22, 1), 0)[:, keep]
+    return out[:, keep], dye[:, keep], np.where(out >= 0, np.clip(.22 + .78 * (np.clip(top, 0, 110) / 110) ** .7, .22, 1), 0)[:, keep], np.where(boiling, out, -1)[:, keep]
 
 
 def strips():
-    """The picture cut into lengths and laid side by side, the first length leftmost."""
+    """The picture cut into lengths and laid side by side, the first length leftmost; and the hearts of the thunderheads lit from inside."""
+    tone, ramp, height, boiling = picture()
     cut = lambda v: np.concatenate(np.split(v, STRIPS)[::-1], 1)
-    return [cut(v) for v in picture()]
+    return [cut(v) for v in (tone, ramp, height)], [kindled(boiling, *heart) for heart in HEARTS]
+
+
+def kindled(boiling, x, y, r, half=48):
+    """Lightning behind the cloud: first deep in the folds of the core, then through every fold there is."""
+    row, col = TALL - FOOT - y, x + 17
+    near = np.full((2 * half + 1, 2 * half + 1), -1)
+    left, right = max(0, col - half), min(WIDE, col + half + 1)
+    near[:, left - col + half:right - col + half] = boiling[row - half:row + half + 1, left:right]
+    v, u = np.mgrid[-half:half + 1, -half:half + 1]
+    d = np.hypot(u - r * .08, v - r * .12) / r
+    fold = near >= 0
+    core = np.where(fold & (near <= 2) & (d < .58), 3 - near - (d > .34), -1)
+    full = np.where(fold & (near <= 3) & (d < 1.05), 3 - near - (d > .72), -1)
+    return np.clip(core, -1, 3), np.clip(full, -1, 2)
+
+
+def wisp(seed, frame, frames=6, size=(125, 39)):
+    """A shred of cloud on the wind: a few threads that part and close as it goes, thick in the middle, combed thin at both ends."""
+    w, h = size
+    rng, turn = np.random.default_rng(seed), 2 * np.pi * frame / frames
+    tone = np.full((h, w), -1)
+    for k in range(7):
+        x0, x1 = w * rng.uniform(.02, .34), w * rng.uniform(.62, .98)
+        y0, sway, at, fat = h * (.5 + rng.uniform(-.24, .24)), rng.uniform(1, 2.6), rng.uniform(0, 6), rng.uniform(1.4, 3.8)
+        for x in np.arange(x0, x1):
+            u = (x - x0) / (x1 - x0)
+            wide = fat * np.sin(np.pi * u ** .8) * (.72 + .28 * np.sin(u * 17 + at + turn)) - .35
+            y = y0 - (x - w / 2) * .16 + sway * np.sin(u * 5 + at + .5 * np.sin(turn))
+            for r in range(int(np.round(y - wide)), int(np.round(y + wide)) + 1 if wide > 0 else 0):
+                if 0 <= r < h:
+                    tone[r, int(x)] = max(tone[r, int(x)], 4 if r < y - wide * .35 else 3 if r < y + wide * .4 else 2)
+    return tone
+
+
+def steam(seed, frame, frames=10, size=(37, 37)):
+    """One breath from a stack: a tight knot that swells, turns over, opens in the middle and is gone."""
+    w, h = size
+    u, rng = (frame + .5) / frames, np.random.default_rng(seed)
+    m = Mass(Sheet(w, h, -(w // 2)), seed)
+    for k in range(7):
+        a, r = rng.uniform(0, 2 * np.pi), (3 + 7 * u ** .7) * rng.uniform(.5, 1) * (1 if u < .55 else 1 - (u - .55) * 1.7)
+        out = 9 * u ** .6 * rng.uniform(.4, 1.1)
+        if r > .8:
+            m.dome(np.cos(a + u) * out, h / 2 + np.sin(a + u) * out * .8, r, r * 1.1, .92, 1.4, 3)
+    solid = m.high > .7
+    tone, _ = lighted(m.high, solid & False, solid)
+    hole = u > .5
+    if hole:
+        v, x = np.mgrid[-(h // 2):h // 2 + 1, -(w // 2):w // 2 + 1]
+        solid &= np.hypot(x - 1, v - 1) > (u - .5) * 15 + 2 * np.sin(np.arctan2(v, x) * 3 + seed)
+    return np.where(solid, np.clip(tone + 1, 2, 7), -1)
 
 
 def beneath():
