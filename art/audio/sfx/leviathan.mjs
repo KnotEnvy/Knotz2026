@@ -63,6 +63,15 @@ function complain(r, from, to, len, floor = 210) {
   p.hiss(t => bite(t) * stick(t), [['hp', 1800, 0.6], ['lp', 8500, 0.6]], { gain: 1.4 });
   return p.drive(2.2).eq(['hp', floor, 0.8], ['hp', floor * 0.86, 0.7], ['hs', 1800, 0.7, floor < 100 ? -4 : 2]).out(0.3)[0];
 }
+function moan(r) {
+  const len = 3.75, p = new Patch(len + 0.4, r), stick = grain(r, 58, 0), chew = grain(r, 16, 0.4), lean = grain(r, 2.3, 0);
+  const up = t => ease(t / 0.35) * (0.7 + 0.3 * ease(t / 1.2)) * (1 - ease((t - len + 0.75) / 0.75)), bend = t => (t < 1.15 ? 74 + 62 * ease(t / 1.15) : 44 + 92 * (1 - ease((t - 1.15) / 2.4)) ** 1.15);
+  const pitch = t => bend(t) * (1 + 0.035 * (stick(t) - 0.5) + 0.05 * (lean(t) - 0.5)), grip = t => up(t) * (0.35 + 0.65 * stick(t)) * chew(t);
+  for (const [m, gain] of [[1, 1], [1.007, 0.8], [2.01, 0.8], [2.97, 0.6], [4.03, 0.45]]) p.tone(t => m * pitch(t), grip, { gain, wave: 9 });
+  for (const [m, gain, q] of [[2, 1.4, 0.86], [3, 1.5, 0.88], [5, 1.3, 0.9], [8, 0.9, 0.9]]) p.hiss(grip, null, { gain, sweep: ['bp', t => m * pitch(t), q] });
+  p.eq(['pk', 235, 2.2, 7], ['pk', 430, 2.6, 9], ['pk', 760, 2.8, 9], ['pk', 1240, 2.4, 10], ['pk', 2050, 2.4, 9], ['hp', 62, 0.7], ['lp', 4600, 0.7]);
+  return p.drive(1.6).out(0.4)[0];
+}
 const frame = (p, r, at, gain, pan, k = 1) => {
   smack(p, r, 0.004, 260, 5200, 1.5 * gain, at);
   p.tone(fall(165 * k, 52 * k, 0.045), t => ease(t / 0.002) * exp(t, 0.17), { gain: 1.5 * gain, at, len: 1, pan: pan * 0.4, wave: 2.6 });
@@ -97,8 +106,12 @@ function roll(r) {
     p.hiss(t => ease(t / 0.02) * exp(Math.max(0, t - span * 0.5), span * 0.25) * sheet(t), null, { gain: 1.5, at, len: span * 1.7, pan, sweep: ['bp', glide(top, top * 0.32, span), 0.35] });
   p.hiss(t => last(t) * gulp(t + 2), null, { gain: 2.4, wide: true, colour: 'pink', sweep: ['bp', t => 1300 - 1080 * ease((t - over) / 0.8), 0.35] });
   bubbles(p, r, 34, { at: 4, spread: 1.6, lo: 130, hi: 520, gain: 0.3 });
-  p.drive(1.6).room('field', 0.14).eq(['hp', 38, 0.7], ['hs', 3600, 0.7, -2.5]);
-  lift(p.c, t => (t < 0.9 ? -19 : t < over ? -19 + 7.5 * ((t - 0.9) / (over - 0.9)) ** 0.8 : -11.5 - 16 * ease((t - over) / 0.8)), 0.2);
+  p.drive(1.6);
+  const iron = 1.25, aside = t => 1 - 0.62 * ease((t - iron) / 0.4) * (1 - ease((t - iron - 3.1) / 0.6));
+  for (const x of p.c) for (let i = 0; i < p.n; i++) x[i] *= aside(i / secs(1));
+  travel(p, moan(r), 1.15, iron, -0.45, 0.45);
+  p.room('field', 0.16).eq(['hp', 38, 0.7], ['hs', 3600, 0.7, -2.5]);
+  lift(p.c, t => (t < 0.9 ? -18 : t < over ? -18 + 7 * ((t - 0.9) / (over - 0.9)) ** 0.7 : -11 - 24 * ease((t - over) / 0.6)), 0.2);
   return p.out(0.35);
 }
 function close(r) {
@@ -109,13 +122,18 @@ function close(r) {
   p.tone(fall(150, 44, 0.04), pop(0.24, 0.002), { gain: 1.5, at: up, wave: 2 });
   for (const [f, pan] of [[88, -0.3], [79, 0.3]]) p.tone(t => f * (0.46 + 0.54 * exp(t, 0.8)), t => ease(t / 0.14) * exp(Math.max(0, t - 0.4), 0.7), { gain: 0.9, at: up + 0.06, pan, wave: 2.4 });
   p.hiss(t => ease(t / 0.1) * exp(Math.max(0, t - 0.5), 0.85) * (0.5 + 0.5 * gulp(t)), [['hp', 46, 0.6], ['lp', 340, 0.6]], { gain: 3, at: up + 0.05, colour: 'brown', wide: true });
-  p.hiss(t => (1 - exp(t, 0.006)) * (0.6 * exp(t, 0.15) + 0.4 * exp(t, 0.6)), [['hp', 420, 0.6], ['lp', 11500, 0.6]], { gain: 3.6, at: up, wide: true });
+  p.hiss(t => (1 - exp(t, 0.006)) * (0.6 * exp(t, 0.15) + 0.4 * exp(t, 0.6)), [['hp', 420, 0.6], ['lp', 11500, 0.6]], { gain: 1.7, at: up, wide: true });
   const wall = (at, pan, gain, size) => {
     p.hiss(t => (1 - exp(t, 0.012)) * exp(t, 0.26 * size), [['hp', 130, 0.6], ['lp', 1600, 0.6]], { gain, at: up + at, colour: 'pink', wide: !pan, pan });
-    p.hiss(t => hump(0.16 * size, 0.24 * size)(t) * rain(t), [['hp', 1900, 0.6], ['lp', 10000, 0.6]], { gain: gain * 0.5, at: up + at, wide: !pan, pan });
+    p.hiss(t => hump(0.16 * size, 0.24 * size)(t) * rain(t), [['hp', 1900, 0.6], ['lp', 10000, 0.6]], { gain: gain * 0.26, at: up + at, wide: !pan, pan });
+    p.hiss(t => hump(0.1 * size, 0.3 * size)(t) * gulp(t * 2.3 + at), null, { gain: gain * 0.75, at: up + at, wide: !pan, pan, colour: 'pink', sweep: ['bp', t => 420 + 900 * gulp(t * 1.7 + 3 * at), 0.72] });
+    for (let i = 0; i < 70 * size; i++) {
+      const f = 330 + 1900 * r() ** 1.7, tau = 0.007 + 0.016 * r();
+      p.tone(t => f * (1 + 8 * t), pop(tau, 0.0012), { gain: gain * 0.13 * (0.3 + r()), at: up + at + 0.05 + 0.75 * size * r() ** 1.4, len: tau * 8, pan: Math.max(-1, Math.min(1, pan + r.bi() * 0.9)) });
+    }
   };
   for (const [at, pan, gain, size] of [[0.0001, 0, 3.8, 1.5], [0.16, -0.75, 2.6, 1.2], [0.28, 0.75, 2.6, 1.2], [0.44, -0.2, 2.2, 1.3]]) wall(at, pan, gain, size);
-  p.clicks(190, t => ease(t / 0.5) * exp(Math.max(0, t - 0.5), 0.8), { gain: 0.45, at: up + 0.3, lo: 1500, hi: 8000, tau: 0.0016, spread: 0.95 });
+  p.clicks(190, t => ease(t / 0.5) * exp(Math.max(0, t - 0.5), 0.8), { gain: 0.45, at: up + 0.3, lo: 900, hi: 5200, tau: 0.003, spread: 0.95 });
   splash(p, r, 3, up);
   const back = t => ease((t - 0.5) / 0.45) * exp(Math.max(0, t - 1), 0.32);
   p.hiss(t => back(t) * turn(t), null, { gain: 2.2, at: up, wide: true, colour: 'pink', sweep: ['lp', t => 500 + 2600 * back(t), 0.1] });
