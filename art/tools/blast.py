@@ -104,7 +104,7 @@ def shape(role, kind, *keys):
     return role, kind, np.array(keys, float)
 
 
-fire, tear, smoke, rift = (partial(shape, role) for role in ("fire", "tear", "smoke", "rift"))
+fire, tear, smoke, rift, fold = (partial(shape, role) for role in ("fire", "tear", "smoke", "rift", "fold"))
 
 
 def keyed(t, keys):
@@ -120,7 +120,7 @@ def moved(mask, dx, dy):
 
 
 class Blast:
-    """shapes: fire and smoke, with tears cut from the fire and rifts cut from the smoke.
+    """shapes: fire and smoke, with tears cut from the fire, rifts cut from the smoke and folds where the smoke turns under into its own shadow.
 
     flash: discs (x, y, radius) of the first frame. heat: (frame, colour at the edge of the fire, colour at its deepest, pixels to each hotter
     plane) on the fire ramp. tone: (frame, tone of the smoke). relief: how deep its lit side and its shadow run.
@@ -135,13 +135,13 @@ class Blast:
     def masks(self, t, shape, place):
         """Shapes go down in the order listed: a tear cuts the fire under it, a rift the smoke, and whatever is listed later lies over the cut."""
         w, h = shape
-        sheets = {name: Image.new("1", (w * SS, h * SS)) for name in ("fire", "smoke")}
+        sheets = {name: Image.new("1", (w * SS, h * SS)) for name in ("fire", "smoke", "fold")}
         for role, kind, keys in self.shapes:
             if not keys[0, 0] <= t <= keys[-1, 0]:
                 continue
-            pen = ImageDraw.Draw(sheets["fire" if role in ("fire", "tear") else "smoke"])
+            pen = ImageDraw.Draw(sheets[{"tear": "fire", "rift": "smoke"}.get(role, role)])
             for outline in kind(*keyed(t, keys)):
-                pen.polygon([tuple(p) for p in place(outline) * SS], fill=int(role in ("fire", "smoke")))
+                pen.polygon([tuple(p) for p in place(outline) * SS], fill=int(role not in ("tear", "rift")))
         return {name: np.array(sheet, bool) for name, sheet in sheets.items()}
 
     def images(self, mirrored=False):
@@ -158,7 +158,7 @@ def paint(size, frames, acts, relief=(8, 5), ramp=None):
 def grid(size, acts, t, relief):
     w, h = size
     yy, xx = (np.mgrid[0:h * SS, 0:w * SS] + .5) / SS
-    burning, cloud = np.zeros(xx.shape, bool), np.zeros(xx.shape, bool)
+    burning, cloud, crease = np.zeros(xx.shape, bool), np.zeros(xx.shape, bool), np.zeros(xx.shape, bool)
     edge, deepest, band, tone = np.full(xx.shape, -9.0), np.full(xx.shape, -9.0), np.ones(xx.shape), np.full(xx.shape, 9.0)
     flashes, crumbs = [], []
     for blast, x, y, delay, mirrored in acts:
@@ -186,11 +186,12 @@ def grid(size, acts, t, relief):
         billow = masks["smoke"]
         tone[billow] = np.minimum(tone[billow], keyed(u, blast.tone)[0])
         cloud |= billow
+        crease |= masks["fold"]
     colour = np.full(xx.shape, -1)
     if cloud.any():
         toward, away = (max(1, int(round(k * SS * .7))) for k in relief)
         lit, shade = cloud & ~moved(cloud, toward, toward), cloud & ~moved(cloud, -away, -away)
-        level = np.floor(tone) + (lit & ~shade) - (shade & ~lit)
+        level = np.floor(tone) + (lit & ~shade) - ((shade & ~lit) | crease)
         colour[cloud] = (SMOKE + np.clip(level, 0, 4))[cloud]
     if burning.any():
         depth = ndimage.distance_transform_edt(burning) / SS
@@ -279,6 +280,8 @@ def large():
         smoke(sliver, (12, -10, 0, 8, -16, 4, 8), (15, -2, -10, 16, -28, 4, 7), (17, 6, -20, 20, -34, 4, 4)),
         smoke(sliver, (13, 6, -10, 24, -28, -3, 8), (15, 14, -22, 30, -38, -3, 7), (17, 22, -32, 34, -44, -3, 4)),
         rift(sliver, (11, 0, -4, 20, -22, 2, 0), (16, 2, -10, 28, -32, 3, 5)),
+        fold(sliver, (7, -6, -14, 16, 0, -9, 4), (11, -2, -22, 22, -6, -10, 5), (15, 8, -32, 26, -20, -8, 3)),
+        fold(sliver, (8, -18, 2, -2, 14, -7, 3.5), (12, -18, -2, 0, 10, -8, 4), (15, -8, -10, 6, -2, -6, 2.5)),
         fire(disc, (1, 0, 0, 16), (2, 0, 0, 20), (4, 0, 0, 22), (8, -2, 2, 22), (11, -5, 5, 17)),
         fire(disc, (1, -12, -7, 9), (2, -14, -8, 12), (4, -15, -9, 13), (8, -17, -10, 11)),
         fire(disc, (1, 9, -12, 8), (2, 10, -14, 11), (4, 11, -15, 12), (8, 13, -18, 10)),
@@ -290,10 +293,10 @@ def large():
         tear(disc, (5, 32, 19, 6), (10, 17, 12, 13)),
         tear(disc, (6, -36, -4, 6), (11, -21, -2, 11)),
         tear(disc, (6, 0, 38, 6), (11, -2, 23, 10)),
-        tear(sliver, (4, -6, -10, 14, 4, -5, 0), (7, -5, -11, 16, 2, -6, 7), (11, -4, -14, 18, -2, -7, 22)),
-        tear(sliver, (5, -14, 8, 4, 14, 4, 0), (8, -15, 8, 5, 15, 4, 5), (11, -16, 9, 6, 16, 4, 13)),
-        tear(sliver, (5, -16, -6, -4, -18, 3, 0), (8, -17, -6, -4, -19, 3, 5), (11, -18, -6, -4, -20, 3, 12)),
-        tear(sliver, (4, 12, -8, 20, 10, -4, 0), (7, 13, -9, 21, 10, -4, 6), (10, 14, -10, 22, 10, -5, 16)),
+        tear(sliver, (4, -6, -10, 14, 4, -5, 1.5), (6, -5, -11, 16, 2, -6, 7), (11, -4, -14, 18, -2, -7, 22)),
+        tear(sliver, (5, -14, 8, 4, 14, 4, 1.5), (7, -15, 8, 5, 15, 4, 5), (11, -16, 9, 6, 16, 4, 13)),
+        tear(sliver, (5, -16, -6, -4, -18, 3, 1.5), (7, -17, -6, -4, -19, 3, 5), (11, -18, -6, -4, -20, 3, 12)),
+        tear(sliver, (4, 12, -8, 20, 10, -4, 1.5), (6, 13, -9, 21, 10, -4, 6), (10, 14, -10, 22, 10, -5, 16)),
         fire(lick, (2, -10, -9, -17, -18, -2, 9), (4, -12, -10, -24, -27, -3, 12), (9, -12, -18, -17, -36, -5, 6)),
         fire(lick, (2, 6, -9, 13, -18, 2, 10), (4, 8, -12, 21, -28, 3, 14), (10, 15, -24, 28, -42, 6, 7)),
         fire(lick, (2, 12, 2, 20, 4, -2, 8), (4, 16, 2, 30, 6, -3, 11), (8, 22, 0, 36, -6, -5, 5)),
@@ -318,6 +321,7 @@ def medium():
         smoke(sliver, (8, -5, -1, 5, -10, 2, 5), (10, 0, -7, 10, -17, 2, 5), (11, 3, -11, 12, -20, 2, 4)),
         smoke(sliver, (8, 4, -6, 14, -16, -2, 5), (11, 11, -17, 20, -26, -2, 3.5)),
         rift(sliver, (7, 0, -2, 11, -12, 1, 0), (10, 1, -6, 16, -18, 2, 3)),
+        fold(sliver, (5, -3, -8, 9, 0, -5, 2.5), (8, -1, -12, 12, -3, -6, 3), (10, 4, -17, 14, -10, -5, 2)),
         fire(disc, (1, 0, 0, 10), (2, 0, 0, 12.5), (5, -1, 1, 12.5), (7, -3, 3, 10)),
         fire(disc, (1, -7, -4, 6), (2, -8, -5, 7.5), (5, -9, -6, 6.5)),
         fire(disc, (1, 5, -7, 5), (2, 6, -8, 7), (5, 7, -10, 6)),
