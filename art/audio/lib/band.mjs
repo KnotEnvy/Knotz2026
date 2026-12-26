@@ -42,7 +42,9 @@ export function breathe(notes, r, { v = 0.6, depth = 0.24, lag = 0.03 } = {}) {
   return notes.map((n, i) => { const height = (n.p - low) / Math.max(1, high - low), at = n.b / end, long = Math.min(1, n.full / 3); return { ...n, b: Math.max(0, n.b + lag * (0.8 * Math.sin(at * Math.PI * 2) + r.gauss() * 0.5) + (i && long === 1 ? lag * 0.6 : 0)), v: Math.max(0.16, v * (1 - depth / 2 + depth * (0.55 * height + 0.45 * long) + r.gauss() * 0.06 - (at > 0.85 ? depth * 0.35 : 0))) }; });
 }
 const ACCENT = { h: [1, 0.6, 0.84, 0.54], a: [1, 0.56, 0.8, 0.5], r: [1, 0.66, 0.88, 0.6], t: [1, 0.7, 0.9, 0.6] };
-const HIT = { X: 1, x: 0.76, o: 0.55, '-': 0.32 };
+const LILT = [1, 0.62, 0.8], HIT = { X: 1, x: 0.76, o: 0.55, '-': 0.32 };
+
+const GROUP = Object.fromEntries(Object.entries({ drums: 'kit perc metal timp hkit hperc', bass: 'bass sub hbass', chords: 'rhyL rhyR pad arp ost celli choir harp ep', lead: 'ldsyn ldgtr mutes left right horns trpts bones vlns keys' }).flatMap(([g, names]) => names.split(' ').map(n => [n, g])));
 
 export class Band {
   constructor({ bpm, bars, meter = 4, tail = 1.6, seed = 'band' }) {
@@ -62,12 +64,12 @@ export class Band {
   }
   human(ms = 5) { return this.r.gauss() * ms / 1000; }
   drums(name, startBar, rows, { swing = 0, gain = 1, loose = 3 } = {}) {
-    const step = this.beat / 4;
+    const beat = this.beat;
     for (const [kind, text] of Object.entries(rows)) {
-      const hits = text.replace(/[\s|]/g, '');
+      const hits = text.replace(/[\s|]/g, ''), triple = hits.length === 12, step = beat / (triple ? 3 : 4);
       for (let i = 0; i < hits.length; i++) {
         const v = HIT[hits[i]]; if (!v) continue;
-        const vel = clamp(v * (ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
+        const vel = clamp(v * (triple ? LILT[i % 3] : ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
         this.put(name, drum(kind, vel, this.serial++), Math.max(0, t), (0.2 + 0.8 * vel) * gain, DRUM_PAN[kind] || 0);
         if (name === this.kickTrack && (kind === 'k')) this.kicks.push(Math.max(0, t));
       }
@@ -117,24 +119,25 @@ export class Band {
     let b = 0;
     for (const [c, beats] of list) { const notes = (Array.isArray(c) ? c.map(note) : voice(c, o.low ?? 57, o.count ?? 4)).map(p => ({ b, d: beats * (o.len ?? 1), p, v: o.v ?? 0.7 })); this.play(kind, name, startBar, notes, { ...o, low: undefined }); b += beats; }
   }
-  finish(stems, chain = {}) {
+  finish(stems, chain = {}, parts = null) {
     const out = Object.fromEntries(stems.map(s => [s, this.buf()])), sends = {}, key = this.tracks.get(this.kickTrack)?.bus;
+    const lay = (stem, group, bus, g = 1) => { mixStereo(out[stem], bus, 0, g); if (parts) mixStereo(parts[stem + '.' + group] ||= this.buf(), bus, 0, g); };
     for (const tr of this.tracks.values()) {
-      let bus = tr.bus;
+      let bus = tr.bus; const group = parts ? tr.group ?? GROUP[tr.name] ?? 'extras' : '';
       if (tr.fx) bus = tr.fx(bus) || bus;
       if (tr.warm) saturate(bus, tr.warm, 0.2);
       if (tr.eq.length) eq(bus, ...tr.eq);
       if (tr.comp) compress(bus, tr.comp);
       if (tr.duck && key) compress(bus, { threshold: -7, ratio: 2.2, knee: 1, attack: 0.003, release: 0.09, key: this.kickKey(), ...tr.duck });
       const g = db(tr.gain); for (const c of bus) for (let i = 0; i < c.length; i++) c[i] *= g;
-      mixStereo(out[tr.stem], bus); this.levels[tr.name] = Number(integrated(bus).toFixed(1));
-      for (const [name, amount] of Object.entries(tr.send)) { const k = tr.stem + ':' + name; if (!sends[k]) sends[k] = this.buf(); mixStereo(sends[k], bus, 0, db(amount)); }
+      lay(tr.stem, group, bus); this.levels[tr.name] = Number(integrated(bus).toFixed(1));
+      for (const [name, amount] of Object.entries(tr.send)) { const k = [tr.stem, group, name].join(':'); if (!sends[k]) sends[k] = this.buf(); mixStereo(sends[k], bus, 0, db(amount)); }
       tr.bus = null;
     }
     for (const [k, bus] of Object.entries(sends)) {
-      const [stem, name] = k.split(':');
-      if (name === 'echo') { const e = echo(bus, { time: this.beat * 0.75, feedback: 0.38, low: 3200, high: 300 }); mixStereo(out[stem], e); mixStereo(out[stem], reverb(e, 'plate', 0.25)); }
-      else { eq(bus, ['hp', name === 'kit' ? 90 : 210, 0.7]); mixStereo(out[stem], reverb(bus, name)); }
+      const [stem, group, name] = k.split(':');
+      if (name === 'echo') { const e = echo(bus, { time: this.beat * 0.75, feedback: 0.38, low: 3200, high: 300 }); lay(stem, group, e); lay(stem, group, reverb(e, 'plate', 0.25)); }
+      else { eq(bus, ['hp', name === 'kit' ? 90 : 210, 0.7]); lay(stem, group, reverb(bus, name)); }
     }
     for (const s of stems) { const c = chain[s]; if (c?.eq) eq(out[s], ...c.eq); if (c?.comp) compress(out[s], c.comp); if (c?.drive) saturate(out[s], c.drive); if (c?.width) widen(out[s], c.width); monoBelow(out[s], 130); }
     return out;

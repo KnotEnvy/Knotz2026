@@ -79,7 +79,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const boss = /^boss|^reactor/.test(type), e = await engine({ stage: /^reactor/.test(type) ? 2 : 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorShatter: 6 }[type], boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
     try { send(e, game, { type, x: 200, y: 300, value: 1 }); } finally { console.warn = warn; }
     assert.deepEqual(warnings, [], type); assert.ok(e.names().length, type + ' is silent');
   }
@@ -139,18 +139,19 @@ test('the music rises with the action and settles afterwards', async () => {
 });
 
 test('each boss theme follows the boss phases, then a breath, the fanfare and the next piece in turn', async () => {
-  for (const [stage, piece, next] of [[1, 'vesper', 'sector2'], [2, 'aurelia', 'interlude']]) {
+  for (const stage of [1, 2, 3, 4, 5]) {
+    const { boss: piece } = SECTORS[stage], next = SECTORS[stage + 1].field, breath = stage === 3 ? 8 : 10;
     const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), { phases, order } = MANIFEST.music[piece]; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
     await e.run(game, 0.5); assert.equal(e.audio.state.piece, piece); assert.equal(e.audio.state.section, order[0]); await e.run(game, 6); assert.equal(e.audio.state.section, phases[1][0]);
     for (const phase of [2, 3]) { game.boss.phase = phase; await e.run(game, 1); assert.equal(e.audio.state.section, phases[phase][0]); }
-    game.boss = null; for (let i = 0; i < 10; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone'); }
+    game.boss = null; for (let i = 0; i < breath; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone'); }
     game._transition = 0.9; await e.run(game, 0.75); assert.equal(e.audio.score.stinger?.piece, 'clear'); assert.equal(e.audio.state.piece, null);
     game.stage = stage + 1; game.stageTime = 0; game._transition = 0; await e.run(game, 1); assert.equal(e.audio.state.piece, null, 'the fanfare finishes'); await e.run(game, 4); assert.equal(e.audio.state.piece, next);
   }
 });
 
 test('a boss started cold from the hangar opens with its entrance even when its music arrives late', async () => {
-  for (const [stage, piece] of [[1, 'vesper'], [2, 'aurelia']]) {
+  for (const [stage, { boss: piece }] of Object.entries(SECTORS).map(([k, v]) => [Number(k), v])) {
     const e = await engine({ screen: 'hangar', stage: 1 }), { bank } = e.audio, game = field({ stage, time: 0, stageTime: 60, practiceStage: stage, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 0 } }), has = bank.has; bank.has = keys => !keys.some(k => k.startsWith('music-' + piece)) && has.call(bank, keys);
     e.audio.setScreen('play'); game.events = [{ type: 'bossEnter', x: 270, y: 100, value: 1 }]; e.step(game); assert.ok(e.names().includes('boss.enter'), 'the arrival is heard');
     const wait = async seconds => { for (let i = 0; i < seconds * 4; i++) { game.boss.age += 0.25; await e.run(game, 0.25); } }; await wait(2.5); assert.equal(e.audio.state.piece, null); bank.has = has; await wait(0.25);
@@ -192,6 +193,22 @@ test('the interlude opens on the route chart and hands over on a downbeat', asyn
   const at = e.audio.score.deck.parts[0].start; assert.ok(Math.abs((at - from) / bar - Math.round((at - from) / bar)) < 1e-6);
 });
 
+test('Act I closes with its own interlude', async () => {
+  const e = await engine({ stage: 3 }), length = 6.5, game = field({ stage: 3, time: 58, stageTime: 58, _transitionLength: length }), seen = []; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); game.boss = null;
+  for (let left = length; left > 0; left -= 0.25) { game._transition = left; await e.run(game, 0.25); seen.push(e.audio.state.piece); }
+  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 }); e.step(game); seen.push(e.audio.state.piece);
+  for (let i = 0; i < 144; i++) { e.ctx.currentTime += 1 / 60; e.audio.update(game, 1 / 60); if (i % 15 === 0) await e.audio.settle(); seen.push(e.audio.state.piece); } for (let i = 0; i < 24; i++) { await e.run(game, 0.25); seen.push(e.audio.state.piece); }
+  assert.deepEqual(seen.filter((x, i) => x !== seen[i - 1]), [null, 'actbreak', 'sector4']);
+});
+
+test('beating the last boss leads from the fanfare into the ending, which resolves and stops; practice does not', async () => {
+  for (const [practiceStage, piece] of [[0, 'ending'], [6, 'interlude']]) {
+    const e = await engine({ stage: 6 }), game = field({ stage: 6, time: 58, stageTime: 58, practiceStage }); await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); assert.equal(e.audio.state.piece, 'sovereign');
+    game.boss = null; game.mode = 'victory'; game.summary = { outcome: 'victory' }; await e.run(game, 2); assert.equal(e.audio.score.stinger?.piece, 'victory'); assert.equal(e.audio.state.piece, null); await e.run(game, 9); assert.equal(e.audio.state.piece, piece);
+    if (piece === 'ending') { const seen = new Set(); for (let i = 0; i < 60; i++) { await e.run(game, 1); seen.add(e.audio.state.section); } assert.deepEqual([...seen], [...MANIFEST.music.ending.order.slice([...seen][0] === 'home' ? 0 : 1), null]); await e.run(game, 20); assert.equal(e.audio.state.piece, null, 'nothing starts after it'); }
+  }
+});
+
 test('a held trigger is one opening shot, a loop that settles back, and a tail on release', async () => {
   const e = await engine(), game = field(), gun = n => e.audio.voices.live.filter(v => v.name === 'gun.kestrel' + n && !v.stopped), fire = seconds => { for (let i = 0; i < seconds * 10; i++) { send(e, game, { type: 'shoot', x: 270, y: 700 }); e.step(game, 5 / 60); } };
   fire(0.2); assert.equal(gun('').length, 1); const [loop] = gun('.loop'); assert.ok(loop.source.loop && loop.source.loopEnd - loop.source.loopStart > 4); fire(2); assert.equal(gun('').length, 0, 'the opening shot is not repeated'); assert.deepEqual(gun('.loop'), [loop]);
@@ -204,8 +221,8 @@ test('music that was starved of data picks up again when it arrives', async () =
   const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, has = bank.has; await e.run(game, 2); bank.has = () => false; e.step(game, 14); bank.has = has; await e.run(game, 1); assert.equal(e.audio.state.piece, 'sector1'); assert.ok(e.audio.score.deck.parts.at(-1).end > e.ctx.currentTime);
 });
 
-test('a sector without its own music gets the interlude instead of bare wind', async () => {
-  const e = await engine({ stage: 5 }), game = field({ stage: 5 }), warn = console.warn, seen = []; console.warn = (...a) => seen.push(a); try { e.step(game, 2); send(e, game, { type: 'shoot', x: 270, y: 700 }); } finally { console.warn = warn; }
+test('a stage beyond the score gets the interlude instead of bare wind', async () => {
+  const e = await engine({ stage: 7 }), game = field({ stage: 7 }), warn = console.warn, seen = []; console.warn = (...a) => seen.push(a); try { e.step(game, 2); send(e, game, { type: 'shoot', x: 270, y: 700 }); } finally { console.warn = warn; }
   assert.deepEqual(seen, []); assert.equal(e.audio.state.piece, 'interlude'); assert.ok(Number.isFinite(e.audio.state.barPhase)); assert.ok(e.names().includes('gun.kestrel'));
   for (const stage of Object.keys(SECTORS)) for (const file of filesFor(stage)) assert.ok(MANIFEST.files[file]);
 });
