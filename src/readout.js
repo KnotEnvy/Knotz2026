@@ -22,7 +22,7 @@ function reactorCue(boss) {
   return reactor?.phase === 3 && reactor.broken ? 'RIGHT SPIRAL OFFLINE' : '';
 }
 
-const TALLY_TIME = 2.6;
+const TALLY_TIME = 3.1;
 
 export class Readout {
   constructor() {
