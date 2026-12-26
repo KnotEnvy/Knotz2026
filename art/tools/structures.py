@@ -103,17 +103,17 @@ def skiff():
 
 
 def fisher():
-    """Outrigger under a lateen sail patched in two cloths, about 25 x 30."""
+    """Working fishing boat, 13 x 31: high bow, white wheelhouse aft of midships, nets heaped forward, catch boxes astern."""
     m = Model()
-    hull(m, [(0, -14.5), (2.2, -9), (3.1, -2), (3, 5), (2, 11), (0, 14.5), (-2, 11), (-3, 5), (-3.1, -2), (-2.2, -9)], 3.2, floor=1.6, base=3.2)
-    m.loft([(-8, -10, .1, .9, 1.4), (0, -10, .1, 1.1, 1.6), (8, -10, .1, .7, 1.2)], "timber", "float", profile=SPINE, base=3.2, gain=3, layer="deck")
-    for y in (-5, 4.4):
-        m.slab(rect(-10.4, y, 3.4, y + 1.1), 3, 3.8, "timber", "boom", base=3.2, gain=2, layer="deck", weight=1.5)
-    m.face([(-1.2, -12, 5), (9.4, 5.6, 6.4), (4.4, 7.4, 7), (-1.4, -1, 12)], "rust", "sail", base=3.6, gain=3, layer="sail")
-    m.face([(-1.2, -12, 5), (-1.4, -1, 12), (4.4, 7.4, 7), (-2.4, 7, 6)], "rust", "sail", base=3.0, gain=3, layer="sail")
-    m.paint([(2, -8), (7, 1), (3, 3), (-.4, -4)], "ivory", "sail", shift=0, layer="sail")
-    m.slab(rect(-1.1, -.6, .9, 1.4), 3, 15, "timber", "mast", base=3.4, gain=2, layer="sail", weight=1.6)
-    m.slab(rect(-1.4, 8, 1.4, 10.4), 2, 5, "rust", "helmsman", base=3, gain=3, layer="deck")
+    hull(m, [(0, -15.5), (3.2, -11), (5.6, -5), (6.4, 1), (6.2, 8), (5, 14.5), (-5, 14.5), (-6.2, 8), (-6.4, 1), (-5.6, -5), (-3.2, -11)], 4.2, ramp="timber", floor=2.6, base=3.3)
+    m.slab([(0, -13.6), (2.6, -9.8), (4, -7), (-4, -7), (-2.6, -9.8)], 2.6, 4.4, "timber", "foredeck", base=3.8, gain=2, layer="deck")
+    m.slab([(-3.4, -5.6), (1, -6.2), (3.6, -4.4), (3, -1.4), (-1.6, -.8), (-3.8, -2.6)], 2.6, 4.6, "rust", "nets", inset=.3, base=2.8, gain=3.6, layer="deck")
+    m.slab(rect(-3.6, 1, 3.6, 8), 2.6, 9, "ivory", "house", inset=.06, base=3.3, gain=3.2, layer="canopy")
+    m.slab(rect(-4.2, .4, 4.2, 6.4), 9, 9.8, "ivory", "roof", inset=.05, base=4.2, gain=2, layer="canopy")
+    m.paint(rect(-3, 1.8, 3, 2.8), "rust", "roof", level=2, layer="canopy", weight=1.6)
+    m.slab(rect(-.6, 5.6, .6, 6.8), 9.8, 15, "timber", "mast", base=3.6, gain=2, layer="canopy", weight=1.6)
+    for x in (-3.4, .4):
+        m.slab(rect(x, 10, x + 2.8, 12.8), 2.6, 4, "amber", "boxes", base=2.5, gain=.8, layer="deck")
     return m
 
 

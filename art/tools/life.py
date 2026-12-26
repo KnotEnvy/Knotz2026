@@ -82,6 +82,6 @@ def afloat(make, size, heading, foot=None, sway=5, wet=("keel",), frames=6, bob=
 BOATS = {
     "skiff": dict(make=structures.skiff, size=(21, 31), heading=0, sway=7),
     "skiff_moored": dict(make=structures.skiff, size=(31, 25), heading=68, sway=7),
-    "fisher": dict(make=structures.fisher, size=(37, 41), heading=206, sway=5),
+    "fisher": dict(make=structures.fisher, size=(33, 41), heading=206, sway=5),
     "seaplane": dict(make=structures.seaplane, size=(49, 49), heading=250, sway=3, wet=("float",)),
 }

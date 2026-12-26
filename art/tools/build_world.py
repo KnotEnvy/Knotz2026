@@ -52,9 +52,12 @@ def water_tiles():
     line = np.array([[(*palette.rgb("water", s), 255) for s in steps]] * 8, np.uint8)
     images = {"ripple": stepped(water.ripple_tile(), {-1: 1, 0: 2, 1: 3, 2: 4}), "swell": stepped(water.swell_tile(), {-2: 0, -1: 1, 0: 2, 1: 3, 2: 4, 3: 5}),
               "caustic": stepped(water.caustic_tile(), {0: 5, 1: 6, 2: 7}), "foam": grey(water.foam_tile()), "foam_streak": grey(water.streak_tile()),
-              "foam_froth": grey(water.froth_tile()), "gust": grey(water.gust_tile()), "shoal": grey(water.shoal_tile()), "depth_ramp": line}
+              "foam_froth": grey(water.froth_tile()), "gust": grey(water.gust_tile()), "depth_ramp": line}
     for name, image in images.items():
         plain(f"water_{name}", [image])
+    shoal = grey(water.shoal_tile())
+    half = len(shoal) // 2
+    plain("water_shoal", [shoal[:half], shoal[half:]], None, [("upper", 0, 0), ("lower", 1, 1)])
 
 
 def wildlife():

@@ -13,7 +13,6 @@ from PIL import Image
 import keyframe
 import sector1
 import terrain
-import water
 from palette import darker
 
 VIEW, HULL = 450, 17
@@ -22,7 +21,7 @@ VIEW, HULL = 450, 17
 def strip(layout, time=2.0, life=True):
     height, width = layout["loop"][1], layout["width"]
     s = keyframe.Scene(width, height)
-    bank = keyframe.frames("world/water_shoal")[0][..., 0]
+    bank = np.vstack(keyframe.frames("world/water_shoal"))[..., 0]
     s.depth = np.tile(bank, (height // bank.shape[0] + 1, 1))[-height:].copy()
     for p in layout["pieces"]:
         parts = [keyframe.frames(f"world/{p['chunk']}", layer)[0] for layer in ("depth", "seabed", "ground", "canopy")]
@@ -82,16 +81,16 @@ def lanes(solid, low=45, high=225, step=50):
             else:
                 last = x
         rows.append(max(runs, key=lambda r: r[1] - r[0]) if runs and runs[0][0] is not None else None)
-    out = []
+    out, first = [], None
     for k, r in enumerate(rows):
-        y = k * step
-        if out and r and out[-1]["x"] and max(abs(r[0] - out[-1]["x"][0]), abs(r[1] - out[-1]["x"][1])) <= 24:
+        y, r = k * step, list(r) if r else None
+        near = r == first or (r and first and [low, high] not in (r, first) and max(abs(a - b) for a, b in zip(r, first)) <= 12)
+        if out and near:
             x = out[-1]["x"]
-            out[-1].update(to=y + step, x=[max(x[0], r[0]), min(x[1], r[1])])
-        elif out and r is None and out[-1]["x"] is None:
-            out[-1]["to"] = y + step
+            out[-1].update(to=y + step, x=[max(x[0], r[0]), min(x[1], r[1])] if r else None)
         else:
-            out.append({"from": y, "to": y + step, "x": list(r) if r else None})
+            first = r
+            out.append({"from": y, "to": y + step, "x": r})
     return out
 
 
