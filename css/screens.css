@@ -211,7 +211,7 @@
 .count{position:absolute;right:0;top:18px;color:var(--soft)}
 #manualDialog .folder{width:262px}
 #manualDialog .leaf{min-height:194px;gap:11px}
-#manualDialog.touch .leaf{min-height:216px}
+[data-touch=true] #manualDialog .leaf{min-height:216px}
 #manualDialog .paper{grid-template-columns:1fr auto}
 #manualDialog .paper>*{grid-column:1/-1}
 #manualDialog #manualNextButton{grid-column:1}

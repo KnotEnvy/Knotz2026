@@ -89,7 +89,6 @@ export class Manual {
   enter() {
     const touch = this.shell.layout.box.coarse, [keys, flying] = this.leaves;
     this.order = touch ? [1, 2, 3, 0] : [0, 1, 2, 3];
-    this.root.classList.toggle('touch', touch);
     (touch ? flying : keys).firstChild.after(this.drag);
     this.turn(0, true);
   }
