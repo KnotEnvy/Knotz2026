@@ -4,7 +4,7 @@ import { muzzle } from '../fx/combat.js';
 
 const KINDS = arts('fx/bullet_', ['red', 'amber', 'rose', 'magenta', 'cyan', 'void', 'mirror', 'shard']);
 const FRESH = 1 / 50, TOGETHER = 7, SALVO = 12;
-const salvos = Array.from({ length: SALVO }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
+const salvos = Array.from({ length: SALVO }, () => ({ x: 0, y: 0, vx: 0, vy: 0, kind: '' }));
 
 actor('bullets', (list, view) => {
   const layer = view.bullets;
@@ -22,9 +22,10 @@ actor('bullets', (list, view) => {
       s.x = x;
       s.y = y;
       s.vx = s.vy = 0;
+      s.kind = b.kind;
     }
     s.vx += b.vx;
     s.vy += b.vy;
   }
-  for (let i = 0; i < fired; i++) muzzle(view, salvos[i].x, salvos[i].y, salvos[i].vx, salvos[i].vy);
+  for (let i = 0; i < fired; i++) muzzle(view, salvos[i].x, salvos[i].y, salvos[i].vx, salvos[i].vy, salvos[i].kind);
 });

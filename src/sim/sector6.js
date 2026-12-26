@@ -149,26 +149,9 @@ export const sectorSix = {
         break;
       case 'stationTurret':
         Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0, burstClock: 0 });
-        this._board(e, o);
         break;
       default:
         this._initSovereignEnemy(e, x, y, o);
-    }
-  },
-  _updateSectorSixEnemy(e, h, p) {
-    switch (e.type) {
-      case 'echo':
-        return this._updateEcho(e, h, p);
-      case 'satellite':
-        return this._updateSatellite(e, h, p);
-      case 'station':
-        return this._updateStation(e, h);
-      case 'stationTurret':
-        return this._updateStationTurret(e, h, p);
-      case 'mirrorEscort':
-        return this._updateMirrorEscort(e, p);
-      case 'tether':
-        return this._updateTether(e, h);
     }
   },
   _spawnShardCurtain(rows) {
@@ -186,7 +169,7 @@ export const sectorSix = {
   },
   _spawnStation(drops) {
     const c = STATION_CLASS, st = this._enemy('station', 270, -c.h - 16, {});
-    if (drops?.heavy) this._tagDrop(st, drops.heavy.length === 1 ? drops.heavy[0] : [...drops.heavy]);
+    this._tagDrop(st, drops?.heavy);
     [[-140, 4, 'mix'], [-72, 36, 'shard'], [0, -28, 'void'], [72, 36, 'shard'], [140, 4, 'mix'], [0, 52, 'void']].forEach(([ox, oy, gun], i) => {
       const t = this._enemy('stationTurret', 270 + ox, st.y + oy, {
         parent: st,

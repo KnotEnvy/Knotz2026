@@ -1,42 +1,20 @@
 import { ACT_TWO_STAGE, ACT_TWO_INTERLUDE, interludeAfter } from './constants.js';
 import { ACT_TWO_TYPES, CHILD_TYPES, CREWS } from './enemies.js';
 
-const DROP_CHANCE = {
-  scout: 0.025,
-  wing: 0.03,
-  bomber: 0.18,
-  ace: 0.1,
-  turret: 0.18,
-  carrier: 1,
-  mini: 1,
-  interceptor: 0,
-  gunboat: 0.16,
-  hull: 0,
-  hullTurret: 0.08,
-  scavenger: 0,
-  mine: 0,
-  torpedoEnemy: 0,
-  boxBomber: 0,
-  tailGunner: 0.06,
-  skyAce: 0.1,
-  foundry: 0,
-  foundryBay: 0,
-  drone: 0,
-  echo: 0,
-  satellite: 0.1,
-  station: 0,
-  stationTurret: 0.06,
-  mirrorEscort: 0,
-  tether: 0,
-};
-const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06, carrier: 0, mini: 0 };
+const DROP_CHANCE = { wing: 0.03, turret: 0.18, gunboat: 0.16, hullTurret: 0.08, tailGunner: 0.06, skyAce: 0.1, satellite: 0.1, stationTurret: 0.06 };
+const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06 };
 const ACT_ONE_FLAVOUR = [['reflector', 60], ['power', 40]];
 const ACT_ONE_SQUAD_FLAVOUR = [['reflector', 1]];
 const ACT_ONE_SQUAD_ITEM = 0.3;
 const ACT_ONE_SQUAD_POINTS = 150;
 const ACT_ONE_SPOILS = [null, ['power', 'shield'], ['power', 'sidewinder'], ['power', 'power', 'power', 'power', 'sidewinder', 'signature']];
-const BONUS_DROPS = { carrier: 1, mini: 2 };
 const FORMATION_TYPES = new Set(['scout', 'wing', 'interceptor', 'echo']);
+
+const SINKS = { hull: 0.3, foundry: 0.3, station: 0.32, boxBomber: 0 };
+const LOSSES = {
+  hull: ['hullDown', 'hullClass'], foundry: ['foundryDown', 'foundryClass'], station: ['stationDown'], satellite: ['satelliteDown'],
+  hullTurret: ['turretDown', 'gun'], stationTurret: ['stationTurretDown', 'gun'], mirrorEscort: ['mirrorEscortDown', 'slot'],
+};
 
 export const CHAIN_TIME = 4;
 const CHAIN_TOP = 8, CHAIN_HASTE = 0.8;
@@ -126,11 +104,11 @@ export const kills = {
     const rescued = e.rescue && this.threat < this._rescueThreat();
     const formation = e.squad && FORMATION_TYPES.has(e.type);
     if (rescued && (actOne || !e.drop)) drops.push('power');
-    else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0.035)) {
+    else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0)) {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
       if (type) drops.push(type);
     }
-    if (!actOne) for (let i = 0; i < (BONUS_DROPS[e.type] || e.bonusDrops || 0); i++) drops.push(this._bonusDropType());
+    if (!actOne) for (let i = 0; i < (e.bonusDrops || 0); i++) drops.push(this._bonusDropType());
     return drops;
   },
   _wipeSquad(e, actOne, drops) {
@@ -154,57 +132,15 @@ export const kills = {
     if (e.tag) for (const item of this.pickups.slice(before)) if (authored.includes(item.type)) item.tag = e.tag;
   },
   _actTwoKill(e) {
-    switch (e.type) {
-      case 'hull':
-        this._sink(e, 0.3);
-        this._event('hullDown', e.x, e.y, e.hullClass);
-        break;
-      case 'foundry':
-        this._sink(e, 0.3);
-        this._event('foundryDown', e.x, e.y, e.foundryClass);
-        break;
-      case 'station':
-        this._sink(e, 0.32);
-        this._event('stationDown', e.x, e.y, 0);
-        break;
-      case 'boxBomber':
-        this._sink(e, 0);
-        break;
-      case 'hullTurret':
-        this._childLost(e);
-        this._event('turretDown', e.x, e.y, e.gun);
-        break;
-      case 'stationTurret':
-        this._childLost(e);
-        this._event('stationTurretDown', e.x, e.y, e.gun);
-        break;
-      case 'foundryBay': {
-        const boss = this._childLost(e)?.type === 'boss';
-        if (boss) this.flash = Math.max(this.flash, 0.25);
-        this._event('bayDown', e.x, e.y, boss ? 'boss' : 'foundry');
-        break;
-      }
-      case 'mirrorEscort':
-        this._childLost(e);
-        this.flash = Math.max(this.flash, 0.2);
-        this._event('mirrorEscortDown', e.x, e.y, e.slot);
-        break;
-      case 'tailGunner':
-        this._childLost(e);
-        break;
-      case 'satellite':
-        this._dropOwnedHazards(e.id);
-        this._event('satelliteDown', e.x, e.y, 0);
-        break;
-      case 'echo':
-        this._dropOwnedHazards(e.id);
-        break;
-      case 'scavenger':
-        this._releaseCarried(e);
-        break;
-      case 'tether':
-        this._cutTether(e);
-    }
+    const { type, x, y } = e, boss = CHILD_TYPES.has(type) && this._childLost(e)?.type === 'boss';
+    if (type in SINKS) this._sink(e, SINKS[type]);
+    else if (type === 'satellite' || type === 'echo') this._dropOwnedHazards(e.id);
+    else if (type === 'scavenger') this._releaseCarried(e);
+    else if (type === 'tether') this._cutTether(e);
+    else if (type === 'foundryBay' && boss) this.flash = Math.max(this.flash, 0.25);
+    else if (type === 'mirrorEscort') this.flash = Math.max(this.flash, 0.2);
+    if (type === 'foundryBay') this._event('bayDown', x, y, boss ? 'boss' : 'foundry');
+    else if (LOSSES[type]) this._event(LOSSES[type][0], x, y, e[LOSSES[type][1]] ?? 0);
   },
   _sink(e, flash) {
     this.flash = Math.max(this.flash, flash);

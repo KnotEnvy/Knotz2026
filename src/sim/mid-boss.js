@@ -1,32 +1,31 @@
-const part = (x, y, w, h) => [x, y, w, h];
-export const MID_BOSS = [
+import { part, standing } from './shapes.js';
+
+const MID_BOSS = [
   null,
   {
     r: 46,
     arrive: 1.5,
-    lost: [[0], [0, 1]],
-    guns: [[-79, 62], [79, 62]],
+    guns: [[-79, 62, 1], [79, 62, 2]],
     heavy: [0, -13],
     shapes: [
       part(0, 2, 26, 94),
       part(0, -84, 66, 22),
-      part(-40, 68, 40, 22),
-      part(40, 68, 40, 22),
-      part(-78, 30, 24, 38),
-      part(78, 30, 24, 38),
-      part(-100, -24, 14, 40),
-      part(100, -24, 14, 40),
+      part(-46, 62, 34, 16, 1),
+      part(46, 62, 34, 16, 2),
+      part(-78, 26, 14, 38, 1),
+      part(78, 26, 14, 38, 2),
+      part(-97, -24, 9, 34, 1),
+      part(97, -24, 9, 34, 2),
     ],
   },
   {
     r: 44,
     arrive: 1.6,
-    lost: [[0], [0]],
-    guns: [[-63, -31], [63, -31]],
+    guns: [[-63, -31, 1], [63, -31]],
     heavy: [0, 65],
     shapes: [
       part(0, -72, 50, 30),
-      part(-63, -76, 14, 28),
+      part(-63, -76, 14, 28, 1),
       part(63, -76, 14, 28),
       part(0, -20, 20, 18),
       part(0, 72, 46, 20),
@@ -35,16 +34,22 @@ export const MID_BOSS = [
       part(-48, 20, 18, 26),
       part(48, 20, 18, 26),
       part(-62, 64, 18, 26),
-      part(62, 64, 18, 26),
+      part(62, 64, 18, 26, 2),
     ],
   },
   {
     r: 40,
     arrive: 1.3,
-    lost: [[0], [0]],
-    guns: [[-31, -57], [31, -57]],
+    guns: [[-31, -57, 1], [31, -57]],
     heavy: [0, 21],
-    shapes: [part(0, -48, 14, 56), part(0, -88, 38, 14), part(0, 32, 50, 44), part(0, 88, 14, 28)],
+    shapes: [
+      part(0, -40, 13, 48),
+      part(0, -88, 38, 12),
+      part(0, 24, 21, 40),
+      part(-40, 20, 20, 32, 1),
+      part(40, 20, 20, 32, 2),
+      part(0, 86, 9, 28),
+    ],
   },
 ];
 const MID_BOSS_ECHO = 0.3, REEL = 0.7, WINGS = [-110, 650], DROP = 480, LAND = 0.8;
@@ -52,8 +57,8 @@ const settle = k => 1 - (1 - k) ** 2;
 
 export const midBoss = {
   _midBossSpawn(e) {
-    const m = MID_BOSS[this.stage] || MID_BOSS[1];
-    Object.assign(e, { r: m.r, shapes: m.shapes, volley: 1, hurt: 0, reel: 0, braced: 1, arrive: m.arrive, fromY: e.y, fromX: WINGS[+(e.baseX >= 270)] });
+    const m = MID_BOSS[this.stage];
+    Object.assign(e, { r: m.r, shapes: standing(m.shapes, 0), volley: 1, hurt: 0, reel: 0, braced: 1, arrive: m.arrive, fromY: e.y, fromX: WINGS[+(e.baseX >= 270)] });
     if (!e.holdY) Object.assign(e, { holdY: 185, holdFor: 9 });
     e.fireAt = Math.max(e.fireAt, m.arrive + 0.2);
     if (this.stage === 1) e.phasing = true;
@@ -70,7 +75,7 @@ export const midBoss = {
     e.phasing = false;
     if (e.reel > 0) e.reel -= h;
     else if (e.hp <= e.maxHp * (1 - (e.hurt + 1) / 3) && e.hurt < 2) {
-      e.hurt++;
+      e.shapes = standing(MID_BOSS[this.stage].shapes, ++e.hurt);
       e.reel = REEL;
     }
     e.braced = e.reel > 0 ? 1 : 0;
@@ -78,14 +83,13 @@ export const midBoss = {
   _midBossFire(e, p, speed, big, small) {
     const {
         guns,
-        lost,
         heavy: [hx, hy],
-      } = MID_BOSS[this.stage] || MID_BOSS[1],
+      } = MID_BOSS[this.stage],
       x = e.x + hx,
       y = e.y + hy;
-    e.volley = (e.volley || 0) + 1;
+    e.volley++;
     if (e.volley % 2) {
-      const left = [0, 1].filter(i => !e.hurt || !lost[e.hurt - 1].includes(i)), turn = (e.volley >> 1) % 2;
+      const left = [0, 1].filter(i => !(guns[i][2] <= e.hurt)), turn = (e.volley >> 1) % 2;
       const firing = big || this.stage > 1 || left.length < 2 ? left : [turn];
       e.gun = firing.reduce((mask, i) => mask | (1 << i), 0);
       for (const i of firing) this._spread(e.x + guns[i][0], e.y + guns[i][1], p.x, p.y, big ? 5 : 3, 0.12, speed + 25, 'red', 5);
@@ -107,7 +111,7 @@ export const midBoss = {
     }
   },
   _midBossEcho(e) {
-    const o = e.echo, [hx, hy] = (MID_BOSS[this.stage] || MID_BOSS[1]).heavy;
+    const o = e.echo, [hx, hy] = MID_BOSS[this.stage].heavy;
     e.echo = null;
     this._radial(e.x + hx, e.y + hy, o.count, o.speed, o.offset, o.kind, 5, o.from, o.to);
   },

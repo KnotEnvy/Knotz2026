@@ -131,26 +131,27 @@ export const hazards = {
     const along = bar.orient === 'h' ? p.x : p.y, across = bar.orient === 'h' ? p.y : p.x;
     return Math.abs(across - bar.pos) < bar.width + p.r && along > bar.from - p.r && along < bar.to + p.r;
   },
+  _warnLasers(bars) {
+    const [first] = bars, { orient, pos, mirror } = first;
+    Object.assign(first, { lead: true, count: bars.length });
+    this.events.push({
+      type: 'laserWarn',
+      x: orient === 'v' ? pos : 270,
+      y: orient === 'h' ? pos : 450,
+      orient,
+      pos,
+      value: first.void,
+      ...(mirror && { mirror }),
+      count: bars.length,
+      bars: bars.map(b => ({ orient: b.orient, pos: b.pos, from: b.from, to: b.to })),
+    });
+  },
   _mirrorRail(x, top, warn, on, ownerId = 0, frame = 0) {
     const bar = this._laserBar(frame || ++this._hazardId, 'v', this._clamp(x, 24, 516), top, 900, { warn, on });
     bar.width = 6;
     bar.mirror = true;
     bar.ownerId = ownerId;
-    if (!frame) {
-      bar.lead = true;
-      bar.count = 1;
-      this.events.push({
-        type: 'laserWarn',
-        x: bar.pos,
-        y: 450,
-        orient: 'v',
-        pos: bar.pos,
-        value: false,
-        mirror: true,
-        count: 1,
-        bars: [{ orient: 'v', pos: bar.pos, from: bar.from, to: bar.to }],
-      });
-    }
+    if (!frame) this._warnLasers([bar]);
     return bar;
   },
   _empPulse(emp) {

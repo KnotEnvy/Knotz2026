@@ -1,5 +1,6 @@
 import { GRID, color } from '../core/batch.js';
 import { actor } from '../registry.js';
+import { telling } from './life.js';
 
 const WARN = color('#ff5548'), HOT = color('#ffffff'), BEAM = color('#ff5aa8'), VOID = color('#8a3cff'),
   MIRROR = color('#8ce8ff'), FLAK = color('#ffb63c');
@@ -60,7 +61,7 @@ function lane(h, view) {
 function warmups(view) {
   const { game } = view, p = game.player;
   for (const e of game.enemies) {
-    if (e.dead || e.hidden || !(e.fireAt < 90)) continue;
+    if (e.dead || e.hidden || !(e.fireAt < 90) || telling(e, view.time)) continue;
     const left = e.fireAt - e.age;
     if (left < 0 || left > WARMUP || !game._mayFire(e, p)) continue;
     const at = view.mounts.get(e.id), step = Math.min(2, Math.floor((1 - left / WARMUP) * 3)), x = at?.x ?? view.px(e.x),
