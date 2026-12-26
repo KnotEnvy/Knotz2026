@@ -2,7 +2,7 @@ import { art } from '../../core/atlas.js';
 import { rgba, color } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, CYAN } from '../../fx/effects.js';
-import { blast, smoulder, splash, debris, slick } from '../../fx/combat.js';
+import { blast, smoulder, splash, debris } from '../../fx/combat.js';
 import { lightningAt } from '../../../timeline.js';
 import { CELL } from '../../core/atlas.js';
 import { hot } from '../common.js';
@@ -459,7 +459,6 @@ function crack(view, x, hy) {
   light.flash(x, hy, 260, STORM, 1.1, 2);
   fx.ring(x, hy, { from: 14, to: 170, life: 1.6, foam: 0.8, up: 0.3, width: 6 });
   fx.burst(x, hy, 46, 300, 1, CYAN, { drag: 1.3 });
-  slick(view, x, hy + 34, 2, 8);
 }
 
 function release(view, x, hy, g) {
@@ -562,12 +561,10 @@ function closing(view, state, x, y, c) {
   if (!state.closed) {
     state.closed = true;
     fx.play(PLUNGE, cx, cy + 10, { tag: 'wall', layer: 'low', sea: true });
-    for (const [dx, dy, wait] of [[-92, 14, 0.16], [84, 8, 0.28], [-18, 24, 0.44]]) fx.after(wait, (v, sx, sy) => splash(v, sx, sy, 2), cx + dx, cy + dy);
     for (const [wait, from, to, life, foam, width] of SWELLS)
       fx.after(wait, (v, sx, sy) => v.fx.ring(sx, sy, { from, to, life, foam, up: 0.5 * foam, width }), cx, cy);
     sea.splat(cx, cy + 6, 96, 22, { up: 1, foam: 1, air: 1 });
     light.flash(cx, cy - 30, 250, COLD, 0.9, 1.3);
-    slick(view, cx - 4, cy + 8, 2, 9);
   }
   const after = c - 0.7, fall = Math.max(0, 1 - Math.abs(after - 0.9) / 0.5), boil = Math.max(0, 1 - after / 3.2) ** 2;
   for (let i = 0; i < 4 && after < 1.1; i++)

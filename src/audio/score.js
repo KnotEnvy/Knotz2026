@@ -353,7 +353,7 @@ export class Score {
       const act = s.stage === ACT_END, breath = Math.max(BREATH, s.interludeLength - (act ? ACT_CHORD : (STAMPED[s.stage] ?? CHORD))),
         now = s.interlude * s.interludeLength;
       if (this.deck && !resting(playing) && !this.cleared) {
-        this.to(null, t, { fade: 0.16 });
+        this.to(null, t, { fade: s.stage === 2 ? 1.8 : 0.16 });
         this.cued = this.cleared = true;
         this.risen = false;
       }

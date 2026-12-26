@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
+import { FLIP, LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
 
@@ -25,7 +25,7 @@ function pose(sprite, p) {
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
 
-const ARC = rgba(238, 170, 255), CORE_ARC = rgba(255, 250, 230), BLINK = rgba(255, 255, 255, 150);
+const STUN = art('fx/stun_arc'), BLINK = rgba(255, 255, 255, 150);
 const SPARK = rgba(146, 198, 255), GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
@@ -64,16 +64,8 @@ function afterimages(craft, frame, p, x, y, view) {
 }
 
 function arcs(layer, x, y, time, i) {
-  const beat = Math.floor(time * 14) + i * 5, flip = beat & 1 ? -1 : 1;
-  if (beat % 4 === 3) return;
-  let ax = x - 6 * flip, ay = y - 3 + (beat % 3);
-  for (const [dx, dy] of beat % 3 ? [[3, -2], [3, 3], [3, -2], [2, 2]] : [[2, 3], [4, -4], [3, 3]]) {
-    const w = Math.abs(dx);
-    layer.rect(flip > 0 ? ax : ax - w, ay, w, 1, ARC);
-    ax += dx * flip;
-    layer.rect(ax, Math.min(ay, ay + dy), 1, Math.abs(dy) + 1, beat % 2 ? CORE_ARC : ARC);
-    ay += dy;
-  }
+  const beat = Math.floor(time * 14) + i * 5;
+  if (beat % 4 !== 3) layer.sprite(STUN, ((beat >> 2) + beat) % 4, x, y + (beat % 3) - 1, beat & 2 ? FLIP : 0);
 }
 
 function glint(hero, sprite, index, step, tag, size, x, y) {

@@ -5,6 +5,7 @@ import { blast } from '../../fx/combat.js';
 import { FIRE, GOLD } from '../../fx/effects.js';
 import { actor, actorFor, effect } from '../../registry.js';
 import { rising } from '../../sky/clouds.js';
+import { BOSS_WARNING_LEAD } from '../../../sim/constants.js';
 import { hot } from '../common.js';
 
 const HULL = art('bosses/halcyon');
@@ -13,6 +14,7 @@ const FLOW = art('bosses/halcyon_flow');
 const CHARGE = art('bosses/halcyon_charge');
 const WRECK = art('bosses/halcyon_wreck');
 const SHARD = art('bosses/halcyon_shard');
+const FEATHER = art('bosses/halcyon_feather');
 const STATES = ['intact', 'hurt', 'ruin'];
 const SLOTS = [['west', -62, 5], ['mid', 0, 21], ['east', 62, 5]];
 const GLIDE = [1, 2, 1, 0], BEAT = 1.1;
@@ -35,6 +37,9 @@ const PIECES = [
   ['spine', 0, -10, 0, -2, 1.3, 2.1, 2],
 ];
 const DUSK = [70, 52, 98];
+const LOOSE = 0.3, SWEEP = [1, BOSS_WARNING_LEAD], HIGH = 64;
+
+let heralded = -9;
 
 const slot = e => (e.ox < 0 ? 0 : e.ox > 0 ? 2 : 1);
 
@@ -71,7 +76,7 @@ function bays(b, view, at) {
     const frame =
       first +
       (!e ? 6 : open >= 1 ? 5 : open > 0.02 ? 2 + Math.min(2, Math.floor(open * 3)) : b.age > 3.6 && e.launch < 1.1 && (time * 7) % 2 < 1.2 ? 1 : 0);
-    view.sky?.shadow(BAYS, frame, at.x, at.y, LIFT);
+    view.sky?.shadow(BAYS, frame, at.x, at.y, at.lift);
     air.sprite(BAYS, frame, at.x, at.y, LIT, WHITE, e ? hot(e) : 0);
     air.frame(BAYS, BAYS.glow[frame], at.x, at.y);
     if (e && open > 0.1) light.add(at.x + ox, at.y + oy, 34, FURNACE, open * 0.6);
@@ -132,14 +137,42 @@ function weather(b, view, at) {
   if (burn) light.add(at.x, at.y - 4, 60, FURNACE, 0.4 * burn);
 }
 
+function feather(view, t) {
+  const { air, sky } = view, k = view.reduced ? 1.6 : t - LOOSE;
+  if (k < 0 || t > BOSS_WARNING_LEAD + 1 || !sky) return;
+  const x = Math.round(184 + Math.sin(k * 2.4) * 15 + k * 2), y = Math.round(198 + k * 58 - Math.cos(k * 4.8) * 5);
+  const frame = view.reduced ? 0 : Math.floor((k / 1.3) * 8) % 8, lift = Math.max(2, Math.round(46 - k * 15)),
+    under = clamp((k - 2.9) / 0.6);
+  if (under >= 1) return;
+  sky.shadow(FEATHER, frame, x, y, lift);
+  sky.sink(FEATHER, frame, x, y, under);
+  if (under > 0.02) sky.wash('feather', x, y, 18, 0.12);
+  air.sprite(FEATHER, frame, x, y, LIT);
+}
+
+actor('herald:5', (t, view) => {
+  const { sky } = view, k = (t - SWEEP[0]) / (SWEEP[1] - SWEEP[0]), pose = GLIDE[Math.floor(t / BEAT) % GLIDE.length];
+  heralded = view.time;
+  if (!sky) return;
+  if (k > 0) {
+    const y = view.reduced ? 300 : Math.round(526 - k * 610);
+    sky.shadow(HULL, HULL.tag('intact')[0] + pose, 135, y, 0);
+    for (const [name] of SLOTS) sky.shadow(BAYS, BAYS.tag(name)[0], 135, y, 0);
+  }
+  feather(view, t);
+});
+
 actor('boss:HALCYON', (b, view) => {
-  const { air, sky } = view, x = view.px(b.x), y = view.px(b.y), at = { x, y, halcyon: true };
+  const { air, sky } = view, x = view.px(b.x), y = view.px(b.y), at = { x, y, lift: LIFT, halcyon: true };
   const state = STATES[b.phase - 1], pose = GLIDE[Math.floor(b.age / BEAT) % GLIDE.length], frame = HULL.tag(state)[0] + pose;
-  const depth = Math.max(0, rising(b.age, 4.5, 0.85, 0));
+  const stoops = b.age < 5 && Math.abs(view.time - b.age - heralded) < 0.5, coming = Math.max(0, 1 - b.age / 3.4);
+  const depth = stoops ? 0 : Math.max(0, rising(b.age, 4.5, 0.85, 0));
+  if (stoops) at.lift = Math.round(LIFT + coming * coming * HIGH);
   if (sky) {
-    sky.shadow(HULL, frame, x, y, LIFT);
+    sky.shadow(HULL, frame, x, y, at.lift);
     sky.sink(HULL, frame, x, y, depth);
     if (depth > 0.02) sky.wash(b.id, x + 10, y + 13, 57, 0.14);
+    if (stoops) feather(view, BOSS_WARNING_LEAD + b.age);
   }
   air.sprite(HULL, frame, x, y, LIT, WHITE, hot(b));
   air.frame(HULL, HULL.glow[frame], x, y);
@@ -177,7 +210,13 @@ effect('bayDown', (e, view, x, y) => {
 
 function furnace(view, x, y) {
   const { fx, sky, light } = view;
-  sky?.stirs.flash(x, y, 96, PART, 1.3, 1.1, true);
+  if (sky) {
+    sky.stirs.flash(x, y, 54, PART, 1.5, 0.85, true);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2 + fx.random(-0.3, 0.3), far = fx.random(34, 78);
+      fx.after(k % 3 * 0.06, v => v.sky.stirs.flash(x + Math.cos(a) * far, y + Math.sin(a) * far * 0.7, fx.random(18, 34), PART, fx.random(0.5, 1.6), fx.random(0.45, 0.75), true));
+    }
+  }
   fx.play(GLOW.large, x, y + 10, { layer: 'low' });
   light.flash(x, y, 240, '#ffb060', 0.45, 2);
   blast(view, x, y - 4, 2, false, 'steel', false);
