@@ -153,9 +153,41 @@ function quench(r) {
   }
   return p.drive(1.2).room('field', 0.16).eq(['hp', 90, 0.7], ['lp', 7500, 0.6]).out(0.5);
 }
+function shadow(r) {
+  const p = new Patch(3.5, r), over = t => 0.12 + 0.88 * hump(0.75, 0.55)(t) + 0.95 * ease((t - 2.1) / 0.75), shut = t => 1 - ease((t - 2.95) / 0.5), turn = [0, 0, 0];
+  for (const [i, f] of [38.5, 41.2, 44].entries()) {
+    const pace = t => f * (1.09 - 0.15 * ease((t - 0.45) / 0.7) - 0.1 * ease((t - 1.4) / 0.5) + 0.34 * ease((t - 2.05) / 0.8));
+    p.tone(pace, t => over(t) * shut(t), { gain: 0.55, wave: 2.6 });
+    p.hiss(t => { turn[i] += pace(t) * 0.5 / 48000; return over(t) * shut(t) * exp((turn[i] % 1) / pace(t), 0.014); }, [['hp', 60, 0.6], ['pk', 190, 0.8, 5], ['lp', 620, 0.6]], { gain: 1.1, colour: 'pink' });
+  }
+  p.hiss(t => over(t) * shut(t), null, { gain: 0.7, colour: 'pink', sweep: ['lp', t => 160 + 620 * over(t), 0.1] });
+  for (const [at, len, from, to, k] of [[1.5, 0.5, 17, 34, 1], [2.3, 0.42, 26, 52, 0.84]])
+    for (let t = 0; t < len; t += j(r, 0.2) / (from * (to / from) ** (t / len))) p.ring([[196 * k, 0.5, 0.03], [334 * k, 0.5, 0.022], [561 * k, 0.36, 0.014]], { gain: 0.4 * Math.sin(Math.PI * Math.min(1, t / len + 0.05)), at: at + t, len: 0.15 });
+  p.tone(fall(92, 38, 0.09), pop(0.24, 0.006), { gain: 1.1, at: 2.9, len: 0.6, wave: 1.6 });
+  return p.drive(1.3).room('field', 0.14).eq(['hp', 30, 0.7], ['pk', 270, 0.6, 6], ['lp', 2400, 0.6]).out(0.35);
+}
+function stoop(r) {
+  const p = new Patch(3.2, r), near = t => 0.1 + 0.9 * ease(t / 2.15) ** 1.7, past = t => 1 - ease((t - 2.25) / 0.85), slow = grain(r, 3.2, 0.6), sheet = grain(r, 9, 0.3);
+  p.hiss(t => near(t) * past(t) * slow(t), null, { gain: 2.4, colour: 'brown', sweep: ['lp', t => 90 + 330 * near(t), 0.12] });
+  p.hiss(t => near(t) ** 2 * past(t) * slow(t + 4), null, { gain: 0.7, colour: 'pink', sweep: ['bp', glide(260, 760, 2.2, 1.5), 0.3] });
+  for (const [f, g] of [[46.2, 0.7], [69.8, 0.4], [117, 0.22], [186, 0.12]]) p.tone(t => f * (1 - 0.06 * ease((t - 2) / 0.8)), t => near(t) * past(t) * (0.75 + 0.25 * sheet(t)), { gain: 0.6 * g });
+  p.tone(fall(74, 34, 0.14), pop(0.34, 0.02), { gain: 0.8, at: 2.17, len: 1, wave: 1.3 });
+  return p.drive(1.2).room('sky', 0.16).eq(['hp', 28, 0.7], ['pk', 320, 0.6, 4], ['lp', 1700, 0.6]).out(0.4);
+}
+function lintel(r) {
+  const p = new Patch(5, r), rest = 3.8, sink = t => 0.16 + 0.84 * ease(t / 1.05), held = t => sink(t) * (1 - 0.45 * ease((t - 1.3) / 1.2)) * (1 - ease((t - rest) / 0.7)), slip = grain(r, 7, 0.5);
+  for (const [f, g] of [[73.4, 0.6], [74.2, 0.5], [110.1, 0.3], [146.8, 0.22]]) p.tone(t => f * (1 - 0.5 * ease(t / rest)), held, { gain: g, wave: 1.3 });
+  p.hiss(t => held(t) * slip(t), null, { gain: 1.6, colour: 'brown', sweep: ['lp', glide(420, 120, rest), 0.12] });
+  for (const [f, g] of [[303, 0.2], [594, 0.13], [981, 0.07]]) p.tone(t => f * (1 - 0.05 * t / rest) * (1 + 0.002 * Math.sin(TAU * 4 * t)), t => held(t) * (0.5 + 0.5 * slip(t + f)), { gain: g });
+  p.tone(fall(88, 29, 0.12), pop(0.42, 0.005), { gain: 1.7, at: rest, len: 1.1, wave: 1.5 });
+  p.hiss(pop(0.09, 0.003), [['hp', 50, 0.6], ['lp', 420, 0.6]], { gain: 1.3, at: rest, len: 0.5, colour: 'pink' });
+  p.ring([[422, 0.4, 0.3], [711, 0.3, 0.2], [1165, 0.18, 0.12]], { gain: 0.3, at: rest + 0.01, len: 1 });
+  return p.drive(1.25).room('hall', 0.2).eq(['hp', 26, 0.7], ['lp', 2600, 0.6]).out(0.5);
+}
 const c = (n, make, bank = 'place') => ({ n, make, bank });
 export default {
   'card.1': c(1, gulls), 'card.2': c(1, rigging), 'card.3': c(1, cavern), 'card.4': c(1, deckRain), 'card.5': c(1, smithy), 'card.6': c(1, thinAir),
   'place.1': c(1, tide), 'place.2': c(1, harbour), 'place.3': c(1, basalt), 'place.4': c(1, plate), 'place.5': c(1, iron), 'place.6': c(1, meridian),
+  'vesper.arrive': c(1, shadow), 'halcyon.arrive': c(1, stoop), 'sovereign.arrive': c(1, lintel),
   'mirror.wipe': c(1, wipe, 'sovereign'), 'hull.quench': c(1, quench, 'combat'),
 };
