@@ -27,9 +27,31 @@ const runtimeFiles = [
   'src/sequences.js',
   'src/cinema.js',
   'src/ambience.js',
-  'src/sfx.js',
-  'src/music.js',
-  'src/soundscape.js',
+  'src/audio/manifest.js',
+  'src/audio/bank.js',
+  'src/audio/mixer.js',
+  'src/audio/cues.js',
+  'src/audio/voices.js',
+  'src/audio/events.js',
+  'src/audio/score.js',
+  'src/audio/scape.js',
+  'assets/audio/music-title-air.mp3',
+  'assets/audio/music-title-pulse.mp3',
+  'assets/audio/music-sector1-base.mp3',
+  'assets/audio/music-sector1-drive.mp3',
+  'assets/audio/music-sector1-lead.mp3',
+  'assets/audio/music-vesper.mp3',
+  'assets/audio/music-warning.mp3',
+  'assets/audio/music-clear.mp3',
+  'assets/audio/music-victory.mp3',
+  'assets/audio/music-gameover.mp3',
+  'assets/audio/music-phase.mp3',
+  'assets/audio/sfx-ui.mp3',
+  'assets/audio/sfx-ui-wide.mp3',
+  'assets/audio/sfx-combat.mp3',
+  'assets/audio/sfx-wide.mp3',
+  'assets/audio/amb-reef.mp3',
+  'assets/audio/amb-engine.mp3',
   'css/ambience.css',
   'css/title.css',
   'css/pause.css',
@@ -60,7 +82,7 @@ if (missingActTwo.length) {
 runtimeFiles.push(...actTwoSheets.filter(file => !missingActTwo.includes(file)));
 const allowedFiles = new Set(runtimeFiles);
 const sources = new Map();
-for (const file of runtimeFiles) sources.set(file, await readFile(join(projectRoot, file), /\.(webp|png)$/.test(file) ? undefined : 'utf8'));
+for (const file of runtimeFiles) sources.set(file, await readFile(join(projectRoot, file), /\.(webp|png|mp3)$/.test(file) ? undefined : 'utf8'));
 
 function stripMarkedBlock(source, startMarker, endMarker, label) {
   const start = source.indexOf(startMarker);
