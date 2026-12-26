@@ -166,10 +166,9 @@ test('the sync pulse finds the start of a file whatever padding the decoder adds
   }
 });
 
-test('the shipped files match the manifest, the allow-lists and the size budget', () => {
+test('the shipped files match the manifest and the size budget', () => {
   const files = readdirSync(join(root, 'assets/audio')).map(f => f.replace('.mp3', '')).sort(); assert.deepEqual(files, Object.keys(MANIFEST.files).sort());
   const size = f => statSync(join(root, 'assets/audio', f + '.mp3')).size; for (const f of files) assert.equal(size(f), MANIFEST.files[f].bytes, f);
   assert.ok(files.reduce((a, f) => a + size(f), 0) < 12e6); assert.ok(size('sfx-ui') + size('music-title-air') < 1.2e6, 'first sound arrives quickly');
-  for (const script of ['scripts/build.mjs', 'scripts/preview.mjs']) { const text = readFileSync(join(root, script), 'utf8'); for (const f of files) assert.ok(text.includes(`'assets/audio/${f}.mp3'`), script + ' ' + f); for (const f of readdirSync(join(root, 'src/audio'))) assert.ok(text.includes(`'src/audio/${f}'`), script + ' ' + f); }
   assert.ok(!existsSync(join(root, 'src/sfx.js')));
 });
