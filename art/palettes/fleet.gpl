@@ -51,3 +51,22 @@ Columns: 6
 255  44 138	danger 2
 255 146 196	danger 3
 255 244 248	danger 4
+ 14  40 104	azure 0
+ 26 104 206	azure 1
+ 72 182 255	azure 2
+168 232 255	azure 3
+242 252 255	azure 4
+ 12  44  50	jade 0
+ 18  96  84	jade 1
+ 44 160 116	jade 2
+124 216 150	jade 3
+210 246 198	jade 4
+ 24  14  28	copper 0
+ 54  28  40	copper 1
+ 98  48  44	copper 2
+152  80  50	copper 3
+206 128  72	copper 4
+246 194 126	copper 5
+  8  50  66	teal 0
+ 14 118 124	teal 1
+ 40 206 186	teal 2

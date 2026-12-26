@@ -65,12 +65,12 @@ def project(point, turn, centre):
     return int(np.floor(centre[0] + p[0])), int(np.floor(centre[1] + p[1] * np.cos(forge.LEAN) - p[2] * np.sin(forge.LEAN)))
 
 
-def kestrel():
-    from craft.kestrel import BANKS
-    turns = [forge.spin(bank=b) for b in BANKS]
-    marks = {"nozzle_l": (-3, 20.5, 2), "nozzle_r": (3, 20.5, 2), "gun_l": (-11, -13, 3), "gun_r": (11, -13, 3)}
-    pivots = [(n, [(i, *project(p, t, (25.5, 26))) for i, t in enumerate(turns)]) for n, p in marks.items()]
-    craft("kestrel", "aircraft", [80] * 7, [("bank", 0, 6)], ["hull", "canopy", "markings"], pivots=pivots)
+def sculpted(module):
+    """Sprites made with the sculpt package: the module's build() returns finished sheets."""
+    def job():
+        for sheet in importlib.import_module(f"craft.{module}").build():
+            sheet.save()
+    return job
 
 
 def scout():
@@ -156,7 +156,7 @@ def world():
         plain(f"world/{name}", [image], [100], colours=LAND)
 
 
-JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world)
+JOBS = dict(kestrel=sculpted("kestrel"), scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world)
 
 if __name__ == "__main__":
     for job in sys.argv[1:] or JOBS:
