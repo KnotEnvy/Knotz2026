@@ -85,8 +85,6 @@ def water():
         images = spray.plume(*shape)
         plain(name, images, times, [("burst", 0, len(images) - 1)], "art", [("pivot", [(0, w // 2, int(h - wide * 1.8 - 1))])])
     plain("ripple_ring", spray.ripple(33, 8), 80, [("spread", 0, 7)], "art")
-    for name, size, seed in (("small", (30, 20), 3), ("medium", (44, 30), 8), ("large", (64, 42), 27)):
-        plain(f"oil_{name}", [spray.slick(*size, seed)], 100, (), "art")
     frames, tags = spray.flotsam()
     plain("flotsam", frames, 420, tags, "art")
 
