@@ -49,12 +49,12 @@ function storm(r) { const p = new Patch(3, r, 2); for (let i = 0; i < 16; i++) {
 function scatter(r) { const p = new Patch(0.8, r, 2); p.clicks(70, t => exp(t, 0.2), { gain: 0.8, at: 0.005, lo: 1100, hi: 6200, tau: 0.004 }); for (let i = 0; i < 6; i++) p.metal(8, 700 + 900 * r(), 5200, 0.035, { gain: 0.35, at: 0.01 + 0.3 * r(), len: 0.3, pan: r.bi() * 0.8 }); p.hiss(hump(0.02, 0.08), [['hp', 600, 0.6], ['lp', 5000, 0.6]], { gain: 0.6, colour: 'pink', wide: true }); return p.room('field', 0.2).eq(['hp', 200, 0.7], ['pk', 3500, 1, -2]).out(0.25); }
 function convert(r) { const p = new Patch(0.4, r); const k = hz([81, 83, 86, 88][Math.floor(r() * 4)]); p.fm(t => k * (0.5 + 0.5 * Math.min(1, t / 0.05)), 2, t => 1.4 * exp(t, 0.05), pop(0.07, 0.004), { gain: 0.6 }); p.hiss(hump(0.04, 0.05), [['bp', 1700, 0.8]], { gain: 0.7 }); p.tone(fall(300, 180, 0.03), pop(0.03), { gain: 0.4 }); return tidy(p, 0.14); }
 function whizz(r) {
-  const p = new Patch(0.19, r), k = 1 + r.bi() * 0.09, near = 0.03 + 0.008 * r(), pass = t => 1 / (1 + Math.exp((t - near) / 0.011));
-  p.hiss(hump(near, 0.03), [['hp', 1400, 0.7]], { gain: 1.2, sweep: ['bp', t => k * (2100 + 3300 * pass(t)), 0.72] }); p.tone(t => k * (2350 + 1250 * pass(t)) * (1 + 0.02 * Math.sin(620 * t)), hump(near, 0.024), { gain: 0.34 }); return p.eq(['hp', 900, 0.7], ['lp', 8500, 0.6]).out(0.05);
+  const p = new Patch(0.34, r), k = 1 + r.bi() * 0.14, near = 0.036 + 0.012 * r(), pass = t => 1 / (1 + Math.exp((t - near) / 0.014));
+  p.hiss(hump(near, 0.04), [['hp', 700, 0.7]], { gain: 1.3, sweep: ['bp', t => k * (1150 + 2300 * pass(t)), 0.6] }); p.tone(t => k * (1250 + 800 * pass(t)), hump(near, 0.03), { gain: 0.14 }); return p.room('hall', 0.16).eq(['hp', 500, 0.7], ['lp', 5200, 0.6]).out(0.12);
 }
 function medal(r) {
-  const p = new Patch(0.3, r), f = hz(86) * (1 + r.bi() * 0.003);
-  p.ring([[f, 0.6, 0.075], [f * 1.504, 0.22, 0.05], [f * 2.76, 0.26, 0.034], [f * 4.1, 0.12, 0.018]]); p.hiss(pop(0.0014), [['hp', 2500, 0.7]], { gain: 0.35, len: 0.012 }); p.ring([[f / 2, 0.3, 0.022]]); return p.room('plate', 0.1).eq(['hp', 420, 0.7], ['lp', 9000, 0.6]).out(0.08);
+  const p = new Patch(0.75, r), f = hz(74) * (1 + r.bi() * 0.003);
+  p.tone(f, pop(0.11, 0.003), { gain: 0.6 }); p.tone(f * 2.003, pop(0.05, 0.003), { gain: 0.2 }); p.ring([[f * 3.93, 0.09, 0.03, r() * 6]]); p.hiss(pop(0.004, 0.001), [['bp', 850, 0.7]], { gain: 0.25, len: 0.03 }); return p.room('hall', 0.3).eq(['hp', 240, 0.7], ['lp', 3600, 0.7]).out(0.3);
 }
 function critical(r) { const p = new Patch(1.6, r, 2); toll(p, r, { tau: 0.5, bright: 2.6, notes: ['D2', 'A2', 'D3'], crack: 0.8, metal: 0.8 }); return p.drive(1.8).room('hall', 0.2).eq(['hp', 48, 0.7], ['pk', 240, 0.7, 2], ['lp', 3600, 0.6]).out(0.5); }
 function extend(r) { const p = new Patch(1.9, r, 2); phrase(p, 'A4 D5 E5 A5 D6 F#6', { step: 0.085, gain: 0.55, body: 0.6, spread: 0.45 }); for (const [m, at] of [[69, 0], [74, 0.085], [76, 0.17], [81, 0.255]]) { const b = brass({ kind: 'trumpets', p: m, dur: at > 0.2 ? 0.6 : 0.07, v: 0.9, r, attack: 0.015 }); p.add(b, 0.75, at + 0.0001); } thunk(p, 0.6); return tidy(p, 0.18); }

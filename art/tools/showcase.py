@@ -79,7 +79,7 @@ def scene(phase):
             for k in range(7):
                 a = np.radians(90 + (k - 3) * 15 + ring * 5)
                 s.put(ball[ring % 2], int(bx + np.cos(a) * reach), int(by + 24 + np.sin(a) * reach))
-    shot, flame, muzzle = frames("fx/kestrel_shot"), frames("fx/kestrel_flame"), frames("fx/kestrel_muzzle")
+    shot, flame, muzzle = frames("fx/bolt_kestrel"), frames("fx/kestrel_flame"), frames("fx/kestrel_muzzle")
     points = {"nozzle": [(-5, 25), (4, 25)], "gun": [(-15, -17), (15, -17)]}
     if pose in (0, 1, 2, 3, 4, 5, 6):
         for k in range(5):

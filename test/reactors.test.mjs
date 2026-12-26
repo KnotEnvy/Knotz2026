@@ -41,7 +41,7 @@ test('cover clears newly arriving fire for its fixed duration, freezes while pau
   b.age=b.cover.until;g.bullets=[{x:p.x,y:p.y,r:5}];g._applyReactorCover();g._collide();assert.equal(p.hp,3);
 });
 test('piercing fire strikes a reactor once per projectile, and specials cannot buy the side objective',()=>{
-  const g=arena(),b=g.boss,r=b.reactor;b.age=r.opensAt;
+  const g=arena(),b=g.boss,r=b.reactor;b.age=r.opensAt;g._updateEnemies(0);
   const shot=shotAt(g,r.x,r.y,13,'pierce');g._collide();
   assert.equal(r.hp,r.maxHp-13);assert.equal(shot.pierceRemaining,2);assert.ok(shot.hitIds.includes(r.id));
   const hp=r.hp;g._bomb();assert.equal(r.hp,hp);assert.equal(g.stats.reactorsBroken,0);

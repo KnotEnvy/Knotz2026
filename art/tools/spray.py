@@ -1,4 +1,4 @@
-"""Water thrown up, oil laid down, sparks and shields: shapes drawn oversize and voted down to flat palette pixels."""
+"""Water thrown up, oil laid down, gun flashes and shields: shapes drawn oversize and voted down to flat palette pixels."""
 import numpy as np
 from scipy import ndimage
 
@@ -154,26 +154,6 @@ def puffs(size, reach, lobes, frames, seed):
     return [i for i in out if i[..., 3].any()]
 
 
-def rays(size, spec, seed, inks):
-    """A spark: spec is one (core radius, reach, gap) per frame; inks run from rim to core."""
-    rng = np.random.default_rng(seed)
-    turn = rng.uniform(0, 6.28)
-    arms = [(turn + k * 6.283 / 7 + rng.uniform(-.25, .25), rng.uniform(.55, 1.1)) for k in range(7)]
-    out = []
-    for core, reach, gap in spec:
-        p = Plate(size, size)
-        for ink, trim in ((inks[0], .35), (inks[1], 0), (inks[2], -.42)):
-            for a, far in arms:
-                ux, uy = np.cos(a), np.sin(a)
-                wide = max(.05, (1.05 if gap == 0 else .62) + trim)
-                if trim >= 0 or gap < reach * .6:
-                    p.line((ux * gap, uy * gap), (ux * reach * far, uy * reach * far), wide, ink, max(.05, .42 + trim))
-            if core + trim > .3:
-                p.dot(0, 0, core + trim * 1.6, ink)
-        out.append(p.image())
-    return out
-
-
 def gun_flash(size=25):
     """Sixteen headings of two frames, north first. The canvas centre sits on the gun's mouth."""
     out = []
@@ -185,11 +165,11 @@ def gun_flash(size=25):
             p = Plate(size, size)
             if big:
                 for ink, trim in ((("fire", 3), .5), (("fire", 4), 0), (("fire", 6), -.75)):
-                    p.line(at(0, 0), at(4.2, 0), 1.3 + trim, ink, 2.5 + trim)
-                    p.line(at(4, 0), at(10 + trim, 0), 2.3 + trim, ink, max(.1, .3 + trim * .4))
+                    p.line(at(0, 0), at(4.2, 0), 1.5 + trim, ink, 2.6 + trim)
+                    p.line(at(4, 0), at(9.5 + trim, 0), 2.4 + trim, ink, max(.1, .5 + trim * .4))
                     if trim > -.5:
                         for s in (-1, 1):
-                            p.line(at(2, 0), at(5.4, s * (4.8 + trim)), 1.0 + trim * .8, ink, .2 + trim * .4)
+                            p.dot(*at(2.4, s * 3.1), 1.7 + trim, ink)
             else:
                 p.line(at(1, 0), at(4.5, 0), 1.0, ("fire", 3), 1.7)
                 p.line(at(2, 0), at(4.5, 0), .5, ("fire", 5), .9)
@@ -203,80 +183,105 @@ def gun_flash(size=25):
 EIGHT = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
 
 
-def shell(p, radius, lit, inks, wide=1.0):
-    """The rim of a bubble. lit is 0..1 over the canvas: brighter and thicker where it is high."""
+def shell(p, radius, lit, inks, wide=1.0, facets=0):
+    """The rim of a bubble, or of a ring of flat mirrors. lit is 0..1 over the canvas: brighter and thicker where it is high."""
     r = np.hypot(p.x, p.y)
+    if facets:
+        off = (np.arctan2(p.y, p.x) + np.pi / facets) % (2 * np.pi / facets) - np.pi / facets
+        r = r * np.cos(off) / np.cos(np.pi / facets)
+        lit = lit * (np.abs(off) < np.pi / facets * .8)
     p.paint((np.abs(r - radius) < wide * (.55 + .5 * lit)) & (lit > .12), inks[0])
     p.paint((np.abs(r - radius) < wide * (.35 + .6 * lit)) & (lit > .42), inks[1])
     p.paint((np.abs(r - radius) < wide * (.2 + .7 * lit)) & (lit > .74), inks[2])
 
 
-def shield_idle(size, radius, inks, frames=8):
+def facing(p, toward, facets):
+    """How squarely each point's part of the rim faces a direction, 1 to -1; with facets, one value per mirror."""
+    a = np.arctan2(p.y, p.x)
+    if facets:
+        a = np.round(a / (2 * np.pi / facets)) * (2 * np.pi / facets)
+    return np.cos(a - toward)
+
+
+UPPER_LEFT = np.radians(-135)
+
+
+def shield_idle(size, radius, inks, frames=8, facets=0):
+    """A bubble sits in the same light as the craft inside it: bright on the upper left, a thread elsewhere, and one glint going round."""
     out = []
     for f in range(frames):
         p = Plate(size, size)
-        a = np.arctan2(p.y, p.x)
-        turn = f * 2 * np.pi / 3 / frames
-        lit = np.clip(.5 + .5 * np.cos(3 * (a - turn)), 0, 1) ** 1.6
-        shell(p, radius, lit, inks, .8)
+        glint = np.clip(facing(p, UPPER_LEFT + f * 2 * np.pi / frames, facets) * 6 - 5, 0, 1)
+        lit = .2 + .62 * np.clip(facing(p, UPPER_LEFT, facets), 0, 1) ** 1.5 + .5 * glint
+        shell(p, radius, np.clip(lit, 0, 1), inks, 1.0 if facets else .9, facets)
         out.append(p.image())
     return out
 
 
-def shield_hit(size, radius, inks):
-    """Eight headings of five frames: the rim flares where it is struck and a ring runs across the bubble's skin."""
+def shield_hit(size, radius, inks, facets=0):
+    """Eight headings of five frames. A bubble flares where it is struck and a ring runs across its skin; a mirror lights the plate that
+    took the shot and the plates beside it."""
     out = []
     for k in range(8):
         a = k * np.pi / 4
         ux, uy = np.sin(a), -np.cos(a)
         for f in range(5):
             p = Plate(size, size)
-            angle = np.arccos(np.clip((p.x * ux + p.y * uy) / (np.hypot(p.x, p.y) + 1e-6), -1, 1))
-            spread = .55 + f * .42
-            lit = np.clip(1.25 - angle / spread, 0, 1) * (1 - f * .17)
-            inside = np.hypot(p.x, p.y) < radius - .5
-            away = np.hypot(p.x - ux * radius, p.y - uy * radius)
-            ring = 3 + f * 6.2
-            if f < 4:
-                cells = np.abs(np.sin(p.x * .9 + p.y * .52)) + np.abs(np.sin(p.y * 1.04)) > .55 + f * .28
-                p.paint(inside & (np.abs(away - ring) < 1.5 - f * .22) & cells, inks[0] if f > 1 else inks[1])
-            shell(p, radius, lit, inks, 1.35 - f * .1)
+            if facets:
+                square = facing(p, np.arctan2(uy, ux), facets)
+                lit = np.where(square > .95, 1 - f * .12, np.where(square > .6, .7 - f * .15, .3 - f * .07))
+            else:
+                angle = np.arccos(np.clip((p.x * ux + p.y * uy) / (np.hypot(p.x, p.y) + 1e-6), -1, 1))
+                lit = np.clip(1.25 - angle / (.55 + f * .42), 0, 1) * (1 - f * .17)
+                inside = np.hypot(p.x, p.y) < radius - .5
+                away = np.hypot(p.x - ux * radius, p.y - uy * radius)
+                if f < 4:
+                    cells = np.abs(np.sin(p.x * .9 + p.y * .52)) + np.abs(np.sin(p.y * 1.04)) > .55 + f * .28
+                    p.paint(inside & (np.abs(away - 3 - f * 6.2) < 1.5 - f * .22) & cells, inks[0] if f > 1 else inks[1])
+            shell(p, radius, lit, inks, 1.35 - f * .1, facets)
             if f < 2:
-                p.dot(ux * radius, uy * radius, 3.4 - f * 1.4, inks[1])
-                p.dot(ux * radius, uy * radius, 2.3 - f * 1.2, inks[2])
+                near = radius * (np.cos(np.pi / 8) if facets else 1)
+                p.dot(ux * near, uy * near, 3.4 - f * 1.4, inks[1])
+                p.dot(ux * near, uy * near, 2.3 - f * 1.2, inks[2])
             out.append(p.image())
     return out
 
 
-def scraps():
-    """Torn plate, a bent rib and a skin panel; colour comes from the ramp they are asked for."""
-    def plate(ramp):
+SCRAP = {"oxblood": ("oxblood", "ivory", "steel"), "harbour": ("slate", "ochre", "steel"), "crown": ("iron", "violet", "ashlar"), "monsoon": ("slate", "fire", "steel"),
+         "forge": ("ivory", "smoke", "steel"), "mirror": ("chrome", "cobalt", "steel"), "steel": ("steel", "amber", "steel")}
+
+
+def scraps(kind):
+    """Torn plate, a bent rib and a skin panel in a fleet's own paint: hull colour, its marking, and the bare metal under both."""
+    ramp, mark, bare = SCRAP[kind]
+
+    def plate():
         m = forge.Model()
-        m.slab([(-4.4, -2), (-1, -3.6), (3.8, -2.2), (2.6, .4), (4.2, 2.4), (-.6, 3.2), (-3.2, 1.6)], -.5, .7, ramp, "plate", base=3, gain=4.2, side_ramp="steel")
-        m.paint(forge.rect(-1, -4, .4, 4), "ivory" if ramp == "oxblood" else "amber", "plate", level=3)
+        m.slab([(-4.4, -2), (-1, -3.6), (3.8, -2.2), (2.6, .4), (4.2, 2.4), (-.6, 3.2), (-3.2, 1.6)], -.5, .7, ramp, "plate", base=3, gain=4.2, side_ramp=bare)
+        m.paint(forge.rect(-1, -4, .4, 4), mark, "plate", level=3)
         return m
 
-    def rib(ramp):
+    def rib():
         m = forge.Model()
-        m.slab(forge.rect(-5, -1.2, 1, .8), -.8, .8, "steel", "rib", base=3.4, gain=4)
-        m.slab([(0, -1.4), (4.6, 1.2), (3.6, 3), (-.4, .9)], -.7, .9, ramp, "rib", base=3, gain=4, side_ramp="steel")
+        m.slab(forge.rect(-5, -1.2, 1, .8), -.8, .8, bare, "rib", base=3.4, gain=4)
+        m.slab([(0, -1.4), (4.6, 1.2), (3.6, 3), (-.4, .9)], -.7, .9, ramp, "rib", base=3, gain=4, side_ramp=bare)
         return m
 
-    def shard(ramp):
+    def shard():
         m = forge.Model()
-        m.slab([(-2.6, -1.8), (2.8, -.8), (.4, 2.4)], -.5, .6, ramp, "plate", base=3.2, gain=4.4, side_ramp="steel")
+        m.slab([(-2.6, -1.8), (2.8, -.8), (.4, 2.4)], -.5, .6, ramp, "plate", base=3.2, gain=4.4, side_ramp=bare)
         return m
     return plate, rib, shard
 
 
-def debris(ramp, frames=8):
+def debris(kind, frames=8):
     out, tags = [], []
-    for name, make, size, spin in zip("abc", scraps(), (13, 13, 9), ((1, 1), (-1, 1), (1, -1))):
+    for name, make, size, spin in zip("abc", scraps(kind), (13, 13, 9), ((1, 1), (-1, 1), (1, -1))):
         tags.append((name, len(out), len(out) + frames - 1))
         for f in range(frames):
             t = f / frames * 360
             turn = forge.spin(heading=t * spin[0] + 20, bank=t * spin[1], pitch=25 * np.sin(np.radians(t)))
-            image = forge.render(make(ramp), (size, size), turn, centre=(size / 2, size / 2)).image()
+            image = forge.render(make(), (size, size), turn, centre=(size / 2, size / 2)).image()
             out.append(np.pad(image, (((13 - size) // 2,) * 2, ((13 - size) // 2,) * 2, (0, 0))))
     return out, tags
 
@@ -291,7 +296,7 @@ def flotsam():
             m.slab(forge.rect(-3, -2.6, 3, 2.6), -1, 2.2, ramp, "crate", base=2.6, gain=4)
             m.paint(forge.rect(-3, -.5, 3, .5), ramp, "crate", shift=-1)
         else:
-            m = scraps()[make](ramp)
+            m = scraps(ramp)[make]()
         for low in (0, 1):
             image = forge.render(m, (17, 17), forge.spin(heading=turn, bank=8 - 14 * low, pitch=5), centre=(8.5, 8.5 + low)).image()
             solid = image[..., 3] > 0

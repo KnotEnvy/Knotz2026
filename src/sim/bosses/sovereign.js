@@ -7,7 +7,7 @@ const SOVEREIGN_ESCORT_HP = 2000;
 const TETHER_HP = 60;
 export const SOVEREIGN_SPECS = {mirrorEscort:[SOVEREIGN_ESCORT_HP,20,0,3000],tether:[TETHER_HP,11,0,600]};
 export const SOVEREIGN_HP = 300000;
-const SOVEREIGN_SWAY = 28;
+const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_MERCY_FLOOR = .62, SOVEREIGN_MERCY_LOW = 30, SOVEREIGN_MERCY_FULL = 130;
 const SOVEREIGN_EASE_SPAWN = .2, SOVEREIGN_EASE_LIVE = .2;
 const SOVEREIGN_ECHO_CYCLE = 10;
@@ -17,6 +17,13 @@ const SOVEREIGN_VOID_FROM = {kestrel:.65,manta:.5,wraith:.5}, SOVEREIGN_THIRD_FR
 const SOVEREIGN_STUD_SCALE = {kestrel:.7,manta:1,wraith:1};
 const SOVEREIGN_ROW_PACE = {kestrel:1.15,manta:.85,wraith:.85};
 const TETHER_TIME = 2.9, SOVEREIGN_WEAPONS_MAX = 4;
+const SOVEREIGN_STATION = 464;
+const SOVEREIGN_EYE = 30, SOVEREIGN_SILL = 104, SOVEREIGN_PORT = [110,4], SOVEREIGN_MUZZLE = 70;
+const SOVEREIGN_SOCKETS = [[-44,132],[44,132],[-100,132],[100,132]];
+const SOVEREIGN_COURT = [[178,36],[184,-92],[184,160]], SOVEREIGN_COPY_DROP = 22;
+const SOVEREIGN_WEST = [-110,2,22,130], SOVEREIGN_EAST = [112,29,24,118];
+const SOVEREIGN_GLASS = [[0,-36,76,144],[0,112,100,24],SOVEREIGN_WEST,SOVEREIGN_EAST];
+const SOVEREIGN_FRAME = [[0,SOVEREIGN_EYE,56,56],[-110,26,22,106],SOVEREIGN_EAST,[-40,-150,36,44]];
 
 export const sovereign = {
   _sovereignMercy() {
@@ -31,23 +38,26 @@ export const sovereign = {
   _mirrorBand() { const l=this.player.level;return l>=40?2:l>=20?1:0; },
   _rigSovereign(boss) {
     const p=this.player,n=Math.min(MAX_ESCORTS,p.escorts);
-    Object.assign(boss,{sovereign:true,easeThreat:this.threat,style:p.weaponType,ship:p.shipId,escorts:[],escortsAlive:0,
+    Object.assign(boss,{sovereign:true,shapes:SOVEREIGN_GLASS,easeThreat:this.threat,style:p.weaponType,ship:p.shipId,escorts:[],escortsAlive:0,
       rank:this._sovereignRank(),voidFrom:SOVEREIGN_VOID_FROM[p.shipId]??.5,thirdFrom:SOVEREIGN_THIRD_FROM[p.shipId]??.75,
       studScale:SOVEREIGN_STUD_SCALE[p.shipId]??1,rowPace:SOVEREIGN_ROW_PACE[p.shipId]??1,
       weapons:[],grown:0,mirror:0,ballet:0,mirrorAt:0,echoAt:5,aimAt:0,shardAt:0,ringAt:0,rowAt:0,curtainAt:0,curtainGap:150,
       echoes:0});
     for(let i=0;i<n;i++) {
-      const side=i%2?1:-1,row=Math.floor(i/2);
-      this._enemy("mirrorEscort",boss.x+side*(118+row*36),boss.y+26+row*26,{parent:boss,slot:i,side,rank:row,
-        ox:side*(118+row*36),oy:26+row*26,style:p.shipId,hp:SOVEREIGN_ESCORT_HP,fireAt:4+i*.4,fireRate:1.9-.75*this._sovereignRank(),
+      const side=i%2?1:-1,row=Math.floor(i/2),ox=side*SOVEREIGN_COURT[row][0],oy=SOVEREIGN_COURT[row][1]+(side>0?SOVEREIGN_COPY_DROP:0);
+      this._enemy("mirrorEscort",boss.x+ox,boss.y+oy,{parent:boss,slot:i,side,rank:row,ox,oy,style:p.shipId,hp:SOVEREIGN_ESCORT_HP,fireAt:4+i*.4,fireRate:1.9-.75*this._sovereignRank(),
         drop:"power",bonusDrops:1,value:3000});
     }
   },
   _sovereignMove(e) {
     const entrance=Math.min(1,e.age/3.4);
-    e.y=-200+(1-(1-entrance)**3)*400;
+    e.y=-200+(1-(1-entrance)**3)*SOVEREIGN_STATION;
     e.x=270+Math.sin(Math.max(0,e.age-3.4)*.28)*SOVEREIGN_SWAY;
     e.angle=Math.sin(e.age*.5)*.015;
+  },
+  _sovereignGlass(e) {
+    const p=this.player,sill=e.y+SOVEREIGN_SILL;
+    return [e.x+this._clamp((p.x-e.x)*.3,-56,56),this._clamp(sill-48-(p.y-sill)*.22,e.y-130,e.y+70)];
   },
   _sovereignCopy(e) {
     e.copied=true;
@@ -57,7 +67,7 @@ export const sovereign = {
   _sovereignEnterPhase(e) {
     this._clearHazards();
     if(e.phase===2){e.mirrorAt=e.age+2.4;e.aimAt=e.age+1.6;e.shardAt=e.age+3;}
-    else if(e.phase===3){e.ringAt=e.age+1.2;e.rowAt=e.age+2.2;e.mirrorAt=e.age+3.4;e.curtainAt=0;}
+    else if(e.phase===3){e.shapes=SOVEREIGN_FRAME;e.ringAt=e.age+1.2;e.rowAt=e.age+2.2;e.mirrorAt=e.age+3.4;e.curtainAt=0;}
   },
   _theft() { const b=this.boss;return !!(b&&b.sovereign&&!b.dead&&b.phase===2); },
   _sovereignFire(e,h) {
@@ -68,29 +78,30 @@ export const sovereign = {
     if(e.age<3.6)return;
     const desperate=e.phase===3&&e.guard;
     if(!desperate&&e.age>=e.echoAt) {
-      this._spawnEchoes([[1,0,300,.5],[-1,-40,400]],null,true,.3,{bonus:false,x0:e.x,y0:e.y+30});
+      const pair=e.phase===3?[[e.echoes++%2?-1:1,0,340,.5]]:[[1,0,300,.5],[-1,-40,400]];
+      this._spawnEchoes(pair,null,true,.3,{bonus:false,x0:e.x,y0:e.y+SOVEREIGN_EYE});
       const rebuild=.4+.6*this._clamp(this.threat/RESCUE_THREAT_S6,0,1);
       e.echoAt=e.age+SOVEREIGN_ECHO_CYCLE*rebuild*this._bossPace()*(e.phase===3?1.3:1);
     }
     if(e.phase===1) {
       if(e.age>=e.mirrorAt){this._sovereignMirror(e);e.mirrorAt=e.age+this._mirrorCycle(e)*pace;}
       if((e.rank>0||!e.escortsAlive)&&e.age>=e.aimAt) {
-        this._mixedSpread(e.x,e.y+50,e.rank>=.75?5:3,e.rank>=(e.voidFrom??.5));
+        this._mixedSpread(e.x,e.y+SOVEREIGN_EYE,e.rank>=.75?5:3,e.rank>=(e.voidFrom??.5));
         e.aimAt=e.age+(e.escortsAlive?3.8-1.6*e.rank:2.6)*pace;this._event("bossShot",e.x,e.y);
       }
     } else if(e.phase===2) {
       if(e.age>=e.mirrorAt) {
         const k=e.volley2=(e.volley2||0)+1;
         if(k%3===1)this._sovereignMirror(e);
-        else if(k%3===2)for(const side of [-1,1])this._radialShards(e.x+side*150,e.y+20,7,this._vel(150),Math.PI/2+side*.42,.12);
-        else {this._mixedSpread(e.x,e.y+50,e.rank>=.75?5:3,e.rank>=(e.voidFrom??.5));this._event("bossShot",e.x,e.y);}
+        else if(k%3===2)for(const side of [-1,1])this._radialShards(e.x+side*SOVEREIGN_PORT[0],e.y+SOVEREIGN_PORT[1],7,this._vel(150),Math.PI/2+side*.42,.12);
+        else {this._mixedSpread(e.x,e.y+SOVEREIGN_EYE,e.rank>=.75?5:3,e.rank>=(e.voidFrom??.5));this._event("bossShot",e.x,e.y);}
         e.mirrorAt=e.age+(1.1-.35*e.rank)*pace;
       }
       this._sovereignGrown(e,pace);
     } else {
       if(e.age>=e.ringAt) {
         const n=desperate?12:12+2*Math.round(2*e.rank),off=e.age*.37,third=e.rank>=(e.thirdFrom??.75)&&this._voidAware();
-        for(let i=0;i<n;i++){const red=!desperate&&(third?i%3===1:i%2===1);this._bullet(e.x,e.y+30,off+i/n*Math.PI*2,this._vel(105),red?"red":"void",red?4.8:5.2);}
+        for(let i=0;i<n;i++){const red=!desperate&&(third?i%3===1:i%2===1);this._bullet(e.x,e.y+SOVEREIGN_EYE,off+i/n*Math.PI*2,this._vel(105),red?"red":"void",red?4.8:5.2);}
         e.ringAt=e.age+(desperate?3.8:2.6)*pace;this._event("bossShot",e.x,e.y);
       }
       if(!desperate) {
@@ -113,18 +124,18 @@ export const sovereign = {
   },
   _mirrorCycle(e) { return e.style==="spread"?1.6:e.style==="missile"?1.8:2.1; },
   _sovereignMirror(e) {
-    const p=this.player,band=this._mirrorBand();
+    const p=this.player,band=this._mirrorBand(),[gx,gy]=e.phase===1?this._sovereignGlass(e):[e.x,e.y+SOVEREIGN_EYE-30];
     if(e.style==="spread") {
       const n=[5,7,9][band],off=Math.sin(e.age*.8)*.08;
-      for(let i=0;i<n;i++){const b=this._bullet(e.x,e.y+50,off+Math.PI*.3+i/n*Math.PI*.4,this._vel(170),"mirror",4.6);if(b)b.fragile=true;}
+      for(let i=0;i<n;i++){const b=this._bullet(gx,gy+30,off+Math.PI*.3+i/n*Math.PI*.4,this._vel(170),"mirror",4.6);if(b)b.fragile=true;}
     } else if(e.style==="missile") {
       const n=[2,3,5][band];
       for(let i=0;i<n;i++){const side=i===4?0:i%2?1:-1,rank=Math.floor(i/2);
-        this._mirrorMissile(e.x+side*(48+rank*40),e.y+36,Math.PI/2+side*(.95+rank*.25),this._vel(175),2.6);}
+        this._mirrorMissile(gx+side*(20+rank*14),gy+10,Math.PI/2+side*(.95+rank*.25),this._vel(175),2.6);}
     } else {
       const n=[1,2,4][band],frame=++this._hazardId,bars=[];
       const xs=n===1?[p.x]:n===2?[p.x,p.x+(p.x<270?120:-120)]:[p.x-60,p.x+60,p.x-180,p.x+180];
-      for(const x of xs)bars.push(this._mirrorRail(x,e.y+e.h*.6,1,.22,e.id,frame));
+      for(const x of xs)bars.push(this._mirrorRail(x,e.y+SOVEREIGN_SILL+34,1,.22,e.id,frame));
       bars[0].lead=true;bars[0].count=bars.length;
       this.events.push({type:"laserWarn",x:bars[0].pos,y:450,orient:"v",pos:bars[0].pos,value:false,mirror:true,count:bars.length,
         bars:bars.map(b=>({orient:"v",pos:b.pos,from:b.from,to:b.to}))});
@@ -142,7 +153,7 @@ export const sovereign = {
     const p=this.player;
     for(const w of e.weapons) {
       if(e.age<w.fireAt)continue;
-      const x=e.x+w.ox,y=e.y+40;
+      const x=e.x+w.ox,y=e.y+w.oy+SOVEREIGN_MUZZLE;
       if(w.type==="power")this._spread(x,y,p.x,p.y,3,.1,this._vel(240),"mirror",4.6);
       else if(w.type==="escort")for(const dx of [-10,-4,4,10])this._bullet(x+dx,y,Math.PI/2,this._vel(240),"mirror",4.2);
       else if(w.type==="sidewinder")for(const s of [-1,1])this._mirrorMissile(x+s*10,y,Math.PI/2+s*.5,this._vel(150),1.6);
@@ -177,7 +188,7 @@ export const sovereign = {
     for(const t of tokens){const g=groups.find(o=>o.type===t.type);if(g)g.value+=t.value;else groups.push({type:t.type,value:t.value});}
     groups.forEach((g,i)=>{
       const k=i-(groups.length-1)/2;
-      this._enemy("tether",this._clamp(x+k*26,24,516),this._clamp(y,70,860),{parent:boss,ox:k*44,bow:k*90,
+      this._enemy("tether",this._clamp(x+k*26,24,516),this._clamp(y,70,860),{parent:boss,ox:k*28,bow:k*90,
         carrying:{type:g.type,value:g.value,life:SALVAGE_LIFE},hp:TETHER_HP,noScale:true});
       this.events.push({type:"tetherLaunch",x,y,value:g.type,amount:g.value,time:TETHER_TIME});
     });
@@ -186,7 +197,7 @@ export const sovereign = {
     const boss=this._enemyById(e.parentId);
     if(!boss||boss.dead){this._cutTether(e,true);e.dead=true;return;}
     e.progress=Math.min(1,e.progress+h/TETHER_TIME);
-    const t=e.progress,tx=boss.x+e.ox,ty=boss.y+boss.h*.55;
+    const t=e.progress,tx=boss.x+e.ox,ty=boss.y+SOVEREIGN_EYE;
     const mx=(e.x0+tx)/2+e.bow,my=(e.y0+ty)/2;
     const ox=e.x,oy=e.y;
     e.x=(1-t)*(1-t)*e.x0+2*(1-t)*t*mx+t*t*tx;e.y=(1-t)*(1-t)*e.y0+2*(1-t)*t*my+t*t*ty;
@@ -210,8 +221,8 @@ export const sovereign = {
   _sovereignGrow(boss,type) {
     boss.grown++;
     if(boss.weapons.length<SOVEREIGN_WEAPONS_MAX) {
-      const slots=[-150,150,-80,80],ox=slots[boss.weapons.length];
-      boss.weapons.push({type,ox,fireAt:boss.age+1.5});
+      const [ox,oy]=SOVEREIGN_SOCKETS[boss.weapons.length];
+      boss.weapons.push({type,ox,oy,fireAt:boss.age+1.5});
     }
     this.events.push({type:"sovereignGrow",x:boss.x,y:boss.y,value:type,count:boss.weapons.length,grown:boss.grown});
   },

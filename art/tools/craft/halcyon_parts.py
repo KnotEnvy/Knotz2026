@@ -10,6 +10,7 @@ from craft.halcyon import BAYS, H, PIVOT, RX, RY, W, XX, YY
 PART = "bays"
 SIZE = halcyon.SIZE
 TRAVEL = (5, 10, 15)
+TURNS = ((0, 1.0), (11, .88), (24, .72))
 BAY_FRAMES = ["closed", "warn", 5, 10, 15, "open", "destroyed"]
 PIECES = {
     "west": [(-122, -70), (-13, -38), (-14, -8), (-16, 28), (-40, 46), (-122, 46)],
@@ -21,9 +22,9 @@ SHARD_SIZE, SHARD_MID = (13, 11), (6, 5)
 SHARDS = {"a": [(1, 2), (11, 0), (12, 3), (3, 6)], "b": [(2, 1), (10, 3), (5, 9)], "c": [(1, 3), (7, 1), (11, 5), (6, 9), (2, 7)], "d": [(4, 3), (9, 4), (7, 8)]}
 SHEETS = {
     "bays": (halcyon.SIZE, PIVOT, [80] * 21, [("west", 0, 6), ("mid", 7, 13), ("east", 14, 20)]),
-    "flow": (halcyon.SIZE, PIVOT, [90] * 8, [("hurt", 0, 3), ("ruin", 4, 7)]),
-    "charge": (halcyon.SIZE, PIVOT, [90] * 13, [("fan_west", 0, 2), ("fan_east", 3, 5), ("tail", 6, 8), ("hangar", 9, 10), ("lattice", 11, 12)]),
-    "wreck": (halcyon.SIZE, PIVOT, [100] * 4, [(n, k, k) for k, n in enumerate(PIECES)]),
+    "flow": (halcyon.SIZE, PIVOT, [90] * 24, [("hurt", 0, 11), ("ruin", 12, 23)]),
+    "charge": (halcyon.SIZE, PIVOT, [90] * 29, [("fan_west", 0, 8), ("fan_east", 9, 17), ("tail", 18, 20), ("hangar", 21, 22), ("lattice", 23, 28)]),
+    "wreck": (halcyon.SIZE, PIVOT, [100] * 9, [("west", 0, 2), ("east", 3, 5), ("spine", 6, 7), ("tail", 8, 8)]),
     "shard": (SHARD_SIZE, SHARD_MID, [70] * 16, [(n, k * 4, k * 4 + 3) for k, n in enumerate(SHARDS)]),
 }
 sky.KEY["W"] = ("danger", 4)
@@ -80,10 +81,10 @@ def bay(name, stage):
             hole = np.hypot((x - cx - 1) / 7.5, (y - cy - 1) / 6.5) + halcyon.noise(x, y, 9) * .35
             if hole < 1:
                 continue
-            chip = halcyon.noise(x // 2, y // 2, 6) > .72 and hole > 1.35
-            sky.paint(r, x, y, "2" if chip else "a" if hole > 1.4 or (x + y) % 2 else "b", "damage")
-            if hole < 1.2 and halcyon.noise(x, y, 4) > .45 and y < cy + 2:
-                sky.paint(r, x, y, "O" if hole > 1.1 else "P", "glow")
+            far = (x - cx) + (y - cy) > 0
+            sky.paint(r, x, y, "a" if hole < 1.3 and not far else "c" if hole < 1.22 else "b", "damage")
+            if hole < 1.16 and y < cy - 1:
+                sky.paint(r, x, y, "P" if hole < 1.08 else "O", "glow")
             if abs(x - cx + 1) < 1.2 and y < cy - 3:
                 sky.paint(r, x, y, "R" if abs(x - cx + 1) < .6 and (y + x) % 3 else "Q", "glow")
             continue
@@ -97,6 +98,12 @@ def bay(name, stage):
             sky.paint(r, x, y, "a")
     if travel >= 10:
         sky.stamp(r, (int(cx) - 3, int(cy) - 2), CRAFT, layer="glow" if False else "hull")
+    if wrecked:
+        for rail, bend in ((x0 + 5, 1), (x1 - 6, -1)):
+            for n, y in enumerate(range(top + 3, int(cy) + 1)):
+                x = rail + (bend * (n - 4) // 2 if n > 4 else 0)
+                if region[y, x]:
+                    sky.paint(r, x, y, "j" if n % 3 == 0 else "h" if bend > 0 else "g", "damage")
     lamps = [(x0, top), (x1, top)]
     for x, y in lamps:
         if stage == "closed" or wrecked:
@@ -117,22 +124,25 @@ def bays():
 
 def flow():
     """The metal on its way out to the feathers: a brighter pulse every sixteen pixels of channel, four steps to pass."""
-    iron, run = halcyon.truss()
     out = []
     for state in ("hurt", "ruin"):
-        lv, bare = halcyon.exposed(state)
-        for step in range(4):
-            r = sky.blank(W, H)
-            lit = bare & (run >= 0) & (((run - step * 4) % 16) < 5)
-            for y, x in zip(*np.nonzero(lit)):
-                lead = ((run[y, x] - step * 4) % 16) > 3
-                sky.paint(r, x, y, "R" if lead else "Q", "glow")
-            out.append(r)
+        for k in halcyon.POSES:
+            halcyon.flex(k)
+            iron, run = halcyon.truss()
+            lv, bare = halcyon.exposed(state)
+            for step in range(4):
+                r = sky.blank(W, H)
+                lit = bare & (run >= 0) & (((run - step * 4) % 16) < 5)
+                for y, x in zip(*np.nonzero(lit)):
+                    lead = ((run[y, x] - step * 4) % 16) > 3
+                    sky.paint(r, x, y, "R" if lead else "Q", "glow")
+                out.append(r)
+    halcyon.pose()
     return out
 
 
 def fan(side, stage):
-    """Before a wing fires, the light of the metal climbs the slots between its feathers."""
+    """Before a wing fires, the light of the metal climbs the slots between its feathers and stands on their tips."""
     r = sky.blank(W, H)
     whole = halcyon.dressed() >= 0
     reach = (.42, .7, .95)[stage]
@@ -143,9 +153,13 @@ def fan(side, stage):
         for n, (x, y) in enumerate(line):
             if whole[y, x]:
                 sky.paint(r, x, y, "Q" if n > len(line) - 4 and stage else "P" if n > len(line) * .4 or stage == 2 else "O", "glow")
-    cx, cy = halcyon.at(98 * side - (side < 0), 5)
-    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)) if stage else ((0, 0),):
-        sky.paint(r, cx + dx, cy + dy, ("P", "Q", "R")[stage] if dx == dy == 0 else ("O", "P", "Q")[stage], "glow")
+    if stage:
+        for base, tip, _ in halcyon.FINGERS:
+            d = np.array([tip[0] - base[0], tip[1] - base[1]], float)
+            d /= np.linalg.norm(d)
+            for back in range(1, 2 + stage * 2):
+                x, y = halcyon.at((tip[0] - d[0] * back) * side - (side < 0), tip[1] - d[1] * back)
+                sky.paint(r, x, y, ("P", "Q", "R")[stage] if back < 3 else ("O", "P", "Q")[stage], "glow")
     return r
 
 
@@ -175,24 +189,62 @@ def lattice(state):
     r = sky.blank(W, H)
     iron, _ = halcyon.truss()
     _, bare = halcyon.exposed(state)
-    for y, x in zip(*np.nonzero(bare)):
-        if iron[y, x] in ("h", "i", "j"):
-            sky.paint(r, x, y, "W", "glow")
+    bar = (iron != "") & (iron != "run")
+    upright = bar & (np.roll(bar, 1, 0) | np.roll(bar, -1, 0))
+    for y, x in zip(*np.nonzero(bare & upright)):
+        sky.paint(r, x, y, "W", "glow")
     return r
 
 
+def posed(draw):
+    out = []
+    for k in halcyon.POSES:
+        halcyon.flex(k)
+        out += draw()
+    halcyon.pose()
+    return out
+
+
 def charge():
-    return [fan(side, k) for side in (-1, 1) for k in range(3)] + [tail(k) for k in range(3)] + [hangar(k) for k in range(2)] + [lattice("hurt"), lattice("ruin")]
+    return (posed(lambda: [fan(-1, k) for k in range(3)]) + posed(lambda: [fan(1, k) for k in range(3)]) + [tail(k) for k in range(3)]
+            + [hangar(k) for k in range(2)] + [f for state in ("hurt", "ruin") for f in posed(lambda: [lattice(state)])])
 
 
-def wreck():
-    """What is left when it lets go: each wing, the head and neck, the body, the tail, charred where they parted."""
-    whole = halcyon.frames()[2]
+def ruined():
+    """The last state in the present attitude, every bay already gone."""
+    whole = halcyon.lit("ruin")
+    if halcyon.POSE:
+        return whole
     for name in BAYS:
         gone = bay(name, "destroyed")
         for y, x in zip(*np.nonzero(gone.ramp != "")):
             whole.ramp[y, x], whole.level[y, x], whole.layer[y, x] = gone.ramp[y, x], gone.level[y, x], gone.layer[y, x]
-    return [sky.piece(whole, [(PIVOT[0] + x, PIVOT[1] + y) for x, y in outline], seed) for seed, outline in enumerate(PIECES.values())]
+    return whole
+
+
+def cut(name, seed):
+    points = PIECES[name]
+    if halcyon.POSE:
+        points = [halcyon.POSE[0](x, y) for x, y in points]
+    return sky.piece(ruined(), [(PIVOT[0] + x, PIVOT[1] + y) for x, y in points], seed)
+
+
+def wreck():
+    """What is left when it lets go: each wing swinging back and turning edge on as it drops, the neck and body
+    pitching nose down, the tail."""
+    out = []
+    for side, name in ((-1, "west"), (1, "east")):
+        for n, (degrees, narrow) in enumerate(TURNS):
+            if n:
+                halcyon.turn(side, degrees, narrow)
+            out.append(cut(name, n + (side > 0)))
+            halcyon.pose()
+    out.append(cut("spine", 2))
+    halcyon.turn(0, 0, 1.0, .8)
+    out.append(cut("spine", 2))
+    halcyon.pose()
+    out.append(cut("tail", 3))
+    return out
 
 
 def shard():

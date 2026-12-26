@@ -2,7 +2,8 @@ import { art } from '../core/atlas.js';
 import { effect } from '../registry.js';
 import { CYAN, GOLD, VIOLET } from './effects.js';
 
-const GRAZE = art('fx/graze_spark'), LIFE = art('fx/pickup_life');
+const GRAZE = art('fx/spark_graze'), LIFE = art('fx/pickup_life');
+const SPECIAL = { nova: art('fx/special_nova'), barrier: art('fx/special_barrier'), storm: art('fx/special_storm') };
 const NAMES = { power: 'POWER', escort: 'ESCORTS', sidewinder: 'SIDEWINDER', signature: 'SIGNATURE', shield: 'SHIELD', reflector: 'REFLECTOR', bomb: 'SPECIAL' };
 const TINTS = { power: '#ffd23c', escort: '#92c6ff', sidewinder: '#ff8a3c', signature: '#fff08a', shield: '#4cd8ff', reflector: '#c08aff', bomb: '#ff5a5a' };
 const TIERS = new Set([7, 14, 25]), BELOW = 34, CLEAR = 60, FLOOR = 432;
@@ -27,7 +28,8 @@ effect('powerUp', (e, view, x, y) => {
 effect(['bomb'], (e, view, x, y) => {
   const { fx, light } = view, tint = e.value === 'barrier' ? '#62e0ff' : e.value === 'storm' ? '#e070ff' : '#ffd070';
   light.flash(x, y, 320, tint, .9, 2);
-  fx.burst(x, y, 60, 260, .9, e.value === 'storm' ? VIOLET : e.value === 'barrier' ? CYAN : GOLD, { size: 2, drag: 1 });
+  if (SPECIAL[e.value]) fx.play(SPECIAL[e.value], x, y, { tag: 'burst', layer: 'low' });
+  fx.burst(x, y, 24, 260, .9, e.value === 'storm' ? VIOLET : e.value === 'barrier' ? CYAN : GOLD, { size: 2, drag: 1 });
   for (let i = 0; i < 3; i++) fx.after(i * .12, v => v.fx.ring(x, y, { from: 10, to: 210 - i * 40, life: 1.1, foam: .8, up: .22, width: 6 }));
 });
 effect(['roll', 'wakeRoll'], (e, view, x, y) => {
@@ -37,7 +39,7 @@ effect(['roll', 'wakeRoll'], (e, view, x, y) => {
   if (view.sector.sea) fx.ring(x + 6, y + 14, { from: 6, to: charged ? 58 : 36, life: .6, foam: .5, up: .12 });
 });
 effect('wakeConvert', (e, view, x, y) => {
-  view.fx.play(GRAZE, x, y);
+  view.fx.play(GRAZE, x, y, { tag: 'abcd'[Math.floor(view.fx.random(4))] });
   view.fx.burst(x, y, 6, 80, .35, CYAN);
   view.light.flash(x, y, 34, '#9cf6ec', .12, .9);
 });
@@ -45,7 +47,8 @@ effect('wakeReady', (e, view, x, y) => { view.fx.burst(x, y, 16, 90, .4, CYAN); 
 effect(['orbitalEat', 'flakEat'], (e, view, x, y) => view.fx.burst(x, y, 4, 60, .3, CYAN));
 effect('brush', (e, view, x, y) => {
   const { fx } = view, p = view.game.player, px = view.px(p.x), py = view.px(p.y);
-  fx.play(GRAZE, Math.round((x + px) / 2), Math.round((y + py) / 2));
+  const quarter = Math.round(Math.atan2(x - px, py - y) / (Math.PI / 2) - .3);
+  fx.play(GRAZE, Math.round((x + px) / 2), Math.round((y + py) / 2), { tag: 'abcd'[((quarter % 4) + 4) % 4] });
   if (e.value > .55) for (let i = 0; i < 3; i++) fx.particle(x, y, (px - x) * 5 + fx.random(-20, 20), (py - y) * 5 + fx.random(-20, 20), .22, CYAN);
 });
 effect(['shieldHit', 'shieldBreak'], (e, view, x, y) => { view.fx.burst(x, y, 18, 120, .5, CYAN, { size: 2 }); view.light.flash(x, y, 60, '#62e0ff', .3, 1); });

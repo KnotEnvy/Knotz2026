@@ -46,7 +46,7 @@ export class FlightRecord {
     this.ship = s.shipId;
     this.scene = won && !drill ? 'ending' : 'title';
     this.root.dataset.outcome = won ? 'victory' : 'defeat';
-    setText(this.heading, drill ? tier[0] : won ? 'The storm breaks' : 'Sortie lost');
+    setText(this.heading, drill ? tier[0] : won ? 'Every storm has a shore' : 'Sortie lost');
     setText(this.line, drill ? sector.flagship + ' drill. ' + tier[1] + '.' : won ? 'Six sectors charted. The meridian is open.' : 'Down over ' + sector.name + '. The page stays open.');
     setText(this.who, ship.name + (drill ? '   Unranked' : '   ' + actAt(s.stage).name));
     this.stamp.className = 'art stamp-' + (best?.newBest ? 'new-record' : won ? 'cleared' : 'lost');
