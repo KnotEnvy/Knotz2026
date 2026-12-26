@@ -44,8 +44,8 @@ function references(file, text) {
   return found;
 }
 
-export async function runtimeFiles(entry = 'index.html') {
-  const files = new Map(), queue = [entry];
+export async function runtimeFiles() {
+  const files = new Map(), queue = ['index.html'];
   while (queue.length) {
     let file = queue.pop();
     if (file.endsWith('/')) file += 'atlas.json';

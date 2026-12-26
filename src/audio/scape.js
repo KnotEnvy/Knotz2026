@@ -2,11 +2,11 @@ import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 import { panOf } from './voices.js';
 
-const PLACES = { 1: 'reef', 2: 'harbour', 3: 'maelstrom', 4: 'swell', 5: 'foundry', 6: 'orbit' }, LAIRS = { 2: 'furnace' };
+const PLACES = { 1: 'reef', 2: 'harbour', 3: 'maelstrom', 4: 'swell', 5: 'foundry', 6: 'orbit' }, LAIRS = { 2: 'furnace' }, POURS = { 2: 'downpour' };
 const TRIM = { orbit: -2 }, CARD = { reef: -22, harbour: -19, maelstrom: -19, swell: -21.5, foundry: -18, orbit: -21 };
 const SHIP = { kestrel: 1, manta: 0.8, wraith: 1.2 };
 export const placeFiles = (stage, boss = false) =>
-  [PLACES[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
+  [PLACES[stage], POURS[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
 
 export class Scape {
   constructor(ctx, mixer, bank) {
@@ -29,7 +29,7 @@ export class Scape {
       gain.gain.value = 0;
       source.connect(gain);
       gain.connect(pan);
-      pan.connect(this.mixer.bus('place'));
+      pan.connect(this.mixer.bus(data.file === 'amb-downpour' ? 'ambience' : 'place'));
       source.start(t, start);
       l = { source, gain, pan, db: -99, trim: data.level, rate: 1 };
       this.loops.set(name, l);
@@ -60,6 +60,8 @@ export class Scape {
     for (const name of new Set(Object.values(PLACES)))
       this.loop(name, t, name === place ? (flying ? air + (TRIM[name] ?? 0) : away) : -60, s.card || s.falling ? 0.2 : fresh ? 0.25 : calm ? 0.9 : 0.45);
     for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
+    const storm = Math.min(1, Math.max(0, (s.stageTime - 3) / 55)), pour = s.falling ? -30 : s.card ? -27 : -27 + 4 * storm;
+    for (const [stage, name] of Object.entries(POURS)) this.loop(name, t, flying && s.stage === Number(stage) ? Math.round(pour * 4) / 4 : -60, s.falling ? 0.2 : 0.6);
     const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {
       const rate = (SHIP[s.ship] ?? 1) * (1 + 0.05 * s.thrust);

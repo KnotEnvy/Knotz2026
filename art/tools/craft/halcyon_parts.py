@@ -5,7 +5,7 @@ import numpy as np
 from forge import Model
 
 from craft import halcyon, skyforge as sky
-from craft.halcyon import BAYS, H, PIVOT, RX, RY, W, XX, YY
+from craft.halcyon import BAYS, H, PIVOT, W
 
 PART = "bays"
 SIZE = halcyon.SIZE
@@ -96,7 +96,7 @@ def bay(name, stage):
         if x in (x0 + 3, x1 - 3):
             sky.paint(r, x, y, "a")
     if travel >= 10:
-        sky.stamp(r, (int(cx) - 3, int(cy) - 2), CRAFT, layer="glow" if False else "hull")
+        sky.stamp(r, (int(cx) - 3, int(cy) - 2), CRAFT)
     if wrecked:
         for rail, bend in ((x0 + 5, 1), (x1 - 6, -1)):
             for n, y in enumerate(range(top + 3, int(cy) + 1)):

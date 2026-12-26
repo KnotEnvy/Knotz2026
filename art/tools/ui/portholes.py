@@ -14,11 +14,11 @@ def both(points):
     return points + [(VIEW - x, y) for x, y in reversed(points)]
 
 
-def solid(a, points, light=HI, dark=MID, edge=NIGHT):
+def solid(a, points, light=HI, dark=MID):
     """A symmetric plate: lit on its left half, shaded on its right, dropped on the enamel."""
     m = inside(both(points), VIEW, VIEW)
     x = np.mgrid[0:VIEW, 0:VIEW][1]
-    a.mask(shift(m, 1, 2), edge)
+    a.mask(shift(m, 1, 2), NIGHT)
     a.mask(m, light)
     a.mask(m & (x >= VIEW // 2) & (shift(m, -2, 0) == 0), dark)
     a.mask(m & ~shift(m, 0, -1), dark)

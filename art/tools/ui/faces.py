@@ -190,38 +190,27 @@ class Face:
         self.cell = self.info["cell"][1]
         self.cap_top, self.cap = self.info["cap_top"], self.info["cap_height"]
 
-    def mask(self, text, track=0):
+    def mask(self, text):
         """Boolean lettering one cell high."""
         x, spans = 0, []
         for n, ch in enumerate(text):
             if ch == " ":
-                x += self.info["space"] + track
+                x += self.info["space"]
                 continue
             image, advance = self.glyphs[ch]
             x += self.info["kerning"].get(text[n - 1:n + 1], 0) if n else 0
             cols = np.nonzero(image.any(0))[0]
             if len(cols):
                 spans.append((x, image[:, :cols.max() + 1]))
-            x += advance + track
+            x += advance
         width = max([sx + im.shape[1] for sx, im in spans], default=0)
         out = np.zeros((self.cell, max(1, width)), bool)
         for sx, im in spans:
             out[:, sx:sx + im.shape[1]] |= im
         return out
 
-    def width(self, text, track=0):
-        return self.mask(text, track).shape[1]
-
-    def wrap(self, text, width):
-        lines, line = [], ""
-        for word in text.split(" "):
-            trial = f"{line} {word}".strip()
-            if line and self.width(trial) > width:
-                lines.append(line)
-                line = word
-            else:
-                line = trial
-        return lines + [line]
+    def width(self, text):
+        return self.mask(text).shape[1]
 
 
 @lru_cache(None)
@@ -229,16 +218,15 @@ def face(name):
     return Face(name)
 
 
-def write(art, x, y, text, font="text", ink=None, drop=None, align="left", track=0, depth=1):
+def write(art, x, y, text, font="text", ink=None, drop=None, align="left"):
     """y is the cap line. drop is a hard shadow colour to the lower right. Returns the right edge."""
     f = face(font)
-    m = f.mask(text, track)
+    m = f.mask(text)
     w = m.shape[1]
     x = x - w if align == "right" else x - w // 2 if align == "centre" else x
     top = y - f.cap_top
     if drop:
-        for k in range(1, depth + 1):
-            for dx, dy in ((k, k), (k, k - 1), (k - 1, k)):
-                art.mask(m, drop, x + dx, top + dy)
+        for dx, dy in ((1, 1), (1, 0), (0, 1)):
+            art.mask(m, drop, x + dx, top + dy)
     art.mask(m, ink or c("ivory", 5), x, top)
     return x + w

@@ -126,7 +126,7 @@ function burner(r) {
   return b;
 }
 function foundry() {
-  const len = 16.5, cross = 4, r = rng('foundry'), n = secs(len + cross), out = two(n), thin = gusts(n, r, 0.2, 0.25), at = t => Math.min(n - 1, Math.round(t * SR));
+  const len = 16.488, cross = 4, r = rng('foundry'), n = secs(len + cross), out = two(n), thin = gusts(n, r, 0.2, 0.25), at = t => Math.min(n - 1, Math.round(t * SR));
   for (let c = 0; c < 2; c++) {
     const wind = noise(n, r), hum = noise(n, r, 'brown'), air = noise(n, r);
     sweepFilter(wind, 'bp', t => 900 + 1000 * thin[at(t)] + 50 * Math.sin(TAU * 0.7 * t + c), 0.94);
@@ -148,4 +148,14 @@ function orbit() {
   for (let t = 0.2; t < len + cross - 0.2; t += -Math.log(1 - r()) / 3) { const b = noise(secs(0.012), r); for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.0015) * 0.11 * r(); drop(talk, b, t, 1, r.bi() * 0.8); } eq(talk, ['hp', 190, 0.6], ['lp', 3600, 0.6]);
   const wet = reverb(talk, 'plate', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += talk[c][i] + wet[c][i]; return settle(out, len, cross, ['hp', 36, 0.7], ['lp', 4000, 0.6]);
 }
-export default { maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 22050, quality: 4, render: swell }, foundry: { seconds: 16.5, rate: 16000, quality: 1, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
+function downpour() {
+  const len = 10.8, cross = 2, r = rng('downpour'), n = secs(len + cross), out = two(n), gust = gusts(n, r, 0.3, 0.6), shared = noise(n, r);
+  for (let c = 0; c < 2; c++) {
+    const sheet = noise(n, r).map((v, i) => 0.75 * v + 0.65 * shared[i]), low = noise(n, r, 'pink'), side = gusts(n, r, 0.5, 0.6);
+    eq(sheet, ['hp', 700, 0.5], ['pk', 1500, 0.5, 3], ['lp', 3600, 0.5]);
+    eq(low, ['hp', 180, 0.6], ['lp', 900, 0.6]);
+    for (let i = 0; i < n; i++) out[c][i] += sheet[i] * 0.09 * (0.5 * gust[i] + 0.5 * side[i]) + low[i] * 0.07 * gust[i];
+  }
+  return settle(out, len, cross, ['hp', 160, 0.7], ['hs', 4000, 0.7, -3]);
+}
+export default { downpour: { seconds: 10.8, rate: 16000, quality: 7, render: downpour }, maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 16000, quality: 5, render: swell }, foundry: { seconds: 16.488, rate: 16000, quality: 4, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };

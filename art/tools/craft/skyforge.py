@@ -7,9 +7,7 @@ import palette
 
 from craft import navy
 
-SECTOR5 = palette.load("sector5")
-palette.RAMPS.update(SECTOR5)
-COLOURS = [(f"{ramp} {i}", c) for ramp, cols in {**palette.FLEET, **SECTOR5}.items() for i, c in enumerate(cols)]
+COLOURS = [(f"{ramp} {i}", c) for ramp, cols in {**palette.FLEET, **palette.PALETTES["sector5"]}.items() for i, c in enumerate(cols)]
 
 KEY = {
     **{k: ("enamel", i) for i, k in enumerate("012345")},
@@ -70,16 +68,16 @@ def disc(r, centre, radius, shade, layer="hull", inner=-1.0, only=None):
 
 def lit(bright, mid, shade, dark):
     """A four-step choice by how a rim faces the light."""
-    def pick(dx, dy, d=0):
+    def pick(dx, dy, d):
         t = towards(dx, dy)
         return bright if t > .6 else mid if t > 0 else shade if t > -.7 else dark
     return pick
 
 
-def run(r, a, b, key, layer="hull", only="solid", step=1, skip=0):
-    """A straight line of one colour; step and skip make dashes and rivet rows."""
-    for n, (x, y) in enumerate(navy.line(a, b)):
-        if (n + skip) % step == 0 and not (only == "solid" and not navy.solid(r, x, y)):
+def run(r, a, b, key, layer="hull", only="solid"):
+    """A straight line of one colour."""
+    for x, y in navy.line(a, b):
+        if not (only == "solid" and not navy.solid(r, x, y)):
             paint(r, x, y, key, layer)
 
 

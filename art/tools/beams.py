@@ -48,9 +48,9 @@ class Strip:
                 for dx in range(lo, hi + 1):
                     self.put(r, dx, ink)
 
-    def marks(self, ink, on, off, inset=0):
+    def marks(self, ink, on, off):
         """Motes on the two edges of the deadly band, so its width is known before it burns."""
-        for dx in (self.lo + inset, self.hi - inset):
+        for dx in (self.lo, self.hi):
             self.band(dx, dx, ink, runs(self.rng, self.length, on, off))
 
     def thread(self, state, frame):
@@ -70,7 +70,7 @@ class Strip:
             self.band(centre, centre, "hot")
             self.marks("hot" if frame else "warm", (3, 6), (2, 3))
 
-    def burn(self, frame, snap=False):
+    def burn(self, snap=False):
         s, lo, hi = self.style, self.lo, self.hi
         if snap:
             self.band(lo - 1, hi + 1, "warm")
@@ -119,9 +119,9 @@ class Strip:
 
     def draw(self, state, frame):
         if state == "snap":
-            self.burn(frame, True)
+            self.burn(True)
         elif state == "full":
-            self.burn(frame)
+            self.burn()
         elif state == "break":
             self.shatter(frame)
         else:

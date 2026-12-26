@@ -23,6 +23,12 @@ Columns: 7
  76 104 148	vapour 3
 122 152 184	vapour 4
 164 188 207	vapour 5
+ 16  24  47	vitreous 0
+ 25  37  70	vitreous 1
+ 38  56  95	vitreous 2
+ 60  85 128	vitreous 3
+100 131 168	vitreous 4
+164 188 207	vitreous 5
  27  27  56	ember 0
  43  40  78	ember 1
  72  58 100	ember 2

@@ -53,7 +53,7 @@ BOATS = {
     "log_raft": dict(make=H.log_raft, size=(37, 97), heading=2, sway=2),
     "net_boom": dict(make=H.net_boom, size=(97, 19), heading=0, sway=3),
     "buoy_red": dict(make=H.buoy, size=(21, 29), heading=0, sway=16, foot=(10.5, 19)),
-    "buoy_green": dict(make=lambda: H.buoy("teal"), size=(21, 29), heading=0, sway=16, foot=(10.5, 19)),
+    "buoy_green": dict(make=lambda: H.buoy("tarnish"), size=(21, 29), heading=0, sway=16, foot=(10.5, 19)),
 }
 
 
@@ -80,8 +80,8 @@ def wrecks():
 
 
 def creatures():
-    birds, tags = life.gull_frames(crown.petrel)
-    write("petrel", [("art", birds)], [80, 70, 70, 120, 70, 80] * 4, tags)
+    birds, tags = life.gull_frames(crown.petrel, (("ne", 40), ("nw", 320)))
+    write("petrel", [("art", birds)], [80, 70, 70, 120, 70, 80] * 2, tags)
     write("beacon_fire", [("glow", [crown.flame(k) for k in range(8)])], [80] * 8, [("burn", 0, 7)], [("pivot", [(0, 7, 18)])])
     for name, size in (("jelly_small", 3), ("jelly", 4), ("jelly_large", 6)):
         write(name, [("glow", crown.jelly(size, seed=size))], [170, 150, 150, 150, 170, 190, 200, 190], [("pulse", 0, 7)])

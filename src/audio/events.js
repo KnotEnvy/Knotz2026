@@ -1,5 +1,6 @@
 import { BOSS_WARNING_LEAD, lightningAt } from '../timeline.js';
 import { sectorAt } from '../campaign.js';
+import { ENTRY } from './score.js';
 import { criesAt } from './flocks.js';
 import { HANDLERS, PRIORITY } from './handlers.js';
 import { Tells } from './tells.js';
@@ -15,7 +16,9 @@ const SHOT = {
   void: 'shot.heavy',
 };
 const SPELL = 0.5, LETTER = 0.09;
-const ARRIVALS = { 1: ['vesper.arrive', 0.3], 5: ['halcyon.arrive', 1], 6: ['sovereign.arrive', 2.2] };
+const HERALD = 1.8, FLASHES = [0.9, 2.2];
+const ARRIVALS = { 1: ['vesper', HERALD], 2: ['aurelia', 0.75], 3: ['crown', HERALD + 0.05], 4: ['leviathan', FLASHES[1]], 5: ['halcyon', HERALD], 6: ['sovereign', HERALD] };
+const ALONE = { music: [-20, 0.1, 0.3], gun: [-12, 0], enemy: [-12, 0], combat: [-9, 0], ambience: [-12, -0.1] };
 const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/;
 
 export class Events {
@@ -126,11 +129,23 @@ export class Events {
   }
   herald(s) {
     if (s.warning < 0) {
-      if (!s.boss) this.arrival = null;
+      if (!s.boss) this.arrival = this.flashed = this.hushed = null;
       return;
     }
-    const [name, from] = ARRIVALS[s.stage] ?? [], late = s.warning * BOSS_WARNING_LEAD - from;
-    if (name && late >= 0 && (!this.arrival || this.arrival.stopped)) this.arrival = this.play(name, { x: 270, offset: late > 0.05 ? late : 0 });
+    const now = s.warning * BOSS_WARNING_LEAD, [name, from] = ARRIVALS[s.stage] ?? [], late = now - from;
+    if (!name) return;
+    if (this.arrival?.stopped && now < BOSS_WARNING_LEAD - 0.1) this.arrival = this.hushed = null;
+    if (s.stage === 4 && now >= FLASHES[0] && !this.flashed) {
+      this.play('thunder', { x: 270, gain: 15 });
+      this.flashed = true;
+      this.voices.mixer.duck({ alert: [-10, 0.6, 0.6], music: [-12, 0.6, 0.5] }, this.now);
+    }
+    if (now >= HERALD && !this.hushed) {
+      const left = BOSS_WARNING_LEAD + (ENTRY[s.stage] ?? 0) - now;
+      this.voices.mixer.duck(Object.fromEntries(Object.entries(ALONE).map(([bus, [db, early, release]]) => [bus, [db, left - early, release]])), this.now);
+      this.hushed = true;
+    }
+    if (late >= 0 && !this.arrival) this.arrival = this.play(name + '.arrive', { x: 270, offset: late > 0.05 ? late : 0 });
   }
   watch(game, dt, s, t) {
     this.now = t;

@@ -6,7 +6,7 @@ import billow
 
 from craft.aurelia import PALETTE, disc, gon, materials
 from craft.vesper_parts import turret
-from sculpt import Model, Palette, Pose, Sheet, colour, develop, layers, rasterise
+from sculpt import Model, Palette, Pose, Sheet, develop, layers, rasterise
 from sculpt.canvas import blank
 
 ORDER = ("hull", "markings", "finish", "glow")
@@ -34,7 +34,6 @@ def melt(shape, k, pal, cool=0, core=None):
 def crucible_model(breach=False):
     m = Model(27, 27, density=16, solid=False)
     materials(m)
-    X, Y = m.X, m.Y
     shell = m.poly(gon(0, 0, 14.2))
     if breach:
         shell &= ~m.poly([(-4.6, 14), (-3.4, 8.2), (-1.2, 9.8), (.6, 7.4), (2.6, 9.6), (4.2, 8), (5, 14)])
@@ -189,7 +188,6 @@ def crane(pal):
     """The head of a deck crane, round so that it needs no turning: machinery house, a brass slewing ring, the jib's foot."""
     m = Model(15, 15, density=16, solid=False)
     materials(m)
-    X, Y = m.X, m.Y
     ring = disc(m, 0, 0, 6.4)
     m.add("ring", ring, 1.6 + m.bevel(ring, 1.0, 1.0), 0, mat="dull", layer="hull")
     house = m.poly(gon(0, 0, 4.9))
@@ -209,7 +207,7 @@ def throat(pal):
     yy, xx = np.mgrid[0:h, 0:w]
     mouth = (np.abs(xx - cx) <= 12) & (np.abs(yy - cy) <= 17)
     bars = mouth & ((yy - cy + 18) % 9 >= 7)
-    steel, brass = pal.ramp("steel"), pal.ramp("brass")
+    steel, brass = pal.ramp("steel"), pal.ramp("ormolu")
     s = Sheet("bosses", "aurelia_throat", w, h, pal)
 
     def frame(k, shut, ms, cracks=0):
@@ -352,7 +350,6 @@ SEAMS = [[(-9, -14), (-5, -12), (-3, -13), (1, -11), (5, -12), (9, -10)], [(-8, 
 def pan_model():
     m = Model(47, 55, density=16, solid=False)
     materials(m)
-    X, Y = m.X, m.Y
     shell = m.poly(PAN)
     trough = m.rect(*TROUGH) & shell
     pan = m.add("pan", shell, 5.2 + m.bevel(shell, 1.8, 2.0), 0, mat="iron", layer="hull")
@@ -460,7 +457,6 @@ def spill(pal):
     s.tag("full", 0, 3)
     s.tag("cool", 4, 9)
     s.point("pivot", *c)
-    s.point("mass", *c)
     s.point("lip", lx + 1, ly + 2)
     return s
 

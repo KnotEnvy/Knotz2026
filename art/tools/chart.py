@@ -62,7 +62,7 @@ class Coat:
 
 
 class Chart:
-    def __init__(self, length, loop, seed=1, width=270, spare=140):
+    def __init__(self, loop, seed=1, width=270, spare=140):
         self.loop, self.seed, self.w = loop, seed, width + 2 * EDGE
         self.top = loop[1] + spare
         self.h = self.top
@@ -192,7 +192,7 @@ class Chart:
         gy, gx = np.gradient(height)
         return (gx * .74 + gy * .67) * gain
 
-    def add(self, image, x, y, tall=8, cast=True, sway=None, wet=False):
+    def add(self, image, x, y, tall=8, cast=True, wet=False):
         """A prop standing at a stage point: drawn in order down the screen, with a shadow as long as the hour."""
         for dy in (0, *((-self.span,) if y > self.loop[1] - 80 else ()), *((self.span,) if self.loop[0] - 80 < y < self.loop[0] + 140 else ())):
             if -60 < y + dy < self.top + 60:
@@ -248,7 +248,7 @@ class Chart:
             if wet:
                 self.solid[r[ok], c[ok]] = True
 
-    def cells(self, height, tall=300):
+    def cells(self, tall=300):
         """Cut the chart into tiles: (name suffix, centre x, centre y, slices)."""
         half = self.w // 2
         for k, y0 in enumerate(range(0, self.loop[1], tall)):

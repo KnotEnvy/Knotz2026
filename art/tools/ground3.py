@@ -15,7 +15,6 @@ ART = Path(__file__).resolve().parent.parent
 COLOURS = [(f"{r} {i}", c) for r in ("crag", "kelp", "hewn", "forged", "iron", "scorch") for i, c in enumerate(palette.SECTOR3[r])]
 
 
-LIGHT = (-.74, -.67)
 # what a sheet's hidden layer of marks says: a beacon fire, a lantern's flame with its pool, a pool of window light, lava falling
 MARKS = {"fire": (255, 0, 0, 255), "lamp": (255, 255, 0, 255), "pool": (255, 128, 0, 255), "fall": (255, 0, 255, 255), "afloat": (0, 0, 255, 255)}
 
@@ -113,21 +112,21 @@ class Sheet:
             mask[y + k, max(0, x + shift):max(0, x + shift + long)] = True
             self.put(mask, ink)
 
-    def ledge(self, points, ink, shade, skip=(), bare=(), gaps=(), hollow=()):
-        """A bed's edge: the tread that takes the light and the hollow under it; bare and hollow say where nothing overhangs."""
-        self.line(points, ink, skip, gaps)
-        self.line([(x, y + 1) for x, y in points], shade, tuple(skip) + tuple(bare), tuple(gaps) + tuple(hollow))
+    def ledge(self, points, ink, shade, skip=(), bare=()):
+        """A bed's edge: the tread that takes the light and the hollow under it; bare says where nothing overhangs."""
+        self.line(points, ink, skip)
+        self.line([(x, y + 1) for x, y in points], shade, tuple(skip) + tuple(bare))
 
     def face(self, rim, foot, ink):
         """The face between a rim and its foot, both drawn west to east."""
         return self.put(self.area(list(rim) + list(foot)[::-1]), ink)
 
-    def rib(self, x, y, long, wide, lit, dark, salt=0, lean=0.0):
+    def rib(self, x, y, long, wide, lit, dark, salt=0):
         """A rib of rock running down a face: its flank toward the moon, the flank away from it, both thinning to nothing."""
         cx = float(x)
         for k in range(long):
             if k and k % 4 == 0:
-                cx += np.round(scatter(k // 4, salt) * 2.4 - 1.2) * .5 + lean * 4
+                cx += np.round(scatter(k // 4, salt) * 2.4 - 1.2) * .5
             w = wide * (1 - k / long) ** .55
             a, b = max(1, int(round(w))), max(1, int(round(w * .8)))
             row = y + k
@@ -139,10 +138,9 @@ class Sheet:
                 m[row, max(0, int(round(cx)) + a):max(0, int(round(cx)) + a + b)] = True
                 self.put(m, dark)
 
-    def riser(self, points, ink, lip=None, tall=1, gaps=(), dark=()):
+    def riser(self, points, ink, lip=None, gaps=(), dark=()):
         """A low step across a top, seen from its low side: the lit lip of the upper slab and the face under it."""
-        for k in range(tall):
-            self.line([(x, y + k) for x, y in points], ink, gaps=dark)
+        self.line(points, ink, gaps=dark)
         if lip:
             self.line([(x, y - 1) for x, y in points], lip, gaps=gaps)
 
@@ -199,7 +197,7 @@ class Sheet:
         self.darken(far)
         return far
 
-    def crag(self, points, tall, top, salt, deep=1.2, run=4.0, wet=0, lip=5, shade=.5, ribs=1.0, ramp="crag", face=1):
+    def crag(self, points, tall, top, salt, deep=1.2, run=4.0, wet=0, lip=5, shade=.5, ramp="crag"):
         """A mass of rock standing so high above what is round it: its top inside the points, and under the top's southern
         edges its cliff: lighter where it turns to the moon, darker where it turns away, ribbed, black where the sea keeps
         it wet. Returns where its top is."""
@@ -220,7 +218,7 @@ class Sheet:
         turn = np.sign(np.where(east < 0, rim, east) - np.where(west < 0, rim, west))
         turn = np.where(np.abs(np.where(east < 0, rim, east) - np.where(west < 0, rim, west)) < 2, 0, turn)
         yy, xx = np.mgrid[0:self.h, 0:self.w]
-        step = np.clip(face + turn, 0, 6)
+        step = 1 + turn
         self.image[t] = self.ink((ramp, top))
         for v in range(7):
             self.image[cliff & (step == v)] = self.ink((ramp, v))
@@ -230,7 +228,7 @@ class Sheet:
         n = 0
         while cliff.any() and x <= np.nonzero(cliff.any(0))[0].max():
             rows = np.nonzero(cliff[:, x])[0]
-            if len(rows) and scatter(n, salt + 5) < ribs:
+            if len(rows):
                 high = len(rows)
                 long = max(3, int(high * (.45 + .5 * scatter(n, salt + 9))))
                 v = int(step[rows[0], x])
@@ -310,7 +308,7 @@ class Sheet:
         self.image[plate] = self.ink(("scorch", 1))
         return bed
 
-    def fall(self, x, y0, y1, half=2, mark=True):
+    def fall(self, x, y0, y1, half=2):
         """Lava going over an edge: threads of it down the face, the face beside it in its light."""
         self.warm(self.box(x - half - 3, y0 - 1, x + half + 4, y1 + 2))
         for dx in range(-half, half + 1):
@@ -319,8 +317,7 @@ class Sheet:
                 level = int(np.clip(np.floor(.4 + thread * 2.6), 0, 3))
                 self.image[y, x + dx] = self.ink(("scorch", 0))
                 self.glow[y, x + dx] = (*palette.rgb("magma", level), 255)
-                if mark:
-                    self.marks[y, x + dx] = MARKS["fall"]
+                self.marks[y, x + dx] = MARKS["fall"]
 
     def pool(self, cx, cy, rx, ry, deep=6, salt=0):
         """A pit with lava standing in it: the far wall in the light from below, the skin with its seams, and the place
@@ -961,7 +958,7 @@ class Sheet:
         lit = other.glow[..., 3] > 0
         self.glow[y:y + h, x:x + w][lit] = other.glow[lit]
 
-    def chimney(self, x, y, lit=False):
+    def chimney(self, x, y):
         """A stack through a south slope: its cap, its face, its shade on the lead."""
         self.rows(x + 4, y + 2, ("forged", 1), (0, 2), (0, 3), (1, 3), (2, 2))
         self.rows(x, y, ("hewn", 4), (0, 4), (0, 4))

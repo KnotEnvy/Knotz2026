@@ -81,10 +81,6 @@ def disc(m, x, y, r):
     return (m.X - x) ** 2 + (m.Y - y) ** 2 < r * r
 
 
-def gon(x, y, r, n=8, turn=.5):
-    return [(x + r * np.sin((k + turn) * 2 * np.pi / n), y - r * np.cos((k + turn) * 2 * np.pi / n)) for k in range(n)]
-
-
 def place(base, deg, along, side):
     ux, uy = at(deg, 1)
     return base[0] + ux * along + uy * side, base[1] + uy * along - ux * side
@@ -579,7 +575,7 @@ def build():
         s.frame(layers(f, pal, ORDER), 100)
     for name, where in {**JEWELS, "eye": EYE, "brow": BROW}.items():
         s.point(name, *pixel(*where))
-    for deg, (length, half) in TOWERS.items():
+    for deg, (length, _) in TOWERS.items():
         s.point(f"foot_{deg % 360}", *pixel(*at(deg, FOOT)))
         s.point(f"tip_{deg % 360}", *pixel(*at(deg, FOOT + length - 1)))
     for vents in SMOKE.values():

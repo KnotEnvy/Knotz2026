@@ -23,9 +23,9 @@ export const strikes = {
     for (let i = 3; i < SPOTS * 4; i += 4) if (this.spots[i] > 0 && (this.spots[i] -= dt) <= 0) this.spots[i - 1] = 0;
   },
 };
-export function color(hex, a = 255) {
+export function color(hex) {
   const n = parseInt(hex.slice(1), 16);
-  return rgba(n >> 16, (n >> 8) & 255, n & 255, a);
+  return rgba(n >> 16, (n >> 8) & 255, n & 255);
 }
 export function crop(frame, left, top, w, h) {
   if (!frame) return null;
@@ -182,8 +182,8 @@ export class Layer {
     this.put(left, top, frame.w, frame.h, frame.page, frame.u, frame.v, flags, alpha, tint, flash);
   }
 
-  sprite(sprite, index, x, y, flags = 0, tint = WHITE, flash = 0, alpha = 255) {
-    this.frame(sprite, sprite.frames[index], x, y, flags, tint, flash, alpha);
+  sprite(sprite, index, x, y, flags = 0, tint = WHITE, flash = 0) {
+    this.frame(sprite, sprite.frames[index], x, y, flags, tint, flash);
   }
 
   whole(sprite, index, x, y, flags = 0, alpha = 255) {
@@ -195,11 +195,11 @@ export class Layer {
     if (w > 0 && h > 0) this.put(x, y, w, h, 0, 0, 0, SOLID | flags, alpha, tint, 0);
   }
 
-  outline(x, y, w, h, tint, alpha = 255) {
-    this.rect(x, y, w, 1, tint, alpha);
-    this.rect(x, y + h - 1, w, 1, tint, alpha);
-    this.rect(x, y + 1, 1, h - 2, tint, alpha);
-    this.rect(x + w - 1, y + 1, 1, h - 2, tint, alpha);
+  outline(x, y, w, h, tint) {
+    this.rect(x, y, w, 1, tint);
+    this.rect(x, y + h - 1, w, 1, tint);
+    this.rect(x, y + 1, 1, h - 2, tint);
+    this.rect(x + w - 1, y + 1, 1, h - 2, tint);
   }
 
   line(x0, y0, x1, y1, tint, thick = 1, flags = 0, alpha = 255) {

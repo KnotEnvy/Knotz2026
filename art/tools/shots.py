@@ -8,9 +8,6 @@ import forge
 import palette
 from palette import rgb
 
-for name in ("bullets", "fleet", "atlas", "meridian", "sector4", "sector6", "skyforge", "squadrons", "effects"):
-    palette.RAMPS.update(palette.load(name))
-
 RIM = ("steel", 0)
 HOT = ("ivory", 5)
 SCALE = 8
@@ -169,7 +166,7 @@ def brass_red(value, u, v, f):
     value[disc(u, v, 0.2, 1.65 if f else 1.25, 1.3)] = 5
 
 
-def collared(value, u, v, f, r, core):
+def collared(value, u, v, r, core):
     """A round tracer with a copper collar shrunk on behind its middle."""
     ball = disc(u, v, 0, r)
     lit(value, ball, v, 2, 3, 4, -r * 0.45, r * 0.45)
@@ -181,11 +178,11 @@ def collared(value, u, v, f, r, core):
 
 
 def brass_magenta(value, u, v, f):
-    collared(value, u, v, f, 3.45, 1.65 if f else 1.25)
+    collared(value, u, v, 3.45, 1.65 if f else 1.25)
 
 
 def brass_rose(value, u, v, f):
-    collared(value, u, v, f % 2, 4.2, (1.25, 1.65, 2.1)[f])
+    collared(value, u, v, 4.2, (1.25, 1.65, 2.1)[f])
 
 
 def brass_cyan(value, u, v, f):
@@ -459,7 +456,7 @@ CLINKER = [(4.6, 0.8), (2.6, 3.7), (-1.0, 4.3), (-4.2, 2.2), (-4.5, -1.2), (-1.6
 CRACK = [(2.6, 0.9), (0.6, -0.5), (-0.6, 0.9), (-2.4, -0.4)]
 
 
-def flakes(value, u, v, f, at, inks, phases=3):
+def flakes(value, u, v, f, at, inks):
     across = (1.4, -1.2, 0.4, -0.6)[f]
     value[(np.abs(u + at + f * 1.1) < 0.5) & (np.abs(v - across) < 0.5)] = inks[0]
     if f % 2 == 0:
@@ -512,7 +509,7 @@ def cinder_rose(value, u, v, f):
 
 
 def cinder_void(value, u, v, f):
-    flakes(value, u, v, f, 6.6, (3, 2), 4)
+    flakes(value, u, v, f, 6.6, (3, 2))
     value[poly(u, v, CLINKER, 1.12, f * 0.4)] = 2
     value[poly(u, v, CLINKER, 0.93, f * 0.4)] = 3
     value[poly(u, v, CLINKER, 0.74, f * 0.4)] = 4

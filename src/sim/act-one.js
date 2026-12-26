@@ -65,7 +65,7 @@ export const ACT_ONE_BEATS = [
     [22.8, 'fork'],
     [23, 'hush', { lasts: 2.8 }],
     [25.8, 'maelstrom', { recover: 1 }],
-    [32.6, 'mini'],
+    [32, 'mini'],
     [36.6, 'scissor'],
     [38.6, 'wing', { lead: 'escort', heavy: ['power'] }],
     [42, 'ace', { recover: 1 }],

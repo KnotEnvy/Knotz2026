@@ -60,7 +60,7 @@ def cast(f, reach=7, drop=1, bias=0.7, floor=1):
     return f
 
 
-def edges(f, rim=True, selout=True, step=1.6):
+def edges(f, step=1.6):
     """Lit edges catch a highlight, shaded edges close the silhouette with the ramp's own dark."""
     a, z, part = f.alpha, f.z, f.part
     lit = np.zeros(a.shape, bool)
@@ -68,19 +68,15 @@ def edges(f, rim=True, selout=True, step=1.6):
     for dx, dy in ((1, 0), (0, 1)):
         za, pa, aa = shift(z, dx, dy, -1e9), shift(part, dx, dy, -1), shift(a, dx, dy, False)
         lit |= a & ((~aa) | ((pa != part) & (z - za > step)))
-        zb, ab = shift(z, -dx, -dy, -1e9), shift(a, -dx, -dy, False)
-        dark |= a & ~ab
-    free = ~f.glow & ~getattr(f, 'shadow', np.zeros(a.shape, bool))
-    if rim:
-        up = lit & free & (f.tone >= 3) & (f.tone < 5)
-        f.tone[up] += 1
-        f.rim = up
-    if selout:
-        down = dark & ~f.glow
-        for i, name in enumerate(f.names):
-            if f.model.mat(name).get('keep'):
-                down &= f.mat != i
-        f.tone[down] = np.where(f.tone[down] >= 4, 2, np.where(f.tone[down] >= 2, 1, 0))
+        dark |= a & ~shift(a, -dx, -dy, False)
+    free = ~f.glow & ~f.shadow
+    up = lit & free & (f.tone >= 3) & (f.tone < 5)
+    f.tone[up] += 1
+    down = dark & ~f.glow
+    for i, name in enumerate(f.names):
+        if f.model.mat(name).get('keep'):
+            down &= f.mat != i
+    f.tone[down] = np.where(f.tone[down] >= 4, 2, np.where(f.tone[down] >= 2, 1, 0))
     return f
 
 
@@ -168,23 +164,21 @@ def despeckle(f, passes=2):
     return f
 
 
-def trim_alpha(f, min_neighbours=1):
+def trim_alpha(f):
     """Drop silhouette pixels that hang on by a corner."""
     a = f.alpha
     n = sum(shift(a, dx, dy, False).astype(np.int8) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-    f.alpha = a & (n >= min_neighbours)
+    f.alpha = a & (n > 0)
     f.part[~f.alpha] = -1
     f.z[~f.alpha] = -1e9
     return f
 
 
-def develop(f, shadow=True, rim=True, selout=True, reach=7, drop=1):
+def develop(f, reach=7):
     trim_alpha(f)
     light(f)
-    f.base_tone = f.tone.copy()
-    if shadow:
-        cast(f, reach=reach, drop=drop)
-    edges(f, rim=rim, selout=selout)
+    cast(f, reach=reach)
+    edges(f)
     decals(f)
     despeckle(f)
     return f
@@ -208,7 +202,7 @@ def retouch(f, pal, patches, legend):
     return f
 
 
-def colour(f, pal, base=False):
+def colour(f, pal):
     out = np.zeros((f.h, f.w, 4), np.uint8)
     m = f.model
     for i, name in enumerate(f.names):

@@ -64,7 +64,7 @@ def rim(f):
             f.touch[(x, y)] = rgb("chrome", 2)
 
 
-def line(f, a, b):
+def line(a, b):
     n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1))
     return [(int(round(a[0] + (b[0] - a[0]) * t / n)), int(round(a[1] + (b[1] - a[1]) * t / n))) for t in range(n + 1)]
 
@@ -77,7 +77,7 @@ def seams(f, m, scale, runs, pulse=0):
         for x, y in (start, end):
             z = float(m.height_at(m.part(part), x, y))
             points.append(f.pixel((x * scale, y * scale, z * scale)))
-        for n, (x, y) in enumerate(line(f, *points)):
+        for n, (x, y) in enumerate(line(*points)):
             if not (0 <= x < f.w and 0 <= y < f.h) or f.part[y, x] != names.index(part):
                 continue
             lit = (n + pulse) % 7 < 3

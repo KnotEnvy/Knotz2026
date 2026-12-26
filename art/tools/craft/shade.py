@@ -1,7 +1,5 @@
 """The shades of sector 6: the player's own aircraft as the place remembers them. First the machine in dark violet glass,
 dim while it is still coming and edged with light once it is near, then for a moment whole in bare bone, cold and unmanned."""
-import numpy as np
-
 from craft import kestrel, manta, wraith
 from sculpt import Palette, Pose, Sheet, develop, rasterise
 from sculpt.finish import colour, shift

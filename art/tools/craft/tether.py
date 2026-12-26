@@ -2,7 +2,6 @@
 and the WRAITH's own orbital pods."""
 import numpy as np
 
-import palette
 from palette import rgb
 
 KEYS = {

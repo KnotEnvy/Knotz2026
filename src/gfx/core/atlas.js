@@ -56,8 +56,8 @@ class Sprite {
     return [p[0] - this.px, p[1] - this.py];
   }
 
-  bank(amount, name = 'bank') {
-    const [from, to] = this.tag(name), half = (to - from) / 2;
+  bank(amount) {
+    const [from, to] = this.tag('bank'), half = (to - from) / 2;
     return from + Math.round(half + Math.max(-1, Math.min(1, amount)) * half);
   }
 }

@@ -298,7 +298,7 @@ test('the siren is locked to the boss warning and stops with it', async () => {
 });
 
 test('a boss with a picture of her arrival is heard coming, once, and again after a pause', async () => {
-  for (const [stage, name] of [[1, 'vesper'], [2, null], [5, 'halcyon'], [6, 'sovereign']]) {
+  for (const [stage, name] of [[1, 'vesper'], [2, 'aurelia'], [3, 'crown'], [4, 'leviathan'], [5, 'halcyon'], [6, 'sovereign']]) {
     const e = await engine({ stage }), game = field({ stage, time: 50, stageTime: 50 }), { count } = listen(e), cue = name + '.arrive';
     await e.run(game, 6.5);
     assert.equal(count(cue), 0);
@@ -319,6 +319,29 @@ test('a boss with a picture of her arrival is heard coming, once, and again afte
     send(e, game, { type: 'bossEnter', x: 270, y: 285, value: stage });
     assert.equal(count('boss.enter'), name ? 0 : 1);
   }
+});
+
+test('LEVIATHAN is seen twice by lightning, and heard with it: thunder, then thunder that is her hull', async () => {
+  const e = await engine({ stage: 4 }), game = field({ stage: 4, time: 56, stageTime: 56 }), heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, ...rest) {
+    if (/^(alert.boss|leviathan.arrive)$/.test(name) || (name === 'thunder' && rest[1].gain > 0)) heard.push([name, game.stageTime]);
+    return play.call(this, name, ...rest);
+  };
+  await e.run(game, 3.8);
+  assert.deepEqual(heard.map(h => h[0]), ['alert.boss', 'thunder', 'leviathan.arrive']);
+  const [siren, first, second] = heard.map(h => h[1]);
+  assert.ok(Math.abs(first - siren - 0.9) < 0.05 && Math.abs(second - siren - 2.2) < 0.05, [first - siren, second - siren].join());
+});
+
+test('it rains over the harbour, harder as the storm comes up, and nowhere else', async () => {
+  const rain = async (stage, stageTime) => {
+    const e = await engine({ stage }), game = field({ stage, time: stageTime, stageTime });
+    await e.run(game, 0.5);
+    return e.audio.scape.loops.get('downpour')?.db ?? -60;
+  };
+  const [early, late, reef] = [await rain(2, 12), await rain(2, 60), await rain(1, 60)];
+  assert.ok(early > -28 && late > early + 3 && late <= -22, [early, late].join());
+  assert.equal(reef, -60);
 });
 
 test('each letter of the flagship on the warning ticks once, and none when effects are reduced', async () => {
@@ -426,6 +449,9 @@ test('each boss theme follows the boss phases, then a breath, the fanfare and th
       { phases, order } = MANIFEST.music[piece];
     await e.run(game, 1);
     game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 0.5);
+    assert.equal(e.audio.state.piece, stage === 3 ? 'warning' : piece, 'THE CROWN breaks the water before her music');
+    game.boss.age = 1;
     await e.run(game, 0.5);
     assert.equal(e.audio.state.piece, piece);
     assert.equal(e.audio.state.section, order[0]);
@@ -787,7 +813,7 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
         long = part => MANIFEST.cues[name + part].takes[0][1];
       assert.ok(end - fail > 1 && end > fail + long('.fail') * 0.6, 'it fails first, then breaks');
       assert.ok(Math.abs(end - at) < 0.04, 'and breaks with the picture');
-      const rest = Math.max(...heard.filter(h => h[0].startsWith(name) && h[1] >= end).map(([cue, from]) => from - end + MANIFEST.cues[cue].takes[0][1]));
+      const rest = Math.max(...heard.filter(h => (h[0].startsWith(name) || h[0] === 'water.plunge') && h[1] >= end).map(([cue, from]) => from - end + MANIFEST.cues[cue].takes[0][1]));
       assert.ok(rest > 3 && clear - end > 1.7, 'and the fanfare waits for the last blow');
     }
     if (stage === 4)
