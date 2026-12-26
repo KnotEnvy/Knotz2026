@@ -10,6 +10,15 @@ const LIFE = art('ui/hud_life'), BOMB = art('ui/hud_bomb'), MARKER = art('ui/hud
   HULL = art('ui/hud_hull'), SHIELD = art('ui/hud_shield'), SHEET = art('ui/hud_wake_wide');
 const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_hazard'), SEAL = art('ui/stamp_cleared'), HEAD = art('ui/letterhead');
 const PLACES = [1, 2, 3, 4, 5, 6].map(n => art('ui/place_sector' + n));
+const FLAGSHIPS = ['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => art('ui/warning_' + name));
+const LIVERY = [
+  ['#92bea4', '#3c8696', '#1c4850', '#0c1628'],
+  ['#f59a3e', '#86331d', '#511e1b', '#160a10'],
+  ['#8a5ad8', '#4c3286', '#221642', '#0f1129'],
+  ['#6d8594', '#405364', '#2a3949', '#101722'],
+  ['#e29a86', '#b46f7e', '#88537c', '#2d224e'],
+  ['#547aa8', '#30487a', '#1d284e', '#0f132a'],
+].map(shades => shades.map(shade => color(shade)));
 const PRESS = [
     [-0.1, -14],
     [-0.05, -6],
@@ -18,11 +27,11 @@ const PRESS = [
   ],
   LOW = 182,
   LANDFALL = 84;
-const RAIL = 106, EDGE = 21, VANES = 16, CELL = 38, BAND = 150;
+const RAIL = 110, EDGE = 21, VANES = 16, CELL = 38, BAND = 150, TITLE = 165, SPELL = 0.5, LETTER = 0.09;
 const TONES = { plain: [slate[2], ivory[4]], alert: [oxblood[4], ivory[5]], gain: [glass[2], glass[3]], prize: [brass[3], brass[5]] };
 const WORDS = {
-  level: amber[3], escorts: slate[4], sidewinder: amber[2], signature: brass[4], shield: glass[3], reflector: color('#c08aff'), bombs: oxblood[5],
-  route: slate[4], loss: oxblood[4],
+  level: amber[2], escorts: slate[4], sidewinder: amber[3], signature: brass[4], shield: glass[3], reflector: color('#c08aff'), bombs: oxblood[5],
+  route: ivory[5], loss: oxblood[4],
 };
 const VIOLET = [color('#54307e'), color('#8a58c8'), color('#c08aff')], RUNS_OUT = 2.5, ROLLS = 0.5, SPILL = 8;
 const step = (value, count) => Math.round(value * count);
@@ -61,13 +70,13 @@ export function stock(hud, p, right, y) {
 }
 
 const trail = { id: 0, phase: 0, at: 1 };
-function flagship(hud, boss, time, game, dt) {
+function flagship(hud, boss, x, time, game, dt) {
   const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, foot = game._bossGate(phase + 1),
     health = (boss.hp / boss.maxHp - foot) / (game._bossGate(phase) - foot);
-  write(hud, boss.name, 135, 2, { align: 0.5, track: 1 });
-  place(hud, BAR, 0, 74, 11);
+  write(hud, boss.name, x, 2, { align: 0.5, track: 1 });
+  place(hud, BAR, 0, x - 61, 11);
   for (let k = 0; k < 3; k++) {
-    const live = k === phase, guard = live && boss.guard, at = 75 + k * 40;
+    const live = k === phase, guard = live && boss.guard, at = x - 60 + k * 40;
     const left = guard && boss.plate ? boss.plate.left : health,
       fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, left)), CELL)) : 0;
     if (live && !guard) {
@@ -77,7 +86,7 @@ function flagship(hud, boss, time, game, dt) {
     }
     hud.rect(at, 12, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[2]);
     hud.rect(at, 12, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[3]);
-    if (guard) for (let x = Math.floor(time * 10) % 6; x < fill - 1; x += 6) hud.rect(at + x, 13, 2, 4, ivory[3]);
+    if (guard) for (let n = Math.floor(time * 10) % 6; n < fill - 1; n += 6) hud.rect(at + n, 13, 2, 4, ivory[3]);
   }
 }
 
@@ -138,7 +147,7 @@ function beside(hud, { text, key, value, age }, p, px, reduced) {
 
 function runsOut(hud, p, px) {
   if (!(p.reflector > 0 && p.reflector < RUNS_OUT)) return;
-  const x = px(p.x) - 14, y = Math.min(429, px(p.y) + 27), lit = Math.ceil((p.reflector / RUNS_OUT) * 26);
+  const x = px(p.x) - 14, y = Math.min(431, px(p.y) + 31), lit = Math.ceil((p.reflector / RUNS_OUT) * 26);
   hud.rect(x, y, 28, 4, NIGHT);
   hud.rect(x + 1, y + 1, 26, 2, VIOLET[0]);
   hud.rect(x + 1, y + 1, lit, 1, VIOLET[2]);
@@ -155,14 +164,16 @@ function warning(layer, game, progress, reduced) {
     place(layer, HAZARD, frame, x, y);
     place(layer, HAZARD, HAZARD.length - 1 - frame, x, y + tall + 8);
   }
-  layer.rect(0, y + 8, 270, tall, oxblood[4]);
-  layer.rect(0, y + 8, 270, 1, oxblood[5]);
-  layer.rect(0, y + 7 + tall, 270, 1, oxblood[2]);
+  const [light, body, low, shade] = LIVERY[game.stage - 1], { flagship } = sectorAt(game.stage), medal = FLAGSHIPS[game.stage - 1];
+  layer.rect(0, y + 8, 270, tall, body);
+  layer.rect(0, y + 8, 270, 1, light);
+  layer.rect(0, y + 7 + tall, 270, 1, low);
   if (open < 1) return;
-  write(layer, 'WARNING', 135, BAND - 1, { size: 'titling', shade: oxblood[1], align: 0.5, track: 2, depth: 2 });
-  const { flagship } = sectorAt(game.stage), half = (measure(flagship, 'display') >> 1) + 9;
-  write(layer, flagship, 135, BAND + 33, { size: 'display', shade: oxblood[1], align: 0.5 });
-  for (const x of [12, 135 + half]) layer.rect(x, BAND + 38, 123 - half, 2, oxblood[2]);
+  place(layer, medal, reduced ? 0 : medal.at(seconds, 'loop', true), 5, BAND - 5);
+  write(layer, 'WARNING', TITLE, BAND - 1, { size: 'titling', shade, align: 0.5, track: 2, depth: 2 });
+  const half = (measure(flagship, 'display') >> 1) + 7, typed = reduced ? flagship.length : Math.floor((seconds - SPELL) / LETTER);
+  if (typed > 0) write(layer, flagship.slice(0, typed), TITLE + 7 - half, BAND + 33, { size: 'display', shade });
+  for (const x of [68, TITLE + half]) layer.rect(x, BAND + 38, TITLE - half - 68, 2, low);
 }
 
 function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduced) {
@@ -220,7 +231,7 @@ export function drawHud(view) {
         wakeBar(hud, p);
       }
     }
-    if (game.boss) flagship(hud, game.boss, time, game, view.dt);
+    if (game.boss) flagship(hud, game.boss, model.deck ? 135 : 141, time, game, view.dt);
     else if (!game.practiceStage) rail(hud, game);
   }
   if (act >= 0) warning(hud, game, act, reduced);
