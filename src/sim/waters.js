@@ -42,9 +42,24 @@ const CHANNELS = [
     [4250, 4300, 88, 225], [4300, 4550, 62, 225],
   ],
 ];
+const SLIP = { time: 1.8, away: 104 };
 const VIEW = 450, AHEAD = 60, BESIDE = 14, LENGTH = 60, ABREAST = 60, ASTERN = 135;
 
 export const waters = {
+  _lurk(row, from, to, { out = 110, squad = 0, fireRate = 2.2 } = {}) {
+    const y = AHEAD * 2 * this.stageTime + (VIEW - row) * 2, e = this._enemy('turret', from * 2, y, { vy: AHEAD * 2, fireAt: Infinity, fireRate, squad });
+    return Object.assign(e, { lee: { from: from * 2, to: to * 2, at: (out * 2 - y) / (AHEAD * 2) }, phasing: true, bare: true });
+  },
+  _slipOut(e) {
+    const { from, to, at } = e.lee, k = this._clamp((e.age - at) / SLIP.time, 0, 1), eased = k * k * (3 - 2 * k);
+    e.phasing = k <= 0.5;
+    e.x = e.baseX = from + (to - from) * eased;
+    e.vx = 0;
+    if (k < 1) return;
+    e.lee = null;
+    e.vy = SLIP.away;
+    e.fireAt = e.age + 0.2;
+  },
   _channel(from, to) {
     let [left, right] = WIDE;
     for (const [a, b, l, r] of CHANNELS[this.stage] || [])

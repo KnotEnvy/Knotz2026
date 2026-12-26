@@ -130,6 +130,7 @@ test('Act I fire reads the rank: slower and smaller for a stripped ship, bigger 
     const game = quiet('kestrel', 3);
     game.threat = threat;
     const e = game._enemy(type, 270, 200, { fireAt: 0, vy: 0 });
+    e.fireAt = e.age = e.arrive || 0;
     game.bullets.length = 0;
     game._updateEnemies(1 / 120);
     return { n: game.bullets.length, speed: Math.hypot(game.bullets[0].vx, game.bullets[0].vy), cool: e.fireAt - e.age };
@@ -306,11 +307,11 @@ const pilot = game => {
   return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
 };
 const SHOWS = {
-  1: { escort: 29, sidewinder: 46.5, signature: 57.5, shield: 24.5 },
+  1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 24.2 },
   2: { signature: 20.5, escort: 33.5, sidewinder: 51 },
   3: { shield: 22, signature: 32, escort: 46 },
 };
-const WRAITH_SHOWS = { 1: { sidewinder: 57.5, signature: 46.5 } };
+const WRAITH_SHOWS = { 1: { sidewinder: 55.4, signature: 49.4 } };
 
 test('key drops are in hand before the attack that shows them off (measured at collection); the closing bomb drops before the Crown', () => {
   for (const ship of ['kestrel', 'manta', 'wraith']) {
@@ -344,7 +345,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
 test('a recovery lead replaces a missing ledger item once, and only when nothing matching is still in play', () => {
   const at = (ship = 'kestrel') => {
     const game = quiet(ship, 2), beats = STAGE_BEATS[2];
-    game._beatIndex = beats.findIndex(([t]) => t > 24);
+    game._beatIndex = beats.findIndex(([t]) => t > 26);
     game.threat = 0.6;
     kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });
     return game;

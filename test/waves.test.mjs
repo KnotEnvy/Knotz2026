@@ -1,0 +1,239 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, STAGE_BEATS } from './support/steady.js';
+import { COURSES, courseAt } from '../src/sim/courses.js';
+import { RINGS, ringAt } from '../src/sim/rings.js';
+
+const FRAME = 1 / 60;
+const flying = (stage, at = -1e6) => {
+  const game = new Game();
+  game.update(0, { start: true });
+  Object.assign(game, { stage, stageTime: at, scroll: Math.max(0, at) * (112 + stage * 25), _beatIndex: 999, _laneIndex: 999 });
+  Object.assign(game.player, { x: 270, y: 800 });
+  return game;
+};
+const watch = (game, seconds, look) => {
+  for (let f = 0; f < seconds * 60; f++) {
+    game.player.invuln = 9;
+    game._reserveAt = Infinity;
+    game.update(FRAME, {});
+    look(f * FRAME);
+  }
+};
+
+test('courses mirror from side to side and never jump', () => {
+  const paths = Object.values(COURSES).map(c => (side, t) => courseAt(c, side, t));
+  for (const at of paths) {
+    let last = at(1, 0);
+    for (let t = 0; t < 9; t += 1 / 120) {
+      const [x, y] = at(1, t);
+      assert.ok(Math.hypot(x - last[0], y - last[1]) < 4, 'step at ' + t);
+      last = [x, y];
+    }
+  }
+  for (const at of paths) assert.ok(Math.abs(at(1, 1.7)[0] + at(-1, 1.7)[0] - 540) < 1e-9);
+});
+
+test('every craft of a beat comes in over an edge of the field, and all of a wave leaves again', () => {
+  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites']);
+  for (let stage = 1; stage <= 6; stage++)
+    for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
+      if (heralded.has(pattern)) continue;
+      const game = flying(stage, at), seen = new Set();
+      game._spawnStageBeat(pattern, drops);
+      const wave = [...game.enemies];
+      game.stageGoal = game.stageGoal.map(() => 1e9);
+      watch(game, 16, t => {
+        for (const e of wave) {
+          if (seen.has(e) || e.hidden || e.dead || e.y < -20) continue;
+          seen.add(e);
+          if (e.age > 0.2 && !e.course && !e.path) continue;
+          assert.ok(e.x < 40 || e.x > 500 || e.y < 60 || e.y > 860, `sector ${stage} ${pattern} at ${t.toFixed(2)}: ${e.type} appears at ${e.x | 0}, ${e.y | 0}`);
+        }
+      });
+      const left = wave.filter(e => game.enemies.includes(e) && !['mini', 'carrier', 'bomber', 'turret', 'gunboat'].includes(e.type));
+      assert.equal(left.length, 0, `sector ${stage} ${pattern}: ${left.map(e => e.type)}`);
+    }
+});
+
+const shapes = { 1: ['lighthouse', 'light', 2.8], 3: ['maelstrom', 'whirl', 5], 4: ['eyewall', 'eye', 1.6] };
+const fly = stage => {
+  const [pattern, ring, formed] = shapes[stage], [at, , drops] = STAGE_BEATS[stage].find(b => b[1] === pattern), game = flying(stage, at);
+  game._spawnStageBeat(pattern, drops);
+  return { game, ring, formed, craft: game.enemies.filter(e => e.ring === ring) };
+};
+const widest = craft => {
+  const { x, y = 0 } = RINGS[craft[0].ring], around = craft.map(e => Math.atan2(e.y - y - (e.fall ? e.y0 + e.fall * e.age : 0), e.x - x)).sort((a, b) => a - b);
+  return Math.max(...around.map((a, i) => (around[i + 1] ?? around[0] + 2 * Math.PI) - a));
+};
+
+test('the ribbon of sector 1 is round the lighthouse before it comes into view, and unwinds from it', () => {
+  const { game, craft } = fly(1);
+  assert.ok(craft.every(e => e.y <= 0));
+  let ringed = 0;
+  watch(game, 14, () => {
+    const light = 120 * game.stageTime - 4103, round = craft.filter(e => e.ring);
+    for (const e of round) if (e.age > 0.05) assert.ok(Math.abs(Math.hypot(e.x - 150, e.y - light) - RINGS.light.r) < 3);
+    if (round.length === craft.length && light > RINGS.light.r) ringed += FRAME;
+  });
+  assert.ok(ringed > 2, 'whole and in view for ' + ringed.toFixed(2));
+  assert.equal(craft.filter(e => game.enemies.includes(e)).length, 0);
+});
+
+test('a flock closes the gap when some of it is shot away', () => {
+  for (const stage of [1, 3, 4]) {
+    const { game, craft, formed } = fly(stage);
+    watch(game, formed, () => {});
+    const flock = craft.filter(e => e.ring);
+    flock.slice(2, 8).forEach(e => (e.dead = true));
+    const left = flock.filter(e => !e.dead), torn = widest(left);
+    watch(game, 0.9, () => {});
+    const closed = widest(left);
+    assert.ok(torn > closed * 1.4 && closed < 1, `sector ${stage}: ${torn.toFixed(2)} to ${closed.toFixed(2)}`);
+  }
+});
+
+test('no craft of a flock jumps, and a flock is as tough as the guns it meets', () => {
+  for (const stage of [1, 3, 4]) {
+    const { game, craft } = fly(stage), last = new Map();
+    watch(game, 8, () => {
+      for (const e of craft) {
+        const was = last.get(e);
+        if (was && game.enemies.includes(e) && e.y > -20 && e.y < 920 && e.x > -20 && e.x < 560) assert.ok(Math.hypot(e.x - was[0], e.y - was[1]) < 16, `sector ${stage} at ${game.stageTime}`);
+        last.set(e, [e.x, e.y]);
+      }
+    });
+  }
+  const game = flying(1), tough = (ship, level) => Object.assign(game.player, { level, weaponType: ship }) && game._mettle(5);
+  assert.ok(tough('spread', 1) < tough('spread', 5) && tough('spread', 5) < tough('spread', 11));
+  assert.ok(tough('pierce', 5) > tough('spread', 5));
+  assert.deepEqual(ringAt('light', 0, 0), [RINGS.light.r, 0]);
+});
+
+const beat = (stage, name) => {
+  const at = STAGE_BEATS[stage].find(b => b[1] === name)[0], game = flying(stage, at);
+  game._spawnStageBeat(name);
+  return { game, boats: game.enemies.filter(e => e.type === 'turret') };
+};
+
+test('gunboats lie behind land, out of reach, and come out into open water before they fire', () => {
+  for (const stage of [1, 3]) {
+    const { game, boats } = beat(stage, 'ambush'), out = new Set();
+    assert.ok(boats.length >= 2);
+    watch(game, 14, () => {
+      for (const e of boats) {
+        if (!e.lee) out.add(e);
+        else assert.ok(e.fireAt === Infinity && (e.phasing || Math.abs(e.x - e.lee.to) < Math.abs(e.x - e.lee.from)));
+      }
+    });
+    assert.equal(out.size, boats.length);
+  }
+});
+
+test('one gunboat shot at the lock sets off every boat along its quay and none on the other', () => {
+  const { game, boats } = beat(2, 'lock');
+  watch(game, 5, () => {});
+  const near = boats.filter(e => e.quay < 0), far = boats.filter(e => e.quay > 0);
+  assert.equal(near.length, 4);
+  assert.equal(far.length, 4);
+  game._killEnemy(near[1]);
+  watch(game, 1.2, () => {});
+  assert.ok(near.every(e => e.dead));
+  assert.ok(far.every(e => !e.dead));
+});
+
+test('the flood brings gunboats down the lock faster than the water about them', () => {
+  const { game, boats } = beat(2, 'sluice');
+  assert.equal(boats.length, 5);
+  assert.ok(boats.every(e => e.surf && e.vy > 120 && e.y < 0));
+  watch(game, 8, () => {});
+  assert.ok(boats.every(e => !game.enemies.includes(e)));
+});
+
+test("the shades of sector 6's rests touch nothing, copy the player's moves, look back and are gone before the next beat", () => {
+  for (const [name, count] of [['shade', 1], ['shades', 4]]) {
+    const beats = STAGE_BEATS[6], n = beats.findIndex(b => b[1] === name), game = flying(6, beats[n][0]), p = game.player;
+    watch(game, 0.1, () => {});
+    game._spawnStageBeat(name, {});
+    assert.equal(game.shades.length, count);
+    const first = game.shades[0], hp = p.hp;
+    let looked = false;
+    for (let f = 0; f < (beats[n + 1][0] - beats[n][0]) * 60; f++) {
+      p.invuln = 0;
+      p.x = 270 + 60 * Math.sin(f / 30);
+      game._reserveAt = Infinity;
+      game.update(FRAME, { fire: true });
+      if (f === 110) assert.ok(Math.abs(first.x - first.ox - 270) < 62 && first.y > 780);
+      looked ||= first.whole && first.turn === 1 && first.y < p.y;
+      assert.ok(!game._targets());
+    }
+    assert.ok(looked);
+    assert.equal(p.hp, hp);
+    assert.equal(game.shades.length, 0);
+  }
+});
+
+test('a rest keeps the reserves on the ground', () => {
+  for (let stage = 1; stage <= 6; stage++)
+    for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
+      if (pattern !== 'hush') continue;
+      const game = flying(stage, at), calls = [];
+      game._spawnPattern = game._spawnSquadron = () => calls.push(game.stageTime);
+      game._spawnStageBeat('hush', drops);
+      while (game.stageTime < at + drops.lasts + 1) {
+        game.stageTime += FRAME;
+        game._callReserves(FRAME, []);
+      }
+      assert.ok(calls.length && calls[0] >= at + drops.lasts, `sector ${stage} at ${at}: ${calls[0]}`);
+    }
+});
+
+test("the flagship's emblem in medals is down before the flagship is", () => {
+  for (let stage = 1; stage <= 6; stage++) {
+    const [at] = STAGE_BEATS[stage].find(b => b[1] === 'herald'), game = flying(stage, at);
+    game._spawnStageBeat('herald');
+    assert.ok(game.medals.length >= 9 && game.medals.every(m => m.x > 40 && m.x < 500));
+    game.player.x = 30;
+    while (game.stageTime < game.stageGoal[stage] + 0.5) {
+      game.player.invuln = 9;
+      game.enemies.length = 0;
+      game.update(FRAME, {});
+    }
+    assert.ok(game.medals.every(m => m.y > 640), `sector ${stage}: ${Math.min(...game.medals.map(m => m.y)) | 0}`);
+  }
+});
+
+test('the chain runs down faster the higher it stands, and a graze fills it', () => {
+  const lasts = combo => {
+    const game = flying(1);
+    game._enemy('carrier', 270, 200, { vy: 0, fireAt: 1e9 });
+    Object.assign(game, { combo, _comboClock: 4 });
+    let t = 0;
+    while (game._comboClock > 0) {
+      game.player.invuln = 9;
+      game.update(FRAME, {});
+      t += FRAME;
+    }
+    return t;
+  };
+  const low = lasts(1.2), high = lasts(8);
+  assert.ok(low > 3.8 && high > 2 && high < 2.4, low + ' ' + high);
+  const game = flying(1);
+  Object.assign(game, { combo: 8, _comboClock: 0.2 });
+  game._brush({ x: 270, y: 800 }, 0);
+  const wide = game.score;
+  game._brush({ x: 270, y: 800 }, 1);
+  assert.equal(game._comboClock, 4);
+  assert.equal(game.score - wide, wide * 4, 'a close one pays four times a wide one');
+});
+
+test('sector 5 aces end only every third burst in a void round against WRAITH', () => {
+  for (const [ship, share] of [['wraith', 1 / 3], ['kestrel', 1]]) {
+    const game = flying(5), ace = { bursts: 0 };
+    game.player.shipId = ship;
+    game.player.reflector = 1;
+    let voids = 0;
+    for (ace.bursts = 1; ace.bursts <= 12; ace.bursts++) voids += game._aceVoid(ace);
+    assert.equal(voids, 12 * share, ship);
+  }
+});

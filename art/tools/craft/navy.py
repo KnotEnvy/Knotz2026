@@ -1,5 +1,6 @@
 """Shared finishing for the Act I navy air wing: cluster clean-up, hand stamps, projected anchors."""
 import numpy as np
+from scipy import ndimage
 
 import forge
 
@@ -202,6 +203,25 @@ def scorch(r, centre, radius):
         for x in range(cx - radius - 2, cx + radius + 3):
             if solid(r, x, y) and r.layer[y, x] == "hull" and abs(x - cx) + abs(y - cy) * 1.4 + ((x + y) // 3 % 2) * 2 < radius * 1.3:
                 r.level[y, x] = max(0, r.level[y, x] - 1)
+
+
+def sever(r, outline, char):
+    """Take away everything inside outline, as a part shot off; char(r, x, y, n) burns each pixel of the new edge."""
+    h, w = r.ramp.shape
+    yy, xx = np.mgrid[0:h, 0:w] + .5
+    gone = forge.inside(np.array(outline, float), xx, yy) & (r.ramp != "")
+    if not gone.any():
+        return
+    r.ramp[gone] = r.layer[gone] = r.part[gone] = ""
+    edge = [(x, y) for y, x in zip(*np.nonzero(r.ramp != ""))
+            if any(0 <= x + dx < w and 0 <= y + dy < h and gone[y + dy, x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for n, (x, y) in enumerate(sorted(edge, key=lambda q: (q[1], q[0]))):
+        char(r, x, y, n)
+    trim(r)
+    label, count = ndimage.label(r.ramp != "", structure=np.ones((3, 3)))
+    for n in range(1, count + 1):
+        if (label == n).sum() < 10:
+            r.ramp[label == n] = r.layer[label == n] = ""
 
 
 def clone(r):

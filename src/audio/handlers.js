@@ -5,6 +5,7 @@ import { MIDBOSS } from './tells.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite']), HUGE = new Set(['mini', 'station', 'foundry']),
   MEDIUM = new Set(['ace', 'turret', 'gunboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
+const SINKS = new Set(['turret', 'gunboat']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const PICKUP = {
   power: 'pick.power',
   shield: 'pick.shield',
@@ -32,8 +33,11 @@ function explode(c, e, g) {
   c.play('boom.' + size, { x: e.x, gain: size === 'small' && c.batch.booms > 3 ? -2.5 : 0 });
   if (g.stage > 4) return;
   if (size === 'small') {
-    if (c.random() < 0.45) c.play('water.small', { x: e.x, delay: 0.2 + c.random() * 0.12 });
-  } else c.play(size === 'medium' ? 'water.small' : 'water.large', { x: e.x, delay: size === 'huge' ? 0.5 : 0.28 });
+    if (c.random() < 0.6) c.play('water.small', { x: e.x, delay: 0.55 + c.random() * 0.25, gain: -1.5 });
+    return;
+  }
+  c.play(size === 'medium' ? 'water.small' : 'water.large', { x: e.x, delay: size === 'huge' ? 0.5 : 0.28 });
+  if (SINKS.has(e.value)) quench(c, e);
 }
 function pickup(c, e) {
   c.play(PICKUP[e.value] ?? 'pick.score', { x: e.x });
@@ -85,7 +89,10 @@ export const HANDLERS = {
   shoot: (c, e, g, t) => c.trigger.pull(e, g.player ?? {}, t),
   missileLaunch: p('missile'),
   sidewinderLaunch: weary('sidewinder'),
-  torpedoLaunch: p('torpedo'),
+  torpedoLaunch: (c, e) => {
+    c.play('torpedo', { x: e.x });
+    if (e.value === 'enemy') c.play('water.small', { x: e.x, delay: 0.14 });
+  },
   reflect: p('reflect'),
   orbitalEat: weary('intercept'),
   flakEat: weary('intercept'),
@@ -142,6 +149,7 @@ export const HANDLERS = {
   bossPhase: (c, e, g) => {
     const last = Number(e.value) > 2;
     c.play(last ? 'boss.last' : 'boss.phase', { x: 270 });
+    if (g.stage === 4) c.play('leviathan.pass', { x: 270, rate: last ? 1.3 : 1 });
     if (g.stage === 6) c.play('mirror.break', { x: e.x, gain: -5, rate: last ? 0.9 : 1.15 });
   },
   bossGuard: home(2, 'aurelia.doors', p('boss.guard')),
@@ -180,9 +188,17 @@ export const HANDLERS = {
   satelliteEnter: p('flyby.heavy'),
   boxEnter: p('flyby.heavy'),
   squadronEnter: p('flyby.light'),
+  sluice: (c, e) => {
+    c.play('flyby.heavy', { x: e.x });
+    c.play('water.large', { x: e.x, delay: 1.2, gain: 2 });
+  },
+  fuse: p('sidewinder', { gain: -5 }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),
   droneLaunch: home(5, 'halcyon.hatch', p('sidewinder', { gain: -3 })),
-  hullDown: p('boom.huge'),
+  hullDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    quench(c, e);
+  },
   foundryDown: p('boom.huge'),
   stationDown: p('boom.huge'),
   scavengerSteal: p('salvage.lost'),
@@ -201,7 +217,12 @@ export const HANDLERS = {
   },
   sovereignGrow: p('sovereign.grow'),
   mirrorCopy: p('mirror.copy'),
-  mirrorMemory: p('mirror.copy'),
+  shades: p('reflector.up', { gain: -4, rate: 0.6 }),
+  mirrorMemory: (c, e) => {
+    c.play('mirror.wipe', { x: 270 });
+    c.play('place.' + e.value, { x: 270, delay: 0.3, gain: -4 });
+  },
+  mirrorEscortDown: p('mirror.break', { delay: 0.05, gain: -7, rate: 1.35 }),
   echoSpawn: p('shot.fast'),
   shardBreak: p('intercept'),
 };

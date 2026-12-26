@@ -123,6 +123,7 @@ export const core = {
     this._flakQueue = [];
     this.tells = [];
     this.medals = [];
+    this.shades = [];
     this._cue = {};
     this._droneSerial = 0;
     this.path = { x: new Float64Array(PATH_SIZE), y: new Float64Array(PATH_SIZE), head: 0, count: 0, size: PATH_SIZE, hz: PATH_HZ };
@@ -181,7 +182,7 @@ export const core = {
     this.flash = Math.max(0, this.flash - 2.2 * h);
     this._coolPlayer(h);
     const open = this._targets();
-    if (open) this._comboClock -= h;
+    if (open) this._comboClock -= h * this._chainDrain();
     if (open && this._comboClock <= 0 && this.combo > 1) this.combo = Math.max(1, this.combo - h * 0.9);
     this._movePlayer(h, input);
     if (this.stage === 6) this._recordPath();
@@ -191,6 +192,7 @@ export const core = {
     this._answerScavengerCall();
     if (this.mode !== 'playing') return;
     this._updateEnemies(h);
+    this._updateShades(h);
     this._updateTells(h);
     this._updateHazards(h);
     this._updateBullets(h);

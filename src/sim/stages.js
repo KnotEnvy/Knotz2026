@@ -17,7 +17,8 @@ const DRILL_LOADOUTS = [
   { level: 43, escorts: 6, sidewinder: 12, signature: 12, shield: 3 },
   { level: 62, escorts: 6, sidewinder: 24, signature: 22, shield: 3 },
 ];
-const ROUTES = { route: 'weave', fork: 'fork' };
+const ROUTES = { route: 'weave', fork: 'fork', plumb: 'plumb', herald: 'herald' };
+const SHARED = new Set(['curtain', 'drift', 'flank']);
 export const STAGE_BEATS = [null, ...ACT_ONE_BEATS, SECTOR_FOUR_BEATS, SECTOR_FIVE_BEATS, SECTOR_SIX_BEATS];
 const LANE_BEATS = [null, ...ACT_ONE_LANES, SECTOR_FOUR_LANES, [], []];
 
@@ -71,12 +72,16 @@ export const stages = {
     while (this.stageTime >= lanes[this._laneIndex]?.[0]) this._markLane([lanes[this._laneIndex++][1]]);
   },
   _spawnStageBeat(pattern, drops) {
+    if (pattern === 'hush') {
+      this._reserveAt = this.stageTime + drops.lasts;
+      return;
+    }
     if (ROUTES[pattern]) {
       this._layRoute(ROUTES[pattern]);
       return;
     }
     if (this.stage < ACT_TWO_STAGE) this._hpScale = this._actOneMercy();
-    if (this.stage >= ACT_TWO_STAGE && pattern !== 'curtain' && pattern !== 'drift' && pattern !== 'flank') this._spawnActTwoBeat(pattern, drops);
+    if (this.stage >= ACT_TWO_STAGE && !SHARED.has(pattern)) this._spawnActTwoBeat(pattern, drops);
     else if (pattern === 'drift') this._spawnDrift(drops);
     else if (pattern === 'flank') this._spawnFlank(drops);
     else this._spawnWave(pattern, drops);
@@ -120,6 +125,7 @@ export const stages = {
     if (this.stage === ACT_TWO_STAGE) this._bonusIndex = Math.max(this._bonusIndex, BONUS_LADDER.length);
     this._awardScore(0);
     this.enemies.length = 0;
+    this.shades.length = 0;
     this.bullets.length = 0;
     this._clearHazards();
     this.player.hp = this.stage === ACT_TWO_STAGE ? Math.min(this.player.maxHp, this.player.hp + 1) : this.player.maxHp;

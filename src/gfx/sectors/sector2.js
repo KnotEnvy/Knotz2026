@@ -42,6 +42,7 @@ function weather(view) {
   sea.rain[0] = 0.1 + storm * 0.75;
   sea.rain[2] = 0.1 + storm * 0.3;
   sea.rain[3] = Math.max(0, storm - 0.12) * 0.62;
+  sea.drawn.quay = 0.7 + wild * 0.6;
   return 1 - calm * 0.85;
 }
 
@@ -58,6 +59,10 @@ function reflect(view, piece, y, i, [dx, dy]) {
   if (view.fx.random() < view.dt * (0.6 + wild * 3))
     water.splat(x + way * (out + 3), at + view.fx.random(-34, 34), 5, 9, { foam: 0.3 + wild * 0.4, air: 0.25, up: 0.05 });
   view.light.add(x + way * (out + 12), at, 54, SODIUM, 0.26);
+  if (water.state.drawn) {
+    for (let k = 0; k < 3; k++) view.light.add(x + way * (out + 7 + k * 15), at, 17 - k * 2, SODIUM, 0.66 - k * 0.14);
+    return;
+  }
   for (let k = 0; k < 9; k++) {
     const sway = Math.sin(time * 2.3 + k * 1.9 + at * 0.1), long = Math.round((9 - k) * 0.7 + sway * 2);
     if (long < 1 || Math.sin(time * 1.7 + k * 4.3 + i * 2) < -0.55) continue;

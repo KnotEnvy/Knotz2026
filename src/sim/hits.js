@@ -2,6 +2,7 @@ import { CHILD_TYPES } from './enemies.js';
 import { LOW_THREAT } from './threat.js';
 
 const PLATING = {
+  mini: { by: ['braced'], armor: 0 },
   hull: { by: ['turretsAlive'], armor: 0.35 },
   foundry: { by: ['baysAlive'], armor: 0.35 },
   station: { by: ['turretsAlive'], armor: 0.35 },

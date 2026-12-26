@@ -1,9 +1,11 @@
-import { art } from '../core/atlas.js';
-import { WHITE } from '../core/batch.js';
+import { CELL, art } from '../core/atlas.js';
+import { SILHOUETTE, WHITE, crop, rgba } from '../core/batch.js';
+import { coverWithLand } from '../sectors/stage.js';
 import { effect } from '../registry.js';
 import { hot, sail } from './common.js';
 import { charge } from './life.js';
 import { blast, embers, flotsam, slick, smoulder, splash } from '../fx/combat.js';
+import { FIRE, GOLD } from '../fx/effects.js';
 
 const fleet = (boat, gun, debris) => ({ boat: art(`enemies/${boat}`), gun: art(`enemies/${gun}`), debris });
 const RED = fleet('gunboat_north', 'deck_turret', 'oxblood');
@@ -12,12 +14,40 @@ const of = view => FLEETS[view.game.stage] || RED;
 const BLAST = art('fx/blast_ship');
 const SWAP = 0.33, FOUNDER = 1.5, SINKING = 4.2;
 
+function afloat(sea, sprite, frame, { x, y }) {
+  const cut = sprite.frames[frame], left = x - sprite.px, top = y - sprite.py, hull = rgba(0, 255, 0, 0);
+  for (let row = cut.oy; row < cut.oy + cut.h; row += CELL) {
+    let from = -1;
+    for (let col = cut.ox; col <= cut.ox + cut.w; col += CELL) {
+      const open = col < cut.ox + cut.w && !sea.landAt(left + col, top + row);
+      if (open && from < 0) from = col;
+      if (open || from < 0) continue;
+      sea.mask.frame(sprite, crop(cut, from, row, col - from, CELL), x, y, SILHOUETTE, hull);
+      from = -1;
+    }
+  }
+}
+
+function bore(view, x, y, size) {
+  const { sea, fx, dt } = view, reach = size > 1 ? 13 : 5;
+  for (let k = -reach; k <= reach; k++) {
+    const sx = x + k * 7 + fx.random(-3, 3), sy = y - Math.abs(k) * 5 + fx.random(-3, 3);
+    if (fx.random() < dt * 34 && !sea.landAt(sx, sy)) sea.splat(sx, sy, 7, 5, { foam: 0.75, air: 0.6, up: 0.22 });
+  }
+}
+
 export function gunboat(e, view) {
   const { boat, gun } = of(view), hurt = e.hp < e.maxHp * 0.5, frame = boat.at(e.age + e.seed * 1.5, hurt ? 'damaged' : 'level');
-  const at = sail(boat, frame, e, view, { reach: 0.6 }), [mx, my] = boat.point('turret', frame), p = view.game.player;
+  const { mask } = view.sea, marks = mask.count, at = sail(boat, frame, e, view, { reach: 0.6 }), [mx, my] = boat.point('turret', frame), p = view.game.player;
   const turn = gun.dir(Math.atan2(p.x - e.x, e.y - p.y));
   view.sea.surface.sprite(gun, turn, at.x + mx, at.y + my, 0, WHITE, hot(e));
   charge(view, gun, turn, e, at.x + mx, at.y + my, 'magenta');
+  if (e.lee) {
+    mask.count = marks;
+    afloat(view.sea, boat, frame, at);
+    coverWithLand(view, at.x - boat.px, at.y - boat.py, boat.w, boat.h);
+  }
+  if (e.surf) bore(view, at.x, at.y + 30, e.surf);
   if (hurt && view.fx.random() < view.dt * 4) smoulder(view, at.x + view.fx.random(-5, 5), at.y + view.fx.random(4, 18), view.fx.random() < 0.8);
   if (hurt) view.light.add(at.x + 3, at.y + 2, 26, '#ff8a3c', 0.35 + 0.1 * Math.sin(view.time * 23 + e.id));
 }
@@ -79,4 +109,24 @@ effect('explode', (e, view, x, y) => {
   if (e.value !== 'turret' || !view.sector.sea) return;
   const boat = of(view), p = view.game.player;
   founder(view, boat, boat.gun.dir(Math.atan2(p.x - e.x, e.y - p.y)), x, y);
+});
+
+effect('sluice', (e, view) => {
+  view.camera.kick(0, 1, 4);
+  for (const at of [0.5, 1, 1.5]) view.fx.after(at, v => v.camera.kick(at % 1 ? 1 : -1, 2, 3));
+});
+
+effect('fuse', (e, view, x, y) => {
+  const steps = 9;
+  for (let k = 1; k <= steps; k++)
+    view.fx.after(
+      (e.value * k) / steps,
+      (v, sx, sy) => {
+        v.fx.burst(sx, sy, 7, 46, 0.45, FIRE);
+        v.fx.burst(sx, sy, 3, 70, 0.6, GOLD);
+        v.light.flash(sx, sy, 40, '#ffb04a', 0.8, 0.25, true);
+      },
+      x + ((e.dx / 2) * k) / steps,
+      y + ((e.dy / 2) * k) / steps,
+    );
 });
