@@ -535,6 +535,81 @@ class Sheet:
         self.dots(("forged", 5), (cx - 1, top - 1), (cx, top - 1), (cx - 1, top))
         self.dots(("crag", 6), (cx, top - 3), (cx, top - 2))
 
+    def column(self, x, y, tall, r=2, whole=True, wet=0, ink=("hewn", 3)):
+        """A column from its head at (x, y) down to its foot: capital and shaft in drums, or the shaft broken off short;
+        wet: how many rows of its foot the water darkens."""
+        ramp, step = ink
+        self.cast(self.box(x - r, y - r, x + r + 1, y + r + 1), tall, .5)
+        for k in range(tall):
+            row = y + r + 1 + k
+            joint = k % 6 == 5
+            for j, dx in enumerate(range(-r, r + 1)):
+                v = step + 1 if j == 0 else step - 1 if j == 2 * r else step
+                self.dots((ramp, v - joint - (2 if k >= tall - wet else 0)), (x + dx, row))
+        if whole:
+            self.rows(x - r - 1, y - r, (ramp, step + 2), *[(0, 2 * r + 3)] * (2 * r + 1))
+            self.rows(x - r - 1, y - r, (ramp, step + 3), (0, 2 * r + 2))
+            self.rows(x - r - 1, y + r + 1, (ramp, step - 1), (0, 2 * r + 3))
+            self.dots((ramp, step + 1), *[(x + r + 1, y - r + k) for k in range(1, 2 * r + 1)])
+        else:
+            self.rows(x - r, y - r + 1, (ramp, step + 2), (1, 2 * r - 1), *[(0, 2 * r + 1)] * (2 * r - 1))
+            self.dots((ramp, step - 1), (x, y), (x + r, y + r - 1))
+            self.dots((ramp, step + 3), (x - r + 1, y - r + 1))
+
+    def drum(self, x, y, long, r=2, ink=("hewn", 3)):
+        """A length of fallen shaft lying east and west."""
+        ramp, step = ink
+        for k in range(long):
+            joint = k % 6 == 5 or k == 0
+            self.dots((ramp, step + 2 - joint), (x + k, y))
+            for j in range(1, 2 * r):
+                self.dots((ramp, step - joint - (j > r)), (x + k, y + j))
+            self.dots((ramp, 0), (x + k, y + 2 * r))
+        self.rows(x + long, y + 1, (ramp, step - 2), *[(0, 1)] * (2 * r - 1))
+
+    def arcade(self, x0, x1, top, rise=.25, tall=24, bay=20, pier=6, start=0, west=None, east=None):
+        """An aqueduct running up to the east by so much a column: its channel between two copings, the wall under it carried
+        on round arches we see the water through, the piers dark at the waterline. west, east: the edge of the last pier
+        standing at an end that is broken off; the arch beyond it has fallen but for its haunch."""
+        deck = (("hewn", 5), ("hewn", 1), ("crag", 1), ("crag", 1), ("hewn", 4), ("hewn", 2))
+        R = (bay - pier) / 2
+        for x in range(max(0, x0), min(self.w, x1)):
+            t = int(round(top - (x - x0) * rise))
+            u = (x - x0 + start) % bay
+            off = u - pier - R + .5
+            for r in range(len(deck) + tall):
+                y = t + r
+                if not 0 <= y < self.h:
+                    continue
+                ragged = 10 - r * .6 + (scatter(r // 2, 7) - .5) * 3
+                if (east is not None and x - east > ragged) or (west is not None and west - x > ragged):
+                    continue
+                if r < len(deck):
+                    ink = deck[r]
+                    if r == 0 and scatter(x // 5, 3) > .8:
+                        ink = ("hewn", 3)
+                    if r in (2, 3) and scatter(x // 3, r) > .86:
+                        ink = ("crag", 3)
+                    self.dots(ink, (x, y))
+                    continue
+                f = r - len(deck)
+                if u < pier:
+                    v = 3 if u == 0 else 1 if u == pier - 1 else 2
+                    if f % 6 == 5 and scatter(x // 4, f) < .7:
+                        v -= 1
+                    if f >= tall - 4:
+                        v = 0
+                    self.dots(("hewn", v), (x, y))
+                    continue
+                crown = 5 + R - np.sqrt(max(0, R * R - off * off))
+                if f < crown - 1.2:
+                    v = 2 - (f % 5 == 4 and scatter(x // 6, f // 5) < .7) - (f == 0)
+                    self.dots(("hewn", v), (x, y))
+                elif f < crown:
+                    self.dots(("hewn", 3 if off < 0 else 2), (x, y))
+                elif f < crown + 2 and f < 5 + R:
+                    self.dots(("hewn", 0), (x, y))
+
     def chimney(self, x, y, lit=False):
         """A stack through a south slope: its cap, its face, its shade on the lead."""
         self.rows(x + 4, y + 2, ("forged", 1), (0, 2), (0, 3), (1, 3), (2, 2))
@@ -1091,9 +1166,137 @@ def gate_east():
     return s
 
 
+def lake_west():
+    """The lake's west shore: rock that climbs west in three steps, and on its low shelf by the water what is left of a
+    stoa, a paved floor with its row of columns, two of them broken short and one lying in the shallows."""
+    s = Sheet(76, 300)
+    s.crag([(0, 14), (10, 12), (20, 16), (26, 24), (24, 34), (32, 38), (42, 44), (47, 56), (44, 68), (36, 74), (34, 84), (40, 92), (50, 96), (53, 106), (50, 114), (60, 118), (69, 126),
+            (70, 140), (66, 150), (58, 156), (56, 166), (52, 174), (44, 178), (38, 188), (40, 200), (44, 208), (42, 220), (36, 226), (34, 238), (39, 247), (42, 259), (50, 267), (57, 273),
+            (56, 282), (48, 288), (36, 286), (28, 292), (14, 290), (0, 294)], 4, C(2), 81, wet=4, shade=0, lip=3, deep=1.2)
+    s.keep()
+    s.crag([(0, 20), (9, 18), (17, 22), (21, 29), (20, 38), (29, 43), (38, 48), (42, 58), (39, 66), (31, 71), (29, 84), (36, 95), (46, 100), (48, 108), (46, 116), (56, 121), (64, 129),
+            (64, 140), (60, 147), (53, 152), (52, 164), (48, 170), (40, 174), (33, 186), (35, 200), (39, 209), (37, 218), (31, 224), (29, 238), (34, 248), (38, 259), (45, 266), (51, 273),
+            (50, 279), (44, 282), (34, 279), (26, 285), (14, 283), (0, 286)], 8, C(3), 82, deep=1.0)
+    s.crag([(0, 240), (6, 239), (10, 231), (17, 230), (20, 221), (25, 219), (27, 208), (26, 196), (30, 186), (29, 176), (36, 170), (44, 165), (46, 156), (44, 146), (40, 138), (41, 126),
+            (38, 116), (40, 104), (33, 98), (26, 92), (24, 80), (27, 70), (34, 64), (36, 56), (32, 50), (24, 46), (15, 42), (14, 32), (12, 26), (0, 24)], 16, C(4), 83, deep=1.0)
+    s.crag([(0, 154), (6, 153), (10, 145), (16, 143), (19, 133), (25, 130), (27, 119), (31, 112), (29, 102), (22, 98), (18, 88), (20, 76), (16, 66), (10, 60), (8, 48), (0, 44)], 16, C(4), 84,
+           lip=6, deep=1.0)
+    s.riser([(0, 80), (8, 82), (13, 75), (21, 76), (25, 68), (30, 66)], C(3), C(5), gaps=((.2, .3), (.62, .72)))
+    s.riser([(0, 196), (8, 197), (12, 190), (20, 189), (24, 181)], C(3), C(5), gaps=((.15, .25), (.6, .7)))
+    s.riser([(4, 268), (14, 266), (20, 260), (30, 259)], C(2), C(4), gaps=((.25, .38), (.7, .8)))
+    for line in ([(6, 44), (9, 54), (8, 60)], [(18, 50), (20, 60)], [(4, 172), (8, 180)], [(28, 150), (30, 160)], [(12, 250), (16, 258)], [(36, 220), (38, 232)]):
+        s.line(line, C(3), skip=(4, 5))
+    for x, y, w, ink in ((3, 168, 3, 4), (9, 160, 2, 3), (15, 157, 4, 4), (22, 147, 2, 3), (28, 134, 3, 4), (5, 254, 3, 3), (13, 246, 2, 4), (24, 234, 4, 3), (31, 220, 2, 3), (37, 204, 3, 4)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(3, 100), (10, 98), (13, 104), (7, 108), (2, 106)], K(1), salt=85, deep=.7, run=3)
+    s.rows(4, 101, K(2), (0, 4), (1, 4))
+    s.rows(30, 50, C(6), (0, 2), (0, 3), (1, 2))
+    s.dots(C(6), (22, 96), (12, 60), (38, 172))
+    s.free()
+    # the stoa
+    s.terrace(44, 124, 70, 146, wall=5, sides="", salt=5)
+    s.tones(44, 124, 70, 125, "hewn", np.full((1, 26), 4))
+    for x, tall, whole in ((49, 18, True), (57, 8, False), (65, 18, True)):
+        s.column(x, 141 - tall, tall, 3, whole)
+    s.column(52, 104, 10, 3, False)
+    s.stone(60, 132, 3, H(4), H(1))
+    s.drum(55, 152, 13, 3)
+    s.block(69, 134, 4, 3, 2, H(4), H(1), H(5))
+    for x, y, w in ((30, 22, 5), (44, 48, 4), (50, 92, 4), (66, 126, 4), (64, 156, 4), (50, 184, 4), (42, 232, 4), (50, 278, 5), (30, 294, 6), (8, 296, 5)):
+        s.tuft(x, y, w)
+    return s
+
+
+def lake_east():
+    """The lake's east shore, most of it beyond the edge of what we see: rock climbing east, and standing out of it toward
+    the water the south flank of a temple, its lead roof over a row of columns on three steps. Columns of the colonnade
+    that led out to it still stand in the lake, and lengths of fallen shaft lie on plinths between them."""
+    s = Sheet(126, 410)
+    s.crag([(126, 18), (114, 16), (104, 22), (98, 34), (102, 46), (108, 52), (104, 62), (96, 70), (90, 84), (92, 98), (98, 104), (96, 116), (88, 126), (84, 142), (88, 156), (94, 162),
+            (92, 174), (86, 184), (88, 198), (96, 206), (104, 212), (106, 226), (100, 236), (96, 250), (94, 330), (102, 340), (108, 344), (106, 356), (100, 364), (104, 376), (112, 384),
+            (120, 394), (126, 398)], 4, C(2), 86, wet=4, shade=0, lip=3, deep=1.2)
+    s.keep()
+    s.crag([(126, 24), (116, 22), (108, 28), (103, 37), (106, 46), (112, 54), (108, 64), (101, 73), (96, 86), (97, 97), (103, 104), (101, 117), (94, 128), (90, 142), (93, 154), (99, 161),
+            (97, 174), (92, 185), (93, 196), (100, 203), (108, 210), (110, 226), (105, 237), (103, 250), (106, 262), (106, 330), (112, 342), (110, 356), (106, 364), (109, 374), (116, 382),
+            (126, 390)], 8, C(3), 87, deep=1.0)
+    s.crag([(98, 100), (103, 104), (105, 114), (111, 117), (114, 128), (120, 131), (126, 140), (126, 24), (118, 26), (112, 32), (108, 40), (112, 52), (110, 64), (104, 76), (100, 88)],
+           16, C(4), 88, deep=1.0)
+    s.crag([(96, 176), (101, 180), (104, 190), (111, 193), (115, 204), (122, 207), (126, 214), (126, 160), (118, 156), (110, 160), (102, 164)], 12, C(4), 89, deep=1.0)
+    s.riser([(108, 60), (114, 66), (120, 65), (126, 70)], C(3), C(5), gaps=((.4, .55),))
+    s.riser([(110, 150), (116, 156), (126, 155)], C(3), C(5))
+    for x, y, w, ink in ((100, 122, 3, 4), (108, 136, 2, 3), (116, 148, 4, 4), (98, 196, 3, 3), (108, 212, 2, 4), (118, 224, 3, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.rows(110, 36, C(6), (0, 2), (0, 3), (1, 2))
+    s.dots(C(6), (114, 90), (104, 160))
+    s.free()
+    # the temple: its steps, the row of columns before the dark of the porch, the roof over them
+    for k in range(3):
+        s.tones(98 - 2 * k, 322 + 2 * k, 126, 324 + 2 * k, "hewn", np.array([[4] * 40, [2] * 40]))
+    s.tones(100, 302, 126, 322, "hewn", np.full((20, 26), 0))
+    s.cast(s.box(100, 252, 126, 304), 20, .5)
+    s.roof(100, 252, 126, 304, ridge=276, west=10, salt=4)
+    s.tones(100, 304, 126, 306, "hewn", np.array([[4] * 26, [1] * 26]))
+    for x in (104, 113, 122):
+        s.column(x, 308, 12, 3, False)
+        s.rows(x - 4, 306, H(4), (0, 9), (0, 9))
+    # the colonnade in the lake
+    for x, y, tall, whole in ((88, 232, 18, True), (66, 246, 9, False), (40, 222, 18, True), (28, 190, 18, True), (62, 196, 10, False), (20, 100, 18, True), (44, 84, 9, False),
+                              (80, 320, 18, True)):
+        s.column(x, y, tall, 3, whole, wet=3)
+    s.block(48, 236, 9, 6, 4, H(4), H(1), H(5))
+    s.block(30, 118, 9, 6, 4, H(3), H(1), H(4))
+    s.block(70, 206, 9, 6, 4, H(4), H(1), H(5))
+    s.drum(50, 258, 12, 3)
+    s.drum(20, 212, 10, 3)
+    for x, y, w in ((104, 28, 5), (96, 60, 4), (88, 100, 4), (86, 152, 4), (86, 202, 4), (100, 236, 4), (100, 334, 4), (106, 370, 4), (116, 396, 5)):
+        s.tuft(x, y, w)
+    return s
+
+
+def aqueduct_west():
+    """The aqueduct's west end. It comes off the rock along a low shelf, between a knoll to the north and a higher one to
+    the south, and strides out over the lake on its arches until the span the ships pass through, which has fallen."""
+    s = Sheet(116, 212)
+    s.crag([(0, 4), (12, 2), (24, 6), (32, 14), (36, 24), (34, 34), (40, 44), (46, 58), (50, 74), (47, 90), (40, 98), (42, 110), (48, 120), (46, 134), (38, 142), (30, 150), (32, 164),
+            (26, 176), (16, 182), (8, 192), (0, 196)], 4, C(2), 91, wet=4, shade=0, lip=3, deep=1.2)
+    s.keep()
+    s.crag([(0, 10), (11, 8), (22, 12), (28, 19), (31, 28), (30, 38), (36, 47), (41, 60), (45, 75), (42, 87), (35, 94), (37, 108), (43, 119), (41, 131), (34, 138), (26, 145), (27, 160),
+            (22, 171), (13, 177), (6, 186), (0, 188)], 8, C(3), 92, deep=1.0)
+    s.crag([(0, 30), (7, 29), (12, 23), (18, 22), (20, 15), (16, 11), (8, 10), (0, 12)], 9, C(4), 93, lip=6, deep=.8)
+    s.free()
+    s.cast(s.area([(0, 42), (116, 13), (116, 19), (0, 48)]), 24, .5)
+    s.arcade(0, 116, 42, start=0, east=105)
+    s.keep(s.on & ~s.box(0, 0, 116, 78))
+    s.crag([(0, 152), (6, 151), (10, 143), (17, 142), (20, 133), (25, 131), (27, 120), (26, 108), (30, 98), (29, 90), (24, 85), (16, 87), (8, 83), (0, 85)], 16, C(4), 94, deep=1.0)
+    s.riser([(0, 118), (8, 120), (13, 113), (20, 113)], C(3), C(5), gaps=((.4, .55),))
+    s.riser([(4, 172), (12, 170), (18, 164), (24, 163)], C(2), C(4), gaps=((.3, .42),))
+    for line in ([(6, 94), (9, 104)], [(16, 124), (18, 134)], [(34, 104), (36, 114)], [(30, 60), (33, 70)]):
+        s.line(line, C(3), skip=(4, 5))
+    for x, y, w, ink in ((3, 170, 3, 4), (10, 163, 2, 3), (16, 160, 4, 4), (23, 151, 2, 3), (29, 138, 3, 4), (36, 78, 3, 3), (40, 86, 2, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(5, 100), (12, 98), (15, 104), (9, 108), (4, 106)], K(1), salt=95, deep=.7, run=3)
+    s.rows(6, 101, K(2), (0, 4), (1, 4))
+    s.dots(C(6), (22, 94), (14, 136))
+    s.free()
+    s.block(108, 52, 6, 4, 2, H(4), H(1), H(5))
+    s.stone(100, 58, 3, H(3), H(0))
+    for x, y, w in ((26, 8, 5), (38, 44, 4), (48, 76, 4), (42, 100, 4), (46, 122, 4), (32, 152, 4), (26, 178, 5), (8, 194, 5)):
+        s.tuft(x, y, w)
+    return s
+
+
+def aqueduct_east():
+    """The aqueduct beyond the fallen span, going on over the lake toward the forge."""
+    s = Sheet(123, 70)
+    s.cast(s.area([(0, 35), (123, 4), (123, 10), (0, 41)]), 24, .5)
+    s.arcade(0, 123, 35, start=10, west=10)
+    s.block(2, 62, 6, 4, 2, H(4), H(1), H(5))
+    return s
+
+
 # name: drawing, left edge, how far north of the sector's start its top row lies, and whether it takes the place of
 # everything inside its sheet or only lies over what is there
-PIECES = {"crag_headland": (headland, 196, 634, True), "crag_bluff": (bluff, 0, 365, True), "gate_west": (gate_west, 0, 1310, True), "gate_east": (gate_east, 176, 1310, True), "hall_roof": (hall, 0, 3816, False)}
+PIECES = {"crag_headland": (headland, 196, 634, True), "crag_bluff": (bluff, 0, 365, True), "gate_west": (gate_west, 0, 1310, True), "gate_east": (gate_east, 176, 1310, True), "lake_west": (lake_west, 0, 1610, True), "lake_east": (lake_east, 160, 1722, True), "aqueduct_west": (aqueduct_west, 0, 2562, True), "aqueduct_east": (aqueduct_east, 163, 2596, True), "hall_roof": (hall, 0, 3816, False)}
 
 
 def write():
@@ -1115,9 +1318,7 @@ def lay(c):
         at = (slice(c.top - north, c.top - north + h), slice(x, x + w))
         if whole:
             inside = lambda px, py: x <= px + EDGE < x + w and north - h < py <= north
-            standing = c.over[at].copy()
-            c.picture[at], c.glowing[at], c.over[at] = ground, glow, 0
-            c.over[at][ground[..., 3] == 0] = standing[ground[..., 3] == 0]
+            c.picture[at], c.glowing[at] = ground, glow
             c.land[at], c.solid[at] = ground[..., 3] > 0, False
             c.cast[at] = np.where(shade[..., 3] > 0, 9, 0)
             c.fires = [f for f in c.fires if not inside(f[0], f[1])]
