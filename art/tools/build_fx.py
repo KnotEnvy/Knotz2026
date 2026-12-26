@@ -45,6 +45,10 @@ def small():
     bursts("blast_small", blast.small, ((1, 35), (4, 60), (10, 55)), blast.SMALL, 2)
 
 
+def pop():
+    bursts("pop", blast.pop, ((2, 40), (5, 60), (9, 50)), blast.POP, 3)
+
+
 def medium():
     bursts("blast_medium", blast.medium, (10, 12, 15), blast.MEDIUM, 4)
 
@@ -69,7 +73,7 @@ def specials():
 
 
 def smoke():
-    variants("smoke", {"puff": blast.smoke(1, 9, 60), "puff_b": blast.smoke(2, 9, 100), "wisp": blast.smoke(8, 7, 80)}, 80, pivots=[("pivot", 12, 18)])
+    variants("smoke", {"puff": blast.smoke(2, 6, 5.2, 7.4), "puff_b": blast.smoke(4, 6, 5.0, 7.8), "wisp": blast.smoke(10, 4, 3.6, 4.8)}, 80, pivots=[("pivot", *blast.PUFF_PIVOT)])
 
 
 def water():
@@ -119,5 +123,5 @@ def capsules():
         plain(f"pickup_{kind}", pickups.frames(kind), [260] + [60] * 6 + [160], [("idle", 0, 7)])
 
 
-JOBS = {"fx/small": small, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
+JOBS = {"fx/small": small, "fx/pop": pop, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
         "fx/shields": shields, "fx/pickups": capsules}
