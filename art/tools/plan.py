@@ -90,7 +90,7 @@ def five():
         hang("sky_liner", 186, 5700, lift=60, vy=5, lamps=[[0, -84, 46, .4], [-16, 0, 60, .4], [16, 30, 60, .4], [0, 78, 40, .4]]), flock(120, 5760, 15, vx=4, vy=24), flock(170, 7000, 9, vx=-5, vy=22), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, look=2, burn=1), stand("mooring_mast", 20, 6400, look=2),
         hang("sky_balloon", 34, 6850, lift=26), hang("airship", 244, 6960, vy=4, lift=40), stand("flare_stack", 32, 7190, look=2, burn=1), hang("sky_balloon", 246, 7300, lift=26), stand("mooring_mast", 236, 7430, look=2),
     ]
-    return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, storms=[dict(x=x, y=y, size=round(r / 56, 2), look=2 * k) for k, (x, y, r) in enumerate(cloudscape.HEARTS)], rain=[dict(x=150, y=2330, w=130, h=120, count=90), dict(x=126, y=4770, w=90, h=80, count=50)], pieces=[], life=life), {}
+    return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, storms=[dict(x=x, y=y, size=round(r / 56, 2), look=2 * k) for k, (x, y, r) in enumerate(cloudscape.HEARTS)], rain=[dict(x=150, y=2330, w=130, h=120, count=90), dict(x=196, y=5030, w=90, h=80, count=50)], pieces=[], life=life), {}
 
 
 def six():
