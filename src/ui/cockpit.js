@@ -46,8 +46,11 @@ export class Cockpit {
     this.roll.toggleAttribute('data-lit', p.wake >= 0.5 && !(p.rollCooldown > 0));
     this.roll.toggleAttribute('data-spent', p.rollCooldown > 0);
     this.special.toggleAttribute('data-spent', !p.bombs);
-    setText(this.special.lastChild, special);
-    this.special.firstChild.className = 'art icon-' + special.toLowerCase();
+    if (this.named !== special) {
+      this.named = special;
+      setText(this.special.lastChild, special);
+      this.special.firstChild.className = 'art icon-' + special.toLowerCase();
+    }
     setText(this.signal, page ? '' : flight.readout.signal);
   }
 }
