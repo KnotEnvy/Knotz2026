@@ -304,7 +304,7 @@ export function muzzle(view, x, y, vx, vy) {
 
 effect('explode', (e, view, x, y) => {
   const type = e.value, { fx } = view;
-  if (type === 'boss' || (type === 'turret' && view.sector.sea)) return;
+  if (type === 'boss' || type === 'mini' || (type === 'turret' && view.sector.sea)) return;
   const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view), look = lastLook(x, y, view.time);
   const falls = (view.sector.sea || view.sky) && FALLING[type] && fx.random() < 0.38;
   if (!size && look && !view.sector.airless) pop(view, x, y, kind);

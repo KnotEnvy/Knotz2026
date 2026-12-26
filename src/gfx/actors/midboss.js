@@ -2,40 +2,70 @@ import { art } from '../core/atlas.js';
 import { clamp } from '../core/math.js';
 import { actor, effect } from '../registry.js';
 import { blast, embers, flotsam, muzzle, slick, smoulder, splash, wet } from '../fx/combat.js';
+import { SPARK, VIOLET } from '../fx/effects.js';
 import { fly, put } from './common.js';
 
 const FIRE = art('enemies/mini_fire');
-const TELL = 0.7, AFTER = 0.45, ARRIVE = 3.2, LIFT = 22;
+const TELL = 0.7, AFTER = 0.45, LIFT = 22, HEIGHT = 240, LAND = 0.8, WASH = 0.2, SHUDDER = 0.35;
+const STATES = ['level', 'damaged', 'crippled'];
 
 const doors = (charge, spent) => (charge > 0 ? (charge < 0.45 ? 1 : 2) : spent > 0.4 ? 2 : spent > 0 ? 1 : 0);
 const hammer = (charge, spent) => (charge > 0 ? (charge < 0.4 ? 1 : 2) : spent > 0.62 ? 3 : spent > 0.3 ? 4 : spent > 0 ? 5 : 0);
-const FIRES = ['fire_1', 'fire_2', 'fire_3', 'fire_4'];
+const part = (at, piece, vx, vy, lasts, bang = -1, sinks = false) => ({ at, piece, vx, vy, lasts, bang, sinks });
+
 const SHIPS = {
   1: {
     hull: art('enemies/mini'),
     pose: doors,
-    fires: [...FIRES, 'fire_5'],
+    fires: [[], ['fire_1', 'fire_2', 'fire_4'], ['fire_1', 'fire_2', 'fire_3', 'fire_4', 'fire_5']],
     smoke: ['smoke_l', 'smoke_r'],
     charge: '#ffb24a',
-    pieces: [[-58, 10], [58, 10], [0, -52], [-14, -18], [8, 44]],
+    sheds: [part(0, 0, -64, 34, 0.85, 1, true), part(0, 1, 64, 34, 0.85, 1, true)],
+    death: [
+      part(0.3, 0, -70, 30, 0.8, 0, true),
+      part(0.45, 1, 70, 30, 0.8, 0, true),
+      part(0.85, 2, 0, -46, 0.9, 1),
+      part(1.3, 3, -10, 6, 0.7, 2),
+      part(1.3, 4, 0, 64, 0.6, -1, true),
+    ],
+    pops: [0.02, 0.2, 0.42, 0.62, 1.05],
   },
   2: {
     hull: art('enemies/mini_harbour'),
     pose: hammer,
-    fires: FIRES,
+    fires: [[], ['fire_1', 'fire_2', 'fire_3'], ['fire_1', 'fire_2', 'fire_3', 'fire_4']],
     smoke: [],
     charge: '#ffd27a',
-    lamp: ['heavy', 30, '#ff9a3c', 0.3],
-    pieces: [[0, -46], [-52, 6], [52, 6], [6, 18], [0, 52]],
+    lamp: ['heavy', 34, '#ff9a3c', 0.34],
+    sheds: [part(0, 0, -58, -18, 0.9, 1), part(0, 5, 44, 46, 0.7, 1)],
+    death: [
+      part(0.12, 7, 0, 84, 0.55, -1, true),
+      part(0.4, 6, 0, 96, 0.5, 0),
+      part(0.65, 0, -66, -24, 0.8, 0),
+      part(0.75, 1, 66, -24, 0.8, 1),
+      part(1.05, 3, -52, 28, 0.8, 0),
+      part(1.15, 4, 50, 16, 0.8, 0),
+      part(1.15, 5, 58, 44, 0.7, -1),
+      part(1.55, 2, 0, 12, 0.6, 2),
+    ],
+    pops: [0.02, 0.3, 0.55, 0.9, 1.3],
   },
   3: {
     hull: art('enemies/mini_crown'),
     pose: doors,
-    fires: FIRES,
+    fires: [[], ['fire_1', 'fire_2'], ['fire_1', 'fire_2', 'fire_3', 'fire_4', 'fire_5']],
     smoke: [],
     charge: '#b070ff',
     lamp: ['heavy', 24, '#9a5cff', 0.22],
-    pieces: [[0, -50], [-10, -22], [-56, 8], [56, 8], [4, 46]],
+    sheds: [part(0, 2, -84, 8, 0.8, 1), part(0, 3, 84, 8, 0.8, 1)],
+    death: [
+      part(0.15, 2, -92, -6, 0.8, 0),
+      part(0.32, 3, 92, -6, 0.8, 0),
+      part(0.7, 0, 0, -74, 0.85, 1),
+      part(1.05, 1, 12, -20, 0.7, 0),
+      part(1.4, 4, 0, 34, 0.6, 2, true),
+    ],
+    pops: [0.02, 0.5, 0.88, 1.2],
   },
 };
 
@@ -46,15 +76,15 @@ const of = view => SHIPS[view.game.stage] || SHIPS[1];
 function crew(e) {
   let s = crews.get(e);
   if (!s) {
-    crews.set(e, (s = { volley: e.volley || 0, shot: -9, heavy: false, hurt: false, settled: false, x: 0, y: 0, frame: 0 }));
+    crews.set(e, (s = { volley: e.volley || 0, shot: -9, heavy: false, hurt: 0, struck: -9, landed: false, x: 0, y: 0, frame: 0 }));
     afloat.add(s);
   }
   return s;
 }
 
-function burning(ship, hull, frame, view, x, y, seed) {
+function burning(names, hull, frame, view, x, y, seed) {
   const { air, light, fx, time, dt } = view;
-  ship.fires.forEach((name, n) => {
+  names.forEach((name, n) => {
     const [fx0, fy0] = hull.point(name, frame), px = x + fx0, py = y + fy0;
     air.whole(FIRE, FIRE.at(time + seed + n * 0.17, n % 2 ? 'lick' : 'flame'), px, py);
     light.add(px, py, 22, '#ff8a3c', 0.28 + 0.1 * Math.sin(time * 17 + n * 2.3 + seed));
@@ -63,16 +93,89 @@ function burning(ship, hull, frame, view, x, y, seed) {
   });
 }
 
-function wounded(ship, hull, frame, view, x, y) {
-  ship.fires.slice(0, 3).forEach((name, n) => {
-    const [px, py] = hull.point(name, frame);
-    view.fx.after(n * 0.11, (v, bx, by) => blast(v, bx, by, n ? 0 : 1), x + px, y + py);
-  });
+function loosed(p, x, y) {
+  return { ...p, x, y, t: 0, state: 'falls' };
+}
+
+function tumble(p, hull, frame, v) {
+  const [mx, my] = hull.point('mass', frame), { fx, dt } = v;
+  if (p.state === 'falls') {
+    const k = p.t / p.lasts;
+    p.t += dt;
+    p.x += p.vx * dt + v.drift * k;
+    p.y += (p.vy + 70 * k) * dt + v.slide * k;
+    const px = Math.round(p.x), py = Math.round(p.y), lift = Math.round(LIFT * (1 - k * k));
+    if (k < 1) {
+      if (v.sector.sea) v.sea.shadow(hull, frame, px, py, lift);
+      put(lift > 8 ? v.air : v.low, hull, frame, px, py);
+      if (fx.random() < dt * 16) smoulder(v, px + mx + fx.random(-5, 5), py + my + fx.random(-5, 5), fx.random() < 0.4);
+      return true;
+    }
+    if (v.sector.airless) return false;
+    if (!wet(v, px + mx, py + my)) {
+      blast(v, px + mx, py + my, 0, !!v.sector.sea);
+      return false;
+    }
+    splash(v, px + mx, py + my, p.sinks ? 2 : 1);
+    if (!p.sinks) {
+      flotsam(v, px + mx, py + my, 1, 8);
+      return false;
+    }
+    p.state = 'sinks';
+    p.t = 0;
+  }
+  p.t += dt;
+  p.x += v.drift;
+  p.y += v.slide;
+  const sunk = p.t / 1.1, px = Math.round(p.x), py = Math.round(p.y);
+  if (sunk >= 1) return false;
+  v.sea.founder(hull, frame, px, py, Math.max(0.02, sunk), 0);
+  if (fx.random() < dt * 14) v.sea.splat(px + mx + fx.random(-10, 10), py + my + fx.random(-8, 8), 3, 2.5, { foam: 0.7, air: 0.5, up: 0.1 });
+  return true;
+}
+
+function shed(view, hull, piece, x, y) {
+  const frame = hull.tag('wreck')[0] + piece.piece, [mx, my] = hull.point('mass', frame), p = loosed(piece, x, y);
+  if (piece.bang >= 0) blast(view, x + mx, y + my, piece.bang);
+  view.fx.wreck({ x, y, draw: (w, v) => tumble(p, hull, frame, v) });
+}
+
+function landing(view, x, y) {
+  const { fx, sea } = view, at = y + LIFT;
+  for (const side of [-1, 1]) splash(view, x + side * 38, at + 14, 1);
+  if (!wet(view, x, at)) return;
+  fx.ring(x, at, { from: 18, to: 124, life: 1.3, foam: 0.7, up: 0.25, width: 6 });
+  sea.splat(x, at, 44, 30, { up: 0.5, foam: 0.6, air: 0.5 });
+}
+
+function arriving(e, s, ship, view) {
+  const stage = view.game.stage, k = clamp(e.age / e.arrive), { fx, dt } = view, x = view.px(e.x), y = view.px(e.y);
+  if (stage === 1) {
+    const fell = k / LAND, rise = fell < 1 ? HEIGHT * (1 - fell * fell) : -7 * Math.sin((Math.PI * (k - LAND)) / (1 - LAND));
+    if (fell >= 1 && !s.landed) {
+      s.landed = true;
+      landing(view, x, y);
+    }
+    if (fell < 1 && Math.floor(e.age / WASH) !== Math.floor((e.age - dt) / WASH) && wet(view, x, y + LIFT))
+      fx.ring(x, y + LIFT, { from: 6, to: 30 + fell * 60, life: 0.6, foam: 0.3 + fell * 0.3, up: 0.08, width: 4 });
+    return Math.round(rise);
+  }
+  if (stage === 3 && k < 1 && fx.random() < dt * 60)
+    fx.particle(x + fx.random(-4, 4), y - 52, fx.random(-12, 12), fx.random(-90, -40), 0.45, VIOLET, { size: 2, drag: 0.5 });
+  if (stage === 2 && k < 1 && fx.random() < dt * 30) {
+    const [hx, hy] = ship.hull.point('heavy', 0);
+    fx.particle(x + hx + fx.random(-14, 14), y + hy, Math.sign(e.fromX - e.baseX) * fx.random(20, 60), fx.random(-30, 10), 0.5, SPARK, { fall: 90 });
+  }
+  if (k >= 1 && !s.landed) {
+    s.landed = true;
+    if (stage === 3 && wet(view, x, y + LIFT)) fx.ring(x, y + LIFT, { from: 10, to: 76, life: 1, foam: 0.45, up: 0.16, width: 5 });
+  }
+  return 0;
 }
 
 actor('mini', (e, view) => {
   const ship = of(view), hull = ship.hull, s = crew(e), { light, fx, time, dt } = view;
-  const volley = e.volley || 0, lead = e.fireAt - e.age;
+  const volley = e.volley || 0, lead = e.fireAt - e.age, hurt = e.hurt || 0;
   if (volley !== s.volley) {
     s.volley = volley;
     s.shot = e.age;
@@ -81,15 +184,17 @@ actor('mini', (e, view) => {
     s.fired = true;
   }
   const charge = volley % 2 ? clamp(1 - lead / TELL) : 0, spent = s.heavy ? clamp(1 - (e.age - s.shot) / AFTER) : 0;
-  const damaged = e.hp < e.maxHp * 0.5, frame = hull.tag(damaged ? 'damaged' : 'level')[0] + ship.pose(charge, spent);
-  const coming = clamp(1 - e.age / ARRIVE), at = fly(hull, frame, e, view, { lift: Math.round(LIFT + coming * coming * 30) }),
-    { x, y } = at;
+  const frame = hull.tag(STATES[hurt])[0] + ship.pose(charge, spent);
+  const rise = arriving(e, s, ship, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
+  const shown = rise || reels ? { ...e, x: e.x + reels * 2, y: e.y - rise * 2 } : e;
+  const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + Math.max(0, rise) });
   const [hx, hy] = hull.point('heavy', frame);
-  if (damaged && !s.hurt) {
-    s.hurt = true;
-    wounded(ship, hull, frame, view, x, y);
+  while (s.hurt < hurt) {
+    shed(view, hull, ship.sheds[s.hurt++], x, y);
+    s.struck = e.age;
+    light.flash(x, y, 120, '#ffd9a0', 0.3, 1.2);
   }
-  if (damaged) burning(ship, hull, frame, view, x, y, e.seed * 9);
+  if (hurt) burning(ship.fires[hurt], hull, frame, view, x, y, e.seed * 9);
   else
     for (const name of ship.smoke) {
       const [px, py] = hull.point(name, frame);
@@ -108,43 +213,57 @@ actor('mini', (e, view) => {
     if (s.heavy) light.flash(x + hx, y + hy, 90, ship.charge, 0.2, 1.1);
     else
       ['gun_l', 'gun_r'].forEach((name, n) => {
-        if (s.gun !== 2 && s.gun !== n) return;
+        if (!(s.gun & (1 << n))) return;
         const [gx, gy] = hull.point(name, frame), p = view.game.player;
         muzzle(view, x + gx, y + gy, p.x / 2 - (x + gx), p.y / 2 - (y + gy));
       });
   }
-  if (!s.settled && e.holdY && e.y >= e.holdY) {
-    s.settled = true;
-    if (view.sector.sea) fx.ring(x, y + 14, { from: 20, to: 84, life: 1.2, foam: 0.4, up: 0.12, width: 5 });
-  }
-  Object.assign(s, { x, y, frame, seen: time, stage: view.game.stage });
+  Object.assign(s, { x, y, frame, seen: time, stage: view.game.stage, lost: hurt });
 });
 
-function fall(view, hull, frame, x, y, vx, vy, lasts) {
-  const [mx, my] = hull.point('mass', frame);
+function breakUp(view, ship, s) {
+  const hull = ship.hull, [first] = hull.tag('wreck'), gone = new Set(ship.sheds.slice(0, s.lost).map(p => p.piece));
+  const parts = ship.death.filter(p => !gone.has(p.piece)).map(p => loosed(p, s.x, s.y));
+  const last = Math.max(...parts.map(p => p.at));
+  let pop = 0;
   view.fx.wreck({
-    x,
-    y,
-    vx,
-    vy,
+    x: s.x,
+    y: s.y,
     draw(w, v) {
-      const k = w.age / lasts, { fx } = v;
-      if (k < 1) {
-        w.x += w.vx * v.dt + v.drift * k;
-        w.y += (w.vy + 60 * k) * v.dt + v.slide * k;
-        const px = Math.round(w.x), py = Math.round(w.y), lift = Math.round(LIFT * (1 - k * k));
-        if (v.sector.sea) v.sea.shadow(hull, frame, px, py, lift);
-        put(lift > 8 ? v.air : v.low, hull, frame, px, py);
-        if (fx.random() < v.dt * 16) smoulder(v, px + mx + fx.random(-5, 5), py + my + fx.random(-5, 5), fx.random() < 0.4);
-        return true;
+      const { fx } = v, held = parts.filter(p => w.age < p.at), shake = w.age < last && Math.floor(w.age * 30) % 2 ? 1 : 0;
+      w.y += v.dt * 5;
+      const x = Math.round(w.x) + shake, y = Math.round(w.y);
+      while (pop < ship.pops.length && w.age >= ship.pops[pop]) {
+        const on = held[pop % Math.max(1, held.length)];
+        if (on) {
+          const [mx, my] = hull.point('mass', first + on.piece);
+          blast(v, x + mx + fx.random(-6, 6), y + my + fx.random(-6, 6), pop % 2);
+        }
+        pop++;
       }
-      const px = Math.round(w.x) + mx, py = Math.round(w.y) + my;
-      if (v.sector.airless) return false;
-      if (v.sector.sea && wet(v, px, py)) {
-        splash(v, px, py, 1);
-        flotsam(v, px, py, 1, 8);
-      } else blast(v, px, py, 0, !!v.sector.sea);
-      return false;
+      let live = false;
+      for (const p of parts) {
+        const frame = first + p.piece;
+        if (w.age < p.at) {
+          if (v.sector.sea) v.sea.shadow(hull, frame, x, y, LIFT);
+          put(v.air, hull, frame, x, y);
+          live = true;
+          continue;
+        }
+        if (p.state === 'falls' && !p.t) {
+          Object.assign(p, { x: w.x, y: w.y });
+          const [mx, my] = hull.point('mass', frame);
+          if (p.bang >= 0) blast(v, x + mx, y + my, p.bang);
+          if (p.bang > 1) v.light.flash(x + mx, y + my, 150, ship.charge, 0.4, 1.4);
+        }
+        if (p.state !== 'done' && !tumble(p, hull, frame, v)) p.state = 'done';
+        live ||= p.state !== 'done';
+      }
+      if (fx.random() < v.dt * 12 && held.length) {
+        const [mx, my] = hull.point('mass', first + held[0].piece);
+        smoulder(v, x + mx + fx.random(-10, 10), y + my + fx.random(-10, 10), false);
+      }
+      return live;
     },
   });
 }
@@ -159,13 +278,11 @@ effect('explode', (e, view, x, y) => {
     }
     if (!s || Math.hypot(c.x - x, c.y - y) < Math.hypot(s.x - x, s.y - y)) s = c;
   }
-  if (!s || Math.hypot(s.x - x, s.y - y) > 40) return;
-  afloat.delete(s);
-  const ship = SHIPS[s.stage] || SHIPS[1], hull = ship.hull, [first, last] = hull.tag('wreck'), { fx } = view;
-  for (let f = first; f <= last; f++) {
-    const [vx, vy] = ship.pieces[f - first] || [0, 0], [mx, my] = hull.point('mass', f);
-    fall(view, hull, f, s.x, s.y, vx, vy, 0.75 + (f - first) * 0.12);
-    if ((f - first) % 2) fx.after(0.18 + (f - first) * 0.1, (v, bx, by) => blast(v, bx, by, 0), s.x + mx, s.y + my);
+  if (!s || Math.hypot(s.x - x, s.y - y) > 40) {
+    blast(view, x, y, 2);
+    return;
   }
-  if (view.sector.sea && wet(view, x, y + 12)) fx.after(1.1, (v, bx, by) => slick(v, bx, by, 1, 6), x, y + 12);
+  afloat.delete(s);
+  breakUp(view, SHIPS[s.stage] || SHIPS[1], s);
+  if (wet(view, x, y + 12)) view.fx.after(1.6, (v, bx, by) => slick(v, bx, by, 1, 6), x, y + 12);
 });
