@@ -1,67 +1,64 @@
 import { art } from './core/atlas.js';
-import { keycap, measure, write } from './core/text.js';
-import { brass, ivory, slate, oxblood, graticule, INK, INK_SOFT, PAPER, panel, place, RED, rule, table } from './kit.js';
+import { keycap, measure, wrap, write } from './core/text.js';
+import { brass, ivory, oxblood, graticule, INK, panel, piece, place, table } from './kit.js';
 import { backdrop } from './backdrop.js';
-import { chartPlate } from './sides.js';
-import { actAt, sectorAt, SECTORS, STAGES, two } from '../campaign.js';
+import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
-const LOGO = art('ui/logo_compact'), CURSOR = art('ui/cursor'), WIDE = art('ui/chart_route', 800, 450), TALL = art('ui/chart_route_phone', 270, 480), PICTURE = art('title/interlude', 800, 450);
+const chart = (name, w, h, x, across) => ({ x, across, h, ...Object.fromEntries(['sheet', 'route', 'inked', 'lit'].map(layer => [layer, art(name + '#' + layer, w, h)])) });
+const LOGO = art('ui/logo_compact'), PICTURE = art('title/interlude', 800, 450);
+const WIDE = chart('ui/chart_route', 800, 450, 22, 126), TALL = chart('ui/chart_route_phone', 270, 284, 9, 42);
 export const CARD_TIME = 2.4;
 export const ACT_PAGE = 3;
 
-function disc(layer, x, y, r, tint) {
-  for (let dy = -r; dy <= r; dy++) { const half = Math.floor(Math.sqrt((r + .5) ** 2 - dy * dy)); layer.rect(x - half, y + dy, half * 2 + 1, 1, tint); }
-}
-
-function routeMarks(layer, x, y, step, current, { ink = INK, soft = INK_SOFT, ground = PAPER, inked = current } = {}) {
-  for (const k of STAGES.keys()) {
-    const cx = x + k * step, done = k < current;
-    if (k < 5) for (let dx = 9; dx < step - 8; dx += 5) layer.rect(cx + dx, y, 3, 1, k + dx / step < inked ? RED : soft);
-    disc(layer, cx, y, done || k === current ? 6 : 5, done || k === current ? RED : soft);
-    if (done) { for (let i = 0; i < 6; i++) layer.rect(cx - 2 + i, y + (i < 2 ? i : 2 - (i - 2)), 1, 1, ground); }
-    else { disc(layer, cx, y, 4, ground); if (k === current) disc(layer, cx, y, 1, RED); }
-    write(layer, two(k + 1), cx + 1, y + 10, { align: .5, shade: null, tint: k <= current ? ink : soft });
-  }
-}
-
 const head = (text, room) => measure(text, 'titling') <= room ? 'titling' : 'display';
 
-export function sectorCard(layer, w, h, stage, age, { still = false, touch = false } = {}) {
-  const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, route = wide ? WIDE : TALL;
-  const inked = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .25) / 1.1) * 16) / 16, landed = still || age > .12;
-  graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
-  const oy = Math.max(0, (h - (wide ? 450 : 480)) >> 1), ox = wide ? (w - 800) >> 1 : (w - 270) >> 1;
-  if (!route.standing) {
-    const [from] = route.tags['sector' + stage] || [0];
-    place(layer, route, from, ox, oy);
-  } else {
-    const px = ox + (wide ? 72 : 28), py = oy + (wide ? 82 : 12);
-    for (const off of [10, 5]) panel(layer, 'paper', px + off, py + off, 211, 267);
-    chartPlate(layer, stage, px, py - (landed ? 0 : 3), 0, false);
+function headline(layer, text, x, y, room, options) {
+  const lines = wrap(text, room, 'titling');
+  lines.forEach((line, k) => write(layer, line, x, y + k * 32, { size: 'titling', depth: 2, ...options }));
+  return y + lines.length * 32;
+}
+
+function flagTag(layer, x, y, name) {
+  panel(layer, 'tag', x, y, 150, 19);
+  write(layer, 'Flagship: ' + name, x + 18, y + 6, { size: 'text', shade: null, tint: INK });
+}
+
+function voyage(layer, { sheet, route, inked, lit, x: from, across, h }, stage, w, y, age, still) {
+  const here = stage - 1, pitch = Math.min(across, Math.floor((w - 12 - across * 2) / 4)), at = k => k * pitch + (k > here ? across - pitch : 0), left = (w - at(5) - across) >> 1;
+  const flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .3) / .9) * 18) / 18, rise = Math.round(h * flown);
+  for (const k of STAGES.keys()) {
+    const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, left + at(k), y + top);
+    strip(sheet);
+    strip(route);
+    if (k < here) strip(inked, k === here - 1 ? h - rise : 0);
   }
-  const [ax, y] = wide ? [ox + 340, oy + 104] : [w >> 1, oy + 292];
-  const align = wide ? 0 : .5, size = head(sector.name, wide ? w - ax - 20 : w - 16), tall = size === 'titling', by = tall ? 14 : 0;
-  write(layer, act.name + '   ' + act.title, ax, y, { align, tint: brass[4] });
-  write(layer, 'SECTOR ' + two(stage), ax, y + 22, { align, size: 'display', depth: 2, tint: oxblood[4] });
-  if (landed) write(layer, sector.name, ax, y + (tall ? 45 : 44) - (still || age > .17 ? 0 : 3), { align, size, depth: 2 });
-  const long = measure(sector.name, size), left = wide ? ax : ax - (long >> 1);
-  rule(layer, 'route', left, y + 64 + by, Math.round(long * inked));
-  write(layer, sector.line, ax, y + 76 + by, { align, size: 'text', tint: ivory[4] });
-  const tag = Math.max(150, measure('Flagship: ' + sector.flagship, 'text') + 34), tx = wide ? ax : ax - (tag >> 1);
-  panel(layer, 'tag', tx, y + 96 + by, tag, 19);
-  write(layer, 'Flagship: ' + sector.flagship, tx + 18, y + 102 + by, { size: 'text', shade: null, tint: INK });
-  if (!wide) routeMarks(layer, (w >> 1) - 85, y + 136 + by, 34, stage - 1, { ink: ivory[5], soft: slate[3], ground: table[1], inked: stage - 2 + inked });
-  else STAGES.forEach(n => {
-    const ry = y + 132 + by + (n - 1) * 13, tint = n === stage ? ivory[5] : n < stage ? ivory[3] : slate[3], here = SECTORS[n];
-    if (n === stage) place(layer, CURSOR, 0, ax - 12, ry - 2);
-    const from = write(layer, two(n) + '  ' + here.name, ax, ry, { tint }) + 5, to = ax + 250 - measure(here.flagship);
-    for (let x = from; x < to - 4; x += 4) layer.rect(x, ry + 5, 1, 1, tint);
-    write(layer, here.flagship, ax + 250, ry, { align: 1, tint });
-    if (n < stage) layer.rect(ax - 3, ry + 3, Math.round((from - ax) * (n === stage - 1 ? inked : 1)), 1, RED);
-  });
-  if (!wide) return;
-  place(layer, LOGO, LOGO.tag('dark')[0], Math.max(16, ox + 16), oy + 10);
-  if (!touch) write(layer, keycap('ENTER') + ' fly on', Math.min(w - 16, ox + 764), oy + 426, { align: 1, size: 'text', tint: ivory[3] });
+  piece(layer, lit, here, from + here * across, 0, across, h, left + at(here), y - (still || age > .12 ? 0 : 3));
+  return left;
+}
+
+export function sectorCard(layer, w, h, stage, age, { still = false, touch = false } = {}) {
+  const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > .12;
+  const slip = still || age > .17 ? 0 : 3, heading = act.name + '   ' + act.title;
+  graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
+  if (wide) {
+    const oy = Math.max(0, (h - 450) >> 1), left = voyage(layer, WIDE, stage, w, oy, age, still) + 2, right = w - left;
+    place(layer, LOGO, LOGO.tag('dark')[0], left - 8, oy + 10);
+    write(layer, heading, left, oy + 42, { tint: brass[4] });
+    if (landed) headline(layer, sector.name, left, oy + 58 - slip, 500);
+    write(layer, 'SECTOR ' + two(stage), right, oy + 42, { align: 1, size: 'display', depth: 2, tint: oxblood[4] });
+    write(layer, sector.line, right, oy + 62, { align: 1, size: 'text', tint: ivory[4] });
+    flagTag(layer, right - 148, oy + 76, sector.flagship);
+    if (!touch) write(layer, keycap('ENTER') + ' fly on', right - 12, oy + 426, { align: 1, size: 'text', tint: ivory[3] });
+    return;
+  }
+  const cx = w >> 1, lines = wrap(sector.name, 262, 'titling').length, top = Math.max(8, (h - 366 - lines * 32) >> 1);
+  write(layer, heading, cx, top, { align: .5, tint: brass[4] });
+  write(layer, 'SECTOR ' + two(stage), cx, top + 13, { align: .5, size: 'display', depth: 2, tint: oxblood[4] });
+  if (landed) headline(layer, sector.name, cx, top + 34 - slip, 262, { align: .5 });
+  const y = top + 36 + lines * 32;
+  voyage(layer, TALL, stage, w, y, age, still);
+  write(layer, sector.line, cx, y + 288, { align: .5, size: 'text', tint: ivory[4] });
+  flagTag(layer, cx - 75, y + 300, sector.flagship);
 }
 
 export function actPage(layer, w, h, stage, age, { still = false } = {}) {

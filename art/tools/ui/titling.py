@@ -68,7 +68,7 @@ def letters():
     g = new("J", 18); g.box(10, 0, 18, 18).add(g.ring(9, 17, 9, 9, N, K, N, N) & (g.y > 17)).box(0, 14, 3, 18)
     g = new("K", 25); g.box(0, 0, K, CAP).slant(21, 7, N + 1, 0, 16).slant(10, 17, K, 10, CAP)
     g = new("L", 19); g.box(0, 0, K, CAP).box(0, 23, 19, CAP).box(16, 18, 19, CAP)
-    g = new("M", 32); g.box(0, 0, K, CAP).slant(8, 16.5, M, 0, 20).slant(25.5, 18.5, N, 0, 20).box(29, 0, 32, CAP)
+    g = new("M", 32); g.box(0, 0, K, CAP).slant(8, 16.5, M, 0, 20).slant(24, 18.5, N, 0, 20).box(27, 0, 32, CAP)
     g = new("N", 25); g.box(0, 0, N, CAP).slant(1, 14, K).box(22, 0, 25, CAP)
     g = new("O", 26); g.add(g.ring(13, 13, 13, 13))
     g = new("P", 23); g.box(0, 0, K, CAP).add(bowl(g, 0, 0, 23, 15, 14))

@@ -13,31 +13,16 @@ const BADGES = Object.fromEntries(['vesper', 'aurelia', 'crown', 'leviathan', 'h
 const BARE = { shade: null };
 const tagged = (sprite, name) => sprite.tag(name)[0];
 
-export function chartPlate(layer, stage, x, y, progress = 0, named = true) {
-  const [print, route, inked] = PLATES[stage] || PLATES[1], sector = sectorAt(stage), label = two(stage) + ' ' + sector.name;
+function chartPlate(layer, stage, x, y, progress) {
+  const [print, route, inked] = PLATES[stage] || PLATES[1], label = two(stage) + ' ' + sectorAt(stage).name, stop = Math.round(progress * (inked.length - 1));
   panel(layer, 'chart', x, y, 211, 267);
-  if (print.standing) blank(layer, x + 14, y + 14, progress);
-  else {
-    const stop = Math.round(progress * (inked.length - 1));
-    place(layer, print, Math.min(stop, print.length - 1), x + 14, y + 14);
-    place(layer, route, Math.min(stop, route.length - 1), x + 14, y + 14);
-    if (progress > 0) place(layer, inked, stop, x + 14, y + 14);
-  }
-  if (!named) return;
+  place(layer, print, Math.min(stop, print.length - 1), x + 14, y + 14);
+  place(layer, route, Math.min(stop, route.length - 1), x + 14, y + 14);
+  if (progress > 0) place(layer, inked, stop, x + 14, y + 14);
   const w = measure(label) + 10;
   layer.rect(x + 18, y + 18, w, 15, PAPER);
   layer.outline(x + 18, y + 18, w, 15, INK);
   write(layer, label, x + 23, y + 23, { ...BARE, tint: INK });
-}
-
-function blank(layer, x, y, progress) {
-  for (let k = 10; k < 178; k += 28) layer.rect(x + k, y, 1, 236, INK_FAINT);
-  for (let k = 8; k < 236; k += 28) layer.rect(x, y + k, 178, 1, INK_FAINT);
-  for (let k = 26; k < 222; k += 6) layer.rect(x + 88, y + k, 1, 3, INK_SOFT);
-  const run = Math.round(196 * progress);
-  layer.rect(x + 88, y + 222 - run, 2, run, RED);
-  layer.outline(x + 84, y + 17, 9, 9, RED_DEEP);
-  write(layer, 'UNSURVEYED', x + 89, y + 228, { ...BARE, align: .5, tint: INK_SOFT });
 }
 
 function stores(layer, x, y, wide, p) {
