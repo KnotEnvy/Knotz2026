@@ -18,8 +18,8 @@ AIRCRAFT = [(f"aircraft/{n}", g) for n in ("kestrel", "manta", "wraith") for g i
     [(f"aircraft/{n}", SEA) for n in ("escort", "escort_manta", "escort_wraith")] + \
     [(f"fx/{c}_{k}", STORM) for c in ("kestrel", "manta", "wraith") for k in ("flame", "shot", "muzzle")] + [("fx/hit_core", STORM)]
 BOSS = [("bosses/vesper", SEA), ("bosses/vesper_turret", SEA), ("bosses/vesper_side_turret", SEA), ("bosses/vesper_core", STORM),
-        ("bosses/vesper_charge", STORM), ("bosses/vesper_engine", STORM), ("bosses/vesper_fire", STORM), ("bosses/vesper_lights", STORM),
-        ("bosses/vesper_wash", SEA), ("bosses/vesper_wreck", SEA)] + [(f"bosses/vesper_piece_{n}", SEA) for n in vesper.PIECES]
+        ("bosses/vesper_charge", STORM), ("bosses/vesper_engine", STORM), ("bosses/vesper_lights", STORM), ("bosses/vesper_burn", STORM),
+        ("bosses/vesper_wreck", SEA)] + [(f"bosses/vesper_piece_{n}", SEA) for n in (*vesper.SHED, *vesper.PIECES)]
 STAGE = {1: dict(boss=(135, 100), player=(128, 372, 3), tell=None, fire=False),
          2: dict(boss=(104, 104), player=(150, 380, 1), tell="main", fire=False),
          3: dict(boss=(170, 100), player=(96, 364, 9), tell="side", fire=True)}
@@ -39,8 +39,6 @@ def scene(phase):
     s.open_water()
     s.chunk("reef", 186, 300)
     s.surface(2.0)
-    wash = frames("bosses/vesper_wash")[phase % 4]
-    s.put(wash, bx, by + wash.shape[0] // 2 - 60)
     hull, player = frames("bosses/vesper")[phase - 1], frames("aircraft/kestrel")[pose]
     s.shade[:] = 0
     s.shadow(hull, bx + 12, by + 17, 2)
@@ -52,11 +50,11 @@ def scene(phase):
         for rack in vesper.RACKS.values():
             s.put(scout, *at(rack))
     s.put(hull, bx, by)
-    engine, fire = frames("bosses/vesper_engine"), frames("bosses/vesper_fire")
+    engine = frames("bosses/vesper_engine")
     for n, (name, nozzle) in enumerate(vesper.NOZZLES.items()):
-        if name not in vesper.DEAD.get(phase - 1, ()):
+        if name not in vesper.BROKEN.get(phase - 1, ()):
             flame = engine[n % 3]
-            s.put_at(flame, bx + nozzle[0] - 3, by + nozzle[1] - flame.shape[0] + 1)
+            s.put_at(flame, bx + nozzle[0] - 3, by + nozzle[1] - flame.shape[0] + 3)
     s.put(frames("bosses/vesper_core")[0 if phase == 1 else 5 + phase], *at(vesper.CORE))
     guns = {"gun_l": "side", "gun_r": "side", "gun_a": "main", "gun_b": "main"}
     charge = frames("bosses/vesper_charge")
@@ -73,9 +71,8 @@ def scene(phase):
     s.put(lights[(phase - 1) * 6], bx, by)
     if cast["tell"]:
         s.put(lights[(phase - 1) * 6 + (2 if cast["tell"] == "main" else 4)], bx, by)
-    for n, point in enumerate(vesper.FIRES.get(phase - 1, {}).values()):
-        flame = fire[n % 4]
-        s.put_at(flame, bx + point[0] - 4, by + point[1] - 12)
+    if phase > 1:
+        s.put(frames("bosses/vesper_burn")[(phase - 2) * 4], bx, by)
     if cast["fire"]:
         ball = frames("fx/shot_round")
         for ring, reach in enumerate((30, 62, 94, 126)):
