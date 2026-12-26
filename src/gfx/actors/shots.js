@@ -6,6 +6,7 @@ import { CYAN, STEEL } from '../fx/effects.js';
 const BOLT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('fx/bolt_' + ship)]));
 const CORE = color('#fffae6'), AZURE = color('#4286ec'), PALE = color('#92c6ff'), DEEP = color('#224ea8'), WARM = color('#f67e22');
 const COLS = 18, ROWS = 30, CELL = 15;
+const NOSE = 20, WAKE = 46, SPAN = 26;
 const crowd = new Uint8Array(COLS * ROWS);
 
 function survey(bullets) {
@@ -17,6 +18,11 @@ function survey(bullets) {
   }
 }
 const faint = (x, y) => crowd[Math.max(0, Math.min(ROWS - 1, Math.floor(y / CELL))) * COLS + Math.max(0, Math.min(COLS - 1, Math.floor(x / CELL)))] > 0;
+
+function near(x, y, view) {
+  const p = view.game.player, ahead = view.px(p.y) - y;
+  return Math.abs(x - view.px(p.x)) > SPAN || ahead > WAKE || ahead < -NOSE ? 0 : ahead < NOSE ? 2 : 1;
+}
 
 function streak(layer, x, y, vx, vy, length, core, edge) {
   const v = Math.hypot(vx, vy) || 1, tx = x - vx / v * length, ty = y - vy / v * length;
@@ -39,8 +45,10 @@ function rocket(s, x, y, view) {
 }
 
 function main(s, x, y, view) {
+  const close = near(x, y, view);
+  if (close > 1) return;
   const sprite = BOLT[view.game.player.shipId];
-  view.shots.whole(sprite, sprite.at(s.age, (faint(x, y) ? 'faint' : 'bolt') + (s.heft || 0)), x, y);
+  view.shots.whole(sprite, sprite.at(s.age, (close || faint(x, y) ? 'faint' : 'bolt') + (s.heft || 0)), x, y);
 }
 
 const small = (core, edge) => (s, x, y, view) => faint(x, y) ? streak(view.shots, x, y, s.vx, s.vy, 5, AZURE, DEEP) : streak(view.shots, x, y, s.vx, s.vy, 6, core, edge);
