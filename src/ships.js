@@ -7,6 +7,7 @@ export const SHIPS = {
     fire: 4,
     hull: 3,
     text: 'Spread cannons and a nova that clears the sky. Good at everything.',
+    arms: ['Wall of bolts', 'Flak all round', 'Hits hardest'],
   },
   manta: {
     name: 'MANTA',
@@ -16,6 +17,7 @@ export const SHIPS = {
     fire: 5,
     hull: 5,
     text: 'Homing missiles behind layered shields. Slow, and hard to stop.',
+    arms: ['Seeking missiles', 'Slow torpedoes', 'Adds a shield'],
   },
   wraith: {
     name: 'WRAITH',
@@ -25,6 +27,7 @@ export const SHIPS = {
     fire: 3,
     hull: 2,
     text: 'A rail that pierces and ghosts that orbit. Fast, thin-skinned, exact.',
+    arms: ['Piercing rails', 'Orbiting ghosts', 'Shots to score'],
   },
 };
 export { SHIP_IDS } from './game.js';

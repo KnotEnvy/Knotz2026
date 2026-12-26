@@ -10,7 +10,7 @@ import { deckKey, drawDeck } from './deck.js';
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'),
   NEEDLE = art('ui/panel_wake_dial#needle');
 const LOGO = art('ui/logo_compact'), FLAG = art('ui/stamp_flagship'), SEAL = art('ui/stamp_cleared'),
-  SPOT = [0, [-68, -4], [-68, -4], [-68, -4], [10, 14], [-68, -4], [-68, -14]];
+  SPOT = [0, [-68, -4], [-68, -4], [-68, -4], [8, 27], [-68, -4], [-68, -14]];
 const PLATES = [null, ...[1, 2, 3, 4, 5, 6].map(k => ['print', 'route', 'inked'].map(layer => art('ui/chart_sector' + k + '#' + layer)))];
 const BADGES = arts(
   'ui/badge_',

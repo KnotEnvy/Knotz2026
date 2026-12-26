@@ -9,11 +9,13 @@ import { encodePng } from './tools/png.mjs';
 const root = resolve(import.meta.dirname, '..'), art = join(root, 'art');
 const SCALE = 4, SHEET = 256;
 const TOUCH = { x: 8, y: 7, w: 13, h: 9, sink: 3, across: 30, down: 28 }, EMBLEM = [6, 5, 18, 14];
+const PICTURES = new Set(['key-rest', 'key-focus', 'key-pressed', 'touch-down', 'rule-route', 'badge-focus']);
 const FLIGHT = [['wraith', 540, 118], ['manta', 442, 158], ['kestrel', 330, 214]];
 
 const css = [];
 let sheets = null;
 const url = name => `url(../assets/ui/${name}.png)`;
+const rule = (name, body) => PICTURES.has(name) || css.push(`.${name}{${body}}`);
 const save = (path, image) => writeFile(join(root, 'assets', path), encodePng(image.w, image.h, image.data));
 const saveUi = (name, image) => save(`ui/${name}.png`, grow(image, SCALE));
 const raw = (name, frame = 0) => sheets.get(name).read(frame);
@@ -34,7 +36,7 @@ async function nine(name, image, [left, top, right, bottom]) {
   await saveUi(name, image);
   const cuts = [top, right, bottom, left], widths = cuts.map(n => n + 'px').join(' '),
     slices = cuts.map(n => n * SCALE).join(' ');
-  css.push(`.${name}{border-style:solid;border-width:${widths};border-image:${url(name)} ${slices} fill ${name === 'chart' ? 'repeat' : 'stretch'}}`);
+  rule(name, `border-style:solid;border-width:${widths};border-image:${url(name)} ${slices} fill ${name === 'chart' ? 'repeat' : 'stretch'}`);
 }
 
 async function nines() {
@@ -62,7 +64,7 @@ async function tiles() {
     for (const state of states) {
       const image = await tagged(name, state), file = state ? `${key}-${state}` : key;
       await saveUi(file, image);
-      css.push(`.${file}{height:${image.h}px;background:${url(file)} 0 0/${image.w}px ${image.h}px repeat-x}`);
+      rule(file, `height:${image.h}px;background:${url(file)} 0 0/${image.w}px ${image.h}px repeat-x`);
     }
 }
 
@@ -82,9 +84,8 @@ async function blinking() {
   for (const [name, source] of [['cursor', 'ui/cursor'], ['badge-focus', 'ui/badge_focus']]) {
     const image = strip([await raw(source, 0), await raw(source, 1)]);
     await saveUi(name, image);
-    css.push(
-      `.${name}{width:${image.frame}px;height:${image.h}px;background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} 0.6s steps(2) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`,
-    );
+    rule(name, `width:${image.frame}px;height:${image.h}px;background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} 0.6s steps(2) infinite`);
+    css.push(`@keyframes ${name}{to{background-position-x:-${image.w}px}}`);
   }
 }
 
