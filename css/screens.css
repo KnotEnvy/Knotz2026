@@ -92,6 +92,7 @@
 .deck{position:absolute;left:580px;top:341px;width:204px;display:grid;grid-template-columns:98px 98px;gap:6px 8px}
 #launchButton{grid-column:span 2;height:36px;font:16px/14px "Atlas Display"}
 #hangarScreen:not(:has(.key:focus,.key:hover,.badge:focus)) #launchButton{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}
+#launchButton:focus::before{content:"";position:absolute;left:12px;top:5px;width:6px;height:11px;background:var(--ivory);clip-path:polygon(0 0,2px 0,2px 2px,4px 2px,4px 4px,6px 4px,6px 7px,4px 7px,4px 9px,2px 9px,2px 11px,0 11px)}
 #launchButton:active{border-image-source:url(../assets/ui/key-pressed.png)!important}
 #hangarScreen .hints{position:absolute;left:18px;bottom:15px}
 [data-snug=true] #hangarScreen .page{--page:704px}
@@ -125,6 +126,7 @@
 [data-wide=false] .card{width:34px;height:34px;border:0;background:none;position:relative;left:auto}
 [data-wide=false] .card b,[data-wide=false] .card .label,[data-wide=false] .card .text,[data-wide=false] .card .cursor{display:none}
 [data-wide=false] .card .art{left:3px;top:4px}
+[data-wide=false] .card:focus::after{content:"";position:absolute;left:0;top:-2px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
 [data-wide=false] .card[aria-checked=true]{left:auto}
 [data-wide=false] .card[aria-checked=true] .art{top:1px}
 [data-wide=false] .card[aria-checked=true]::before{left:9px;top:32px;width:15px;height:2px}
