@@ -6,7 +6,7 @@ import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
 import { surge } from './place.js';
 import { along, drawStage } from './stage.js';
-import { interludeProgress } from '../../timeline.js';
+import { BOSS_WARNING_LEAD, bossWarningProgress, interludeProgress } from '../../timeline.js';
 
 const STAGE = layout('world/sector4');
 const FLAMES = [art('world/sea_fire'), art('world/sea_fire_small')];
@@ -14,6 +14,7 @@ const PALL = art('world/pall');
 const sea = states.typhoon, { mountain } = sea;
 const FIELD = 620;
 const LADEN = 118;
+const QUENCH = 0.8;
 const EMBER = '#e2582a';
 const WEATHER = [
   { at: 0, height: 0.7, breaks: 0.92, fall: 0.18 },
@@ -64,6 +65,11 @@ function smoke(view, x, y, rate, low = false) {
     });
 }
 
+function burning({ game }) {
+  if (game.boss || interludeProgress(game) >= 0) return 0;
+  return 1 - Math.min(1, (Math.max(0, bossWarningProgress(game)) * BOSS_WARNING_LEAD) / QUENCH);
+}
+
 function flame(view, x, y, i, small = false) {
   const sprite = FLAMES[small ? 1 : 0], { time } = view;
   view.sea.glow.frame(sprite, sprite.glow[sprite.at(time * (0.9 + (i % 3) * 0.1) + i * 0.37)], x, y);
@@ -84,9 +90,10 @@ const OWN = {
     if (view.dt && bow > -20 && bow < 440 && water.ridge(x + 8 + view.across, bow - 10 - view.scroll) > 0.8 && view.fx.random() < view.dt * 5)
       view.fx.breaker(x + view.fx.random(-12, 12), bow);
     if (e.tow) for (let k = 0; k < 6; k++) water.under.rect(x, y - (e.sprite.h >> 1) - k * 3, 1, 2, 0xff40382c);
-    if (!e.ablaze) return;
-    light.add(x, y, 110, EMBER, 0.4 + 0.06 * Math.sin(view.time * 11 + e.x));
-    e.ablaze.forEach(([dx, dy], i) => {
+    const left = e.ablaze ? burning(view) : 0;
+    if (left <= 0) return;
+    light.add(x, y, 110, EMBER, (0.4 + 0.06 * Math.sin(view.time * 11 + e.x)) * left);
+    e.ablaze.slice(0, Math.ceil(e.ablaze.length * left)).forEach(([dx, dy], i) => {
       flame(view, x + dx, y + dy, i, i > 0);
       smoke(view, x + dx, y + dy - 12, 1.4);
     });
@@ -101,7 +108,7 @@ const OWN = {
     view.sea.vessel(e.sprite, e.sprite.at(view.time * 1.2 + e.x), x, y, { vx: view.flow.across, vy: -7, wash: 0.8, wake: 0.5, reach: 0.9 });
   },
   fire(view, e, x, y) {
-    const { sea: water, light, dt, time } = view, left = 1 - Math.min(1, Math.max(0, interludeProgress(view.game)) * 2.8);
+    const { sea: water, light, dt, time } = view, left = burning(view);
     if (left <= 0) return;
     for (let i = 0; i < 2; i++)
       water.splat(x + view.fx.random(-1.2, 1.2) * e.reach, y + view.fx.random(-0.7, 1.1) * e.reach, view.fx.random(6, 20), view.fx.random(4, 11), {
@@ -116,7 +123,9 @@ const OWN = {
     }
   },
   spout(view, e, x, y) {
-    const { sea: water, low, dt, time } = view;
+    const { sea: water, low, dt, time, game } = view;
+    if (y < 0) e.held = !!game.boss || bossWarningProgress(game) >= 0;
+    if (e.held) return;
     water.splat(x + 3, y, 30, 17, { ring: 7, foam: dt * 1.4, air: dt * 5 });
     low.sprite(e.sprite, e.sprite.at(time), x, y - 74, LIT);
   },
