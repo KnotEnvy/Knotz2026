@@ -289,13 +289,13 @@ export function drawSides(layer, view, around) {
   else if (best) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage && !model.small) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
-  if (left >= OUTER + gap) {
+  if (left >= OUTER + gap && !model.small) {
     voyageLog(layer, left - gap - OUTER, fy + 12, game);
     flightLog(layer, right + wide + gap, fy + 12, game);
     if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA');
   }
   if (model.touch) {
-    if (model.small) phaseCard(layer, right, fy + 166, wide - 60, game);
+    if (model.small) phaseCard(layer, right, fy + 166, wide - model.thumb - 9, game);
     else dossier(layer, right, fy + 166, wide - 56, game, model);
     return;
   }

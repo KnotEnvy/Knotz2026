@@ -200,7 +200,7 @@
 .pause-board nav .cursor{display:none}
 .pause-board [class^=rule]{margin:2px 0}
 #pauseScreen .stores{display:none}
-[data-deck=true] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 70px)/2);gap:5px 12px;color:var(--ivory)}
+[data-deck=true] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 64px)/2);gap:2px 12px;color:var(--ivory)}
 [data-deck=true] #pauseScreen .stores .text{color:var(--dim)}
 #pauseScreen .stores li{grid-template-columns:15px 1fr auto}
 #pauseScreen .stores .num{grid-column:3;grid-row:1/span 2}
@@ -309,6 +309,9 @@
 [data-touch=true] :is(.key,.entry){min-height:var(--thumb)}
 [data-touch=true] .setting{min-height:var(--thumb)}
 [data-touch=true] .setting:has(.text){min-height:max(31px,var(--thumb))}
+[data-touch=true] .slider input{inset:calc((15px - var(--thumb))/2) 0;height:var(--thumb);touch-action:none}
+[data-touch=true] #hangarScreen :is(.turn,.card){min-width:var(--thumb);min-height:var(--thumb)}
+[data-touch=true] #hangarScreen .badge{min-height:var(--thumb)}
 [data-touch=true] :is(.half,.desk){gap:0}
 [data-touch=true] .half .rule-pencil{margin:4px 0}
 [data-touch=true][data-wide=false] .pause-board nav{grid-template-columns:1fr 1fr}
@@ -357,7 +360,9 @@
 #stage[data-low=true] .desk>.rule-pencil{display:none}
 #stage[data-low=true] .kit{display:flex}
 
-#stage[data-low=true] #endScreen .record{left:var(--from);right:auto;top:10px;bottom:auto;width:264px;max-height:none}
+#stage[data-low=true] #endScreen .record{left:var(--from);right:auto;top:7px;bottom:auto;width:264px;max-height:none;padding-bottom:3px}
+#stage[data-low=true] #endScreen .record dl{gap:3px;margin:5px 0 6px}
+#stage[data-low=true] #endScreen .record ul{gap:4px;margin-bottom:6px}
 #stage[data-low=true] #endScreen .record :is(.rule-pencil:has(+.track-made),.track-made){display:none}
 #stage[data-low=true] #endScreen .record :is(.medals,ul,.rule-pencil:has(+.medals)):not([hidden]){display:grid}
 #stage[data-low=true] #endScreen header{left:calc(var(--from) + 280px);right:var(--to);top:16px;justify-items:start;text-align:left}

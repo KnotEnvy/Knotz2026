@@ -38,6 +38,7 @@ function frame({ width, height, ratio, coarse, inset }, scale, upright, low = fa
     sill,
     deck,
     head,
+    thumb,
     low,
     wide: w >= WIDE && !low,
     small: scale / ratio < 1,
@@ -56,7 +57,7 @@ export function compose({ ratio = 1, coarse = false, even = false, inset = NONE,
     ? Math.max(1, whole)
     : coarse && !upright && narrow && across / WIDE >= room * TABLET
       ? across / WIDE
-      : (whole >= 2 && (flanked || snug >= (coarse ? 0.8 : SNUG))) || (whole === 1 && room <= 1.15)
+      : (whole >= 2 && (flanked || snug >= (coarse && room >= ratio ? 0.8 : SNUG))) || (whole === 1 && room <= 1.15)
         ? whole
         : Math.max(0.25, room);
   return frame(view, scale, upright);
@@ -141,6 +142,6 @@ export class Layout {
     dataset.low = b.low;
     dataset.small = b.small;
     dataset.tall = !b.wide && b.h - b.top - b.bottom >= 600;
-    style.setProperty('--thumb', Math.ceil(44 / b.css) + 'px');
+    style.setProperty('--thumb', b.thumb + 'px');
   }
 }

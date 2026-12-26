@@ -52,6 +52,7 @@ export class Flight {
     return Object.assign(readout, {
       wide: box.wide,
       small: box.small,
+      thumb: Math.max(50, box.thumb),
       touch: box.coarse,
       sill: box.sill,
       deck: box.deck,
@@ -71,7 +72,7 @@ export class Flight {
 
   still(tone = '') {
     const { game, renderer } = this.shell;
-    const drawn = renderer.draw(game, 0, Object.assign(this.model, { tone }));
+    const drawn = renderer.draw(game, 0, Object.assign(this.model, { tone })) || (renderer.page(waitPage), false);
     this.readout.tone = '';
     return drawn;
   }
