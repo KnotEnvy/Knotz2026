@@ -164,7 +164,7 @@ def tower(seed, width, height, lean_x=0.0, crown=1.35, size=None, skirt=True):
     """A turret of cumulus climbing out of the deck: a broad ragged foot, a waist, a boiling crown."""
     heap = Billows(seed)
     rng, r0 = heap.rng, width / 2
-    z, steps = 0.0, int(height / (r0 * .42)) + 1
+    steps = int(height / (r0 * .42)) + 1
     for k in range(steps):
         t = k / max(1, steps - 1)
         reach = r0 * (1.05 - .5 * np.sin(np.pi * min(1, t * 1.25)) * .8 + (crown - .95) * max(0, t - .6) / .4 * .5)

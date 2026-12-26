@@ -4,7 +4,6 @@ from functools import partial
 import numpy as np
 
 import forge
-import harbour as H
 import life
 import ocean
 import palette

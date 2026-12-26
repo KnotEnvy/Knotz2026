@@ -8,7 +8,6 @@ import cloud
 import earth
 import forge
 import orbital
-import palette
 import skyworks as works
 from build_yards import write
 
