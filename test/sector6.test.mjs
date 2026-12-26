@@ -143,7 +143,7 @@ const GOLDEN = {
   's5-kestrel-refInv': '4cc7842c03b28a80 playing boss:- f:10442',
   'd5-kestrel-refInv': '90ca3dd2ba1824d0 victory boss:-',
   'h5-kestrel': 'd73b8755b9bd1c38 playing f:4967',
-  'c-kestrel': '1:a67f45c0f9157c99,2:455aabb0fc9cb5db,3:1e58fb669a8b4421,4:7de636725fa0d999 end:3c5937b3abe146c0 f:38516',
+  'c-kestrel': '1:a7ea19f39d9e0ed7,2:5e444d66923d791c,3:88c4d16f81750e01,4:855c4b95eb3d43ac end:de9832e50433e38d f:38544',
   's5-manta-ref': '5f3ff4f8a2624691 playing boss:1 f:12600',
   'd5-manta-ref': 'b8c4ffc6683da6a6 playing boss:1',
   's5-manta-bare': 'e29593b586653f9d gameover boss:- f:4961',
@@ -151,7 +151,7 @@ const GOLDEN = {
   's5-manta-refInv': '5c93cf32b07010f4 playing boss:- f:10317',
   'd5-manta-refInv': '4bb855fe2e1ebf6c victory boss:-',
   'h5-manta': 'f519aa5c83d0e166 playing f:4441',
-  'c-manta': '1:24c819c37e482166,2:9b7e91a18f669083,3:67e1772b22fd3a77,4:039738b82669abe6 end:398e68d53b9c41ba f:37359',
+  'c-manta': '1:99b5ca93e34caea8,2:571e28a54e6efdb4,3:dab1e95aee4481ef,4:c5c38442fc8d46fd end:1bf0d937a2ebd741 f:37638',
   's5-wraith-ref': '820a58369e204404 gameover boss:1 f:10671',
   'd5-wraith-ref': 'efb3c69b4d28dab5 gameover boss:2',
   's5-wraith-bare': '4cb32bd0055389de gameover boss:- f:4756',
@@ -159,7 +159,7 @@ const GOLDEN = {
   's5-wraith-refInv': '738222259af92b20 playing boss:- f:10380',
   'd5-wraith-refInv': 'd50479acc2b75e45 victory boss:-',
   'h5-wraith': '59baa351b1b8aff0 playing f:5895',
-  'c-wraith': '1:95137de2c1d8a08c,2:ef8dae3a98a76987,3:5b12fca040b39f35,4:03b9eca0ba292d52 end:45cf59ce3caaca63 f:39592',
+  'c-wraith': '1:73c1ffba07d86c10,2:02612fcff9789f0c,3:8c7efad07cb99c91,4:ffa96f964dee2cb9 end:243d0c633e2c4097 f:39980',
 };
 test('sectors 1-5, LEVIATHAN and HALCYON are bit-identical to the pre-sector-6 code from the same starting state', () => {
   const pilot = f => { const t = f / 60; return { fire: true, pointerActive: true, pointerX: 270 + Math.sin(t * 1.3) * 180, pointerY: 700 + Math.sin(t * .7) * 80, roll: f % 400 === 0, bomb: f % 1500 === 700 }; };

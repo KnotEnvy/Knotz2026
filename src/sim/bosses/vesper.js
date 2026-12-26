@@ -1,4 +1,7 @@
 export const vesper = {
+  _vesperGuns(phase,salvo) {
+    return phase===1?(salvo%2===0?"blr":"b"):phase===2?(salvo%2===0?"lra":"lr"):salvo%3===0?"ba":"b";
+  },
   _vesperFire(e,salvo,speed,sway) {
     const p=this.player,phase=e.phase;
     if(phase===1) {
