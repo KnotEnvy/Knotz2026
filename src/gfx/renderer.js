@@ -157,6 +157,8 @@ export class Renderer {
     words.length = 0;
     view.mounts.clear();
     sea.begin(view.scroll, game.time, view.across);
+    view.sky = sector.sky || null;
+    view.sky?.begin(view);
     sector.draw(view);
     const boss = game.boss;
     if (boss && !boss.dead) (actorFor('boss:' + boss.name) || actorFor('boss'))?.(boss, view);
@@ -187,7 +189,10 @@ export class Renderer {
     if (usesSea) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
     else sector.render(this.scene, this.light, view);
     gpu.into(this.scene);
-    for (const name of ORDER) batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
+    for (const name of ORDER) {
+      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
+      if (name === 'air') sector.veil?.(this.scene, this.light, view);
+    }
     this.stats.calls = batch.calls;
     this.stats.sprites = all.reduce((n, l) => n + l.count, 0);
     this.stats.frames++;

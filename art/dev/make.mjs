@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { decks } from './sky.mjs';
 
 const here = import.meta.dirname;
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 255];
@@ -203,6 +204,8 @@ nyoorrn
 .nyorn.
 ..nrn..
 ...n...`);
+
+for (const deck of decks({ Pix, ramp, value, hash, clamp })) sprite(...deck);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

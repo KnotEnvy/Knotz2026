@@ -10,7 +10,7 @@ class Sprite {
     this.missing = true;
     this.w = this.h = this.px = this.py = 0;
     this.frames = [];
-    this.glow = this.waterline = this.terrain = this.bed = null;
+    this.glow = this.waterline = this.terrain = this.bed = this.height = this.relief = null;
     this.tags = {};
     this.points = {};
     this.length = 0;
@@ -88,14 +88,14 @@ export function choose(available) {
 function fill(sprite, source) {
   const list = frames => frames ? frames.map(f => f ? { page: f[0], u: f[1], v: f[2], w: f[3], h: f[4], ox: f[5], oy: f[6] } : null) : null;
   Object.assign(sprite, { missing: false, w: source.w, h: source.h, px: source.pivot[0], py: source.pivot[1], ms: source.ms,
-    frames: list(source.frames), glow: list(source.glow), waterline: list(source.waterline), terrain: list(source.terrain), bed: list(source.bed),
+    frames: list(source.frames), glow: list(source.glow), waterline: list(source.waterline), terrain: list(source.terrain), bed: list(source.bed), height: list(source.height),
     tags: source.tags || {}, points: source.points || {}, all: [0, source.frames.length - 1], length: source.frames.length });
 }
 
 function stand(sprite) {
   const [w, h] = sprite.size || [16, 16];
   Object.assign(sprite, { missing: true, w, h, px: w >> 1, py: h >> 1, ms: [100], tags: {}, points: {}, all: [0, 0], length: 1,
-    frames: [{ page: PLACEHOLDER, u: 0, v: 0, w, h, ox: 0, oy: 0 }], glow: null, waterline: null, terrain: null, bed: null });
+    frames: [{ page: PLACEHOLDER, u: 0, v: 0, w, h, ox: 0, oy: 0 }], glow: null, waterline: null, terrain: null, bed: null, height: null });
 }
 
 function spans(count, across, wet, start, side) {
@@ -158,11 +158,24 @@ export class Atlas {
     sprite.solid = { cells: solid, cols, rows, left: cut.ox - sprite.px, top: cut.oy - sprite.py };
   }
 
+  relief(sprite, c, surface) {
+    const { w, h } = sprite, read = cut => {
+      surface.width = w;
+      surface.height = h;
+      c.drawImage(this.images[cut.page], cut.u, cut.v, cut.w, cut.h, cut.ox, cut.oy, cut.w, cut.h);
+      return c.getImageData(0, 0, w, h).data;
+    };
+    const data = new Uint8Array(read(sprite.frames[0])), height = read(sprite.height[0]);
+    for (let i = 0; i < data.length; i += 4) data[i + 3] = height[i];
+    sprite.relief = { w, h, data };
+  }
+
   measure() {
     const surface = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
     const c = surface.getContext('2d', { willReadFrequently: true });
     for (const sprite of wanted.values()) {
       this.shores(sprite, c, surface);
+      if (sprite.height) this.relief(sprite, c, surface);
       const mask = sprite.waterline?.[0];
       if (!mask) continue;
       surface.width = mask.w;

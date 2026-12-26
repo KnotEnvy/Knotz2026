@@ -12,6 +12,7 @@ export function heading(e, game) {
 export function fly(sprite, frame, e, view, { lift = 14, flags = LIT } = {}) {
   const x = view.px(e.x), y = view.px(e.y);
   if (view.sector.sea) view.sea.shadow(sprite, frame, x, y, lift);
+  view.sky?.pass(sprite, frame, e, x, y, lift, flags);
   view.air.sprite(sprite, frame, x, y, flags, WHITE, hot(e));
   if (sprite.glow) view.air.frame(sprite, sprite.glow[frame], x, y);
   view.mounts.set(e.id, { x, y });
