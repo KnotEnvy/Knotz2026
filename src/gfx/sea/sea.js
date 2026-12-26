@@ -337,6 +337,7 @@ export class Sea {
     gl.uniform2fv(u.uCaustic, state.caustic);
     gl.uniform1f(u.uDepthNoise, state.depthNoise);
     gl.uniform1f(u.uWash, state.wash);
+    gl.uniform1f(u.uStreak, state.streak || 1);
     gl.uniform4f(u.uBloom, state.bloom?.power || 0, state.bloom?.crest || 9, state.bloom?.crests || 0, 0);
     gl.uniform3fv(u.uBloomColor, k.bloom);
     gl.uniform4f(u.uRain, state.rain?.[0] || 0, state.rain?.[1] || 0, 0, 0);

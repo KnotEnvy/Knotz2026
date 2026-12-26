@@ -3,10 +3,10 @@ import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
 import { placed } from './place.js';
 
-const ATOLL = art('world/atoll', 'dev/atoll');
-const ISLET = art('world/islet', 'dev/islet');
-const REEF = art('world/reef', 'dev/reef');
-const SANDBAR = art('world/sandbar', 'dev/islet');
+const ATOLL = art('world/atoll', 216, 309);
+const ISLET = art('world/islet', 145, 148);
+const REEF = art('world/reef', 121, 123);
+const SANDBAR = art('world/sandbar', 176, 132);
 const SKIFF = art('world/skiff', 'dev/skiff');
 
 const PIECES = [

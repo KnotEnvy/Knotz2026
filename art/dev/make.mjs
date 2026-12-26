@@ -102,36 +102,7 @@ ship('destroyer', 134, 38, ({ block, color, cx, top }) => {
 });
 ship('skiff', 19, 9, ({ block, color, cx, top }) => { block(-2, 8, 4, 6, 2, IVORY, 2); color.rect(cx - 1, top + 4, 2, 2, RUST[3]); });
 
-function craft({ size, wing, sweep, body, tail, mat, roll = 0, turn = 0 }) {
-  const w = size, h = size, c = Math.cos(turn), s = Math.sin(turn), squeeze = Math.cos(roll * .9);
-  const z = (px, py) => {
-    const dx = px + .5 - w / 2, dy = py + .5 - h / 2;
-    let x = (dx * c + dy * s) / squeeze, y = -dx * s + dy * c;
-    const tilt = x * Math.sin(roll) * .5;
-    let best = 0;
-    const f = clamp(1 - (x / body[0]) ** 2 - (Math.abs(y - body[2]) / body[1]) ** 2.4);
-    if (f > 0) best = Math.max(best, 2.2 + 4.2 * Math.sqrt(f));
-    const ax = Math.abs(x), front = wing[1] + ax * sweep, back = wing[2] + ax * sweep * .32;
-    if (ax < wing[0] && y > front && y < back) best = Math.max(best, 2.4 + 1.1 * clamp((y - front) / 3) * clamp((back - y) / 4) + tilt);
-    const tf = tail[1] + ax * .7, tb = tail[2] + ax * .3;
-    if (ax < tail[0] && y > tf && y < tb) best = Math.max(best, 2.8 + tilt);
-    if (Math.abs(ax - tail[0] * .62) < 1 && y > tail[1] && y < tail[2] + 1) best = Math.max(best, 5 + tilt);
-    return best;
-  };
-  const pick = (px, py, v) => {
-    const dx = px + .5 - w / 2, dy = py + .5 - h / 2, x = (dx * c + dy * s) / squeeze, y = -dx * s + dy * c;
-    return mat(Math.abs(x), y, v);
-  };
-  return shade(z, pick, w, h);
-}
-const kestrel = roll => craft({ size: 48, wing: [22, -4, 8], sweep: .55, body: [4.6, 21, -1], tail: [9, 12, 17], roll,
-  mat: (x, y) => x < 2.6 && y < -4 && y > -12 ? ramp('#12304a', '#1d5470', '#2f86a0', '#62c2cc', '#b9f2ec') : x > 17 || (y > -1 && y < 1.5 && x > 6) ? RUST : IVORY });
-sprite('kestrel', 48, 48, [-1, -.66, -.33, 0, .33, .66, 1].map(r => ({ color: kestrel(r * 1.0) })), [{ name: 'bank', from: 0, to: 6 }]);
 const dir = make => Array.from({ length: 16 }, (_, i) => ({ color: make(i / 16 * Math.PI * 2) }));
-sprite('scout', 28, 28, dir(turn => craft({ size: 28, wing: [12, -3, 4], sweep: .5, body: [2.9, 11.5, 0], tail: [5, 7, 10], turn,
-  mat: (x, y) => x < 1.8 && y < -2 && y > -6 ? ramp('#1c1420', '#40202a', '#8a3a30', '#ffb45c') : x > 8 ? IVORY : RUST })), [{ name: 'dir', from: 0, to: 15 }]);
-sprite('bomber', 48, 48, [{ color: craft({ size: 48, wing: [22, -7, 4], sweep: .2, body: [5, 20, 1], tail: [10, 13, 18], turn: Math.PI,
-  mat: (x, y) => (x > 9 && x < 12) || (x < 2.4 && y < -9) ? RUST : STEEL }) }]);
 sprite('turret', 24, 24, dir(turn => {
   const c = Math.cos(turn), s = Math.sin(turn);
   return shade((px, py) => {
@@ -165,7 +136,6 @@ function blast(size, count, name, puffs) {
   sprite(name, size, size, frames, [{ name: 'play', from: 0, to: count - 1 }], 55);
 }
 seed = 7; blast(38, 10, 'blast_small', 7);
-seed = 21; blast(74, 14, 'blast_medium', 13);
 seed = 5; blast(136, 17, 'blast_large', 22);
 seed = 3;
 sprite('smoke', 16, 16, Array.from({ length: 6 }, (_, f) => {
@@ -232,44 +202,89 @@ for (const [kind, c] of Object.entries(LETTER)) {
   sprite('pickup_' + kind, 18, 18, frames, [], 120);
 }
 
-function island(name, w, h, salt, land, extraDepth, trees) {
-  const field = new Float32Array(w * h), color = new Pix(w, h), depth = new Pix(w, h), bed = new Pix(w, h);
-  const grey = v => { const n = clamp(Math.round(v * 255), 0, 255); return [n, n, n, 255]; };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) field[y * w + x] = land(x, y) + (fbm(x / 26, y / 26, salt) - .5) * 26 + (fbm(x / 9, y / 9, salt + 5) - .5) * 7;
-  const at = (x, y) => field[clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1)];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = at(x, y);
-    if (v > 0) {
-      const slope = at(x - 2, y - 2) - at(x + 2, y + 2);
-      let c = SAND[clamp(Math.round(2.6 - slope * .16 + (v > 5 ? .5 : 0) - (v < 1.5 ? 1.5 : 0)), 0, 4)];
-      color.set(x, y, c);
-    }
-    const edge = Math.min(x, y, w - 1 - x, h - 1 - y), out = Math.max(0, -v), extra = extraDepth(x, y) + (fbm(x / 34, y / 34, salt + 9) - .5) * 40;
-    let d = Math.min(smooth(0, 62, out) * .92 + smooth(26, 60, out) * .1, clamp(1 - extra / 40, .1, 1));
-    d = Math.max(d, 1 - edge / 26);
-    if (d < .995) depth.set(x, y, grey(d));
-    const patch = fbm(x / 13, y / 13, salt + 20), ridge = fbm(x / 5, y / 5, salt + 30);
-    if (v <= 0 && d < .8 && d > .1) { if (patch > .56 && ridge > .4) bed.set(x, y, grey(ridge > .56 ? .25 : .5)); else if (patch < .34 && (y + Math.floor(x / 5 + fbm(x / 9, y / 9, 3) * 6)) % 6 === 0) bed.set(x, y, grey(.75)); }
-  }
-  const crowns = [];
-  for (let i = 0; i < trees * 30 && crowns.length < trees; i++) {
-    const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h), v = at(x, y);
-    if (v > 7 && fbm(x / 20, y / 20, salt + 40) + v * .012 > .42) crowns.push({ x, y, r: 3 + rnd() * 3.5 + Math.min(3, v * .08) });
-  }
-  crowns.sort((a, b) => a.y - b.y);
-  for (const t of crowns) for (let j = -t.r; j <= t.r; j++) for (let i = -t.r; i <= t.r; i++) if (i * i + j * j < t.r * t.r && color.get(Math.floor(t.x + i + 3), Math.floor(t.y + j + 4))) color.set(t.x + i + 3, t.y + j + 4, SAND[0]);
-  for (const t of crowns) for (let j = -t.r; j <= t.r; j++) for (let i = -t.r; i <= t.r; i++) {
-    const d = Math.hypot(i, j) / t.r, lump = hash(Math.floor((t.x + i) / 2), Math.floor((t.y + j) / 2), salt);
-    if (d > 1 - lump * .3) continue;
-    color.set(t.x + i, t.y + j, LEAF[clamp(Math.round(2.4 - (i + j) / t.r * 1.5 + (lump - .5) * 1.3 - (d > .8 ? .6 : 0)), 0, 5)]);
-  }
-  sprite(name, w, h, [{ color, depth, seabed: bed }]);
+const CONCRETE = ramp('#15191f', '#222a31', '#333e45', '#47555a', '#5f6e6f', '#7f8c88', '#a5aea4');
+const SODIUM = [hex('#ff9a3c'), hex('#ffd88a')];
+const BLACKROCK = ramp('#0a1214', '#121e1f', '#1c2d2c', '#2a403b', '#41594e', '#637a68');
+const MOSS = ramp('#0a1613', '#10241c', '#183426', '#234832', '#356040', '#567a52');
+
+function onSea(name, w, h, color, glow) {
+  const depth = new Pix(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = color.get(x, y) ? 255 : 0; depth.set(x, y, [v, v, v, 255]); }
+  sprite(name, w, h, [glow ? { color, glow, depth } : { color, depth }]);
 }
-seed = 31;
-island('atoll', 230, 330, 2, (x, y) => { const d = Math.hypot((x - 96) / 1, (y - 165) / 1.5), a = Math.atan2(y - 165, x - 96); return 24 - Math.abs(d - 62) - 26 * smooth(.2, .9, Math.cos(a - .5)) - 14 * smooth(.6, 1, Math.cos(a + 2)); },
-  (x, y) => 24 - Math.max(0, Math.hypot((x - 96), (y - 165) / 1.5) - 58) * .9, 170);
-island('islet', 150, 150, 5, (x, y) => 28 - Math.hypot((x - 72) * 1.1, (y - 74)), (x, y) => -20, 50);
-island('reef', 200, 240, 8, (x, y) => -30 + 24 * Math.exp(-(((x - 120) / 9) ** 2 + ((y - 110) / 26) ** 2)), (x, y) => 34 - Math.hypot((x - 100) * .62, (y - 120) * .42 + Math.sin(x / 24) * 12), 0);
+function slab(name, w, h, bw, bh, build) {
+  const color = new Pix(w, h), glow = new Pix(w, h), x0 = (w - bw) >> 1, y0 = (h - bh) >> 1, face = 9;
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+    const X = x0 + x, Y = y0 + y, front = y >= bh - face;
+    const wet = fbm(X / 11, Y / 7, 60), joint = x % 24 === 0 || y % 18 === 0;
+    let v = wet < .4 ? 2 : wet > .66 ? 4 : 3;
+    if (joint) v--;
+    if (x < 2 || y < 2) v = 5; else if (x > bw - 3) v = 1;
+    if (front) v = y === bh - face ? 5 : y > bh - 3 ? 0 : (x % 24 < 2 ? 0 : 1);
+    color.set(X, Y, CONCRETE[v]);
+  }
+  const box = (x, y, cw, ch, z, m) => {
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) if (color.get(x0 + x + i + z, y0 + y + j + z)) color.set(x0 + x + i + z, y0 + y + j + z, CONCRETE[1]);
+    tasks.push(() => { for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) color.set(x0 + x + i, y0 + y + j, j >= ch - 5 ? m[i % 6 === 0 ? 0 : 1] : i === 0 || j === 0 ? m[4] : i === cw - 1 ? m[2] : m[j % 5 === 2 ? 2 : 3]); });
+  };
+  const tasks = [], lamp = (x, y) => tasks.push(() => {
+    color.rect(x0 + x, y0 + y, 1, 5, CONCRETE[0]); color.rect(x0 + x - 1, y0 + y - 2, 3, 2, SODIUM[0]);
+    glow.rect(x0 + x - 1, y0 + y - 2, 3, 2, SODIUM[1]);
+  });
+  build(box, lamp);
+  for (const t of tasks) t();
+  onSea(name, w, h, color, glow);
+}
+slab('quay', 196, 296, 100, 200, (box, lamp) => {
+  box(14, 20, 44, 62, 6, RUST); box(18, 104, 34, 34, 5, STEEL); box(60, 150, 26, 18, 4, DECK); box(12, 150, 26, 14, 4, RUST);
+  for (const y of [16, 60, 104, 148]) { lamp(91, y); lamp(7, y); }
+});
+{
+  const w = 300, h = 120, color = new Pix(w, h);
+  const blocks = Array.from({ length: 190 }, () => ({ x: 18 + rnd() * 264, y: 60 + (rnd() + rnd() - 1) * 15, r: 4 + rnd() * 3.4, a: rnd() * 1.57 })).sort((a, b) => a.y - b.y);
+  const z = (px, py) => { let best = 0; for (const b of blocks) { const dx = px - b.x, dy = py - b.y; if (Math.abs(dx) > 8 || Math.abs(dy) > 8) continue; const c = Math.cos(b.a), s = Math.sin(b.a), u = Math.abs(dx * c + dy * s), v = Math.abs(-dx * s + dy * c), q = Math.max(u, v); if (q < b.r) best = Math.max(best, 3 + Math.min(3, (b.r - q) * 1.6) + (b.y % 3)); } return best; };
+  const pix = shade(z, () => CONCRETE, w, h);
+  pix.data.copy(color.data);
+  onSea('breakwater', w, h, color);
+}
+function crag(name, w, h, salt, peaks) {
+  const z = (x, y) => {
+    let v = -9;
+    for (const [px, py, r, tall] of peaks) v = Math.max(v, tall * (1 - Math.hypot(x - px, (y - py) * 1.1) / r));
+    const ridge = 1 - Math.abs(fbm(x / 19, y / 19, salt) * 2 - 1);
+    return v <= -9 ? 0 : v + (ridge - .62) * 26 + (fbm(x / 6, y / 6, salt + 4) - .5) * 9;
+  };
+  onSea(name, w, h, shade((x, y) => Math.max(0, z(x, y)) * .9, (x, y, v) => v > 8 && fbm(x / 10, y / 10, salt + 9) > .46 ? MOSS : BLACKROCK, w, h));
+}
+crag('crag', 270, 300, 14, [[128, 132, 78, 60], [96, 188, 52, 34], [168, 96, 44, 32]]);
+crag('stack', 150, 150, 3, [[74, 72, 26, 30], [92, 92, 15, 16]]);
+
+const INK = { n: '#0b1426', y: '#ffd88a', Y: '#fff3c4', o: '#f0a030', r: '#b8502a', B: '#3c7890', b: '#26506c', w: '#f8f5e6', i: '#d8d4c4', t: '#a8a8ac', u: '#70788c', N: '#26304a' };
+function icon(name, text) {
+  const rows = text.trim().split('\n'), pix = new Pix(rows[0].length, rows.length);
+  rows.forEach((row, y) => [...row].forEach((c, x) => INK[c] && pix.set(x, y, hex(INK[c]))));
+  sprite(name, pix.w, pix.h, [{ color: pix }]);
+}
+icon('life', `
+.....n.....
+....nyn....
+....nBn....
+..nnnbnnn..
+.nwwwiwitn.
+nwwiiiitttn
+nbnnitunnNn
+nn.nitun.nn
+...nwnun...
+...nn.nn...`);
+icon('bomb', `
+.nnnnn.
+nwiiitn
+nYyyyon
+nyooorn
+nyoorrn
+.nyorn.
+..nrn..
+...n...`);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

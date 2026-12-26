@@ -3,11 +3,11 @@ import { LIT, WHITE, color } from '../core/batch.js';
 import { actor } from '../registry.js';
 import { fly, heading, hot, mounted } from './common.js';
 
-const ECHO = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/echo-' + ship, 40, 44)]));
-const ESCORT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/mirror-' + ship, 40, 36)]));
+const ECHO = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/echo_' + ship, 40, 44)]));
+const ESCORT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/mirror_' + ship, 40, 36)]));
 const SATELLITE = art('enemies/satellite', 48, 30);
 const STATION = art('enemies/station', 176, 74);
-const TURRETS = Object.fromEntries(['mix', 'shard', 'void'].map(gun => [gun, art('enemies/station-turret-' + gun, 'dev/turret')]));
+const TURRETS = Object.fromEntries(['mix', 'shard', 'void'].map(gun => [gun, art('enemies/station_turret_' + gun, 'dev/turret')]));
 const TETHER = art('enemies/tether', 14, 14);
 const LINE = color('#8ce8ff');
 

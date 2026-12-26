@@ -3,7 +3,7 @@ import { color, WHITE } from '../core/batch.js';
 import { actor } from '../registry.js';
 import { SMOKE } from '../fx/effects.js';
 
-const SHOT = art('fx/kestrel_shot', 'dev/shot');
+const SHOT = art('fx/kestrel_shot', 5, 13);
 const CORE = color('#ffffff'), AMBER = color('#ffc45a'), CYAN = color('#7af0ff'), BLUE = color('#2a8fd0'), GREEN = color('#8affb0'), VIOLET = color('#d6a0ff'), ORANGE = color('#ff8a3c'), STEEL = color('#c9d2c4');
 
 function streak(layer, x, y, vx, vy, length, core, edge) {

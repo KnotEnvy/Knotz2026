@@ -2,7 +2,7 @@ import { art } from '../core/atlas.js';
 import { LIT, WHITE, color, rgba } from '../core/batch.js';
 import { actor } from '../registry.js';
 
-const CRAFT = { kestrel: art('aircraft/kestrel', 'dev/kestrel'), manta: art('aircraft/manta', 52, 44), wraith: art('aircraft/wraith', 40, 48) };
+const CRAFT = { kestrel: art('aircraft/kestrel', 51, 51), manta: art('aircraft/manta', 52, 44), wraith: art('aircraft/wraith', 40, 48) };
 const FLAME = art('fx/kestrel_flame', 5, 12), MUZZLE = art('fx/kestrel_muzzle', 9, 9);
 const WINGMAN = art('aircraft/escort', 14, 16);
 const ORBITAL = art('aircraft/orbital', 7, 7);
@@ -20,7 +20,7 @@ function ring(layer, x, y, r, tint, gap, turn) {
 }
 
 actor('player', (p, view) => {
-  const { air, sea, light, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), sprite = CRAFT[p.shipId];
+  const { air, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), sprite = CRAFT[p.shipId];
   const blink = p.invuln > 0 && p.roll <= 0 && Math.floor(time * 15) % 2 === 0;
   const lean = p.roll > 0 ? Math.sin(p.roll / (p.rollCharged ? .34 : .25) * Math.PI * 2) : p.bank || 0, frame = sprite.missing ? 0 : sprite.bank(lean);
   if (sector.sea) sea.shadow(sprite, frame, x, y, 20);
@@ -29,7 +29,6 @@ actor('player', (p, view) => {
     const [dx, dy] = sprite.point(name, frame) || spare;
     air.whole(FLAME, FLAME.at(time + dx), x + dx, y + dy + throttle);
   }
-  light.add(x, y + 26, 34, '#ff9a4a', .5);
   for (const slot of p.escortSlots) {
     const ex = x + Math.round((slot.x - p.x) / 2), ey = y + Math.round((slot.y - p.y) / 2);
     if (sector.sea) sea.shadow(WINGMAN, 0, ex, ey, 18);

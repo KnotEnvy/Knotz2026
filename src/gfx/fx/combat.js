@@ -4,12 +4,12 @@ import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, STEEL, GOLD } from './effects.js';
 
 const SMALL = art('fx/blast_small', 'dev/blast_small');
-const MEDIUM = art('fx/blast_medium', 'dev/blast_medium');
+const MEDIUM = art('fx/blast_medium', 64, 64);
 const LARGE = art('fx/blast_large', 'dev/blast_large');
 const PUFF = art('fx/smoke', 'dev/smoke');
 const SPLASH = art('fx/splash', 'dev/splash');
 const COLUMN = art('fx/splash_large', 'dev/splash_large');
-const FALLING = art('enemies/scout', 'dev/scout');
+const FALLING = art('enemies/scout', 33, 33);
 
 const HEAVY = new Set(['bomber', 'carrier', 'turret', 'mini', 'boxBomber', 'satellite', 'foundryBay', 'stationTurret', 'mirrorEscort']);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);

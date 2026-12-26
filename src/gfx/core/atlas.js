@@ -110,10 +110,29 @@ export class Atlas {
     return this;
   }
 
+  shores(sprite, c, surface) {
+    const cut = sprite.terrain?.[0];
+    if (!cut) return;
+    surface.width = cut.w;
+    surface.height = cut.h;
+    c.drawImage(this.images[cut.page], -cut.u, -cut.v);
+    const pixels = c.getImageData(0, 0, cut.w, cut.h).data, land = (x, y) => x >= 0 && y >= 0 && x < cut.w && y < cut.h && pixels[(y * cut.w + x) * 4 + 3] > 0 && pixels[(y * cut.w + x) * 4 + 1] === 0;
+    const sides = Array.from({ length: 8 }, () => []);
+    for (let y = 0; y < cut.h; y++) for (let x = 0; x < cut.w; x++) {
+      if (!land(x, y)) continue;
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4, dx = Math.cos(a), dy = Math.sin(a);
+        if (!land(x + Math.round(dx), y + Math.round(dy)) && !land(x + Math.round(dx * 5), y + Math.round(dy * 5)) && land(x - Math.round(dx * 3), y - Math.round(dy * 3))) sides[k].push([x + cut.ox - sprite.px, y + cut.oy - sprite.py]);
+      }
+    }
+    if (sides.some(s => s.length)) sprite.shoreline = sides;
+  }
+
   measure() {
     const surface = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
     const c = surface.getContext('2d', { willReadFrequently: true });
     for (const sprite of wanted.values()) {
+      this.shores(sprite, c, surface);
       const mask = sprite.waterline?.[0];
       if (!mask) continue;
       surface.width = mask.w;

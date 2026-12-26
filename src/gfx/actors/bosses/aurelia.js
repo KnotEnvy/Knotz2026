@@ -4,7 +4,7 @@ import { actor } from '../../registry.js';
 import { fly } from '../common.js';
 
 const HULL = art('bosses/aurelia', 98, 56);
-const REACTOR = art('bosses/aurelia-reactor', 22, 22);
+const REACTOR = art('bosses/aurelia_reactor', 22, 22);
 const COVER = color('#5ad6c8');
 
 actor('boss:AURELIA', (b, view) => {

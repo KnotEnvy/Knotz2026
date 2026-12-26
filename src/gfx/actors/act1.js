@@ -2,10 +2,10 @@ import { art } from '../core/atlas.js';
 import { actor } from '../registry.js';
 import { fly, heading } from './common.js';
 
-const SCOUT = art('enemies/scout', 'dev/scout');
+const SCOUT = art('enemies/scout', 33, 33);
 const WING = art('enemies/wing', 34, 28);
 const ACE = art('enemies/ace', 34, 36);
-const BOMBER = art('enemies/bomber', 'dev/bomber');
+const BOMBER = art('enemies/bomber', 51, 49);
 const CARRIER = art('enemies/carrier', 44, 40);
 const TURRET = art('enemies/turret', 40, 40);
 const GUNSHIP = art('enemies/gunship', 54, 48);

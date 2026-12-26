@@ -19,7 +19,7 @@ export const WIDTH = 270;
 export const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
-const ORDER = ['low', 'air', 'fx', 'pickups', 'shots', 'bullets', 'over', 'hud'];
+const ORDER = ['low', 'air', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
 const STEP = 1 / 120;
 
 export class Renderer {
@@ -29,7 +29,7 @@ export class Renderer {
     this.screen = new Screen(canvas);
     this.sea = new Sea();
     this.lights = new Lights(MARGIN);
-    this.layers = Object.fromEntries(ORDER.map(name => [name, new Layer(name === 'bullets' || name === 'fx' ? 1024 : 256)]));
+    this.layers = Object.fromEntries(ORDER.map(name => [name, new Layer(name === 'bullets' || name === 'bursts' ? 1024 : 256)]));
     for (const name of ORDER) this.layers[name].shiftX = this.layers[name].shiftY = MARGIN;
     this.wide = new Layer(512);
     this.fx = new Effects();

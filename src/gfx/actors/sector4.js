@@ -3,7 +3,7 @@ import { LIT, WHITE } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { fly, heading, hot, mounted, sail } from './common.js';
 
-const INTERCEPTOR = art('enemies/interceptor', 'dev/scout');
+const INTERCEPTOR = art('enemies/interceptor', 33, 33);
 const GUNBOAT = { ahead: art('enemies/gunboat', 'dev/gunboat'), astern: art('enemies/gunboat_north', 'dev/gunboat') };
 const DECK_GUN = art('enemies/deck_turret', 'dev/turret');
 const DESTROYER = art('enemies/destroyer', 'dev/destroyer');

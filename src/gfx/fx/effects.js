@@ -27,6 +27,7 @@ export class Effects {
     this.rings = [];
     this.wrecks = [];
     this.tasks = [];
+    this.breakers = [];
     this.seed = 99;
     this.reset();
   }
@@ -35,7 +36,7 @@ export class Effects {
     this.count = 0;
     this.cursor = 0;
     this.pool.push(...this.anims);
-    this.anims.length = this.labels.length = this.rings.length = this.wrecks.length = this.tasks.length = 0;
+    this.anims.length = this.labels.length = this.rings.length = this.wrecks.length = this.tasks.length = this.breakers.length = 0;
     this.trauma = 0;
   }
 
@@ -57,7 +58,7 @@ export class Effects {
     }
   }
 
-  play(sprite, x, y, { tag, layer = 'fx', sea = false, vx = 0, vy = 0, delay = 0, flags = 0, speed = 1 } = {}) {
+  play(sprite, x, y, { tag, layer = 'bursts', sea = false, vx = 0, vy = 0, delay = 0, flags = 0, speed = 1 } = {}) {
     if (this.anims.length >= ANIMS) this.pool.push(this.anims.shift());
     const a = this.pool.pop() || {};
     Object.assign(a, { sprite, x, y, tag, layer, sea, vx, vy, age: -delay, flags, speed });
@@ -81,6 +82,10 @@ export class Effects {
     this.wrecks.push({ age: 0, ...entry });
   }
 
+  breaker(x, y) {
+    this.breakers.push({ x, y, age: 0, size: this.random(.6, 1.2) });
+  }
+
   after(delay, run) { if (this.tasks.length < 80) this.tasks.push({ delay, run }); }
 
   update(view) {
@@ -102,6 +107,13 @@ export class Effects {
       if (view.sector.sea) sea.splat(r.x, r.y, radius, radius * .86, { ring: r.width, foam: r.foam * (1 - k) * .5, up: r.up * (1 - k) });
       return k < 1;
     });
+    this.breakers = this.breakers.filter(b => {
+      b.age += dt;
+      b.y += slide;
+      if (b.age < .25) for (let i = 0; i < 3; i++) this.particle(b.x + this.random(-7, 7) * b.size, b.y, this.random(-14, 22), this.random(-62, -20) * b.size, this.random(.35, .75), FOAM, { size: this.random() < .4 ? 2 : 1, drag: 1, fall: 90, sea: true });
+      sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: .5 * Math.max(0, 1 - b.age * 2), up: .05 });
+      return b.age < .5;
+    });
     for (const a of this.anims) {
       a.age += dt * a.speed;
       a.x += a.vx * dt;
@@ -113,7 +125,7 @@ export class Effects {
       layers[a.layer].whole(a.sprite, frame, Math.round(a.x), Math.round(a.y), a.flags);
     }
     this.anims.length = n;
-    const p = this.p, fx = layers.fx;
+    const p = this.p, fx = layers.bursts;
     let live = 0;
     for (let i = 0; i < this.count; i++) {
       const k = i * FIELDS;

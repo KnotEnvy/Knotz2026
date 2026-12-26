@@ -8,8 +8,8 @@ const PALE = color('#d6e2dc');
 const RED = color('#ff5548');
 const TEAL = color('#5ad6c8');
 const DARK = color('#28404e');
-const LIFE = art('ui/life', 9, 9);
-const STAR = art('ui/bomb', 7, 7);
+const LIFE = art('ui/life', 'dev/life');
+const STAR = art('ui/bomb', 'dev/bomb');
 const KIT = [['escorts', 'E', color('#5cff8a')], ['sidewinder', 'M', color('#ff8a3c')], ['signature', 'S', color('#fff08a')], ['shield', 'A', color('#4cd8ff')]];
 
 function meter(layer, x, y, w, k, tint) {
@@ -22,8 +22,8 @@ export function drawHud(view) {
   const { game, hud, model, time } = view, p = game.player;
   write(hud, String(Math.floor(game.score)).padStart(8, '0'), 6, 6, { size: 'large' });
   if (game.combo > 1.05) write(hud, 'X' + game.combo.toFixed(1), 6, 18, { tint: GOLD });
-  for (let i = 0; i < p.lives - 1; i++) hud.sprite(LIFE, 0, 258 - i * 11, 9);
-  for (let i = 0; i < p.bombs; i++) hud.sprite(STAR, 0, 259 - i * 9, 20);
+  for (let i = 0; i < p.lives - 1; i++) hud.sprite(LIFE, 0, 258 - i * 13, 10);
+  for (let i = 0; i < p.bombs; i++) hud.sprite(STAR, 0, 259 - i * 10, 22);
   if (game.boss) {
     const b = game.boss;
     write(hud, b.name, 135, 6, { align: .5 });
