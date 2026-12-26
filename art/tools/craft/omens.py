@@ -1,6 +1,5 @@
 """What arrives before a flagship does: VESPER's shadow as she comes up from astern and wheels, the sun on her, the one feather HALCYON lets fall, and the charge AURELIA pours out of the dark."""
 import numpy as np
-from PIL import Image
 from scipy import ndimage
 
 import aseio
@@ -230,57 +229,5 @@ def aurelia_bank():
                 [(f"tin {i}", c) for i, c in enumerate(palette.RAMPS["tin"])])
 
 
-GLIMPSES = (("far", .8, (240, 266), 262), ("near", 1.3, (290, 350), 345))
-GLIMPSE_INKS = (rgb("gale", 0), rgb("gale", 7), rgb("spray", 2), rgb("gale", 5))
-
-
-def leviathan_glimpse(name, scale, size, keel):
-    """Her stern as lightning shows it through the rain: the quarterdeck, the block behind it and both hulls running on out of sight, black, with the flash caught on the edges that face it and the rain falling in front. Last frame: the shape alone."""
-    parts = [aseio.read(ART / "bosses" / f"leviathan_{part}.aseprite")[0] for part in ("aft", "stern")]
-    whole = np.concatenate(parts, 0)
-    solid = whole[..., 3] > 0
-    light = whole[..., :3].astype(float) @ (.3, .59, .11)
-    edge = solid & ~(np.roll(solid, 1, 1) & np.roll(solid, 1, 0))
-    bright = solid & (light > np.percentile(light[solid], 93.5))
-    bright = ndimage.binary_opening(bright | (edge & (light > np.percentile(light[solid], 60))), np.ones((1, 2)))
-    w, h = size
-    yy, xx = (np.mgrid[0:h * 4, 0:w * 4] + .5) / 4
-    sx, sy = np.floor((xx - w / 2) / scale + whole.shape[1] / 2).astype(int), np.floor((yy - keel) / scale + whole.shape[0]).astype(int)
-    inside = (sx >= 0) & (sx < whole.shape[1]) & (sy >= 0) & (sy < whole.shape[0])
-
-    def shrink(mask, share):
-        big = np.zeros(xx.shape, bool)
-        big[inside] = mask[sy[inside], sx[inside]]
-        return big.reshape(h, 4, w, 4).mean((1, 3)) >= share
-
-    shape, rim = shrink(solid, .5), shrink(bright, .34)
-    labels, count = ndimage.label(rim & shape, np.ones((3, 3)))
-    sizes = ndimage.sum(rim, labels, range(1, count + 1))
-    rim = np.isin(labels, [i + 1 for i, n in enumerate(sizes) if n >= 9])
-    rng = np.random.default_rng(5 + int(scale * 10))
-    runs = ndimage.zoom(rng.random((h // 18 + 2, w // 18 + 2)), 18, order=1)[:h, :w]
-    facing = shape & (~np.roll(shape, 1, 1) | ~np.roll(shape, 1, 0))
-    facing[0], facing[:, 0] = False, False
-    rim |= facing & (runs > .46)
-    frames = []
-    for k in range(3):
-        image = np.zeros((h, w, 4), np.uint8)
-        image[shape] = (*GLIMPSE_INKS[0], 255)
-        if k < 2:
-            image[rim] = (*GLIMPSE_INKS[1], 255)
-            image[rim & np.roll(rim, 1, 1) & ~np.roll(rim, -1, 1)] = (*GLIMPSE_INKS[2], 255)
-            fall = np.random.default_rng(31 + k * 7 + int(scale * 10))
-            for _ in range(w * h // 620):
-                x, y, long = fall.integers(4, w - 2), fall.integers(0, h - 9), fall.integers(4, 9)
-                for i in range(long):
-                    px, py = x - i // 3, y + i
-                    if shape[py, px] and not rim[py, px]:
-                        image[py, px] = (*GLIMPSE_INKS[3 if i < long - 2 else 1], 255)
-        frames.append(image)
-    aseio.write(ART / "bosses" / f"leviathan_glimpse_{name}.aseprite", size, [("art", frames)], [60] * 3, [("flash", 0, 1), ("still", 2, 2)], [("pivot", [(0, w // 2, keel)])],
-                [(f"ink {i}", c) for i, c in enumerate(GLIMPSE_INKS)])
-
-
 def jobs():
-    glimpses = {f"leviathan_glimpse_{name}": (lambda name=name, scale=scale, size=size, keel=keel: leviathan_glimpse(name, scale, size, keel)) for name, scale, size, keel in GLIMPSES}
-    return {"vesper_omen": vesper_pass, "vesper_glint": vesper_glint, "halcyon_feather": halcyon_feather, "aurelia_pour": aurelia_pour, "aurelia_bank": aurelia_bank, **glimpses}
+    return {"vesper_omen": vesper_pass, "vesper_glint": vesper_glint, "halcyon_feather": halcyon_feather, "aurelia_pour": aurelia_pour, "aurelia_bank": aurelia_bank}

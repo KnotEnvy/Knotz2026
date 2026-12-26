@@ -4,10 +4,10 @@ import { noise } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, CYAN } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris } from '../../fx/combat.js';
-import { lightningAt } from '../../../timeline.js';
+import { lightningAt, BOSS_WARNING_LEAD } from '../../../timeline.js';
 import { CELL } from '../../core/atlas.js';
 import { hot } from '../common.js';
-import { LEVIATHAN_BERTHS } from '../../../sim/bosses/leviathan.js';
+import { LEVIATHAN_BERTHS, leviathanAt } from '../../../sim/bosses/leviathan.js';
 
 const STEAM = 60;
 const LENGTH = 1060;
@@ -80,9 +80,12 @@ const beam = s => {
   return 0;
 };
 
-let heralded = -9;
 const RAIN = [color('#c6d4c6'), color('#93b5a2')];
-const GLIMPSES = [[0.9, art('bosses/leviathan_glimpse_far'), 262, 0.85], [2.2, art('bosses/leviathan_glimpse_near'), 345, 1]];
+const GLIMPSE = art('bosses/leviathan_glimpse');
+const FLASHES = [[0.9, 0.5, 4], [2.2, 0.6, 2]];
+const STROKE = [[0.05, 0, 1], [0.1, 2, 0.3], [0.17, 0, 0.85], [0.27, 1, 0.6], [0.37, 2, 0.42], [0.48, 3, 0.26], [0.6, 4, 0.12]];
+const GUNS = [[-88, 71, 'triple'], [-42, 44, 'fan'], [42, 44, 'flak'], [84, 71, 'broadside']].map(([dx, s, gun]) => [dx, s, art('enemies/turret_' + gun)]);
+const UNSEEN = { age: 0, phase: 1 }, ASLEEP = { tower: 0, since: 0, rate: 0, along: LEVIATHAN_BERTHS[1] / 2 };
 
 function recall(b, view) {
   let m = memo.get(b);
@@ -323,19 +326,30 @@ function searchlights(b, ship, view) {
   });
 }
 
-const blaze = age => (age < 0 || age >= 0.5 ? 0 : age < 0.06 ? age / 0.06 : age < 0.11 ? 0.3 : age < 0.2 ? 1 : 1 - (age - 0.2) / 0.3);
+function lying(view, ship) {
+  hull(UNSEEN, ASLEEP, ship, view);
+  for (const [dx, s, gun] of GUNS) {
+    const frame = gun.dir(Math.PI);
+    view.sea.surface.sprite(gun, frame, ship.x + dx, ship.y(s));
+    view.sea.glow.frame(gun, gun.glow[frame], ship.x + dx, ship.y(s));
+  }
+  wake(UNSEEN, ASLEEP, ship, view);
+}
+
+function struck(view, ship, age, power, last) {
+  const stroke = STROKE.find(([until]) => age < until);
+  if (age < 0 || !stroke) return;
+  const [, step, light] = stroke, keel = ship.y(0);
+  view.blaze = Math.max(view.blaze, light * power);
+  view.sea.shadow(PARTS[0].sprite, 0, ship.x, keel, 24);
+  if (step <= last) view.low.sprite(GLIMPSE, GLIMPSE.tag('strike')[0] + step, ship.x, keel);
+  for (let n = step ? 0 : 44; n > 0; n--) view.air.rect(Math.round(view.fx.random(0, 270)), Math.round(view.fx.random(16, keel + 40)), 1, n % 3 ? 3 : 2, RAIN[n % 2]);
+}
 
 actor('herald:4', (t, view) => {
-  heralded = view.time;
-  if (view.reduced) {
-    if (t > 0.5) view.low.sprite(GLIMPSES[0][1], GLIMPSES[0][1].tag('still')[0], 135, GLIMPSES[0][2]);
-    return;
-  }
-  for (const [at, sprite, keel, power] of GLIMPSES) {
-    const k = blaze(t - at);
-    view.blaze = Math.max(view.blaze, k * power);
-    if (k > 0.2) view.low.sprite(sprite, sprite.tag('flash')[0] + (Math.floor((t - at) / 0.06) & 1), 135, keel);
-  }
+  const y = view.px(leviathanAt(t - BOSS_WARNING_LEAD)), ship = { x: 135, y: s => y - Math.round(s - ASLEEP.along) };
+  if (view.reduced || t >= FLASHES[1][0]) lying(view, ship);
+  if (!view.reduced) for (const [at, power, last] of FLASHES) struck(view, ship, t - at, power, last);
 });
 
 function ruins(b, m, ship, view) {
@@ -419,8 +433,6 @@ function wake(b, m, ship, view) {
 
 actor('boss:LEVIATHAN', (b, view) => {
   const m = recall(b, view), x = view.px(b.x), y = view.px(b.y), ship = { x, y: s => y - Math.round(s - m.along) };
-  m.seen ??= Math.abs(view.time - b.age - heralded) < 0.5;
-  if (m.seen) view.blaze = Math.max(view.blaze, blaze(b.age - 1) * 0.9);
   view.steer(STEAM + Math.max(0, m.rate), 0);
   view.mounts.set(b.id, { x, y });
   quarterdeck(b, m, ship, view);

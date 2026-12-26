@@ -468,10 +468,6 @@ def gallery(r, part, x0, x1):
                 monsoon.paint(r, MID + x, col[4], "0", "hull")
 
 
-def is_port(x):
-    return 4 <= (x + 220) % 11 <= 8
-
-
 def arches(r):
     """The basin runs on under the bridge through three low arches; torpedo tubes lie in the two piers."""
     for cx, half in ((-62, 5), (62, 5)):
@@ -975,6 +971,52 @@ def struck(r):
     return out
 
 
+STORM = [("gale", n) for n in range(8)] + [("spray", 2), ("foam", 2)]
+STRIKES = ((4, 6, 8, 9), (3, 5, 7, 8), (2, 4, 6, 7), (2, 3, 4, 5), (1, 2, 3, 3))
+GLIMPSE, RISE = 126, .42
+
+
+def glimpse():
+    """Her quarterdeck in a lightning flash, in five strengths from the stroke to the last of the afterglow: timber, metal and paint in the storm's own cold tones, the guns trained aft, and everything that stands on the deck throwing a long black shadow down and to the right."""
+    r = unlit(whole())
+    y0 = TOP + LENGTH - 2 * GLIMPSE
+    ramp, level = r.ramp[y0:], r.level[y0:]
+    solid, wood = ramp != "", ramp == "timber"
+    h, w = ramp.shape
+    colour = np.zeros((h, w, 3))
+    for y, x in zip(*np.nonzero(solid)):
+        colour[y, x] = palette.rgb(ramp[y, x], level[y, x])
+    high = np.where(solid, r.height[y0:], 0.)
+    for gun, (x, s) in TOWERS.items():
+        frames = aseio.read(ART / "enemies" / f"turret_{gun}.aseprite")
+        art = frames[len(frames) // 2]
+        px, py = P(x, s)
+        box = (slice(py - y0 - 18, py - y0 + 19), slice(px - 18, px + 19))
+        there = art[..., 3] > 0
+        colour[box][there], high[box][there] = art[..., :3][there], high[py - y0, px] + 9
+        solid[box] |= there
+        wood[box] &= ~there
+    light = colour @ (.3, .59, .11) / 255
+    shade = np.zeros((h, w), np.uint8)
+    for k in range(1, 150):
+        dx, dy = round(.746 * k), round(.666 * k + k * RISE * SIN)
+        shade[dy:, dx:] |= high[:h - dy, :w - dx] > high[dy:, dx:] + k * RISE + .8
+    shade = ndimage.median_filter(shade, 3) > 0
+    tone = np.where(ramp == "ivory", np.digitize(light, (.09, .21, .38, .72)), np.digitize(light, (.09, .25, .5, .8))) - 1
+    tone = np.where(wood, np.where(level > 0, 2, 1), tone)
+    behind = np.zeros((h, w))
+    behind[1:, 1:] = high[:-1, :-1]
+    tone = np.where(shade, -1, np.where((high - behind > 1.5) & (tone >= 1), np.minimum(3, tone + 1), tone))
+    frames = []
+    for strike in STRIKES:
+        image = np.zeros((h, w, 4), np.uint8)
+        for step, ink in zip(range(-1, 4), (0, *strike)):
+            image[solid & (tone == step)] = (*palette.rgb(*STORM[ink]), 255)
+        frames.append(image[h - GLIMPSE - FOOT:])
+    aseio.write(ART / "bosses" / "leviathan_glimpse.aseprite", (w, GLIMPSE + FOOT), [("art", frames)], [60] * len(frames), [("strike", 0, len(frames) - 1)], [("pivot", [(0, MID, GLIMPSE)])],
+                [(f"{ramp} {n}", palette.rgb(ramp, n)) for ramp, n in STORM])
+
+
 PAINT = ((-20, 842, 3.5, 44), (15, 905, 4.5, 58), (43, 856, 3, 36), (-46, 934, 3.5, 42), (-9, 986, 3, 32), (22, 1004, 2.6, 26), (-70, 880, 3, 40), (72, 930, 2.6, 34))
 FRINGE = ((886, 9, 1), (910, 6, 1), (936, 14, 2), (968, 7, 1.2), (996, 13, 1.7), (1028, 8, 1))
 KEELS = (((889, 7, 1), (916, 9, 2)), ((903, 9, 1.4),))
@@ -1235,7 +1277,6 @@ ADRIFT = {
 
 def adrift():
     """What she leaves on the water: a capsized whaler, a deck baulk, a float, a hatch board, lashed drums and a length of the mast."""
-    from craft import leviathan_decks
     size, frames = (28, 12), []
     for lines in ADRIFT.values():
         r = blank(size)
@@ -1324,6 +1365,7 @@ def jobs(craft):
     parts = importlib.import_module("craft.leviathan_parts")
     out = {f"leviathan_{name}": (lambda name=name: section(name)) for name in SECTIONS}
     out.update({f"leviathan_sink_{n}": (lambda n=n: sink(n)) for n in range(ROLLS)})
+    out["leviathan_glimpse"] = glimpse
     out["leviathan_plunge"] = plunge
     out["leviathan_adrift"] = adrift
     out["leviathan_work"] = work
