@@ -3,6 +3,7 @@ import { LIT, WHITE, rgba } from '../core/batch.js';
 import { blast } from '../fx/combat.js';
 import { actor, actorFor, effect } from '../registry.js';
 import { fly, hot, lost, mounted, put } from './common.js';
+import { charge, exhaust, flight, leaning, wound } from './life.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
 const GUNNER = art('enemies/tail_gunner');
@@ -25,19 +26,28 @@ actor('boxBomber', (e, view) => {
 
 actor('tailGunner', (e, view) => {
   const at = mounted(e, view);
-  put(view.air, GUNNER, GUNNER.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
+  const frame = GUNNER.dir(e.aim + Math.PI / 2);
+  put(view.air, GUNNER, frame, at.x, at.y, hot(e));
+  charge(view, GUNNER, frame, e, at.x, at.y, e.round || 'red');
 });
 
 actor('skyAce', (e, view) => {
-  let frame = ACE.dir(Math.PI + e.angle);
-  if (e.dodge > 0) {
+  const angle = Math.PI + e.angle, state = flight(e, view, angle), way = ACE.dir(angle), rolling = e.dodge > 0;
+  let frame = leaning(ACE, angle, state);
+  if (rolling) {
     const [from, to] = ACE.tag('roll'), step = Math.min(to - from, Math.floor((1 - e.dodge / ACE_ROLL) * (to - from + 1)));
     frame = e.dodgeDir > 0 ? to - step : from + step;
   }
-  fly(ACE, frame, e, view, { lift: 15 });
+  const at = fly(ACE, frame, e, view, { lift: 15, under: (x, y) => rolling || exhaust(view, ACE, frame, x, y, way, state.power, e.id) });
+  if (rolling) return;
+  wound(view, e, at.x, at.y, angle, 5, state);
+  charge(view, ACE, frame, e, at.x, at.y, 'cyan');
 });
 
-actor('drone', (e, view) => fly(DRONE, DRONE.at(e.age, 'spin'), e, view));
+actor('drone', (e, view) => {
+  const frame = DRONE.at(e.age, 'spin'), at = fly(DRONE, frame, e, view);
+  if (!e.dive && !e.fired) charge(view, DRONE, frame, e, at.x, at.y - 1, 'rose');
+});
 
 actor('foundry', (e, view) => {
   const sprite = e.large ? FOUNDRY.large : FOUNDRY.small, worn = e.hp < e.maxHp * 0.5;

@@ -2,6 +2,7 @@ import { art } from '../core/atlas.js';
 import { WHITE } from '../core/batch.js';
 import { effect } from '../registry.js';
 import { hot, sail } from './common.js';
+import { charge } from './life.js';
 import { blast, embers, flotsam, slick, smoulder, splash } from '../fx/combat.js';
 
 const fleet = (boat, gun, debris) => ({ boat: art(`enemies/${boat}`), gun: art(`enemies/${gun}`), debris });
@@ -16,6 +17,7 @@ export function gunboat(e, view) {
   const at = sail(boat, frame, e, view, { reach: 0.6 }), [mx, my] = boat.point('turret', frame), p = view.game.player;
   const turn = gun.dir(Math.atan2(p.x - e.x, e.y - p.y));
   view.sea.surface.sprite(gun, turn, at.x + mx, at.y + my, 0, WHITE, hot(e));
+  charge(view, gun, turn, e, at.x + mx, at.y + my, 'magenta');
   if (hurt && view.fx.random() < view.dt * 4) smoulder(view, at.x + view.fx.random(-5, 5), at.y + view.fx.random(4, 18), view.fx.random() < 0.8);
   if (hurt) view.light.add(at.x + 3, at.y + 2, 26, '#ff8a3c', 0.35 + 0.1 * Math.sin(view.time * 23 + e.id));
 }

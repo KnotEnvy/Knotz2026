@@ -1,5 +1,5 @@
 """SHARD: two forward-curved iron blades, bone along their edges, round a hexagonal core that carries a violet lamp. Sixteen headings."""
-from forge import Model, SPINE, ngon, rect
+from forge import Model, SPINE, ngon
 
 from craft import navy, squadron as sq
 
@@ -7,13 +7,13 @@ SIZE = (37, 37)
 CENTRE = (18.5, 19)
 INK = sq.CROWN
 NOZZLES = {"nozzle": (0, 9.6, 2.0)}
-ANCHORS = dict(NOZZLES)
+ANCHORS = {"nose": (0, -10.0, 1.4), **NOZZLES}
 CORE = (0, 1.4, 4.4)
 
 
 def model():
     m = Model()
-    m.wing([(2.4, -2.8, 5.4, 1.2, 1.8), (7.2, -.8, 6.6, 1.2, 1.5), (11.4, -3.8, 4.4, 1.2, 1.3)], "iron", "blade", crest=.36, base=1.4, gain=4.2)
+    m.wing([(2.4, -2.8, 5.4, 1.2, 1.8), (7.2, -.8, 6.6, 1.2, 1.5), (11.4, -3.8, 4.4, 1.2, 1.3)], "iron", "blade", crest=.36, base=2.3, gain=4.2)
     for s in (1, -1):
         m.slab([(10.6 * s, -3.6), (13.8 * s, -6.0), (11.6 * s, 4.4), (10.0 * s, 4.0)], 1.0, 2.6, "iron", "hook", base=1.6, gain=3.6)
         m.slab([(10.6 * s, -3.6), (13.8 * s, -6.0), (11.0 * s, -14.0)], 1.0, 2.4, "iron", "tip", base=1.8, gain=3.6)
@@ -25,7 +25,6 @@ def model():
     m.paint([(2.2, -3.2), (7.2, -1.2), (11.2, -4.4), (11.0, -2.0), (7.2, 1.4), (2.2, -.8)], "ashlar", "bladeR", "bladeL", shift=2.8, mirror=True)
     m.paint([(11.2, -4.6), (14.4, -6.2), (11.2, -15.0), (10.6, -12.0), (12.0, -6.0)], "ashlar", "tip", "hook", shift=2.8, mirror=True)
     m.paint([(-2, -11), (2, -11), (.6, -5.6), (-.6, -5.6)], "ashlar", "body", shift=2.8)
-    m.paint(rect(3.4, -18, 16, 8), "ashlar", "bladeR", "bladeL", "hook", "tip", shift=1.4, mirror=True)
     return m
 
 

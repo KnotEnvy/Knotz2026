@@ -36,10 +36,11 @@ def ace(craft):
     def project(point, heading, bank):
         p = spin(heading=heading, bank=bank) @ point
         return navy.project(p, 0, mod.CENTRE)
-    turns = [(k * 22.5, 0) for k in range(16)] + [(180, b) for b in mod.ROLL]
+    rolls = len(mod.ROLL)
+    turns = [(k * 22.5, 0) for k in range(16)] + [(180, b) for b in mod.ROLL] + [(k * 22.5, b) for b in navy.BANKS[1:] for k in range(16)]
     slices = [(n, [(k, *project(p, *t)) for k, t in enumerate(turns)]) for n, p in mod.ANCHORS.items()]
-    craft("sky_ace", "enemies", [80] * 16 + [60] * len(mod.ROLL), [("dir", 0, 15), ("roll", 16, 15 + len(mod.ROLL))], HEADINGS,
-          pivots=slices, colours=sky.COLOURS)
+    tags = [("dir", 0, 15), ("roll", 16, 15 + rolls), ("left", 16 + rolls, 31 + rolls), ("right", 32 + rolls, 47 + rolls)]
+    craft("sky_ace", "enemies", [80] * 16 + [60] * rolls + [80] * 32, tags, HEADINGS, pivots=slices, colours=sky.COLOURS)
 
 
 def turret(craft, name, throat):

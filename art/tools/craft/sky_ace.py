@@ -9,7 +9,7 @@ from craft import navy, skyforge as sky
 SIZE = (41, 41)
 CENTRE = (20.5, 20.5)
 NOZZLES = {"nozzle_l": (-2.4, 14.6, 1.6), "nozzle_r": (2.4, 14.6, 1.6)}
-ANCHORS = dict(NOZZLES)
+ANCHORS = {"gun_l": (-3.4, -9.0, 1.4), "gun_r": (3.4, -9.0, 1.4), **NOZZLES}
 BLADE = [(2.2, -1.4, 10.6, 1.8, 1.8), (7.6, -1.0, 9.4, 1.8, 1.4), (12.4, -5.4, 4.6, 1.9, 1.1), (16.6, -15.4, -9.0, 2.1, .4)]
 ROLL = (40, 72, 128, 180, 232, 288, 320)
 
@@ -61,4 +61,4 @@ def draw(heading, bank=0):
 
 
 def frames():
-    return [draw(k * 22.5) for k in range(16)] + [draw(180, b) for b in ROLL]
+    return [draw(k * 22.5) for k in range(16)] + [draw(180, b) for b in ROLL] + [draw(k * 22.5, b) for b in navy.BANKS[1:] for k in range(16)]

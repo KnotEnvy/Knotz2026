@@ -5,6 +5,7 @@ import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
 import { STEEL } from '../fx/effects.js';
 import { fly, hot, lost, mounted, put } from './common.js';
+import { charge, flame, flight } from './life.js';
 import { pickup } from './pickups.js';
 
 const ECHO = arts('enemies/echo_', SHIP_IDS);
@@ -27,7 +28,8 @@ actor('echo', (e, view) => {
   const sprite = ECHO[e.ship] || ECHO.kestrel, frame = sprite.dir(facing(e));
   if (!e.phasing) {
     exhaust(e, view, THRUST[e.ship] || THRUST.kestrel);
-    fly(sprite, frame, e, view);
+    const at = fly(sprite, frame, e, view);
+    charge(view, sprite, frame, e, at.x, at.y + 6, 'mirror');
     return;
   }
   const x = view.px(e.x), y = view.px(e.y), k = Math.min(1, e.age / 0.8),
@@ -44,12 +46,10 @@ actor('echo', (e, view) => {
 });
 
 function exhaust(e, view, reach) {
-  const angle = facing(e), fx = Math.sin(angle), fy = -Math.cos(angle), long = Math.floor(view.game.time * 18 + e.id) % 2;
-  for (const side of [-3, 3]) {
-    const x = view.px(e.x) - fx * reach - fy * side, y = view.px(e.y) - fy * reach + fx * side;
-    view.air.line(x, y, x - fx * (5 + long * 3), y - fy * (5 + long * 3), SHEATH, 3);
-    view.air.line(x, y, x - fx * (2 + long * 2), y - fy * (2 + long * 2), CORE, 1);
-  }
+  const angle = facing(e), fx = Math.sin(angle), fy = -Math.cos(angle), way = (Math.round(angle / (Math.PI / 8)) + 16) % 16;
+  const { power } = flight(e, view, angle);
+  for (const side of [-3, 3])
+    flame(view, Math.round(view.px(e.x) - fx * reach - fy * side), Math.round(view.px(e.y) - fy * reach + fx * side), way, power, e.id);
   view.light.add(view.px(e.x) - fx * (reach + 4), view.px(e.y) - fy * (reach + 4), 12, '#8a5ad8', 0.6);
 }
 

@@ -23,9 +23,14 @@ def deepen(model, by):
     return model
 
 
-def project(point, heading, centre, lean=forge.LEAN):
-    """Sprite pixel that a model point lands on at this heading."""
-    p = forge.spin(heading=heading) @ np.array(point, float)
+BANKS = (0, -26, 26)
+TURNS = [("dir", 0, 15), ("left", 16, 31), ("right", 32, 47)]
+tilt = [0]
+
+
+def project(point, heading, centre, lean=forge.LEAN, bank=None):
+    """Sprite pixel that a model point lands on at this heading, banked as the frame being drawn is."""
+    p = forge.spin(heading=heading, bank=tilt[0] if bank is None else bank) @ np.array(point, float)
     return int(np.floor(centre[0] + p[0])), int(np.floor(centre[1] + p[1] * np.cos(lean) - p[2] * np.sin(lean)))
 
 
@@ -158,16 +163,25 @@ def lift_edges(r, floor=4):
                 r.level[y, x] = max(r.level[y, x], floor)
 
 
-def render_headings(model, size, centre, after=None, **kw):
-    """Sixteen headings, tidied, then handed to after(render, frame index) for the hand pass."""
+def banked(banks, draw):
+    """Sixteen headings for each bank, level first; project() follows the bank while a frame is in hand."""
     out = []
-    for k in range(16):
-        r = forge.render(model(), size, forge.spin(heading=k * 22.5), centre=centre, **kw)
+    for bank in banks:
+        tilt[0] = bank
+        out += [draw(k, forge.spin(heading=k * 22.5, bank=bank)) for k in range(16)]
+    tilt[0] = 0
+    return out
+
+
+def render_headings(model, size, centre, after=None, banks=(0,), **kw):
+    """Sixteen headings, tidied, then handed to after(render, heading index) for the hand pass. banks adds a set per bank angle."""
+    def draw(k, turn):
+        r = forge.render(model(), size, turn, centre=centre, **kw)
         tidy(r)
         if after:
             after(r, k)
-        out.append(r)
-    return out
+        return r
+    return banked(banks, draw)
 
 
 FLAMES = [["..f..", ".fe.f", ".eEe.", "feHEe", "fEhHf", ".fEf."],

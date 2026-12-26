@@ -13,10 +13,12 @@ FLICKER = [120, 90, 90, 90]
 
 
 def turning(craft, name, module):
-    """A sixteen-heading set; every anchor is carried round with the airframe."""
+    """Sixteen headings level, banked left and banked right; every anchor is carried round with the airframe."""
     mod = importlib.import_module(f"craft.{module}")
-    slices = [(n, [(k, *navy.project(p, k * 22.5, mod.CENTRE)) for k in range(16)]) for n, p in mod.ANCHORS.items()]
-    craft(module, "enemies", [80] * 16, [("dir", 0, 15)], HEADINGS, name=name, pivots=slices)
+    turns = [(k * 22.5, bank) for bank in navy.BANKS for k in range(16)]
+    slices = [(n, [(i, *navy.project(p, heading, mod.CENTRE, bank=bank)) for i, (heading, bank) in enumerate(turns)])
+              for n, p in mod.ANCHORS.items()]
+    craft(module, "enemies", [80] * len(turns), navy.TURNS, HEADINGS, name=name, pivots=slices)
 
 
 def states(craft, name, module):
@@ -54,7 +56,8 @@ def fire(plain):
 
 
 def jobs(craft, plain):
-    return {"wing": lambda: turning(craft, "wing", "wing"),
+    return {"scout": lambda: turning(craft, "scout", "scout"),
+            "wing": lambda: turning(craft, "wing", "wing"),
             "ace": lambda: turning(craft, "ace", "ace"),
             "bomber": lambda: states(craft, "bomber", "bomber"),
             "carrier": lambda: states(craft, "carrier", "carrier"),
