@@ -13,7 +13,7 @@ function disc(layer, x, y, r, tint) {
   for (let dy = -r; dy <= r; dy++) { const half = Math.floor(Math.sqrt((r + .5) ** 2 - dy * dy)); layer.rect(x - half, y + dy, half * 2 + 1, 1, tint); }
 }
 
-export function routeMarks(layer, x, y, step, current, { ink = INK, soft = INK_SOFT, ground = PAPER, inked = current } = {}) {
+function routeMarks(layer, x, y, step, current, { ink = INK, soft = INK_SOFT, ground = PAPER, inked = current } = {}) {
   for (const k of STAGES.keys()) {
     const cx = x + k * step, done = k < current;
     if (k < 5) for (let dx = 9; dx < step - 8; dx += 5) layer.rect(cx + dx, y, 3, 1, k + dx / step < inked ? RED : soft);

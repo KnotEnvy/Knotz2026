@@ -119,7 +119,7 @@ function dossier(layer, x, y, wide, game) {
   else paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
 }
 
-export const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
+const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
 
 export function sidesKey({ game, model }, { x, y, w, h }) {
   const base = [w, h, x, y, model?.tone];

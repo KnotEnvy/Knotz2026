@@ -2,7 +2,7 @@ import { art } from './core/atlas.js';
 import { WHITE, color } from './core/batch.js';
 
 const ramp = (...steps) => steps.map(hex => color(hex));
-export const INKS = {
+const INKS = {
   ivory: ramp('#211e3a', '#4e4a6a', '#8c8396', '#c9bcae', '#eee2c4', '#fffae6'), slate: ramp('#0f132a', '#1d284e', '#30487a', '#547aa8', '#98bed0'),
   amber: ramp('#54202a', '#9e4220', '#e07c24', '#ffb842', '#ffe696'), oxblood: ramp('#1e0c20', '#42122c', '#741c32', '#aa2e36', '#d85440', '#f59668'),
   steel: ramp('#14121e', '#282636', '#424152', '#666470', '#948f8e', '#c8bea8'), glass: ramp('#0c1628', '#183a52', '#3c8696', '#beeee0'),

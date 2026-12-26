@@ -13,7 +13,7 @@ body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-c
 #game{position:absolute;inset:0;width:100%;height:100%;outline:0;touch-action:none}
 #stage{position:absolute;left:0;top:0;width:var(--w);height:var(--h);transform-origin:0 0;pointer-events:none;color:var(--ink);font:16px/7px "Atlas Text";font-kerning:normal;font-synthesis:none;-webkit-font-smoothing:none}
 #stage>section{position:absolute;inset:0}
-#stage button,#stage input,.scrolls{pointer-events:auto}
+#stage button,#stage input{pointer-events:auto}
 #gameFrame{position:absolute;left:var(--fx);top:var(--fy);width:270px;height:450px}
 h1,h2,h3{font-weight:400}
 ul,ol{list-style:none}

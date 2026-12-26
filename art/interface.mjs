@@ -8,11 +8,11 @@ const root = resolve(import.meta.dirname, '..'), art = join(root, 'art'), asepri
 const SCALE = 4, SHEET = 512;
 const AIRCRAFT = { kestrel: 'title/hero_kestrel', manta: 'title/slot_manta', wraith: 'title/slot_wraith' };
 const FLAGSHIPS = ['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'];
-const NINES = { key: ['ui/button', ['rest', 'focus', 'pressed', 'disabled']], tab: ['ui/tab', ['active', 'idle']], paper: ['ui/panel_paper'], chart: ['ui/panel_chart'],
-  board: ['ui/panel_board'], placard: ['ui/panel_placard'], tag: ['ui/panel_tag'], track: ['ui/slider_track'] };
-const TILES = { rule: ['ui/divider', ['pencil', 'double', 'scale', 'route']], fill: ['ui/slider_fill'] };
+const NINES = { key: ['ui/button', ['rest', 'focus', 'pressed']], tab: ['ui/tab', ['active', 'idle']], paper: ['ui/panel_paper'], chart: ['ui/panel_chart'],
+  tag: ['ui/panel_tag'], track: ['ui/slider_track'] };
+const TILES = { rule: ['ui/divider', ['pencil', 'double', 'route']], fill: ['ui/slider_fill'] };
 const SPRITES = { badge: null, pip: ['ui/pip', ['full', 'empty']], ribbon: ['ui/ribbon', ['gold', 'teal', 'paper', 'hot']], knob: ['ui/slider_knob', ['rest', 'focus']],
-  switch: ['ui/toggle', ['off', 'on', 'off_focus', 'on_focus']], stamp: ['ui/stamp', ['cleared', 'lost', 'flagship', 'new_record', 'paused']],
+  switch: ['ui/toggle', ['off', 'on', 'off_focus', 'on_focus']], stamp: ['ui/stamp', ['cleared', 'lost', 'new_record', 'paused']],
   grade: ['ui/stamp_grade', ['grade_s', 'grade_a', 'grade_b', 'grade_c', 'grade_d']], clip: ['ui/clip'], logo: ['ui/logo_compact', ['dark']] };
 const TOUCH = { x: 8, y: 7, w: 13, h: 9, sink: 3 };
 

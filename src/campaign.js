@@ -15,7 +15,7 @@ export const SECTORS = [null,
     phases: ['Reflection', 'Theft', 'Ballet'], advice: 'She copies your guns. Break the escorts, cut the salvage tethers, then shatter the core.' },
 ];
 export const STAGES = SECTORS.slice(1).map((_, i) => i + 1);
-export const ACTS = [null, { name: 'ACT I', title: 'OPERATION LONG MERIDIAN', line: 'Every storm has a shore.' }, { name: 'ACT II', title: 'IRON MONSOON', line: 'The Crown was only the gate.' }];
+const ACTS = [null, { name: 'ACT I', title: 'OPERATION LONG MERIDIAN', line: 'Every storm has a shore.' }, { name: 'ACT II', title: 'IRON MONSOON', line: 'The Crown was only the gate.' }];
 export const sectorAt = stage => SECTORS[Math.max(1, Math.min(CAMPAIGN_STAGES, Number(stage) || 1))];
 export const actAt = stage => ACTS[actOf(stage)];
 export const two = n => String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
