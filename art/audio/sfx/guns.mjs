@@ -54,7 +54,7 @@ function run(r, name) {
     lay(out, burst(r, 0.6, q => (1 - exp(q, 0.012)) * exp(q, strong ? 0.13 : 0.08), [['hp', 80, 0.6], ['lp', lp * 0.5, 0.6]], 'pink'), t, 0.8 * g, -side * 0.6); lay(out, thump(r, s, strong ? 1.7 : 1.1), t, low * s.lowGain * g, 0);
     if (hum) { const f = 185 * (strong ? 1 : 1.12), b = new Float32Array(secs(0.2)); for (let k = 0; k < b.length; k++) { const q = k / SR; b[k] = Math.tanh(2.2 * Math.sin(2 * Math.PI * (f * q + 9 * exp(q, 0.02)))) * (1 - exp(q, 0.004)) * exp(q, 0.05); } lay(out, b, t, 0.3 * g, side); }
   }
-  const settled = steady(out, x => { compress(x, { threshold: -12, ratio: 2, attack: 0.008, release: 0.12 }); normalise(x, 1); saturate(x, 1.3); const w = reverb(x, 'field', 0.45); for (let k = 0; k < 2; k++) for (let i = 0; i < x[k].length; i++) x[k][i] += w[k][i]; return eq(x, ['hp', 58, 0.7], ['pk', warm * 1.15, 0.7, 3.5], ['lp', lp * 1.25, 0.7], ['pk', 3200, 0.5, -8]); });
+  const settled = steady(out, x => { compress(x, { threshold: -12, ratio: 2, attack: 0.008, release: 0.12 }); normalise(x, 1); saturate(x, 1.3); const w = reverb(x, 'field', 0.45); for (let k = 0; k < 2; k++) for (let i = 0; i < x[k].length; i++) x[k][i] += w[k][i]; return eq(x, ['hp', 58, 0.7], ['pk', warm * 1.15, 0.7, 3.5], ['pk', 900, 0.8, 2.5], ['lp', lp * 1.35, 0.7], ['pk', 3200, 0.5, -7]); });
   return settled;
 }
 function volley(r, name, hi) {
@@ -86,6 +86,6 @@ function release(r, name) {
 }
 const take = (n, name, make) => ({ n, make, bank: 'gun-' + name });
 export default Object.fromEntries(Object.keys(SHIPS).flatMap(name => [
-  ['gun.' + name, take(4, name, r => opening(r, name))], ['gun.' + name + '.tail', take(3, name, r => release(r, name))],
+  ['gun.' + name, take(4, name, r => opening(r, name))], ['gun.' + name + '.tail', take(2, name, r => release(r, name))],
   ['gun.' + name + '.loop', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, false)), loop: true }], ['gun.' + name + '.loop.hi', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, true)), loop: true }], ['gun.' + name + '.run', { ...take(1, name, r => run(r, name)), loop: true }],
 ]));

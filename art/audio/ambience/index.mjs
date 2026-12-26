@@ -9,17 +9,18 @@ function wave(n, r, at, size, len) {
   return b;
 }
 function reef() {
-  const len = 30, cross = 4, total = len + cross, r = rng('reef'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))];
+  const len = 23, cross = 4, total = len + cross, r = rng('reef'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))];
   for (let c = 0; c < 2; c++) {
     const far = noise(out[c].length, r, 'brown'), sway = new Drift(r, 0.12, 0.5); eq(far, ['hp', 70, 0.6], ['lp', 420, 0.6]); for (let i = 0; i < far.length; i++) out[c][i] += far[i] * 0.5 * (0.8 + sway.step());
     const wind = noise(out[c].length, r, 'pink'), gust = new Drift(r, 0.09, 1), g2 = new Drift(r, 0.2, 0.25); const lv = new Float32Array(wind.length); for (let i = 0; i < wind.length; i++) lv[i] = Math.max(0.1, 0.55 + 0.45 * gust.step() + 0.2 * g2.step());
     sweepFilter(wind, 'lp', t => 170 + 260 * lv[Math.min(lv.length - 1, Math.round(t * SR))], 0.35); for (let i = 0; i < wind.length; i++) out[c][i] += wind[i] * lv[i] * 0.4;
   }
-  for (let t = 0; t < total - 9; t += 4.2 + r() * 2.6) { const b = wave(0, r, 0, 0.5 + 0.5 * r(), 6.5 + r() * 2.5), pan = r.bi() * 0.8, gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4), at = secs(t + 0.001); for (let i = 0; i < b.length && at + i < out[0].length; i++) { out[0][at + i] += b[i] * gl * 1.1; out[1][at + i] += b[i] * gr * 1.1; } }
+  for (let t = 0; t < total - 9; t += 4.2 + r() * 2.6) { const b = wave(0, r, 0, 0.5 + 0.5 * r(), 6.5 + r() * 2.5), pan = r.bi() * 0.8, gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4), at = secs(t + 0.001); for (let i = 0; i < b.length && at + i < out[0].length; i++) { out[0][at + i] += b[i] * gl * 1.4; out[1][at + i] += b[i] * gr * 1.4; } }
   const lap = [new Float32Array(out[0].length), new Float32Array(out[0].length)];
-  for (let t = 0.2; t < total - 0.3; t += -Math.log(1 - r()) / 2.2) { const f = 240 + r() * 650, at = secs(t), g = 0.05 + 0.08 * r(), c = r() < 0.5 ? 0 : 1; let p = 0; for (let i = 0; i < secs(0.09); i++) { const q = i / SR; p += f * (1 + 1.5 * q / 0.06) / SR; const s = Math.sin(TAU * p) * (1 - exp(q, 0.004)) * exp(q, 0.02) * g; lap[c][at + i] += s; lap[1 - c][at + i] += s * 0.35; } }
+  for (let t = 0.2; t < total - 0.3; t += -Math.log(1 - r()) / 2.2) { const f = 240 + r() * 650, at = secs(t), g = 0.09 + 0.14 * r(), c = r() < 0.5 ? 0 : 1; let p = 0; for (let i = 0; i < secs(0.09); i++) { const q = i / SR; p += f * (1 + 1.5 * q / 0.06) / SR; const s = Math.sin(TAU * p) * (1 - exp(q, 0.004)) * exp(q, 0.02) * g; lap[c][at + i] += s; lap[1 - c][at + i] += s * 0.35; } }
   const wet = reverb(lap, 'field', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < out[c].length; i++) out[c][i] += lap[c][i] + wet[c][i];
-  eq(out, ['hp', 60, 0.7], ['pk', 3300, 0.8, -3], ['lp', 2600, 0.6]);
+  for (let t = 2.2; t < total - 3.4; t += 5.1 + r() * 3) drop(out, breaker(r, 0.5 + 0.4 * r()), t, 0.9, r.bi() * 0.85);
+  eq(out, ['hp', 60, 0.7], ['pk', 3300, 0.8, -3], ['lp', 4200, 0.6]);
   return normalise(out.map(x => wrap(x, len, cross)), 0.7);
 }
 function engine() {
@@ -40,16 +41,20 @@ function breaker(r, size) {
   for (let i = 0; i < b.length; i++) { const t = i / SR; b[i] *= size * (t < hit ? 0.3 * (t / hit) ** 3 : (1 - exp(t - hit, 0.02)) * (0.6 * exp(t - hit, 0.28) + 0.4 * exp(t - hit, 0.9)) + 0.3 * exp(t - hit, 0.02)) * Math.min(1, (len - t) / 0.5); } return b;
 }
 function bell(r, gain) { const b = new Float32Array(secs(4)); for (const [f, a, tau] of [[291, 0.5, 1.1], [586, 0.35, 0.8], [703, 0.4, 0.6], [1168, 0.2, 0.35], [1663, 0.1, 0.2]]) { const w = f * (1 + r.bi() * 0.003), ph = r(); for (let i = 0; i < b.length; i++) { const t = i / SR; b[i] += Math.sin(TAU * (w * t + ph)) * a * (1 - exp(t, 0.002)) * exp(t, tau) * gain; } } return b; }
+function halyards(out, r, total) { for (let t = 1.7; t < total - 3; t += 4.5 + r() * 4) { const pan = r.bi() * 0.9, f = 1750 + 900 * r(); for (let k = 0, at = t; k < 5 + 5 * r(); k++, at += 0.17 + 0.16 * r()) { const b = new Float32Array(secs(0.25)), g = 0.03 + 0.05 * r(); for (let i = 0; i < b.length; i++) { const q = i / SR; b[i] = (Math.sin(TAU * f * q) * exp(q, 0.05) + 0.6 * Math.sin(TAU * f * 2.71 * q) * exp(q, 0.02)) * g; } drop(out, b, at, 1, pan); } } }
+function horn(r, gain) { const b = new Float32Array(secs(3.4)); for (const [f, a] of [[110, 0.7], [164.8, 0.45], [220.5, 0.4], [330, 0.2], [441, 0.12]]) for (let i = 0; i < b.length; i++) { const q = i / SR; b[i] += Math.sin(TAU * f * q) * a * Math.min(1, q / 0.35) ** 2 * Math.min(1, Math.max(0, (3.3 - q) / 0.9)) * gain; } return b; }
+function hollow(n, r, tones, gale, gain) { const x = noise(n, r), out = new Float32Array(n); for (const [f, g, q] of tones) { const b = Float32Array.from(x); eq(b, ['bp', f, q], ['bp', f, q]); for (let i = 0; i < n; i++) out[i] += b[i] * g * gale[i] ** 2 * gain; } return out; }
 function harbour() {
   const len = 24, cross = 4, total = len + cross, r = rng('harbour'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))], n = out[0].length, gale = gusts(n, r, 0.16, 0.2);
   for (let c = 0; c < 2; c++) {
     const wind = noise(n, r, 'pink'), wires = noise(n, r), rain = noise(n, r), side = gusts(n, r, 0.3, 0.3), at = t => Math.min(n - 1, Math.round(t * SR));
     sweepFilter(wind, 'lp', t => 190 + 520 * gale[at(t)] ** 1.5, 0.3); sweepFilter(wires, 'bp', t => 430 + 330 * gale[at(t)] + 50 * side[at(t)], 0.9); eq(rain, ['hp', 1700, 0.6], ['lp', 6200, 0.6]);
-    for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] * 0.75 + wires[i] * gale[i] ** 2 * 0.035 * side[i] + rain[i] * 0.028 * (0.6 + 0.5 * side[i]);
+    for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] * 0.75 + wires[i] * gale[i] ** 2 * 0.035 * side[i] + rain[i] * 0.05 * (0.6 + 0.5 * side[i]);
   }
   for (let t = 1; t < total - 3.4; t += 3 + r() * 3.4) drop(out, breaker(r, 0.6 + 0.5 * r()), t, 1.5, r.bi() * 0.75);
-  const far = [new Float32Array(n), new Float32Array(n)]; for (const [t, g] of [[3.1, 0.05], [4.45, 0.03], [12.4, 0.045], [17.9, 0.05], [19.1, 0.028]]) drop(far, bell(r, g), t, 1, 0.45);
-  for (let t = 0.1; t < total - 0.2; t += -Math.log(1 - r()) / 26) { const f = 900 + 2600 * r(), b = new Float32Array(secs(0.03)); for (let i = 0; i < b.length; i++) b[i] = Math.sin(TAU * f * i / SR) * exp(i / SR, 0.003 + 0.004 * r()) * 0.05 * r(); drop(far, b, t, 1, r.bi() * 0.9); }
+  const far = [new Float32Array(n), new Float32Array(n)]; for (const [t, g] of [[3.1, 0.13], [4.45, 0.08], [12.4, 0.12], [13.6, 0.06], [17.9, 0.13], [19.1, 0.075]]) drop(far, bell(r, g), t, 1, 0.45);
+  for (let t = 0.1; t < total - 0.2; t += -Math.log(1 - r()) / 26) { const f = 900 + 2600 * r(), b = new Float32Array(secs(0.03)); for (let i = 0; i < b.length; i++) b[i] = Math.sin(TAU * f * i / SR) * exp(i / SR, 0.003 + 0.004 * r()) * 0.09 * r(); drop(far, b, t, 1, r.bi() * 0.9); }
+  halyards(far, r, total); for (const at of [7.4, 21.2]) drop(far, horn(r, 0.13), at, 1, -0.55);
   const wet = reverb(far, 'field', 0.8); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += far[c][i] * 0.7 + wet[c][i];
   eq(out, ['hp', 55, 0.7], ['pk', 3300, 0.8, -2], ['lp', 5200, 0.6]); return normalise(out.map(x => wrap(x, len, cross)), 0.7);
 }
@@ -69,7 +74,8 @@ function maelstrom() {
   const race = noise(n, r, 'pink'), deep = noise(n, r, 'brown'); eq(race, ['hp', 120, 0.6], ['lp', 1500, 0.6]); eq(deep, ['hp', 45, 0.6], ['lp', 260, 0.6]);
   for (let i = 0; i < n; i++) { const a = TAU * i / SR / turn, near = 0.55 + 0.45 * Math.sin(a), pan = Math.cos(a) * 0.8, g = pans(pan); for (let c = 0; c < 2; c++) out[c][i] += race[i] * near ** 1.5 * g[c] * 0.6 + deep[i] * (0.75 + 0.25 * near); }
   for (let c = 0; c < 2; c++) { const wind = noise(n, r); sweepFilter(wind, 'bp', t => 330 + 240 * gale[Math.min(n - 1, Math.round(t * SR))], 0.85); for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] ** 2 * 0.045; }
-  const drip = two(n); for (let t = 0.4; t < len + cross - 0.3; t += 0.5 + r() * 1.7) { const f = 700 + 900 * r(), b = new Float32Array(secs(0.12)); let p = 0; for (let i = 0; i < b.length; i++) { const q = i / SR; p += f * (1 + 2 * q) / SR; b[i] = Math.sin(TAU * p) * (1 - exp(q, 0.002)) * exp(q, 0.025) * 0.06; } drop(drip, b, t, 1, r.bi() * 0.8); }
+  for (let c = 0; c < 2; c++) { const pipe = hollow(n, r, [[98, 1.3, 14], [146, 1, 16], [233, 0.7, 18], [294, 0.45, 20]], gusts(n, r, 0.18, 0.3), 1.5); for (let i = 0; i < n; i++) out[c][i] += pipe[i]; }
+  const drip = two(n); for (let t = 0.4; t < len + cross - 0.3; t += 0.5 + r() * 1.7) { const f = 700 + 900 * r(), b = new Float32Array(secs(0.12)); let p = 0; for (let i = 0; i < b.length; i++) { const q = i / SR; p += f * (1 + 2 * q) / SR; b[i] = Math.sin(TAU * p) * (1 - exp(q, 0.002)) * exp(q, 0.03) * 0.16; } drop(drip, b, t, 1, r.bi() * 0.8); }
   const wet = reverb(drip, 'hall', 1); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += drip[c][i] * 0.4 + wet[c][i]; return settle(out, len, cross, ['hp', 42, 0.7], ['lp', 4200, 0.6]);
 }
 function swell() {
@@ -83,13 +89,14 @@ function foundry() {
   const len = 16.5, cross = 4, r = rng('foundry'), n = secs(len + cross), out = two(n), thin = gusts(n, r, 0.14, 0.35);
   for (let c = 0; c < 2; c++) { const wind = noise(n, r, 'pink'), flare = noise(n, r, 'pink'), hum = noise(n, r, 'brown'), lick = gusts(n, r, 6, 0.1), far = gusts(n, r, 0.25, 0); sweepFilter(wind, 'bp', t => 520 + 420 * thin[Math.min(n - 1, Math.round(t * SR))], 0.5); eq(flare, ['hp', 140, 0.6], ['lp', 900, 0.6]); eq(hum, ['hp', 60, 0.6], ['lp', 210, 0.6]); for (let i = 0; i < n; i++) out[c][i] += wind[i] * thin[i] * 0.42 + flare[i] * lick[i] * far[i] * 0.34 + hum[i] * 0.5; }
   const yard = two(n); for (let t = 0.8; t < len + cross - 1.5; t += 1.5 * (1 + Math.floor(r() * 3))) { const b = new Float32Array(secs(1.2)), f = 300 + 500 * r(), g = 0.05 + 0.05 * r(); for (const [m, a, tau] of [[1, 0.5, 0.16], [2.76, 0.4, 0.1], [5.4, 0.2, 0.05]]) for (let i = 0; i < b.length; i++) b[i] += Math.sin(TAU * f * m * i / SR) * a * exp(i / SR, tau) * g; drop(yard, b, t, 1, r.bi() * 0.8); }
+  for (let c = 0; c < 2; c++) { const thinAir = noise(n, r), pull = gusts(n, r, 0.22, 0.2); sweepFilter(thinAir, 'bp', t => 760 + 620 * pull[Math.min(n - 1, Math.round(t * SR))] + 40 * Math.sin(TAU * 0.7 * t + c), 0.95); for (let i = 0; i < n; i++) out[c][i] += thinAir[i] * pull[i] ** 2 * 1.4; }
   eq(yard, ['lp', 2200, 0.6]); const wet = reverb(yard, 'sky', 1); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += yard[c][i] * 0.25 + wet[c][i]; return settle(out, len, cross, ['hp', 55, 0.7], ['lp', 4600, 0.6]);
 }
 function orbit() {
   const len = 16, cross = 4, r = rng('orbit'), n = secs(len + cross), out = two(n);
-  for (let c = 0; c < 2; c++) { const hull = noise(n, r, 'brown'), air = noise(n, r, 'pink'), slow = gusts(n, r, 0.1, 0.5); eq(hull, ['hp', 38, 0.6], ['lp', 150, 0.6]); eq(air, ['hp', 300, 0.6], ['lp', 1400, 0.6]); for (let i = 0; i < n; i++) { const t = i / SR; out[c][i] += hull[i] * slow[i] * 0.8 + air[i] * 0.06 * slow[i] + 0.05 * Math.sin(TAU * 60 * t) * (0.7 + 0.3 * Math.sin(TAU * t / 8 + c)) + 0.03 * Math.sin(TAU * (90 + 0.1 * c) * t); } }
-  const talk = two(n); for (const [t, seconds] of [[2.2, 1.1], [7.6, 0.7], [8.7, 1.6], [13.4, 1.2], [17.2, 0.9]]) { const b = noise(secs(seconds), r), gate = Array.from({ length: 40 }, () => (r() < 0.35 ? 0 : 0.4 + 0.6 * r())); eq(b, ['bp', 1250, 1.6], ['pk', 700, 1, 5]); for (let i = 0; i < b.length; i++) b[i] *= gate[Math.floor(i / SR * 17) % 40] * 0.07; drop(talk, b, t, 1, r.bi() * 0.6); }
-  for (let t = 0.2; t < len + cross - 0.2; t += -Math.log(1 - r()) / 3) { const b = noise(secs(0.012), r); for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.0015) * 0.06 * r(); drop(talk, b, t, 1, r.bi() * 0.8); } eq(talk, ['hp', 500, 0.6], ['lp', 2400, 0.6]);
+  for (let c = 0; c < 2; c++) { const hull = noise(n, r, 'brown'), air = noise(n, r, 'pink'), slow = gusts(n, r, 0.1, 0.5); eq(hull, ['hp', 38, 0.6], ['lp', 150, 0.6]); eq(air, ['hp', 300, 0.6], ['lp', 1400, 0.6]); for (let i = 0; i < n; i++) { const t = i / SR; out[c][i] += hull[i] * slow[i] * 0.8 + air[i] * 0.06 * slow[i] + 0.09 * Math.sin(TAU * 60 * t) * (0.7 + 0.3 * Math.sin(TAU * t / 8 + c)) + 0.06 * Math.sin(TAU * (90 + 0.1 * c) * t) + 0.03 * Math.sin(TAU * (240 + 0.15 * c) * t) * (0.5 + 0.5 * Math.sin(TAU * t / 16)); } }
+  const talk = two(n); for (const [t, seconds] of [[2.2, 1.1], [7.6, 0.7], [8.7, 1.6], [13.4, 1.2], [17.2, 0.9]]) { const b = noise(secs(seconds), r), gate = Array.from({ length: 40 }, () => (r() < 0.35 ? 0 : 0.4 + 0.6 * r())); eq(b, ['bp', 1250, 1.6], ['pk', 700, 1, 5]); for (let i = 0; i < b.length; i++) b[i] *= gate[Math.floor(i / SR * 17) % 40] * 0.16; drop(talk, b, t, 1, r.bi() * 0.6); }
+  for (let t = 0.2; t < len + cross - 0.2; t += -Math.log(1 - r()) / 3) { const b = noise(secs(0.012), r); for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.0015) * 0.11 * r(); drop(talk, b, t, 1, r.bi() * 0.8); } eq(talk, ['hp', 500, 0.6], ['lp', 2400, 0.6]);
   const wet = reverb(talk, 'plate', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += talk[c][i] + wet[c][i]; return settle(out, len, cross, ['hp', 36, 0.7], ['lp', 4000, 0.6]);
 }
-export default { maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 16000, render: swell }, foundry: { seconds: 16.5, rate: 16000, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 30, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
+export default { maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 16000, render: swell }, foundry: { seconds: 16.5, rate: 16000, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
