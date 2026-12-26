@@ -1,4 +1,4 @@
-import { LASER_WARN } from '../hazards.js';
+import { LASER_ON, LASER_WARN } from '../hazards.js';
 import { part, standing } from '../shapes.js';
 
 export const HALCYON_HP = 240000;
@@ -7,10 +7,11 @@ const HALCYON_BAY_RANK = 2.6, HALCYON_BAY_RANK_FROM = 0.7, HALCYON_BAY_RANK_FULL
 const HALCYON_LAUNCH = 6;
 const HALCYON_LATTICE_CYCLE = 2.9;
 const HALCYON_HANGAR = 4.2;
-const LASER_GAP = 56;
+const LASER_GAP = 56, LATTICE_STEP = 128, LANE_SPARE = 0.35, LATTICE_WAIT = 1.6;
 const EMP_CHARGE = 1.2, EMP_RADIUS = 120;
 const EMP_RADIUS_FULL = 170, EMP_RANK_FROM = 0.6, EMP_RANK_FULL = 0.84;
 const EMP_LEAD = 0.6;
+const AIMED_FAN = 0.18;
 
 const HALCYON_TAIL = 76;
 const HALCYON_BAYS = [[-123, 10], [0, 42], [123, 10]];
@@ -40,6 +41,7 @@ export const halcyon = {
       hangarAt: 0,
       curtainAt: 0,
       curtainGap: 150,
+      rows: [],
       frame: 0,
       launches: 0,
     });
@@ -72,6 +74,7 @@ export const halcyon = {
   },
   _halcyonEnterPhase(e) {
     this._clearHazards();
+    e.rows.length = 0;
     e.shapes = standing(HALCYON_PARTS, e.phase);
     e.hangarAt = e.age + 2;
     if (e.phase === 2) {
@@ -97,7 +100,7 @@ export const halcyon = {
         const fan = 5 + Math.round(2 * this._volley());
         for (const side of [-1, 1])
           this._halcyonFan(e, side, fan, this._vel(175), side * 0.2 + Math.sin(e.age * 0.8) * 0.1, Math.PI * 0.22, Math.PI * 0.78);
-        if (bare || salvo % 2 === 0) this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, 0.11, this._vel(255), 'red', 4.8);
+        if (bare || salvo % 2 === 0) this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, AIMED_FAN, this._vel(255), 'red', 4.8);
         e.fireAt = e.age + (bare ? 1.3 : 1.7) * pace;
         this._event('bossShot', e.x, e.y);
       }
@@ -113,14 +116,14 @@ export const halcyon = {
         e.latticeAt = e.age + HALCYON_LATTICE_CYCLE * pace;
       }
       if (e.age >= e.aimAt) {
-        this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, 0.12, this._vel(250), this._voidVolley(), 4.8);
+        this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, AIMED_FAN, this._vel(250), this._voidVolley(), 4.8);
         e.aimAt = e.age + 2.3 * pace;
         this._event('bossShot', e.x, e.y);
       }
     } else {
       const desperate = e.guard;
       this._halcyonHangar(e, pace);
-      if (!desperate && e.age >= e.latticeAt) {
+      if (!desperate && e.age >= e.latticeAt && (e.age >= e.latticeAt + LATTICE_WAIT || this._halcyonLane(e, p) == null)) {
         this._halcyonLattice(e, true);
         e.latticeAt = e.age + (HALCYON_LATTICE_CYCLE + 0.5) * pace;
       }
@@ -153,20 +156,21 @@ export const halcyon = {
     bay.launch = HALCYON_LAUNCH * this._latePace(0.35, 0.08);
   },
   _halcyonLattice(e, isVoid) {
-    const p = this.player, frame = ++e.frame, kind = e.latticeKind++ % 3, bars = [], top = e.y + e.h * 0.7;
+    const p = this.player, frame = ++e.frame, kind = e.latticeKind++ % 3, bars = [], top = e.y + e.h * 0.7, lane = this._halcyonLane(e, p);
     const add = (orient, pos, from, to, warn) => bars.push(this._laserBar(frame, orient, pos, from, to, { void: isVoid, warn }));
     if (kind === 0) {
-      for (let x = this._range(28, 100); x <= 525; x += 128) add('v', x, top, 900);
+      const first = this._range(28, 100);
+      for (let x = lane == null ? first : (lane + LATTICE_STEP / 2) % LATTICE_STEP; x <= 525; x += LATTICE_STEP) if (x >= 14) add('v', x, top, 900);
     } else if (kind === 1) {
       const y1 = this._clamp(p.y, 300, 800), y2 = this._clamp(y1 + (y1 > 560 ? -150 : 150), 300, 800);
-      const g1 = this._clamp(p.x + this._range(-130, 130), 70, 470),
+      const g1 = this._clamp(lane ?? p.x + this._range(-130, 130), 70, 470),
         g2 = this._clamp(g1 + (g1 < 270 ? 1 : -1) * this._range(70, 120), 70, 470);
       for (const [y, g, warn] of [[y1, g1, LASER_WARN], [y2, g2, LASER_WARN + 0.35]]) {
         add('h', y, 0, g - LASER_GAP, warn);
         add('h', y, g + LASER_GAP, 540, warn);
       }
     } else {
-      const y = this._clamp(p.y, 300, 800), g = this._clamp(p.x + this._range(-110, 110), 90, 450);
+      const y = this._clamp(p.y, 300, 800), g = this._clamp(lane ?? p.x + this._range(-110, 110), 90, 450);
       add('h', y, 0, g - LASER_GAP);
       add('h', y, g + LASER_GAP, 540);
       for (const x of [g - 175, g + 175]) if (x > 20 && x < 520) add('v', x, top, 900);
@@ -180,9 +184,17 @@ export const halcyon = {
     e.hangarAt = e.age + HALCYON_HANGAR * pace;
     if (this._cueReady('droneLaunch', 0.25)) this.events.push({ type: 'droneLaunch', x: e.x, y: e.y + 46, count: 2 });
   },
+  _halcyonLane(e, p) {
+    const due = e.rows.find(row => {
+      const wait = row.at + (p.y - row.y) / row.speed - e.age;
+      return wait > LANE_SPARE && wait < LASER_WARN + LASER_ON + LANE_SPARE;
+    });
+    return due?.gap;
+  },
   _halcyonVoidRow(e) {
-    const g = this._clamp(this.player.x + this._range(-140, 140), 70, 470);
-    for (let x = 14; x <= 526; x += 26) if (Math.abs(x - g) > 58) this._bullet(x, e.y + 56, Math.PI / 2, this._vel(140), 'void', 5);
+    const g = this._clamp(this.player.x + this._range(-140, 140), 70, 470), speed = this._vel(140), y = e.y + 56;
+    e.rows = [...e.rows.slice(-2), { at: e.age, y, speed, gap: g }];
+    for (let x = 14; x <= 526; x += 26) if (Math.abs(x - g) > 58) this._bullet(x, y, Math.PI / 2, speed, 'void', 5);
     this._event('bossShot', e.x, e.y);
   },
   _empRadius() {

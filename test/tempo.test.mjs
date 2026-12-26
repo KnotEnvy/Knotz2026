@@ -333,6 +333,19 @@ test('no craft fires amber while a medal route is out', () => {
   assert.ok(game.bullets.length > 0 && !wing.dead && game.bullets.every(b => b.kind === 'amber'));
 });
 
+test("a craft felled by a rail that has gone through another before it builds the chain faster", () => {
+  const after = (kind, before) => {
+    const game = flying('wraith'), e = game._enemy('scout', 270, 300, {});
+    game.combo = 3;
+    e.hp = 1;
+    game._strike(e, { x: 270, y: 300, damage: 9, kind, pierceRemaining: 3, hitIds: before });
+    assert.ok(e.dead);
+    return game.combo - 3;
+  };
+  assert.ok(after('pierce', [901]) > 2 * after('pierce', []));
+  assert.equal(after('escort', [901]), after('pierce', []));
+});
+
 test('a hit costs the same share of the chain on the shield and on the hull, a life all of it', () => {
   const game = new Game();
   game.update(0, { start: true });

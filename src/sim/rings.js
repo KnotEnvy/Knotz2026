@@ -4,7 +4,7 @@ const ease = k => 1 - (1 - Math.min(1, k)) ** 2;
 
 export const RINGS = {
   light: { x: 150, r: 95, spin: -3.065, holds: 4.4 },
-  whirl: { x: 270, near: 62, far: 178, wrap: 1.12 * Math.PI, spin: 1.6, holds: 6, fling: 0.8, arms: 2 },
+  whirl: { x: 270, near: 70, far: 205, wrap: 1.3 * Math.PI, spin: 1.6, holds: 5.7, fling: 0.8, arms: 2 },
   eye: { x: 270, y: 425, rx: 214, ry: 372, spin: 1.05, holds: 5.2, wide: 1.85, closes: 1.3 },
 };
 
@@ -15,13 +15,16 @@ export function ringAt(kind, slot, age) {
     return [ring.r * Math.cos(a), ring.r * Math.sin(a)];
   }
   if (kind === 'whirl') {
-    const arm = Math.floor(slot), back = slot - arm, a = spin * age + arm * Math.PI - back * ring.wrap, r = ring.near + (ring.far - ring.near) * back;
+    const arm = Math.floor(slot), back = slot - arm, r = Math.sqrt(ring.near ** 2 + (ring.far ** 2 - ring.near ** 2) * back);
+    const a = spin * age + arm * Math.PI - (ring.wrap * (r - ring.near)) / (ring.far - ring.near);
     return [r * Math.cos(a), r * Math.sin(a)];
   }
   const { rx, ry, wide, closes, holds } = ring, out = Math.max(0, age - holds), a = spin * age + slot * TURN;
   const k = wide - (wide - 1) * ease(age / closes) + 0.7 * out * out;
   return [k * rx * Math.cos(a), k * ry * Math.sin(a)];
 }
+
+const PEEL = { step: 0.11, turn: 3, speed: 240, rise: 0.22 };
 
 export const rings = {
   _mettle(par) {
@@ -46,6 +49,21 @@ export const rings = {
         e.slot += this._clamp((want - e.slot) * CLOSE_RATE * h, -most, most);
       });
     }
+  },
+  _breakArm(leader) {
+    const arm = Math.floor(leader.slot), left = this.enemies.filter(e => e.ring === leader.ring && !e.dead && Math.floor(e.slot) === arm);
+    left.sort((a, b) => a.slot - b.slot).forEach((e, k) => Object.assign(e, { fireAt: Infinity, peelAt: e.age + k * PEEL.step, hp: Math.min(e.hp, e.plain), maxHp: e.plain }));
+  },
+  _peelOff(e, h) {
+    if (!e.peel) {
+      const side = e.x < RINGS.whirl.x ? -1 : 1;
+      Object.assign(e, { ring: null, peel: { side, course: Math.atan2(e.vy, e.vx), speed: Math.hypot(e.vx, e.vy) } });
+    }
+    const { peel } = e, out = { x: e.x + 100 * peel.side, y: e.y - 100 * PEEL.rise };
+    peel.course = this._turnTowards(peel.course, e, out, PEEL.turn * h);
+    peel.speed += (PEEL.speed - peel.speed) * Math.min(1, h * 3);
+    const vx = Math.cos(peel.course) * peel.speed, vy = Math.sin(peel.course) * peel.speed;
+    Object.assign(e, { x: e.x + vx * h, y: e.y + vy * h, vx, vy, angle: Math.atan2(vx, vy) * 0.35 });
   },
   _ringPath(e, h) {
     const { x: cx, y: cy = 0 } = RINGS[e.ring], [dx, dy] = ringAt(e.ring, e.slot, e.age);
