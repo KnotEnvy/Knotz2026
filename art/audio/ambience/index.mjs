@@ -32,4 +32,34 @@ function engine() {
   eq(out, ['hp', 70, 0.7], ['pk', 250, 0.8, -2], ['lp', 1500, 0.6]);
   return normalise(out.map(x => wrap(x, len, cross)), 0.7);
 }
-export default { reef: { seconds: 30, rate: 24000, render: reef }, engine: { seconds: 6, rate: 24000, render: engine } };
+const pans = pan => [Math.cos((pan + 1) * Math.PI / 4), Math.sin((pan + 1) * Math.PI / 4)];
+function drop(out, b, at, gain, pan) { const g = pans(pan), from = secs(at); for (let c = 0; c < 2; c++) for (let i = 0; i < b.length && from + i < out[c].length; i++) out[c][from + i] += b[i] * g[c] * gain; }
+function gusts(n, r, rate, floor) { const slow = new Drift(r, rate, 0.8), fast = new Drift(r, rate * 4, 0.3); return Float32Array.from({ length: n }, () => Math.max(floor, 0.6 + 0.4 * slow.step() + 0.25 * fast.step())); }
+function breaker(r, size) {
+  const len = 3.2, b = noise(secs(len), r, 'pink'), hit = 0.7; sweepFilter(b, 'lp', t => 240 + 2600 * size * (t < hit ? 0.12 * (t / hit) ** 2 : exp(t - hit, 0.5)), 0.08); eq(b, ['hp', 70, 0.6]);
+  for (let i = 0; i < b.length; i++) { const t = i / SR; b[i] *= size * (t < hit ? 0.3 * (t / hit) ** 3 : (1 - exp(t - hit, 0.02)) * (0.6 * exp(t - hit, 0.28) + 0.4 * exp(t - hit, 0.9)) + 0.3 * exp(t - hit, 0.02)) * Math.min(1, (len - t) / 0.5); } return b;
+}
+function bell(r, gain) { const b = new Float32Array(secs(4)); for (const [f, a, tau] of [[291, 0.5, 1.1], [586, 0.35, 0.8], [703, 0.4, 0.6], [1168, 0.2, 0.35], [1663, 0.1, 0.2]]) { const w = f * (1 + r.bi() * 0.003), ph = r(); for (let i = 0; i < b.length; i++) { const t = i / SR; b[i] += Math.sin(TAU * (w * t + ph)) * a * (1 - exp(t, 0.002)) * exp(t, tau) * gain; } } return b; }
+function harbour() {
+  const len = 24, cross = 4, total = len + cross, r = rng('harbour'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))], n = out[0].length, gale = gusts(n, r, 0.16, 0.2);
+  for (let c = 0; c < 2; c++) {
+    const wind = noise(n, r, 'pink'), wires = noise(n, r), rain = noise(n, r), side = gusts(n, r, 0.3, 0.3), at = t => Math.min(n - 1, Math.round(t * SR));
+    sweepFilter(wind, 'lp', t => 190 + 520 * gale[at(t)] ** 1.5, 0.3); sweepFilter(wires, 'bp', t => 430 + 330 * gale[at(t)] + 50 * side[at(t)], 0.9); eq(rain, ['hp', 1700, 0.6], ['lp', 6200, 0.6]);
+    for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] * 0.75 + wires[i] * gale[i] ** 2 * 0.035 * side[i] + rain[i] * 0.028 * (0.6 + 0.5 * side[i]);
+  }
+  for (let t = 1; t < total - 3.4; t += 3 + r() * 3.4) drop(out, breaker(r, 0.6 + 0.5 * r()), t, 1.5, r.bi() * 0.75);
+  const far = [new Float32Array(n), new Float32Array(n)]; for (const [t, g] of [[3.1, 0.05], [4.45, 0.03], [12.4, 0.045], [17.9, 0.05], [19.1, 0.028]]) drop(far, bell(r, g), t, 1, 0.45);
+  for (let t = 0.1; t < total - 0.2; t += -Math.log(1 - r()) / 26) { const f = 900 + 2600 * r(), b = new Float32Array(secs(0.03)); for (let i = 0; i < b.length; i++) b[i] = Math.sin(TAU * f * i / SR) * exp(i / SR, 0.003 + 0.004 * r()) * 0.05 * r(); drop(far, b, t, 1, r.bi() * 0.9); }
+  const wet = reverb(far, 'field', 0.8); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += far[c][i] * 0.7 + wet[c][i];
+  eq(out, ['hp', 55, 0.7], ['pk', 3300, 0.8, -2], ['lp', 5200, 0.6]); return normalise(out.map(x => wrap(x, len, cross)), 0.7);
+}
+function furnace() {
+  const len = 11, cross = 2, total = len + cross, r = rng('furnace'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))], n = out[0].length;
+  for (let c = 0; c < 2; c++) {
+    const roar = noise(n, r, 'brown'), fire = noise(n, r, 'pink'), body = gusts(n, r, 0.5, 0.4), lick = gusts(n, r, 3.5, 0.15); eq(roar, ['hp', 45, 0.6], ['lp', 300, 0.6]); eq(fire, ['hp', 160, 0.6], ['lp', 1100, 0.6]);
+    for (let i = 0; i < n; i++) out[c][i] += roar[i] * body[i] * 0.8 + fire[i] * lick[i] ** 2 * 0.42;
+  }
+  for (let t = 0.8; t < total - 1.6; t += 1.6 + r() * 1.8) { const b = noise(secs(1.2), r); eq(b, ['hp', 1300, 0.6], ['lp', 4200, 0.6]); for (let i = 0; i < b.length; i++) { const q = i / SR; b[i] *= Math.min(1, q / 0.05) * exp(q, 0.25); } drop(out, b, t, 0.05 + 0.05 * r(), r.bi() * 0.8); }
+  eq(out, ['hp', 40, 0.7], ['lp', 4500, 0.6]); return normalise(out.map(x => wrap(x, len, cross)), 0.7);
+}
+export default { reef: { seconds: 30, rate: 24000, render: reef }, harbour: { seconds: 24, rate: 24000, render: harbour }, furnace: { seconds: 11, rate: 24000, render: furnace }, engine: { seconds: 6, rate: 24000, render: engine } };
