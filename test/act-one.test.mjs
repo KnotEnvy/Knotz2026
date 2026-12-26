@@ -345,7 +345,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
 test('a recovery lead replaces a missing ledger item once, and only when nothing matching is still in play', () => {
   const at = (ship = 'kestrel') => {
     const game = quiet(ship, 2), beats = STAGE_BEATS[2];
-    game._beatIndex = beats.findIndex(([t]) => t > 26);
+    game._beatIndex = beats.findIndex(([, name]) => name === 'bomber') + 1;
     game.threat = 0.6;
     kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });
     return game;

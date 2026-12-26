@@ -97,7 +97,7 @@ export const squadrons = {
     const early = this.threat >= SECOND_BURST_THREAT;
     if (this._interceptorReady(e, early, p) && !e.hidden && y < p.y - 120 && this._mayFire(e, p)) {
       e.fired++;
-      e.wide = e.fired === 1 && early;
+      e.wide = e.fired === 1 && early && !(e.ring && e.id % 2);
       const rounds = 1 + Math.round(3 * this._volley());
       this._load(e, e.wide ? Math.min(3, rounds) : rounds);
       e.extraAt = e.fired === 2 && early ? e.age + 0.85 : 0;
@@ -114,7 +114,7 @@ export const squadrons = {
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
     if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && e.vy < 0;
     if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && e.age > (first ? 0.5 : 2);
-    if (e.path === 'eye') return e.age > (first ? 2.2 : 4.6);
+    if (e.path === 'eye') return !e.loose && e.age > RINGS.eye.closes && y < 60 && e.fired < (this.threat < LOW_THREAT ? 2 : 1);
     if (e.path === 'helix') return first ? y > 120 : e.vy < 0 && y < 340;
     if (!first) return e.side > 0 ? x > 330 : x < 210;
     return early ? x > 0 && x < 540 : x > 40 && x < 500;

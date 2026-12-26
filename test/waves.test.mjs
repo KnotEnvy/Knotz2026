@@ -237,3 +237,22 @@ test('sector 5 aces end only every third burst in a void round against WRAITH', 
     assert.equal(voids, 12 * share, ship);
   }
 });
+
+test('the typhoon fires from the head of the eye, a few craft at a time, so a corner is never shut', () => {
+  for (const [x, threat] of [[50, 0.8], [270, 0.8], [490, 0.8], [270, 0.2]]) {
+    const { game, craft } = fly(4), born = [];
+    let known = new Set();
+    game.threat = threat;
+    watch(game, 6, () => {
+      game.threat = threat;
+      Object.assign(game.player, { x, y: 815, hp: 3 });
+      const fresh = game.bullets.filter(b => !known.has(b));
+      known = new Set(game.bullets);
+      if (!fresh.length) return;
+      assert.ok(fresh.every(b => b.y < 130 && Math.abs(b.x - 270) < 160), 'fired from the head: ' + fresh.map(b => [b.x | 0, b.y | 0, b.kind, game.stageTime.toFixed(2)]));
+      born.push(fresh.length);
+    });
+    assert.ok(craft.length === 20 && born.length > 8, 'it does fire: ' + born.length);
+    assert.ok(Math.max(...born) <= 6, 'at once: ' + Math.max(...born));
+  }
+});

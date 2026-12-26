@@ -26,7 +26,8 @@ export function ringAt(kind, slot, age) {
 export const rings = {
   _mettle(par) {
     const { level, weaponType } = this.player;
-    return this._clamp(Math.sqrt(level / par), 0.5, 1.6) * (weaponType === 'pierce' ? PIERCED : 1);
+    const root = Math.sqrt(level / par);
+    return this._clamp(root * Math.max(1, Math.sqrt(root)), 0.5, 2.1) * (weaponType === 'pierce' ? PIERCED : 1);
   },
   _closeRanks(h) {
     const packs = new Map();
