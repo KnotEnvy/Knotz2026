@@ -18,14 +18,14 @@ import stage
 from palette import ART
 
 FAR = 900
-MOORED = {"coaster": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "log_raft": (30, 88), "net_boom": (92, 12), "buoy_green": (10, 10),
+MOORED = {"coaster": (28, 116), "coaster_light": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "log_raft": (30, 88), "net_boom": (92, 12), "buoy_green": (10, 10),
           "tanker": (54, 240), "freighter": (42, 190), "dock": (64, 152), "barque": (28, 170), "tanker_bow": (60, 130), "tanker_stern": (60, 120), "lightship": (24, 86)}
 
 
 def two():
     pieces = [("mole_drowned", 100), ("mole_east", 250), ("mole_light", 330, 52), ("terminal", 800), ("terminal_east", 960), ("pier", 1500), ("rail_yard", 1560),
               ("fuel_farm", 1980), ("sub_pens", 2140), ("dry_dock", 2520), ("arsenal", 2960),
-              ("basin_west", 3680), ("basin_east", 3680), ("lock", 3496), ("basin_slip", 4220), ("basin_liner", 4220), ("basin_west", 4760), ("basin_east", 4760)]
+              ("basin_west", 3680), ("basin_east", 3680), ("lock", 3496), ("basin_slip", 4220), ("basin_liner", 4220), ("basin_west_bare", 4760), ("basin_east_bare", 4760)]
     crane = lambda side, y: dict(sprite=f"gantry_{side}", x=62 if side == "east" else 212, y=y, layer="tall", lift=26, run=[18, 52], turn=1 if side == "east" else -1)
     life = [
         dict(sprite="buoy_red", x=196, y=150, layer="sea"), dict(sprite="buoy_green", x=112, y=60, layer="sea"), dict(sprite="buoy_green", x=108, y=720, layer="sea"), dict(sprite="buoy_red", x=210, y=710, layer="sea"),
@@ -40,7 +40,7 @@ def two():
         dict(sprite="gull", tag="se", x=30, y=2940, vx=40, vy=-6, count=5, layer="air"), dict(sprite="tug", x=106, y=3100, layer="sea"),
         dict(sprite="workboat", x=214, y=3230, layer="sea"), dict(sprite="buoy_red", x=202, y=3408, layer="sea"), dict(sprite="buoy_green", x=68, y=3408, layer="sea"), dict(sprite="net_boom", x=26, y=3422, layer="sea"), dict(sprite="net_boom", x=246, y=3422, layer="sea"),
         dict(sprite="tug", x=55, y=3900, layer="sea"), dict(sprite="workboat", x=214, y=4020, layer="sea"),
-        dict(sprite="coaster", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
+        dict(sprite="coaster_light", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
     return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour), sector2.CHUNKS
