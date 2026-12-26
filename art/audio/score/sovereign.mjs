@@ -38,5 +38,5 @@ function dawnward(b) {
 export default {
   ...BOSS, bpm: 160, key: 'Dm',
   sections: { enter: { bars: 2, play: boss(enter) }, memories: { bars: 16, play: boss(memories) }, stolen: { bars: 8, play: boss(stolen) }, dawnward: { bars: 16, play: boss(dawnward) } },
-  form: { order: ['enter', 'memories'], loop: 1 }, phases: { 1: ['memories'], 2: ['stolen'], 3: ['dawnward'] },
+  form: { order: ['enter', 'memories'], loop: 1 }, phases: { 1: ['memories'], 2: ['stolen', 'memories'], 3: ['dawnward'] },
 };

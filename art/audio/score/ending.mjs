@@ -33,6 +33,6 @@ function landed(b) {
   b.chords('pad', 'pad', 0, [['Bm', 4], ['G', 2], ['A', 2], ['Dadd9', 7]], { low: 55, attack: 0.05, release: 1.4, cutoff: 1500, v: 0.8 }); press(b, 3, line('A5:1 D6:1 E6:1 A6:1 D6:4'), 0.5); b.play('piano', 'keys', 3, line('D3:8').flatMap(n => [n, { ...n, p: n.p + 7, b: 0.05 }, { ...n, p: n.p + 16, b: 0.1 }]).map(n => ({ ...n, v: 0.4, d: 5 })), { loose: 6 });
 }
 export default {
-  bpm: 100, key: 'D', stems: ['full'], loudness: -16, tail: 4.2, master: [['hs', 3000, 0.6, 2]], chain: { full: { eq: [['hp', 32, 0.7], ['pk', 300, 0.7, -2], ['pk', 3400, 0.7, -1.5]], comp: { threshold: -13, ratio: 1.7, attack: 0.03, release: 0.2 } } },
+  bpm: 100, key: 'D', stems: ['full'], loudness: -16, tail: 4.2, master: [['hs', 3000, 0.6, 4.5]], chain: { full: { eq: [['hp', 32, 0.7], ['pk', 300, 0.7, -2], ['pk', 3400, 0.7, -1.5]], comp: { threshold: -13, ratio: 1.7, attack: 0.03, release: 0.2 } } },
   sections: { home: { bars: 4, play: home }, shore: { bars: 8, play: shore }, meridian: { bars: 8, play: meridian }, landed: { bars: 4, play: landed } }, form: { order: ['home', 'shore', 'meridian', 'landed'] },
 };

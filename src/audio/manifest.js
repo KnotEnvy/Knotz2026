@@ -82,8 +82,8 @@ export const MANIFEST = {
   },
   "music-ending": {
    "channels": 2,
-   "seconds": 67.74,
-   "bytes": 1004280
+   "seconds": 67.68,
+   "bytes": 1012032
   },
   "music-warning": {
    "channels": 2,
@@ -1563,7 +1563,8 @@ export const MANIFEST = {
     "1": [
      "memories" ],
     "2": [
-     "stolen" ],
+     "stolen",
+     "memories" ],
     "3": [
      "dawnward" ]
    }
@@ -1582,9 +1583,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 9.6,
-       "full": 12.48,
+       "full": 12.46,
        "bytes": {
-        "full": [ 0, 162648 ]
+        "full": [ 0, 164472 ]
        }
       } ]
     },
@@ -1597,7 +1598,7 @@ export const MANIFEST = {
        "seconds": 19.2,
        "full": 21.44,
        "bytes": {
-        "full": [ 162648, 329688 ]
+        "full": [ 164472, 332160 ]
        }
       } ]
     },
@@ -1608,9 +1609,9 @@ export const MANIFEST = {
       {
        "at": 0,
        "seconds": 19.2,
-       "full": 20.84,
+       "full": 20.8,
        "bytes": {
-        "full": [ 492336, 327096 ]
+        "full": [ 496632, 328992 ]
        }
       } ]
     },
@@ -1623,7 +1624,7 @@ export const MANIFEST = {
        "seconds": 9.6,
        "full": 12.98,
        "bytes": {
-        "full": [ 819432, 184848 ]
+        "full": [ 825624, 186408 ]
        }
       } ]
     }
