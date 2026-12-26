@@ -3,7 +3,7 @@ import { RINGS } from './rings.js';
 import { SCROLL_RATE } from './constants.js';
 
 const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
-const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 20, ARM = 7, LEADER_HP = 0.31, WHIRL_VALUE = 1.8;
+const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 14, ARM = 7, LEADER_HP = 0.32, WHIRL_VALUE = 1.8;
 const AMBUSH = { 1: [[2592, 218, 170, 110], [2738, 245, 180, 76]], 3: [[3800, 226, 158, 96], [3700, 62, 122, 150], [4120, 216, 146, 110], [4166, 58, 124, 90]] };
 const QUAY_FUSE = 0.42;
 const both = [-1, 1];
