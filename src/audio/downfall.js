@@ -18,14 +18,14 @@ const DEATHS = {
     [0.95, 'leviathan.roll', 0, 0],
     burst(1.3, -12, 240),
     burst(1.75, -13, -160),
-    [6.2, 'leviathan.close', 1.5, 0],
+    [6.2, 'leviathan.close', 2, 0],
     [6.9, 'water.large', 3, -240],
     [6.96, 'water.large', 2, 240, 0.88],
   ],
   5: twice('halcyon', 0.2, 1.3, 2.5),
   6: twice('sovereign', 0.2, 1.6),
 };
-const LAST_BLOW = { 1: 2.5, 2: 2.8, 3: 2.9, 4: 6.9, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;
+const LAST_BLOW = { 1: 2.5, 2: 2.8, 3: 2.9, 4: 7.86, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;
 export const collapse = (x, stage) => ({
   x,
   quiet: (LAST_BLOW[stage] ?? LAST_BLOW[1]) + SETTLE,

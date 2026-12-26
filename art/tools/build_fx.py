@@ -3,6 +3,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 import aseio
+import beams
 import palette
 import pickups
 import sparks as metal
@@ -37,6 +38,7 @@ TAGS = ("burst", "burst_b", "burst_c")
 def bursts(name, make, seeds, durations, low=0):
     with ProcessPoolExecutor(len(seeds)) as pool:
         images = list(pool.map(make, seeds))
+    images = [blast.flash(set, 40 + n) for n, set in enumerate(images)]
     h, w = images[0][0].shape[:2]
     variants(name, dict(zip(TAGS, images)), durations, pivots=[("pivot", w // 2, h // 2 + low)])
 
@@ -88,10 +90,6 @@ def water():
     plain("flotsam", frames, 420, tags, "art")
 
 
-SKIN = (("aqua", 2), ("aqua", 3), ("aqua", 4))
-MIRROR = (("violet", 2), ("violet", 3), ("violet", 4))
-
-
 def sparks():
     for name, make, times in (("steel", metal.steel, [30, 33, 40, 50]), ("hull", metal.hull, [33, 33, 40, 50, 60, 70]), ("armour", metal.armour, [30, 33, 40, 50]),
                               ("core", metal.core, [33, 40, 50, 60, 70])):
@@ -112,10 +110,9 @@ def sparks():
 
 
 def shields():
-    hits = [(d, k * 5, k * 5 + 4) for k, d in enumerate(spray.EIGHT)]
-    for name, inks, facets, radius in (("shield", SKIN, 0, 32), ("reflector", MIRROR, 8, 37)):
-        plain(f"{name}_hit", spray.shield_hit(radius * 2 + 11, radius, inks, facets), [33, 40, 50, 60, 70] * 8, hits)
-        plain(f"{name}_idle", spray.shield_idle(radius * 2 + 5, radius, inks, facets=facets), 70, [("idle", 0, 7)])
+    from craft import wards
+    for sheet in wards.build():
+        sheet.save()
 
 
 def capsules():
@@ -124,4 +121,4 @@ def capsules():
 
 
 JOBS = {"fx/small": small, "fx/pop": pop, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
-        "fx/shields": shields, "fx/pickups": capsules}
+        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS}

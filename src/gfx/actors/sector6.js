@@ -1,5 +1,5 @@
 import { art, arts } from '../core/atlas.js';
-import { LIT, SILHOUETTE, WHITE, color, crop, struck } from '../core/batch.js';
+import { LIT, WHITE, color, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
@@ -16,9 +16,9 @@ const STATION = art('enemies/station');
 const TURRETS = arts('enemies/station_turret_', ['mix', 'shard', 'void']);
 const STUMP = art('enemies/station_stump');
 const TETHER = art('enemies/tether');
-const SHEATH = color('#6a3cc0'), CORE = color('#e4d8ff'), TEAR = color('#4a2a9a'), RIFT = color('#8a5ad8');
+const SHEATH = color('#6a3cc0'), CORE = color('#e4d8ff');
 const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
-const EMITTER = 7;
+const EMITTER = 7, RISES = 0.5;
 
 function facing(e) {
   if (e.age > e.leaveAt) return Math.PI * Math.max(0, 1 - (e.age - e.leaveAt) / 0.3);
@@ -36,8 +36,7 @@ actor('echo', (e, view) => {
   const x = view.px(e.x), y = view.px(e.y), k = Math.min(1, e.age / 0.8),
     torn = Math.round((1 - k) * 9) * (e.age % 0.1 < 0.05 ? 1 : -1);
   const f = sprite.frames[frame], mid = sprite.px - f.ox, half = Math.round(((k - 0.3) / 0.7) * (f.w / 2 + 1));
-  if (k < 0.6) view.air.sprite(sprite, frame, x + torn, y, SILHOUETTE, TEAR);
-  view.air.sprite(sprite, frame, x - (k < 0.6 ? torn : 0), y, SILHOUETTE, k < 0.3 ? RIFT : k < 0.6 ? CORE : RIFT);
+  view.air.sprite(sprite, sprite.dir(facing(e), k < 0.3 ? 'far' : 'near'), x - (k < 0.6 ? torn : 0), y);
   if (half > 0) {
     const from = Math.max(0, mid - half), to = Math.min(f.w, mid + half);
     view.air.frame(sprite, { ...f, u: f.u + from, w: to - from, ox: f.ox + from }, x, y, LIT);
@@ -50,7 +49,7 @@ actor('shade', (s, view) => {
   const sprite = SHADE[s.ship] || SHADE.kestrel, lean = (Math.max(-1, Math.min(1, s.vx / 320)) * Math.PI) / 8;
   const angle = s.turn * Math.PI + lean * (1 - s.turn), x = view.px(s.x), y = view.px(s.y);
   const filled = s.whole ? 1 : s.from > s.top ? Math.max(0, (s.from - s.y) / (s.from - s.top)) : 0;
-  if (filled < 1) view.air.sprite(sprite, sprite.dir(angle), x, y);
+  if (filled < 1) view.air.sprite(sprite, sprite.dir(angle, s.age < RISES ? 'far' : 'dir'), x, y);
   if (!filled) return;
   const f = sprite.frames[sprite.dir(angle, 'whole')], bone = crop(f, f.ox, 0, f.w, Math.round(filled * sprite.h));
   if (bone) view.air.frame(sprite, bone, x, y);
