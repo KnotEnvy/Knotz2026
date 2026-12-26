@@ -73,11 +73,11 @@ export function epiano({ p, dur, v = 0.7, r }) {
 export function piano({ p, dur, v = 0.7, r }) {
   const f = hz(p), n = secs(Math.min(7, dur + 0.9)), B = 0.00032 * Math.pow(2, (p - 60) / 14), out = new Float32Array(n), modes = [], T = 2.6 * Math.pow(261 / f, 0.55), count = Math.min(26, Math.floor(9000 / f));
   for (let k = 1; k <= count; k++) {
-    const fk = f * k * Math.sqrt(1 + B * k * k), a = Math.pow(k, -0.55) * Math.exp(-k * (0.36 - 0.24 * v) * Math.pow(f / 261, 0.5)) * Math.abs(Math.sin(Math.PI * k / 8.3)) + 0.0004, tk = T / (1 + 0.16 * k + k * k * 0.006);
-    for (const [d, g, m] of [[-0.35, 0.5, 0.34], [0.42, 0.42, 0.4], [0.03, 0.3, 1.25]]) modes.push([fk * Math.pow(2, d * (1 + r.bi() * 0.3) / 1200), a * g, tk * m, r.bi() * 0.5]);
+    const fk = f * k * Math.sqrt(1 + B * k * k), a = Math.pow(k, -0.8) * Math.exp(-k * (0.6 - 0.36 * v) * Math.pow(f / 261, 0.42)) * (0.35 + 0.65 * Math.abs(Math.sin(Math.PI * k / 8.3))), tk = T / (1 + 0.16 * k + k * k * 0.006);
+    for (const [d, g, m] of [[-0.22, 0.5, 0.42], [0.27, 0.42, 0.5], [0.03, 0.36, 1.3]]) modes.push([fk * Math.pow(2, d * (1 + r.bi() * 0.3) / 1200), a * g, tk * m, r.bi() * 0.5]);
   }
   const s = modal(n, modes), thud = noise(secs(0.12), r, 'pink'); shape(thud, t => exp(t, 0.014)); eq(thud, ['bp', 380 + f * 0.4, 0.6]);
-  for (let i = 0; i < n; i++) { const t = i / SR; out[i] = s[i] * (1 - exp(t, 0.0012)) * (t > dur ? exp(t - dur, 0.12) : 1) + (i < thud.length ? thud[i] * 0.35 * v : 0); }
+  for (let i = 0; i < n; i++) { const t = i / SR; out[i] = s[i] * (1 - exp(t, 0.0034 - 0.002 * v)) * (t > dur ? exp(t - dur, 0.12) : 1) + (i < thud.length ? thud[i] * 0.22 * v : 0); }
   return scaleTo(fadeEdges(out, 0, 0.05), v);
 }
 function scaleTo(b, v) { let p = 0; for (const x of b) p = Math.max(p, Math.abs(x)); const g = p ? v / p : 0; for (let i = 0; i < b.length; i++) b[i] *= g; return b; }
