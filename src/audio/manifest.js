@@ -464,7 +464,7 @@ export const MANIFEST = {
   "vesper.fail": {"file":"sfx-vesper","takes":[[6.02,2.2,10]]},
   "vesper.blow": {"file":"sfx-vesper","takes":[[8.25,1.05,11.36]]},
   "vesper.wire": {"file":"sfx-vesper","takes":[[9.33,1,8.89]]},
-  "vesper.wash": {"file":"sfx-vesper","takes":[[10.36,2,10.06]]},
+  "vesper.wash": {"file":"sfx-vesper","takes":[[10.36,2,8.58]]},
   "vesper.end": {"file":"sfx-vesper","takes":[[12.39,2.9,9.68]]},
   "crown.tell": {"file":"sfx-crown-wide","takes":[[0.2,0.66,7.4],[0.893333,0.66,6.51]]},
   "crown.wake": {"file":"sfx-crown-wide","takes":[[1.586667,2.4,8.28]]},

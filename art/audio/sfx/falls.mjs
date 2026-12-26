@@ -103,10 +103,10 @@ function plunge(r) {
 function wash(r) {
   const p = new Patch(2, r, 2), seethe = grain(r, 34, 0.25), slow = grain(r, 7, 0.4);
   slap(p, r, 0.0001, 1.1, 0, { size: 0.9, dark: 190 });
-  p.hiss(t => ease(t / 0.02) * exp(t, 0.16), [['hp', 70, 0.6], ['lp', 700, 0.6]], { gain: 2.2, colour: 'pink', wide: true, len: 1 });
-  p.hiss(t => ease(t / 0.18) * exp(Math.max(0, t - 0.2), 0.42) * seethe(t) * slow(t), [['hp', 900, 0.6], ['pk', 2600, 0.6, 3], ['lp', 8500, 0.6]], { gain: 2, at: 0.12, wide: true });
+  p.hiss(t => ease(t / 0.02) * (0.6 * exp(t, 0.16) + 0.4 * exp(t, 0.5)), [['hp', 70, 0.6], ['lp', 900, 0.6]], { gain: 4.2, colour: 'pink', wide: true, len: 1.8 });
+  p.hiss(t => ease(t / 0.18) * exp(Math.max(0, t - 0.2), 0.42) * seethe(t) * slow(t), [['hp', 600, 0.6], ['pk', 2200, 0.6, 3], ['lp', 7500, 0.6]], { gain: 2.1, at: 0.12, wide: true });
   p.drive(1.3).room('field', 0.12).eq(['hp', 40, 0.7]);
-  land(p, r, 0.0001, 0.5, { from: 118, to: 38, tau: 0.46, knock: 0.3, dark: 300 });
+  land(p, r, 0.0001, 0.8, { from: 118, to: 38, tau: 0.46, knock: 0.3, dark: 300 });
   return p.out(0.6);
 }
 function fabric(r) {
