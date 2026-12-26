@@ -20,6 +20,11 @@ effect(['pickup', 'salvageRecover'], (e, view, x, y) => {
   }
   view.fx.burst(x, y, 10, 80, .4, GOLD);
 });
+effect('routeBonus', (e, view, x, y) => {
+  const p = view.game.player;
+  view.fx.label('MEDAL ROUTE', view.px(p.x), view.px(p.y) - BELOW, TINTS.escort, 1.2);
+  view.fx.burst(x, y, 18, 110, .5, CYAN, { size: 2 });
+});
 effect('powerUp', (e, view, x, y) => {
   if (!TIERS.has(e.value)) return;
   view.fx.burst(x, y, 26, 130, .5, CYAN, { size: 2 });

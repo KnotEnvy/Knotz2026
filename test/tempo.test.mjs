@@ -92,6 +92,41 @@ test('the channels boats keep to are the ones measured from the world art', () =
   }
 });
 
+test('a medal route drifts down to be flown: each hoop pays, the whole of it pays again, and one missed forfeits that', () => {
+  for (const [pattern, laid] of [['route', 14], ['fork', 18]]) for (const chase of [true, false]) {
+    const game = flying(); game.stage = 3; game._spawnStageBeat(pattern);
+    assert.equal(game.medals.length, laid); assert.equal(game.enemies.length, 0);
+    const seen = [], first = game.medals[0].route;
+    for (let f = 0; f < 60 * 14 && game.medals.length; f++) {
+      const next = game.medals.filter(m => m.laid && m.route === first).sort((a, b) => b.y - a.y)[0];
+      if (next) { game.player.x = chase ? next.x : 530 - (next.x > 270) * 520; game.player.y = 720; }
+      game.player.invuln = 9; game.enemies.length = game.bullets.length = 0; game.update(FRAME, {}); seen.push(...game.events.filter(e => e.type === 'routeBonus'));
+    }
+    assert.equal(game.medals.length, 0, 'what is missed leaves by the bottom');
+    assert.equal(seen.length, chase ? 1 : 0, pattern); if (chase) assert.equal(seen[0].value, first.total);
+  }
+});
+
+test('the wheel turns about its carrier and scatters when the carrier goes', () => {
+  const game = flying(); game.stage = 3; game.player.x = 30; game._spawnStageBeat('wheel');
+  const hub = game.enemies.find(e => e.type === 'carrier'), ring = game.enemies.filter(e => e.wheel);
+  assert.equal(ring.length, 9);
+  for (let f = 0; f < 150; f++) { game.player.invuln = 9; game.shots.length = 0; game.update(FRAME, {}); }
+  for (const e of ring) assert.ok(Math.abs(Math.hypot(e.x - hub.x, e.y - hub.y) - 104) < 3);
+  hub.hp = 0; game._killEnemy(hub); const from = ring.map(e => [e.x, e.y]);
+  while (ring[0].wheel) game.update(FRAME, {});
+  ring.forEach((e, i) => { assert.equal(e.wheel, null); assert.ok(Math.hypot(e.x - from[i][0], e.y - from[i][1]) < 8, 'no jump on release'); });
+  for (let f = 0; f < 60 * 8; f++) { game.player.invuln = 9; game.shots.length = 0; game.update(FRAME, {}); }
+  assert.ok(!game.enemies.some(e => ring.includes(e)), 'and all of it leaves');
+});
+
+test('sector 4 helix: two crossed files come down, climb out again and never reach the lower field', () => {
+  const game = flying(); game.stage = 4; game.player.x = 30; game._spawnStageBeat('helix');
+  const craft = game.enemies.filter(e => e.path === 'helix'); assert.equal(craft.length, 14);
+  let low = 0; for (let f = 0; f < 60 * 9; f++) { game.player.invuln = 9; game.shots.length = 0; game.update(FRAME, {}); for (const e of craft) if (!e.hidden) low = Math.max(low, e.y); }
+  assert.ok(low > 380 && low < 500, String(low)); assert.ok(!game.enemies.some(e => craft.includes(e)));
+});
+
 test('reserves never fly into the breath before a boss', () => {
   for (let stage = 1; stage <= 6; stage++) {
     const game = flying(), called = []; game.stage = stage; game.stageTime = game.stageGoal[stage] - 20; game._reserveAt = 0;

@@ -72,7 +72,8 @@ export const kills = {
           points=ACT_ONE_SQUAD_POINTS*wiped;this._awardScore(points);
           bonusDrops=this._rand()<ACT_ONE_SQUAD_ITEM?1:0;
           if(bonusDrops)drops.push(this._rollTable(ACT_ONE_SQUAD_FLAVOUR));
-        } else for(let i=0;i<SQUADRON_BONUS_DROPS;i++)drops.push(this._randomDropType(true));
+        } else if(squad.plain)bonusDrops=0;
+        else for(let i=0;i<SQUADRON_BONUS_DROPS;i++)drops.push(this._randomDropType(true));
       }
       this._payMedals(e,wiped);
       if(recovery.length)drops.push(...recovery);
