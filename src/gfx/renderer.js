@@ -22,7 +22,8 @@ const WIDTH = 270;
 const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
-const ORDER = ['wash', 'low', 'air', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
+const PASSES = [['wash', 'low'], ['air'], ['hero'], ['bursts', 'pickups', 'shots', 'bullets', 'over', 'hud']];
+const ORDER = PASSES.flat();
 const STEP = 1 / 120;
 const SETTLED = 40;
 const CRAFT_LIGHT = 0.62;
@@ -41,6 +42,7 @@ export class Renderer {
     this.lights = new Lights(MARGIN);
     this.layers = Object.fromEntries(ORDER.map(name => [name, new Layer(name === 'bullets' || name === 'bursts' ? 1024 : 256)]));
     for (const name of ORDER) this.layers[name].shiftX = this.layers[name].shiftY = MARGIN;
+    this.passes = PASSES.map(names => ({ name: names[0], layers: names.map(name => this.layers[name]) }));
     this.wide = new Layer(512);
     this.fx = new Effects();
     this.camera = new Camera();
@@ -271,8 +273,8 @@ export class Renderer {
     this.reused = reuse;
     gpu.into(this.scene);
     const { hard, gloss = 0 } = sector, mirror = sector.mirror?.(), hero = raise(sector.ambient, HERO_LIGHT);
-    for (const name of ORDER) {
-      batch.draw(layers[name], this.scene, {
+    for (const { name, layers: joined } of this.passes) {
+      batch.draw(joined, this.scene, {
         light: this.light,
         ambient: name === 'hero' ? hero : craft,
         hard,

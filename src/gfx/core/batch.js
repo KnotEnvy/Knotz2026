@@ -304,9 +304,10 @@ export class Batch {
     this.struck = true;
   }
 
-  draw(layer, target, { origin = 0, originY = origin, light, ambient = PLAIN, blend = 'over', hard = 0, gloss = 0, mirror = light }) {
-    if (!layer.count) return;
-    const { gpu } = this, { gl } = gpu, { units } = this.atlas, at = layer.offset;
+  draw(layers, target, { origin = 0, originY = origin, light, ambient = PLAIN, blend = 'over', hard = 0, gloss = 0, mirror = light }) {
+    const first = Array.isArray(layers) ? layers[0] : layers, count = first === layers ? first.count : layers.reduce((n, layer) => n + layer.count, 0);
+    if (!count) return;
+    const { gpu } = this, { gl } = gpu, { units } = this.atlas, at = first.offset;
     this.dress(gpu.use(this.program), target, origin, originY, ambient, hard, gloss);
     for (let i = 0; i < units.length; i++) gpu.bind(i, units[i]);
     gpu.bind(units.length, light);
@@ -319,7 +320,7 @@ export class Batch {
     gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, STRIDE, at + 12);
     gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, STRIDE, at + 16);
     gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, STRIDE, at + 20);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, layer.count);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
     this.calls++;
   }
 }

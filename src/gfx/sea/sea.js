@@ -17,6 +17,7 @@ const RIM = NEAR.flatMap(([far, value]) => AROUND.map(([dx, dy]) => [far * dx, f
 const HALO = RIM.map(([dx, dy, value]) => [(dx * (dy ? 0.75 : 1)) | 0, (dy * (dx ? 0.75 : 1)) | 0, value]);
 const SURF = [9, 8, 6.5, 5, 3.5, 2.2, 1.2, .6, 1.6, 3, 4.6, 6.2];
 const FIELD_W = 270, FIELD_H = 450;
+const CLEAR = [0, 0, 0, 0], WHOLE = [1, 1, 1, 1], FROTH = [1, 0, 0, 0], LEAF = [0.27, 0.52, 0.53, 1];
 
 function premultiplied(hex, alpha) {
   const c = color(hex);
@@ -492,18 +493,20 @@ export class Sea {
     };
   }
 
+  fill(layer, target, light, ground = CLEAR, blend) {
+    if (!layer.count && target.bare) return;
+    this.gpu.into(target, ground);
+    this.batch.draw(layer, target, { light, blend });
+    target.bare = !layer.count;
+  }
+
   render(scene, light, ambient, hull = ambient) {
     const { gpu, batch, targets: t, state } = this, gl = gpu.gl;
-    gpu.into(t.terrain, [1, 1, 1, 1]);
-    batch.draw(this.terrain, t.terrain, { light, blend: 'min' });
-    gpu.into(t.bed, [0, 0, 0, 0]);
-    batch.draw(this.bed, t.bed, { light });
-    gpu.into(t.under, [0, 0, 0, 0]);
-    batch.draw(this.under, t.under, { light });
-    gpu.into(t.surface, [0, 0, 0, 0]);
-    batch.draw(this.surface, t.surface, { light });
-    gpu.into(t.mask, [0, 0, 0, 0]);
-    batch.draw(this.mask, t.mask, { light, blend: 'max' });
+    this.fill(this.terrain, t.terrain, light, WHOLE, 'min');
+    this.fill(this.bed, t.bed, light);
+    this.fill(this.under, t.under, light);
+    this.fill(this.surface, t.surface, light);
+    this.fill(this.mask, t.mask, light, CLEAR, 'max');
     if (state.drawn) return this.paint(scene, light, ambient, hull);
     gpu.into(scene);
     gpu.blend('none');
@@ -563,12 +566,9 @@ export class Sea {
 
   paint(scene, light, ambient, hull) {
     const { gpu, batch, targets: t, state } = this, gl = gpu.gl;
-    gpu.into(t.marks, [0, 0, 0, 0]);
-    batch.draw(this.marks, t.marks, { light });
-    gpu.into(t.froth, [1, 0, 0, 0]);
-    batch.draw(this.froth, t.froth, { light });
-    gpu.into(t.leaf, [0.27, 0.52, 0.53, 1]);
-    batch.draw(this.leaf, t.leaf, { light });
+    this.fill(this.marks, t.marks, light);
+    this.fill(this.froth, t.froth, light, FROTH);
+    this.fill(this.leaf, t.leaf, light, LEAF);
     gpu.into(scene);
     gpu.blend('none');
     const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth, t.leaf);
