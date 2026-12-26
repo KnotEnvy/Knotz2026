@@ -209,11 +209,16 @@
 #optionsSheet .key,#manualDialog #manualDoneButton{justify-self:end;width:90px}
 .count{position:absolute;right:0;top:18px;color:var(--soft)}
 #manualDialog .folder{width:262px}
-#manualDialog .leaf{min-height:166px;gap:11px}
+#manualDialog .leaf{min-height:194px;gap:11px}
+#manualDialog.touch .leaf{min-height:216px}
 #manualDialog .paper{grid-template-columns:1fr auto}
 #manualDialog .paper>*{grid-column:1/-1}
 #manualDialog #manualNextButton{grid-column:1}
 #manualDialog #manualDoneButton{grid-column:2}
+.stores{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.stores li{display:grid;grid-template-columns:15px 1fr;column-gap:6px;align-items:center}
+.stores .art{grid-row:1/span 2}
+.stores .text{color:var(--soft)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:9px 8px;align-items:center}
 .keys dd{text-align:right;color:var(--soft)}
 .keys dt i{display:inline;margin-left:8px;color:var(--soft)}

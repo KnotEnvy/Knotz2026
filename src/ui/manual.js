@@ -1,5 +1,5 @@
 import { PAD } from '../gfx/core/text.js';
-import { h, key, line } from './dom.js';
+import { h, icon, key, line } from './dom.js';
 import { keyTable } from './options.js';
 
 const PAGES = [
@@ -8,9 +8,10 @@ const PAGES = [
     'Flying',
     [
       'Only the small core of the aircraft can be hit, so pass the wings through gaps you would not dare to fly.',
-      'FOCUS slows you down for narrow gaps.', 'ROLL goes the way you are moving, and nothing touches you while you turn.',
+      'FOCUS slows you down for narrow gaps. ROLL goes the way you are moving, and nothing touches you while you turn.',
       'The hull is repaired between sectors. A special comes back too.',
     ],
+    'flying',
   ],
   [
     'Wake and chain',
@@ -19,16 +20,34 @@ const PAGES = [
       'Each aircraft you bring down adds to the chain, and the chain multiplies the score. It runs out in four seconds, and a hit breaks it.',
       'Every special clears the shots around you: NOVA for KESTREL, BARRIER for MANTA, STORM for WRAITH.',
     ],
+    'wake',
   ],
   [
     'The arsenal',
     [
-      'Fallen aircraft leave power, escorts, sidewinders, signatures, shields and reflectors. They stack for the whole sortie.',
+      'Fallen aircraft leave these, and they stack.',
       'A hit scatters part of the arsenal over the field. Fly through it to catch it again. From Act II, scavengers try to carry it off.',
-      'Violet shots cannot be reflected. Every other colour can.',
+      'Violet shots cannot be reflected. The rest can.',
     ],
+    'stores',
   ],
 ];
+
+const PLATED = new Set(['flying', 'wake']);
+const STORES = [
+  ['power', 'Stronger guns'],
+  ['escort', 'Wingmen'],
+  ['sidewinder', 'Homing missiles'],
+  ['signature', 'A second gun'],
+  ['shield', 'Stops one hit'],
+  ['reflector', 'Turns shots back'],
+];
+const stores = () =>
+  h(
+    'ul.stores',
+    {},
+    STORES.map(([name, use]) => h('li', {}, icon('pickup-' + name), h('b.label', { text: name }), h('span.text', { text: use }))),
+  );
 
 export class Manual {
   constructor(shell) {
@@ -38,8 +57,11 @@ export class Manual {
         'div.leaf',
         {},
         h('h3.label', { text: title }),
-        lines.map(text => h('p.text.lines', { text })),
-        extra && [line('pencil'), keyTable(PAD)],
+        PLATED.has(extra) && icon('figure-' + extra),
+        h('p.text.lines', { text: lines[0] }),
+        extra === 'stores' && stores(),
+        lines.slice(1).map(text => h('p.text.lines', { text })),
+        extra === 'keys' && [line('pencil'), keyTable(PAD)],
       ),
     );
     this.drag = this.leaves[0].querySelector('p');
@@ -67,6 +89,7 @@ export class Manual {
   enter() {
     const touch = this.shell.layout.box.coarse, [keys, flying] = this.leaves;
     this.order = touch ? [1, 2, 3, 0] : [0, 1, 2, 3];
+    this.root.classList.toggle('touch', touch);
     (touch ? flying : keys).firstChild.after(this.drag);
     this.turn(0, true);
   }
