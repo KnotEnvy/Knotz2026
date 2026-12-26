@@ -1,0 +1,78 @@
+@font-face{font-family:"Atlas Text";src:url(../assets/fonts/text.woff2) format("woff2")}
+@font-face{font-family:"Atlas Label";src:url(../assets/fonts/label.woff2) format("woff2")}
+@font-face{font-family:"Atlas Numeral";src:url(../assets/fonts/numeral.woff2) format("woff2")}
+@font-face{font-family:"Atlas Display";src:url(../assets/fonts/display.woff2) format("woff2")}
+@font-face{font-family:"Atlas Keys";src:url(../assets/fonts/keys.woff2) format("woff2")}
+:root{--night:#0a0c1a;--table:#11162c;--ink:#1d284e;--soft:#30487a;--faint:#547aa8;--ivory:#fffae6;--cream:#eee2c4;--dim:#c9bcae;--grey:#8c8396;--red:#d85440;--deep:#aa2e36;--brass:#f0d682;--plate:#c6deda;--mark:#749cac}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--night);overscroll-behavior:none}
+body{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#game{position:absolute;inset:0;width:100%;height:100%;outline:0;touch-action:none}
+#stage{position:absolute;left:0;top:0;width:var(--w);height:var(--h);transform-origin:0 0;pointer-events:none;color:var(--ink);font:16px/7px "Atlas Text";font-kerning:normal;font-synthesis:none;-webkit-font-smoothing:none}
+#stage>section{position:absolute;inset:0}
+#stage button,#stage input,.scrolls{pointer-events:auto}
+#gameFrame{position:absolute;left:var(--fx);top:var(--fy);width:270px;height:450px}
+h1,h2,h3{font-weight:400}
+ul,ol{list-style:none}
+b,i,em{font-weight:400;font-style:normal}
+button{appearance:none;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;touch-action:manipulation}
+button:focus,input:focus{outline:0}
+.text{font:16px/7px "Atlas Text"}
+.lines{line-height:11px;margin:-2px 0}
+.label{font:16px/6px "Atlas Label";text-transform:uppercase}
+.num{font:16px/9px "Atlas Numeral";text-transform:uppercase}
+.display{font:16px/14px "Atlas Display";text-transform:uppercase}
+.label,.num,.display,.text{white-space:pre}
+.lines{white-space:normal}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+kbd{font:16px/7px "Atlas Keys"}
+kbd::before{content:"\e000"}
+kbd::after{content:"\e001"}
+kbd+kbd{margin-left:3px}
+i[class]{display:block;pointer-events:none}
+
+.key{position:relative;display:grid;place-items:center;height:24px;border-style:solid;border-width:6px 6px 10px;border-image:url(../assets/ui/key-rest.png) 24 24 40 24 fill stretch;color:var(--ink);font:16px/6px "Atlas Label";text-transform:uppercase;white-space:pre;--face:var(--cream);background:linear-gradient(var(--face),var(--face)) 3px 3px/calc(100% - 6px) calc(100% - 9px) no-repeat border-box}
+.key>span{display:block}
+@media (hover:hover){.key:hover{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}}
+.key:focus{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}
+.key:active{--face:var(--deep);border-image-source:url(../assets/ui/key-pressed.png);color:var(--cream)}
+.key:active>span{transform:translateY(2px)}
+.key.main{font:16px/14px "Atlas Display"}
+
+.paper,.chart{background:linear-gradient(var(--cream),var(--cream)) 0 0/calc(100% - 4px) calc(100% - 4px) no-repeat border-box}
+.touch{display:grid;place-content:center;justify-items:center;gap:5px;min-width:30px;color:var(--ivory);touch-action:none}
+.touch:active{color:var(--dim)}
+.touch:active{border-width:10px 9px 9px 8px;border-image:url(../assets/ui/touch-down.png) 40 36 36 32 fill stretch}
+
+.setting{position:relative;display:flex;align-items:center;gap:8px;min-height:15px;pointer-events:auto;cursor:pointer}
+.setting>.label:first-child{flex:1}
+.slider{position:relative;width:110px;height:15px}
+.slider .track{position:absolute;inset:4px 0}
+.slider .fill{position:absolute;left:4px;top:4px;max-width:102px}
+.slider .knob{position:absolute;top:0}
+.slider .knob-focus,.slider:focus-within .knob-rest{display:none}
+.slider:focus-within .knob-focus{display:block}
+.setting input{position:absolute;inset:-3px 0;width:100%;height:calc(100% + 6px);opacity:0;cursor:pointer}
+.setting output{width:18px;text-align:right;color:var(--soft)}
+.switch{position:relative;width:26px;height:14px}
+.switch .art{display:none}
+.switch input:not(:checked,:focus)~.switch-off,.switch input:checked:not(:focus)~.switch-on,.switch input:focus:not(:checked)~.switch-off-focus,.switch input:checked:focus~.switch-on-focus{display:block}
+
+.hints{display:flex;gap:12px;color:var(--dim)}
+.hints i{display:none!important}
+.hints,.lit{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+[data-hand=pad] .hints b{display:none}
+[data-hand=pad] .hints i{display:inline!important}
+[data-touch=true] .hints{display:none}
+
+#curtain{position:absolute;inset:0 -90px 0 0;visibility:hidden;background:var(--table);clip-path:polygon(0 0,100% 0,100% 100%,54px 100%,54px 93%,18px 93%,18px 85%,72px 85%,72px 78%,0 78%,0 70%,36px 70%,36px 63%,90px 63%,90px 56%,18px 56%,18px 48%,54px 48%,54px 41%,0 41%,0 33%,72px 33%,72px 26%,36px 26%,36px 19%,90px 19%,90px 11%,18px 11%,18px 4%,54px 4%,54px 0)}
+#curtain.open{animation:uncover .22s steps(6,end)}
+@keyframes uncover{from{visibility:visible;transform:translateX(-90px)}to{visibility:visible;transform:translateX(100%)}}
+@keyframes land{from{transform:translateY(-2px)}to{transform:none}}
+
+#boot{display:grid;place-content:center;justify-items:center;gap:12px;color:var(--dim)}
+#boot .slider{width:124px;height:7px}
+#boot .fill{top:0;left:0;width:0;max-width:116px}
+#boot p{max-width:250px;white-space:normal;line-height:11px;text-align:center}

@@ -24,18 +24,8 @@ function stripMarkedBlock(source, startMarker, endMarker, label) {
   return source.slice(0, start) + source.slice(end + endMarker.length);
 }
 
-let html = sources.get('index.html');
-html = stripMarkedBlock(html, '<!-- DEV FIXTURE NOTICE BEGIN -->', '<!-- DEV FIXTURE NOTICE END -->', 'fixture notice');
-let main = sources.get('src/main.js');
-main = stripMarkedBlock(main, '// DEV FIXTURE DISPLAY BEGIN', '// DEV FIXTURE DISPLAY END', 'fixture display');
-main = stripMarkedBlock(main, '// DEV REVIEW HOOKS BEGIN', '// DEV REVIEW HOOKS END', 'review hooks');
-const signature = 'function endSortie(summary, fixture=false){';
-if (!main.includes(signature)) throw new Error('Unexpected endSortie signature.');
-main = main.replace(signature, 'function endSortie(summary){');
-if (/window\.__|__showEndFixture|fixtureNotice|\bfixture\b|PREVIEW FIXTURE|DEV REVIEW HOOKS|DEV FIXTURE/.test(main + html)) {
-  throw new Error('Development fixture hooks remain in the public entry.');
-}
-sources.set('index.html', html);
+const main = stripMarkedBlock(sources.get('src/main.js'), '// DEV REVIEW HOOKS BEGIN', '// DEV REVIEW HOOKS END', 'review hooks');
+if (/__\w+|DEV REVIEW HOOKS/.test(main)) throw new Error('Development hooks remain in the public entry.');
 sources.set('src/main.js', main);
 
 await rm(distRoot, { recursive: true, force: true });
