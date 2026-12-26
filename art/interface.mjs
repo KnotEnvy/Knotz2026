@@ -49,7 +49,7 @@ function grow(image, k) {
 function strip(frames) {
   const [x, y, w, h] = box(frames), out = blank(w * frames.length, h);
   frames.forEach((f, i) => blit(out, crop(f, x, y, w, h), i * w));
-  return { ...out, frame: w };
+  return { ...out, frame: w, left: x, top: y };
 }
 function vector({ w, h, data }) {
   const paths = new Map();
@@ -61,6 +61,35 @@ function vector({ w, h, data }) {
   const body = [...paths].map(([c, d]) => `<path fill="#${(c >>> 8).toString(16).padStart(6, '0')}" d="${d}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>\n`;
 }
+const MARK = 0x749cacff, SEA = 0xc6dedaff, RULE = 0xa2c4caff, RED = 0xd85440ff, PAPER = 0xeee2c4ff, HALO = 0xf0d682ff;
+function dot(image, x, y, colour) { if (x >= 0 && y >= 0 && x < image.w && y < image.h) image.data.writeUInt32BE(colour, (y * image.w + x) * 4); }
+function round(size, paint) {
+  const image = blank(size, size), r = size / 2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const colour = paint(Math.hypot(x + .5 - r, y + .5 - r), x, y); if (colour) dot(image, x, y, colour); }
+  return image;
+}
+function roundel(radius) {
+  const size = radius * 2 + 1;
+  return round(size, (d, x, y) => d > radius + .3 ? 0 : d > radius - .8 ? MARK : (x === radius && Math.abs(y - radius) < radius - 5) || (y === radius && Math.abs(x - radius) < radius - 5) ? RULE : SEA);
+}
+function tick(image) { for (const [x, y] of [[4, 6], [5, 7], [6, 6], [7, 5], [8, 4], [4, 7], [5, 8], [6, 7], [7, 6], [8, 5]]) dot(image, x, y, PAPER); return image; }
+function faceless(image, sink) {
+  const face = image.data.readUInt32BE(((TOUCH.y + sink) * image.w + TOUCH.x - 1) * 4);
+  for (let y = 0; y < TOUCH.h; y++) for (let x = 0; x < TOUCH.w; x++) dot(image, TOUCH.x + x, TOUCH.y + sink + y, face);
+  return image;
+}
+function cutout(image) {
+  const face = image.data.readUInt32BE(0);
+  for (let i = 0; i < image.data.length; i += 4) if (image.data.readUInt32BE(i) === face) image.data.writeUInt32BE(0, i);
+  return image;
+}
+const DRAWN = {
+  roundel: () => roundel(72), 'roundel-small': () => roundel(50),
+  'stop-done': () => tick(round(13, d => d < 6.2 ? RED : 0)),
+  'stop-here': () => round(13, d => d < 1.8 || (d < 6.6 && d > 4.4) ? RED : 0),
+  'stop-ahead': () => round(13, d => d < 6 && d > 4.8 ? MARK : 0),
+  halo: () => { const image = blank(35, 35); for (let k = 0; k < 9; k++) for (const [x, y] of [[k, 0], [0, k], [34 - k, 0], [34, k], [k, 34], [0, 34 - k], [34 - k, 34], [34, 34 - k]]) for (const [u, v] of [[0, 0], [x < 17 ? 1 : -1, y < 17 ? 1 : -1]]) dot(image, x + u, y + v, HALO); return image; },
+};
 const save = (path, image) => writeFile(join(root, 'assets', path), encodePng(image.w, image.h, image.data));
 
 try {
@@ -75,10 +104,10 @@ try {
     if (tag && !found) throw new Error(name + ' has no tag ' + tag);
     return raw(name, found ? found.from : 0);
   };
-  const centre = name => {
+  const slice = async (name, wanted) => {
     const data = join(scratch, 'slices.json');
     execFileSync(aseprite, ['--batch', '--list-slices', '--format', 'json-array', '--data', data, join(art, name + '.aseprite')], { stdio: ['ignore', 'ignore', 'inherit'] });
-    return readFile(data, 'utf8').then(text => JSON.parse(text).meta.slices.find(s => s.name === 'body').keys[0].center);
+    return JSON.parse(await readFile(data, 'utf8')).meta.slices.find(s => s.name === wanted).keys[0];
   };
   await rm(join(root, 'assets/ui'), { recursive: true, force: true });
   await mkdir(join(root, 'assets/ui'), { recursive: true });
@@ -89,25 +118,27 @@ try {
     css.push(`.${name}{border-style:solid;border-width:${t}px ${r}px ${b}px ${l}px;border-image:${url(name)} ${t * SCALE} ${r * SCALE} ${b * SCALE} ${l * SCALE} fill ${name === 'chart' ? 'repeat' : 'stretch'}}`);
   };
   for (const [key, [name, states]] of Object.entries(NINES)) {
-    const { w, h } = info.get(name), c = await centre(name);
+    const { w, h } = info.get(name), c = (await slice(name, 'body')).center;
     for (const state of states || [null]) await nine(state ? `${key}-${state}` : key, await tagged(name, state), [c.x, c.y, w - c.x - c.w, h - c.y - c.h]);
   }
-  for (const [state, tag] of [['touch', 'pause'], ['touch-down', 'pause_down']]) await nine(state, await tagged('ui/hud_touch', tag), [TOUCH.x, state === 'touch' ? TOUCH.y : TOUCH.y + TOUCH.sink, 30 - TOUCH.x - TOUCH.w, state === 'touch' ? 28 - TOUCH.y - TOUCH.h : 28 - TOUCH.y - TOUCH.h - TOUCH.sink]);
+  for (const [state, tag] of [['touch', 'pause'], ['touch-down', 'pause_down']]) await nine(state, faceless(await tagged('ui/hud_touch', tag), state === 'touch' ? 0 : TOUCH.sink), [TOUCH.x, state === 'touch' ? TOUCH.y : TOUCH.y + TOUCH.sink, 30 - TOUCH.x - TOUCH.w, state === 'touch' ? 28 - TOUCH.y - TOUCH.h : 28 - TOUCH.y - TOUCH.h - TOUCH.sink]);
   for (const [key, [name, states]] of Object.entries(TILES)) for (const state of states || [null]) {
     const image = await tagged(name, state), file = state ? `${key}-${state}` : key;
     await save(`ui/${file}.png`, grow(image, SCALE));
     css.push(`.${file}{height:${image.h}px;background:${url(file)} 0 0/${image.w}px ${image.h}px repeat-x}`);
   }
-  const strips = async (name, frames, seconds) => {
+  const strips = async (name, frames, seconds, pivot) => {
     const image = strip(frames), n = frames.length;
     await save(`ui/${name}.png`, grow(image, SCALE));
-    css.push(`.${name}{width:${image.frame}px;height:${image.h}px;background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} ${seconds}s steps(${n}) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`);
+    css.push(`.${name}{width:${image.frame}px;height:${image.h}px;${pivot ? `margin:${image.top - pivot.y}px 0 0 ${image.left - pivot.x}px;` : ''}background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} ${+seconds.toFixed(2)}s steps(${n}) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`);
   };
   for (const [id, name] of Object.entries(AIRCRAFT)) {
     const frames = [], count = info.get(name + '#glow').durations.length;
     for (let f = 0; f < count; f++) frames.push(blit(await raw(name + '#hull', f), await raw(name + '#glow', f)));
-    await strips('portrait-' + id, frames, count * .07);
+    await strips('portrait-' + id, frames, count * .07, (await slice(name, 'pivot')).bounds);
   }
+  for (const [name, draw] of Object.entries(DRAWN)) await save(`ui/${name}.png`, grow(draw(), SCALE));
+  await save('ui/wordmark.png', grow(await raw('ui/logo', 0), SCALE));
   await strips('cursor', [await raw('ui/cursor', 0), await raw('ui/cursor', 1)], .6);
   for (const id of Object.keys(AIRCRAFT)) packed.push(['badge-' + id, await raw('ui/badge_' + id, 0)]);
   for (const id of FLAGSHIPS) for (const state of ['met', 'locked']) packed.push([`badge-${id}-${state}`, await tagged('ui/badge_' + id, state)]);
@@ -116,7 +147,7 @@ try {
     if (key === 'stamp') image = crop(image, 0, 0, ...box([image]).slice(2));
     packed.push([state ? `${key}-${state.replace(/^grade_/, '').replaceAll('_', '-')}` : key, image]);
   }
-  for (const icon of ['roll', 'bomb', 'pause']) packed.push(['icon-' + icon, crop(await tagged('ui/hud_touch', icon), TOUCH.x, TOUCH.y, TOUCH.w, TOUCH.h)]);
+  for (const icon of ['roll', 'bomb', 'pause']) packed.push(['icon-' + icon, cutout(crop(await tagged('ui/hud_touch', icon), TOUCH.x, TOUCH.y, TOUCH.w, TOUCH.h))]);
   packed.sort((a, b) => b[1].h - a[1].h || b[1].w - a[1].w);
   let x = 0, y = 0, tall = 0;
   const places = packed.map(([name, image]) => {

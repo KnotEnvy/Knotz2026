@@ -10,7 +10,6 @@ import aseio
 import build_fx
 import build_world
 import forge
-import lettering
 import palette
 import pixels
 from craft import act1
@@ -117,15 +116,7 @@ def effects():
     plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
 
 
-def lettering_sheets():
-    for font in ("small", "large"):
-        order, frames = lettering.sheet(font)
-        aseio.write(ART / f"ui/font_{font}.aseprite", frames[0].shape[1::-1], [("ink", frames)], [100] * len(frames),
-                    [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
-
-
-SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
-JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects)
 JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft)})
 
 

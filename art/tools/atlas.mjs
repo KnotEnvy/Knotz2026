@@ -4,6 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { arrange, choose, layoutNames } from '../../src/gfx/core/atlas.js';
 import '../../src/gfx/renderer.js';
+import '../../src/gfx/transitions.js';
 
 const art = join(import.meta.dirname, '..');
 const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'title', 'dev'];

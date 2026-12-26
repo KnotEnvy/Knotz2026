@@ -28,7 +28,6 @@ SHEETS = {
                    "fx/kestrel_flame", "fx/shot_round", "fx/shot_needle"),
     "shields": at_sea("fx/shield_idle", "fx/shield_hit", "fx/reflector_idle", "fx/reflector_hit"),
     "pickups": at_sea(*(f"fx/pickup_{n}" for n in ("power", "escort", "sidewinder", "signature", "shield", "reflector", "bomb", "life"))),
-    "lettering": [("ui/font_large", STORM), ("ui/font_small", STORM)],
     "chunks": at_sea(*CHUNKS),
     "props": [(f"world/{n}", SAND) for n in ("palm", "crown", "rock", "hut")],
     "life": at_sea("world/gull", "world/ray", "world/shoal", "world/skiff", "world/skiff_moored", "world/fisher", "world/seaplane"),

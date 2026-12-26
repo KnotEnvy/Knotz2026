@@ -62,7 +62,7 @@ def build(file, family, glyphs, info, advance):
     font.setupCharacterMap({0x20: "space", 0xA0: "space", **{ord(ch): n for ch, n in names.items()}})
     font.setupGlyf(drawn)
     font.setupHorizontalMetrics({n: (widths[n], drawn[n].xMin if drawn[n].numberOfContours else 0) for n in order})
-    up, down = info["cap_height"] * PX, PX
+    up, down = info["cap_height"] * PX, (PX if family in ("Atlas Text", "Atlas Keys") else 0)
     font.setupHorizontalHeader(ascent=up, descent=-down)
     font.setupNameTable({"familyName": family, "styleName": "Regular"})
     font.setupOS2(version=4, sTypoAscender=up, sTypoDescender=-down, sTypoLineGap=0, usWinAscent=up, usWinDescent=down, fsSelection=0xC0,

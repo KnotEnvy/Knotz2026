@@ -17,9 +17,9 @@
 .rule-scale{height:5px;background:url(../assets/ui/rule-scale.png) 0 0/16px 5px repeat-x}
 .rule-route{height:5px;background:url(../assets/ui/rule-route.png) 0 0/16px 5px repeat-x}
 .fill{height:7px;background:url(../assets/ui/fill.png) 0 0/16px 7px repeat-x}
-.portrait-kestrel{width:112px;height:98px;background:url(../assets/ui/portrait-kestrel.png) 0 0/336px 98px;animation:portrait-kestrel 0.21000000000000002s steps(3) infinite}@keyframes portrait-kestrel{to{background-position-x:-336px}}
-.portrait-manta{width:73px;height:49px;background:url(../assets/ui/portrait-manta.png) 0 0/219px 49px;animation:portrait-manta 0.21000000000000002s steps(3) infinite}@keyframes portrait-manta{to{background-position-x:-219px}}
-.portrait-wraith{width:52px;height:45px;background:url(../assets/ui/portrait-wraith.png) 0 0/156px 45px;animation:portrait-wraith 0.21000000000000002s steps(3) infinite}@keyframes portrait-wraith{to{background-position-x:-156px}}
+.portrait-kestrel{width:112px;height:98px;margin:-45px 0 0 -59px;background:url(../assets/ui/portrait-kestrel.png) 0 0/336px 98px;animation:portrait-kestrel 0.21s steps(3) infinite}@keyframes portrait-kestrel{to{background-position-x:-336px}}
+.portrait-manta{width:73px;height:49px;margin:-21px 0 0 -44px;background:url(../assets/ui/portrait-manta.png) 0 0/219px 49px;animation:portrait-manta 0.21s steps(3) infinite}@keyframes portrait-manta{to{background-position-x:-219px}}
+.portrait-wraith{width:52px;height:45px;margin:-21px 0 0 -25px;background:url(../assets/ui/portrait-wraith.png) 0 0/156px 45px;animation:portrait-wraith 0.21s steps(3) infinite}@keyframes portrait-wraith{to{background-position-x:-156px}}
 .cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}@keyframes cursor{to{background-position-x:-16px}}
 .art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 297px no-repeat}
 .grade-s{width:68px;height:68px;background-position:0px 0px}
