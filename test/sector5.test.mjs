@@ -842,6 +842,22 @@ test("HALCYON's beams burn between her rows, or leave open the lane the row leav
   }
 });
 
+test("HALCYON's aimed volleys leave a ship's width and a half to either side of the middle shot", () => {
+  for (const phase of [1, 2]) {
+    const game = new Game();
+    game.startDrill(5);
+    const boss = game.boss, p = game.player;
+    Object.assign(p, { x: 270, y: 740 });
+    Object.assign(boss, { x: 270, y: 210, phase, age: 20, fireAt: phase === 1 ? 0 : 1e9, latticeAt: 1e9, hangarAt: 1e9, aimAt: 0, baysAlive: 0 });
+    game.bullets.length = 0;
+    game._halcyonFire(boss, 1 / 60);
+    const at = game.bullets.filter(b => b.kind !== 'amber').map(b => b.x + (b.vx * (p.y - b.y)) / b.vy).sort((a, b) => a - b);
+    assert.equal(at.length, 3);
+    assert.ok(Math.abs(at[1] - 270) < 1);
+    for (const side of [at[1] - at[0], at[2] - at[1]]) assert.ok(side - 2 * (5 + p.r) > 3 * p.r, 'room of ' + side);
+  }
+});
+
 test('identical seeded runs through sector 5 and HALCYON stay identical', () => {
   const run = () => {
     const game = sortie('kestrel');

@@ -11,6 +11,7 @@ const LASER_GAP = 56, LATTICE_STEP = 128, LANE_SPARE = 0.35, LATTICE_WAIT = 1.6;
 const EMP_CHARGE = 1.2, EMP_RADIUS = 120;
 const EMP_RADIUS_FULL = 170, EMP_RANK_FROM = 0.6, EMP_RANK_FULL = 0.84;
 const EMP_LEAD = 0.6;
+const AIMED_FAN = 0.18;
 
 const HALCYON_TAIL = 76;
 const HALCYON_BAYS = [[-123, 10], [0, 42], [123, 10]];
@@ -99,7 +100,7 @@ export const halcyon = {
         const fan = 5 + Math.round(2 * this._volley());
         for (const side of [-1, 1])
           this._halcyonFan(e, side, fan, this._vel(175), side * 0.2 + Math.sin(e.age * 0.8) * 0.1, Math.PI * 0.22, Math.PI * 0.78);
-        if (bare || salvo % 2 === 0) this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, 0.11, this._vel(255), 'red', 4.8);
+        if (bare || salvo % 2 === 0) this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, AIMED_FAN, this._vel(255), 'red', 4.8);
         e.fireAt = e.age + (bare ? 1.3 : 1.7) * pace;
         this._event('bossShot', e.x, e.y);
       }
@@ -115,7 +116,7 @@ export const halcyon = {
         e.latticeAt = e.age + HALCYON_LATTICE_CYCLE * pace;
       }
       if (e.age >= e.aimAt) {
-        this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, 0.12, this._vel(250), this._voidVolley(), 4.8);
+        this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, AIMED_FAN, this._vel(250), this._voidVolley(), 4.8);
         e.aimAt = e.age + 2.3 * pace;
         this._event('bossShot', e.x, e.y);
       }
