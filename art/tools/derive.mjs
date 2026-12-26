@@ -1,5 +1,5 @@
 export const CELL = 3;
-const THIN = 4;
+const THIN = 4, SHORE_RANGE = 48;
 
 function spans(count, across, wet, start, side) {
   const lines = [];
@@ -28,6 +28,38 @@ export function shores(cut, pivot) {
   }
   if (!sides.some(s => s.length)) return null;
   return { left: cut.ox - pivot[0], top: cut.oy - pivot[1], cols, rows, cells: solid.toString('base64'), sides: sides.map(s => s.filter((_, i) => i % THIN === 0).flat()) };
+}
+
+function distances(solid, w, h) {
+  const far = 1e6, column = new Float64Array(w * h), result = new Float32Array(w * h);
+  for (let x = 0; x < w; x++) {
+    let d = far;
+    for (let y = 0; y < h; y++) column[y * w + x] = d = solid[y * w + x] ? 0 : d + 1;
+    d = far;
+    for (let y = h - 1; y >= 0; y--) { d = solid[y * w + x] ? 0 : d + 1; if (d < column[y * w + x]) column[y * w + x] = d; }
+  }
+  const reach = SHORE_RANGE + 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let best = far;
+    for (let k = Math.max(0, x - reach); k <= Math.min(w - 1, x + reach); k++) {
+      const v = column[y * w + k];
+      best = Math.min(best, v * v + (k - x) * (k - x));
+    }
+    result[y * w + x] = Math.sqrt(best);
+  }
+  return result;
+}
+
+export function terrain(land, depth) {
+  const { w, h } = land, solid = new Uint8Array(w * h), data = Buffer.alloc(w * h * 4);
+  for (let i = 0; i < w * h; i++) solid[i] = land.data[i * 4 + 3] > 127 && (!depth.data[i * 4 + 3] || depth.data[i * 4] >= 250) ? 1 : 0;
+  const shore = distances(solid, w, h);
+  for (let i = 0; i < w * h; i++) {
+    const range = Math.min(255, Math.round(shore[i] / SHORE_RANGE * 255));
+    const deep = solid[i] ? 0 : depth.data[i * 4 + 3] ? 255 - depth.data[i * 4] : 255;
+    if (deep < 255 || range < 255) data.set([deep, range, 255, 255], i * 4);
+  }
+  return { w, h, data };
 }
 
 export function relief(color, height) {
