@@ -171,8 +171,11 @@ def island(size, land, shelf=(), jungle=(), seed=1, palms=(), rocks=(), extras=(
             grow(seabed, reef, shore, np.random.default_rng(seed + 77), coral, growth, dim)
     if pit:
         gap = np.hypot(x - pit[0], (y - pit[1]) * 1.1) - pit[2] + (noise(big, 6, seed + 31)[:h, :w] - .5) * 7
-        for limit, step in ((3, 2), (-1, 1), (-6, 0)):
+        for limit, step in ((4, 2), (0, 1), (-3, 0)):
             paint(seabed, gap < limit, "water", step)
+        lip = (gap > 1) & (gap < 5) & (y < pit[1] + 6)
+        paint(seabed, lip, "coral", 0)
+        paint(seabed, (gap > 0) & (gap < 3) & (y > pit[1] + 6), "reef", 3)
         depth = np.where(gap < 3, np.minimum(depth, 150), depth)
     solid = np.zeros((h, w), bool)
     wrecks = np.zeros((h, w, 4), np.uint8)
