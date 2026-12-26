@@ -17,7 +17,7 @@ import build_yards
 import forge
 import palette
 import shallows
-from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, tether, zero
+from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, sovereign, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -118,6 +118,7 @@ def deck_turret():
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
 JOBS = {
     **{k: sculpted(k) for k in SCULPTED},
+    **{k: sculpted(k) for k in ("aurelia", "aurelia_parts")},
     "scout": scout,
     "gunboat": gunboat,
     "gunboat_north": gunboat_north,
@@ -133,6 +134,7 @@ JOBS = {
     **monsoon.jobs(craft),
     **leviathan.jobs(craft),
     **halcyon.jobs(craft),
+    **sovereign.jobs(),
     **act5.jobs(craft),
     **zero.jobs(craft),
     **tether.jobs(plain),

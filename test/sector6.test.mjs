@@ -76,8 +76,8 @@ test('HALCYON hands over to sector 6 once it has gone down, with a full repair; 
   game._spawnBoss();
   assert.equal(game.boss.name, 'THE SOVEREIGN'); assert.ok(game.boss.sovereign);
   game.events = []; game._killEnemy(game.boss);
-  assert.equal(game._transition, 3.5);
-  const end = step(game, 4);
+  assert.equal(game._transition, 7);
+  const end = step(game, 7.5);
   assert.equal(game.mode, 'victory'); assert.equal(game.summary.outcome, 'victory');
   assert.equal(game.summary.stage, 6); assert.equal(game.summary.act, 2);
   const done = end.findIndex(e => e.type === 'actTwoComplete'), win = end.findIndex(e => e.type === 'victory');
@@ -120,8 +120,8 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
     const seen = step(game, 3.5, () => { game.player.invuln = 99; return {}; }), copy = seen.find(e => e.type === 'mirrorCopy');
     assert.equal(count(seen, 'mirrorCopy'), 1, 'one copy moment');
     assert.deepEqual([copy.value, copy.escorts, copy.band, copy.ship], [p.weaponType, 6, 2, ship]);
-    assert.ok(game.boss.age >= 3.4 && Math.abs(copy.y - 200) < 2 && Math.abs(copy.x - game.boss.x) < 3, 'the copy fires on the settled hull: ' + copy.x + ',' + copy.y);
-    game.events = []; game._killEnemy(game.boss); const end = step(game, 4);
+    assert.ok(game.boss.age >= 3.4 && Math.abs(copy.y - 244) < 2 && Math.abs(copy.x - game.boss.x) < 3, 'the copy fires on the settled hull: ' + copy.x + ',' + copy.y);
+    game.events = []; game._killEnemy(game.boss); const end = step(game, 7.5);
     assert.equal(game.mode, 'victory', 'a drill ends in victory'); assert.equal(count(end, 'actTwoComplete'), 0, 'a drill is not the Act II ending');
   }
   const clamped = new Game(); clamped.startDrill(99); assert.equal(clamped.stage, 6);
@@ -311,7 +311,7 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   const escorts = game.enemies.filter(e => e.type === 'mirrorEscort');
   assert.equal(escorts.length, 6); assert.deepEqual(escorts.map(e => e.slot), [0, 1, 2, 3, 4, 5]);
   assert.ok(escorts.every(e => e.style === 'manta' && e.parentId === boss.id));
-  assert.deepEqual(escorts.map(e => e.ox), [-118, 118, -154, 154, -190, 190]);
+  assert.deepEqual(escorts.map(e => e.ox), [-136, 136, -172, 172, -208, 208]);
   step(game, 4, () => { game.player.invuln = 99; return {}; });
   const e0 = escorts[0], ehp = e0.hp;
   game.shots.length = 0; game.shots.push({ x: e0.x, y: e0.y + 30, vx: 0, vy: -900, r: 4, damage: 10, kind: 'shot', age: 0 });
@@ -376,7 +376,7 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.equal(count(seen, 'tetherLost'), 3); assert.equal(count(seen, 'sovereignGrow'), 3);
   assert.ok(game.stats.salvageLost > lost0, 'lost for good');
   assert.equal(game.boss.weapons.length, 3); assert.equal(game.boss.grown, 3);
-  assert.deepEqual(game.boss.weapons.map(w => w.ox), [-150, 150, -80]);
+  assert.deepEqual(game.boss.weapons.map(w => [w.ox, w.oy]), [[-106, 56], [106, 56], [-106, -48]]);
   assert.ok(seen.filter(e => e.type === 'sovereignGrow').map(e => e.count).join() === '1,2,3');
   game.bullets.length = 0; for (const w of game.boss.weapons) w.fireAt = 0;
   game._sovereignGrown(game.boss, 1); assert.ok(game.bullets.length > 0);
@@ -442,7 +442,7 @@ test('THE SOVEREIGN death: bossDown carries the last pose, mirrorShatter fires, 
   game.pickups.length = 0; game.events = []; game._killEnemy(boss);
   const down = game.events.find(e => e.type === 'bossDown'), shatter = game.events.find(e => e.type === 'mirrorShatter');
   assert.deepEqual([down.x, down.y, down.value, down.w, down.h, down.angle, down.style], [280, 200, 6, 200, 80, .01, 'spread']);
-  assert.deepEqual(down.escorts, [{ ox: 118, oy: 26, slot: 1 }]); assert.deepEqual(down.weapons, [{ type: 'signature', ox: -150 }]);
+  assert.deepEqual(down.escorts, [{ ox: 118, oy: 26, slot: 1 }]); assert.deepEqual(down.weapons, [{ type: 'signature', ox: -106, oy: 56 }]);
   assert.deepEqual([shatter.value, shatter.w, shatter.h, shatter.angle], [6, 200, 80, .01]);
   assert.ok(game.events.indexOf(shatter) > game.events.indexOf(down));
   assert.equal(game.boss, null); assert.equal(game.hazards.length, 0); assert.ok(esc.dead);
