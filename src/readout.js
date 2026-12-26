@@ -2,8 +2,7 @@ import { flightTime } from './progress.js';
 import { interludeProgress } from './timeline.js';
 import { sectorAt, two } from './campaign.js';
 
-const WAVES = { cross: 'CROSSCURRENT', pincer: 'PINCER', relay: 'RELAY STRIKE', curtain: 'STORM CURTAIN' };
-const REWARDS = { life: 'One more life', shield: 'Hull repaired', bomb: 'One more special' };
+const REWARDS = { life: 'EXTRA LIFE', shield: 'HULL REPAIRED', bomb: 'EXTRA SPECIAL' };
 const BEST = '2026-high-score';
 
 function stored() {
@@ -30,13 +29,19 @@ export class Readout {
   }
 
   reset() {
-    Object.assign(this, { strip: null, slip: null, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, recovered: 0 });
+    Object.assign(this, { strip: null, slip: null, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, told: new Set() });
   }
 
   saveHighScore(score = this.best) {
     this.best = Math.max(this.best, Number(score) || 0, stored());
     try { localStorage.setItem(BEST, String(this.best)); } catch {}
     this.unsaved = 0;
+  }
+
+  teach(key, ...rest) {
+    if (this.told.has(key)) return;
+    this.told.add(key);
+    this.say(...rest);
   }
 
   say(text, seconds, { tone, note, rank = 1 } = {}) {
@@ -80,20 +85,11 @@ export class Readout {
     const sector = sectorAt(game.stage), { type, value } = event;
     if (type === 'stage') { this.open(game); this.slip = null; if (!this.quiet) this.say(sector.name, 2.2, { note: 'Sector ' + two(game.stage) }); }
     else if (type === 'bossEnter') { if (game.practiceStage) this.say(sector.flagship, 2, { tone: 'alert', note: 'Flagship drill', rank: 2 }); }
-    else if (type === 'bossPhase') this.say(sector.phases[value - 1].toUpperCase(), 1.6, { tone: 'alert', note: 'Phase ' + value + ' of 3', rank: 2 });
-    else if (type === 'bossDown') this.slip = this.account(game);
-    else if (type === 'bossGuard') this.say('ARMOUR CYCLING', 1.1);
-    else if (type === 'bossGuardEnd') this.say('ARMOUR EXPOSED', 1, { tone: 'gain' });
-    else if (type === 'reactorOpen') this.say(value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, { tone: 'gain', note: value < 0 ? 'Break it for cover' : 'Break it to cut the spiral', rank: 2 });
-    else if (type === 'reactorBreak') this.say(value < 0 ? 'COVER OPEN' : 'SPIRAL OFFLINE', 2, { tone: 'gain', rank: 2 });
-    else if (type === 'lanceLock') this.say('LANCE LOCKED', .85, { tone: 'alert', note: 'Leave the lane', rank: 3 });
-    else if (type === 'lanceCancel') this.say('LANCE VENTED', 1, { tone: 'gain', rank: 3 });
-    else if (type === 'lane') this.say((Number(value) || 270) < (Number(event.x) || 270) ? 'CORRIDOR LEFT' : 'CORRIDOR RIGHT', 1.9);
-    else if (type === 'wave' && WAVES[value]) this.say(WAVES[value], 1.65, { rank: 0 });
-    else if (type === 'squadronBonus') this.say('SQUADRON BONUS', 1.5, { tone: 'prize' });
-    else if (type === 'extend') this.say('SCORE EXTEND', 2.2, { tone: 'prize', note: REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value], rank: 2 });
-    else if (type === 'arsenalScatter') { this.recovered = 0; this.say('ARSENAL LOST', 2, { tone: 'alert', note: 'Catch it before it is gone', rank: 2 }); }
-    else if (type === 'salvageRecover') { this.recovered += Math.max(1, Number(event.amount) || 1); this.strip = null; this.say('RECOVERED ' + this.recovered, .8, { tone: 'gain', rank: 2 }); }
+    else if (type === 'bossDown') { this.strip = null; this.slip = this.account(game); }
+    else if (game._transition > 0) return;
+    else if (type === 'reactorOpen') this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, { tone: 'gain', note: value < 0 ? 'Break it for cover' : 'Break it to cut the spiral', rank: 2 });
+    else if (type === 'extend') this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
+    else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it before it is gone', rank: 2 });
     else if (type === 'lifeLost' && game.player.lives > 0) this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
   }
 
