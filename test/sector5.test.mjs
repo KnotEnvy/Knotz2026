@@ -817,6 +817,31 @@ test('HALCYON lattice frames always leave a gap of 96 px or more', () => {
   }
 });
 
+test("HALCYON's beams burn between her rows, or leave open the lane the row leaves open", () => {
+  for (const x of [90, 200, 330, 450]) {
+    const game = new Game();
+    game.startDrill(5);
+    const boss = game.boss, p = game.player;
+    let crossed = 0, burnt = 0;
+    Object.assign(boss, { phase: 3, age: 20, maxHp: 1e9, hp: 1e9 });
+    game._halcyonEnterPhase(boss);
+    for (let f = 0; f < 40 * 60; f++) {
+      Object.assign(p, { x, y: 740, invuln: 9 });
+      boss.hp = 3e8;
+      boss.guard = false;
+      game.update(1 / 60, {});
+      const bars = game.hazards.filter(h => h.kind === 'laser' && h.state === 'fire'), row = game.bullets.filter(b => b.kind === 'void' && b.vx < 1e-6 && Math.abs(b.y - p.y) < 14);
+      burnt += bars.length > 0;
+      if (!bars.length || row.length < 10) continue;
+      crossed++;
+      const free = [];
+      for (let at = 40; at <= 500; at += 4) if (row.every(b => Math.abs(b.x - at) > 14) && !bars.some(h => game._laserTouches(h, { ...p, x: at }))) free.push(at);
+      assert.ok(free.length > 8, `no way through at ${boss.age.toFixed(1)} for a ship at ${x}`);
+    }
+    assert.ok(burnt > 200 && crossed < burnt * 0.1, `${crossed} of ${burnt}`);
+  }
+});
+
 test('identical seeded runs through sector 5 and HALCYON stay identical', () => {
   const run = () => {
     const game = sortie('kestrel');
