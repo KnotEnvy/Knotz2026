@@ -2,7 +2,7 @@ import { FULLSCREEN } from '../core/gl.js';
 import { CELL } from '../core/atlas.js';
 import { Layer, FLIP, SILHOUETTE, WHITE, rgba, color } from '../core/batch.js';
 import { TILE, LACE, waveTile, strokeTile, laceTile } from './patterns.js';
-import { SIM_W, SIM_H, SWELLS, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
+import { SIM_W, SIM_H, SWELLS, GRID, SEA_VERTEX, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
 
 export const MARGIN = 8;
 const TICK = 1 / 30;
@@ -72,7 +72,7 @@ export class Sea {
     this.splatProgram = gpu.program('splat', SPLAT_VERTEX, SPLAT_FRAGMENT);
     this.rippleProgram = gpu.program('ripple', FULLSCREEN, RIPPLE_FRAGMENT, ['uPrevious', 'uImpulse']);
     this.foamProgram = gpu.program('foam', FULLSCREEN, FOAM_FRAGMENT, ['uPrevious', 'uImpulse', 'uWaves', 'uLace']);
-    this.program = gpu.program('sea', FULLSCREEN, SEA_FRAGMENT, ['uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed']);
+    this.program = gpu.program('sea', SEA_VERTEX, SEA_FRAGMENT, ['uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed']);
     this.targets = { bed: gpu.target(w, h), terrain: gpu.target(w, h), under: gpu.target(w, h), surface: gpu.target(w, h), mask: gpu.target(w, h) };
     this.impulse = gpu.target(SIM_W, SIM_H);
     this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
@@ -372,7 +372,10 @@ export class Sea {
     gl.uniform4f(u.uBloom, state.bloom?.power || 0, state.bloom?.crest || 9, state.bloom?.crests || 0, 0);
     gl.uniform3fv(u.uBloomColor, k.bloom);
     gl.uniform4f(u.uRain, state.rain?.[0] || 0, state.rain?.[1] || 0, state.rain?.[2] || 0, state.rain?.[3] || 0);
-    gpu.fill();
+    const across = Math.ceil(this.w / GRID) + 1, down = Math.ceil(this.h / GRID) + 1;
+    gl.uniform3i(u.uGrid, across, this.w, this.h);
+    gl.bindVertexArray(gpu.empty);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, (across * 2 + 4) * down);
     batch.draw(this.glow, scene, { light });
   }
 }

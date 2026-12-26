@@ -2,9 +2,9 @@ import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 import { panOf } from './voices.js';
 
-const PLACES = { 1: 'reef' };
+const PLACES = { 1: 'reef', 2: 'harbour' }, LAIRS = { 2: 'furnace' };
 const SHIP = { kestrel: 1, manta: 0.8, wraith: 1.2 };
-export const placeFiles = stage => [PLACES[stage] && MANIFEST.ambience[PLACES[stage]].file, MANIFEST.ambience.engine.file].filter(Boolean);
+export const placeFiles = (stage, boss = false) => [PLACES[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
 
 export class Scape {
   constructor(ctx, mixer, bank) { this.ctx = ctx; this.mixer = mixer; this.bank = bank; this.loops = new Map(); }
@@ -23,6 +23,7 @@ export class Scape {
   update(s, t) {
     const flying = s.screen === 'play' || s.screen === 'pause', place = flying ? PLACES[s.stage] : 'reef';
     for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (flying ? -39 : -37) : -60);
+    for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -36 : -60);
     const engine = this.loop('engine', t, flying && !s.outcome ? -41 : -60);
     if (engine && s.player && !s.paused) {
       const rate = (SHIP[s.ship] ?? 1) * (1 + 0.05 * s.thrust); if (Math.abs(rate - engine.rate) > 0.004) { engine.rate = rate; engine.source.playbackRate.setTargetAtTime(rate, t, 0.12); }

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const PIECES = { title: '../score/title.mjs', sector1: '../score/sector1.mjs', vesper: '../score/vesper.mjs', interlude: '../score/interlude.mjs' };
+const PIECES = { title: '../score/title.mjs', sector1: '../score/sector1.mjs', vesper: '../score/vesper.mjs', interlude: '../score/interlude.mjs', sector2: '../score/sector2.mjs', aurelia: '../score/aurelia.mjs' };
 export async function loadPieces() {
   const out = {};
   for (const [k, file] of Object.entries(PIECES)) out[k] = (await import(file)).default;

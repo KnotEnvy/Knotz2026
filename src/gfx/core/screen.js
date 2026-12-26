@@ -13,6 +13,7 @@ void main(){
   if(k.x<0.||k.y<0.||k.x>=1.||k.y>=1.) discard;
   vec2 p=uSource.xy+k*uSource.zw,scale=uField.zw/uSource.zw;
   vec2 cell=floor(p),f=p-cell;
+  if(scale==floor(scale)){ oColor=vec4(mix(texelFetch(uImage,ivec2(cell),0).rgb,uFlash.rgb,uFlash.a),1.); return; }
   vec2 soft=clamp(f*scale,0.,.5)+clamp((f-1.)*scale+.5,0.,.5);
   vec3 c=texture(uImage,(cell+soft)/vec2(textureSize(uImage,0))).rgb;
   oColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);

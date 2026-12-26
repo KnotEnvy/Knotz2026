@@ -37,13 +37,9 @@ uniform int uLeft;
 ivec2 torus(ivec2 p){ return ivec2(p.x<0?p.x+${SIM_W}:p.x>=${SIM_W}?p.x-${SIM_W}:p.x,p.y&${SIM_H - 1}); }
 bool gutter(ivec2 p,out ivec2 cell){ cell=torus(p-ivec2(uLeft,uTop)); return cell.y>${SIM_H - 8}||cell.x>${SIM_W - 5}; }`;
 
-const FIELD = `
-uniform float uTime;
-uniform vec4 uSwell[${SWELLS}];
-uniform vec4 uSwellMove[${SWELLS}];
+const MOUNT = `
 uniform vec4 uMount;
 uniform vec2 uMountDir;
-const float TAU=6.2831853;
 vec3 mount(vec2 p){
   float v=dot(p,uMountDir),u=dot(p,vec2(-uMountDir.y,uMountDir.x));
   float s=v*uMount.x-uMount.z+.15*sin(u*.0148+v*.0021)+.06*sin(u*.037-v*.006+2.);
@@ -51,7 +47,13 @@ vec3 mount(vec2 p){
   float tall=clamp(.66+.42*sin(u*.0150+k*2.4)+.2*sin(u*.041+k*4.7),0.,1.15);
   return vec3(s-k-(tall-.5)*.1,tall,u+k*37.);
 }
-float ridge(vec3 m){ return m.y*(m.x>0.?1.-smoothstep(0.,.2,m.x):pow(1.-smoothstep(0.,.66,-m.x),1.6)); }
+float ridge(vec3 m){ return m.y*(m.x>0.?1.-smoothstep(0.,.2,m.x):pow(1.-smoothstep(0.,.66,-m.x),1.6)); }`;
+
+const FIELD = `
+uniform float uTime;
+uniform vec4 uSwell[${SWELLS}];
+uniform vec4 uSwellMove[${SWELLS}];
+const float TAU=6.2831853;
 vec3 swell(vec2 p){
   vec3 total=vec3(0.);
   for(int i=0;i<${SWELLS};i++){
@@ -86,7 +88,7 @@ void main(){
   oColor=vec4(pack(h),pack(v));
 }`;
 
-export const FOAM_FRAGMENT = TORUS + FIELD + `
+export const FOAM_FRAGMENT = TORUS + FIELD + MOUNT + `
 uniform sampler2D uPrevious;
 uniform sampler2D uImpulse;
 uniform sampler2DArray uWaves;
@@ -129,7 +131,30 @@ void main(){
   oColor=clamp(next,0.,1.);
 }`;
 
-export const SEA_FRAGMENT = BAYER + TORUS + FIELD + `
+export const GRID = 8;
+export const SEA_VERTEX = FIELD + `
+uniform vec2 uBase;
+uniform ivec3 uGrid;
+uniform vec4 uCloud;
+uniform vec4 uRain;
+out vec3 vBig;
+out vec4 vWide;
+void main(){
+  int span=uGrid.x*2+4,row=gl_VertexID/span,at=clamp(gl_VertexID%span-1,0,span-3);
+  vec2 p=vec2(ivec2(at/2,row+(at&1))*${GRID})-mod(uBase,${GRID}.),world=uBase+p-.5;
+  gl_Position=vec4(p/vec2(uGrid.yz)*2.-1.,0.,1.);
+  vBig=swell(world);
+  vWide=vec4(
+    sin(world.x*.013+world.y*.009+uTime*.11)+sin(world.x*-.021+world.y*.017-uTime*.07+1.7)+sin(world.y*.031+world.x*.006+uTime*.05+4.),
+    sin(world.x*.017+world.y*.0061)+sin(world.y*.0123-world.x*.0052+2.1)+.6*sin(world.x*.031-world.y*.022+.7)+.35*sin(world.x*.06+world.y*.043),
+    sin(world.x*.0078+world.y*.0052+uCloud.x)+sin(world.y*.0111-world.x*.0043+uCloud.x*.7+2.)+.55*sin(world.x*.021+world.y*.016+uCloud.x*1.3)+.3*sin(world.x*.045-world.y*.038),
+    uRain.x>0.?sin(world.x*.031+world.y*.022-uTime*1.9)+sin(world.y*.047-world.x*.019-uTime*1.3+2.)+.7*sin(world.x*.083+world.y*.061-uTime*2.7):0.);
+}`;
+
+export const SEA_FRAGMENT = BAYER + TORUS + MOUNT + `
+uniform float uTime;
+in vec3 vBig;
+in vec4 vWide;
 uniform sampler2D uTerrain;
 uniform sampler2D uUnder;
 uniform sampler2D uSurface;
@@ -194,7 +219,7 @@ void main(){
   vec3 light=texelFetch(uLight,here>>1,0).rgb;
   float dither=bayer(here);
 
-  vec3 big=swell(world);
+  vec3 big=vBig;
   vec3 wave=vec3(1.,0.,0.);
   float peak=0.;
   if(uMount.y>0.){ wave=mount(world); peak=ridge(wave)*uMount.y; big.x+=peak*.8; }
@@ -210,7 +235,7 @@ void main(){
   vec2 push=vec2(right-left,below-above)*3.2;
   float raised=(left+right+above+below)*.25;
 
-  float gust=sin(world.x*.013+world.y*.009+uTime*.11)+sin(world.x*-.021+world.y*.017-uTime*.07+1.7)+sin(world.y*.031+world.x*.006+uTime*.05+4.);
+  float gust=vWide.x;
   float rough=clamp(.62+gust*.3,.18,1.25);
   float air=0.;
   vec4 froth=texelFetch(uFoam,torus(here+ivec2(uLeft,uTop)),0);
@@ -240,7 +265,7 @@ void main(){
     depth=1.+hole*.45;
   }
   depth+=midUp*uDepthNoise*(1.-depth);
-  float shoal=sin(world.x*.017+world.y*.0061)+sin(world.y*.0123-world.x*.0052+2.1)+.6*sin(world.x*.031-world.y*.022+.7)+.35*sin(world.x*.06+world.y*.043);
+  float shoal=vWide.y;
   float flat_=smoothstep(.12,.42,depth);
   float level=mix(uLevel.x,uLevel.y,clamp(depth,0.,1.)-shoal*uStroke.z*flat_-uStroke.w*flat_)-max(0.,depth-1.)*5.;
   level+=(midUp*.8+smallUp*.4)*(1.-smoothstep(.75,1.,depth)*.5);
@@ -267,7 +292,7 @@ void main(){
     } else level+=(fibre-.45)*steep*smoothstep(90.,8.,-far)*1.1;
   }
 
-  float cover=sin(world.x*.0078+world.y*.0052+uCloud.x)+sin(world.y*.0111-world.x*.0043+uCloud.x*.7+2.)+.55*sin(world.x*.021+world.y*.016+uCloud.x*1.3)+.3*sin(world.x*.045-world.y*.038);
+  float cover=vWide.z;
   float gloom=step(uCloud.y,cover+midUp*.16+smallUp*.08);
   level-=gloom*uCloud.z;
 
@@ -324,7 +349,7 @@ void main(){
   density*=1.+smallUp*.5+midUp*.95*(1.-lapHull)*step(surf,froth.r);
   vec2 along=vec2(dot(world,vec2(-uWind.y,uWind.x)),dot(world,uWind)*uStreak);
   float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+uMid[2]/3)&127,0).g,streak=texelFetch(uLace,ivec2(floor(along))&127,0).g;
-  float churn=froth.r>surf?mix(fine*.75+lace.r*.25,streak*.8+lace.r*.2,uStreak<1.?1.-smoothstep(.75,1.2,froth.r):0.):uStreak<1.?streak*.55+fine*.45:lace.r*.6+fine*.4;
+  float churn=froth.r>surf?mix(fine*.75+lace.r*.25,streak*.8+lace.r*.2,uStreak<1.?1.-smoothstep(.6,1.1,froth.r)*.6:0.):uStreak<1.?streak*.5+lace.b*.35+fine*.15:lace.r*.6+fine*.4;
   float foam=0.;
   if(density>churn*.9+.1) foam=1.;
   if(density>churn*1.05+.32) foam=2.;
@@ -360,7 +385,7 @@ void main(){
   float sheet=1.;
   if(uRain.z>0.) sheet=.12+.88*smoothstep(-.1,.75,sin(world.x*.0034+world.y*.0088-uTime*uRain.z+.9*sin(world.x*.011+world.y*.002)));
   if(uRain.x>0.){
-    float squall=sin(world.x*.031+world.y*.022-uTime*1.9)+sin(world.y*.047-world.x*.019-uTime*1.3+2.)+.7*sin(world.x*.083+world.y*.061-uTime*2.7);
+    float squall=vWide.w;
     float wet=clamp(.34+squall*.3,.04,1.)*uRain.x*sheet;
     if(drop(world,9.,3.1,wet)||drop(world*mat2(.8,.6,-.6,.8),15.,7.7,wet*1.3)) result=ramp(level+2.);
   }

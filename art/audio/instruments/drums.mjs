@@ -1,4 +1,4 @@
-import { SR, TAU, Biquad, clamp, eq, exp, fadeEdges, modal, mono, noise, normalise, resonate, rng, saturate, secs, shape, sweepFilter } from '../lib/dsp.mjs';
+import { SR, TAU, clamp, eq, exp, fadeEdges, modal, noise, normalise, resonate, rng, saturate, secs, shape, sweepFilter } from '../lib/dsp.mjs';
 
 function sweepSine(n, freq, amp, phase = 0) {
   const out = new Float32Array(n); let p = phase;
@@ -9,11 +9,11 @@ function add(dst, src, g = 1, at = 0) { for (let i = 0; i < src.length && i + at
 
 function kick(v, r) {
   const n = secs(0.42), f0 = 54 * (1 + r.bi() * 0.006);
-  const out = sweepSine(n, t => f0 + 62 * exp(t, 0.026) + 190 * v * exp(t, 0.006), t => (1 - exp(t, 0.0011)) * (0.72 * exp(t, 0.085) + 0.28 * exp(t, 0.18)), 0.02);
+  const out = sweepSine(n, t => f0 + 62 * exp(t, 0.026) + 190 * v * exp(t, 0.006), t => (1 - exp(t, 0.0011)) * (0.66 * exp(t, 0.075) + 0.34 * exp(t, 0.17)), 0.02);
   add(out, sweepSine(n, t => 108 + 60 * exp(t, 0.02), t => exp(t, 0.04), r()), 0.5);
   const shell = noise(secs(0.12), r, 'pink'); shape(shell, t => exp(t, 0.022)); eq(shell, ['bp', 240, 0.8]); add(out, shell, 2.6);
-  const beater = noise(secs(0.03), r); shape(beater, t => exp(t, 0.0026)); eq(beater, ['hp', 1100, 0.7], ['lp', 5200, 0.7], ['pk', 2900, 1.2, 5]);
-  add(out, beater, 1.5 * v * v);
+  const beater = noise(secs(0.03), r); shape(beater, t => exp(t, 0.0026)); eq(beater, ['hp', 900, 0.7], ['lp', 6000, 0.7], ['pk', 2700, 1, 5]);
+  add(out, beater, 2.3 * v * v); const knock = noise(secs(0.05), r); shape(knock, t => (1 - exp(t, 0.0003)) * exp(t, 0.007)); eq(knock, ['bp', 620, 0.6]); add(out, knock, 0.9 * v);
   add(out, modal(secs(0.05), [[1850 + r.bi() * 60, 0.2 * v, 0.004], [3150, 0.12 * v, 0.003]]));
   saturate(out, 1.5);
   return fadeEdges(eq(out, ['hp', 32, 0.7], ['pk', 330, 1, -3.5]), 0, 0.05);
@@ -32,8 +32,8 @@ function snare(v, r, { tune = 1, wires = 1, tail = 1 } = {}) {
   eq(wire2, ['hp', 1700, 0.7], ['lp', 6500, 0.7], ['pk', 4000, 1, -3]);
   add(out, wire, 1.45 * wires * (0.5 + 0.5 * v)); add(out, wire2, 0.42 * wires * g);
   const stick = noise(secs(0.012), r); shape(stick, t => exp(t, 0.0012)); eq(stick, ['hp', 1800, 0.7], ['lp', 9000, 0.7]);
-  add(out, stick, 1.1 * v);
-  saturate(out, 1.7);
+  add(out, stick, 1.7 * v); const crack = noise(secs(0.08), r); shape(crack, t => (1 - exp(t, 0.0002)) * exp(t, 0.0095)); eq(crack, ['hp', 900, 0.6], ['pk', 2100, 0.8, 4], ['lp', 6800, 0.6]); add(out, crack, 0.95 * v * v);
+  saturate(out, 1.6);
   return fadeEdges(eq(out, ['hp', 110, 0.7]), 0, 0.06);
 }
 function tom(v, r, f0) {
@@ -138,6 +138,19 @@ function clap(v, r) {
   for (const [at, g] of [[0, 0.6], [0.0085, 0.7], [0.0185, 1], [0.024, 0.8]]) { const b = noise(secs(0.25), r); shape(b, t => 0.8 * exp(t, 0.004) + 0.2 * exp(t, 0.06)); add(out, b, g, secs(at)); }
   return fadeEdges(eq(out, ['hp', 700, 0.7], ['pk', 1300, 1.3, 7], ['lp', 8200, 0.6]), 0, 0.05);
 }
+function plateHit(r, seconds, { count, lo, hi, tau, tilt = 0.1 }) { return modal(secs(seconds), Array.from({ length: count }, (_, i) => { const f = lo * Math.pow(hi / lo, (i + r()) / count); return [f, (0.3 + 0.7 * r()) * Math.pow(f / 1800, tilt) / Math.sqrt(count) * 2, tau * (0.4 + r()) * Math.pow(lo / f, 0.3), r() * TAU]; })); }
+function pipe(v, r) {
+  const out = plateHit(r, 0.7, { count: 46, lo: 520, hi: 5200, tau: 0.075 }), f = 392 * (1 + r.bi() * 0.02);
+  add(out, modal(secs(0.7), [[f, 0.2, 0.09, r() * TAU], [f * 2.71, 0.34, 0.14, r() * TAU], [f * 5.18, 0.24, 0.09, r() * TAU], [f * 8.4, 0.12, 0.05, r() * TAU]])); add(out, noiseBurst(secs(0.05), r, 0.0018), 0.7 * v);
+  return fadeEdges(eq(out, ['hp', 300, 0.7], ['lp', 2600 + 4200 * v, 0.6]), 0, 0.15);
+}
+function anvil(v, r) { const out = plateHit(r, 1.1, { count: 40, lo: 1100, hi: 7400, tau: 0.16, tilt: 0 }); add(out, modal(secs(1.1), [[1873, 0.3, 0.3, 1], [2931, 0.26, 0.24, 3], [4417, 0.16, 0.14, 5]].map(([f, a, t, p]) => [f * (1 + r.bi() * 0.004), a, t, p]))); add(out, noiseBurst(secs(0.05), r, 0.0012), 0.8 * v); return fadeEdges(eq(out, ['hp', 500, 0.7], ['pk', 3800, 0.8, -3], ['lp', 3200 + 4200 * v, 0.6]), 0, 0.3); }
+function chain(v, r) { const out = new Float32Array(secs(0.42)); let at = 0; for (let i = 0; i < 13; i++) { add(out, plateHit(r, 0.08, { count: 14, lo: 1500, hi: 7000, tau: 0.008 }), (0.35 + 0.65 * r()) * Math.min(1, (13 - i) / 7), secs(at)); at += 0.008 + 0.026 * r(); } return fadeEdges(eq(out, ['hp', 900, 0.7], ['lp', 6200, 0.6]), 0, 0.05); }
+function pile(v, r) {
+  const n = secs(0.8), out = sweepSine(n, t => 44 + 70 * exp(t, 0.018), t => (1 - exp(t, 0.001)) * (0.7 * exp(t, 0.09) + 0.3 * exp(t, 0.24)), 0.02), thud = noise(secs(0.2), r, 'pink'); shape(thud, t => exp(t, 0.018)); eq(thud, ['hp', 120, 0.6], ['lp', 1300, 0.6]); add(out, thud, 3 * v);
+  add(out, plateHit(r, 0.8, { count: 60, lo: 260, hi: 3600, tau: 0.09, tilt: -0.3 }), 0.55); add(out, noiseBurst(secs(0.06), r, 0.003), 0.7 * v); const steam = noise(n, r); shape(steam, t => Math.min(1, t / 0.05) * exp(t, 0.14)); eq(steam, ['hp', 1200, 0.6], ['lp', 5200, 0.6]); add(out, steam, 0.09);
+  saturate(out, 1.7); return fadeEdges(eq(out, ['hp', 34, 0.7]), 0, 0.2);
+}
 export function swellCymbal(seconds, r) {
   const out = plate('crash1', r, seconds + 1.2, { count: 420, lo: 300, hi: 15000, tilt: 0, tau: () => 30, onset: () => 0 });
   shape(out, t => { const k = clamp(t / seconds, 0, 1); return t < seconds ? k ** 2.6 : exp(t - seconds, 0.35); });
@@ -150,12 +163,12 @@ const MAKERS = {
   1: (v, r) => tom(v, r, 176), 2: (v, r) => tom(v, r, 132), 3: (v, r) => tom(v, r, 96), 4: (v, r) => tom(v, r, 74),
   h: hat, o: (v, r) => hat(v, r, 1), m: (v, r) => hat(v, r, 0.4), c: crash, C: (v, r) => crash(v, r, 1.25), r: ride, b: (v, r) => ride(v, r, 1),
   p: pahu, P: (v, r) => pahu(v, r, 52), u: (v, r) => slit(v, r, 742), i: (v, r) => slit(v, r, 1010), w: (v, r) => slit(v, r, 488),
-  a: shaker, t: tamb, l: clap,
+  a: shaker, t: tamb, l: clap, I: pipe, A: anvil, q: chain, D: pile,
 };
-const LEVEL = { k: 0.86, s: 0.9, S: 0.95, g: 0.36, x: 0.3, 1: 0.72, 2: 0.76, 3: 0.82, 4: 0.86, h: 0.27, o: 0.32, m: 0.3, c: 0.46, C: 0.54, r: 0.3, b: 0.36, p: 0.9, P: 1, u: 0.3, i: 0.26, w: 0.34, a: 0.13, t: 0.15, l: 0.38 };
-export const DRUM_PAN = { h: 0.3, o: 0.3, m: 0.3, r: -0.38, b: -0.38, c: -0.45, C: 0.5, 1: 0.32, 2: 0.08, 3: -0.22, 4: -0.4, u: 0.42, i: 0.55, w: -0.5, a: -0.6, t: 0.62, x: 0.15, p: -0.12, P: 0.1, l: 0.1 };
+const LEVEL = { k: 0.86, s: 0.9, S: 0.95, g: 0.36, x: 0.3, 1: 0.72, 2: 0.76, 3: 0.82, 4: 0.86, h: 0.27, o: 0.32, m: 0.3, c: 0.46, C: 0.54, r: 0.3, b: 0.36, p: 0.9, P: 1, u: 0.3, i: 0.26, w: 0.34, a: 0.13, t: 0.15, l: 0.38, I: 0.42, A: 0.36, q: 0.3, D: 1 };
+export const DRUM_PAN = { h: 0.3, o: 0.3, m: 0.3, r: -0.38, b: -0.38, c: -0.45, C: 0.5, 1: 0.32, 2: 0.08, 3: -0.22, 4: -0.4, u: 0.42, i: 0.55, w: -0.5, a: -0.6, t: 0.62, x: 0.15, p: -0.12, P: 0.1, l: 0.1, I: -0.5, A: 0.45, q: 0.6, D: 0 };
 const pool = new Map();
-const ROUNDS = { k: 5, s: 7, g: 6, h: 9, c: 3, C: 3, a: 8, u: 7, i: 7, w: 7 };
+const ROUNDS = { k: 5, s: 7, g: 6, h: 9, c: 3, C: 3, a: 8, u: 7, i: 7, w: 7, I: 6, A: 5, q: 5, D: 4 };
 export function drum(kind, v, serial) {
   const band = v > 0.86 ? 3 : v > 0.66 ? 2 : v > 0.42 ? 1 : 0, take = serial % (ROUNDS[kind] || 4), key = kind + band + '.' + take;
   if (!pool.has(key)) pool.set(key, scaled(normalise(MAKERS[kind]([0.32, 0.55, 0.78, 1][band], rng('drum' + key))), LEVEL[kind]));
