@@ -92,25 +92,59 @@ def details(r, pose):
 
 FIRES = {"fire_1": (-10, 12, 8), "fire_2": (4, -24, 7), "fire_3": (11, -44, 6.6), "fire_4": (-3, 36, 8), "fire_5": (10, 14, 8)}
 SLICES = {"gun_l": (-GUARD_X, -29, 3), "gun_r": (GUARD_X, -29, 3), "heavy": (0, 14, 9), "lamp": (0, -52, 6.4), **FIRES}
-LEAK = [(2, -12), (3, -11), (3, -10), (2, -9), (1, -8), (1, -7), (2, -6), (-6, 20), (-5, 21), (-5, 22), (-6, 23), (-4, 24)]
-LEAK_2 = [(-2, -24), (-3, -23), (-2, -22), (-1, -21), (5, 4), (6, 5), (6, 6), (5, 7), (4, 8), (-3, 38), (-2, 39), (-2, 40)]
 STUB = ["sSs", "S0S", "sSO"]
+RIFTS = [[(2, -2), (0, 3), (3, 8), (1, 13), (3, 18), (0, 23), (2, 27)], [(-1, -40), (1, -36), (-1, -31), (1, -27), (0, -22)]]
+RIFTS_2 = [[(-4, 2), (-6, 8), (-3, 13), (-5, 19), (-3, 24)], [(3, -20), (1, -15), (3, -10), (1, -6)], [(-6, -44), (-2, -43), (2, -45), (7, -43)]]
+SOOT = [((0, 43, 5), 7), ((-8, 31, 9), 6), ((2, -16, 7), 6), ((-11, -44, 6), 6), ((-7, 8, 9), 8)]
+SOOT_2 = [((12, -44, 6), 6), ((8, 15, 9), 8), ((6, 32, 9), 6), ((-3, -30, 7), 6), ((0, -50, 5), 5), ((-2, 38, 5), 7)]
+
+
+def char(r, x, y, n):
+    INK.paint(r, x, y, "S" if n % 3 else "s", "damage")
+    if n % 5 == 2:
+        INK.paint(r, x, y, "Q" if n % 2 else "O", "glow")
+
+
+def soot(r, centre, radius):
+    """Burnt stone and iron: a blackened patch in three stepped bands, darkest at its heart."""
+    cx, cy = centre
+    for y in range(cy - radius, cy + radius + 1):
+        for x in range(cx - radius - 2, cx + radius + 3):
+            if not navy.solid(r, x, y) or r.layer[y, x] not in ("hull", "damage"):
+                continue
+            d = abs(x - cx) + abs(y - cy) * 1.3 + ((x * 2 + y) // 3 % 2) * 1.6
+            if d < radius * 1.15:
+                INK.paint(r, x, y, "s" if d < radius * .5 else "S" if d < radius * .85 else "t", "damage")
+
+
+def rift(r, points, z):
+    """A crack the inner light stands in: white at the middle, violet on its lit side, burnt on the other."""
+    for a, b in zip(points, points[1:]):
+        for x, y in navy.line(at(*a, z), at(*b, z)):
+            if not navy.solid(r, x, y):
+                continue
+            if navy.solid(r, x - 1, y):
+                INK.paint(r, x - 1, y, "s", "damage")
+            INK.paint(r, x, y, "Y", "glow")
+            if navy.solid(r, x + 1, y):
+                INK.paint(r, x + 1, y, "W", "glow")
 
 
 def scars(r, state):
-    """Hurt: the port flanges are torn out at their hinges and the light leaks from cracks. Crippled: the starboard pair too, so the
-    head is a bare iron core, split and burning."""
+    """Hurt: the port flanges are torn out at their hinges, the port tusk is snapped off the guard, shaft and head are split so the
+    light stands in the cracks, and the bone is burnt black where it was hit. Crippled: the starboard pair gone too, the finial and
+    the point of the head broken off, a bare iron core split twice over and burning."""
     if not state:
         return
-    for x, y in LEAK + (LEAK_2 if state > 1 else []):
-        px, py = at(x, y, 7)
-        if navy.solid(r, px, py):
-            INK.paint(r, px, py, "X", "glow")
-            if navy.solid(r, px + 1, py):
-                INK.paint(r, px + 1, py, "0", "damage")
-    marks = [((-12, 12, 7), 8), ((0, -26, 7), 7), ((-4, 36, 8), 7)] + ([((8, -45, 6.6), 6), ((12, 8, 6), 8), ((0, 20, 9), 7), ((-2, -10, 7), 6)] if state > 1 else [])
-    for point, radius in marks:
-        navy.scorch(r, at(*point), radius)
+    x, y = GUARD_X, -38
+    navy.sever(r, [at(-x - 6, y - 1.5), at(-x + 6, y + 1.5), at(-x + 6, y + 12), at(-x - 6, y + 12)], char)
+    if state > 1:
+        navy.sever(r, [at(-9, 48), at(9, 44), at(9, 62), at(-9, 62)], char)
+        navy.sever(r, [at(-7, -64), at(7, -64), at(7, -55), at(-7, -52)], char)
+    for point, radius in SOOT + (SOOT_2 if state > 1 else []):
+        soot(r, at(*point), radius)
+    for line in RIFTS + (RIFTS_2 if state > 1 else []):
+        rift(r, line, 9 if line[0][1] > -6 else 6.4)
     sq.breach(INK, r, at(-1, -27, 7), sq.SPLIT)
     sq.breach(INK, r, at(-6, 34, 8), sq.GASH)
     for side in (-1, 1)[:state]:

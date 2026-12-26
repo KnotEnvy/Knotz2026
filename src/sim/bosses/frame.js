@@ -21,7 +21,7 @@ const FLAGSHIPS = [
     name: 'THE CROWN', hp: 23000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 9.5, 18.5, 30.5], give: 5.2, par: 0.15,
     plate: 0.4, cadence: [0.8, 0.6, 0.52], shapes: [[0, 0, 116, 116], [0, 146, 20, 40]],
   },
-  { name: 'LEVIATHAN', hp: LEVIATHAN_HP, y: -210, r: 80, w: 210, h: 80, gates: [0.66, 1 / 3], learn: [0, 24, 46, 68], give: 20, par: 0.016 },
+  { name: 'LEVIATHAN', hp: LEVIATHAN_HP, y: -210, r: 80, w: 210, h: 80, gates: [0.8, 0.4], learn: [0, 24, 46, 68], give: 20, par: 0.016 },
   { name: 'HALCYON', hp: HALCYON_HP, y: -190, r: 70, w: 220, h: 70, gates: [0.66, 1 / 3], learn: [0, 24, 48, 74], give: 20, par: 0.017, mercy: [0.55, 100] },
   { name: 'THE SOVEREIGN', hp: SOVEREIGN_HP, y: -200, r: 75, w: 200, h: 80, gates: [0.66, 1 / 3], learn: [0, 24, 50, 78], give: 20, par: 0.016, mercy: [0.62, 130] },
 ];

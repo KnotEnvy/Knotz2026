@@ -2,6 +2,7 @@ import { SR, clamp, compress, db, eq, hz, mixPan, mixStereo, rng, saturate, secs
 import { chorus, echo, monoBelow, reverb, widen } from './space.mjs';
 import { integrated } from './meter.mjs';
 import { DRUM_PAN, drum, timp } from '../instruments/drums.mjs';
+import { bellows, foghorn, hammer, ping, quayBell } from '../instruments/places.mjs';
 import { amp, ensemble, legatoString, pluck } from '../instruments/strings.mjs';
 import { brass, choir, whistleFlute } from '../instruments/winds.mjs';
 import { brassLine, leadVoice, stringLine } from '../instruments/lines.mjs';
@@ -109,6 +110,7 @@ export class Band {
       strings: (p, dur, v) => ensemble({ p, dur, v, r: this.r, ...o }), brass: (p, dur, v) => brass({ p, dur, v, r: this.r, ...o }), choir: (p, dur, v) => choir({ p, dur, v, r: this.r, ...o }),
       pad: (p, dur, v) => pad({ p, dur, v, r: this.r, ...o }), pluck: (p, dur, v) => pluckSynth({ p, dur, v, r: this.r, ...o }), marimba: (p, dur, v) => marimba({ p, v, r: this.r }), bell: (p, dur, v) => bell({ p, v, r: this.r, ...o }),
       epiano: (p, dur, v) => epiano({ p, dur, v, r: this.r }), piano: (p, dur, v) => piano({ p, dur, v, r: this.r }), flute: (p, dur, v) => whistleFlute({ p, dur, v, r: this.r, ...o }), timp: (p, dur, v) => timp(hz(p), v, this.serial++),
+      foghorn: (p, dur, v) => foghorn({ p, dur, v, r: this.r }), quay: (p, dur, v) => quayBell({ p, v, r: this.r }), ping: (p, dur, v) => ping({ p, v, r: this.r }), hammer: (p, dur, v) => hammer({ p, v, r: this.r }), bellows: (p, dur, v) => bellows({ dur, v, r: this.r }),
     }[kind];
     this.each(notes, startBar, (n, t, d) => {
       const pan = o.pan ?? (o.scatter ? this.r.bi() * o.scatter : 0);

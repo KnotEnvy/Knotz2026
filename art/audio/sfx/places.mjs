@@ -1,7 +1,7 @@
 import { Patch, TAU, exp, fall, hump, pop } from './kit.mjs';
 import { smack, splash } from './impacts.mjs';
 import { anvil, clank, ease, glide, grain, swell } from './bosses.mjs';
-import { N, groan, toll } from './player.mjs';
+import { N, groan } from './player.mjs';
 
 const j = (r, k) => 1 + r.bi() * k;
 
@@ -60,33 +60,69 @@ function meridian(r) {
   for (let i = 0; i < 9; i++) p.ring([[2349 * [1, 1.5, 2][i % 3] * j(r, 0.004), 0.4, 0.09]], { gain: 0.13, at: 0.24 + 0.05 * i, len: 0.6 });
   return p.room('plate', 0.34).eq(['hp', 110, 0.7], ['lp', 8000, 0.6]).out(0.7);
 }
-const STRUCK = {
-  water: (p, r, f, at, gain) => {
-    p.ring([[f, 0.6, 0.16], [f * 3.93, 0.16, 0.05]], { gain: 1.2 * gain, at });
-    p.tone(t => 1.5 * f * (1 + 2.4 * t), pop(0.03, 0.003), { gain: 0.5 * gain, at: at + 0.04, len: 0.16 });
-  },
-  iron: (p, r, f, at, gain) => anvil(p, r, at, 1.2 * gain, f / 2, 0.24),
-  glass: (p, r, f, at, gain) => p.ring([[f, 0.6, 0.4], [f * 2.76, 0.26, 0.16], [f * 5.4, 0.1, 0.06], [f / 2, 0.3, 0.12]], { gain: 1.1 * gain, at }),
-  bell: (p, r, f, at, gain) => p.ring([[f / 2, 0.34, 0.6], [f, 0.5, 0.5], [f * 1.19, 0.3, 0.34], [f * 2, 0.3, 0.26], [f * 2.74, 0.16, 0.14]], { gain: 1.1 * gain, at }),
-  forge: (p, r, f, at, gain) => {
-    p.fm(f / 2, 1, t => 3.4 * exp(t, 0.12) + 0.8, t => (1 - exp(t, 0.012)) * exp(t, 0.2), { gain: 0.8 * gain, at });
-    clank(p, r, at, 0.8 * gain, f / 1.5, 0.05);
-  },
-  sine: (p, r, f, at, gain) => {
-    for (const k of [0.998, 1.002]) p.tone(f * k, t => (1 - exp(t, 0.02)) * exp(t, 0.42), { gain: 0.5 * gain, at });
-  },
-};
-const CARDS = [
-  ['water', ['D2', 'A2', 'D3'], 'A4', 'D5'], ['iron', ['G2', 'D3', 'G3'], 'G4', 'Bb4'], ['glass', ['C#2', 'G#2', 'C#3'], 'G#4', 'D5'],
-  ['bell', ['E2', 'B2', 'E3'], 'E4', 'B4'], ['forge', ['B1', 'F#2', 'B2'], 'F#4', 'D#5'], ['sine', ['D2', 'A2', 'D3'], 'E5', 'F5'],
-];
-const card = index => r => {
-  const [material, notes, first, second] = CARDS[index], p = new Patch(1.9, r), hit = STRUCK[material];
-  toll(p, r, { gain: 0.62, tau: 0.42, bright: 1.6, notes, crack: 0.6, metal: 0.12 });
-  hit(p, r, N(first), 0.26, 0.85);
-  hit(p, r, N(second), 0.52, 1);
-  return p.drive(1.3).room('hall', 0.28).eq(['hp', 55, 0.7], ['pk', 900, 0.6, 2], ['lp', 8000, 0.6]).out(0.6);
-};
+const BUOY = [[0.5, 0.3, 1.1], [1, 0.5, 0.8], [1.183, 0.42, 0.6], [1.506, 0.3, 0.42], [2, 0.34, 0.36], [2.66, 0.22, 0.2], [3.76, 0.14, 0.1]];
+function buoy(r) {
+  const p = new Patch(2.1, r);
+  for (const [at, gain, k] of [[0.0001, 1, 1], [0.44, 0.45, 1.004], [0.63, 0.75, 0.998]]) {
+    smack(p, r, 0.003, 500, 5000, 0.5 * gain, at);
+    p.ring(BUOY.map(([m, g, tau]) => [392 * k * m, g, tau, r() * TAU]), { gain, at });
+  }
+  p.hiss(hump(0.3, 0.3), null, { gain: 0.7, at: 0.1, colour: 'pink', sweep: ['bp', t => 380 + 700 * hump(0.3, 0.3)(t), 0.3] });
+  return p.room('field', 0.25).eq(['hp', 120, 0.7], ['lp', 6000, 0.6]).out(0.6);
+}
+function cable(r) {
+  const p = new Patch(1.9, r);
+  for (const [at, gain, k] of [[0.0001, 1, 1], [0.58, 0.8, 0.84]]) {
+    for (let i = 0; i < 6; i++) p.tone(t => k * (240 + 5200 * exp(t, 0.012 + 0.006 * i)), pop(0.035 + 0.016 * i, 0.001), { gain: 0.8 * gain * 0.62 ** i, at: at + 0.092 * i, len: 0.5 });
+    for (const [m, g] of [[1, 0.5], [2.01, 0.4], [3.04, 0.3], [4.09, 0.2], [6.2, 0.12]]) p.tone(t => 73.4 * k * m * (1 + 0.006 * Math.sin(TAU * 6 * t)), pop(0.42 / Math.sqrt(m), 0.004), { gain: g * gain, at, wave: 1.6 });
+  }
+  groan(p, r, { at: 0.2, len: 0.8, from: 300, to: 410, gain: 0.5 });
+  return p.drive(1.3).room('hall', 0.22).eq(['hp', 65, 0.7], ['lp', 7000, 0.6]).out(0.5);
+}
+function stone(r) {
+  const p = new Patch(2.1, r), slide = grain(r, 40, 0);
+  for (const [at, gain, k] of [[0.0001, 1, 0.8], [0.4, 0.6, 1.25], [0.62, 0.9, 0.95]]) {
+    smack(p, r, 0.005, 300, 2600, 0.8 * gain, at);
+    p.ring([[196, 0.6, 0.045], [331, 0.55, 0.04], [523, 0.45, 0.03], [871, 0.3, 0.016]].map(([f, g, tau]) => [f * k * j(r, 0.02), g, tau, r() * TAU]), { gain: 1.4 * gain, at, len: 0.4 });
+  }
+  p.hiss(t => ease(t / 0.06) * exp(t, 0.24) * slide(t), [['hp', 420, 0.6], ['pk', 1100, 0.8, 4], ['lp', 3400, 0.6]], { gain: 0.7, at: 0.68, colour: 'pink' });
+  for (let i = 0; i < 9; i++) p.ring([[900 + 1500 * r(), 0.4, 0.012], [480 + 400 * r(), 0.4, 0.02]], { gain: 0.4 * (1 - i / 12), at: 0.8 + 0.09 * i + 0.04 * r(), len: 0.15 });
+  return p.drive(1.3).room('hall', 0.75).eq(['hp', 110, 0.7], ['lp', 4500, 0.6]).out(0.6);
+}
+function rivets(r) {
+  const p = new Patch(1.6, r);
+  const run = (from, count, gain) => {
+    for (let i = 0; i < count; i++) {
+      const at = from + i * 0.043, k = j(r, 0.04);
+      smack(p, r, 0.002, 700, 6500, gain * j(r, 0.15), at);
+      p.ring([[410 * k, 0.5, 0.016], [1130 * k, 0.5, 0.02], [1870 * k, 0.36, 0.015], [2950 * k, 0.2, 0.01]], { gain: 0.8 * gain, at, len: 0.16 });
+    }
+  };
+  run(0.0001, 10, 0.8);
+  run(0.6, 6, 0.9);
+  p.ring([[233, 0.5, 0.24], [391, 0.4, 0.2], [617, 0.3, 0.16], [983, 0.2, 0.1]], { gain: 0.7, at: 0.86 });
+  return p.drive(1.4).room('hall', 0.2).eq(['hp', 140, 0.7], ['lp', 6000, 0.6]).out(0.4);
+}
+function smith(r) {
+  const p = new Patch(2.1, r), breath = grain(r, 26, 0.4);
+  for (const [at, gain] of [[0.0001, 1], [0.13, 0.4], [0.21, 0.24], [0.62, 0.95]]) {
+    smack(p, r, 0.0016, 1200, 8000, 0.8 * gain, at);
+    p.ring([[1, 0.5, 0.7], [1.71, 0.4, 0.5], [2.43, 0.34, 0.34], [3.9, 0.26, 0.2], [5.6, 0.14, 0.1]].map(([m, g, tau]) => [742 * m * j(r, 0.003), g, tau, r() * TAU]), { gain, at });
+    p.tone(fall(210, 95, 0.02), pop(0.05), { gain: 0.8 * gain, at, len: 0.3 });
+  }
+  p.hiss(t => ease(t / 0.22) * (1 - ease((t - 0.3) / 0.25)) * breath(t), null, { gain: 1.1, at: 0.12, colour: 'pink', sweep: ['bp', t => 260 + 900 * ease(t / 0.3), 0.3] });
+  return p.drive(1.2).room('hall', 0.22).eq(['hp', 90, 0.7], ['lp', 7500, 0.6]).out(0.6);
+}
+function radio(r) {
+  const p = new Patch(1.9, r), band = grain(r, 30, 0.3);
+  p.hiss(t => ease(t / 0.01) * (1 - ease((t - 1.3) / 0.03)) * band(t), [['bp', 1500, 0.8]], { gain: 0.3 });
+  p.hiss(pop(0.012), [['hp', 900, 0.6], ['lp', 3400, 0.6]], { gain: 0.6, at: 1.31, len: 0.12 });
+  for (const [at, len, f] of [[0.1, 0.09, 1175], [0.26, 0.09, 1175], [0.42, 0.09, 1175], [0.68, 0.5, 880]])
+    p.tone(t => f * (1 + 0.0015 * Math.sin(TAU * 11 * t)), t => ease(t / 0.004) * (1 - ease((t - len) / 0.012)), { gain: 0.5, at, len: len + 0.05, wave: 1.3 });
+  p.eq(['hp', 420, 0.8], ['lp', 3200, 0.8]);
+  p.tone(t => 73.4 + 4 * exp(t, 0.3), t => ease(t / 0.15) * exp(t, 0.6), { gain: 0.5 });
+  return p.room('sky', 0.45).eq(['hp', 60, 0.7]).out(0.5);
+}
 function wipe(r) {
   const p = new Patch(0.95, r), len = 0.46;
   p.hiss(t => swell(len, 0.6, 0.12)(t), null, { gain: 0.9, sweep: ['bp', glide(7600, 900, len), 0.62] });
@@ -110,7 +146,7 @@ function quench(r) {
 }
 const c = (n, make, bank = 'place') => ({ n, make, bank });
 export default {
-  ...Object.fromEntries(CARDS.map((_, i) => ['card.' + (i + 1), c(1, card(i))])),
+  'card.1': c(1, buoy), 'card.2': c(1, cable), 'card.3': c(1, stone), 'card.4': c(1, rivets), 'card.5': c(1, smith), 'card.6': c(1, radio),
   'place.1': c(1, tide), 'place.2': c(1, harbour), 'place.3': c(1, basalt), 'place.4': c(1, plate), 'place.5': c(1, iron), 'place.6': c(1, meridian),
   'mirror.wipe': c(1, wipe, 'sovereign'), 'hull.quench': c(1, quench, 'combat'),
 };

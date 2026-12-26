@@ -35,6 +35,7 @@ function weather(scroll) {
   mountain.breaks = mix('breaks');
   sea.rain[0] = mix('rain');
   sea.rain[3] = mix('fall');
+  sea.drawn.rain = sea.rain[3];
   const open = Math.max(0, Math.min(1, (scroll - BREAK[0]) / (BREAK[1] - BREAK[0]), (BREAK[3] - scroll) / (BREAK[3] - BREAK[2])));
   GLOOM.forEach((v, i) => {
     ambient[i] = v + (COPPER[i] - v) * open;
@@ -51,15 +52,15 @@ function spindrift(view) {
   }
 }
 
-function smoke(view, x, y, rate) {
+function smoke(view, x, y, rate, low = false) {
   const { fx, dt } = view;
   if (fx.random() < dt * rate)
     fx.play(PALL, x + fx.random(2, 12), y, {
       layer: 'low',
       sea: true,
-      vx: fx.random(14, 30),
-      vy: fx.random(12, 26),
-      speed: fx.random(0.5, 0.8),
+      vx: low ? fx.random(8, 14) : fx.random(14, 30),
+      vy: low ? fx.random(5, 10) : fx.random(12, 26),
+      speed: low ? fx.random(1.5, 2) : fx.random(0.5, 0.8),
       tag: fx.random() < 0.5 ? 'a' : 'b',
     });
 }
@@ -88,7 +89,7 @@ const OWN = {
     light.add(x, y, 110, EMBER, 0.4 + 0.06 * Math.sin(view.time * 11 + e.x));
     e.ablaze.forEach(([dx, dy], i) => {
       flame(view, x + dx, y + dy, i, i > 0);
-      smoke(view, x + dx, y + dy - 12, 2.4);
+      smoke(view, x + dx, y + dy - 12, 1.4);
     });
   },
   lightship(view, e, x, y) {
@@ -110,8 +111,8 @@ const OWN = {
     for (let i = 0; i < e.count; i++) {
       const a = i * 2.4 + e.x, r = e.reach * 0.8 * Math.sqrt(i / e.count), fx = Math.round(x + Math.cos(a) * r),
         fy = Math.round(y + Math.sin(a) * r * 0.7);
-      flame(view, fx, fy + water.bob(fx, fy).y, i + e.x, i > 0);
-      smoke(view, fx, fy - 14, 1.2);
+      flame(view, fx, fy + water.bob(fx, fy).y, i + e.x, true);
+      smoke(view, fx, fy - 4, 0.45, true);
     }
   },
   spout(view, e, x, y) {
