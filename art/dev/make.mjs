@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decks, orbit } from './sky.mjs';
+import { orbit } from './sky.mjs';
 
 const here = import.meta.dirname;
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 255];
@@ -121,62 +121,6 @@ function round(name, size, colors) {
   sprite(name, size, size, [{ color: pix }]);
 }
 for (const [kind, size, edge, mid, core] of [['amber', 9, '#4a1808', '#ffb42e', '#fffbe0'], ['magenta', 9, '#3a0c5a', '#d94cff', '#fff0ff'], ['void', 9, '#1c0838', '#b98aff', '#2c0a48'], ['mirror', 9, '#2a3454', '#c8dcff', '#ffffff']]) round('bullet_' + kind, size, [edge, mid, core].map(hex));
-const CONCRETE = ramp('#15191f', '#222a31', '#333e45', '#47555a', '#5f6e6f', '#7f8c88', '#a5aea4');
-const SODIUM = [hex('#ff9a3c'), hex('#ffd88a')];
-const BLACKROCK = ramp('#0a1214', '#121e1f', '#1c2d2c', '#2a403b', '#41594e', '#637a68');
-const MOSS = ramp('#0a1613', '#10241c', '#183426', '#234832', '#356040', '#567a52');
-
-function onSea(name, w, h, color, glow) {
-  const depth = new Pix(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = color.get(x, y) ? 255 : 0; depth.set(x, y, [v, v, v, 255]); }
-  sprite(name, w, h, [glow ? { color, glow, depth } : { color, depth }]);
-}
-function slab(name, w, h, bw, bh, build) {
-  const color = new Pix(w, h), glow = new Pix(w, h), x0 = (w - bw) >> 1, y0 = (h - bh) >> 1, face = 9;
-  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
-    const X = x0 + x, Y = y0 + y, front = y >= bh - face;
-    const wet = fbm(X / 11, Y / 7, 60), joint = x % 24 === 0 || y % 18 === 0;
-    let v = wet < .4 ? 2 : wet > .66 ? 4 : 3;
-    if (joint) v--;
-    if (x < 2 || y < 2) v = 5; else if (x > bw - 3) v = 1;
-    if (front) v = y === bh - face ? 5 : y > bh - 3 ? 0 : (x % 24 < 2 ? 0 : 1);
-    color.set(X, Y, CONCRETE[v]);
-  }
-  const box = (x, y, cw, ch, z, m) => {
-    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) if (color.get(x0 + x + i + z, y0 + y + j + z)) color.set(x0 + x + i + z, y0 + y + j + z, CONCRETE[1]);
-    tasks.push(() => { for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) color.set(x0 + x + i, y0 + y + j, j >= ch - 5 ? m[i % 6 === 0 ? 0 : 1] : i === 0 || j === 0 ? m[4] : i === cw - 1 ? m[2] : m[j % 5 === 2 ? 2 : 3]); });
-  };
-  const tasks = [], lamp = (x, y) => tasks.push(() => {
-    color.rect(x0 + x, y0 + y, 1, 5, CONCRETE[0]); color.rect(x0 + x - 1, y0 + y - 2, 3, 2, SODIUM[0]);
-    glow.rect(x0 + x - 1, y0 + y - 2, 3, 2, SODIUM[1]);
-  });
-  build(box, lamp);
-  for (const t of tasks) t();
-  onSea(name, w, h, color, glow);
-}
-slab('quay', 196, 296, 100, 200, (box, lamp) => {
-  box(14, 20, 44, 62, 6, RUST); box(18, 104, 34, 34, 5, STEEL); box(60, 150, 26, 18, 4, DECK); box(12, 150, 26, 14, 4, RUST);
-  for (const y of [16, 60, 104, 148]) { lamp(91, y); lamp(7, y); }
-});
-{
-  const w = 300, h = 120, color = new Pix(w, h);
-  const blocks = Array.from({ length: 190 }, () => ({ x: 18 + rnd() * 264, y: 60 + (rnd() + rnd() - 1) * 15, r: 4 + rnd() * 3.4, a: rnd() * 1.57 })).sort((a, b) => a.y - b.y);
-  const z = (px, py) => { let best = 0; for (const b of blocks) { const dx = px - b.x, dy = py - b.y; if (Math.abs(dx) > 8 || Math.abs(dy) > 8) continue; const c = Math.cos(b.a), s = Math.sin(b.a), u = Math.abs(dx * c + dy * s), v = Math.abs(-dx * s + dy * c), q = Math.max(u, v); if (q < b.r) best = Math.max(best, 3 + Math.min(3, (b.r - q) * 1.6) + (b.y % 3)); } return best; };
-  const pix = shade(z, () => CONCRETE, w, h);
-  pix.data.copy(color.data);
-  onSea('breakwater', w, h, color);
-}
-function crag(name, w, h, salt, peaks) {
-  const z = (x, y) => {
-    let v = -9;
-    for (const [px, py, r, tall] of peaks) v = Math.max(v, tall * (1 - Math.hypot(x - px, (y - py) * 1.1) / r));
-    const ridge = 1 - Math.abs(fbm(x / 19, y / 19, salt) * 2 - 1);
-    return v <= -9 ? 0 : v + (ridge - .62) * 26 + (fbm(x / 6, y / 6, salt + 4) - .5) * 9;
-  };
-  onSea(name, w, h, shade((x, y) => Math.max(0, z(x, y)) * .9, (x, y, v) => v > 8 && fbm(x / 10, y / 10, salt + 9) > .46 ? MOSS : BLACKROCK, w, h));
-}
-crag('crag', 270, 300, 14, [[128, 132, 78, 60], [96, 188, 52, 34], [168, 96, 44, 32]]);
-crag('stack', 150, 150, 3, [[74, 72, 26, 30], [92, 92, 15, 16]]);
 
 const INK = { n: '#0b1426', y: '#ffd88a', Y: '#fff3c4', o: '#f0a030', r: '#b8502a', B: '#3c7890', b: '#26506c', w: '#f8f5e6', i: '#d8d4c4', t: '#a8a8ac', u: '#70788c', N: '#26304a' };
 function icon(name, text) {
@@ -205,7 +149,7 @@ nyoorrn
 ..nrn..
 ...n...`);
 
-for (const deck of [...decks({ Pix, ramp, value, hash, clamp }), ...orbit({ Pix, ramp, value, hash, clamp, shade })]) sprite(...deck);
+for (const piece of orbit({ ramp, shade })) sprite(...piece);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

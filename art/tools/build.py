@@ -9,6 +9,8 @@ import numpy as np
 import aseio
 import bullets
 import build_fx
+import build_ocean
+import build_sky
 import build_world
 import build_yards
 import forge
@@ -120,8 +122,26 @@ def lettering_sheets():
 
 
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
-JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, lettering=lettering_sheets)
-JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft), **bullets.jobs(plain), **zero.jobs(craft), **tether.jobs(plain), **act1_fleets.jobs(craft, gunboat)})
+JOBS = {
+    **{k: sculpted(k) for k in SCULPTED},
+    "scout": scout,
+    "gunboat": gunboat,
+    "gunboat_north": gunboat_north,
+    "deck_turret": deck_turret,
+    "lettering": lettering_sheets,
+    **build_world.JOBS,
+    **build_fx.JOBS,
+    **build_yards.JOBS,
+    **build_ocean.JOBS,
+    **build_sky.JOBS,
+    **act1.jobs(craft),
+    **act1_fleets.jobs(craft, gunboat),
+    **monsoon.jobs(craft),
+    **act5.jobs(craft),
+    **zero.jobs(craft),
+    **tether.jobs(plain),
+    **bullets.jobs(plain),
+}
 
 
 def run(job):

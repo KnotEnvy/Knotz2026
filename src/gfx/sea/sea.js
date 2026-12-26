@@ -122,6 +122,8 @@ export class Sea {
     this.top = wrap(this.base[1], SIM_H);
     for (const layer of this.layers) layer.clear();
     this.wakeCount = this.landCount = 0;
+    const { mountain } = this.state;
+    if (mountain) this.climb = time * mountain.speed / mountain.length;
     this.state.swell.forEach(([length], i) => { this.swellMove[i * 4] = wrap(time * this.state.swellSpeed * Math.sqrt(length) / length, 1) * TAU; });
   }
 
@@ -135,7 +137,16 @@ export class Sea {
       out.x += slope * s[i];
       out.y += slope * s[i + 1];
     }
+    if (this.state.mountain) out.h += this.ridge(wx, wy) * this.state.mountain.height * .8;
     return out;
+  }
+
+  ridge(x, y) {
+    const { heading, length } = this.state.mountain, c = Math.cos(heading), n = Math.sin(heading), v = x * c + y * n, u = y * c - x * n;
+    const s = v / length - this.climb + .15 * Math.sin(u * .0148 + v * .0021) + .06 * Math.sin(u * .037 - v * .006 + 2), k = Math.floor(s + .68);
+    const tall = Math.min(1.15, Math.max(0, .66 + .42 * Math.sin(u * .015 + k * 2.4) + .2 * Math.sin(u * .041 + k * 4.7))), d = s - k - (tall - .5) * .1;
+    const fall = Math.min(1, Math.abs(d) / (d > 0 ? .2 : .66)), rest = 1 - fall * fall * (3 - 2 * fall);
+    return tall * (d > 0 ? rest : rest ** 1.6);
   }
 
   splat(x, y, rx, ry, { up = 0, foam = 0, air = 0, oil = 0, ring = 0 } = {}) {
@@ -176,7 +187,7 @@ export class Sea {
     return { x: 0, y: -Math.round(s.h * this.state.bob * reach), roll: s.x * this.state.bob, h: s.h };
   }
 
-  vessel(sprite, frame, x, y, { vx = 0, vy = 0, flash = 0, sunk = 0, wash = 1, wake = 1, flags = 0, reach = 1 } = {}) {
+  vessel(sprite, frame, x, y, { vx = 0, vy = 0, flash = 0, sunk = 0, wash = 1, wake = 1, flags = 0, reach = 1, awash = 0 } = {}) {
     const bob = this.bob(x, y, reach), cut = sprite.frames[frame], line = sprite.waterline?.[frame];
     y += bob.y;
     const shape = this.mask, footprint = (dx, dy, g, b = 0) => shape.frame(sprite, cut, x + dx, y + dy, flags | SILHOUETTE, rgba(0, g, b, 0));
@@ -185,7 +196,7 @@ export class Sea {
     this.under.frame(sprite, cut, x + 1, y + 2, flags | SILHOUETTE, KEEL);
     if (line) this.under.frame(sprite, line, x, y, flags | SILHOUETTE, premultiplied('#27506a', .9));
     for (const [far, value] of NEAR) for (const [dx, dy] of AROUND) footprint(dx * far * (dx && dy ? .75 : 1) | 0, dy * far * (dx && dy ? .75 : 1) | 0, value * wash);
-    footprint(0, 0, 255);
+    footprint(0, 0, 255, awash);
     if (line) {
       const low = Math.abs(bob.roll) > .25 ? Math.sign(bob.roll) : 0;
       for (const [dx, dy] of AROUND) shape.frame(sprite, line, x + dx, y + dy, flags | SILHOUETTE, rgba(0, 0, 128, 0));
@@ -289,6 +300,9 @@ export class Sea {
     gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uSwell, this.swell);
     gl.uniform4fv(u.uSwellMove, this.swellMove);
+    const m = this.state.mountain;
+    gl.uniform4f(u.uMount, m ? 1 / m.length : 1, m ? m.height : 0, m ? this.climb : 0, m ? m.breaks : 9);
+    if (m) gl.uniform2f(u.uMountDir, Math.cos(m.heading), Math.sin(m.heading));
   }
 
   update(dt) {
@@ -346,6 +360,7 @@ export class Sea {
     gl.uniform3fv(u.uFoamColor, k.foam);
     gl.uniform3fv(u.uSpark, k.spark);
     gl.uniform3fv(u.uShade, k.shade);
+    gl.uniform1f(u.uLustre, state.lustre ?? 1);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);
     gl.uniform2fv(u.uGlint, state.glint);
@@ -356,7 +371,7 @@ export class Sea {
     gl.uniform1f(u.uStreak, state.streak || 1);
     gl.uniform4f(u.uBloom, state.bloom?.power || 0, state.bloom?.crest || 9, state.bloom?.crests || 0, 0);
     gl.uniform3fv(u.uBloomColor, k.bloom);
-    gl.uniform4f(u.uRain, state.rain?.[0] || 0, state.rain?.[1] || 0, 0, 0);
+    gl.uniform4f(u.uRain, state.rain?.[0] || 0, state.rain?.[1] || 0, state.rain?.[2] || 0, state.rain?.[3] || 0);
     const across = Math.ceil(this.w / GRID) + 1, down = Math.ceil(this.h / GRID) + 1;
     gl.uniform3i(u.uGrid, across, this.w, this.h);
     gl.bindVertexArray(gpu.empty);
