@@ -6,10 +6,14 @@ from tone import INK, NIGHT, PAPER, RED, c
 
 
 def specimen():
-    a = Art(400, 300, NIGHT)
-    a.rect(0, 0, 400, 150, PAPER)
-    for half, ink, drop in ((0, INK, None), (150, c("ivory", 5), c("slate", 0))):
+    a = Art(480, 520, NIGHT)
+    a.rect(0, 0, 480, 260, PAPER)
+    for half, ink, drop in ((0, INK, None), (260, c("ivory", 5), c("slate", 0))):
         y = half + 6
+        write(a, 6, y, "ABCDEFGHIJKLMNOPQR", "titling", ink, drop, depth=2)
+        write(a, 6, y + 34, "STUVWXYZ 0123456789", "titling", ink, drop, depth=2)
+        write(a, 6, y + 68, "WARNING .,:;!?-+/'()&", "titling", RED if not half else ink, drop, depth=2)
+        y += 108
         write(a, 6, y, "STORM ATLAS  THE SHALLOWS", "display", ink if half else RED, drop, depth=2)
         write(a, 6, y + 20, "SECTOR 01 WARNING 2026 VESPER", "display", ink, drop)
         write(a, 6, y + 38, "KQJ XYZ WMB GDFH PU!?-/:'.,0123456789", "display", ink, drop)

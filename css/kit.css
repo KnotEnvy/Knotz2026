@@ -17,9 +17,12 @@
 .rule-scale{height:5px;background:url(../assets/ui/rule-scale.png) 0 0/16px 5px repeat-x}
 .rule-route{height:5px;background:url(../assets/ui/rule-route.png) 0 0/16px 5px repeat-x}
 .fill{height:7px;background:url(../assets/ui/fill.png) 0 0/16px 7px repeat-x}
-.portrait-kestrel{width:112px;height:98px;margin:-45px 0 0 -59px;background:url(../assets/ui/portrait-kestrel.png) 0 0/336px 98px;animation:portrait-kestrel 0.21s steps(3) infinite}@keyframes portrait-kestrel{to{background-position-x:-336px}}
-.portrait-manta{width:73px;height:49px;margin:-21px 0 0 -44px;background:url(../assets/ui/portrait-manta.png) 0 0/219px 49px;animation:portrait-manta 0.21s steps(3) infinite}@keyframes portrait-manta{to{background-position-x:-219px}}
-.portrait-wraith{width:52px;height:45px;margin:-21px 0 0 -25px;background:url(../assets/ui/portrait-wraith.png) 0 0/156px 45px;animation:portrait-wraith 0.21s steps(3) infinite}@keyframes portrait-wraith{to{background-position-x:-156px}}
+.plate-kestrel-wide{width:144px;height:121px;margin:-56px 0 0 -69px;background:url(../assets/ui/plate-kestrel-wide.png) 0 0/144px 121px}
+.plate-kestrel-phone{width:93px;height:78px;margin:-36px 0 0 -45px;background:url(../assets/ui/plate-kestrel-phone.png) 0 0/93px 78px}
+.plate-manta-wide{width:153px;height:119px;margin:-55px 0 0 -77px;background:url(../assets/ui/plate-manta-wide.png) 0 0/153px 119px}
+.plate-manta-phone{width:98px;height:77px;margin:-36px 0 0 -49px;background:url(../assets/ui/plate-manta-phone.png) 0 0/98px 77px}
+.plate-wraith-wide{width:150px;height:124px;margin:-57px 0 0 -67px;background:url(../assets/ui/plate-wraith-wide.png) 0 0/150px 124px}
+.plate-wraith-phone{width:96px;height:80px;margin:-37px 0 0 -43px;background:url(../assets/ui/plate-wraith-phone.png) 0 0/96px 80px}
 .cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}@keyframes cursor{to{background-position-x:-16px}}
 .art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 297px no-repeat}
 .grade-s{width:68px;height:68px;background-position:0px 0px}

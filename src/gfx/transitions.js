@@ -24,6 +24,8 @@ export function routeMarks(layer, x, y, step, current, { ink = INK, soft = INK_S
   }
 }
 
+const head = (text, room) => measure(text, 'titling') <= room ? 'titling' : 'display';
+
 export function sectorCard(layer, w, h, stage, age, { still = false, touch = false } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, route = wide ? WIDE : TALL;
   const inked = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .25) / 1.1) * 16) / 16, landed = still || age > .12;
@@ -38,19 +40,19 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
     chartPlate(layer, stage, px, py - (landed ? 0 : 3), 0, false);
   }
   const [ax, y] = wide ? [ox + 340, oy + 104] : [w >> 1, oy + 292];
-  const align = wide ? 0 : .5;
+  const align = wide ? 0 : .5, size = head(sector.name, wide ? w - ax - 20 : w - 16), tall = size === 'titling', by = tall ? 14 : 0;
   write(layer, act.name + '   ' + act.title, ax, y, { align, tint: brass[4] });
   write(layer, 'SECTOR ' + two(stage), ax, y + 22, { align, size: 'display', depth: 2, tint: oxblood[4] });
-  if (landed) write(layer, sector.name, ax, y + 44 - (still || age > .17 ? 0 : 2), { align, size: 'display', depth: 2, track: 1 });
-  const long = measure(sector.name, 'display', 1), left = wide ? ax : ax - (long >> 1);
-  rule(layer, 'route', left, y + 64, Math.round(long * inked));
-  write(layer, sector.line, ax, y + 76, { align, size: 'text', tint: ivory[4] });
+  if (landed) write(layer, sector.name, ax, y + (tall ? 45 : 44) - (still || age > .17 ? 0 : 3), { align, size, depth: 2 });
+  const long = measure(sector.name, size), left = wide ? ax : ax - (long >> 1);
+  rule(layer, 'route', left, y + 64 + by, Math.round(long * inked));
+  write(layer, sector.line, ax, y + 76 + by, { align, size: 'text', tint: ivory[4] });
   const tag = Math.max(150, measure('Flagship: ' + sector.flagship, 'text') + 34), tx = wide ? ax : ax - (tag >> 1);
-  panel(layer, 'tag', tx, y + 96, tag, 19);
-  write(layer, 'Flagship: ' + sector.flagship, tx + 18, y + 102, { size: 'text', shade: null, tint: INK });
-  if (!wide) routeMarks(layer, (w >> 1) - 85, y + 136, 34, stage - 1, { ink: ivory[5], soft: slate[3], ground: table[1], inked: stage - 2 + inked });
+  panel(layer, 'tag', tx, y + 96 + by, tag, 19);
+  write(layer, 'Flagship: ' + sector.flagship, tx + 18, y + 102 + by, { size: 'text', shade: null, tint: INK });
+  if (!wide) routeMarks(layer, (w >> 1) - 85, y + 136 + by, 34, stage - 1, { ink: ivory[5], soft: slate[3], ground: table[1], inked: stage - 2 + inked });
   else STAGES.forEach(n => {
-    const ry = y + 132 + (n - 1) * 13, tint = n === stage ? ivory[5] : n < stage ? ivory[3] : slate[3], here = SECTORS[n];
+    const ry = y + 132 + by + (n - 1) * 13, tint = n === stage ? ivory[5] : n < stage ? ivory[3] : slate[3], here = SECTORS[n];
     if (n === stage) place(layer, CURSOR, 0, ax - 12, ry - 2);
     const from = write(layer, two(n) + '  ' + here.name, ax, ry, { tint }) + 5, to = ax + 250 - measure(here.flagship);
     for (let x = from; x < to - 4; x += 4) layer.rect(x, ry + 5, 1, 1, tint);
@@ -58,18 +60,18 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
     if (n < stage) layer.rect(ax - 3, ry + 3, Math.round((from - ax) * (n === stage - 1 ? inked : 1)), 1, RED);
   });
   if (!wide) return;
-  place(layer, LOGO, LOGO.tag('dark')[0], ox + 16, oy + 10);
-  if (!touch) write(layer, keycap('ENTER') + ' fly on', ox + 764, oy + 426, { align: 1, size: 'text', tint: ivory[3] });
+  place(layer, LOGO, LOGO.tag('dark')[0], Math.max(16, ox + 16), oy + 10);
+  if (!touch) write(layer, keycap('ENTER') + ' fly on', Math.min(w - 16, ox + 764), oy + 426, { align: 1, size: 'text', tint: ivory[3] });
 }
 
 export function actPage(layer, w, h, stage, age, { still = false } = {}) {
-  const act = actAt(stage), wide = w >= 700, landed = still || age > .15, x = wide ? 40 : w >> 1, align = wide ? 0 : .5, y = wide ? h - 128 : 300;
+  const act = actAt(stage), wide = w >= 700, landed = still || age > .15, x = wide ? 40 : w >> 1, align = wide ? 0 : .5, y = wide ? h - 128 : 300, size = head(act.title, w - 16), low = size === 'titling' ? 0 : 1;
   if (PICTURE.standing) backdrop(layer, w, h, { time: age, still, strike: true, away: false });
   else { graticule(layer, 0, 0, w, h); layer.sprite(PICTURE, PICTURE.at(still ? 0 : age), w >> 1, h >> 1); }
   layer.rect(0, y - 14, w, 84, table[0]);
   layer.rect(0, y - 14, w, 1, brass[2]);
   layer.rect(0, y + 69, w, 1, brass[2]);
-  write(layer, act.name, x, y, { align, size: 'display', depth: 2, tint: oxblood[4] });
-  if (landed) write(layer, act.title, x, y + 22 - (still || age > .2 ? 0 : 2), { align, size: 'display', depth: 2, track: 1 });
-  write(layer, act.line, x, y + 48, { align, size: 'text', tint: ivory[4] });
+  write(layer, act.name, x, y - 2 + low * 3, { align, size: 'display', depth: 2, tint: oxblood[4] });
+  if (landed) write(layer, act.title, x, y + 18 + low * 4 - (still || age > .2 ? 0 : 3), { align, size, depth: 2 });
+  write(layer, act.line, x, y + 54 - low * 7, { align, size: 'text', tint: ivory[4] });
 }

@@ -20,12 +20,12 @@ def gull(lift):
     return m
 
 
-def gull_frames():
+def gull_frames(bird=gull):
     beat = [.75, .35, -.1, -.45, -.15, .4]
     tags, frames = [], []
     for name, heading in (("ne", 40), ("se", 140), ("sw", 220), ("nw", 320)):
         tags.append((name, len(frames), len(frames) + len(beat) - 1))
-        frames += [forge.render(gull(b), (17, 17), forge.spin(heading), cast=0, clean=False).image() for b in beat]
+        frames += [forge.render(bird(b), (17, 17), forge.spin(heading), cast=0, clean=False).image() for b in beat]
     return frames, tags
 
 

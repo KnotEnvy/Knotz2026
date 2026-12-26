@@ -2,6 +2,7 @@
 @font-face{font-family:"Atlas Label";src:url(../assets/fonts/label.woff2) format("woff2")}
 @font-face{font-family:"Atlas Numeral";src:url(../assets/fonts/numeral.woff2) format("woff2")}
 @font-face{font-family:"Atlas Display";src:url(../assets/fonts/display.woff2) format("woff2")}
+@font-face{font-family:"Atlas Titling";src:url(../assets/fonts/titling.woff2) format("woff2")}
 @font-face{font-family:"Atlas Keys";src:url(../assets/fonts/keys.woff2) format("woff2")}
 :root{--night:#0a0c1a;--table:#11162c;--ink:#1d284e;--soft:#30487a;--faint:#547aa8;--ivory:#fffae6;--cream:#eee2c4;--dim:#c9bcae;--grey:#8c8396;--red:#d85440;--deep:#aa2e36;--brass:#f0d682;--plate:#c6deda;--mark:#749cac}
 *{box-sizing:border-box;margin:0;padding:0}

@@ -16,14 +16,14 @@ export class Hangar {
     this.number = h('p.label.number');
     this.text = h('p.text.lines');
     this.special = h('b', { id: 'specialName' });
-    this.portrait = h('i', { 'aria-hidden': 'true' });
+    this.portraits = ['wide', 'phone'].map(cut => h('i', { 'aria-hidden': 'true', 'data-cut': cut }));
     this.pips = Object.fromEntries(METERS.map(name => [name, Array.from({ length: 5 }, () => icon('pip-empty'))]));
     this.meters = METERS.map(name => h('div', { role: 'img' }, h('span.label', { text: name }), this.pips[name]));
     this.best = h('p.text', { id: 'shipRecord' });
     this.note = h('p.text', { id: 'drillNote', role: 'status' });
     this.go = key('launchButton', 'Launch', () => this.launch(0));
     const cycle = (label, sign, step) => h('button.key.turn', { type: 'button', 'aria-label': label, onclick: () => this.choose(SHIP_ORDER[(SHIP_ORDER.indexOf(shell.ship) + step + 3) % 3]) }, h('span.text', { text: sign }));
-    this.plate = h('div.plate.chart', {}, this.number, this.role, this.name, h('div.roundel', {}, this.portrait), this.text, line('pencil'),
+    this.plate = h('div.plate.chart', {}, this.number, this.role, this.name, h('div.roundel', {}, this.portraits), this.text, line('pencil'),
       h('div.ratings', {}, this.meters), h('p.special.label', {}, 'Special', this.special));
     this.root = h('section', { id: 'hangarScreen', 'aria-label': 'Hangar', hidden: true }, h('div.page', {},
       icon('logo-dark'),
@@ -79,7 +79,7 @@ export class Hangar {
     setText(this.name, ship.name);
     setText(this.text, ship.text);
     setText(this.special, ship.special);
-    this.portrait.className = 'portrait-' + id;
+    for (const portrait of this.portraits) portrait.className = `plate-${id}-${portrait.dataset.cut}`;
     METERS.forEach((name, i) => {
       this.meters[i].setAttribute('aria-label', name + ' ' + ship[name] + ' of 5');
       this.pips[name].forEach((pip, k) => { pip.className = 'art pip-' + (k < ship[name] ? 'full' : 'empty'); });

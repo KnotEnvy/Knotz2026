@@ -82,15 +82,15 @@ function vitals(hud, p, time, hurt) {
 function warning(layer, game, progress, reduced) {
   const seconds = progress * BOSS_WARNING_LEAD, left = BOSS_WARNING_LEAD - seconds;
   const open = reduced ? 1 : seconds < .06 ? .3 : seconds < .12 ? 1.08 : left < .06 ? .2 : left < .12 ? .6 : 1;
-  const tall = Math.round(30 * open), y = BAND + 23 - (tall >> 1) - 8, frame = reduced ? 0 : Math.floor(seconds / .06) % HAZARD.length;
+  const tall = Math.round(44 * open), y = BAND + 23 - (tall >> 1) - 8, frame = reduced ? 0 : Math.floor(seconds / .06) % HAZARD.length;
   layer.rect(0, y, 270, tall + 16, NIGHT);
   for (let x = 0; x < 270; x += 16) { place(layer, HAZARD, frame, x, y); place(layer, HAZARD, HAZARD.length - 1 - frame, x, y + tall + 8); }
   layer.rect(0, y + 8, 270, tall, oxblood[4]);
   layer.rect(0, y + 8, 270, 1, oxblood[5]);
   layer.rect(0, y + 7 + tall, 270, 1, oxblood[2]);
   if (open < 1) return;
-  write(layer, 'WARNING', 135, BAND + 12, { size: 'display', shade: oxblood[1], align: .5, track: 3, depth: 2 });
-  write(layer, 'FLAGSHIP SIGHTED: ' + sectorAt(game.stage).flagship, 135, BAND + 29, { shade: oxblood[2], align: .5, track: 1 });
+  write(layer, 'WARNING', 135, BAND + 6, { size: 'titling', shade: oxblood[1], align: .5, track: 2, depth: 2 });
+  write(layer, 'FLAGSHIP SIGHTED: ' + sectorAt(game.stage).flagship, 135, BAND + 37, { shade: oxblood[2], align: .5, track: 1 });
 }
 
 function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, reduced) {

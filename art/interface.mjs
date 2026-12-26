@@ -20,6 +20,7 @@ const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-interface-')), wanted 
 const want = (name, only) => wanted.set(name + (only ? '#' + only : ''), { name: name + (only ? '#' + only : ''), path: join(art, name + '.aseprite'), only });
 for (const [name] of [...Object.values(NINES), ...Object.values(TILES), ...Object.values(SPRITES).filter(Boolean)]) want(name);
 for (const id of [...Object.keys(AIRCRAFT), ...FLAGSHIPS]) want('ui/badge_' + id);
+for (const id of Object.keys(AIRCRAFT)) want('title/plate_' + id);
 for (const name of Object.values(AIRCRAFT)) for (const layer of ['hull', 'glow']) want(name, layer);
 for (const layer of ['sky', 'storm', 'rain', 'fleet', 'sea', 'scud', 'glow']) want('title/scene', layer);
 for (const name of ['ui/hud_touch', 'ui/cursor', 'ui/logo', 'ui/icon', 'ui/icon_small']) want(name);
@@ -104,10 +105,10 @@ try {
     if (tag && !found) throw new Error(name + ' has no tag ' + tag);
     return raw(name, found ? found.from : 0);
   };
-  const slice = async (name, wanted) => {
+  const slice = async (name, wanted, frame) => {
     const data = join(scratch, 'slices.json');
     execFileSync(aseprite, ['--batch', '--list-slices', '--format', 'json-array', '--data', data, join(art, name + '.aseprite')], { stdio: ['ignore', 'ignore', 'inherit'] });
-    return JSON.parse(await readFile(data, 'utf8')).meta.slices.find(s => s.name === wanted).keys[0];
+    return JSON.parse(await readFile(data, 'utf8')).meta.slices.find(s => s.name === wanted).keys.findLast(key => key.frame <= (frame || 0));
   };
   await rm(join(root, 'assets/ui'), { recursive: true, force: true });
   await mkdir(join(root, 'assets/ui'), { recursive: true });
@@ -127,19 +128,23 @@ try {
     await save(`ui/${file}.png`, grow(image, SCALE));
     css.push(`.${file}{height:${image.h}px;background:${url(file)} 0 0/${image.w}px ${image.h}px repeat-x}`);
   }
-  const strips = async (name, frames, seconds, pivot) => {
+  const still = async (name, picture, { bounds: pivot }) => {
+    const image = strip([picture]);
+    await save(`ui/${name}.png`, grow(image, SCALE));
+    css.push(`.${name}{width:${image.w}px;height:${image.h}px;margin:${image.top - pivot.y}px 0 0 ${image.left - pivot.x}px;background:${url(name)} 0 0/${image.w}px ${image.h}px}`);
+  };
+  const strips = async (name, frames, seconds) => {
     const image = strip(frames), n = frames.length;
     await save(`ui/${name}.png`, grow(image, SCALE));
-    css.push(`.${name}{width:${image.frame}px;height:${image.h}px;${pivot ? `margin:${image.top - pivot.y}px 0 0 ${image.left - pivot.x}px;` : ''}background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} ${+seconds.toFixed(2)}s steps(${n}) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`);
+    css.push(`.${name}{width:${image.frame}px;height:${image.h}px;background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} ${+seconds.toFixed(2)}s steps(${n}) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`);
   };
-  for (const [id, name] of Object.entries(AIRCRAFT)) {
-    const frames = [], count = info.get(name + '#glow').durations.length;
-    for (let f = 0; f < count; f++) frames.push(blit(await raw(name + '#hull', f), await raw(name + '#glow', f)));
-    await strips('portrait-' + id, frames, count * .07, (await slice(name, 'pivot')).bounds);
+  for (const id of Object.keys(AIRCRAFT)) for (const [k, cut] of ['wide', 'phone'].entries()) {
+    const name = 'title/plate_' + id;
+    await still(`plate-${id}-${cut}`, await tagged(name, cut), await slice(name, 'pivot', k));
   }
+  await strips('cursor', [await raw('ui/cursor', 0), await raw('ui/cursor', 1)], .6);
   for (const [name, draw] of Object.entries(DRAWN)) await save(`ui/${name}.png`, grow(draw(), SCALE));
   await save('ui/wordmark.png', grow(await raw('ui/logo', 0), SCALE));
-  await strips('cursor', [await raw('ui/cursor', 0), await raw('ui/cursor', 1)], .6);
   for (const id of Object.keys(AIRCRAFT)) packed.push(['badge-' + id, await raw('ui/badge_' + id, 0)]);
   for (const id of FLAGSHIPS) for (const state of ['met', 'locked']) packed.push([`badge-${id}-${state}`, await tagged('ui/badge_' + id, state)]);
   for (const [key, entry] of Object.entries(SPRITES)) if (entry) for (const state of entry[1] || [null]) {

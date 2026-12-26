@@ -6,6 +6,7 @@ import { SHIPS } from '../ships.js';
 import { h, icon, key, line, restart, setText } from './dom.js';
 import { route } from './route.js';
 
+const AIRCRAFT = { kestrel: 'hero_kestrel', manta: 'slot_manta', wraith: 'slot_wraith' };
 const DRILL = { flawless: ['Clean flight', 'No-hit clear'], controlled: ['Pattern learned', 'All lives kept'], survived: ['Flagship down', 'Clear secured'], null: ['One more approach', 'Flagship standing'] };
 const ROWS = [['Score', 'endScore'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'], ['Accuracy', 'endAccuracy'], ['Flight time', 'endFlightTime']];
 
@@ -37,6 +38,7 @@ export class FlightRecord {
   show({ summary: s, best }) {
     const won = s.outcome === 'victory', drill = s.practiceStage, sector = sectorAt(s.stage), ship = SHIPS[s.shipId], record = this.shell.career.ships[s.shipId], tier = drill ? DRILL[drillClearTier(s)] : null;
     this.won = won;
+    this.ship = s.shipId;
     this.root.dataset.outcome = won ? 'victory' : 'defeat';
     setText(this.heading, drill ? tier[0] : won ? 'The storm breaks' : 'Sortie lost');
     setText(this.line, drill ? sector.flagship + ' drill. ' + tier[1] + '.' : won ? 'Six sectors charted. The meridian is open.' : 'Down over ' + sector.name + '. The page stays open.');
@@ -68,5 +70,9 @@ export class FlightRecord {
 
   home() { return this.again; }
   back() { if (performance.now() >= this.armed) this.shell.hangar(); }
-  paint(layer, w, high, time) { backdrop(layer, w, high, { time, still: this.shell.settings.reducedEffects, strike: !this.won, away: this.won }); }
+  paint(layer, w, high, time) {
+    const { settings, layout } = this.shell, { wide } = layout.box;
+    const lone = { [AIRCRAFT[this.ship]]: wide ? [Math.min(w * .36 | 0, w - 480), (high >> 1) + 95] : [(w >> 1) + 5, high - 175] };
+    backdrop(layer, w, high, { time, still: settings.reducedEffects, strike: !this.won, away: this.won && (wide || high >= 560), lone });
+  }
 }

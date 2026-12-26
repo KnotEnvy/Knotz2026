@@ -161,7 +161,7 @@ NUMERAL = r"""
 8 .XXXXX.|XXX..XX|XXX..XX|.XXXXX.|XXX..XX|XXX..XX|XXX..XX|XXX..XX|.XXXXX.
 9 .XXXXX.|XXX..XX|XXX..XX|XXX..XX|XXX..XX|.XXXXXX|....XXX|XX..XXX|.XXXXX.
 . ..|..|..|..|..|..|..|XX|XX
-, ..|..|..|..|..|..|XX|XX|.X
+, ...|...|...|...|...|...|.XX|.XX|XX.
 : ..|..|XX|XX|..|..|XX|XX|..
 u00d7 .....|.....|.....|X...X|.X.X.|..X..|.X.X.|X...X|.....
 % XX...X|XX..X.|...XX.|...X..|..XX..|..X...|.XX...|.X..XX|X...XX

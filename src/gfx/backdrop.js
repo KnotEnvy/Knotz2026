@@ -23,7 +23,7 @@ function spread(layer, sprite, index, ox, w, h) {
   }
 }
 
-export function backdrop(layer, w, h, { time = 0, still = false, strike = false, away = true } = {}) {
+export function backdrop(layer, w, h, { time = 0, still = false, strike = false, away = true, lone } = {}) {
   layer.rect(0, 0, w, h, NIGHT);
   const k = lean(w), ox = Math.max(0, w > 840 ? 880 - w : Math.round(330 - k * 290)), clock = still ? 0 : time;
   const swell = SCENE.sea.tag('sea'), flash = SCENE.glow.tag('strike'), cycle = clock % (strike ? 8.2 : 9.5);
@@ -37,8 +37,9 @@ export function backdrop(layer, w, h, { time = 0, still = false, strike = false,
   }
   for (let y = 600; y < h; y += 40) piece(layer, SCENE.sea, wave, ox, 560, Math.min(w, 880), Math.min(40, h - y), 0, y);
   if (!away) return;
-  const places = flight(w, h);
+  const places = lone || flight(w, h);
   FLIGHT.forEach(({ name, layers }, k) => {
+    if (!places[name]) return;
     const [x, y] = places[name], lift = still ? 0 : BOB[Math.floor(clock / .3 + k * 3) % BOB.length], burn = still ? 0 : Math.floor(clock / .07 + k) % 3;
     for (const sprite of layers) layer.sprite(sprite, Math.min(burn, sprite.length - 1), x, y + lift);
   });

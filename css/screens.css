@@ -51,7 +51,8 @@
 .plate .role{right:6px;top:6px}
 .plate h3{left:6px;top:17px;color:var(--deep)}
 .roundel{left:62px;top:40px;width:145px;height:145px;border-radius:0;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
-.roundel i{position:absolute;left:73px;top:77px}
+.roundel i{position:absolute;left:73px;top:73px}
+.roundel [data-cut=phone]{display:none}
 .plate .text{left:6px;right:6px;top:195px}
 .plate .rule-pencil{left:6px;right:6px;top:218px}
 .ratings{left:6px;top:227px;display:grid;gap:6px}
@@ -94,7 +95,9 @@
 [data-wide=false] #hangarScreen header{display:none}
 [data-wide=false] #hangarScreen .plate{left:6px;top:30px;width:267px;height:251px}
 [data-wide=false] #hangarScreen .roundel{left:69px;top:36px;width:101px;height:101px;background:url(../assets/ui/roundel-small.png) 0 0/101px 101px}
-[data-wide=false] #hangarScreen .roundel i{left:51px;top:55px}
+[data-wide=false] #hangarScreen .roundel i{left:51px;top:51px}
+[data-wide=false] #hangarScreen .roundel [data-cut=phone]{display:block}
+[data-wide=false] #hangarScreen .roundel [data-cut=wide]{display:none}
 [data-wide=false] #hangarScreen .plate .text{top:147px}
 [data-wide=false] #hangarScreen .plate .rule-pencil{top:170px}
 [data-wide=false] #hangarScreen .ratings,[data-wide=false] #hangarScreen .special{top:179px}
@@ -122,7 +125,9 @@
 
 [data-tall=true] #hangarScreen .plate{top:36px;height:299px}
 [data-tall=true] #hangarScreen .roundel{left:47px;top:38px;width:145px;height:145px;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
-[data-tall=true] #hangarScreen .roundel i{left:73px;top:77px}
+[data-tall=true] #hangarScreen .roundel i{left:73px;top:73px}
+[data-tall=true] #hangarScreen .roundel [data-cut=phone]{display:none}
+[data-tall=true] #hangarScreen .roundel [data-cut=wide]{display:block}
 [data-tall=true] #hangarScreen .plate .text{top:192px}
 [data-tall=true] #hangarScreen .plate .rule-pencil{top:215px}
 [data-tall=true] #hangarScreen .ratings,[data-tall=true] #hangarScreen .special{top:225px}
@@ -198,6 +203,7 @@
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}
 #endScreen header p{color:var(--cream)}
+[data-wide=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal;width:min(400px,var(--w) - 420px);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night)}
 #endHeading{letter-spacing:1px}
 .record{position:absolute;width:343px;padding:8px 7px 7px 10px;height:max-content}
 .record>#endEyebrow{position:absolute;right:7px;top:8px;color:var(--soft)}
@@ -221,7 +227,7 @@
 [data-wide=true] .actions{right:40px;width:340px;bottom:max(14px,calc((var(--h) - 450px)/2 + 14px))}
 [data-wide=true] #endScreen[data-outcome=defeat] .record{left:40px;right:auto}
 [data-wide=true] #endScreen[data-outcome=defeat] .actions{left:40px;right:auto}
-[data-wide=true] #endScreen[data-outcome=defeat] header{left:auto;right:36px;top:calc(var(--h) - 150px);justify-items:end}
+[data-wide=true] #endScreen[data-outcome=defeat] header{left:auto;right:36px;top:calc(var(--h) - 150px);justify-items:end;text-align:right}
 .coda{position:absolute;left:36px;bottom:20px;color:var(--brass)}
 [data-wide=false] #endScreen header{left:0;right:0;top:calc(var(--top) + 12px);justify-items:center;gap:6px}
 [data-wide=false] #endHeading{letter-spacing:0}
