@@ -1,25 +1,22 @@
+import { art, layout } from '../core/atlas.js';
+
 export const lagoon = {
   wind: .78, drift: 5, swellSpeed: 2.6, bob: 1.1, ripple: .11,
   swell: [[92, .3, 0, 1.3], [67, .22, .34, 1.1], [131, .24, -.3, 1.5], [48, .1, .7, .9]],
-  mid: { short: 17, long: 40, spread: .3, fan: .5, speed: 11 },
-  small: { short: 6, long: 15, spread: .55, fan: .7, speed: 7 },
-  chop: { count: 430, lengths: [4, 6, 6, 7, 7, 9, 9, 12, 16, 21], cover: .22, speed: 7 },
-  rollers: { count: 46, lengths: [22, 26, 30, 36, 44], thick: 2, bow: .8, cover: .1, speed: 11 },
-  strength: [.3, .22, 0, 1.4], sun: [.6, .8], depthNoise: .05, shoal: [.075, .02],
+  drawn: { waves: art('world/sea_marks'), net: art('world/sea_net'), plan: layout('world/sector1') },
+  sun: [.6, .8],
   ramp: ['#0b2442', '#0c3454', '#0e4666', '#125b74', '#1c7180', '#308b8c', '#52a292', '#84be9e'],
-  level: [7.9, 1.9],
-  foam: ['#b0d6b4', '#dcecce', '#f8fae6'], spark: '#fff0c4', shade: '#7c8fb4',
-  glint: [.1, .35], shore: [1, 16, 2.6, 5.5], caustic: [.4, 0],
-  caps: [9, 0], fade: [.0075, .013], cloud: { speed: .05, cover: 1.95, dark: .6 }, wash: 1,
-  roll: { length: 132, heading: .72, speed: 23, height: 1, lag: .22 },
+  foam: ['#b0d6b4', '#dcecce', '#f8fae6'], shade: '#7c8fb4',
+  caps: [9, 0], fade: [.0075, .013], wash: 1,
   dawn: {
     ramp: ['#0f2042', '#112e52', '#154064', '#1d5670', '#2e6c79', '#4c8685', '#7da18e', '#bdb394'],
-    foam: ['#b49aa8', '#e4beb6', '#ffead6'], spark: '#ffdcb0', shade: '#7a80b4', cool: '#9a9cd2',
-    light: '#e0948c', warmth: [.42, .1], gild: ['#e29a80', '#ffe2b4'], path: [22, 24, 240, .72, .3],
+    foam: ['#b49aa8', '#e4beb6', '#ffead6'], shade: '#7a80b4', cool: '#9a9cd2',
+    gild: ['#e29a80', '#ffe2b4'], path: [22, 24, 240, .72, .3],
   },
 };
 
 export const harbour = {
+  drawn: null,
   wind: .62, drift: 8, swellSpeed: 3.4, bob: 1.3, ripple: .11,
   swell: [[84, .4, 0, 1.4], [58, .3, .4, 1.1], [120, .34, -.3, 1.5], [41, .18, .8, .9]],
   mid: { short: 15, long: 38, spread: .35, fan: .6, speed: 16 },
@@ -41,6 +38,7 @@ export const harbour = {
 };
 
 export const maelstrom = {
+  drawn: null,
   wind: 1.1, drift: 9, swellSpeed: 3.4, bob: 1.6, ripple: .12,
   swell: [[110, .5, 0, 1.8], [76, .36, .4, 1.4], [150, .4, -.4, 1.8], [52, .18, .8, 1]],
   mid: { short: 17, long: 42, spread: .4, fan: .7, speed: 15 },
@@ -65,6 +63,7 @@ export const maelstrom = {
 };
 
 export const typhoon = {
+  drawn: null,
   wind: 1.2, drift: 13, swellSpeed: 5, bob: 3.2, ripple: .12,
   swell: [[168, 1.05, 0, 2.2], [118, .8, .34, 1.8], [230, .7, -.24, 2.4], [74, .4, .7, 1.2]],
   mid: { short: 18, long: 46, spread: .3, fan: .6, speed: 22 },

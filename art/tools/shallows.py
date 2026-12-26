@@ -16,6 +16,7 @@ import flats
 import flora
 import harbour
 import palette
+import sea
 import stage
 import structures
 from chart import EDGE, SUN, Chart, curve
@@ -424,10 +425,11 @@ def finish(c):
     flats.quiet(c)
 
 
-def coded(c):
-    """What the sea needs to know, packed for the shader: depth, distance to the shore, and in the third channel shadow, beach and how hard the swell breaks."""
-    marks = c.wet * 128 + c.beach * 64 + np.round(np.clip(c.surf, 0, 1) * 7).astype(int) * 8
-    return np.dstack([255 - np.where(c.land, 255, np.minimum(c.depth, 249)), np.round(c.shore / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
+def coded(c, tone, net):
+    """What the sea needs to know, packed for the shader: the tone of the water and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs and how hard the swell breaks."""
+    surf = ndimage.maximum_filter(c.beach, 7) & ~c.land & (c.shore < 11)
+    marks = c.wet * 128 + surf * 64 + np.round(np.clip(c.surf, 0, 1) * 7).astype(int) * 8
+    return np.dstack([np.where(c.land, 0, 255 - tone * 32 - net * 16), np.round(c.shore / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
 
 
 def build(props=True):
@@ -478,7 +480,8 @@ MOORED = {"skiff_moored": (9, 22), "skiff": (9, 22), "seaplane": (38, 32)}
 def tiles():
     """Cut the chart into sprites and write the layout that puts them back together."""
     c = build()
-    maps, bed, ground, over, pieces = coded(c), c.floor(), c.ground.image(), c.over, []
+    tone, waves, net = sea.compose(c)
+    maps, bed, ground, over, pieces = coded(c, tone, net), c.floor(), c.ground.image(), c.over, []
     for name, x, y, at in c.cells(LOOP[1]):
         h, w = maps[at].shape[:2]
         aseio.write(ART / f"world/shallows_{name}.aseprite", (w, h), [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [over[at]])],
@@ -490,7 +493,8 @@ def tiles():
             w, h = MOORED[e["sprite"]]
             row = LOOP[1] - e["y"]
             solid[row - h // 2:row + h // 2, max(0, e["x"] - w // 2):e["x"] + w // 2] = True
-    stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json")), ART / "world/sector1.json")
+    stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json"),
+                    sea=dict(kinds=[[k, sea.PERIOD[k[0]]] for k in sea.KINDS], marks=sea.plan(waves))), ART / "world/sector1.json")
 
 
 JOBS = {"world/shallows": tiles}
