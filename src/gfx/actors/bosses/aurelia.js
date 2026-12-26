@@ -86,13 +86,12 @@ function ashore(view, sprite, index, x, y, lift) {
 }
 
 function stands(view, sprite, index, x, y, lift) {
-  const { sea, low, air } = view;
+  const { sea, low } = view;
   if (view.sector.sea) {
     sea.shadow(sprite, index, x, y, lift);
     ashore(view, sprite, index, x, y, lift);
   }
   for (const [dx, dy] of ROUND) low.sprite(sprite, index, x + dx, y + dy, SILHOUETTE, GAP);
-  air.sprite(sprite, index, x - 1, y - 1, SILHOUETTE, RIM);
 }
 
 function jib(layer, x0, y0, x1, y1) {
@@ -537,16 +536,20 @@ function gutter(s, view, x, y, side) {
 
 function flanks(s, b, view, x, y, frame, lift, flash) {
   const { air, light, fx, time, dt } = view;
-  for (const side of SIDES) {
-    const n = side < 0 ? 0 : 1, { hull, heat, lamps } = FLANK[n], pot = s.pots[n],
-      dead = pot.state === 'pour' || pot.state === 'gone' || b.failed > n;
+  const parts = SIDES.map(side => {
+    const n = side < 0 ? 0 : 1, pot = s.pots[n], dead = pot.state === 'pour' || pot.state === 'gone' || b.failed > n;
     if (dead && !pot.cold) {
       pot.cold = true;
       gutter(s, view, x, y, side);
     }
     if (dead) s.sag[n] = Math.min(1, s.sag[n] + dt / LIST);
-    const state = dead ? 2 : frame >= (side < 0 ? 1 : 2) ? 1 : 0, [hx, hy] = seat(s, x, y, side),
-      low = lift - Math.round(settle(s.sag[n]) * 3);
+    const state = dead ? 2 : frame >= (side < 0 ? 1 : 2) ? 1 : 0, [hx, hy] = seat(s, x, y, side);
+    return { side, n, dead, state, hx, hy, low: lift - Math.round(settle(s.sag[n]) * 3) };
+  });
+  for (const { n, state, hx, hy } of parts) air.sprite(FLANK[n].hull, state, hx - 1, hy - 1, SILHOUETTE, RIM);
+  air.sprite(HULL, frame, x - 1, y - 1, SILHOUETTE, RIM);
+  for (const { side, n, dead, state, hx, hy, low } of parts) {
+    const { hull, heat, lamps } = FLANK[n];
     stands(view, hull, state, hx, hy, low);
     view.sky?.pass(hull, state, b, hx, hy, low, LIT);
     air.sprite(hull, state, hx, hy, LIT, dead ? COLD : WHITE, flash);
