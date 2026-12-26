@@ -1,0 +1,140 @@
+const wanted = new Map();
+const PLACEHOLDER = -1;
+
+class Sprite {
+  constructor(name) {
+    this.name = name;
+    this.size = null;
+    this.missing = true;
+    this.w = this.h = this.px = this.py = 0;
+    this.frames = [];
+    this.glow = this.waterline = this.terrain = this.bed = null;
+    this.tags = {};
+    this.points = {};
+    this.length = 0;
+    this.outline = null;
+    this.standIns = [];
+  }
+
+  tag(name) { return this.tags[name] || this.all; }
+
+  at(seconds, name, loop = true) {
+    const [from, to] = this.tag(name), total = this.spans(from, to);
+    let ms = seconds * 1000;
+    if (ms >= total) { if (!loop) return -1; ms %= total; }
+    for (let f = from; f <= to; f++) { if (ms < this.ms[f]) return f; ms -= this.ms[f]; }
+    return to;
+  }
+
+  spans(from, to) {
+    let total = 0;
+    for (let f = from; f <= to; f++) total += this.ms[f];
+    return total;
+  }
+
+  seconds(name) { const [from, to] = this.tag(name); return this.spans(from, to) / 1000; }
+
+  dir(angle, name = 'dir') {
+    const [from, to] = this.tag(name), n = to - from + 1;
+    return from + ((Math.round(angle / (Math.PI * 2) * n) % n) + n) % n;
+  }
+
+  point(name, frame = 0) {
+    const list = this.points[name];
+    if (!list) return null;
+    const p = list[frame] || list[0];
+    return [p[0] - this.px, p[1] - this.py];
+  }
+
+  bank(amount, name = 'bank') {
+    const [from, to] = this.tag(name), half = (to - from) / 2;
+    return from + Math.round(half + Math.max(-1, Math.min(1, amount)) * half);
+  }
+}
+
+export function art(name, ...rest) {
+  let sprite = wanted.get(name);
+  if (!sprite) wanted.set(name, sprite = new Sprite(name));
+  if (typeof rest[0] === 'string') sprite.standIns = rest;
+  else if (rest.length) sprite.size = [rest[0], rest[1] || rest[0]];
+  return sprite;
+}
+
+export function choose(available) {
+  const used = new Set(), missing = [], pending = [];
+  for (const [name, sprite] of wanted) {
+    const source = [name, ...sprite.standIns].find(n => available.has(n));
+    if (source) used.add(source);
+    if (source !== name) (source || sprite.size ? pending : missing).push(name);
+  }
+  return { used, missing: missing.sort(), pending: pending.sort() };
+}
+
+function fill(sprite, source) {
+  const list = frames => frames ? frames.map(f => f ? { page: f[0], u: f[1], v: f[2], w: f[3], h: f[4], ox: f[5], oy: f[6] } : null) : null;
+  Object.assign(sprite, { missing: false, w: source.w, h: source.h, px: source.pivot[0], py: source.pivot[1], ms: source.ms,
+    frames: list(source.frames), glow: list(source.glow), waterline: list(source.waterline), terrain: list(source.terrain), bed: list(source.bed),
+    tags: source.tags || {}, points: source.points || {}, all: [0, source.frames.length - 1], length: source.frames.length });
+}
+
+function stand(sprite) {
+  const [w, h] = sprite.size || [16, 16];
+  Object.assign(sprite, { missing: true, w, h, px: w >> 1, py: h >> 1, ms: [100], tags: {}, points: {}, all: [0, 0], length: 1,
+    frames: [{ page: PLACEHOLDER, u: 0, v: 0, w, h, ox: 0, oy: 0 }], glow: null, waterline: null, terrain: null, bed: null });
+}
+
+export class Atlas {
+  constructor(base) { this.base = base; this.images = []; this.data = null; }
+
+  async load(progress = () => {}) {
+    const response = await fetch(new URL('atlas.json', this.base));
+    if (!response.ok) throw new Error('Sprite atlas could not be loaded (' + response.status + ').');
+    this.data = await response.json();
+    let done = 0;
+    this.images = await Promise.all(this.data.pages.map(async page => {
+      const file = await fetch(new URL(page, this.base));
+      if (!file.ok) throw new Error('Sprite page ' + page + ' could not be loaded.');
+      const image = await createImageBitmap(await file.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      progress(++done / this.data.pages.length);
+      return image;
+    }));
+    const { missing } = choose(new Set(Object.keys(this.data.sprites)));
+    for (const [name, sprite] of wanted) {
+      sprite.standing = !this.data.sprites[name];
+      const source = this.data.sprites[[name, ...sprite.standIns].find(n => this.data.sprites[n])];
+      if (source) fill(sprite, source);
+      else stand(sprite);
+    }
+    if (missing.length) throw new Error('Missing sprites: ' + missing.join(', ') + '. Run node art/export.mjs, or give art() a size to accept a placeholder.');
+    this.measure();
+    return this;
+  }
+
+  measure() {
+    const surface = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
+    const c = surface.getContext('2d', { willReadFrequently: true });
+    for (const sprite of wanted.values()) {
+      const mask = sprite.waterline?.[0];
+      if (!mask) continue;
+      surface.width = mask.w;
+      surface.height = mask.h;
+      c.clearRect(0, 0, mask.w, mask.h);
+      c.drawImage(this.images[mask.page], -mask.u, -mask.v);
+      const pixels = c.getImageData(0, 0, mask.w, mask.h).data, rows = [];
+      for (let y = 0; y < mask.h; y++) {
+        let left = -1, right = -1;
+        for (let x = 0; x < mask.w; x++) if (pixels[(y * mask.w + x) * 4 + 3]) { if (left < 0) left = x; right = x; }
+        if (left >= 0) rows.push({ y: y + mask.oy - sprite.py, left: left + mask.ox - sprite.px, right: right + mask.ox - sprite.px });
+      }
+      const beam = Math.max(...rows.map(r => r.right - r.left + 1));
+      sprite.outline = { rows, beam, top: rows[0].y, bottom: rows[rows.length - 1].y };
+    }
+  }
+
+  upload(gpu) {
+    const gl = gpu.gl;
+    this.texture = gpu.texture(this.data.size, this.data.size, { layers: Math.max(1, this.images.length) });
+    this.images.forEach((image, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, this.data.size, this.data.size, 1, gl.RGBA, gl.UNSIGNED_BYTE, image));
+    return this.texture;
+  }
+}

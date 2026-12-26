@@ -178,8 +178,8 @@ export class Sequences {
     }
   }
 
-  draw(ctx, game, dt) {
-    if (!ctx || !game) return;
+  update(game, dt) {
+    if (!game) return;
     const step = clamp(Number(dt) || 0, 0, 0.1);
     if (this.outro) { this.outro.t = now() - this.outro.start; this.outroTime = this.outro.t; }
     this.track(game);
@@ -187,7 +187,10 @@ export class Sequences {
     if (this.phaseFx && this.phaseFx.t > PHASE_LENGTH) this.phaseFx = null;
     if (this.lifeFx && this.lifeFx.t > LIFE_LENGTH) this.lifeFx = null;
     if (this.extendFx && this.extendFx.t > EXTEND_LENGTH) this.extendFx = null;
+  }
 
+  draw(ctx, game) {
+    if (!ctx || !game) return;
     const warn = game.mode === 'playing' ? bossWarningProgress(game) : -1;
     const inter = game.mode === 'playing' ? interludeProgress(game) : -1;
     const stageTime = Number(game.stageTime) || 0;

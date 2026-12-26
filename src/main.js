@@ -1,5 +1,6 @@
 import { Game, CAMPAIGN_STAGES } from './game.js';
-import { Renderer } from './render.js';
+import { Renderer } from './gfx/renderer.js';
+import { FramePacer } from './gfx/pacer.js';
 import { HUD } from './ui.js';
 import { AudioEngine } from './audio.js';
 import { loadArt } from './art.js';
@@ -26,19 +27,25 @@ document.querySelector('#holdTrack').innerHTML='<i class="hold-track-fill"></i>'
 document.querySelector('.hold-nodes').innerHTML=campaign.map(n=>`<li data-sector="${n}"><b>${stageLabel(n)}</b><strong>${sectorName(n)}</strong><span>${flagshipName(n)}</span><em>AHEAD</em></li>`).join('');
 document.documentElement.style.setProperty('--campaign-stages',CAMPAIGN_STAGES);
 
-const artLoaded=await loadArt((loaded,total)=>{
-  const bar=document.getElementById('assetProgress');if(bar)bar.value=loaded/total;
-});
+const progress=(from,share)=>k=>{const bar=document.getElementById('assetProgress');if(bar)bar.value=from+share*k;};
+const menuProgress=progress(0,.7);
+const artLoaded=await loadArt((loaded,total)=>menuProgress(loaded/total));
+const renderer=new Renderer(document.getElementById('game'),document.getElementById('gameFrame'));
+try{await renderer.load(progress(.7,.3));}
+catch(error){
+  document.getElementById('assetLoading').innerHTML='<p class="asset-failure" role="alert"></p>';
+  document.querySelector('.asset-failure').textContent=error.message;
+  throw error;
+}
 document.getElementById('assetLoading')?.remove();
 if(!artLoaded)document.getElementById('assetWarning').hidden=false;
 
 const $ = id => document.getElementById(id);
 const canvas = $('game');
-const ctx = canvas.getContext('2d', { alpha:false });
 const game = new Game();
 try { game.best = Math.max(game.best || 0, Number(localStorage.getItem('2026-high-score')) || 0); } catch {}
-const renderer = new Renderer(canvas);
-const hud = new HUD(canvas);
+const hud = new HUD();
+const pacer = new FramePacer();
 const audio = new AudioEngine();
 const frontEnd = new FrontEnd();
 const pausePanel = new PausePanel();
@@ -57,7 +64,7 @@ function applySettings(){
   writeSettings(settings);
 }
 applySettings();
-function updateLayout(){hud.compact=matchMedia('(max-width:740px), (pointer:coarse), (max-height:540px) and (orientation:landscape)').matches;document.body.classList.toggle('compact-controls',hud.compact);renderer.compactLabels=hud.compact;sequences.compact=hud.compact;hud.layerReady=false;}
+function updateLayout(){hud.compact=matchMedia('(max-width:740px), (pointer:coarse), (max-height:540px) and (orientation:landscape)').matches;document.body.classList.toggle('compact-controls',hud.compact);renderer.compact=hud.compact;sequences.compact=hud.compact;}
 updateLayout();window.addEventListener('resize',updateLayout);
 let selectedShip = SHIP_ORDER.includes(game.shipId) ? game.shipId : 'kestrel';
 let screen = 'title';
@@ -104,7 +111,8 @@ function composeInput(){
   input.moveX=padInput.moveX||0;input.moveY=padInput.moveY||0;
   if(settings.autoFire)input.fire=true;
 }
-function renderGameFrame(){renderer.draw(game,0);hud.draw(game,0,ctx);}
+function renderGameFrame(){hud.update(game,0);renderer.draw(game,0,hud);}
+renderer.redraw=()=>{if(screen==='play'||screen==='pause')renderGameFrame();};
 function focusForScreen(next){
   const focusTargets={title:$('enterHangarButton'),hangar:document.querySelector('.ship-card[data-ship="'+selectedShip+'"]'),play:canvas,pause:$('resumeButton'),end:$('skipCinemaButton')};
   const target=focusTargets[next];
@@ -167,7 +175,7 @@ function selectInDirection(delta){
   document.querySelector('.ship-card[data-ship="'+selectedShip+'"]').focus({preventScroll:true});
 }
 function launch(initialFire=false,drillStage=screen==='hangar'?0:selectedDrill){
-  unlock();audio.ui('launch');clearInput();renderer.impacts.length=0;hud.bannerTime=0;hud.encounterTime=0;outroUntil=0;
+  unlock();audio.ui('launch');clearInput();renderer.reset();hud.bannerTime=0;hud.encounterTime=0;outroUntil=0;
   selectedDrill=Math.max(0,Math.min(career.bossSeen,Number(drillStage)||0));lastPersonalRecord=null;
   if(game.mode!=='title')game.reset();
   if(typeof game.selectShip==='function')game.selectShip(selectedShip);
@@ -313,8 +321,7 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 function pointerPosition(e){
-  const rect=canvas.getBoundingClientRect();
-  const x=(e.clientX-rect.left)*540/rect.width,y=(e.clientY-rect.top)*900/rect.height;
+  const {x,y}=renderer.toField(e.clientX,e.clientY);
   if(e.pointerType==='touch'&&pointerOrigin){
     input.pointerX=pointerOrigin.playerX+(x-pointerOrigin.x);input.pointerY=pointerOrigin.playerY+(y-pointerOrigin.y);
   }else{input.pointerX=Math.max(0,Math.min(540,x));input.pointerY=Math.max(0,Math.min(900,y));}
@@ -323,8 +330,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(screen!=='play')return;
   e.preventDefault();unlock();pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);
   canvas.focus({preventScroll:true});
-  const rect=canvas.getBoundingClientRect();
-  pointerOrigin={x:(e.clientX-rect.left)*540/rect.width,y:(e.clientY-rect.top)*900/rect.height,playerX:game.player.x,playerY:game.player.y};
+  pointerOrigin={...renderer.toField(e.clientX,e.clientY),playerX:game.player.x,playerY:game.player.y};
   pointerPosition(e);input.pointerActive=true;
 });
 canvas.addEventListener('pointermove',e=>{if(e.pointerId===pointerId)pointerPosition(e);});
@@ -598,20 +604,20 @@ function consumeOneShots(){
 function frame(now){
   frameHandle=null;frameHandleType=null;
   if(document.hidden||!$('manualDialog').hidden)return;
-  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  const dt=pacer.step(now-last,screen==='play');last=now;
   readGamepad();
   if(screen==='play'){
     if(outroUntil){
-      renderer.draw(game,dt);hud.draw(game,dt,ctx);sequences.draw(ctx,game,dt);
+      hud.update(game,dt);sequences.update(game,dt);renderer.draw(game,dt,hud);
       audio.update(game,dt);game.audioState=audio.state;ambience.update(game,dt);readoutsFromGame(dt);
       if(now>=outroUntil){outroUntil=0;endSortie(game.summary);}
       scheduleFrame();return;
     }
     composeInput();
     game.update(dt,input);
-    renderer.draw(game,dt);
-    hud.draw(game,dt,ctx);
-    sequences.draw(ctx,game,dt);
+    hud.update(game,dt);
+    sequences.update(game,dt);
+    renderer.draw(game,dt,hud);
     audio.update(game,dt);
     game.audioState=audio.state;
     ambience.update(game,dt);
