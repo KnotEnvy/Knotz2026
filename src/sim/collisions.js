@@ -74,7 +74,7 @@ export const collisions = {
     keep(this.pickups, i => !i.dead && i.y < 950);
   },
   _gone(e) {
-    if (e.ring && !e.loose) return false;
+    if (e.ring) return false;
     return (
       (e.vy < 0 && e.y < -60 && !ACT_TWO_TYPES.has(e.type)) ||
       (LONG_TYPES.has(e.type) ? e.y - e.h >= 920 : e.y >= (e.hidden ? 1200 : 990)) ||

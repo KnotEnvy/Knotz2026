@@ -56,11 +56,16 @@ test('every craft of a beat comes in over an edge of the field, and all of a wav
     }
 });
 
-const shapes = { 1: ['lighthouse', 'light', 2.8], 3: ['maelstrom', 'whirl', 5], 4: ['eyewall', 'eye', 1.6] };
+const shapes = { 1: ['lighthouse', 'light', 2.8], 3: ['maelstrom', 'whirl', 5] };
 const fly = stage => {
   const [pattern, ring, formed] = shapes[stage], [at, , drops] = STAGE_BEATS[stage].find(b => b[1] === pattern), game = flying(stage, at);
   game._spawnStageBeat(pattern, drops);
   return { game, ring, formed, craft: game.enemies.filter(e => e.ring === ring) };
+};
+const jets = () => {
+  const at = STAGE_BEATS[4].find(b => b[1] === 'eyewall')[0], game = flying(4, at);
+  game._spawnStageBeat('eyewall');
+  return { game, craft: game.enemies.filter(e => e.berth) };
 };
 const widest = craft => {
   const { x, y = 0 } = RINGS[craft[0].ring], around = craft.map(e => Math.atan2(e.y - y - (e.fall ? e.y0 + e.fall * e.age : 0), e.x - x)).sort((a, b) => a - b);
@@ -81,7 +86,7 @@ test('the ribbon of sector 1 is round the lighthouse before it comes into view, 
 });
 
 test('a flock closes the gap when some of it is shot away', () => {
-  for (const [stage, widestLeft] of [[1, 1], [3, 1.8], [4, 1]]) {
+  for (const [stage, widestLeft] of [[1, 1], [3, 1.8]]) {
     const { game, craft, formed } = fly(stage);
     watch(game, formed, () => {});
     const flock = craft.filter(e => e.ring);
@@ -128,7 +133,7 @@ test('an arm of the maelstrom lights its guns together, and falls out, silent an
 
 test('no craft of a flock jumps, and a flock is as tough as the guns it meets', () => {
   for (const stage of [1, 3, 4]) {
-    const { game, craft } = fly(stage), last = new Map();
+    const { game, craft } = stage === 4 ? jets() : fly(stage), last = new Map();
     watch(game, 8, () => {
       for (const e of craft) {
         const was = last.get(e);
@@ -301,21 +306,41 @@ test('sector 5 aces end only every third burst in a void round against WRAITH', 
   }
 });
 
-test('the typhoon fires from the head of the eye, a few craft at a time, so a corner is never shut', () => {
-  for (const [x, threat] of [[50, 0.8], [270, 0.8], [490, 0.8], [270, 0.2]]) {
-    const { game, craft } = fly(4), born = [];
+test("the typhoon's jets come in flights of four that keep apart, pass at the player without ramming him, and leave", () => {
+  const { game, craft } = jets(), flights = [0, 1, 2, 3, 4].map(k => craft.slice(k * 4, k * 4 + 4));
+  assert.equal(craft.length, 20);
+  const nearest = craft.map(() => 1e9), headings = craft.map(() => []), first = new Map();
+  watch(game, 8.5, t => {
+    for (const flight of flights) {
+      const up = flight.filter(e => game.enemies.includes(e) && !e.hidden);
+      if (up.length && !first.has(flight)) first.set(flight, t);
+      for (const a of up) for (const b of up) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 40, 'apart at ' + t);
+    }
+    craft.forEach((e, i) => {
+      if (e.hidden || !game.enemies.includes(e)) return;
+      nearest[i] = Math.min(nearest[i], Math.hypot(e.x - 270, e.y - 800));
+      headings[i].push(Math.atan2(e.vy, e.vx));
+    });
+  });
+  assert.ok(nearest.every(d => d > 90), 'no nearer than ' + Math.min(...nearest));
+  assert.ok(new Set([...first.values()].map(t => t.toFixed(1))).size >= 4, 'one flight after another');
+  const turns = headings.map(h => Math.abs(h.reduce((sum, a, k) => (k ? sum + Math.atan2(Math.sin(a - h[k - 1]), Math.cos(a - h[k - 1])) : 0), 0)));
+  assert.ok(turns.every(t => t > 1.5 && t < 5.6), 'a turn, never a whole circle: ' + turns.map(t => t.toFixed(1)));
+  assert.ok(craft.every(e => !game.enemies.includes(e)), 'all gone');
+});
+
+test("the typhoon's jets fire a few at a time, and only on their pass", () => {
+  for (const threat of [0.2, 0.8]) {
+    const { game, craft } = jets(), born = [];
     let known = new Set();
-    game.threat = threat;
-    watch(game, 6, () => {
+    watch(game, 8, () => {
       game.threat = threat;
-      Object.assign(game.player, { x, y: 815, hp: 3 });
       const fresh = game.bullets.filter(b => !known.has(b));
       known = new Set(game.bullets);
-      if (!fresh.length) return;
-      assert.ok(fresh.every(b => b.y < 130 && Math.abs(b.x - 270) < 160), 'fired from the head: ' + fresh.map(b => [b.x | 0, b.y | 0, b.kind, game.stageTime.toFixed(2)]));
-      born.push(fresh.length);
+      if (fresh.length) born.push(fresh.length);
+      assert.ok(fresh.every(b => b.y > 44 && b.y < 680));
     });
-    assert.ok(craft.length === 20 && born.length > 8, 'it does fire: ' + born.length);
-    assert.ok(Math.max(...born) <= 6, 'at once: ' + Math.max(...born));
+    assert.ok(craft.filter(e => e.passAt < Infinity).length === 10 && born.length > 8, 'it does fire: ' + born.length);
+    assert.ok(Math.max(...born) <= 7, 'at once: ' + Math.max(...born));
   }
 });

@@ -3,8 +3,8 @@ import { SECOND_BURST_THREAT } from './squadrons.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
 export const SECTOR_FOUR_BEATS = [
-  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'loopL'], [9.8, 'hookR'], [12, 'destroyer'], [15.4, 'shoeR'], [18.5, 'sweepL'],
-  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'boatLines'], [38.6, 'hookL'], [42.4, 'loopR'],
+  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15.4, 'shoeR'], [18.5, 'sweepL'],
+  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'boatLines'], [38.6, 'hookL'], [42.4, 'swoopR'],
   [44.6, 'fork'], [46, 'minefield'], [49.6, 'sweepL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
   [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'shoeL'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
   [86.4, 'scissor'], [87.8, 'riseBoth'], [89.2, 'pincerSweep'], [89.6, 'herald'], [90.4, 'braid'],
