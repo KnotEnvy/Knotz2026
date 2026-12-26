@@ -1,4 +1,4 @@
-"""What arrives before a flagship does: VESPER's shadow as she comes up from astern and wheels, the sun on her, and the one feather HALCYON lets fall."""
+"""What arrives before a flagship does: VESPER's shadow as she comes up from astern and wheels, the sun on her, the one feather HALCYON lets fall, and the charge AURELIA pours out of the dark."""
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -138,5 +138,58 @@ def halcyon_feather():
                 [(f"enamel {i}", c) for i, c in enumerate(palette.RAMPS["enamel"])])
 
 
+POUR_SIZE, POUR_FOOT, POUR_FRAMES = (76, 118), (68, 108), 4
+
+
+def aurelia_pour():
+    """A charge let go from a tap far above: one running thread of metal leaning with the light, necking into beads before it strikes, a low crown where it lands and drops beside it."""
+    w, h = POUR_SIZE
+    fx, fy = POUR_FOOT
+    rng = np.random.default_rng(23)
+    drops = [(rng.uniform(8, 100), rng.uniform(2.6, 5.5) * rng.choice((-1, 1)), rng.uniform(.6, 1.1)) for _ in range(9)]
+    tongues = [(a, rng.uniform(4, 8)) for a in np.radians((-152, -124, -96, -70, -38, -12))]
+    yy, xx = (np.mgrid[0:h * OVER, 0:w * OVER] + .5) / OVER
+    up = fy - yy
+    frames = []
+    for k in range(POUR_FRAMES):
+        phase = k / POUR_FRAMES
+        sway = np.sin(up / 9 + phase * 2 * np.pi) * .7 * np.clip(up / 30, 0, 1)
+        d = (xx - (fx - .62 * up) - sway) * .85
+        wide = 1.55 + 1.0 * np.clip(up / fy, 0, 1)
+        beads = np.where(up < 26, .7 + .6 * np.sin(up / 2.6 + phase * 2 * np.pi) ** 2 * (1 - up / 60), 1)
+        wide = wide * beads
+        inks = np.full(xx.shape, -1)
+        thread = (up > 1) & (np.abs(d) < wide)
+        inks[thread] = 4
+        inks[thread & (d > wide * .5)] = 3
+        inks[thread & (np.abs(d - wide * -.1) < wide * .62)] = 5
+        inks[thread & (np.abs(d - wide * -.15) < wide * .3)] = 6
+        for at, off, size in drops:
+            hh = (at - phase * 26) % 104 + 2
+            near = np.hypot((xx - (fx - .62 * hh) - off) * .9, (up - hh) / 1.5)
+            inks[near < size] = 5 if size > .85 else 4
+        for n, (a, far) in enumerate(tongues):
+            out = far * (.45 + .55 * ((phase + n * .37) % 1))
+            tx, ty = fx + np.cos(a) * out * 1.25, fy + np.sin(a) * out * .62
+            inks[np.hypot(xx - tx, (yy - ty) * 1.2) < 1.15 - .5 * ((phase + n * .37) % 1)] = 4 if n % 2 else 5
+        pool = np.hypot((xx - fx) / (6.2 + np.sin(phase * 2 * np.pi)), (yy - fy) / 2.7)
+        inks[pool < 1] = 4
+        inks[pool < .72] = 5
+        inks[pool < .4] = 6
+        won = np.full((h, w), -1)
+        blocks = inks.reshape(h, OVER, w, OVER).transpose(0, 2, 1, 3).reshape(h, w, -1)
+        for y in range(h):
+            for x in range(w):
+                solid = blocks[y, x][blocks[y, x] >= 0]
+                if len(solid) * 2 >= OVER * OVER:
+                    won[y, x] = np.bincount(solid).argmax()
+        image = np.zeros((h, w, 4), np.uint8)
+        for level in range(3, 7):
+            image[won == level] = (*rgb("fire", level), 255)
+        frames.append(image)
+    aseio.write(ART / "bosses" / "aurelia_pour.aseprite", POUR_SIZE, [("art", frames)], [70] * POUR_FRAMES, [("pour", 0, POUR_FRAMES - 1)], [("pivot", [(0, *POUR_FOOT)])],
+                [(f"fire {i}", c) for i, c in enumerate(palette.RAMPS["fire"])])
+
+
 def jobs():
-    return {"vesper_omen": vesper_pass, "vesper_glint": vesper_glint, "halcyon_feather": halcyon_feather}
+    return {"vesper_omen": vesper_pass, "vesper_glint": vesper_glint, "halcyon_feather": halcyon_feather, "aurelia_pour": aurelia_pour}

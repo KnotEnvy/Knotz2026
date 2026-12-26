@@ -4,6 +4,7 @@ import { TAU, clamp, noise, settle } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, embers, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
 import { FIRE, GOLD, SMOKE, SPARK } from '../../fx/effects.js';
+import { BOSS_WARNING_LEAD } from '../../../sim/constants.js';
 import { put } from '../common.js';
 import { dropping, falling, flare, plunge, salvo, swing } from './common.js';
 
@@ -11,6 +12,7 @@ const HULL = art('bosses/aurelia'), HEAT = art('bosses/aurelia_glow'), LAMPS = a
 const POT = art('bosses/aurelia_crucible'), CROWN = art('bosses/aurelia_crown'), TAP = art('bosses/aurelia_tap');
 const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'),
   CURTAIN = art('bosses/aurelia_curtain'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
+const POUR = art('bosses/aurelia_pour');
 const FLANK = ['port', 'star'].map(name => ({
   hull: art('bosses/aurelia_' + name),
   heat: art('bosses/aurelia_' + name + '_glow'),
@@ -38,7 +40,8 @@ const BREAKUP = [
   { sprite: PIECE.right, dx: 0, dy: 0, vx: 26, vy: 14, fall: 0.95, burn: 1.3, sink: 1.5 },
 ];
 
-let ship = null;
+let ship = null, heralded = -9, hissed = -9;
+const STRIKES = [112, 104], BANK = [[-9, -3, 0], [4, -8, 1], [14, 0, 2], [-1, 3, 3]], vapours = [];
 
 const under = (x, y, lift) => [x + Math.round(lift * 0.62), y + lift];
 
@@ -603,6 +606,45 @@ function hull(s, b, view, x, y, frame, lift, flash) {
   put(air, HULL, frame, x, y, flash);
 }
 
+function bank(view) {
+  const { fx, low, dt } = view, [rise] = STEAM.tag('rise'), [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag');
+  if (Math.abs(view.time - hissed) > 0.5) vapours.length = 0;
+  hissed = view.time;
+  for (let i = vapours.length - 1; i >= 0; i--) {
+    const v = vapours[i], k = (v.age += dt) / v.life;
+    if (k >= 1) {
+      vapours.splice(i, 1);
+      continue;
+    }
+    v.x += view.drift + v.vx * dt;
+    v.y += view.slide + v.vy * dt;
+    low.sprite(STEAM, v.age < 0.42 ? rise + Math.floor(v.age / 0.06) : k > 0.72 ? rag + (v.kind % 3) : wall + v.kind, Math.round(v.x), Math.round(v.y), LIT);
+  }
+  return fx;
+}
+
+function pour(view, t) {
+  const { air, low, light, sea, dt } = view, [x, y] = STRIKES, cut = POUR.frames[view.reduced ? 0 : POUR.at(t, 'pour')];
+  const head = clamp((t - 0.35) / 0.4), tail = clamp((t - BOSS_WARNING_LEAD) / 0.4), fx = bank(view);
+  if (head <= 0 || tail >= 1) return;
+  air.frame(POUR, crop(cut, 0, Math.round(tail * POUR.h), POUR.w, Math.round((head - tail) * POUR.h)), x, y, LIT);
+  if (head < 1) return;
+  light.add(x, y, 84, MOLTEN, tail > 0 ? 0.6 * (1 - tail) : 0.5 + 0.1 * Math.sin(t * 23));
+  if (view.reduced) {
+    for (const [dx, dy, kind] of BANK) low.sprite(STEAM, STEAM.tag('wall')[0] + kind, x + dx, y + dy, LIT);
+    return;
+  }
+  sea.splat(x, y, 7, 5, { up: 2.4 * dt, foam: 7 * dt, air: 15 * dt });
+  if (fx.random() < dt * 13)
+    vapours.push({ x: x + fx.random(-13, 13), y: y + fx.random(-6, 4), vx: fx.random(3, 9), vy: fx.random(-7, -2), age: 0, life: fx.random(1.7, 2.6), kind: Math.floor(fx.random(4)) });
+  if (fx.random() < dt * 12) fx.particle(x + fx.random(-3, 3), y, fx.random(-44, 44), fx.random(-70, -14), fx.random(0.2, 0.45), GOLD, { fall: 170, sea: true });
+}
+
+actor('herald:2', (t, view) => {
+  heralded = view.time;
+  pour(view, t);
+});
+
 actor('boss:AURELIA', (b, view) => {
   const s = crew(b), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
   const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 40);
@@ -615,6 +657,7 @@ actor('boss:AURELIA', (b, view) => {
   }
   for (const pot of s.pots) carry(s, b, view, x, y, pot);
   veil(b, view);
+  if (b.age < 3 && Math.abs(view.time - b.age - heralded) < 0.5) pour(view, BOSS_WARNING_LEAD + b.age);
   hull(s, b, view, x, y, frame, lift, flare(b));
   furnace(s, b, view, x, y, frame);
   crowns(s, b, view, x, y);
