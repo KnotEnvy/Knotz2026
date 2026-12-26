@@ -622,10 +622,10 @@ void main(){
   int reef=marked&7,line=0;
   if(reef>0&&shore>0.){
     int at=int(mod(floor(uTime*5.+(world.x*.6-world.y)/22.),12.));
-    float hard=.7+float(reef)/14.,front=BREAK[at]*hard,rough=(need-.5)*1.6;
-    if(at<2){ if(abs(shore-front+rough*.5)<.8&&need<.66) line=-1; }
-    else if(at<7){ if(lace.b>.2&&shore>front-(at>2&&at<6?1.2:.6)-lace.g*2.6+rough&&shore<front+rough*.6) line=at==4&&abs(shore-front+1.4)<1.1&&need<.66?3:(at==2||at==6)&&need>.6?1:2; }
-    else if(shore>BREAK[at-3]*hard-1.+rough&&shore<front&&need>DRY[at]&&lace.g>float(at-7)*.17) line=1;
+    float full=float(reef)/7.,hard=.7+full*.5,front=BREAK[at]*hard,rough=(need-.5)*1.6;
+    if(at<2){ if(abs(shore-front+rough*.5)<.8&&need<.26+full*.4) line=-1; }
+    else if(at<7){ if(lace.b>.56-full*.36&&shore>front-(at>2&&at<6?2.8:1.)*full-lace.g*(.8+full*3.)+rough&&shore<front+rough*.6) line=at==4&&abs(shore-front+1.4)<1.1&&need<.66?3:(at==2||at==6)&&need>.6?1:2; }
+    else if(shore>BREAK[at-3]*hard-1.+rough&&shore<front&&need>DRY[at]+.3-full*.3&&lace.g>float(at-7)*.17) line=1;
   }
   if(uWater.z>0.&&!land&&shore>0.&&shore<8.){
     int at=int(mod(floor(uTime*4.)+floor((world.x*.6-world.y)/22.)*5.,12.));
