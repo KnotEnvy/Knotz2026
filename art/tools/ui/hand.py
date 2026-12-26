@@ -88,11 +88,6 @@ class Hand:
                 continue
             self.put(x, y, by, to, parts, only=only)
 
-    def hoop(self, y, cx, z, half, height, profile, span=(0, None), **kw):
-        """A seam round a body at one station, over the top from port to starboard."""
-        ring = [(cx + px * half, y, z + pz * height) for px, pz in profile][span[0]:span[1]]
-        self.seam(ring, space="model", **kw)
-
     def patch(self, polygon, by=0, to=None, parts=None, only=None):
         """A filled shape lying on the skin."""
         spots = [self.on(*p) for p in polygon]

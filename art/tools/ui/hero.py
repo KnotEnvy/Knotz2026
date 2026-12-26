@@ -230,7 +230,8 @@ def manta_finish(h):
         h.seam([(5.6 * s, 21.6), (13.6 * s, 22.6)], parts=tail, dash=(5, 2), **ivory)
         h.seam([(12.2 * s, -14.6), (12.2 * s, 2.4)], parts=("rack",), dash=(7, 2), only=("slate",))
         h.seam([(8.6 * s, -4), (15.8 * s, -4)], parts=("rack",), only=("slate",))
-        h.seam([(9 * s + .3, -15), (9 * s + .3, 1.6)], by=1, parts=("rack",), dash=(12, 3), only=("slate",)) if s < 0 else None
+        if s < 0:
+            h.seam([(-8.7, -15), (-8.7, 1.6)], by=1, parts=("rack",), dash=(12, 3), only=("slate",))
         h.seam([(9.6 * s, 6.4), (9.6 * s, 9.6)], parts=wing, dash=(2, 1), **ivory)
         chipped(h, [(22 * s, -5), (26.4 * s, -1)], wing)
         chipped(h, [(8.6 * s, -15.3), (15.8 * s, -15.3)], ("rack",), ("slate", 4))
@@ -257,7 +258,8 @@ def wraith_finish(h):
         h.seam([(6.2 * s, 10.9), (6.2 * s, 12.8)], parts=wing, **ivory)
         h.seam([(17.6 * s, -9), (21.6 * s, -6.2)], parts=wing, dash=(3, 2), only=("slate",))
         h.seam([(3 * s, 24.4), (10.6 * s, 26.8)], parts=tail, dash=(5, 2), **ivory)
-        h.seam([(1.6 * s, -29), (1.6 * s, -15)], by=1, parts=("rail",), dash=(9, 3), only=("slate",)) if s < 0 else None
+        if s < 0:
+            h.seam([(-1.6, -29), (-1.6, -15)], by=1, parts=("rail",), dash=(9, 3), only=("slate",))
         chipped(h, [(15.6 * s, -8.8), (23 * s, -11.8)], wing)
         emblem(h, 6.9 * s, 6.6, wing[0], ("jade", 2), lit=1 if s < 0 else 0)
     for y, dash in ((-13.4, None), (5.4, (4, 1)), (12, (3, 2)), (20.4, None)):

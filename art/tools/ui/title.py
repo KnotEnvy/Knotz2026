@@ -5,7 +5,6 @@ import numpy as np
 
 import ase
 import cloud
-import forge
 import hero
 from draw import Art, outline, shift
 from palette import ART
@@ -17,7 +16,6 @@ YY, XX = np.mgrid[0:H, 0:W]
 XX = XX - PAD
 FLASH_AT = (668, 150)
 VANISH_L, VANISH_R, APEX = -490, 1500, 480
-LIGHT = (-.84, -.06, .5)
 
 
 def run(pieces):
@@ -370,7 +368,6 @@ NOZZLES = dict(kestrel=[(-4.6, 24.8, 4.9), (4.6, 24.8, 4.9)], manta=[(-3.4, 23, 
 TIPS = dict(kestrel=[(-23.5, 8, 2.2), (23.5, 8, 2.2)], manta=[(-26.4, 8, 2.2), (26.4, 8, 2.2)], wraith=[(-23.3, -8, 2.3), (23.3, -8, 2.3)])
 
 
-CANOPY = dict(kestrel=(-.9, -15.5, 10.0), manta=(-1.0, -11.6, 10.6), wraith=(-.8, -6.4, 10.4))
 LAMPS = dict(kestrel=[(-22.8, 8.4, 2.6), (22.8, 8.4, 2.6)], manta=[(-25.8, 8.6, 2.6), (25.8, 8.6, 2.6)], wraith=[(-22.8, -9.4, 2.6), (22.8, -9.4, 2.6)])
 PLATE = dict(wide=(2.8, (250, 200), (125, 108)), phone=(1.8, (164, 132), (82, 72)))
 
