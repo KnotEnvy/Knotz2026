@@ -219,72 +219,72 @@ FAR_STORM = """
 202 203 r26 s6
 203 202 r28 s4
 204 202 r22 m7 s2
-205 203 r20 m6 s5 c3
-206 202 r22 m4 s9 c4
-207 202 r22 m2 s14 c4
-208 202 r23 s17 c4
-209 203 r22 s18 c4
-210 203 r24 s18 c3
-211 203 r25 s17 c3
-212 204 r26 s16 c3
-213 204 r27 s15 c3
-214 205 r28 s14 c2
-215 205 r29 s13 c2
-216 206 m3 r25 s12 c2
-217 205 m4 r26 s12 c1
-218 205 m5 r26 s10 c1
-219 206 m6 r25 s9
-220 207 m6 r24 s7
-221 207 m7 r23 s5
-222 206 m7 r16 m7 s3
-223 204 m8 r13 m9 s3 c2
-224 203 m8 r15 m6 s6 c3
-225 204 m7 r16 m3 s9 c3
-226 205 m7 r18 s10 c2
-227 206 m8 r17 s9 c2
-228 206 m9 r17 s8 c1
-229 205 m9 r19 s7
-230 204 m8 r16 m6 s4
-231 204 m8 r13 m9 s3 c2
-232 205 m9 r12 m7 s6 c3
-233 207 m10 r10 m4 s9 c4
-234 208 m10 r9 m2 s12 c4
-235 207 m9 r12 s14 c4
-236 206 m8 r14 s15 c3
-237 205 m8 r16 s15 c3
-238 205 m9 r16 s14 c3
-239 206 m10 r16 s13 c2
-240 207 m10 r15 s12 c2
-241 207 m9 r18 s11 c1
-242 206 m8 r20 s10 c1
-243 205 m8 r22 s9
-244 204 m9 r20 m3 s7
-245 203 m10 r20 m4 s5 c1
-246 203 m10 r21 m2 s6 c2
-247 204 m11 r20 s7 c2
-248 205 m11 r19 s7 c1
-249 206 m12 r17 s6
-250 207 m13 r15 s4
-232 197 m5
-233 199 m3
-251 207 m35
-252 208 m31
-253 210 m8
-253 221 m11
-253 235 m3
-254 212 m4
-254 224 m6
+205 203 r23 m5 s4 c2
+206 202 r26 m3 s6 c3
+207 202 r28 s8 c3
+208 202 r29 s8 c2
+209 203 r29 s7 c1
+210 203 r30 s5
+211 203 r26 m6 s3 c2
+212 204 r26 m5 s5 c4
+213 204 r27 m3 s8 c5
+214 205 r28 s10 c6
+215 205 r28 s12 c6
+216 207 m4 r22 s13 c6
+217 206 m6 r21 s15 c5
+218 205 m7 r21 s15 c5
+219 204 m9 r21 s16 c4
+220 204 m10 r20 s16 c4
+221 203 m11 r21 s16 c3
+222 203 m10 r23 s15 c3
+223 203 m9 r24 s15 c2
+224 204 m8 r25 s14 c2
+225 205 m8 r25 s13 c1
+226 206 m8 r24 s12 c1
+227 207 m8 r24 s11
+228 206 m10 r23 s9
+229 204 m12 r23 s7
+230 202 m13 r24 s4
+231 201 m12 r18 m8 s3 c1
+232 200 m12 r20 m6 s5 c2
+233 199 m12 r24 m3 s6 c2
+234 199 m13 r26 s6 c1
+235 198 m15 r26 s4
+236 198 m17 r17 m7 s3 c2
+237 198 m18 r17 m6 s5 c3
+238 199 m18 r17 m3 s8 c4
+239 200 m17 r19 s10 c4
+240 201 m15 r20 s12 c3
+241 199 m15 r22 s12 c3
+242 196 m17 r24 s12 c2
+243 193 m20 r25 s11 c2
+244 191 m23 r25 s10 c1
+245 189 m27 r23 s9 c1
+246 188 m30 r22 s8
+247 187 m33 r20 s7
+248 186 m36 r17 s6
+249 186 m38 r15 s4
+250 187 m39 r12 s3
+248 176 m10
+249 170 m16
+250 166 m21
+251 164 m81
+252 168 m74
+253 172 m9
+253 186 m22
+253 214 m14
+253 232 m8
+254 190 m6
+254 204 m9
+254 222 m6
 """
 TONE = {"m": 3, "r": 4, "s": 6, "c": 7}
-SHELF = [(150, 254, 0), (153, 250, 2), (159, 248, 3), (166, 247, 2), (172, 250, 0), (175, 254, 0)]
 
 
 def remnant(state):
     """The storm of the title, a long way off and leaving: the same tower, lit now on the side the sun is, the anvil
     drawn out behind it in sheets the way it goes. It keeps the warmth it had."""
-    t = Tones(W, H)
-    t.mass(3, SHELF)
-    step = t.step
+    step = np.full((H, W), -1)
     for y, x, *runs in (line.split() for line in FAR_STORM.split("\n") if line):
         x = int(x)
         for tone, length in ((TONE[run[0]], int(run[1:])) for run in runs):
@@ -295,9 +295,9 @@ def remnant(state):
     for k in range(8):
         a.mask(step == k, (FAR_CLOUD if day else NIGHT_CLOUD)[k])
     lean = (XX - (YY - 254) * .5).astype(int)
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 190) & (lean < 236), c("morning", 3) if day else c("cloud", 1))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 201) & (lean < 222), c("morning", 2) if day else c("cloud", 0))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean == 229), c("morning", 2) if day else c("cloud", 0))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 196) & (lean < 246), c("morning", 3) if day else c("cloud", 1))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 209) & (lean < 232), c("morning", 2) if day else c("cloud", 0))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean == 239), c("morning", 2) if day else c("cloud", 0))
     return a
 
 
