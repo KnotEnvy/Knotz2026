@@ -44,7 +44,7 @@ export const collisions = {
           continue;
         }
         const dx=shot.x-e.x,dy=shot.y-e.y;
-        const hit=e.shapes ? e.shapes.some(s=>(dx-s.x)*(dx-s.x)/(s.w*s.w)+(dy-s.y)*(dy-s.y)/(s.h*s.h)<1) :
+        const hit=e.shapes ? e.shapes.some(([ox,oy,w,h])=>(dx-ox)*(dx-ox)/(w*w)+(dy-oy)*(dy-oy)/(h*h)<1) :
           e.w ? dx*dx/(e.w*e.w)+dy*dy/(e.h*e.h)<1 :
           dx*dx+dy*dy<((shot.hitR||shot.r)+e.r*.78)**2;
         if(!hit)continue;
@@ -164,7 +164,7 @@ export const collisions = {
       for(const e of this.enemies) {
         if(e.dead||e.hidden||e.phasing||NO_CONTACT_TYPES.has(e.type))continue;
         const dx=p.x-e.x,dy=p.y-e.y;
-        if(e.shapes?e.shapes.some(s=>((dx-s.x)/(s.w*CONTACT+p.r))**2+((dy-s.y)/(s.h*CONTACT+p.r))**2<1):dx*dx+dy*dy<(p.r+e.r*.66)**2) {
+        if(e.shapes?e.shapes.some(([ox,oy,w,h])=>((dx-ox)/(w*CONTACT+p.r))**2+((dy-oy)/(h*CONTACT+p.r))**2<1):dx*dx+dy*dy<(p.r+e.r*.66)**2) {
           this._hurtPlayer(p.x,p.y);
           if(this.mode==='gameover')return;
           if(e.type!=="boss") {e.hp-=80;if(e.hp<=0)this._killEnemy(e);}

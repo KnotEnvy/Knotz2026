@@ -16,7 +16,7 @@ const ACT_TWO_SPECS = {...SECTOR_FOUR_SPECS,...SECTOR_FIVE_SPECS,...SECTOR_SIX_S
 const ACT_TWO_HP_SCALE = [1,1,1,1,1,2.2,3.1];
 const POPCORN_HP_SCALE = [1,1,1,1,1,1.35,1.6];
 const POPCORN_TYPES = new Set(["interceptor","scavenger","mine","torpedoEnemy","drone","echo"]);
-const oval = (w,h,y=0) => ({x:0,y,w,h});
+const oval = (w,h,x=0,y=0) => [x,y,w,h];
 const SHAPES = {scout:[oval(24,20)],wing:[oval(28,24)],ace:[oval(30,32)],bomber:[oval(46,24),oval(20,44)],
   turret:[oval(24,54)],carrier:[oval(54,42)],mini:[oval(56,50)],interceptor:[oval(24,24)],gunboat:[oval(24,54)],
   boxBomber:[oval(60,24),oval(22,50)],satellite:[oval(46,22)],skyAce:[oval(30,28)],echo:[oval(30,36)]};
