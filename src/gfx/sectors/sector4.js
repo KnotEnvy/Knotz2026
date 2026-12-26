@@ -16,16 +16,16 @@ const FIELD = 620;
 const LADEN = 118;
 const EMBER = '#e2582a';
 const WEATHER = [
-  { at: 0, height: 0.7, breaks: 0.92, rain: 0.35, fall: 0.18 },
-  { at: 700, height: 0.8, breaks: 0.86, rain: 0.55, fall: 0.3 },
-  { at: 1700, height: 1, breaks: 0.76, rain: 0.8, fall: 0.45 },
-  { at: 2200, height: 1.45, breaks: 0.6, rain: 1, fall: 0.7 },
-  { at: 2950, height: 1.2, breaks: 0.74, rain: 0.7, fall: 0.4 },
-  { at: 3700, height: 1.25, breaks: 0.68, rain: 0.9, fall: 0.55 },
-  { at: 4300, height: 1.05, breaks: 0.78, rain: 0.2, fall: 0.12 },
-  { at: 4640, height: 1.15, breaks: 0.74, rain: 0.3, fall: 0.2 },
-  { at: 5000, height: 1.5, breaks: 0.58, rain: 1, fall: 0.8 },
-  { at: 5500, height: 1.2, breaks: 0.72, rain: 0.9, fall: 0.6 },
+  { at: 0, height: 0.7, breaks: 0.92, fall: 0.18 },
+  { at: 700, height: 0.8, breaks: 0.86, fall: 0.3 },
+  { at: 1700, height: 1, breaks: 0.76, fall: 0.45 },
+  { at: 2200, height: 1.45, breaks: 0.6, fall: 0.7 },
+  { at: 2950, height: 1.2, breaks: 0.74, fall: 0.4 },
+  { at: 3700, height: 1.25, breaks: 0.68, fall: 0.55 },
+  { at: 4300, height: 1.05, breaks: 0.78, fall: 0.12 },
+  { at: 4640, height: 1.15, breaks: 0.74, fall: 0.2 },
+  { at: 5000, height: 1.5, breaks: 0.58, fall: 0.8 },
+  { at: 5500, height: 1.2, breaks: 0.72, fall: 0.6 },
 ];
 const BREAK = [3900, 4240, 4640, 5020], GLOOM = [0.66, 0.76, 0.8], COPPER = [0.92, 0.8, 0.62], ambient = [...GLOOM];
 let split = null;
@@ -34,9 +34,7 @@ function weather(scroll) {
   const { a, b, k } = between(WEATHER, scroll), mix = key => a[key] + (b[key] - a[key]) * k;
   mountain.height = mix('height');
   mountain.breaks = mix('breaks');
-  sea.rain[0] = mix('rain');
-  sea.rain[3] = mix('fall');
-  sea.drawn.rain = sea.rain[3];
+  sea.drawn.rain = mix('fall');
   const open = Math.max(0, Math.min(1, (scroll - BREAK[0]) / (BREAK[1] - BREAK[0]), (BREAK[3] - scroll) / (BREAK[3] - BREAK[2])));
   GLOOM.forEach((v, i) => {
     ambient[i] = v + (COPPER[i] - v) * open;

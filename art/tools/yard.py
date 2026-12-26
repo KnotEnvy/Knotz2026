@@ -66,22 +66,21 @@ class Yard:
     def path(self, points, r):
         return np.minimum.reduce([capsule(self.x, self.y, p, q, r, r) for p, q in zip(points, points[1:])]) < 0
 
-    def deck(self, shape, ramp="concrete", tone=3, face=6, joint=(18, 16), wear=.5, lip=True, fenders=0, dry=False):
-        """A slab at quay height: lit lips to the north and west, a wall below its south edge, wet unless it stands on dry ground."""
+    def deck(self, shape, ramp="concrete", tone=3, face=6, joint=(18, 16), wear=.5, lip=True, fenders=0):
+        """A slab at quay height: lit lips to the north and west, a wet wall below its south edge."""
         top = self.area(shape)
         wall = np.zeros_like(top)
         for k in range(1, face + 1):
             wall[k:] |= top[:-k]
-        wall &= ~top & (dry | ~self.solid)
+        wall &= ~top & ~self.solid
         paint(self.ground, wall, ramp, 1)
         deep = wall & ~np.roll(top, 2, 0) & ~np.roll(top, 1, 0)
         streak = (self.noise(3, 5) > .5) & (np.floor(self.x) % 5 < 2)
         paint(self.ground, wall & ~deep, ramp, max(0, tone - 1))
         paint(self.ground, deep & streak, ramp, 2 if tone > 2 else 1)
         foot = wall & ~np.roll(wall, -2, 0) & ~np.roll(top, -2, 0)
-        if not dry:
-            paint(self.ground, foot, self.slime, 0)
-            paint(self.ground, foot & (self.noise(4, 6) > .55), self.slime, 1)
+        paint(self.ground, foot, self.slime, 0)
+        paint(self.ground, foot & (self.noise(4, 6) > .55), self.slime, 1)
         if fenders:
             posts = wall & (np.floor(self.x) % fenders < 3)
             paint(self.ground, posts, "steel", 0)

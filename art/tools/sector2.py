@@ -82,7 +82,7 @@ def terminal():
     y.add(H.boxes(2, 2, 41, tall=1, sparse=.1), 62, 214, (23, 45), tall=4)
     y.add(H.boxes(1, 2, 44, tall=2, sparse=0), 62, 386, (23, 31), tall=5)
     y.add(H.shed(48, 24, 8, 5, lights=3, doors=3, seed=6), -2, 536, (57, 44), tall=8)
-    for x, at, turn, load in ((37, 120, 0, "teal"), (43, 206, 180, None), (37, 330, 0, "redlead"), (43, 448, 180, "ochre")):
+    for x, at, turn, load in ((37, 120, 0, "tarnish"), (43, 206, 180, None), (37, 330, 0, "redlead"), (43, 448, 180, "ochre")):
         y.add(H.truck(load=load), x, at, (15, 33), heading=turn, tall=4)
     for at in range(56, 560, 72):
         y.lamp(47, at, 1.0, (5, 0))
@@ -109,7 +109,7 @@ def terminal_east():
     y.add(H.shed(70, 40, 9, 6, "brick", lights=4, doors=3, seed=64), 270, 356, (81, 65), tall=9)
     y.add(H.boxes(1, 2, 47, tall=1, sparse=0), 210, 118, (23, 25), tall=4)
     y.add(H.boxes(2, 2, 49, tall=1, sparse=.1), 210, 330, (23, 45), tall=4)
-    for x, at, turn, load in ((229, 130, 0, "ochre"), (235, 224, 180, "tin"), (229, 300, 0, "teal"), (229, 424, 0, "redlead")):
+    for x, at, turn, load in ((229, 130, 0, "ochre"), (235, 224, 180, "tin"), (229, 300, 0, "tarnish"), (229, 424, 0, "redlead")):
         y.add(H.truck(load=load), x, at, (15, 33), heading=turn, tall=4)
     for at in range(56, 400, 68):
         y.lamp(225, at, 1.0, (-5, 0))
@@ -126,7 +126,7 @@ def pier():
     y.rails([(240, 26), (240, 396)], 4.4)
     y.add(H.shed(150, 40, 9, 7, lights=9, doors=0, seed=12), 274, 116, (69, 171), heading=90, tall=9)
     y.add(H.shed(120, 40, 9, 7, lights=7, doors=0, seed=15), 274, 292, (69, 141), heading=90, tall=9)
-    for at, kind, ramp in ((60, "box", "brick"), (78, "box", "tin"), (96, "flat", "ochre"), (236, "tank", "teal"), (254, "tank", "redlead"), (330, "box", "brick")):
+    for at, kind, ramp in ((60, "box", "brick"), (78, "box", "tin"), (96, "flat", "ochre"), (236, "tank", "tarnish"), (254, "tank", "redlead"), (330, "box", "brick")):
         y.add(H.wagon(kind, ramp), 240, at, (11, 23), tall=3)
     y.add(H.engine(), 240, 116, (11, 29), tall=4)
     y.add(H.boxes(1, 3, 3, tall=1, sparse=0), 272, 206, (33, 27), tall=4)
@@ -185,7 +185,7 @@ def rail_yard():
         x, at = hub[0] + np.cos(a) * 47, hub[1] + np.sin(a) * 47
         y.rails([(hub[0] + np.cos(a) * 24, hub[1] + np.sin(a) * 24), (hub[0] + np.cos(a) * 36, hub[1] + np.sin(a) * 36)], 4, False, 1)
         y.add(H.shed(25, 26, 8, 5, "tin", lights=2, seed=int(a * -100)), x, at, (43, 43), heading=np.degrees(a) + 90, tall=8)
-    cars = (("box", "brick"), ("box", "tin"), ("tank", "teal"), ("flat", "tin"), ("box", "teal"), ("tank", "tin"))
+    cars = (("box", "brick"), ("box", "tin"), ("tank", "tarnish"), ("flat", "tin"), ("box", "tarnish"), ("tank", "tin"))
     for k, (x, first, last) in enumerate(((18, 150, 240), (44, 142, 280), (70, 74, 150))):
         for n, at in enumerate(range(first, last, 18)):
             y.add(H.wagon(*cars[(k * 2 + n // 2 + (n % 3 == 2)) % 6]), x + .5, at, (11, 23), tall=3)
@@ -288,7 +288,7 @@ def lock():
         y.line(flip([(199.5, 86), (199.5, 138)]), "timber", 3, 1.4)
         y.line(flip([(203.5, 86), (203.5, 138)]), "steel", 3, 1)
         y.add(H.tower(18, 14, 9, seed=5 + side), 135 + side * 98, 110, (29, 29), tall=7)
-        y.add(H.silo(4, 6, "redlead" if side < 0 else "teal", True), 135 + side * 84, 66, (15, 19), tall=6)
+        y.add(H.silo(4, 6, "redlead" if side < 0 else "tarnish", True), 135 + side * 84, 66, (15, 19), tall=6)
         y.add(H.boxes(1, 2, 90 + side, tall=1, sparse=0), 135 + side * 132, 150, (23, 25), tall=4)
         for at in (72, 158):
             y.lamp(135 + side * 80, at, .9, (-3 * side, 0))
@@ -334,7 +334,7 @@ def basin_west(fight=False):
     y.add(H.silo(9, 9, "tin", True), 2, 408, (23, 31), tall=8)
     y.add(H.silo(9, 9, "redlead", True), 2, 432, (23, 31), tall=8)
     y.add(H.shed(50, 26, 8, 5, lights=3, seed=53), 4, 490, (49, 71), heading=90, tall=8)
-    for at, kind, ramp in ((128, "box", "brick"), (146, "box", "tin"), (330, "tank", "teal"), (348, "tank", "tin"), (366, "box", "redlead")):
+    for at, kind, ramp in ((128, "box", "brick"), (146, "box", "tin"), (330, "tank", "tarnish"), (348, "tank", "tin"), (366, "box", "redlead")):
         y.add(H.wagon(kind, ramp), 31, at, (11, 23), tall=3)
     y.add(H.engine(), 31, 390, (11, 29), tall=4)
     for at in (30, 114, 190, 262, 384, 456):
@@ -367,7 +367,7 @@ def basin_east(fight=False):
     y.add(H.shed(110, 30, 9, 6, "tin", lights=7, seed=61), 266, 336, (53, 131), heading=90, tall=9)
     y.add(H.boxes(2, 3, 64, tall=2, sparse=0), 266, 446, (33, 53), tall=6)
     y.add(H.boxes(1, 2, 66, tall=1, sparse=0), 240, 300, (23, 25), tall=4)
-    y.add(H.truck(load="teal"), 239, 170, (15, 33), tall=4)
+    y.add(H.truck(load="tarnish"), 239, 170, (15, 33), tall=4)
     for at in (30, 122, 216, 300, 410, 500):
         y.lamp(250, at, .9, (-4, 0))
     y.puddles(rect(196, 12, 300, 528), amount=.2)

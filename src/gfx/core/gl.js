@@ -21,7 +21,6 @@ export class Gpu {
     const gl = this.gl;
     this.programs.length = 0;
     this.empty = gl.createVertexArray();
-    this.bound = null;
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.DITHER);

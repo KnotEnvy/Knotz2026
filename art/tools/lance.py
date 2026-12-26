@@ -10,7 +10,7 @@ from beams import held, runs
 from palette import ART
 from spray import Plate
 
-LAMP, WHITE = palette.load("squadrons")["lamp"], palette.load("bullets")["orchid"][4]
+LAMP, WHITE = palette.RAMPS["lamp"], palette.RAMPS["orchid"][4]
 DANGER = palette.RAMPS["danger"]
 INKS = [(f"lamp {i}", c) for i, c in enumerate(LAMP)] + [("orchid 4", WHITE)] + [(f"danger {i}", c) for i, c in enumerate(DANGER)] \
     + [(f"{r} {i}", palette.SECTOR3[r][i]) for r, i in (("crag", 4), ("crag", 5), ("crag", 6), ("basalt", 6), ("biolum", 2), ("biolum", 3))]
@@ -73,7 +73,6 @@ class Stream:
 
     def __init__(self, seed=23):
         rng = self.rng = np.random.default_rng(seed)
-        r = np.arange(LONG)
         lump = np.zeros(LONG)
         for head, length, high in ((21, 15, 2.4), (52, 11, 2.0), (37, 6, 1.2)):
             lump[(head + 1) % LONG] = max(lump[(head + 1) % LONG], high * .5)

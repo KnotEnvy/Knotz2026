@@ -69,29 +69,29 @@ def stroke(a, x, y, dx, dy, length, ink):
     a.line(round(x), round(y), round(x + dx * length), round(y + dy * length), ink)
 
 
-def hachure(a, ridge, length, ink=INK_SOFT, step=3, within=None):
+def hachure(a, ridge, length, within=None):
     """Hill shading the engraver's way: short strokes falling away from a ridge, long and short by turns."""
-    for n, ((x, y), (tx, ty)) in enumerate(walk(curve(ridge, 2, False), step)):
+    for n, ((x, y), (tx, ty)) in enumerate(walk(curve(ridge, 2, False), 3)):
         for side in (1, -1):
             reach = length * (1 if (n + (side > 0)) % 2 else .55)
             ex, ey = x - ty * side * reach, y + tx * side * reach
             if within is None or (0 <= int(ey) < H and 0 <= int(ex) < W and within[int(ey), int(ex)]):
-                stroke(a, x - ty * side, y + tx * side, -ty * side, tx * side, reach, ink)
+                stroke(a, x - ty * side, y + tx * side, -ty * side, tx * side, reach, INK_SOFT)
 
 
-def reef(a, line, ink=INK_SOFT):
+def reef(a, line):
     """Coral, as charts draw it: a broken row of small crosses."""
     for n, ((x, y), _) in enumerate(walk(curve(line, 2, False), 5)):
         x, y = round(x), round(y) + (n % 2)
-        a.rect(x - 1, y, 3, 1, ink)
-        a.rect(x, y - 1, 1, 3, ink)
+        a.rect(x - 1, y, 3, 1, INK_SOFT)
+        a.rect(x, y - 1, 1, 3, INK_SOFT)
 
 
-def rock(a, x, y, ink=INK):
-    a.rect(x, y - 2, 1, 1, ink)
-    a.rect(x - 1, y - 1, 3, 1, ink)
-    a.rect(x - 1, y, 3, 1, ink)
-    a.rect(x - 2, y + 1, 5, 1, ink)
+def rock(a, x, y):
+    a.rect(x, y - 2, 1, 1, INK)
+    a.rect(x - 1, y - 1, 3, 1, INK)
+    a.rect(x - 1, y, 3, 1, INK)
+    a.rect(x - 2, y + 1, 5, 1, INK)
 
 
 def light(a, x, y, turn=None, reach=14):
@@ -107,12 +107,12 @@ def light(a, x, y, turn=None, reach=14):
             a.line(round(x + np.cos(r) * 5), round(y + np.sin(r) * 5), round(x + np.cos(r) * reach), round(y + np.sin(r) * reach), INK_FAINT, dash=(2, 2))
 
 
-def anchor(a, x, y, ink=INK):
-    a.rect(x, y - 4, 1, 8, ink)
-    a.rect(x - 2, y - 2, 5, 1, ink)
-    a.rect(x - 1, y - 5, 3, 1, ink)
+def anchor(a, x, y):
+    a.rect(x, y - 4, 1, 8, INK)
+    a.rect(x - 2, y - 2, 5, 1, INK)
+    a.rect(x - 1, y - 5, 3, 1, INK)
     for dx, dy in ((-3, 1), (-3, 2), (-2, 3), (-1, 4), (3, 1), (3, 2), (2, 3), (1, 4)):
-        a.rect(x + dx, y + dy, 1, 1, ink)
+        a.rect(x + dx, y + dy, 1, 1, INK)
 
 
 def barb(a, x, y, dx, dy, ink=INK_SOFT, feathers=2):
@@ -161,10 +161,10 @@ def scale_bar(a, x, y):
     tiny(a, x + 27, y + 3, "30", INK_SOFT)
 
 
-def graticule(a, ox=10, oy=8, step=28):
-    for x in range(ox, W, step):
+def graticule(a):
+    for x in range(10, W, 28):
         a.rect(x, 0, 1, H, TINT)
-    for y in range(oy, H, step):
+    for y in range(8, H, 28):
         a.rect(0, y, W, 1, TINT)
 
 
@@ -184,7 +184,7 @@ def soundings(a, marks):
         a.say(x, y, text, "tiny", INK_FAINT, (6, 5))
 
 
-def plan(route, flagship=True):
+def plan(route):
     """The pencilled route, a ring where it starts and the flagship's mark where it ends."""
     a = Art(W, H)
     a.path(route, INK_SOFT, dash=(3, 3))

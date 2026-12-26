@@ -30,7 +30,6 @@ class Frame:
         self.normal = np.zeros((h, w, 3))
         self.z = np.full((h, w), -1e9)
         self.tone = np.zeros((h, w), np.int8)
-        self.base_tone = np.zeros((h, w), np.int8)
         self.locked = np.zeros((h, w), bool)
         self.marked = np.zeros((h, w), bool)
         self.glow = np.zeros((h, w), bool)

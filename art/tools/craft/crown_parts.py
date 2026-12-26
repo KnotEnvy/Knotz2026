@@ -53,7 +53,6 @@ def lancer(pal):
     s.tag("right", 4, 7)
     s.tag("lock", 8, 9)
     s.tag("spent", 10, 10)
-    s.point("tip", c, c + int(length) - 1)
     return s
 
 
@@ -113,7 +112,7 @@ def lids(pal):
         put(img, lid & (yy > c) & (off > 4), ash[2])
         put(img, lid & (off < 1.2), iron[1])
         put(img, lid & (off >= 1.2) & (off < 2.2), ash[5] if shut >= 1 else ash[4])
-        put(img, lid & ((xx - c) % 7 == 3) & (off > 3.2), ash[2] if True else ash[1])
+        put(img, lid & ((xx - c) % 7 == 3) & (off > 3.2), ash[2])
         put(img, lid & (d > r - 1.4), ash[1])
         if shut >= 1:
             seam = (d < r - 1) & (off < 0)

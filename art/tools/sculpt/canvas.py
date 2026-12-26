@@ -16,10 +16,6 @@ TINY = {
 }
 
 
-def text_width(s):
-    return len(s) * 4 - 1
-
-
 def draw_text(img, s, x, y, rgb):
     for ch in s:
         bits = TINY.get(ch, TINY[' '])
@@ -61,7 +57,3 @@ def put(dst, src, x, y):
     on = s[..., 3] > 0
     dst[y0:y1, x0:x1][on] = s[on]
     return dst
-
-
-def mirror(img):
-    return img[:, ::-1].copy()

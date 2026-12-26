@@ -133,7 +133,6 @@ WOUNDS = {
         wires=[[(-6, -29), (-4.5, -26.5), (-5.5, -24)], [(6.5, -30), (5, -28), (6, -26)], [(-31, -9), (-30, -5), (-31.5, -2)], [(-19, 8), (-17.5, 9.5), (-18.5, 12.5)]],
         fires=[(0.5, -28, 6.5), (-34, -3.5, 5.5), (-15, 7, 4.5), (15, 35, 3)]),
 }
-BROKEN = {1: ("nozzle_7",), 2: ("nozzle_7", "nozzle_2", "nozzle_4")}
 SMOKE = {1: {"smoke_1": (50, -30), "smoke_2": (63, -17)}, 2: {"smoke_3": (0, -28), "smoke_4": (-34, -4), "smoke_5": (-15, 38), "smoke_6": (-31, -34), "smoke_7": (0, -45)}}
 
 
@@ -227,7 +226,7 @@ def sculpt(phase=0):
         else:
             crate = m.rect(-54.4, -41.5, -45.6, -13)
             lid = 8.2 + m.bevel(crate, 1.2, 1.2)
-            old = m.add("pod2-1", crate, lid, 3.4, mat="patch", layer="hull")
+            m.add("pod2-1", crate, lid, 3.4, mat="patch", layer="hull")
             m.paint(Y > -15.2, "void", on=["pod2-1"])
             m.paint((Y > -17) & (Y <= -15.2), "trim", on=["pod2-1"])
             m.paint(Y < -39.6, "void", on=["pod2-1"])

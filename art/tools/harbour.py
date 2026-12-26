@@ -4,7 +4,7 @@ import numpy as np
 import forge
 from forge import Model, SPINE, ngon, rect
 
-BOXES = ("redlead", "teal", "ochre", "tin", "brick", "ivory", "slate")
+BOXES = ("redlead", "tarnish", "ochre", "tin", "brick", "ivory", "slate")
 
 
 def beam(m, a, b, wide, z, tall, ramp, part, base=3.2, gain=3, layer="hull", weight=1.0):
@@ -162,14 +162,14 @@ def hammerhead(arm=58, tail=24):
     """The dockyard's fixed giant: a lattice tower, a long arm one way and a counterweight the other."""
     m = Model()
     for x, y in ((-8, -8), (8, -8), (8, 8), (-8, 8)):
-        m.slab(rect(x - 2, y - 2, x + 2, y + 2), 0, 34, "teal", "leg", base=2.2, gain=3)
-    m.slab(rect(-10, -10, 10, 10), 33, 36, "teal", "deck", base=2.6, gain=3)
-    m.slab(ngon(0, 0, 8, 10), 36, 41, "teal", "ring", base=2.4, gain=3.4)
+        m.slab(rect(x - 2, y - 2, x + 2, y + 2), 0, 34, "tarnish", "leg", base=2.2, gain=3)
+    m.slab(rect(-10, -10, 10, 10), 33, 36, "tarnish", "deck", base=2.6, gain=3)
+    m.slab(ngon(0, 0, 8, 10), 36, 41, "tarnish", "ring", base=2.4, gain=3.4)
     for x in (-5.2, 5.2):
-        beam(m, (x, -tail), (x, arm), 3.4, 42, 5, "teal", "arm", base=3.4, gain=3.4, weight=1.2)
+        beam(m, (x, -tail), (x, arm), 3.4, 42, 5, "tarnish", "arm", base=3.4, gain=3.4, weight=1.2)
     for k, y in enumerate(np.arange(-tail + 3, arm, 8.5)):
-        beam(m, (-5, y), (5, y), 1.8, 43, 2.4, "teal", "tie", base=2.2)
-        beam(m, (-5 if k % 2 else 5, y), (5 if k % 2 else -5, min(arm, y + 8.5)), 1.3, 43, 1.6, "teal", "lace", base=1.7, weight=1.1)
+        beam(m, (-5, y), (5, y), 1.8, 43, 2.4, "tarnish", "tie", base=2.2)
+        beam(m, (-5 if k % 2 else 5, y), (5 if k % 2 else -5, min(arm, y + 8.5)), 1.3, 43, 1.6, "tarnish", "lace", base=1.7, weight=1.1)
     m.slab(rect(-9, -tail - 5, 9, -tail + 8), 40, 50, "concrete", "weight", inset=.05, base=3, gain=3)
     m.slab(rect(-7, -10, 7, 3), 46, 53, "brick", "winch", inset=.05, base=3.2, gain=3)
     m.slab(rect(-3, -8, 3, 1), 53, 54, "brick", "lid", base=3.8, gain=3)
@@ -348,7 +348,7 @@ def hull_on_blocks(length=150, beam_=42):
     return m
 
 
-def coaster(length=112, beam_=26, seed=4, loaded=True, light=False):
+def coaster(length=112, beam_=26, seed=4, light=False):
     """A feeder ship alongside: bow north, boxes in her waist, bridge aft. light: discharged, her hatches shut, in grey."""
     m = Model()
     h, b = length / 2, beam_ / 2
@@ -374,7 +374,7 @@ def coaster(length=112, beam_=26, seed=4, loaded=True, light=False):
     for r in range(3):
         for c in range(3):
             x, y = (c - 1.5) * 7.4 + .3, -h + 26 + r * 19.6
-            n_ = 0 if light else int(rng.integers(0 if loaded else -1, 3))
+            n_ = 0 if light else int(rng.integers(0, 3))
             if n_ < 1:
                 m.slab(rect(x, y, x + 6.8, y + 18), 7.4, 8.4, "steel", "hatch", base=2.4, gain=2, layer="deck")
                 continue

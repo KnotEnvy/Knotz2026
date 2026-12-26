@@ -24,6 +24,31 @@ def _bounds(image):
     return (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) else None
 
 
+def _drawn(raw):
+    """Everything in a file but its swatches: canvas, times, layers, cels, tags and slices."""
+    out, at = [raw[6:12]], 128
+    while at < len(raw):
+        size, _, old, duration, count = struct.unpack_from("<IHHH2xI", raw, at)
+        out.append(duration)
+        chunk = at + 16
+        for _ in range(count or old):
+            length, kind = struct.unpack_from("<IH", raw, chunk)
+            if kind != 0x2019:
+                out.append(raw[chunk:chunk + length])
+            chunk += length
+        at += size
+    return out
+
+
+def save(path, raw):
+    """A file is only written when something in it is drawn differently, so a rebuild touches nothing it did not change."""
+    path = Path(path)
+    if path.exists() and _drawn(path.read_bytes()) == _drawn(raw):
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(raw)
+
+
 def write(path, size, layers, durations, tags=(), slices=(), palette=(), hidden=()):
     """layers: [(name, [HxWx4 uint8 per frame])] bottom first. tags: [(name, first, last)].
     slices: [(name, [(from frame, x, y)])] one-pixel pivots. palette: [(name, rgb)]."""
@@ -63,9 +88,7 @@ def write(path, size, layers, durations, tags=(), slices=(), palette=(), hidden=
     data = b"".join(frames)
     header = struct.pack("<IHHHHHIHIIB3xHBBhhHH84x", len(data) + 128, 0xA5E0, len(durations), width, height, 32, 1,
                          100, 0, 0, 0, len(palette), 1, 1, 0, 0, 16, 16)
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(header + data)
+    save(path, header + data)
 
 
 def read(path, layer=None):

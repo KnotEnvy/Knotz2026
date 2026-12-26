@@ -615,7 +615,7 @@ def sea(frame, state, mirror):
 BRIGHT = {c("ivory", 4), c("ivory", 5), c("sand", 3), c("sand", 4)}
 
 
-def lying(land, reach=22):
+def lying(land):
     """What stands on the shore, upside down in the water under it and broken by the swell: light things keep their
     colour, dark ones only deepen the water. Returns the light pieces and where the water deepens."""
     solid = land.a[..., 3] > 0
@@ -625,7 +625,7 @@ def lying(land, reach=22):
         if not len(col):
             continue
         foot = col.max()
-        for k in range(1, min(reach, foot - col.min()) + 1):
+        for k in range(1, min(22, foot - col.min()) + 1):
             y = foot + k + 1
             sx = min(W - 1, x + (y % 4 == 1) - (y % 4 == 3))
             if y >= H or y % 2 or (k > 9 and y % 4) or (k > 5 and (x + y) % 5 == 0):

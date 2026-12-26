@@ -206,5 +206,5 @@ def billowed(grids, scale):
     return grids
 
 
-def frames(shots, scale=1.0, least=6, ramp=None, **look):
-    return [colourise(grid, ramp) for grid in billowed([drawn(shot, scale, least, **look) for shot in shots], scale)]
+def frames(shots, scale=1.0, least=6, **look):
+    return [colourise(grid) for grid in billowed([drawn(shot, scale, least, **look) for shot in shots], scale)]

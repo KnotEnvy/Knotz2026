@@ -3,7 +3,7 @@ import numpy as np
 
 import ase
 from draw import Art, outline, rounded, shift
-from faces import face, write
+from faces import write
 from palette import ART
 from tone import SWATCHES, c
 
@@ -137,15 +137,15 @@ def atlas_word():
     return word([letter_a(), letter_t(), letter_l(), letter_a(), letter_s()], 4)
 
 
-def engrave(mask, face_colour, line_colour, foot_colour, start=25):
+def engrave(mask, face_colour, line_colour, foot_colour):
     """Flat face; the lower part is ruled like the sea on an engraved chart, lines closing up toward the foot."""
     h, w = mask.shape
     out = np.zeros((h, w, 4), np.uint8)
     out[mask] = face_colour
-    for row in (start, start + 4, start + 7, start + 10, start + 12):
+    for row in (25, 29, 32, 35, 37):
         if row < h:
             out[row][mask[row]] = line_colour
-    out[start + 13:][mask[start + 13:]] = foot_colour
+    out[38:][mask[38:]] = foot_colour
     return out
 
 
@@ -243,15 +243,15 @@ rrrrrrrrrrrrrrrr
 """
 
 
-def icon(size=64):
+def icon():
     """App icon: the cyclone in ivory on vermilion, isobars closing round it."""
-    art = Art(size, size)
-    art.mask(rounded(size, size, 6), c("oxblood", 4))
+    art = Art(64, 64)
+    art.mask(rounded(64, 64, 6), c("oxblood", 4))
     for r in (27, 34, 42, 51):
-        art.ring(size / 2 + 5, size / 2 - 3, r, 1, c("oxblood", 3))
-    art.a[~rounded(size, size, 6)] = 0
+        art.ring(37, 29, r, 1, c("oxblood", 3))
+    art.a[~rounded(64, 64, 6)] = 0
     mark = cyclone(40)
-    x0, y0 = (size - mark.shape[1]) // 2, (size - 40) // 2
+    x0, y0 = (64 - mark.shape[1]) // 2, 12
     art.mask(shift(np.pad(mark, ((0, 4), (0, 4))), 2, 2), c("oxblood", 2), x0, y0)
     art.mask(mark, c("ivory", 5), x0, y0)
     low = mark.copy()

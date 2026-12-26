@@ -4,9 +4,9 @@ import { fly, heading } from './common.js';
 import { gunboat } from './gunboat.js';
 import { charge, exhaust, flight, leaning, wash, wound } from './life.js';
 
-const squadron = suffix => Object.fromEntries(['scout', 'wing', 'ace', 'bomber', 'carrier'].map(name => [name, art(`enemies/${name}${suffix}`)]));
-const RED = squadron('');
-const FLEETS = { 2: squadron('_harbour'), 3: squadron('_crown') };
+const squadron = (suffix, ...more) => Object.fromEntries(['scout', 'wing', 'ace', 'carrier', ...more].map(name => [name, art(`enemies/${name}${suffix}`)]));
+const RED = squadron('', 'bomber');
+const FLEETS = { 2: squadron('_harbour', 'bomber'), 3: squadron('_crown') };
 const of = view => FLEETS[view.game.stage] || RED;
 const WEAPONS = { scout: 'red', wing: 'amber', ace: 'cyan', bomber: 'rose', carrier: 'amber' };
 const SOUTH = 8, WASH = { bomber: [10, 5], carrier: [15, 9] };

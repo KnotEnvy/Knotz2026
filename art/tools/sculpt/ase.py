@@ -4,8 +4,7 @@ from pathlib import Path
 import numpy as np
 
 import aseio
-
-from .palette import ART
+from palette import ART
 
 
 def layer_names(path):
@@ -84,7 +83,3 @@ class Sheet:
         aseio.write(self.path, (self.w, self.h), stack, [ms for _, ms in self.frames], self.tags,
                     sorted(self.points.items()), self.pal.named(), self.hidden)
         return self.path
-
-
-def load(path, layer=None):
-    return aseio.read(path, layer)

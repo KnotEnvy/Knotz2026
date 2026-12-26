@@ -1,6 +1,6 @@
 import { art, layout } from '../core/atlas.js';
 
-export const lagoon = {
+const lagoon = {
   wind: 0.78,
   drift: 5,
   swellSpeed: 2.6,
@@ -38,7 +38,7 @@ export const lagoon = {
   },
 };
 
-export const harbour = {
+const harbour = {
   drawn: {
     waves: art('world/harbour_marks'),
     lace: art('world/harbour_lace'),
@@ -57,25 +57,13 @@ export const harbour = {
   bob: 1.3,
   ripple: 0.11,
   swell: [[84, 0.4, 0, 1.4], [58, 0.3, 0.4, 1.1], [120, 0.34, -0.3, 1.5], [41, 0.18, 0.8, 0.9]],
-  mid: { short: 15, long: 38, spread: 0.35, fan: 0.6, speed: 16 },
-  small: { short: 6, long: 14, spread: 0.6, fan: 0.8, speed: 11 },
-  chop: { count: 560, lengths: [4, 5, 6, 7, 7, 9, 11, 14], lie: -0.32, cover: 0.26, speed: 12 },
-  rollers: { count: 58, lengths: [20, 24, 28, 34], thick: 1, bow: 1.2, lie: -0.3, cover: 0.14, speed: 16 },
-  strength: [0.42, 0.34, 0, 1.6],
   sun: [0.5, 0.8],
-  depthNoise: 0.05,
-  shoal: [0.085, 0.01],
-  streak: 0.55,
   ramp: [
     '#091017', '#0b131b', '#0e1821', '#101c27', '#14222e', '#172834', '#1c2f3b', '#203642', '#253e4a', '#2a4652',
     '#31505a', '#385963', '#42646c', '#4b6e76', '#587a81', '#64878c', '#749498', '#84a2a4', '#96b0b0', '#a8bdbb',
   ],
-  level: [4.6, 2.6],
   foam: ['#5d7c86', '#93adb2', '#d2dfdc'],
   shade: '#6a7698',
-  lustre: 0.8,
-  shore: [1.5, 28, 5, 12],
-  caustic: [0, 0],
   roll: { length: 118, heading: 0.62, speed: 25, height: 1, lag: 0 },
   dawn: {
     ramp: [
@@ -85,20 +73,14 @@ export const harbour = {
     warm: ['#8a7460', '#c49a70', '#ffdc9c'],
     foam: ['#8c9c90', '#c8ceb4', '#f8eccc'],
     shade: '#7480a4',
-    cool: '#ffffff',
-    light: '#b88a68',
-    warmth: [0.3, 0],
-    gild: ['#a8845e', '#ffdc9c'],
     path: [24, 10, 250, 0.74, 0],
   },
   caps: [2.2, 0.1],
   fade: [0.012, 0.014],
-  cloud: { speed: 0.09, cover: 1.7, dark: 0.8 },
   wash: 1.2,
-  rain: [0.5, 1.7, 0.3, 0.3],
 };
 
-export const maelstrom = {
+const maelstrom = {
   drawn: null,
   wind: 1.1,
   drift: 9,
@@ -120,14 +102,12 @@ export const maelstrom = {
   foam: ['#2f5a68', '#5a9298', '#a9d4cf'],
   shade: '#5a6c90',
   lustre: 0.75,
-  shore: [1, 22, 3, 7],
-  caustic: [0, 0],
+  shore: 3,
   roll: { length: 146, heading: 0.72, speed: 19, height: 0.8, lag: 0.2 },
   dawn: {
     ramp: ['#060b16', '#0a1424', '#102036', '#182f48', '#24465e', '#386478', '#5c8c9a', '#94bcc2'],
     foam: ['#5c7f94', '#9fbfca', '#e6f2f0'],
     shade: '#5a6c98',
-    cool: '#ffffff',
     light: '#6f8fae',
     warmth: [0.2, 0],
     gild: ['#7d9fb6', '#eaf4f8'],
@@ -142,7 +122,7 @@ export const maelstrom = {
   eye: { x: 135, y: 200, radius: 96, power: 1 },
 };
 
-export const typhoon = {
+const typhoon = {
   drawn: {
     waves: art('world/typhoon_marks'),
     lace: art('world/typhoon_lace'),
@@ -158,27 +138,14 @@ export const typhoon = {
   bob: 3.2,
   ripple: 0.12,
   swell: [[168, 1.05, 0, 2.2], [118, 0.8, 0.34, 1.8], [230, 0.7, -0.24, 2.4], [74, 0.4, 0.7, 1.2]],
-  mid: { short: 18, long: 46, spread: 0.3, fan: 0.6, speed: 22 },
-  small: { short: 6, long: 16, spread: 0.55, fan: 0.8, speed: 15 },
-  chop: { count: 460, lengths: [5, 7, 9, 11, 14, 19], lie: -0.12, cover: 0.42, speed: 17 },
-  rollers: { count: 44, lengths: [30, 38, 48, 60], thick: 3, bow: 0.7, lie: -0.1, cover: 0.34, speed: 24 },
-  strength: [0.52, 0.4, 0, 2.4],
-  streak: 0.3,
   sun: [-0.2, 0.95],
-  depthNoise: 0.05,
-  shoal: [0.05, 0],
   ramp: [
     '#050c10', '#060e13', '#081318', '#0a181d', '#0d1e23', '#102529', '#142e31', '#183639',
     '#1e4042', '#234b4b', '#2c5856', '#356662', '#45766e', '#558679', '#6c9888', '#83aa98',
   ],
-  level: [4.6, 2.35],
   foam: ['#5d8580', '#94b3a7', '#cfdccc'],
   shade: '#6d8494',
-  lustre: 0.45,
-  shore: [1.4, 22, 6, 7],
-  caustic: [0, 0],
   mountain: { length: 190, heading: 1.249, speed: 26, height: 1.25, breaks: 0.7 },
-  roll: null,
   dawn: {
     ramp: [
       '#060d0f', '#070f12', '#091417', '#0b191c', '#0e2022', '#112627', '#152e2e', '#193736',
@@ -188,17 +155,11 @@ export const typhoon = {
     lump: ['#6f8272', '#aab094', '#e0d6b4', '#fff0cc'],
     warm: ['#7a7a52', '#b8a064', '#f2d898'],
     shade: '#6f7c86',
-    cool: '#ffffff',
-    light: '#c08a4e',
-    warmth: [0.46, 0],
-    gild: ['#7f6c46', '#b8965e'],
     path: [90, 150, 330, 0.74, 0],
   },
   caps: [2.9, 0.12],
   fade: [0.009, 0.014],
-  cloud: { speed: 0.1, cover: 1.4, dark: 0.9 },
   wash: 1.5,
-  rain: [0.8, 1.9, 0.42, 0.5],
 };
 
 export const states = { lagoon, harbour, maelstrom, typhoon };

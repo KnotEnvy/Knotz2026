@@ -46,7 +46,7 @@ def spot(point):
     return sq.project(point, HEADING, CENTRE)
 
 
-SLICES = {"bay": spot((0, 0, 4)), "gun_l": spot((8.6, -22.0, 5.0)), "gun_r": spot((-8.6, -22.0, 5.0)),
+SLICES = {"gun_l": spot((8.6, -22.0, 5.0)), "gun_r": spot((-8.6, -22.0, 5.0)),
           "nozzle_l": spot((8.6, 23.4, 3.0)), "nozzle_r": spot((-8.6, 23.4, 3.0))}
 DRONE = ["e.......c",
          "de.....cb",

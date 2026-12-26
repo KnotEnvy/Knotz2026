@@ -187,7 +187,7 @@ def raft():
     """A life float with its canopy up and a lamp still burning."""
     m = Model()
     m.slab(ngon(0, 0, 6.4, 10, 11), -2, 2.4, "tin", "tube", base=2.6, gain=4)
-    m.slab(ngon(0, -1, 4.6, 10, 7), 2.4, 7, "teal", "canopy", inset=.5, base=2.4, gain=4)
+    m.slab(ngon(0, -1, 4.6, 10, 7), 2.4, 7, "tarnish", "canopy", inset=.5, base=2.4, gain=4)
     m.slab(rect(-2, 5, 2, 8), 2.6, 3, "smoke", "door", base=.6, gain=0)
     m.slab(ngon(0, 0, 1, 6), 7, 9, "sodium", "lamp", base=3, gain=0, layer="glow", weight=2)
     return m
@@ -295,9 +295,9 @@ def freighter(length=188, beam_=40):
     for k, (y0, y1) in enumerate(((-h + 28, -h + 46), (-h + 52, -h + 74), (h - 74, h - 54), (h - 48, h - 30))):
         half = b * (.44 if k == 0 else .6)
         m.slab(rect(-half - 1.4, y0 - 1.4, half + 1.4, y1 + 1.4), 8, 10.4, "steel", f"coaming{k}", base=1.8, gain=3, layer="deck")
-        m.slab(rect(-half, y0, half, y1), 10.4, 13, "teal", f"tarp{k}", inset=.06, base=1.7, gain=3, layer="deck")
+        m.slab(rect(-half, y0, half, y1), 10.4, 13, "tarnish", f"tarp{k}", inset=.06, base=1.7, gain=3, layer="deck")
         for x in np.arange(-half + 4, half - 1, 5):
-            m.paint(rect(x, y0, x + 1, y1), "teal", f"tarp{k}", shift=-1, layer="deck")
+            m.paint(rect(x, y0, x + 1, y1), "tarnish", f"tarp{k}", shift=-1, layer="deck")
     for x, y, w, d, tall, ramp in ((-6, -h + 61, 5, 11, 5, "ochre"), (5, -h + 62, 5, 11, 5, "ochre"), (-4, h - 66, 9, 7, 6, "timber"), (6, h - 63, 6, 8, 4, "redlead"), (3, h - 40, 10, 8, 5, "timber")):
         m.slab(rect(x - w / 2, y - d / 2, x + w / 2, y + d / 2), 13, 13 + tall, ramp, f"cargo{x}{y}", inset=.08, base=2, gain=3, layer="super")
         if ramp == "ochre":
@@ -362,7 +362,7 @@ def barque(length=150, beam_=25):
     for y0, y1, half, tall in ((-h + 30, -h + 42, 5, 5), (-14, 4, 5.4, 6), (h - 30, h - 8, 7, 6)):
         m.slab(rect(-half, y0, half, y1), 7.6, 7.6 + tall, "tin", f"cabin{y0:.0f}", inset=.05, base=2.2, gain=3, layer="super")
     for y0 in (-26, 14):
-        m.slab(rect(-4.4, y0, 4.4, y0 + 8), 7.6, 9.6, "teal", f"hatch{y0}", inset=.06, base=1.8, gain=3, layer="deck")
+        m.slab(rect(-4.4, y0, 4.4, y0 + 8), 7.6, 9.6, "tarnish", f"hatch{y0}", inset=.06, base=1.8, gain=3, layer="deck")
     for n, (y, reach) in enumerate(((-h + 48, 23), (6, 25), (h - 36, 19))):
         m.slab(ngon(0, y, 1.6, 6), 7, 62 - n * 4, "ochre", "mast", inset=.4, base=2.4, gain=2, layer="super", weight=1.6)
         for k, z in enumerate((22, 34, 45)):

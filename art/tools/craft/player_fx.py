@@ -453,9 +453,9 @@ NN3NNN3NN
 """])
 
 
-def centred(rows, legend, pal, w, h, top=0):
+def centred(rows, legend, pal, w, h):
     art = stamp(rows, legend, pal)
-    return put(blank(w, h), art, (w - art.shape[1]) // 2, top)
+    return put(blank(w, h), art, (w - art.shape[1]) // 2, 0)
 
 
 def glowing(group, name, w, h, frames, ms, tag, legend, pal, pivot=None):

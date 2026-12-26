@@ -120,7 +120,7 @@ def lights(land):
         if over or land[at][0]:
             lamp[at] = max(lamp[at][0], power)
 
-    def city(x, j, r, u=(4, 1), v=(-1, 3), heart=.24, lobes=(1, .3, .5), dense=1.0):
+    def city(x, j, r, u=(4, 1), v=(-1, 3), heart=.24, lobes=(1, .3, .5)):
         """Blocks on a slanted grid thinning outward from a solid heart, with broad avenues along both ways of the grid."""
         k, phase, deep = lobes
         edge = lambda a: r * (1 + deep * .35 * np.sin(k * a + phase) + .12 * np.sin(5 * a + phase * 3))
@@ -132,7 +132,7 @@ def lights(land):
                 if d > 1.25:
                     continue
                 avenue = a % 6 == 0 or b % 6 == 0
-                if rng.random() < dense * (1.15 - d * (.55 if avenue else .85)):
+                if rng.random() < 1.15 - d * (.55 if avenue else .85):
                     put(px, pj, .9 if d < .42 else .55 if d < .85 or avenue and d < 1.1 else .25)
                 for (ux, uj), main in ((u, b % 6 == 0), (v, a % 6 == 0)):
                     if main and d < 1.2 or d < .5:

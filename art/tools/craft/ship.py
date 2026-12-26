@@ -101,10 +101,10 @@ def _tube(m, cx, y0, y1, z0, z1, rx0, ry0, rx1, ry1, ramp, part, n=12, cap=True,
         m.face(top, ramp, part, **kw)
 
 
-def funnel(m, cx, y, rx, ry, z0, z1, rake=2.0, band=True):
+def funnel(m, cx, y, rx, ry, z0, z1, rake=2.0):
     height = z1 - z0
     at = lambda t: (y + rake * t, z0 + height * t, rx * (1 - .1 * t), ry * (1 - .1 * t))
-    spans = [(0, .5, "gunmetal", 3.6), (.5, .74, "amber", 1.9), (.74, 1, "gunmetal", 1.9)] if band else [(0, .7, "gunmetal", 3.6), (.7, 1, "gunmetal", 1.9)]
+    spans = [(0, .5, "gunmetal", 3.6), (.5, .74, "amber", 1.9), (.74, 1, "gunmetal", 1.9)]
     for n, (a, b, ramp, base) in enumerate(spans):
         ya, za, xa, da = at(a)
         yb, zb, xb, db = at(b)
