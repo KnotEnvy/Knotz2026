@@ -2,6 +2,7 @@ import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP }
 import { core } from './sim/core.js';
 import { tempo } from './sim/tempo.js';
 import { reserves } from './sim/reserves.js';
+import { rings } from './sim/rings.js';
 import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
 import { player, SHIP_IDS } from './sim/player.js';
@@ -26,6 +27,7 @@ import { scavengers } from './sim/scavengers.js';
 import { sectorFour } from './sim/sector4.js';
 import { sectorFive } from './sim/sector5.js';
 import { echoes } from './sim/echoes.js';
+import { shades } from './sim/shades.js';
 import { satellites } from './sim/satellites.js';
 import { sectorSix } from './sim/sector6.js';
 import { bossFrame } from './sim/bosses/frame.js';
@@ -65,6 +67,7 @@ Object.assign(
   core,
   tempo,
   reserves,
+  rings,
   waters,
   medals,
   player,
@@ -89,6 +92,7 @@ Object.assign(
   sectorFour,
   sectorFive,
   echoes,
+  shades,
   satellites,
   sectorSix,
   bossFrame,

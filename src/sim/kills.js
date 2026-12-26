@@ -118,6 +118,7 @@ export const kills = {
     this._dropFrom(e, [...drops, ...recovery]);
     if (wipe) Object.assign(this._event('squadronBonus', e.x, e.y), wipe);
     this._event('enemyDown', e.x, e.y, e.type);
+    if (e.quay) this._lightQuay(e);
     if (ACT_TWO_TYPES.has(e.type)) this._actTwoKill(e);
   },
   _rollDrops(e, actOne) {
@@ -125,7 +126,7 @@ export const kills = {
     const rescued = e.rescue && this.threat < this._rescueThreat();
     const formation = e.squad && FORMATION_TYPES.has(e.type);
     if (rescued && (actOne || !e.drop)) drops.push('power');
-    else if (!e.drop && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0.035)) {
+    else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0.035)) {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
       if (type) drops.push(type);
     }

@@ -1,5 +1,6 @@
 import { LOW_THREAT } from './threat.js';
-import { COURSES, courseAt, eyeAt } from './courses.js';
+import { COURSES, courseAt } from './courses.js';
+import { RINGS } from './rings.js';
 
 const SQUADS = {
   loopL: [['loop', 1, 6]],
@@ -21,9 +22,9 @@ const SQUADS = {
   scissor: [['scissor', 1, 6], ['scissor', -1, 6]],
   chase: [['chase', 1, 5], ['chase', -1, 5]],
 };
-const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170], eye: [475, 65, -130] };
+const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
 for (const [name, { x, y }] of Object.entries(COURSES)) START[name] = [x, 540 - x, y];
-const EYEWALL = { count: 8, stagger: 0.27, hp: 420 };
+const EYEWALL = { count: 20, hp: 620 };
 const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
 export const SECOND_BURST_THREAT = 0.65;
 const SIDE_LEAD = 0.45;
@@ -43,9 +44,10 @@ export const squadrons = {
       });
   },
   _spawnEyewall() {
-    const { count, stagger, hp } = EYEWALL;
-    for (const side of [1, -1]) this._spawnSquadron('eye', side, count, { plain: true, rescue: false, hp, stagger, wait: 0 });
-    this._tell(65, 874, 0, -1, 1.2);
+    const { count } = EYEWALL, hp = EYEWALL.hp * this._mettle(37), squad = this._newSquad(true);
+    for (let i = 0; i < count; i++) Object.assign(this._enemy('interceptor', 270, -200, { path: 'eye', squad, hp }), { ring: 'eye', slot: i / count, y0: 0 });
+    for (const x of [90, 270, 450]) this._tell(x, 874, 0, -1, 1);
+    this.events.push({ type: 'squadronEnter', x: 270, y: 0, value: count, path: 'eye', side: 1 });
   },
   _spawnSquadron(path, side, count = 6, o = {}) {
     const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
@@ -87,7 +89,8 @@ export const squadrons = {
     });
   },
   _updateInterceptor(e, h, p) {
-    const [x, y, vx, vy] = this._interceptorPath(e);
+    const [x, y, vx, vy] = e.ring ? this._ringPath(e, h) : this._interceptorPath(e);
+    if (e.ring && e.age > RINGS[e.ring].holds) e.loose = true;
     Object.assign(e, { x, y, vx, vy, angle: Math.atan2(-vx, vy), hidden: e.age < 0 || y > 905 || x < -20 || x > 560 });
     if (e.age < 0) return;
     if (e.fired === 0 && this.threat < LOW_THREAT) e.fired = 1;
@@ -118,7 +121,6 @@ export const squadrons = {
   },
   _interceptorPath(e) {
     const t = Math.max(0, e.age), s = e.side, v = e.speed;
-    if (e.path === 'eye') return eyeAt(s, t);
     if (COURSES[e.path]) return courseAt(COURSES[e.path], s, t);
     if (e.path === 'loop') {
       const yL = e.loopY, R = e.loopR, dive = (yL - e.y0) / v, w = v / R, turn = 3 * Math.PI;
