@@ -1,4 +1,4 @@
-import { lightningAt } from '../timeline.js';
+import { interludeLength, lightningAt } from '../timeline.js';
 import { panOf } from './voices.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite']), HUGE = new Set(['mini', 'station', 'foundry']), MEDIUM = new Set(['ace', 'turret', 'gunboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
@@ -40,24 +40,28 @@ class Trigger {
   }
   release(t, quiet = false) { if (!this.front) return; for (const v of [this.front, this.run]) this.sounds.voices.stop(v, t, 0.025); this.front = this.run = null; if (!quiet) this.sounds.play('gun.' + this.ship + '.tail', { x: this.x }); }
 }
-const struck = (name, grip) => (c, e, g, t) => { c.trigger.touch(t, grip); c.play(name, { x: e.x, gain: -6 * c.tire('hit', 0.13, 0.9) }); };
+const struck = (name, grip, every) => (c, e, g, t) => { c.trigger.touch(t, grip); if (t < (c.due.get(name) ?? 0)) return; const worn = c.tire('hit', 0.18, 1.1); c.due.set(name, t + every * (0.6 + 1.6 * c.random() + worn)); c.play(name, { x: e.x, gain: -7 * worn }); };
+const weary = name => (c, e) => c.play(name, { x: e.x, gain: -6 * c.tire('dart', 0.25, 2) });
+const BURSTS = [0.16, 0.32, 0.64, 0.8, 0.96, 1.12], BREAKUP = 1.34, SINKING = 2.6;
+const collapse = (x, length) => { const parts = BURSTS.map((at, i) => ({ at, name: 'boss.burst', gain: i - 6 })); parts.push({ at: BREAKUP, name: 'boss.end', gain: 2 }); for (let at = SINKING, i = 0; at < length - 2.2; at += 0.55 + 0.2 * i++) parts.push({ at, name: 'boss.burst', gain: -7 - 2 * i }); return { x, parts }; };
 const clip = v => Math.max(-1, Math.min(1, v));
 function brush(c, e, g) {
   if (!c.once('brush')) return; const at = panOf(g.player?.x), side = e.x < (g.player?.x ?? 270) ? -1 : 1, near = Math.max(0, Math.min(1, e.value));
   c.play('brush', { sweep: [clip(at + side * 0.12), clip(at + side * 0.75)], gain: -6 * (1 - near) - 5 * c.tire('brush', 0.22, 0.7), rate: 0.92 + near * 0.22 });
 }
+const CHAIN = [0, 4, 2, 7, 4, 9, 7, 12, 9];
 function medal(c, e, g, t) {
   if (!c.once('medal')) return; if (t - (c.medalAt ?? -9) > 0.7) c.medals = 0; c.medalAt = t; const k = c.medals++;
-  c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - Math.min(4, k * 0.35), rate: step(Math.min(k, 7)) });
+  c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - Math.min(6, k * 0.6), rate: 2 ** (CHAIN[Math.min(k, 7 + k % 2)] / 12) });
 }
 
 const BOSS_SHOT = { 2: 'aurelia.shot', 3: 'crown.shot', 4: 'leviathan.shot', 5: 'halcyon.shot', 6: 'sovereign.shot' };
 const opening = (c, e, g) => c.play(g.stage === 3 ? 'crown.gate' : 'boss.open', { x: e.x });
 
 export const HANDLERS = {
-  shoot: (c, e, g, t) => c.trigger.pull(e, g.player ?? {}, t), missileLaunch: p('missile'), sidewinderLaunch: (c, e) => c.play('sidewinder', { x: e.x, gain: -6 * c.tire('dart', 0.25, 2) }), torpedoLaunch: p('torpedo'),
-  reflect: p('reflect'), orbitalEat: p('intercept'), flakEat: p('intercept'),
-  chipHit: struck('hit.chip', 0.45), railHit: struck('hit.rail', 0.45), missileHit: p('hit.missile'), bossArmorHit: struck('hit.armour', 0.6), bossCoreHit: struck('hit.core', 0.75), rollStrike: p('roll.strike'),
+  shoot: (c, e, g, t) => c.trigger.pull(e, g.player ?? {}, t), missileLaunch: p('missile'), sidewinderLaunch: weary('sidewinder'), torpedoLaunch: p('torpedo'),
+  reflect: p('reflect'), orbitalEat: weary('intercept'), flakEat: weary('intercept'),
+  chipHit: struck('hit.chip', 0.45, 0.16), railHit: struck('hit.rail', 0.45, 0.16), missileHit: p('hit.missile'), bossArmorHit: struck('hit.armour', 0.6, 0.17), bossCoreHit: struck('hit.core', 0.75, 0.17), rollStrike: p('roll.strike'),
   explode, squadronBonus: p('squadron', { x: 270, delay: 0.09 }), drop: p('drop'), pickup,
   powerUp: (c, e, g, t) => (c.trigger.rise(t), c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }), escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }), signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }), reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
@@ -70,7 +74,7 @@ export const HANDLERS = {
   wave: (c, e) => { const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = c.wing = -c.wing; c.play(name, { delay: 0.35, sweep: [-0.7 * side, 0.6 * side] }); c.play('flyby.light', { delay: heavy ? 1 : 0.75, sweep: [0.7 * side, -0.5 * side], gain: -2, rate: 1.12 }); },
   flank: c => { for (const side of [-1, 1]) c.play('flyby.light', { sweep: [0.85 * side, 0], delay: side > 0 ? 0.3 : 0.06, gain: 3 }); },
   lane: p('alert.lane', { x: 270 }), lanceLock: p('alert.charge'), laserWarn: p('alert.charge'), empCharge: p('alert.charge'), flakMark: p('alert.lane', { x: 270 }), lanceFire: p('beam.fire'), laserFire: p('beam.fire'), lanceCancel: opening,
-  bossEnter: p('boss.enter', { x: 270 }), bossPhase: (c, e) => c.play('boss.phase', { x: 270, take: Number(e.value) > 2 ? 1 : 0 }), bossGuard: p('boss.guard'), bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }), bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }), bossDown: p('boom.boss', { x: 270 }),
+  bossEnter: p('boss.enter', { x: 270 }), bossPhase: (c, e) => c.play(Number(e.value) > 2 ? 'boss.last' : 'boss.phase', { x: 270 }), bossGuard: p('boss.guard'), bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }), bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }), bossDown: (c, e, g) => { c.play('boom.boss', { x: e.x }); c.falling = collapse(e.x, g.stage === 3 ? 0 : interludeLength(g)); },
   reactorOpen: p('reactor.open'), coreExposed: opening, reactorBreak: p('reactor.break'), broadside: p('leviathan.broadside'), turretDown: (c, e, g) => c.play(g.boss && g.stage === 4 ? 'leviathan.turret' : 'boom.medium', { x: e.x }), bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }), gunnerFire: p('shot.fan'), echoFire: p('shot.fast'), flakBurst: p('boom.small'), mineBurst: p('boom.medium'), empPulse: p('halcyon.pulse'),
   hullEnter: p('flyby.heavy'), foundryEnter: p('flyby.heavy'), stationEnter: p('flyby.heavy'), satelliteEnter: p('flyby.heavy'), boxEnter: p('flyby.heavy'), squadronEnter: p('flyby.light'), skyAceDodge: p('flyby.light', { rate: 1.3 }), droneLaunch: p('sidewinder', { gain: -3 }),
   hullDown: p('boom.huge'), foundryDown: p('boom.huge'), stationDown: p('boom.huge'), wingBreak: p('boom.huge', { delay: 0.5 }), mirrorShatter: p('mirror.break', { delay: 0.3 }), scavengerSteal: p('salvage.lost'), scavengerEscape: p('salvage.lost'), scavengerDrop: p('drop'), tetherLaunch: p('flyby.light', { rate: 0.8 }), tetherCut: p('salvage.get'), tetherLost: p('salvage.lost'), sovereignGrow: p('boss.guard'), mirrorCopy: p('mirror.copy'), echoSpawn: p('shot.fast'), shardBreak: p('intercept'),
@@ -79,7 +83,7 @@ export const PRIORITY = new Set(['playerHit', 'lifeLost', 'bomb', 'shieldBreak',
 export const QUIET = new Set(['hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete', 'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain']);
 
 export class Events {
-  constructor(voices) { this.voices = voices; this.ships = new Set(['kestrel', 'manta', 'wraith']); this.trigger = new Trigger(this); this.wing = 1; this.chain = 0; this.chainAt = -9; this.siren = null; this.tired = new Map(); this.batch = { types: new Set(), booms: 0, used: new Set() }; }
+  constructor(voices) { this.voices = voices; this.ships = new Set(['kestrel', 'manta', 'wraith']); this.trigger = new Trigger(this); this.wing = 1; this.chain = 0; this.chainAt = -9; this.siren = null; this.tired = new Map(); this.due = new Map(); this.falling = null; this.batch = { types: new Set(), booms: 0, used: new Set() }; }
   random() { return this.voices.random(); }
   has(type) { return this.batch.types.has(type); }
   once(key) { if (this.batch.used.has(key)) return false; this.batch.used.add(key); return true; }
@@ -90,8 +94,14 @@ export class Events {
     if (this.has('salvageRecover') || this.has('wakeConvert')) { if (t - this.chainAt > 1) this.chain = 0; this.chainAt = t; }
     for (const first of [true, false]) for (const e of events) if (e && PRIORITY.has(e.type) === first) HANDLERS[e.type]?.(this, e, game, t);
   }
+  fall(s) {
+    if (!this.falling) return; if (s.interlude < 0) { this.falling = null; return; }
+    const { x, parts } = this.falling, now = s.interlude * s.interludeLength;
+    while (parts.length && parts[0].at <= now) { const { name, gain } = parts.shift(); this.play(name, { x: name === 'boss.end' ? 270 : x + 220 * (this.random() - 0.5), gain }); }
+  }
   watch(game, dt, s, t) {
     this.now = t;
+    this.fall(s);
     if (!s.live) { this.voices.stop(this.siren, t, 0.02); this.siren = null; this.trigger.release(t, true); return; }
     this.trigger.follow(game.player, t, dt * (game.tempo ?? 1));
     if (s.warning >= 0 && s.warning < 0.95) { if (!this.siren) this.siren = this.play('alert.boss', { x: 270, offset: s.warning > 0.02 ? s.warning * 3.2 : 0 }); } else this.siren = null;

@@ -14,7 +14,7 @@ const round = (v, k = 1e4) => Math.round(v * k) / k;
 
 const GLOSS = [['pk', 340, 0.7, -2.2], ['hs', 4200, 0.7, 4]];
 function finish(name, chans) {
-  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(crown|leviathan|halcyon|sovereign|mirror)\.|^(alert\.boss|boss\.phase|brush|medal|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
+  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(crown|leviathan|halcyon|sovereign|mirror)\.|^(alert\.boss|boss\.(phase|last|burst|end)|hit\..*|intercept|brush|medal|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
   let top = 0; for (const c of chans) for (const v of c) top = Math.max(top, Math.abs(v));
   if (top > 0.89) for (const c of chans) scale(c, 0.89 / top);
   return chans;
@@ -74,7 +74,7 @@ function takes() {
   }
   return banks;
 }
-const RATES = { weather: 24000, wide: 32000, combat: 32000 };
+const RATES = { weather: 24000, wide: 32000, combat: 32000, boss: 32000 };
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};
