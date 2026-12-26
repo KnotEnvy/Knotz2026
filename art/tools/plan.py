@@ -1,4 +1,4 @@
-"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3] [4]
+"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3] [4] [5]
 
 Pieces are named with the stage height of their south edge. Writes art/world/sectorN.json, with each chunk's lamps and lively spots as offsets from its centre.
 """
@@ -81,7 +81,35 @@ def four():
     return dict(sector=4, width=270, length=5700, loop=[5160, 6240], speed=60, pieces=pieces, life=life), {"rig": None}
 
 
-PLANS = {2: two, 3: three, 4: four}
+def five():
+    """Above the storm. Chapters: breaking out, the cloud cities, the anvil, the well, the works, the furnaces, the last of the light where HALCYON waits."""
+    stand = lambda name, x, y, **more: dict(sprite=name, x=x, y=y, layer="stand", **more)
+    hang = lambda name, x, y, **more: dict(sprite=name, x=x, y=y, layer="hang", **more)
+    gap = lambda x, y, rx, ry, power=1, soft=.5: dict(x=x, y=y, rx=rx, ry=ry, power=power, soft=soft)
+    canyon = lambda wide, *points: [gap(x0 + (x1 - x0) * k / 5, y0 + (y1 - y0) * k / 5, wide, wide * 1.1, .9, .7) for (x0, y0), (x1, y1) in zip(points, points[1:]) for k in range(6)]
+    fall = lambda x, y, power=.9: [gap(x + 18 * k, y - 42 * k, 40 + 9 * k, 52, power - .15 * k, .9) for k in range(5)]
+    openings = [
+        gap(70, 120, 150, 120), gap(230, 330, 110, 130), gap(40, 520, 90, 120, .9), gap(200, 690, 120, 90, .8),
+        *canyon(44, (150, 860), (110, 1060), (150, 1260), (96, 1460), (140, 1680), (120, 1840)), gap(230, 1330, 60, 50, .8),
+        gap(250, 2290, 70, 80, .8), gap(20, 2460, 70, 90, .8), gap(140, 2930, 172, 300, 1, .34),
+        *canyon(34, (150, 3400), (196, 3560), (150, 3760), (90, 3930), (130, 4120), (190, 4300)), gap(30, 3560, 50, 80, .7),
+        gap(210, 4560, 80, 90, .9), gap(60, 4830, 90, 80, .9), gap(220, 5070, 70, 110, .9), gap(90, 5290, 80, 70, .8),
+        *canyon(50, (135, 5490), (120, 5760), (150, 6000), (128, 6240), (135, 6510)), gap(250, 5860, 60, 60, .7), gap(20, 6130, 60, 70, .7),
+    ]
+    soot = [*fall(120, 3940, .6), *fall(190, 4470), *fall(20, 4720), *fall(210, 4960), *fall(30, 5180, .8), *fall(236, 5290, .7), *fall(210, 5930, .5)]
+    life = [
+        stand("tower_c", 236, 560), stand("tower_a", 28, 800),
+        stand("tower_b", 246, 960), stand("tower_e", 14, 1130), stand("tower_c", 216, 1230), stand("tower_d", 250, 1420), stand("tower_a", 30, 1450), stand("tower_e", 224, 1700), stand("tower_b", 8, 1760), stand("tower_c", 92, 1920), stand("tower_a", 256, 1960),
+        hang("anvil", 138, 2230, lift=30), stand("tower_d", 20, 2590), stand("tower_c", 240, 2570), stand("tower_a", 262, 3260), stand("tower_b", 4, 3330),
+        hang("sky_balloon", 60, 3470, lift=26), stand("mooring_mast", 232, 3540, tall=1), hang("airship", 238, 3765, vy=5, lift=40), hang("sky_pipeline", 135, 3850, lift=34), stand("mooring_mast", 34, 4020, tall=1), hang("airship", 52, 4215, vy=4, lift=40), stand("tower_c", 244, 4120), hang("sky_balloon", 214, 4260, lift=26),
+        stand("flare_stack", 222, 4400, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1), stand("flare_stack", 246, 4690, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1), hang("sky_balloon", 92, 4960, lift=26), stand("flare_stack", 24, 5080, burn=1), stand("flare_stack", 62, 5150, burn=1), hang("sky_pipeline", 135, 5240, lift=34), stand("mooring_mast", 238, 5400, tall=1), stand("tower_a", 16, 5420),
+        stand("tower_e", 250, 5600), stand("tower_b", 6, 5700), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, burn=1), stand("tower_d", 262, 6060), stand("tower_c", 26, 6170), stand("tower_a", 238, 6310), stand("mooring_mast", 20, 6400, tall=1), stand("tower_e", 262, 6480),
+    ]
+    return dict(sector=5, width=270, length=6000, loop=[5460, 6540], speed=60, openings=openings, soot=soot, pieces=[], life=life), {}
+
+
+PLANS = {2: two, 3: three, 4: four, 5: five}
+AIRBORNE = (5, 6)
 
 
 def drawn(name):
@@ -89,6 +117,10 @@ def drawn(name):
     depth = aseio.read(ART / f"world/{name}.aseprite", "depth")[0]
     h, w = depth.shape[:2]
     return name, dict(home=0, h=h, w=w, solid=depth[..., 3] > 0, lamps=[], marks={})
+
+
+def life_ahead(plan):
+    return [{k: v for k, v in e.items() if v is not None} for e in plan["life"]]
 
 
 def survey(chunks, name):
@@ -121,6 +153,9 @@ def compose(number, pool):
         if e["layer"] != "air" and (e["layer"] != "sea" or "vy" not in e) and e["sprite"] in MOORED:
             w, h = MOORED[e["sprite"]]
             land[top - e["y"] - h // 2:top - e["y"] + h // 2, FAR + e["x"] - w // 2:FAR + e["x"] + w // 2] = True
+    if number in AIRBORNE:
+        stage.save({**plan, "life": sorted(life_ahead(plan), key=lambda e: -e["y"])}, ART / f"world/sector{number}.json")
+        return []
     solid = land[top - plan["loop"][1]:, FAR:-FAR]
     plan = {**plan, "pieces": pieces, "lanes": stage.lanes(solid)}
     stage.save(plan, ART / f"world/sector{number}.json")

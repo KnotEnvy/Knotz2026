@@ -69,8 +69,8 @@ export function layout(name) {
 }
 export const layoutNames = () => [...plans.keys()];
 
-export function arrange(name, { pieces, life = [], loop }) {
-  Object.assign(layout(name), { loop,
+export function arrange(name, { pieces, life = [], loop, ...rest }) {
+  Object.assign(layout(name), rest, { loop,
     pieces: pieces.map(p => ({ ...p, sprite: art('world/' + p.chunk) })),
     life: life.map(e => ({ ...e, sprite: art('world/' + e.sprite) })) });
 }

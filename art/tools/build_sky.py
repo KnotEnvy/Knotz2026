@@ -1,0 +1,100 @@
+"""Sources for the skies of Act II: cloud decks, towers and the anvil, what floats among them, the night side of the Earth."""
+from functools import partial
+
+import numpy as np
+from scipy import ndimage
+
+import cloud
+import forge
+import palette
+import skyworks as works
+from build_yards import write
+
+
+def grey(value):
+    g = np.clip(np.round(value * 255), 1, 255).astype(np.uint8)
+    return np.dstack([g, g, g, np.full_like(g, 255)])
+
+
+def ranked(field, soft, low=.04):
+    """Heights as even shares of the sheet, so a threshold of .3 opens three tenths of it."""
+    smooth = ndimage.gaussian_filter(field, soft, mode="wrap")
+    order = smooth.ravel().argsort().argsort().reshape(field.shape) / field.size
+    return low + (1 - low) * order
+
+
+def tile(name, image, height):
+    write(name, [("art", [image]), ("height", [grey(height)])], hidden=("height",))
+
+
+def decks():
+    level, near, solid = cloud.deck(320, 960, 5, [60, 46, 32, 22], 27)
+    tile("cloud_deck", cloud.ink(level, np.ones_like(solid), "dusk"), ranked(near, 2.2))
+    level, near, solid = cloud.deck(320, 480, 19, [40, 28, 18], 22, sink=.7)
+    tile("storm_deck", cloud.ink(np.clip((level + 1) // 2, 0, 4), np.ones_like(solid), "murk"), ranked(ndimage.gaussian_filter(near, 8, mode="wrap") + near * .22, 1.4))
+    veil = cloud.scud(320, 480, 31)
+    tile("cloud_wisps", cloud.ink(np.where(veil > .74, 5, 4), veil > 0, "dusk"), veil)
+    sea = cloud.ocean_floor(320, 320, 51)
+    tile("far_sea", cloud.ink(sea, sea >= 0, "deep"), np.ones(sea.shape))
+
+
+TOWERS = {"tower_a": (3, 74, 116), "tower_b": (8, 92, 158), "tower_c": (11, 58, 84), "tower_d": (21, 104, 104), "tower_e": (34, 66, 190)}
+
+
+def standing(name):
+    seed, wide, tall = TOWERS[name]
+    w, h = int(wide * 1.9) | 1, int(tall * .74 + wide * 1.75) | 1
+    foot = h - int(wide * .72)
+    level, _, solid = cloud.shade(cloud.tower(seed, wide, tall), (w, h), cloud.LEAN, shift=(w * .48, foot), sun=cloud.SIDE, floor=.35, foot=(foot - wide * .1, wide * .5), gain=.56, body=.42, reach=40)
+    write(name, [("art", [cloud.ink(level, solid, "dusk")])], pivots=[("pivot", [(0, w // 2, foot)])])
+
+
+def thunderhead():
+    size, at = (289, 301), (142, 150)
+    sheet, wide = cloud.spread(7, 138, 142, size, at)
+    level, _, dome = cloud.shade(cloud.anvil(5, 138, 142), size, 0, shift=at, floor=.3, gain=.62, body=.45, reach=30)
+    image = cloud.ink(sheet, wide, "dusk")
+    image[dome] = cloud.ink(level, dome, "dusk")[dome]
+    write("anvil", [("art", [image])])
+
+
+def collar(image, foot, wide, seed):
+    """Bank cloud round the foot of something that stands in the deck."""
+    h, w = image.shape[:2]
+    heap = cloud.Billows(seed)
+    rng = heap.rng
+    for k in range(15):
+        a, r = np.pi * (k / 14 * 1.3 - .15), wide * rng.uniform(.24, .42)
+        heap.swell(np.cos(a) * wide * rng.uniform(.75, 1.15), np.sin(a) * wide * rng.uniform(.5, .8) + 4, -r * .5, r, 2, 1)
+    level, _, solid = cloud.shade(heap, (w, h), cloud.LEAN, shift=foot, sun=cloud.SIDE, floor=.26, gain=.5, body=.45)
+    image[solid] = cloud.ink(level, solid, "dusk")[solid]
+
+
+def raised(name, model, size, foot, heading=0, bank=0, seed=1):
+    r = forge.render(model, size, forge.spin(heading), lean=cloud.LEAN, centre=foot, relief=1.4)
+    body, glow = r.image("hull"), r.image("glow")
+    if bank:
+        collar(body, foot, bank, seed)
+        glow[(body[..., 3] > 0)] = 0
+    write(name, [("art", [body])] + ([("glow", [glow])] if glow[..., 3].any() else []), pivots=[("pivot", [(0, int(foot[0]), int(foot[1]))])])
+
+
+def industry():
+    raised("mooring_mast", works.mast(), (93, 183), (42, 142), 0, 25, 2)
+    raised("flare_stack", works.stack(), (85, 163), (42, 122), 0, 26, 6)
+    raised("sky_balloon", works.balloon(), (43, 73), (21, 56))
+    raised("sky_works", works.slung(), (161, 171), (80, 106), 14)
+    raised("airship", works.airship(), (53, 113), (26, 66))
+
+
+def lines():
+    raised("sky_pipeline", works.pipeline(), (289, 131), (144, 88), 68)
+
+
+def moving():
+    write("far_ship", [("art", [works.far_ship(k) for k in range(4)])], [160] * 4, [("run", 0, 3)], [("pivot", [(0, 5, 7)])])
+    write("slag", [("glow", [works.pour(k) for k in range(8)])], [70] * 8, [("pour", 0, 7)], [("pivot", [(0, 7, 1)])])
+    write("gas_flare", [("glow", [works.jet(k) for k in range(8)])], [70] * 8, [("burn", 0, 7)], [("pivot", [(0, 7, 40)])])
+
+
+JOBS = {"sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/anvil": thunderhead, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}
