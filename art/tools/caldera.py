@@ -31,6 +31,7 @@ class Caldera(Chart):
         self.cast = np.zeros(self.shape)
         self.round = np.zeros(self.shape)
         self.thin = np.zeros(self.shape)
+        self.bare = np.zeros(self.shape, bool)
         self.grit, self.ruin = self.fractal(5, 2), self.rank(self.fractal(21, 3))
         self.lamps = []
         self.fires, self.sparks, self.pools = [], [], []
@@ -207,8 +208,9 @@ class Caldera(Chart):
         self.fires.append((x, y + z, power))
         self.lamps.append((x, y, z, power))
 
-    def pour(self, bed, near, heat=1.0):
-        """Fill a bed with lava."""
+    def pour(self, bed, near, heat=1.0, thin=False):
+        """Fill a bed with lava. thin: a crack, too narrow to skin over."""
+        self.bare[bed] = thin
         self.heat = np.where(bed, np.maximum(self.heat, np.clip(heat * (1.12 - near * .5), .1, 1)), self.heat)
 
     def widen(self, by, low, high, ease=70):
@@ -220,9 +222,9 @@ class Caldera(Chart):
         source = np.where(west, self.c + push, np.where(east, self.c - push, self.c))
         gap = ~(west | east)
         coat = self.top_coat
-        for name in ("rise", "skin", "stuff", "heat", "round", "thin", "cell", "local"):
+        for name in ("rise", "skin", "stuff", "heat", "bare", "round", "thin", "cell", "local"):
             moved = getattr(self, name)[self.r, source]
-            if name in ("rise", "heat", "thin"):
+            if name in ("rise", "heat", "bare", "thin"):
                 moved[gap] = 0
             setattr(self, name, moved)
         coat.ramp, coat.step = coat.ramp[self.r, source], coat.step[self.r, source]
@@ -241,7 +243,7 @@ class Caldera(Chart):
             moved = np.zeros(self.shape)
             moved[dy:, dx:] = high[:-dy, :-dx]
             self.cast = np.maximum(self.cast, moved - t / REACH)
-        glow = (self.heat > .1) * (.4 + self.heat)
+        glow = (self.heat > .1) * np.where(self.bare, .4 + self.heat, .1 + self.heat * .85)
         points = np.zeros(self.shape)
         for x, y, z, power in self.lamps:
             c, r = self.at(x, y)
@@ -366,15 +368,24 @@ class Caldera(Chart):
         tone = np.round(base * .55 + np.minimum(lit, 1.5) * 2 - .5)
         out.lay(shine, "scorch", tone.clip(0, np.where(lit > 1.15, 4, 3)))
         crust = self.fractal(9, 2, stretch=1.6, tilt=60)[at]
-        level = np.floor(heat * 3.9 + (crust - .5) * 3.6).clip(0, 4)
+        with self.aside(700):
+            seams = np.minimum(np.abs(self.noise(11) - .5), np.abs(self.noise(9, stretch=1.5, tilt=50) - .5))[at]
+            well = self.fractal(19, 2)[at]
+        thin = self.bare[at]
+        # skin over most of it, light in the seams, open only where it is hottest
+        level = np.where(seams < .035 + heat * .05, np.where(heat > .72, 3, 2), 0)
+        level = np.where((heat > .5) & (well < heat * .52) & (level < 2), np.where(seams < .12, 2, 1), level)
+        level = np.where((heat > .8) & (well < heat * .54), np.where(crust < .52, 3, 2), level)
+        level = np.where((heat > .92) & (well < .47) & (crust < .45), 4, level)
+        level = np.where(thin, np.floor(heat * 3.9 + (crust - .5) * 3.6).clip(0, 3), level)
         fall = wall & molten
         thread = scatter(self.c, 0, 3)[...] * .6 + scatter(self.c // 3, self.up // 17 + self.c, 5) * .6
-        level = np.where(fall, np.floor(1.3 + thread * 3.4).clip(0, 5), level)
+        level = np.where(fall, np.floor(.3 + thread * (1.6 + heat * 2)).clip(0, 4), level)
         for step in range(6):
             self.glowing[molten & (level == step)] = (*palette.rgb("magma", step), 255)
-        dark_crust = flat & molten & (crust > .66) & (heat < .8)
+        dark_crust = flat & molten & np.where(thin, (crust > .66) & (heat < .8), level == 0)
         self.glowing[dark_crust] = 0
-        out.lay(molten, "scorch", 1)
+        out.lay(molten, "scorch", np.where(crust > .5, 1, 0))
         self.molten = molten
 
     def image(self):
