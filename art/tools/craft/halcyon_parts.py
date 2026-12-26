@@ -204,6 +204,13 @@ def lattice(state, stage):
         while below < 7 and y + below + 1 < H and upright[y + below + 1, x]:
             below += 1
         front = stage < 2 and reach - far < span * .12
+        left = right = 0
+        while left < 4 and upright[y, x - left - 1]:
+            left += 1
+        while right < 4 and upright[y, x + right + 1]:
+            right += 1
+        if left + right > 2 and min(left, right) > 0 and below >= 2 + stage:
+            continue
         sky.paint(r, x, y, "W" if below < 1 + stage or (front and below < 3) else "V" if below < 3 + stage else "U" if stage else "T", "glow")
     return r
 
