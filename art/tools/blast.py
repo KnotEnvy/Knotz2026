@@ -39,7 +39,7 @@ def small(job):
     seed, gust = job
     shots = burst((32, 36), SMALL, seed, reach=12, low=2, detail=2, swell=33, push=450, gust=gust, roll=7, wind=200, cool=2.3, sooty=1.8, wild=.2, lobes=10, deep=.7, patch=11,
                   crack=.6, tatter=4, pierce=True, fine=2.5)
-    return finished(frames(shots, .35, 3), 8)
+    return finished(frames(shots, .35, 3), 8)[:-2]
 
 
 def medium(seed):
