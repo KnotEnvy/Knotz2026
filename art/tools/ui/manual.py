@@ -20,8 +20,8 @@ def printed(image, pale=0):
     return out
 
 
-def shot(a, x, y, ink=RED_DEEP):
-    a.disc(x + .5, y + .5, 2.5, ink)
+def shot(a, x, y):
+    a.disc(x + .5, y + .5, 2.5, RED_DEEP)
     a.px(x, y, c("ivory", 5))
 
 

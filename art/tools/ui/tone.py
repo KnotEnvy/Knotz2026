@@ -9,8 +9,8 @@ def c(ramp, step):
     return (*palette.rgb(ramp, step), 255)
 
 
-PAPER, PAPER_HI, PAPER_LO, PAPER_EDGE = c("ivory", 4), c("ivory", 5), c("ivory", 3), c("ivory", 2)
+PAPER, PAPER_HI, PAPER_LO = c("ivory", 4), c("ivory", 5), c("ivory", 3)
 INK, INK_SOFT, INK_FAINT = c("slate", 1), c("slate", 2), c("chart", 0)
 RED, RED_DEEP = c("oxblood", 4), c("oxblood", 3)
 GRAPHITE = c("ivory", 2)
-NIGHT, TABLE = c("table", 0), c("table", 1)
+NIGHT = c("table", 0)

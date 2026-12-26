@@ -148,21 +148,20 @@ def wake_sheets():
             slanted(9, 12, [c("ivory", 5), c("ivory", 5), c("ivory", 5), c("glass", 3)])]
 
 
-def boss_bar(width=122):
-    """Three phases end to end, brass stops between them. Returns frame, phase rectangles."""
+def boss_bar():
+    """Three phases end to end, brass stops between them."""
+    width = 122
     a = Art(width, 7)
     a.mask(rounded(width, 7, 1), NIGHT)
     a.rect(1, 1, width - 2, 5, c("table", 2))
     a.rect(1, 1, width - 2, 1, c("table", 1))
     third = (width - 2 - 4) // 3
-    cells = []
     for k in range(3):
         x = 1 + k * (third + 2)
-        cells.append((x, 1, third, 5))
         if k:
             a.rect(x - 2, 0, 2, 7, c("brass", 3))
             a.rect(x - 2, 0, 2, 1, c("brass", 5))
-    return a, cells
+    return a
 
 
 def hazard(offset=0):
@@ -255,8 +254,9 @@ def lamp(on):
     return a
 
 
-def drum(cells=3):
+def drum():
     """Counter window: black drums behind a brass frame."""
+    cells = 3
     w = cells * 11 + 5
     a = Art(w + 2, 19)
     a.mask(rounded(w, 17, 2), NIGHT, 2, 2)
@@ -285,13 +285,13 @@ def build():
     save("hud_hull", hull_pips(), states(["full", "empty", "hit"]))
     save("hud_wake", wake_vanes(), states(["empty", "fill", "charged"]))
     save("hud_wake_wide", [dropped(v) for v in wake_sheets()], states(["empty", "fill", "charged"]))
-    save("hud_boss", [boss_bar()[0]], slices=[(f"phase{k + 1}", [(0, *cell)], None, None) for k, cell in enumerate(boss_bar()[1])])
+    save("hud_boss", [boss_bar()])
     save("hud_hazard", [hazard(k) for k in range(0, 16, 2)], [("scroll", 0, 7)], durations=[60] * 8)
-    symbols = dict(roll=ROLL, bomb=NOVA, pause=PAUSE, **SPECIALS)
-    save("hud_touch", [touch_button(sym, k) for sym in symbols.values() for k in (False, True)], states([f"{name}{end}" for name in symbols for end in ("", "_down")]))
+    symbols = dict(roll=ROLL, pause=PAUSE, **SPECIALS)
+    save("hud_touch", [touch_button(sym) for sym in symbols.values()] + [touch_button(PAUSE, True)], states([*symbols, "pause_down"]))
     face = dial_face()
     needles = [dial_needle(k / 32) for k in range(33)]
     ase.write(ART / "ui/panel_wake_dial.aseprite", (DIAL + 3, DIAL + 3), [("face", [face.a] * 33), ("needle", [n.a for n in needles])], [100] * 33,
               [("sweep", 0, 32)], [("hub", [(0, DIAL // 2, DIAL // 2, 1, 1)], None, None)], SWATCHES)
     save("panel_lamp", [lamp(False), lamp(True)], states(["off", "on"]))
-    save("panel_drum", [drum(3)], slices=[(f"cell{k + 1}", [(0, 3 + k * 11, 2, 10, 13)], None, None) for k in range(3)])
+    save("panel_drum", [drum()])

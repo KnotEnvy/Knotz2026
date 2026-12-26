@@ -17,12 +17,12 @@ def words(*lines):
     """The name as one mask per letter, laid out centred: [(mask on the full canvas, centre x)]."""
     out = []
     for text, y in lines:
-        x = MID - FACE.mask(text, 0).shape[1] // 2
+        x = MID - FACE.mask(text).shape[1] // 2
         for n, letter in enumerate(text):
             if letter == " ":
                 continue
-            ahead = FACE.mask(text[:n + 1], 0).shape[1] - FACE.mask(letter, 0).shape[1]
-            m, full = FACE.mask(letter, 0), np.zeros((H, W), bool)
+            ahead = FACE.mask(text[:n + 1]).shape[1] - FACE.mask(letter).shape[1]
+            m, full = FACE.mask(letter), np.zeros((H, W), bool)
             full[y:y + m.shape[0], x + ahead:x + ahead + m.shape[1]] = m
             out.append((full, x + ahead + m.shape[1] // 2))
     return out
@@ -45,13 +45,10 @@ def solid(a, m, depth, colour):
             a.a[shift(m, dx, dy)] = colour
 
 
-def halo(a, colour=NIGHT, grow=1):
+def halo(a):
     """A hard dark edge round everything drawn, so it stands off any sea."""
     m = a.solid()
-    for _ in range(grow):
-        edge = outline(m, True) & ~m
-        a.a[edge] = colour
-        m |= edge
+    a.a[outline(m, True) & ~m] = NIGHT
     return a
 
 
@@ -111,9 +108,8 @@ def shallows():
 
 def wall():
     """Two halves of a sea wall run together and meet; lightning stands in the joint."""
-    letters = words(("STORM", 30), ("WALL", 30))
-    text = FACE.mask("STORM WALL", 0)
-    left_w = FACE.mask("STORM", 0).shape[1]
+    text = FACE.mask("STORM WALL")
+    left_w = FACE.mask("STORM").shape[1]
     x0 = MID - text.shape[1] // 2
     name = np.zeros((H, W), bool)
     name[34:34 + text.shape[0], x0:x0 + text.shape[1]] = text
@@ -186,7 +182,7 @@ def crown():
         x += w
         k += 1
 
-    def frame(front, glow, fall=0, sink=0):
+    def frame(front, glow, sink=0):
         a = Art(W, H)
         base = 98
         for x, w, tall in pillars:
@@ -340,7 +336,7 @@ def meridian():
     """One bright line is ruled down the field, and the letters step out from it to either side."""
     lines = words(("ZERO", 6)), words(("MERIDIAN", 52))
 
-    def frame(line, spread, shine=0, out=0):
+    def frame(line, spread, shine=0):
         a = Art(W, H)
         arc = round(132 * min(1, line))
         for x in range(MID - arc, MID + arc):
@@ -400,17 +396,17 @@ def sea_lines(a, y, rows, seed=0):
             x += run + 3 + (x + row) % 4
 
 
-def ridge(a, points, foot, ink=INK, hatch=3, side=1):
+def ridge(a, points, foot, side=1):
     """A drawn skyline: its line, and the shaded flank ruled below it."""
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
         for x in range(x0, x1):
             y = round(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
             falling = (y1 - y0) * side > 0
-            if falling and x % hatch == 0:
+            if falling and x % 3 == 0:
                 a.rect(x, y, 1, foot - y, INK_SOFT)
-            elif not falling and x % (hatch * 3) == 0:
+            elif not falling and x % 9 == 0:
                 a.rect(x, y + 3, 1, max(0, (foot - y) // 3), INK_FAINT)
-    a.path(points, ink)
+    a.path(points, INK)
 
 
 def head_shallows(a):
@@ -533,7 +529,7 @@ def seal(k):
     """CLEARED, struck with each harbour master's own die."""
     a, r = Art(SEAL_W, SEAL_H), RED_DEEP
     cx, cy = SEAL_W // 2, SEAL_H // 2
-    word, tall = FACE_D.mask("CLEARED", 0), 14
+    word = FACE_D.mask("CLEARED")
     at = 18
     y, x = np.mgrid[0:SEAL_H, 0:SEAL_W] + .5
     if k == 0:
