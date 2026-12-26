@@ -131,7 +131,7 @@ try{
   await terminal.locator('#endScreen').waitFor({state:'visible'});
   await terminal.locator('#skipCinemaButton').click();assert.ok(await terminal.locator('#retryButton').isVisible());
   const record=await terminal.evaluate(()=>({score:__qaTerminalGame.score,saved:Number(localStorage.getItem('2026-high-score')),mode:__qaTerminalGame.mode}));
-  if(terminalAudioReady){await terminal.waitForFunction(outcome=>__qaTerminalAudio.score?.ended===outcome,outcome,{timeout:8000});record.audio={verified:true,score:outcome};}
+  if(terminalAudioReady){await terminal.waitForFunction(outcome=>__qaTerminalAudio.score?.ended===outcome,outcome==='victory'?outcome:'gameover',{timeout:8000});record.audio={verified:true,score:outcome};}
   else record.audio={verified:false,reason:report.audioLimitation};
   assert.ok(record.saved>=record.score);await terminal.locator('#retryButton').click();assert.equal(await terminal.locator('#app').getAttribute('data-screen'),'play');
   assert.deepEqual(terminalErrors,[]);report.checks.terminalFlows.push({outcome,...record,errors:terminalErrors});await terminal.close();
