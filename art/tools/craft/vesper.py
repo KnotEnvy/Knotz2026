@@ -11,21 +11,21 @@ CORE = (0, -5)
 NOZZLES = {"nozzle_1": (-6, -52), "nozzle_2": (0, -52), "nozzle_3": (6, -52), "nozzle_4": (-31, -47), "nozzle_5": (31, -47),
            "nozzle_6": (-50, -41), "nozzle_7": (50, -41)}
 RACKS = {"rack_1": (-46, 8), "rack_2": (46, 8), "rack_3": (-60, -5), "rack_4": (60, -5)}
-KEY = {**{str(i): f"copper{i}" for i in range(6)}, **{c: f"umber{i}" for i, c in enumerate("qwert")}, **{c: f"steel{i}" for i, c in enumerate("zcvbnm")},
+KEY = {**{str(i): f"copper{i}" for i in range(6)}, **{c: f"umber{i}" for i, c in enumerate("qwerty")}, **{c: f"steel{i}" for i, c in enumerate("zcvbnm")},
        **{c: f"teal{i}" for i, c in enumerate("jkl")}, **{c: f"fire{i}" for i, c in enumerate("_ROYWP")}, "o": "ivory1", "p": "ivory2", "i": "ivory3", "I": "ivory4",
        **{c: f"oxblood{i}" for i, c in enumerate("ABCDE")}}
 TOUCH = {0: [], 1: [], 2: []}
 DECK = [
     (23, 51, """
-     .oooo..ooopoo
-     oopooo.ooooop
-     oo..oo.....oo
-     oo..op....oo.
-     po..oo....o..
-     oo...o...oo..
-     o...oo...oo..
-     oooooo..po...
-     .ooop...oo...
+     .pppp..pppipp
+     ppippp.pppppi
+     pp..pp.....pp
+     pp..pi....pp.
+     ip..pp....p..
+     pp...p...pp..
+     p...pp...pp..
+     pppppp..ip...
+     .pppi...pp...
      """),
     (41, 50, """
      qqqqqqqqqqqq
@@ -41,8 +41,8 @@ DECK = [
      qeeeeeweeeer
      qrrrrrrrrrrr
      """),
-    (39, 48, "oo..........oo o............o"),
-    (39, 62, "o............o oo..........oo"),
+    (39, 48, "ii..........ii i............i"),
+    (39, 62, "i............i ii..........ii"),
     (105, 50, """
      ...wtrtw...
      ..wrtrtrw..
@@ -95,7 +95,7 @@ DECK = [
     (8, 28, "q q q q"),
     (48, 44, "3"), (110, 44, "3"), (129, 47, "3"), (27, 46, "3...3"), (48, 29, "2"), (110, 29, "2"), (129, 33, "2"),
     (25, 22, "b b b b b . . b b b . . b b b . . b b b b b"),
-    (27, 40, "o.o.o o.o.o o.o.o"),
+    (27, 40, "p.p.p p.p.p p.p.p"),
 ]
 TRIM = [(7, 52), (151, 52)]
 RAILS = ((63, 65, 76), (93, 95, 57))
@@ -137,12 +137,12 @@ SMOKE = {1: {"smoke_1": (50, -30), "smoke_2": (63, -17)}, 2: {"smoke_3": (0, -28
 
 
 def materials(m):
-    m.material("plate", "umber", bias=-.3, hi=4)
-    m.material("hull", "umber", bias=-.08, hi=4)
+    m.material("plate", "umber", bias=.1, hi=5, gloss=.952)
+    m.material("hull", "umber", bias=.3, hi=5, gloss=.948)
     m.material("trim", "copper", bias=.15, lo=4, keep=True)
     m.material("crown", "copper", bias=-.05, lo=2)
     m.material("deck", "umber", bias=-.7, hi=2)
-    m.material("iron", "umber", bias=-.1, hi=4)
+    m.material("iron", "umber", bias=.14, hi=5, gloss=.96)
     m.material("collar", "copper", bias=-.2, lo=2, hi=3)
     m.material("patch", "steel", bias=-.55, lo=1, hi=2)
     m.material("gun", "steel", bias=-.15, hi=4)
@@ -306,8 +306,12 @@ def deck(f, pal, phase):
     marks = list(DECK)
     for a, b, shuttle in RAILS:
         for y in list(range(31, 47)) + list(range(53, 84)):
-            marks.append((a, y, "t" + ("e" if y % 3 == 0 else ".") + "t"))
+            marks.append((a, y, "b" + ("i" if y % 4 == 0 else "c" if y % 2 else ".") + "b"))
         marks += [(a, shuttle, "454 323"), (a - 1, 30, "rtttr")]
+    for x in range(11, 40):
+        if (x - 11) % 5 < 3:
+            y = int(round(45.4 + .91 * (x - 5.5)))
+            marks += [(x, y, "p"), (W - 1 - x, y, "p")]
     for x0, y0, rows in marks:
         for dy, row in enumerate(rows.split()):
             for dx, ch in enumerate(row):
