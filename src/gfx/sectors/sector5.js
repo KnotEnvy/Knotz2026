@@ -6,9 +6,9 @@ const TILES = [art('world/cloud_deck', 'dev/cloud_deck'), art('world/storm_deck'
 const AMBIENT = [.86, .82, .86];
 
 const DEPTH = {
-  foundry: e => rising(e.age, 3.4, .82, .3) + Math.sin(e.age * .7) * .04,
+  foundry: e => rising(e.age, 3.2, .8, .13) + Math.sin(e.age * .7) * .04,
   boxBomber: e => e.climb ? rising(e.age, 1.5, .7, 0) : 0,
-  HALCYON: e => rising(e.age ?? e.t ?? 9, 4.5, .85, .2) + Math.sin((e.age ?? 0) * .5) * .04,
+  HALCYON: e => rising(e.age ?? e.t ?? 9, 4.5, .85, .1) + Math.sin((e.age ?? 0) * .5) * .04,
 };
 
 const sky = new Clouds(TILES, {
