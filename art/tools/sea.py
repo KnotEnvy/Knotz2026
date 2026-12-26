@@ -1116,8 +1116,8 @@ def harbour(land, top, loop):
 # here only have to be long and to lie along a crest: a lit line over a dark lens, their rows a third as steep as they
 # are long. With them goes one sheet of foam in three channels. Red is old foam, the net a broken sea leaves on the back
 # of a roller, round holes drawn out down the wind: how thick the foam must lie to show. Green is the avalanche on a
-# breaking crest, lumps of tumbling water lit from the upper left, by how bright they stand; blue is each lump's own
-# number, by which the game lets them thin out down the face
+# breaking crest, a heap of foam tearing as it falls, lit from the upper left, by how bright it stands; blue is the number of each
+# rag of it, by which the game lets them thin out down the face
 ROLL = Leafage(
     size=(144, 128), row=(18, -6), next=(9, 5),
     leaves=(
@@ -1136,7 +1136,7 @@ LIE = (.949, -.316)    # along the crests, as the foam lies on the back of a rol
 
 def gale_frames(count=8):
     """Red: how much foam a pixel needs before it shows, a net of long meshes lying along the crest that tears into islands at its knots.
-    Green and blue: the billows of a heap, each with its lit top and shaded underside, and the number by which a billow leaves the heap."""
+    Green and blue: a heap of foam as it tears, light and shade lying in strokes along the crest, and the number by which each rag leaves the heap."""
     size = LACE
     rng = np.random.default_rng(41)
     y, x = np.mgrid[0:size, 0:size].astype(float)
@@ -1149,20 +1149,15 @@ def gale_frames(count=8):
     torn = ndimage.gaussian_filter(rng.standard_normal((size, size)), (1.5, 3.4), mode="wrap")
     torn = np.clip(torn / torn.std(), -1.2, 2.2)
     sway = 1.6 * np.sin(2 * np.pi * (y / 32 + x / 64)), 1.2 * np.sin(2 * np.pi * (x / 32 - y / 64))
-    lumps = []
-    for _ in range(4000):
-        ly, lx, r = rng.uniform(0, size), rng.uniform(0, size), float(rng.choice((9, 11, 13, 15), p=(.2, .34, .3, .16)))
-        if all(np.hypot(wrapped(lx - ox), wrapped(ly - oy) / .72) > (r + orr) * .6 for oy, ox, orr, *_ in lumps):
-            lumps.append((ly, lx, r, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
-    bare = np.ones((size, size), bool)
-    over = lambda ly, lx, r: (wrapped(x + .5 - lx) / (r - .6)) ** 2 + (wrapped(y + .5 - ly) / (r * .72 - .6)) ** 2 < 1
-    for ly, lx, r, *_ in lumps:
-        bare &= ~over(ly, lx, r)
-    while bare.any():       # a heap has no holes: what the scatter left open gets a billow of its own
-        ly, lx = (int(v) for v in np.argwhere(bare)[rng.integers(0, bare.sum())])
-        lumps.append((ly + .5, lx + .5, 6, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
-        bare &= ~over(ly + .5, lx + .5, 6)
-    lumps.sort()    # the lower billow lies on the upper one
+    along, across = lambda dx, dy: dx * LIE[0] + dy * LIE[1], lambda dx, dy: dy * LIE[0] - dx * LIE[1]
+    rags = []       # the pieces a heap tears into: long rags and short ones, lying along the crest, no two alike
+    while len(rags) < 46:
+        rx, ry, big = *rng.uniform(0, size, 2), float(rng.choice((0, 2.5, 5.5), p=(.45, .35, .2)))
+        if all(np.hypot(along(wrapped(rx - ox), wrapped(ry - oy)) / 2.4, across(wrapped(rx - ox), wrapped(ry - oy))) > 3.4 for ox, oy, *_ in rags):
+            rags.append((rx, ry, big, int(rng.integers(8, 256)), rng.uniform(0, 2 * np.pi)))
+    fray = [ndimage.gaussian_filter(rng.standard_normal((size, size)), 2.2, mode="wrap") for _ in range(2)]
+    fray = [f / f.std() for f in fray]
+    swells = [(*rng.uniform(0, size, 2), rng.uniform(6, 11), rng.uniform(2.2, 3.4), rng.choice((-1, 1)) * rng.uniform(.5, 1), rng.uniform(0, 2 * np.pi)) for _ in range(54)]
     frames = []
     for f in range(count):
         a = f / count * 2 * np.pi
@@ -1176,16 +1171,23 @@ def gale_frames(count=8):
         if not f:       # near the crest only the hearts of the meshes are open; far off only the knots are left
             steps = np.quantile(worth, (.3, .56, .76, .9))
         need = np.array(LACE_LEVELS + (255,))[np.where(knot < 4.6, 0, 1 + np.searchsorted(steps, worth))]
-        shade, number = np.zeros((size, size), int), np.zeros((size, size), int)
-        for ly, lx, r, own, phase in lumps:
-            cx, cy, rr = lx + .8 * np.cos(a + phase), ly + .6 * np.sin(a + phase), r * (1 + .08 * np.sin(a * 2 + phase))
-            u, v = wrapped(x + .5 - cx) / rr, wrapped(y + .5 - cy) / (rr * .72)
-            on = u * u + v * v < 1
-            lit = -.4 * u - .9 * v
-            shade[on] = np.where(lit > .16, 4, 3)[on]
-            number[on] = own
-        foot = number != np.roll(number, -1, 0)     # where one billow ends on the next, its underside is in shade
-        shade[foot | (np.roll(foot, -1, 0) & (number == np.roll(number, -1, 0)))] = 2
+        px, py = x + .5 + 3.4 * fray[0], y + .5 + 2.8 * fray[1]
+        near = np.array([np.hypot(along(wrapped(px - rx - .7 * np.cos(a + own)), wrapped(py - ry - .5 * np.sin(a + own))) / 2.4, across(wrapped(px - rx - .7 * np.cos(a + own)), wrapped(py - ry - .5 * np.sin(a + own)))) - big for rx, ry, big, _, own in rags])
+        number = np.array([r[3] for r in rags])[near.argmin(0)]
+        number = ndimage.median_filter(number, 5, mode="wrap")     # no scraps between the rags
+        relief = np.zeros((size, size))
+        for sx, sy, long, wide, tall, own in swells:
+            dx, dy = wrapped(x + .5 - sx - .9 * np.cos(a + own)), wrapped(y + .5 - sy - .6 * np.sin(a + own))
+            relief += tall * np.exp(-(along(dx, dy) / long) ** 2 - (across(dx, dy) / wide) ** 2)
+        lit = .4 * (np.roll(relief, -1, 1) - np.roll(relief, 1, 1)) + .9 * (np.roll(relief, -1, 0) - np.roll(relief, 1, 0))
+        if not f:
+            dim, bright = np.quantile(lit, (.1, .66))
+        shade = np.where(lit > bright, 4, np.where(lit < dim, 2, 3))
+        for level in (4, 2):        # no crumbs of light or shade: a patch is a stroke or it is nothing
+            patch, count = ndimage.label(shade == level, np.ones((3, 3)))
+            shade[np.isin(patch, 1 + np.nonzero(ndimage.sum(shade == level, patch, range(1, count + 1)) < 9)[0])] = 3
+        below = np.roll(number, -1, 0)
+        shade[(number - below > 70) | ((np.roll(number, -2, 0) != number) & (number - np.roll(number, -2, 0) > 120) & (below == number))] = 2     # a rag lying on a thinner one has an edge
         frames.append(np.dstack([need, shade * 60, number, np.full((size, size), 255)]).astype(np.uint8))
     return frames
 
