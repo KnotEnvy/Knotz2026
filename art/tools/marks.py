@@ -37,19 +37,40 @@ def tell():
     save("fx/tell", side + down + [i[::-1].copy() for i in down], [("side", 0, 2), ("down", 3, 5), ("up", 6, 8)], 90, (4, 4))
 
 
-FUSES = (
-    (".....", ".....", ".....", ".ba..", ".cb..", ".....", ".....", ".....", "....."),
-    (".....", ".....", ".....", ".bc..", ".ab..", ".....", ".....", ".....", "....."),
-    (".....", ".....", "..b..", "..d..", ".cdb.", "..c..", "..a..", ".....", "....."),
-    (".....", ".....", "..c..", ".cdb.", "..eb.", "..c..", "..b..", ".....", "....."),
-    ("..c..", "..c..", "..d..", ".ded.", ".dwd.", ".cdc.", "..d..", "..c..", "..b.."),
-    ("..d..", "..d..", ".ded.", ".ewe.", ".dwe.", ".ded.", "..d..", "..d..", "..c.."),
+EMBERS = (
+    ((".b.",), (".c.",)),
+    ((".b.", ".c."), (".b.", ".b.", ".c.")),
+    ((".cb",), (".c.", ".cb")),
+    ((".b.", ".c.", ".c."), (".b.", ".c.", ".d.")),
 )
+FLAMES = (
+    ((".b.", ".c.", ".d."), (".b.", ".cb", ".e.")),
+    (("..b..", "..c..", "..c..", ".cd..", ".ded.", ".ded.", "..d.."), ("...b.", "..c..", "..dc.", ".ded.", ".cec.", "..d..")),
+    (("..b..", "..c..", ".cd..", ".de..", "..d.."), ("..b..", "..dc.", "..ed.", "..d..")),
+    ((".b.", ".c.", ".d.", ".d.", "ce.", ".c."), ("..b", ".c.", ".d.", ".e.", ".dc", ".c.")),
+)
+BURSTS = (
+    (("..d..", ".cwc.", "..d..", "..b.."), ("..c..", ".dwd.", "..d..", "..c..")),
+    (("..c..", "..c..", "..d..", ".ded.", ".dwd.", ".cdc.", "..d..", "..c..", "..b.."), ("..d..", "..d..", ".ded.", ".ewe.", ".dwe.", ".ded.", "..d..", "..d..", "..c..")),
+    (("..c..", "..d..", ".dwd.", ".cdc.", "..d..", "..b.."), ("..d..", ".ded.", ".ewd.", ".ded.", "..d..", "..c..")),
+    (("..d..", ".cwd.", ".cdc.", "..d..", "..b.."), ("..c..", "..d..", ".dwd.", "..d..", "..c..")),
+)
+SEAT, HEART = 8, ((1, 1), (4, 4), (2, 2), (1, 2))
+
+
+def shell(kind, stage, flick):
+    """One flak shell's fuse, alight where it will burst: a flame standing on that spot, no two the same size or height.
+    At the last it flares on the spot itself."""
+    look = (EMBERS, FLAMES, BURSTS)[stage][kind][flick]
+    top = SEAT - HEART[kind][flick] if stage == 2 else SEAT - len(look) + 1
+    rows = ["....."] * top + [row.ljust(5, ".") if len(row) == 5 else f".{row}." for row in look]
+    return rows + ["....."] * (13 - len(rows))
 
 
 def fuse():
     key = dict(a=("amber", 0), b=("amber", 1), c=("amber", 2), d=("amber", 3), e=("amber", 4), w=("fire", 6))
-    save("fx/flak_fuse", [stamp(rows, key) for rows in FUSES], [("far", 0, 1), ("near", 2, 3), ("last", 4, 5)], 90, (2, 4))
+    frames = [stamp(shell(kind, stage, flick), key) for stage in range(3) for kind in range(4) for flick in range(2)]
+    save("fx/flak_fuse", frames, [("far", 0, 7), ("near", 8, 15), ("last", 16, 23)], 90, (2, SEAT))
 
 
 GLINTS = (
