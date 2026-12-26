@@ -15,7 +15,7 @@ import build_world
 import build_yards
 import forge
 import palette
-from craft import act1, act1_fleets, act5, leviathan, monsoon, tether, zero
+from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -129,6 +129,7 @@ JOBS = {
     **act1_fleets.jobs(craft, gunboat),
     **monsoon.jobs(craft),
     **leviathan.jobs(craft),
+    **halcyon.jobs(craft),
     **act5.jobs(craft),
     **zero.jobs(craft),
     **tether.jobs(plain),

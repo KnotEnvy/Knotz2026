@@ -61,15 +61,15 @@ const engaged = game => {
 };
 
 
-test('HALCYON hands over to sector 6 on an ordinary interlude with a full repair; THE SOVEREIGN ends Act II', () => {
+test('HALCYON hands over to sector 6 once it has gone down, with a full repair; THE SOVEREIGN ends Act II', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
   const game = sortie('wraith'); game.player.invuln = 999;
   game.stage = 5; game._spawnBoss(); game.boss.y = 200;
   game.player.hp = 1; const bombs = game.player.bombs = 1;
   game.events = []; game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0, 'no act card between sectors 5 and 6');
-  assert.equal(game._transition, 3.5); assert.equal(game._transitionLength, 3.5);
-  const climb = step(game, 3.7);
+  assert.equal(game._transition, 6); assert.equal(game._transitionLength, 6);
+  const climb = step(game, 6.2);
   assert.equal(game.stage, 6); assert.equal(game.mode, 'playing');
   assert.ok(climb.some(e => e.type === 'stage' && e.value === 6));
   assert.equal(game.player.hp, game.player.maxHp, 'clearing HALCYON repairs the hull'); assert.equal(game.player.bombs, bombs + 1);
@@ -136,30 +136,30 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
 
 
 const GOLDEN = {
-  's5-kestrel-ref': 'ef1ac0ae12ca6919 gameover boss:1 f:10137',
-  'd5-kestrel-ref': '1ded749d33e45536 gameover boss:2',
+  's5-kestrel-ref': 'a6d21fbb02912fe4 gameover boss:1 f:9957',
+  'd5-kestrel-ref': 'bb3f079256d9ef64 gameover boss:2',
   's5-kestrel-bare': 'b686dd163ae63a79 gameover boss:- f:4756',
-  'd5-kestrel-bare': '96d523ea3981c28b gameover boss:1',
-  's5-kestrel-refInv': '4cc7842c03b28a80 playing boss:- f:10442',
-  'd5-kestrel-refInv': '90ca3dd2ba1824d0 victory boss:-',
-  'h5-kestrel': 'd73b8755b9bd1c38 playing f:4967',
-  'c-kestrel': '1:7173b37e5ca0e6c8,2:58dd7f3eb0e2134a,3:476349b80b738f16,4:29a8b523a6924fd2 end:86cdc2590c645bbc f:44121',
-  's5-manta-ref': '5f3ff4f8a2624691 playing boss:1 f:12600',
-  'd5-manta-ref': 'b8c4ffc6683da6a6 playing boss:1',
+  'd5-kestrel-bare': 'f09b19a3db49fbab gameover boss:1',
+  's5-kestrel-refInv': '5bf9b27160501336 playing boss:- f:10440',
+  'd5-kestrel-refInv': 'db6d47f2b6c32d7a victory boss:-',
+  'h5-kestrel': '744a092b4ca5e729 playing f:4928',
+  'c-kestrel': '1:7173b37e5ca0e6c8,2:58dd7f3eb0e2134a,3:476349b80b738f16,4:29a8b523a6924fd2 end:ee0b53119dec8f88 f:44119',
+  's5-manta-ref': 'b6cbb817d63c7ba5 playing boss:2 f:12600',
+  'd5-manta-ref': '6c57a05036f79cac playing boss:2',
   's5-manta-bare': 'e29593b586653f9d gameover boss:- f:4961',
-  'd5-manta-bare': '402366d639469caf gameover boss:1',
-  's5-manta-refInv': '5c93cf32b07010f4 playing boss:- f:10317',
-  'd5-manta-refInv': '4bb855fe2e1ebf6c victory boss:-',
-  'h5-manta': 'f519aa5c83d0e166 playing f:4441',
-  'c-manta': '1:8eadcd9dfac79a43,2:3a18c3b0822a2809,3:4ed92ec480cd393a,4:9cd18030821a816f end:39f129c07d503ed1 f:41621',
-  's5-wraith-ref': '820a58369e204404 gameover boss:1 f:10671',
-  'd5-wraith-ref': 'efb3c69b4d28dab5 gameover boss:2',
+  'd5-manta-bare': '1e99eb85e1477f79 gameover boss:1',
+  's5-manta-refInv': '15217210b0a4056c playing boss:- f:10293',
+  'd5-manta-refInv': 'd3d42fd1824a99c0 victory boss:-',
+  'h5-manta': '8fab5e588cc4e1b6 playing f:4440',
+  'c-manta': '1:8eadcd9dfac79a43,2:3a18c3b0822a2809,3:4ed92ec480cd393a,4:9cd18030821a816f end:310e39edd117349e f:41622',
+  's5-wraith-ref': 'b96b7a2267e1f3a0 gameover boss:1 f:10535',
+  'd5-wraith-ref': '037d726d0a95755a gameover boss:2',
   's5-wraith-bare': '4cb32bd0055389de gameover boss:- f:4756',
-  'd5-wraith-bare': '0a7ea507a683990c gameover boss:1',
-  's5-wraith-refInv': '738222259af92b20 playing boss:- f:10380',
-  'd5-wraith-refInv': 'd50479acc2b75e45 victory boss:-',
-  'h5-wraith': '59baa351b1b8aff0 playing f:5895',
-  'c-wraith': '1:59672e876865e101,2:5d4489e03d658776,3:e498290e54f50000,4:9cd5d3ef3e7f67b5 end:c7cdbcc33dafab7d f:43076',
+  'd5-wraith-bare': 'de024c0434c116f7 gameover boss:1',
+  's5-wraith-refInv': 'c68994180b5d2780 playing boss:- f:10373',
+  'd5-wraith-refInv': 'fac2f1b6f15d406f victory boss:-',
+  'h5-wraith': '72d5c8465866bfd2 playing f:5209',
+  'c-wraith': '1:59672e876865e101,2:5d4489e03d658776,3:e498290e54f50000,4:9cd5d3ef3e7f67b5 end:02d443b48e9f04b7 f:43075',
 };
 test('sectors 1-5, LEVIATHAN and HALCYON are bit-identical to the pre-sector-6 code from the same starting state', () => {
   const pilot = f => { const t = f / 60; return { fire: true, pointerActive: true, pointerX: 270 + Math.sin(t * 1.3) * 180, pointerY: 700 + Math.sin(t * .7) * 80, roll: f % 400 === 0, bomb: f % 1500 === 700 }; };
