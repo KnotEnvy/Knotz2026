@@ -8,7 +8,7 @@ import palette
 from palette import ART, rgb
 
 LONG, CHUNK, SLOPES = 48, 8, 24
-STATES = (("far", 1), ("thread", 2), ("swell", 2), ("charge", 2), ("snap", 1), ("full", 3), ("break", 3))
+STATES = (("thread", 2), ("swell", 2), ("charge", 2), ("snap", 1), ("full", 3), ("break", 3))
 ROSE = dict(hot=("danger", 4), warm=("danger", 3), body=("danger", 2), deep=("danger", 1), dark=("danger", 0), fleck=("fire", 5), tip=("fire", 4),
             heart=None, barbs=True)
 VOID = dict(hot=("violet", 4), warm=("violet", 3), body=("violet", 2), deep=("violet", 1), dark=("violet", 0), fleck=("violet", 4), tip=("cobalt", 3),
@@ -55,10 +55,7 @@ class Strip:
 
     def thread(self, state, frame):
         centre = (self.lo + self.hi) // 2
-        if state == "far":
-            self.band(centre, centre, "deep")
-            self.band(centre, centre, "body", runs(self.rng, self.length, (2, 5), (4, 9)))
-        elif state == "thread":
+        if state == "thread":
             self.band(centre, centre, "warm")
             self.band(centre, centre, "hot", runs(self.rng, self.length, (2, 4), (4, 9)))
             self.marks("body", (1, 2), (5, 9))
@@ -417,7 +414,7 @@ def lights(path, style, seed):
 def mirror(seed=23):
     """The echoes' rail, and the satellite's beam at every lean from upright to nearly level."""
     frames, tags, ms, mid = [], [], [], 0
-    for state, count in STATES[1:]:
+    for state, count in STATES:
         first = len(frames)
         for f in range(count):
             img, mid = upright(Strip(MIRROR, 6, LONG, seed + len(frames)).draw(state, f))
