@@ -1,3 +1,5 @@
+import { panOf } from './voices.js';
+
 export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
 const HOLED = [0.26, 0.2, 0.14, 0.09, 0.05];
 const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 1.5;
@@ -27,7 +29,7 @@ const BOSSES = {
       w.say('leviathan.tell', b.x);
       if (!b.turretsAlive && b.salvo % 2) w.aim(b.x);
     }
-    if (b.phase === 2 && w.near('wallAt', 0.6)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
+    if (b.phase === 2 && w.near('wallAt', 0.8)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
     if (b.phase === 2 && w.near('torpedoAt', 0.72)) w.say('leviathan.ready', b.x, { rate: 1.4, gain: -2 });
     if (b.phase > 1 && w.near('voidAt', 0.5)) w.aim(b.x);
     const holes = HOLED.filter(left => b.hp < b.maxHp * left).length;
@@ -100,8 +102,12 @@ export class Tells {
     const name = MIDBOSS[stage], volley = e.volley || 0;
     let m = this.minis.get(e);
     if (!m) {
-      this.minis.set(e, (m = { volley, told: -1 }));
-      this.say(name + '.tell', e.x, { rate: 0.7, gain: -3 });
+      this.minis.set(e, (m = { volley, told: -1, hurt: e.hurt || 0 }));
+      this.say(name + '.come', e.x, e.fromX === undefined || stage !== 2 ? {} : { sweep: [panOf(e.fromX), panOf(e.baseX)] });
+    }
+    if ((e.hurt || 0) > m.hurt) {
+      m.hurt = e.hurt;
+      this.say(name + '.reel', e.x, { gain: m.hurt - 1 });
     }
     if (volley % 2 && m.told !== volley && e.y < 680 && e.fireAt - e.age < HEAVY) {
       m.told = volley;
