@@ -3,7 +3,7 @@ const LEVIATHAN_TURRET_HP = 1800;
 const LEVIATHAN_SWAY = 20;
 const HEART_Y = -22;
 const HEART_RIM = 32;
-const STATION = 246;
+const STATION = 246, ASTERN = 166, CLOSING = 3.4;
 export const LEVIATHAN_BERTHS = [0, 120, 1074, 1534];
 const PASSAGE = [0, 0, 2.4, 1.8];
 const BASIN = 124;
@@ -15,10 +15,13 @@ const LEVIATHAN_SHAPES = [
   [[0, HEART_Y, 33, 31], [-160, -10, 44, 62], [160, -10, 44, 62], [0, -112, 200, 42], [0, -190, 200, 60]],
 ];
 
+export const leviathanAt = age => ASTERN + (age < 0 ? (3 * age) / CLOSING : 1 - (1 - Math.min(1, age / CLOSING)) ** 3) * (STATION - ASTERN);
+
 export const leviathan = {
   _rigLeviathan(boss) {
     Object.assign(boss, {
       leviathan: true,
+      y: ASTERN,
       shapes: LEVIATHAN_SHAPES[1],
       along: LEVIATHAN_BERTHS[1],
       from: LEVIATHAN_BERTHS[1],
@@ -53,9 +56,8 @@ export const leviathan = {
     });
   },
   _leviathanMove(e) {
-    const entrance = Math.min(1, e.age / 3.4);
-    e.y = -210 + (1 - (1 - entrance) ** 3) * (STATION + 210);
-    e.x = 270 + Math.sin(Math.max(0, e.age - 3.4) * 0.32) * LEVIATHAN_SWAY;
+    e.y = leviathanAt(e.age);
+    e.x = 270 + Math.sin(Math.max(0, e.age - CLOSING) * 0.32) * LEVIATHAN_SWAY;
     e.angle = Math.sin(e.age * 0.7) * 0.015;
     const k = e.phase > 1 ? Math.min(1, (e.age - e.phaseStart) / PASSAGE[e.phase]) : 1, berth = LEVIATHAN_BERTHS[e.phase];
     e.along = e.from + (berth - e.from) * k * k * (3 - 2 * k);

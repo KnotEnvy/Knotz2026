@@ -12,7 +12,7 @@ const HULL = art('bosses/aurelia'), HEAT = art('bosses/aurelia_glow'), LAMPS = a
 const POT = art('bosses/aurelia_crucible'), CROWN = art('bosses/aurelia_crown'), TAP = art('bosses/aurelia_tap');
 const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'),
   CURTAIN = art('bosses/aurelia_curtain'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
-const POUR = art('bosses/aurelia_pour');
+const POUR = art('bosses/aurelia_pour'), BANK = art('bosses/aurelia_bank');
 const FLANK = ['port', 'star'].map(name => ({
   hull: art('bosses/aurelia_' + name),
   heat: art('bosses/aurelia_' + name + '_glow'),
@@ -41,7 +41,7 @@ const BREAKUP = [
 ];
 
 let ship = null, heralded = -9, hissed = -9;
-const STRIKES = [112, 104], BANK = [[-9, -3, 0], [4, -8, 1], [14, 0, 2], [-1, 3, 3]], vapours = [];
+const STRIKES = [112, 104], LYING = [[-24, 1, 0], [22, -1, 1], [-1, 5, 2]], vapours = [];
 
 const under = (x, y, lift) => [x + Math.round(lift * 0.62), y + lift];
 
@@ -610,7 +610,7 @@ function hull(s, b, view, x, y, frame, lift, flash) {
 }
 
 function bank(view) {
-  const { fx, low, dt } = view, [rise] = STEAM.tag('rise'), [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag');
+  const { fx, low, dt } = view, [thick] = BANK.tag('thick'), [torn] = BANK.tag('torn'), [rags] = BANK.tag('rags');
   if (Math.abs(view.time - hissed) > 0.5) vapours.length = 0;
   hissed = view.time;
   for (let i = vapours.length - 1; i >= 0; i--) {
@@ -619,9 +619,10 @@ function bank(view) {
       vapours.splice(i, 1);
       continue;
     }
+    v.vx *= 1 - Math.min(1, 1.3 * dt);
     v.x += view.drift + v.vx * dt;
-    v.y += view.slide + v.vy * dt;
-    low.sprite(STEAM, v.age < 0.42 ? rise + Math.floor(v.age / 0.06) : k > 0.72 ? rag + (v.kind % 3) : wall + v.kind, Math.round(v.x), Math.round(v.y), LIT);
+    v.y += view.slide;
+    low.sprite(BANK, (v.age < 0.1 || k > 0.74 ? rags : v.age < 0.22 || k > 0.46 ? torn : thick) + v.kind, Math.round(v.x), Math.round(v.y), LIT);
   }
   return fx;
 }
@@ -630,16 +631,18 @@ function pour(view, t) {
   const { air, low, light, sea, dt } = view, [x, y] = STRIKES, cut = POUR.frames[view.reduced ? 0 : POUR.at(t, 'pour')];
   const head = clamp((t - 0.35) / 0.4), tail = clamp((t - BOSS_WARNING_LEAD) / 0.4), fx = bank(view);
   if (head <= 0 || tail >= 1) return;
-  air.frame(POUR, crop(cut, 0, Math.round(tail * POUR.h), POUR.w, Math.round((head - tail) * POUR.h)), x, y, LIT);
+  air.frame(POUR, crop(cut, 0, Math.round(tail * POUR.h), POUR.w, Math.round((head - tail) * POUR.h)), x, y);
   if (head < 1) return;
   light.add(x, y, 84, MOLTEN, tail > 0 ? 0.6 * (1 - tail) : 0.5 + 0.1 * Math.sin(t * 23));
   if (view.reduced) {
-    for (const [dx, dy, kind] of BANK) low.sprite(STEAM, STEAM.tag('wall')[0] + kind, x + dx, y + dy, LIT);
+    for (const [dx, dy, kind] of LYING) low.sprite(BANK, BANK.tag('thick')[0] + kind, x + dx, y + dy, LIT);
     return;
   }
   sea.splat(x, y, 7, 5, { up: 2.4 * dt, foam: 7 * dt, air: 15 * dt });
-  if (fx.random() < dt * 13)
-    vapours.push({ x: x + fx.random(-13, 13), y: y + fx.random(-6, 4), vx: fx.random(3, 9), vy: fx.random(-7, -2), age: 0, life: fx.random(1.7, 2.6), kind: Math.floor(fx.random(4)) });
+  if (fx.random() < dt * 11) {
+    const side = vapours.length % 2 ? 1 : -1;
+    vapours.push({ x: x + side * fx.random(2, 9), y: y + fx.random(-3, 4), vx: side * fx.random(16, 46), age: 0, life: fx.random(2, 3), kind: Math.floor(fx.random(3)) });
+  }
   if (fx.random() < dt * 12) fx.particle(x + fx.random(-3, 3), y, fx.random(-44, 44), fx.random(-70, -14), fx.random(0.2, 0.45), GOLD, { fall: 170, sea: true });
 }
 
@@ -660,7 +663,7 @@ actor('boss:AURELIA', (b, view) => {
   }
   for (const pot of s.pots) carry(s, b, view, x, y, pot);
   veil(b, view);
-  if (b.age < 3 && Math.abs(view.time - b.age - heralded) < 0.5) pour(view, BOSS_WARNING_LEAD + b.age);
+  if (b.age < 3.6 && Math.abs(view.time - b.age - heralded) < 0.5) pour(view, BOSS_WARNING_LEAD + b.age);
   hull(s, b, view, x, y, frame, lift, flare(b));
   furnace(s, b, view, x, y, frame);
   crowns(s, b, view, x, y);

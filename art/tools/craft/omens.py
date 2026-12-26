@@ -1,6 +1,5 @@
 """What arrives before a flagship does: VESPER's shadow as she comes up from astern and wheels, the sun on her, the one feather HALCYON lets fall, and the charge AURELIA pours out of the dark."""
 import numpy as np
-from PIL import Image
 from scipy import ndimage
 
 import aseio
@@ -138,41 +137,46 @@ def halcyon_feather():
                 [(f"enamel {i}", c) for i, c in enumerate(palette.RAMPS["enamel"])])
 
 
-POUR_SIZE, POUR_FOOT, POUR_FRAMES = (76, 118), (68, 108), 4
+POUR_SIZE, POUR_FOOT, POUR_FRAMES = (44, 118), (24, 108), 4
+BANK_SIZE, BANK_MID = (52, 20), (26, 12)
 
 
 def aurelia_pour():
-    """A charge let go from a tap far above: one running thread of metal leaning with the light, necking into beads before it strikes, a low crown where it lands and drops beside it."""
+    """A charge let go from a tap far above: a heavy uneven run of metal falling almost plumb, thinning as it falls, swelling and necking, beads breaking off its end and beside it, a low crown where it lands."""
     w, h = POUR_SIZE
     fx, fy = POUR_FOOT
     rng = np.random.default_rng(23)
-    drops = [(rng.uniform(8, 100), rng.uniform(2.6, 5.5) * rng.choice((-1, 1)), rng.uniform(.6, 1.1)) for _ in range(9)]
+    beads = [(rng.uniform(4, 104), rng.uniform(2.4, 6.5) * rng.choice((-1, 1)), rng.uniform(.7, 1.5)) for _ in range(8)]
     tongues = [(a, rng.uniform(4, 8)) for a in np.radians((-152, -124, -96, -70, -38, -12))]
     yy, xx = (np.mgrid[0:h * OVER, 0:w * OVER] + .5) / OVER
     up = fy - yy
     frames = []
     for k in range(POUR_FRAMES):
         phase = k / POUR_FRAMES
-        sway = np.sin(up / 9 + phase * 2 * np.pi) * .7 * np.clip(up / 30, 0, 1)
-        d = (xx - (fx - .62 * up) - sway) * .85
-        wide = 1.55 + 1.0 * np.clip(up / fy, 0, 1)
-        beads = np.where(up < 26, .7 + .6 * np.sin(up / 2.6 + phase * 2 * np.pi) ** 2 * (1 - up / 60), 1)
-        wide = wide * beads
+        turn = phase * 2 * np.pi
+        sway = (np.sin(up / 13 + turn) * .9 + np.sin(up / 5.5 - turn * 2) * .35) * np.clip(up / 24, 0, 1)
+        d = xx - (fx - .1 * up) - sway
+        swell = 1 + .28 * np.sin(up / 7.3 + turn) + .2 * np.sin(up / 3.1 - turn * 2 + 1.3) + .16 * np.sin(up / 17 + 2.1)
+        wide = (.75 + 2.3 * np.clip(up / fy, 0, 1) ** .8) * swell
+        broken = np.clip((30 - up) / 30, 0, 1)
+        wide = wide * np.where(up < 30, np.clip(1.25 * np.sin(up / 2.3 + turn * 2) ** 2 + (1 - broken) * 1.1 - broken * .25, 0, 1.3), 1)
         inks = np.full(xx.shape, -1)
-        thread = (up > 1) & (np.abs(d) < wide)
-        inks[thread] = 4
-        inks[thread & (d > wide * .5)] = 3
-        inks[thread & (np.abs(d - wide * -.1) < wide * .62)] = 5
-        inks[thread & (np.abs(d - wide * -.15) < wide * .3)] = 6
-        for at, off, size in drops:
-            hh = (at - phase * 26) % 104 + 2
-            near = np.hypot((xx - (fx - .62 * hh) - off) * .9, (up - hh) / 1.5)
-            inks[near < size] = 5 if size > .85 else 4
+        run = (up > 1) & (np.abs(d) < wide) & (wide > .45)
+        inks[run] = 4
+        inks[run & (d > wide * .45)] = 3
+        inks[run & (np.abs(d + wide * .12) < wide * .6)] = 5
+        inks[run & (np.abs(d + wide * .2) < wide * .28) & (wide > 1.1)] = 6
+        for at, off, size in beads:
+            hh = (at - phase * 27) % 104 + 2
+            fat = size * (.6 + .5 * hh / 104)
+            near = np.hypot((xx - (fx - .1 * hh) - off * (1.3 - hh / 150)), (up - hh) / 1.6)
+            inks[near < fat] = 4
+            inks[near < fat * .55] = 5
         for n, (a, far) in enumerate(tongues):
             out = far * (.45 + .55 * ((phase + n * .37) % 1))
             tx, ty = fx + np.cos(a) * out * 1.25, fy + np.sin(a) * out * .62
-            inks[np.hypot(xx - tx, (yy - ty) * 1.2) < 1.15 - .5 * ((phase + n * .37) % 1)] = 4 if n % 2 else 5
-        pool = np.hypot((xx - fx) / (6.2 + np.sin(phase * 2 * np.pi)), (yy - fy) / 2.7)
+            inks[np.hypot(xx - tx, (yy - ty) * 1.2) < 1.2 - .5 * ((phase + n * .37) % 1)] = 4 if n % 2 else 5
+        pool = np.hypot((xx - fx) / (6.4 + np.sin(turn)), (yy - fy) / 2.8)
         inks[pool < 1] = 4
         inks[pool < .72] = 5
         inks[pool < .4] = 6
@@ -191,5 +195,39 @@ def aurelia_pour():
                 [(f"fire {i}", c) for i, c in enumerate(palette.RAMPS["fire"])])
 
 
+def aurelia_bank():
+    """Steam off the harbour where the charge went in: a low bank lying on the water, lit along its weather edge and dark beneath; then the rain through it; then what the rain leaves."""
+    w, h = BANK_SIZE
+    yy, xx = np.mgrid[0:h, 0:w]
+    frames = []
+    for state in range(3):
+        for kind in range(3):
+            rng = np.random.default_rng(71 + kind * 13)
+            mass = np.zeros((h, w), bool)
+            for i in range(7):
+                cx, cy = 7 + i * 6.3 + rng.uniform(-2, 2), BANK_MID[1] + rng.uniform(-1.5, 2) - 2.2 * np.sin(np.pi * i / 6)
+                rx, ry = rng.uniform(5, 8), rng.uniform(2.6, 4.6) * (.75 + .5 * np.sin(np.pi * i / 6))
+                mass |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1
+            if state:
+                for _ in range(4 + state * 3):
+                    x, lean, wide = rng.integers(5, w - 4), rng.integers(2, 4), 1 + (rng.random() < .3 + state * .25)
+                    for y in range(h):
+                        mass[y, max(0, x - y // lean):max(0, x - y // lean) + wide] = False
+                mass = ndimage.binary_opening(mass, np.ones((2, 2)))
+            if state == 2:
+                keep = ndimage.zoom(rng.random((3, 7)), (h / 3 + 1, w / 7 + 1), order=1)[:h, :w] > .5
+                mass = ndimage.binary_erosion(mass & keep, np.ones((2, 1)))
+            image = np.zeros((h, w, 4), np.uint8)
+            image[mass] = (*rgb("tin", 2), 255)
+            under = mass & ~np.roll(mass, -1, 0)
+            image[mass & (under | np.roll(under, 1, 0))] = (*rgb("tin", 1), 255)
+            weather = mass & ~(np.roll(mass, 1, 0) & np.roll(mass, 1, 1))
+            image[weather] = (*rgb("tin", 3), 255)
+            image[weather & ~np.roll(mass, 1, 0) & (yy < BANK_MID[1] - 1)] = (*rgb("tin", 4), 255)
+            frames.append(image)
+    aseio.write(ART / "bosses" / "aurelia_bank.aseprite", BANK_SIZE, [("art", frames)], [120] * 9, [("thick", 0, 2), ("torn", 3, 5), ("rags", 6, 8)], [("pivot", [(0, *BANK_MID)])],
+                [(f"tin {i}", c) for i, c in enumerate(palette.RAMPS["tin"])])
+
+
 def jobs():
-    return {"vesper_omen": vesper_pass, "vesper_glint": vesper_glint, "halcyon_feather": halcyon_feather, "aurelia_pour": aurelia_pour}
+    return {"vesper_omen": vesper_pass, "vesper_glint": vesper_glint, "halcyon_feather": halcyon_feather, "aurelia_pour": aurelia_pour, "aurelia_bank": aurelia_bank}
