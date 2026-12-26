@@ -354,9 +354,12 @@ CLUMPS = [(716, 4), (724, 3), (738, 5), (748, 4), (760, 3), (776, 6), (826, 7), 
 PALMS = [(732, 9, -1), (768, 11, 1), (790, 8, 1), (844, 14, -1), (872, 12, 1)]
 
 
-def cape():
+FLUTTER = [(0, 0, 1, 1, 2, 2, 3), (0, 0, 0, 1, 1, 2, 2), (0, 1, 1, 1, 2, 2, 2), (0, 0, 1, 2, 2, 3, 3)]
+
+
+def cape(frame=0):
     """The home cape: chalk standing out of the sea in buttresses, each one a lit face and a face in shade, grass and
-    trees along the brow, the field's shed and windsock up top."""
+    trees along the brow, the field's shed and windsock up top. The sock streams the way the storm went, in four states."""
     a, lamps = Art(W, H), Art(W, H)
     tall = np.maximum(1, FOOT - BROW)[None, :]
     f = (YY - BROW[None, :]) / tall
@@ -421,7 +424,7 @@ def cape():
     my = int(BROW[mx] - lip[mx]) + 1
     a.rect(mx, my - 15, 1, 15, c("ivory", 3))
     for k, tone in enumerate((4, 4, 5, 5, 4, 4, 5)):
-        a.rect(mx + 1 + k, my - 15 + k // 2, 1, 3 - (k > 4), c("oxblood", tone) if k % 4 < 2 else c("ivory", 5))
+        a.rect(mx - 1 - k, my - 15 + FLUTTER[frame][k], 1, 3 - (k > 4), c("oxblood", tone) if k % 4 < 2 else c("ivory", 5))
     lamps.px(mx, my - 16, c("fire", 3))
     for x, r in CLUMPS:
         y = int(BROW[min(W - 1, x)] - lip[min(W - 1, x)]) - r // 2
@@ -699,10 +702,15 @@ def layers(state):
     day = state == "landfall"
     heaven, band = sky(state)
     far = remnant(state)
-    land, lamps = Art(W, H), Art(W, H)
-    for art, lit in (town(), lighthouse(), cape()):
-        land.blit(art)
-        lamps.blit(lit)
+    lands, lamps = [], Art(W, H)
+    for k in range(4):
+        shore = Art(W, H)
+        for art, lit in (town(), lighthouse(), cape(k)):
+            shore.blit(art)
+            if k == 0:
+                lamps.blit(lit)
+        lands.append(shore)
+    land = lands[0]
     hills = coast()
     solid = (land.a[..., 3] > 0) | (hills.a[..., 3] > 0)
     whole = Art(W, H)
@@ -726,7 +734,7 @@ def layers(state):
         glows.append(g.a)
     still = lambda art: [(art if day else by_night(art)).a] * 4
     return [("sky", [heaven.a] * 4), ("cirrus", [cirrus(band, DAY_SKY, DAY_CIRRUS).a if day else cirrus(band, NIGHT_SKY, NIGHT_CIRRUS).a] * 4), ("storm", [far.a] * 4), ("cloud", [cumulus(state).a] * 4),
-            ("coast", still(hills)), ("sea", seas), ("shore", still(land)), ("glow", glows)]
+            ("coast", still(hills)), ("sea", seas), ("shore", [(shore if day else by_night(shore)).a for shore in lands]), ("glow", glows)]
 
 
 def build():

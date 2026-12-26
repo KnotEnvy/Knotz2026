@@ -412,20 +412,23 @@ def aircraft(name):
         g.a[hull[..., 3] > 0] = 0
         g.blit(lamps)
         flames.append(g.a)
-    trail = Art(size[0] + 140, size[1] + 110)
-    for p in TIPS[name]:
-        x, y = hero.point(p, k, centre, heading, bank)
-        length = int(11 * k)
-        for n in range(length):
-            q = np.array([x + 140, y]) + back * (2 + n) + side * (n / length) ** 2 * 2
-            t = n / length
-            if t > .72 and n % 4 > 1:
-                continue
-            colour = c("ivory", 5) if t < .22 else c("cloud", 7) if t < .55 else c("cloud", 6)
-            trail.px(int(q[0]), int(q[1]), colour)
-            if t < .3:
-                trail.px(int(q[0]), int(q[1]) + 1, c("cloud", 7) if t < .15 else c("cloud", 6))
-    return hull, flames, trail.a
+    trails = []
+    for state in range(3):
+        trail = Art(size[0] + 140, size[1] + 110)
+        for p in TIPS[name]:
+            x, y = hero.point(p, k, centre, heading, bank)
+            length = int(14 * k)
+            for n in range(length):
+                t = n / length
+                q = np.array([x + 140, y]) + back * (2 + n) + side * (t ** 2 * 2 + (t > .5) * ((n + state) % 6 < 3))
+                if t > .4 and (n - state) % 3 == 0 or t > .8 and (n - state) % 3 == 1:
+                    continue
+                colour = c("ivory", 5) if t < .22 else c("cloud", 7) if t < .55 else c("cloud", 6)
+                trail.px(int(q[0]), int(q[1]), colour)
+                if t < .3:
+                    trail.px(int(q[0]), int(q[1]) + 1, c("cloud", 7) if t < .15 else c("cloud", 6))
+        trails.append(trail.a)
+    return hull, flames, trails
 
 
 def plate(name, cut="wide"):
@@ -458,12 +461,15 @@ def build():
     for k in range(8):
         glow2.mask(faint & (flashed - 1 == k), c("cloud", k))
     ships, lamps = fleet()
+    dimmed = Art(W, H)
+    dimmed.blit(lamps)
+    dimmed.a[:, :SHIPS[2][0] + PAD] = 0
     seas = [sea(k).a for k in range(4)]
     veil = rain()
     frames = 8
     layers = [("sky", [sky().a] * frames), ("storm", [quiet.a] * frames), ("rain", [veil.a] * frames), ("fleet", [ships.a] * frames),
               ("sea", [seas[k % 4] for k in range(frames)]), ("scud", [scud().a] * frames),
-              ("glow", [lamps.a, lamps.a, lamps.a, lamps.a, lamps.a, glow1.a, glow2.a, lamps.a])]
+              ("glow", [lamps.a, lamps.a, dimmed.a, lamps.a, lamps.a, glow1.a, glow2.a, lamps.a])]
     ase.write(ART / "title/scene.aseprite", (W, H), layers, [220, 220, 220, 220, 900, 60, 110, 1400],
               [("sea", 0, 3), ("strike", 5, 6)],
               [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, SUN + PAD, HORIZON, 1, 1)], None, None),
@@ -474,7 +480,7 @@ def build():
         file = f"hero_{name}" if name == "kestrel" else f"slot_{name}"
         big = (size[0] + 140, size[1] + 110)
         lift = lambda im: np.pad(im, ((0, 110), (140, 0), (0, 0)))
-        ase.write(ART / f"title/{file}.aseprite", big, [("trail", [trail] * 3), ("hull", [lift(hull)] * 3), ("glow", [lift(f) for f in flames])], [70, 70, 70],
+        ase.write(ART / f"title/{file}.aseprite", big, [("trail", trail), ("hull", [lift(hull)] * 3), ("glow", [lift(f) for f in flames])], [70, 70, 70],
                   [("burn", 0, 2)], [("pivot", [(0, 140 + centre[0], centre[1], 1, 1)], None, None)], SWATCHES)
         frames = [plate(name, cut) for cut in PLATE]
         box = PLATE["wide"][1]
