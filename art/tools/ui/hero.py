@@ -189,7 +189,7 @@ def kestrel_finish(h):
     h.patch([(-5.2, 17.4), (-3.3, 17), (-3.3, 23.4), (-5.2, 23.6)], by=-1, parts=("tailL",), **ivory)
     for s in (1, -1):
         wing, tail = (f"wing{'R' if s > 0 else 'L'}",), (f"tail{'R' if s > 0 else 'L'}",)
-        h.seam([(7.4 * s, 8.4), (11.2 * s, 8.4), (16.4 * s, 5.2)], parts=wing, dash=(8, 2), **ivory)
+        h.seam([(7.4 * s, 8.4), (11.2 * s, 8.4), (16.4 * s, 5.2)], parts=wing, dash=(8, 2), main=True, **ivory)
         h.seam([(11.2 * s, 8.4), (11.2 * s, 10.8)], parts=wing, **ivory)
         h.seam([(8 * s, -1.6), (14.8 * s, -4.6)], parts=wing, dash=(5, 3), start=3, **ivory)
         h.seam([(17.8 * s, 3), (22.6 * s, 8.6)], parts=wing, dash=(4, 2), only=("slate",))
@@ -206,7 +206,7 @@ def kestrel_finish(h):
             h.seam([(9 * s, 9), (9 * s, 10.6)], parts=wing, **ivory)
             h.seam([(14 * s, 7), (14.6 * s, 8.4)], parts=wing, **ivory)
     for y, dash in ((-20.6, None), (1, (4, 1)), (9.6, (3, 2)), (16, None)):
-        h.seam([(-3.4, y), (3.4, y)], parts=("body",), dash=dash, **ivory)
+        h.seam([(-3.4, y), (3.4, y)], parts=("body",), dash=dash, main=dash is None, **ivory)
     h.seam([(-1.9, -19.6), (-1.9, -8.6)], by=1, parts=("body",), **ivory)
     h.seam([(-1.9, -4.6), (-1.9, 12)], by=1, parts=("body",), dash=(9, 2), **ivory)
     emblem(h, -11.4, 2, "wingL", ("oxblood", 4), lit=1)
@@ -223,7 +223,7 @@ def manta_finish(h):
     h.patch([(2.7, -13), (4.6, -12), (4.6, 14), (2.7, 15)], by=-1, parts=("body",), **ivory)
     for s in (1, -1):
         wing, tail = (f"wing{'R' if s > 0 else 'L'}",), (f"tail{'R' if s > 0 else 'L'}",)
-        h.seam([(7.4 * s, 11.4), (17.2 * s, 11.4), (21.4 * s, 13.4)], parts=wing, dash=(9, 2), **ivory)
+        h.seam([(7.4 * s, 11.4), (17.2 * s, 11.4), (21.4 * s, 13.4)], parts=wing, dash=(9, 2), main=True, **ivory)
         h.seam([(12.4 * s, 11.4), (12.4 * s, 16.6)], parts=wing, **ivory)
         h.seam([(17.2 * s, 11.4), (17.6 * s, 12.2)], parts=wing, **ivory)
         h.seam([(22.4 * s, 4), (25.8 * s, 8)], parts=wing, dash=(4, 2), only=("slate",))
@@ -237,7 +237,7 @@ def manta_finish(h):
         exhaust(h, 3.4 * s, 16.4, 22.6, 2.3)
         emblem(h, 16.2 * s, 7.6, wing[0], ("amber", 2), lit=1 if s < 0 else 0)
     for y, dash in ((-13, (5, 2)), (6, (6, 1)), (13.4, None)):
-        h.seam([(-6.8, y), (6.8, y)], parts=("body",), dash=dash, **ivory)
+        h.seam([(-6.8, y), (6.8, y)], parts=("body",), dash=dash, main=dash is None, **ivory)
     h.seam([(-5.4, -11), (-5.4, 18)], by=1, parts=("body",), dash=(14, 3), **ivory)
     h.seam([(-1.4, -6), (-1.4, 14)], by=1, parts=("spine",), dash=(10, 2), **ivory)
     h.seam([(-2.6, 2), (2.6, 2)], parts=("spine",), **ivory)
@@ -251,7 +251,7 @@ def wraith_finish(h):
     h.patch([(1, 18), (4.4, 20.4), (4.4, 25.6), (1, 26)], by=-1, parts=("tailR",), **ivory)
     for s in (1, -1):
         wing, tail = (f"wing{'R' if s > 0 else 'L'}",), (f"tail{'R' if s > 0 else 'L'}",)
-        h.seam([(4 * s, 3.4), (16.6 * s, -6.4)], parts=wing, dash=(6, 3), **ivory)
+        h.seam([(4 * s, 3.4), (16.6 * s, -6.4)], parts=wing, dash=(6, 3), main=True, **ivory)
         h.seam([(3 * s, 11.4), (9.2 * s, 10.6)], parts=wing, dash=(6, 2), **ivory)
         h.seam([(10.6 * s, 5), (16.4 * s, -.4)], parts=wing, dash=(5, 2), **ivory)
         h.seam([(6.2 * s, 10.9), (6.2 * s, 12.8)], parts=wing, **ivory)
@@ -261,7 +261,7 @@ def wraith_finish(h):
         chipped(h, [(15.6 * s, -8.8), (23 * s, -11.8)], wing)
         emblem(h, 6.9 * s, 6.6, wing[0], ("jade", 2), lit=1 if s < 0 else 0)
     for y, dash in ((-13.4, None), (5.4, (4, 1)), (12, (3, 2)), (20.4, None)):
-        h.seam([(-3.2, y), (3.2, y)], parts=("body",), dash=dash, **ivory)
+        h.seam([(-3.2, y), (3.2, y)], parts=("body",), dash=dash, main=dash is None, **ivory)
     h.seam([(-1.7, -10.4), (-1.7, -2)], by=1, parts=("body",), **ivory)
     h.seam([(-1.7, 4), (-1.7, 22)], by=1, parts=("body",), dash=(10, 2), **ivory)
     exhaust(h, 0, 27.4, 29.8, 2)

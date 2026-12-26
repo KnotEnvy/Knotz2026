@@ -78,8 +78,11 @@ class Hand:
         else:
             r.level[y, x] = int(np.clip(r.level[y, x] + by, 0, len(palette.RAMPS[r.ramp[y, x]]) - 1))
 
-    def seam(self, points, by=-1, to=None, parts=None, dash=None, space="plan", only=None, start=0):
-        """A line on the skin, a step darker unless told otherwise. dash=(on, off) breaks it."""
+    def seam(self, points, by=-1, to=None, parts=None, dash=None, space="plan", only=None, start=0, main=False):
+        """A line on the skin, a step darker unless told otherwise. dash=(on, off) breaks it. A small airframe keeps
+        only its main seams, so its planes stay calm."""
+        if by < 0 and to is None and not (self.big or main):
+            return
         for n, (x, y) in enumerate(self.run(points, space)):
             if dash and (n + start) % sum(dash) >= dash[0]:
                 continue
