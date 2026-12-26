@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decks } from './sky.mjs';
+import { decks, orbit } from './sky.mjs';
 
 const here = import.meta.dirname;
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 255];
@@ -120,7 +120,7 @@ function round(name, size, colors) {
   }
   sprite(name, size, size, [{ color: pix }]);
 }
-for (const [kind, size, edge, mid, core] of [['amber', 9, '#4a1808', '#ffb42e', '#fffbe0'], ['magenta', 9, '#3a0c5a', '#d94cff', '#fff0ff'], ['void', 9, '#1c0838', '#8a3cff', '#20082c'], ['mirror', 9, '#2a3454', '#c8dcff', '#ffffff']]) round('bullet_' + kind, size, [edge, mid, core].map(hex));
+for (const [kind, size, edge, mid, core] of [['amber', 9, '#4a1808', '#ffb42e', '#fffbe0'], ['magenta', 9, '#3a0c5a', '#d94cff', '#fff0ff'], ['void', 9, '#1c0838', '#b98aff', '#2c0a48'], ['mirror', 9, '#2a3454', '#c8dcff', '#ffffff']]) round('bullet_' + kind, size, [edge, mid, core].map(hex));
 const CONCRETE = ramp('#15191f', '#222a31', '#333e45', '#47555a', '#5f6e6f', '#7f8c88', '#a5aea4');
 const SODIUM = [hex('#ff9a3c'), hex('#ffd88a')];
 const BLACKROCK = ramp('#0a1214', '#121e1f', '#1c2d2c', '#2a403b', '#41594e', '#637a68');
@@ -205,7 +205,7 @@ nyoorrn
 ..nrn..
 ...n...`);
 
-for (const deck of decks({ Pix, ramp, value, hash, clamp })) sprite(...deck);
+for (const deck of [...decks({ Pix, ramp, value, hash, clamp }), ...orbit({ Pix, ramp, value, hash, clamp, shade })]) sprite(...deck);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

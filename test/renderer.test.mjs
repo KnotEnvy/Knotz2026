@@ -5,8 +5,11 @@ import { Game } from '../src/game.js';
 import { actorFor, sectorFor } from '../src/gfx/registry.js';
 import { choose } from '../src/gfx/core/atlas.js';
 import { FramePacer } from '../src/gfx/pacer.js';
+import { Quality } from '../src/gfx/quality.js';
+import { Renderer } from '../src/gfx/renderer.js';
 import { states } from '../src/gfx/sea/states.js';
 import { placed } from '../src/gfx/sectors/place.js';
+import { hot } from '../src/gfx/actors/common.js';
 import { along } from '../src/gfx/sectors/stage.js';
 import { inspectAtlas } from '../art/tools/atlas.mjs';
 import { runtimeFiles } from '../scripts/runtime.mjs';
@@ -99,6 +102,54 @@ test('the frame pacer turns jittery 60 Hz callbacks into even steps and keeps re
   }
   assert.ok(Math.abs(total - real) < .05);
   assert.ok(Math.max(...steps) - Math.min(...steps) < .0012);
+});
+
+const feed = (quality, gap, seconds) => { for (let t = 0; t < seconds * 1000; t += gap(quality.level)) quality.step(gap(quality.level)); return quality.level; };
+
+test('quality steps down when frames run long, stays put when they do not, and climbs back', () => {
+  const quality = new Quality();
+  assert.equal(feed(quality, () => 16.7, 30), 0);
+  assert.equal(feed(quality, level => level ? 17 : 34, 6), 1, 'one step is enough here');
+  assert.equal(feed(quality, () => 16.7, 27), 0, 'back up after a calm spell');
+  assert.equal(feed(quality, () => 50, 8), 2);
+  quality.step(5000);
+  assert.equal(quality.level, 2, 'a hidden tab says nothing about speed');
+});
+
+test('a display that only refreshes slowly keeps full quality', () => {
+  assert.equal(feed(new Quality(), () => 33.3, 40), 0);
+});
+
+test('a sector can swing the flow sideways and it eases back when released', () => {
+  const renderer = Object.create(Renderer.prototype), sector = { pace: 60 }, view = { scroll: 0, across: 0 };
+  const flow = { ahead: 60, across: 0, wantAhead: 60, wantAcross: 0, x: 0, y: 0 };
+  Object.assign(renderer, { sector, view, flow, lastRun: 0 });
+  const game = { stage: 4, scroll: 0, _acc: 0 }, run = (seconds, steer) => {
+    let most = 0;
+    for (let i = 0; i < seconds * 60; i++) {
+      if (steer) Object.assign(flow, { wantAhead: 0, wantAcross: 60 });
+      game.scroll += (112 + 100) / 60;
+      renderer.travel(game);
+      most = Math.max(most, Math.abs(view.slide), Math.abs(view.drift));
+    }
+    return most;
+  };
+  run(2);
+  assert.ok(Math.abs(view.scroll - 120) <= 1 && view.across === 0);
+  assert.ok(run(6, true) <= 1, 'never jumps more than a pixel a frame');
+  assert.deepEqual([flow.ahead, flow.across, view.slide, view.drift], [0, 60, 0, -1]);
+  run(6);
+  assert.deepEqual([flow.ahead, flow.across, view.slide, view.drift], [60, 0, 1, 0]);
+});
+
+test('a big target under steady fire shows its painting; a phase change still flashes it whole', () => {
+  const boss = { w: 98, h: 55, r: 70, age: 0, flash: 0, phaseStart: 0 }, alpha = () => hot(boss) >>> 24;
+  let lit = 0;
+  for (let i = 0; i < 600; i++) { boss.age += 1 / 60; boss.flash = .5; if (alpha() > 0) lit++; }
+  assert.ok(lit / 600 < .12, 'washed out for ' + lit + ' of 600 frames');
+  boss.phaseStart = boss.age;
+  boss.age += 1 / 60;
+  assert.ok(alpha() > 200);
 });
 
 test('the public file list follows the code', async () => {

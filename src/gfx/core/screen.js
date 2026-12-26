@@ -44,7 +44,12 @@ export class Screen {
     this.around = { x: Math.ceil(x / this.scale), y: Math.ceil(y / this.scale), w: Math.ceil(wide / this.scale) + 1, h: Math.ceil(tall / this.scale) + 1 };
   }
 
-  show(image, field, source, flash = [0, 0, 0, 0]) {
+  beside() {
+    const { x, y, w, h } = this.field, { width, height } = this.canvas, left = Math.max(0, x), right = Math.min(width, x + w), top = Math.max(0, y), bottom = Math.min(height, y + h);
+    return [[0, 0, left, height], [right, 0, width - right, height], [left, 0, right - left, top], [left, bottom, right - left, height - bottom]].filter(r => r[2] > 0 && r[3] > 0);
+  }
+
+  show(image, field, source, flash = [0, 0, 0, 0], parts = null) {
     const { gpu, canvas } = this, gl = gpu.gl;
     gpu.into(null);
     gpu.blend('none');
@@ -53,6 +58,13 @@ export class Screen {
     gl.uniform4f(u.uSource, source.x, source.y, source.w, source.h);
     gl.uniform2f(u.uWindow, canvas.width, canvas.height);
     gl.uniform4fv(u.uFlash, flash);
-    gpu.fill();
+    gl.enable(gl.SCISSOR_TEST);
+    for (const [x, y, w, h] of parts || [[field.x, field.y, field.w, field.h]]) {
+      const left = Math.max(0, Math.floor(x)), top = Math.max(0, Math.floor(y)), right = Math.min(canvas.width, Math.ceil(x + w)), bottom = Math.min(canvas.height, Math.ceil(y + h));
+      if (right <= left || bottom <= top) continue;
+      gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
+      gpu.fill();
+    }
+    gl.disable(gl.SCISSOR_TEST);
   }
 }

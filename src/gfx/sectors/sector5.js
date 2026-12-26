@@ -26,6 +26,6 @@ sector(5, {
   warm(scene, light) { sky.begin({ time: 0, dt: 0, slide: 0, drift: 0, scroll: 0 }); sky.render(scene, light, { scroll: 0, across: 0 }, AMBIENT); },
   enter() { sky.reset(); },
   draw() {},
-  render(scene, light, view) { sky.render(scene, light, view, AMBIENT); },
+  render(scene, light, view, reuse) { sky.render(scene, light, view, AMBIENT, reuse); },
   veil(scene, light) { sky.veil(scene, light, AMBIENT); },
 });
