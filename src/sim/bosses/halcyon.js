@@ -16,6 +16,7 @@ const EMP_LEAD = .6;
 
 const HALCYON_TAIL = 76;
 const HALCYON_BAYS = [[-123,10],[0,42],[123,10]];
+const HALCYON_TIPS = [[240,20],[232,48],[216,68],[198,76],[178,70]];
 const HALCYON_SHAPES = [[0,-4,32,128],[-124,-20,120,60],[124,-20,120,60],[-196,12,44,60],[196,12,44,60]];
 
 export const halcyon = {
@@ -29,6 +30,13 @@ export const halcyon = {
       aimAt:0,rowAt:0,empAt:0,hangarAt:0,curtainAt:0,curtainGap:150,frame:0,launches:0});
     HALCYON_BAYS.forEach(([ox,oy],i)=>this._enemy("foundryBay",boss.x+ox,boss.y+oy,
       {parent:boss,ox,oy,hp:HALCYON_BAY_HP*rank,launch:1.2+i*1.8,drop:"power",bonusDrops:1,value:3000}));
+  },
+  _halcyonFan(e,side,count,speed,offset,from,to) {
+    const last=HALCYON_TIPS.length-1;
+    for(let i=0;i<count;i++) {
+      const k=Math.round(i/Math.max(1,count-1)*last),[tx,ty]=HALCYON_TIPS[side>0?k:last-k];
+      this._bullet(e.x+side*tx,e.y+ty,offset+from+i/count*(to-from),speed,"amber",4.6);
+    }
   },
   _halcyonMove(e) {
     const entrance=Math.min(1,e.age/3.4);
@@ -56,7 +64,7 @@ export const halcyon = {
         const salvo=e.salvo=(e.salvo||0)+1,bare=!e.baysAlive;
         const fan=5+Math.round(2*this._volley());
         for(const side of [-1,1])
-          this._radial(e.x+side*196,e.y+10,fan,this._vel(175),side*.2+Math.sin(e.age*.8)*.1,"amber",4.6,Math.PI*.22,Math.PI*.78);
+          this._halcyonFan(e,side,fan,this._vel(175),side*.2+Math.sin(e.age*.8)*.1,Math.PI*.22,Math.PI*.78);
         if(bare||salvo%2===0)this._spread(e.x,e.y+HALCYON_TAIL,p.x,p.y,3,.11,this._vel(255),"red",4.8);
         e.fireAt=e.age+(bare?1.3:1.7)*pace;this._event("bossShot",e.x,e.y);
       }
@@ -64,7 +72,7 @@ export const halcyon = {
       this._halcyonHangar(e,pace);
       if(e.age>=e.fireAt) {
         for(const side of [-1,1])
-          this._radial(e.x+side*196,e.y+10,5,this._vel(150),side*.25+Math.sin(e.age*.7)*.12,"amber",4.6,Math.PI*.25,Math.PI*.75);
+          this._halcyonFan(e,side,5,this._vel(150),side*.25+Math.sin(e.age*.7)*.12,Math.PI*.25,Math.PI*.75);
         e.fireAt=e.age+2.4*pace;
       }
       if(e.age>=e.latticeAt){this._halcyonLattice(e,false);e.latticeAt=e.age+HALCYON_LATTICE_CYCLE*pace;}

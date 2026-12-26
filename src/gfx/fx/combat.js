@@ -146,7 +146,7 @@ effect('explode', (e, view, x, y) => {
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
   if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
 });
-effect('bossDown', (e, view, x, y) => {
+effect('bossDown', (e, view, x, y) => { if (e.value === 5) return;
   for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
   view.fx.after(1.5, v => blast(v, x, y, 2));
 });
