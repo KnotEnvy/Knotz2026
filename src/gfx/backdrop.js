@@ -1,4 +1,5 @@
 import { art, arts } from './core/atlas.js';
+import { clamp } from './core/math.js';
 import { NIGHT } from './kit.js';
 import { deepen, drift, hover, look, mount, show } from './picture.js';
 
@@ -8,7 +9,7 @@ const FLIGHT = ['slot_wraith', 'slot_manta', 'hero_kestrel'].map(name => ({
   name,
   layers: ['trail', 'hull', 'glow'].map(layer => art('title/' + name + '#' + layer)),
 }));
-const CLEAR = 44, WIND = 2;
+const CLEAR = 44, WIND = 2, LOW = 432, DROP = [12, 28];
 
 export const margin = w => look(SCENE.sky, w).x;
 
@@ -27,16 +28,18 @@ export function backdrop(layer, w, h, { time = 0, still = false, strike = false,
   layer.rect(0, 0, w, h, NIGHT);
   const view = look(SCENE.sky, w), clock = still ? 0 : time;
   if (w >= 700) view.ox = Math.max(0, view.ox - CLEAR);
+  const dy = w < 700 ? clamp(Math.round((h - LOW) / 4), ...DROP) : 0;
   const swell = SCENE.sea.tag('sea'), flash = SCENE.glow.tag('strike'), cycle = clock % (strike ? 8.2 : 9.5);
   const lit = strike && still ? flash[0] : cycle > 7 && cycle < 7.09 ? flash[0] : cycle > 7.16 && cycle < 7.34 ? flash[1] : -1;
   const wave = swell[0] + (Math.floor(clock / 0.22) % (swell[1] - swell[0] + 1));
   for (const name of LAYERS) {
     const sprite = SCENE[name],
       frame = lit >= 0 && (!still || name === 'glow') ? lit : name === 'sea' || name === 'glow' ? wave : 0;
-    if (name === 'scud') drift(layer, sprite, 0, view, Math.floor(clock * WIND));
-    else show(layer, sprite, Math.min(frame, sprite.length - 1), view);
+    if (name === 'scud') drift(layer, sprite, 0, view, Math.floor(clock * WIND), { dy });
+    else show(layer, sprite, Math.min(frame, sprite.length - 1), view, { dy });
   }
-  deepen(layer, SCENE.sea, wave, view, h);
+  for (let y = 0; y < dy; y++) show(layer, SCENE.storm, 0, view, { bottom: 1, dy: y });
+  deepen(layer, SCENE.sea, wave, view, h, { dy });
   if (away)
     FLIGHT.forEach(({ name, layers }, k) => {
       const place = (lone || flight(view.width, h))[name];

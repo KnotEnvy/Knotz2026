@@ -2,6 +2,7 @@ const SHOT_BUDGET = 650;
 const SMALL_SHOTS = new Set(['shot', 'lance', 'escort', 'flak', 'orbital', 'reflect']);
 const VOID_MIN_RADIUS = 5;
 const SHARD_R = 5.4;
+const LOCK_TOP = 140, LOCK_SIDE = 50;
 
 export const projectiles = {
   _bullet(x, y, angle, speed, kind, r) {
@@ -42,6 +43,9 @@ export const projectiles = {
     b.vx = Math.cos(angle) * speed;
     b.vy = Math.sin(angle) * speed;
   },
+  _lockable(e) {
+    return e.type === 'boss' || (e.y + (e.h || 0) >= LOCK_TOP && e.x >= LOCK_SIDE && e.x <= 540 - LOCK_SIDE);
+  },
   _updateShots(h) {
     for (const shot of this.shots) {
       const homing = shot.kind === 'missile' || shot.kind === 'sidewinder';
@@ -51,6 +55,7 @@ export const projectiles = {
         let target = null, nearest = null, nearestDistance = Infinity;
         for (const enemy of this.enemies) {
           if (enemy.dead || enemy.hidden || enemy.phasing || !this._inSight(enemy)) continue;
+          if (shot.kind === 'missile' && !this._lockable(enemy)) continue;
           if (enemy.id === shot.targetId) {
             target = enemy;
             break;

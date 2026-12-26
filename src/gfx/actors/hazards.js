@@ -53,7 +53,7 @@ function flak(h, view) {
 
 function lane(h, view) {
   if (h.age > h.warn + 0.1) return;
-  const gap = h.gaps[0], tall = 2 + Math.floor(Math.min(1, h.age / h.warn) * 7), on = h.age % 0.16 < 0.1;
+  const { gap = -999 } = h.rows[0], tall = 2 + Math.floor(Math.min(1, h.age / h.warn) * 7), on = h.age % 0.16 < 0.1;
   for (let x = 24; x <= 516; x += 28) if (Math.abs(x - gap) > h.open) view.over.rect(view.px(x), UNDER_HUD, 1, on ? tall : tall - 2, FLAK);
   const left = view.px(gap - h.open), right = view.px(gap + h.open);
   for (const x of [left, right]) view.over.rect(x, UNDER_HUD, 1, 11, HOT);

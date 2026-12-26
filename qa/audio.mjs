@@ -80,7 +80,7 @@ async function record(
         game.stageTime = o.at;
       }
       if (o.level) {
-        game.player.level = game.player.power = o.level;
+        game.player.level = o.level;
         game._syncArsenal();
       }
       let tx = 270, ty = 720, peak = 0;

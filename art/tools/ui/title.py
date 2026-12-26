@@ -4,8 +4,8 @@ below 450 for tall phones). Everything is placed in the coordinates of the first
 import numpy as np
 
 import ase
-import cloud
 import hero
+import thunderhead
 from draw import Art, outline, shift
 from palette import ART
 from tone import INK, INK_SOFT, PAPER_LO, SWATCHES, c
@@ -54,6 +54,7 @@ SHELF_B = run([(500, 0, 0), (170, 6, 0), (80, 3, 3), (200, 6, -2)])
 SHELF_C = run([(520, 0, 0), (120, 4, 0), (240, 7, 2), (100, 3, -2)])
 INNER_A = run([(90, 2, 0), (40, 4, 1), (150, 3, -2), (60, 5, 2), (110, 2, -1), (70, 4, 0), (200, 3, 1), (190, 4, -1)])
 INNER_B = run([(140, 3, 0), (60, 2, -2), (100, 5, 2), (180, 3, 0), (90, 4, -2), (330, 4, 1)])
+OVERHEAD = 3 + run([(120, 2, 0), (64, 1, 2), (150, 3, -2), (86, 1, 1), (44, 2, 2), (170, 3, -3), (110, 2, 1), (200, 3, 0)])
 FULL = np.ones(W)
 
 SHEETS = [
@@ -97,31 +98,8 @@ def anvil(flash=None):
         for tone, thick, wobble, weight in planes:
             top = edge - (thick * weight + (0 if wobble is None else wobble * np.minimum(weight * 3, 1))) * SCALE
             step[(YY <= edge[None, :]) & (YY > top[None, :]) & (weight > 0)[None, :]] = tone
+    step[YY < OVERHEAD[None, :]] = 0
     return step
-
-
-ORDER = [(-14, .62), (9, .38), (22, .5), (-6, .3), (0, .56), (17, .44), (-20, .34), (5, .66), (-11, .42), (26, .28), (-3, .52)]
-
-
-def tower_heads():
-    """The updraught: a dark far column, a middle one, the lit near one and the heads along its sunward edge."""
-    out = []
-    for x, y, r, tone, depth, toward, squash in (
-            (600, 58, 60, 2, 0, 250, .42), (548, 50, 52, 3, 0, 250, .5),
-            (566, 108, 46, 3, 0, 240, 1), (572, 166, 44, 3, 0, 215, 1), (548, 200, 34, 3, 0, 200, .8),
-            (512, 82, 40, 4, 1, 250, .9), (520, 138, 44, 4, 1, 225, 1), (508, 188, 38, 4, 1, 205, .85),
-            (478, 58, 30, 5, 1, 255, .7), (462, 94, 40, 5, 2, 230, 1), (466, 146, 38, 5, 2, 212, 1), (470, 192, 32, 5, 2, 200, .85),
-            (432, 72, 18, 6, 2, 240, .9), (418, 104, 24, 6, 2, 218, 1), (420, 142, 20, 6, 2, 200, 1), (434, 174, 19, 6, 2, 195, 1), (440, 202, 14, 6, 1, 190, .9)):
-        out += cloud.heads(x, y, r, tone, ORDER, depth, toward, 120, squash, shade=.46)
-    return out
-
-
-def flank_heads():
-    """Younger towers stepping away from the storm on its sunward side, each with the same flat base."""
-    out = []
-    for x, y, r, tone, depth, toward in ((372, 204, 20, 5, 2, 235), (386, 210, 11, 5, 1, 290), (350, 210, 12, 5, 2, 215), (322, 216, 7, 5, 1, 250), (308, 219, 4, 5, 0, 0)):
-        out += cloud.heads(x, y, r, tone, ORDER, depth, toward, 120, .82)
-    return out
 
 
 BASE = 216 + run([(366, 0, 0), (30, 2, 2), (44, 1, -1), (38, 3, 0), (60, 2, -2), (90, 2, 1), (300, 2, 0)])
@@ -131,17 +109,12 @@ TORN = [(402, 0, 9), (418, 1, 14), (411, 2, 6), (440, 0, 12), (447, 1, 19), (452
 
 
 def storm(flash=None):
-    """The whole storm as palette steps. With a flash, the heads on the dark side of the tower are lit once more from
-    inside the storm, and the rolls round the stroke show their undersides."""
+    """The whole storm as palette steps. The tower stands under the nearest rolls of its own anvil. With a flash, the
+    faces of the dark side that look toward the stroke are lit, and the rolls round it show their undersides."""
     step = anvil(flash)
-    front = cloud.billows((H, W), [(x + PAD, *rest) for x, *rest in tower_heads()])
-    if flash:
-        near = lambda x, y: max(0, 1 - np.hypot(x - flash[0], (y - flash[1]) * 1.4) / 230)
-        lit = [(x + PAD, y, r, 2 * tone + 40, round(r * .5 * near(x, y)), squash) for x, y, r, tone, shade, squash in tower_heads() if x > 476 and tone < 6]
-        back = cloud.billows((H, W), lit, (-.92, -.3))
-        turned = (back >= 0) & (back % 2 == 1) & (front >= 0) & (XX > 470)
-        front[turned] = np.maximum(front, (back - 39) // 2 + 2)[turned]
-    young = cloud.billows((H, W), [(x + PAD, *rest) for x, *rest in flank_heads()])
+    front = thunderhead.tower(W, H, PAD, flash is not None)
+    young = thunderhead.flank(W, H, PAD)
+    front[YY <= sheet_edge(SHEETS[4])[None, :]] = -1
     floor = BASE + np.clip((400 - XS) * .05, 0, 6)
     young[YY > floor[None, :]] = -1
     front[YY > BASE[None, :]] = -1
@@ -348,17 +321,9 @@ def scud():
     """Small fair-weather cloud between us and the storm, flat underneath and lit from the sun's side and from
     below. It crosses faster than the storm."""
     a = Art(W, H)
-    for at, base, r, toward in ((176, 226, 12, 285), (118, 204, 6, 290), (326, 238, 8, 245), (56, 236, 9, 300), (322, 168, 5, 230), (-30, 214, 8, 295)):
-        cx = at + PAD
-        lobes = cloud.turret(cx, base - r * .45, r, 20, 7, 5, ORDER, 2, toward, 150, .72)
-        lobes += cloud.turret(cx + r * 1.35, base - r * .28, r * .6, 17, 7, 5, ORDER, 1, 300, 120, .7)
-        lobes += cloud.turret(cx - r * 1.2, base - r * .22, r * .5, 16, 7, 5, ORDER, 1, 240, 120, .7)
-        lobes.append((cx + r * 2.3, base - r * .1, r * .5, r * .28, 15, 7, 5))
-        lobes.append((cx - r * 2.0, base - r * .08, r * .45, r * .22, 15, 7, 5))
-        step, _ = cloud.planes((H, W), lobes, (SUN - at, HORIZON - base + 30, 70), soft=3, cuts=(.3, .55, .76))
-        step[YY > base] = -1
-        for k in range(8):
-            a.mask(step == k, c("cloud", k))
+    step = thunderhead.drifting(W, H, PAD, SUN)
+    for k in range(8):
+        a.mask(step == k, c("cloud", k))
     return a
 
 

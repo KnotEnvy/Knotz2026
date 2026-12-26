@@ -27,6 +27,7 @@ actor('interceptor', (e, view) => {
   const frame = leaning(sprite, angle, state), way = sprite.dir(angle);
   const at = fly(sprite, frame, e, view, { under: (x, y) => exhaust(view, sprite, frame, x, y, way, state.power, e.id) });
   wound(view, e, at.x, at.y, angle, 4, state);
+  charge(view, sprite, frame, e, at.x, at.y, 'red');
   if (e.burstLeft > 0) firing(view, sprite, frame, at.x, at.y, 'red');
 });
 actor('gunboat', (e, view) => {

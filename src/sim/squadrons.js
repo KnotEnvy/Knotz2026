@@ -1,6 +1,6 @@
 import { LOW_THREAT } from './threat.js';
 import { COURSES, courseAt } from './courses.js';
-import { RINGS } from './rings.js';
+import { RINGS, ringAt } from './rings.js';
 
 const SQUADS = {
   loopL: [['loop', 1, 6]],
@@ -27,6 +27,7 @@ const EYEWALL = { count: 20, hp: 620 };
 const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
 export const SECOND_BURST_THREAT = 0.65;
 const SIDE_LEAD = 0.45;
+const AIM = 0.35, IDLE = 999;
 
 export const squadrons = {
   _spawnSquads(pattern, lead) {
@@ -82,9 +83,9 @@ export const squadrons = {
       loopY: o.loopY ?? 300,
       loopR: o.loopR ?? 78,
       hidden: true,
+      fireAt: IDLE,
       fired: 0,
       burstLeft: 0,
-      burstClock: 0,
     });
   },
   _updateInterceptor(e, h, p) {
@@ -94,7 +95,10 @@ export const squadrons = {
     if (e.age < 0) return;
     if (e.fired === 0 && this.threat < LOW_THREAT) e.fired = 1;
     const early = this.threat >= SECOND_BURST_THREAT;
-    if (this._interceptorReady(e, early, p) && !e.hidden && y < p.y - 120 && this._mayFire(e, p)) {
+    if (e.fireAt === IDLE && this._interceptorReady(e, early, p)) e.fireAt = e.age + AIM;
+    const due = e.age >= e.fireAt;
+    if (due) e.fireAt = IDLE;
+    if (due && !e.hidden && y < p.y - 120 && this._mayFire(e, p)) {
       e.fired++;
       e.wide = e.fired === 1 && early && !(e.ring && e.id % 2);
       const rounds = 1 + Math.round(3 * this._volley());
@@ -106,15 +110,25 @@ export const squadrons = {
       this._spread(e.x, e.y + 10, p.x, p.y, e.wide ? 3 : 1, 0.07, this._vel(280), round, 4.4);
     });
   },
+  _interceptorAhead(e) {
+    const age = e.age + AIM;
+    if (!e.ring) {
+      const [x, y, , vy] = this._interceptorPath({ ...e, age });
+      return { x, y, vy, age };
+    }
+    const { x, y } = RINGS[e.ring], [dx, dy] = ringAt(e.ring, e.slot, age);
+    return { x: x + dx, y: y + dy, vy: 0, age };
+  },
   _interceptorReady(e, early, p) {
-    const { x, y } = e, first = e.fired === 0;
     if (e.fired > 2) return false;
-    if (e.fired === 2) return e.extraAt > 0 && e.age >= e.extraAt;
+    const { x, y, vy, age } = this._interceptorAhead(e), first = e.fired === 0;
+    if (y >= p.y - 120 || !this._mayFire({ x, y }, p)) return false;
+    if (e.fired === 2) return e.extraAt > 0 && age >= e.extraAt;
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
-    if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && e.vy < 0;
-    if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && e.age > (first ? 0.5 : 2);
-    if (e.path === 'eye') return !e.loose && e.age > RINGS.eye.closes && y < 60 && e.fired < (this.threat < LOW_THREAT ? 2 : 1);
-    if (e.path === 'helix') return first ? y > 120 : e.vy < 0 && y < 340;
+    if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && vy < 0;
+    if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && age > (first ? 0.5 : 2);
+    if (e.path === 'eye') return !e.loose && age > RINGS.eye.closes && y < 60 && e.fired < (this.threat < LOW_THREAT ? 2 : 1);
+    if (e.path === 'helix') return first ? y > 120 : vy < 0 && y < 340;
     if (!first) return e.side > 0 ? x > 330 : x < 210;
     return early ? x > 0 && x < 540 : x > 40 && x < 500;
   },
