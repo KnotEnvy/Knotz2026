@@ -13,7 +13,7 @@ from spray import Plate
 LAMP, WHITE = palette.load("squadrons")["lamp"], palette.load("bullets")["orchid"][4]
 DANGER = palette.RAMPS["danger"]
 INKS = [(f"lamp {i}", c) for i, c in enumerate(LAMP)] + [("orchid 4", WHITE)] + [(f"danger {i}", c) for i, c in enumerate(DANGER)] \
-    + [(f"{r} {i}", palette.RAMPS[r][i]) for r, i in (("water", 6), ("foam", 0), ("foam", 1), ("foam", 2))]
+    + [(f"{r} {i}", palette.SECTOR3[r][i]) for r, i in (("crag", 4), ("crag", 5), ("crag", 6), ("basalt", 6), ("biolum", 2), ("biolum", 3))]
 LOOKS = {
     "aim": dict(h=WHITE, l=LAMP[3], g=LAMP[2], d=LAMP[1]),
     "lock": dict(h=DANGER[4], l=DANGER[3], g=DANGER[2], d=DANGER[1]),
@@ -248,45 +248,82 @@ def beam():
     save("bosses/crown_mouth", frames, [("burn", 0, 7), ("kindle", 8, 12)], 40, (HEAD // 2, RISE))
 
 
-def fringe(seed, look, frame):
-    """A length of the water the lance throws aside, for the right-hand edge: a ruff of foam heaped against it and a few
-    fingers flung out of that, no two at the same slant."""
+LOW = (("crag", 4), ("crag", 5), ("crag", 6), ("biolum", 2), ("biolum", 3))
+HIGH = (("crag", 4), ("crag", 6), ("basalt", 6), ("biolum", 3), ("biolum", 3))
+
+
+def heap(p, x, y, size, teal=False, inks=LOW):
+    """One lump of broken water in the sea's own colours: shadow under it, grey or teal body, a light on its upper left."""
+    if size < .55:
+        return
+    p.dot(x + .5, y + .5, size, inks[0])
+    p.dot(x, y, size, inks[3] if teal else inks[1])
+    if size > .9:
+        p.dot(x - .35, y - .35, size * .45, inks[4] if teal else inks[2])
+
+
+def foam(seed, look, frame):
+    """A length of the low broken foam that boils against the right-hand edge of the beam: lumps that swell and sink out
+    of step, stretches with none, now and then a drop thrown clear."""
     rng = np.random.default_rng(seed)
-    p = Plate(16, 32, (0, 0))
-    grown = dict(rise=(.4, .75), boil=(1, 1, 1, 1), fall=(.8, .5))[look][frame]
-    at, heaps, jets = float(rng.uniform(0, 3)), [], []
+    p = Plate(11, 32, (0, 0))
+    grown = dict(rise=(.55,), boil=(1, 1, 1, 1), fall=(.6, .35))[look][frame]
+    at, lumps = float(rng.uniform(0, 3)), []
     while at < 32:
-        heaps.append((at, float(rng.uniform(1.3, 3.0)), int(rng.integers(0, 4))))
-        at += float(rng.uniform(3, 6.5))
-    at = float(rng.uniform(0, 8))
-    while at < 30:
-        jets.append((at, float(rng.uniform(7, 14)), float(rng.uniform(.4, 1.4)), int(rng.integers(0, 4))))
-        at += float(rng.uniform(13, 24))
-    for shade, ink, fat in ((.6, ("water", 6), 1), (0, ("foam", 0), 1), (-.35, ("foam", 2), .55)):
-        for y, size, phase in heaps:
-            size *= grown * ((1, .8, .6, .85)[(frame + phase) % 4] if look == "boil" else 1) * fat
-            for wrap in (-32, 0, 32):
-                if look != "fall" or phase % 2:
-                    p.dot(size * .55 - .3 + shade, y + wrap + shade, size, ink)
-        for y, reach, lean, phase in jets:
-            long = reach * grown * ((1, .8, .62, .84)[(frame + phase) % 4] if look == "boil" else 1)
-            slant = np.hypot(1, lean)
-            tip = (long / slant, y - long * lean / slant)
-            for wrap in (-32, 0, 32):
-                root = (tip[0] * .5 + shade if look == "fall" else shade, y + wrap + shade)
-                p.line(root, (tip[0] + shade, tip[1] + wrap + shade), 1.5 * fat, ink, .45 * fat)
-                if fat == 1:
-                    p.dot(tip[0] + 1.8 + shade, tip[1] + wrap - 1.3 * lean + shade, .62, ink)
+        if rng.random() < .3:
+            at += float(rng.uniform(5, 10))
+        lumps.append((at, float(rng.uniform(1.2, 2.7)), int(rng.integers(0, 4)), rng.random() < .3, float(rng.uniform(0, 1.6))))
+        at += float(rng.uniform(1.7, 3.3))
+    drops = [(float(rng.uniform(6, 9.5)), float(rng.uniform(0, 32)), int(rng.integers(0, 4))) for _ in range(2)]
+    for n, (y, size, phase, teal, out) in enumerate(lumps):
+        if look == "fall" and (n + frame) % (2 + frame):
+            continue
+        inks = HIGH if size > 2.2 else LOW
+        size *= grown * ((1, .78, .5, .8)[(frame + phase) % 4] if look == "boil" else 1)
+        for wrap in (-32, 0, 32):
+            heap(p, size * .85 + out, y + wrap, size, teal, inks)
+    for x, y, phase in drops:
+        if look == "boil" and (frame + phase) % 4 == 0:
+            p.dot(x, y, .62, LOW[1 + (phase & 1)])
+    return p.image()
+
+
+def surge(kind, frame):
+    """One of the larger bursts thrown up beside the beam (right-hand edge): an uneven heap of lumps that climbs, breaks
+    into beads and falls back, with a few drops flung clear of it."""
+    rng = np.random.default_rng(90 + kind)
+    reach, count, fat = ((6, 5, 2.0), (10, 7, 2.7), (15, 10, 3.3))[kind]
+    lumps = []
+    for n in range(count):
+        far = (n + rng.uniform(.2, 1)) / count
+        turn = rng.uniform(-1.25, .45)
+        lumps.append((far, turn * far ** .5, fat * (1 - far * .6) * rng.uniform(.8, 1.15), rng.random() < .25))
+    drops = [(rng.uniform(1.15, 1.6), rng.uniform(-1.3, .5)) for _ in range(1 + kind)]
+    grown = (.45, .8, 1, .95, .7)[frame]
+    p = Plate(24, 32, (0, 20))
+    for far, turn, size, teal in sorted(lumps, reverse=True):
+        x, y = np.cos(turn) * far * reach * grown + size * .7, np.sin(turn) * far * reach * grown
+        if frame == 3:
+            size *= .8 if far > .4 else .55
+        if frame == 4:
+            size, y = (size * .45 if far > .3 else 0), y + 2.5
+        heap(p, x, y, size, teal, HIGH)
+    for far, turn in drops:
+        if 0 < frame < 4:
+            lift = (0, .75, 1, 1.1)[frame]
+            p.dot(np.cos(turn) * far * reach * lift, np.sin(turn) * far * reach * lift + (frame == 3) * 1.5, .62, HIGH[2 if frame < 3 else 1])
     return p.image()
 
 
 def spray():
     frames, tags = [], []
-    for name, seed in (("a", 61), ("b", 67)):
-        for look, count in (("rise", 2), ("boil", 4), ("fall", 2)):
+    for name, seed in (("a", 61), ("b", 67), ("c", 73)):
+        for look, count in (("rise", 1), ("boil", 4), ("fall", 2)):
             tags.append((f"{look}_{name}", len(frames), len(frames) + count - 1))
-            frames += [fringe(seed, look, f) for f in range(count)]
+            frames += [foam(seed, look, f) for f in range(count)]
     save("bosses/crown_spray", frames, tags, 55, (0, 0))
+    frames = [surge(kind, f) for kind in range(3) for f in range(5)]
+    save("bosses/crown_surge", frames, [(name, k * 5, k * 5 + 4) for k, name in enumerate(("small", "mid", "large"))], 40, (0, 20))
 
 
 JOBS = {"lance/prisms": prisms, "lance/trails": trails, "lance/beam": beam, "lance/spray": spray, "lance/scar": scar}

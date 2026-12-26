@@ -12,13 +12,13 @@ const HULL = art('bosses/crown'), HEAT = art('bosses/crown_glow'), LAMPS = art('
 const TINE = art('bosses/crown_tine'), ORB = art('bosses/crown_eye'), LID = art('bosses/crown_lid'),
   JEWEL = art('bosses/crown_jewel'), BROW = art('bosses/crown_brow');
 const BEAM = art('bosses/crown_beam'), MOUTH = art('bosses/crown_mouth'), SCAR = art('bosses/crown_scar'),
-  MOTE = art('bosses/crown_mote'), VAPOUR = art('bosses/crown_vapour'), SPRAY = art('bosses/crown_spray'),
+  MOTE = art('bosses/crown_mote'), VAPOUR = art('bosses/crown_vapour'), SPRAY = art('bosses/crown_spray'), SURGE = art('bosses/crown_surge'),
   EDGE = art('bosses/crown_lance'), TRAIL = art('bosses/crown_trail'), ARC = art('bosses/crown_arc');
 const BURST = art('bosses/crown_burst'), SHARD = art('bosses/crown_shard');
 const PIECE = arts('bosses/crown_piece_', ['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s']);
 
 const LIFT = 30, ARRIVE = 2.8, WAKE = 2.1, HALF = 12, OPEN = 34, SHUT = 26, FLOOR = 450, SIDES = [-1, 1];
-const PRISMS = 14, FACET = [6, 10, 14], NECK = 40, TILE = 64;
+const PRISMS = 14, FACET = [6, 10, 14], NECK = 40, TILE = 64, SURGES = ['small', 'mid', 'large'];
 const MURK = [150, 140, 200], LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff', MOON = '#fff0dc';
 const BREAKUP = [
   { sprite: PIECE.iris, vx: 0, vy: 16, at: 0, fall: 0.7, burn: 0.5, sink: 1.2, size: 2 },
@@ -100,11 +100,21 @@ function edges(layer, x, top, since, look, all, lit) {
     }
 }
 
-function thrown(view, x, top, look, beat) {
-  for (const side of SIDES)
-    for (let y = top + 6, n = 0; y < FLOOR; y += 32, n++)
-      if (wet(view, x + side * (HALF + 4), y + 16))
-        view.low.sprite(SPRAY, SPRAY.tag(look + (noise(n, side) < 0.5 ? '_a' : '_b'))[0] + beat, x + side * HALF, y, side < 0 ? FLIP : 0);
+function thrown(view, x, top, look, beat, since) {
+  const { low } = view;
+  for (const side of SIDES) {
+    const flags = side < 0 ? FLIP : 0;
+    for (let y = top + (side < 0 ? 3 : 17), n = 0; y < FLOOR; y += 32, n++)
+      if (wet(view, x + side * (HALF + 3), y + 16))
+        low.sprite(SPRAY, SPRAY.tag(look + '_' + 'abc'[Math.floor(noise(n, side + 2) * 3)])[0] + beat, x + side * HALF, y, flags);
+    if (look === 'rise' || (look === 'fall' && beat > 0)) continue;
+    for (let j = side < 0 ? 0 : 2; j < (side < 0 ? 2 : 4); j++) {
+      const at = since / (0.17 + j * 0.028) + noise(j, 3), turn = Math.floor(at), phase = at - turn,
+        y = Math.round(top + 18 + noise(j * 7 + 1, turn) * (FLOOR - top - 44) + phase * 9);
+      if (wet(view, x + side * (HALF + 5), y))
+        low.sprite(SURGE, SURGE.tag(SURGES[Math.floor(noise(j + 9, turn) * 3)])[0] + (look === 'fall' ? 4 : Math.floor(phase * 5)), x + side * HALF, y, flags);
+    }
+  }
 }
 
 function lane(s, b, view, eye) {
@@ -114,7 +124,7 @@ function lane(s, b, view, eye) {
   if (age >= l.endsAt) {
     const frame = BEAM.tag('fade')[0] + Math.min(2, Math.floor(((age - l.endsAt) / 0.2) * 3));
     for (let y = top; y < FLOOR; y += TILE) bullets.sprite(BEAM, frame, x, y);
-    thrown(view, x, top, 'fall', age - l.endsAt < 0.1 ? 0 : 1);
+    if (age - l.endsAt < 0.1) thrown(view, x, top, 'fall', age - l.endsAt < 0.05 ? 0 : 1, l.endsAt - l.firesAt);
     return;
   }
   if (age >= l.firesAt) {
@@ -123,8 +133,8 @@ function lane(s, b, view, eye) {
     bullets.sprite(MOUTH, MOUTH.tag('burn')[0] + beat, x, top);
     for (let y = top + 50; y < FLOOR; y += 80) light.add(x, y, 100, PALE, 0.7);
     feed(bullets, eye, s.tines, 1, Math.floor(time * 16));
-    if (age - l.firesAt < 0.1) thrown(view, x, top, 'rise', age - l.firesAt < 0.05 ? 0 : 1);
-    else thrown(view, x, top, 'boil', Math.floor(time * 14) % 4);
+    if (age - l.firesAt < 0.05) thrown(view, x, top, 'rise', 0, 0);
+    else thrown(view, x, top, 'boil', Math.floor(time * 14) % 4, age - l.firesAt);
     for (let i = 0; i < 2; i++) {
       const y = top + 24 + fx.random(tall - 24), side = fx.random() < 0.5 ? -1 : 1;
       if (!wet(view, x, y)) continue;
