@@ -59,15 +59,15 @@ const engaged = game => {
 };
 
 
-test('LEVIATHAN hands over to sector 5 on an ordinary interlude; HALCYON hands over to sector 6', () => {
+test('LEVIATHAN hands over to sector 5 once it has gone down; HALCYON hands over to sector 6', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
   const game = sortie('manta'); game.player.invuln = 999;
   game.stage = 4; game._spawnBoss(); game.boss.y = 190;
   const hp = game.player.hp = 2, bombs = game.player.bombs = 1;
   game.events = []; game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0, 'no act card between sectors 4 and 5');
-  assert.equal(game._transition, 3.5); assert.equal(game._transitionLength, 3.5);
-  const climb = step(game, 3.7);
+  assert.equal(game._transition, 6.5); assert.equal(game._transitionLength, 6.5);
+  const climb = step(game, 6.7);
   assert.equal(game.stage, 5); assert.equal(game.mode, 'playing');
   assert.ok(climb.some(e => e.type === 'stage' && e.value === 5));
   assert.ok(hp < game.player.maxHp); assert.equal(game.player.hp, game.player.maxHp, 'clearing LEVIATHAN repairs the hull'); assert.equal(game.player.bombs, bombs + 1);
@@ -75,8 +75,8 @@ test('LEVIATHAN hands over to sector 5 on an ordinary interlude; HALCYON hands o
   game._spawnBoss();
   assert.equal(game.boss.name, 'HALCYON'); assert.ok(game.boss.halcyon);
   game.player.hp = 1; game.events = []; game._killEnemy(game.boss);
-  assert.equal(game._transition, 3.5); assert.equal(count(game.events, 'actTwo'), 0);
-  step(game, 4);
+  assert.equal(game._transition, 6); assert.equal(count(game.events, 'actTwo'), 0);
+  step(game, 6.2);
   assert.equal(game.mode, 'playing'); assert.equal(game.stage, 6); assert.equal(game.summary, null);
   assert.equal(game.player.hp, game.player.maxHp, 'clearing HALCYON repairs the hull');
 });
@@ -111,7 +111,7 @@ test('drill 5 starts HALCYON with the sector-5 reference kit; career and drill r
     assert.equal(game.boss.name, 'HALCYON'); assert.equal(game.boss.w, 220); assert.equal(game.boss.h, 70);
     assert.equal(game.boss.bays.length, 3); assert.equal(game.boss.baysAlive, 3);
     assert.ok(game.threat > .84 && game.threat < .88, 'the reference kit sits near threat 0.86: ' + game.threat);
-    game.events = []; game._killEnemy(game.boss); step(game, 4);
+    game.events = []; game._killEnemy(game.boss); step(game, 6.2);
     assert.equal(game.mode, 'victory', 'a drill ends in victory');
   }
   const clamped = new Game(); clamped.startDrill(99); assert.equal(clamped.stage, CAMPAIGN_STAGES);
@@ -468,7 +468,7 @@ test('HALCYON death: bossDown carries the last pose and live bays, wingBreak fir
   game.events = []; game._killEnemy(boss);
   const down = game.events.find(e => e.type === 'bossDown'), wing = game.events.find(e => e.type === 'wingBreak');
   assert.deepEqual({ x: down.x, y: down.y, value: down.value, w: down.w, h: down.h, angle: down.angle }, { x: 280, y: 210, value: 5, w: 220, h: 70, angle: .015 });
-  assert.deepEqual(down.bays, [{ ox: -150, oy: 24 }, { ox: 150, oy: 24 }]);
+  assert.deepEqual(down.bays, [{ ox: -123, oy: 10 }, { ox: 123, oy: 10 }]);
   assert.deepEqual([wing.value, wing.w, wing.h, wing.angle], [5, 220, 70, .015]);
   assert.ok(game.events.indexOf(wing) > game.events.indexOf(down));
   assert.equal(game.boss, null); assert.equal(game.hazards.length, 0);

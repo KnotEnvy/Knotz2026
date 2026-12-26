@@ -77,13 +77,14 @@ export const core = {
     p.rollCooldown=Math.max(0,p.rollCooldown-h); p.firePulse=Math.max(0,p.firePulse-6*h);
     if(p.roll<=0)p.rollCharged=false;
     if(p.rollCooldown<=0&&!p.rollReady){p.rollReady=true;this._event("rollReady",p.x,p.y);}
-    this._comboClock-=h;
-    if (this._comboClock<=0&&this.combo>1) this.combo=Math.max(1,this.combo-h*.9);
+    const open=this._targets();
+    if(open)this._comboClock-=h;
+    if (open&&this._comboClock<=0&&this.combo>1) this.combo=Math.max(1,this.combo-h*.9);
     this._movePlayer(h,input);
     if(this.stage===6)this._recordPath();
     this._fireClock-=h;this._missileClock=Math.max(0,this._missileClock-h);
     this._sidewinderClock=Math.max(0,this._sidewinderClock-h);this._signatureClock=Math.max(0,this._signatureClock-h);
-    const firing=!!input.fire&&this._transition<=0;
+    const firing=!!input.fire&&this._transition<=0&&(open||!this._heralding());
     if (firing&&this._fireClock<=0) {
       this._fire(); this._fireClock=(p.focus?FIRE_GAP_FOCUS:FIRE_GAP)*this._fireStretch();
     }

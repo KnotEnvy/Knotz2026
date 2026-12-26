@@ -6,7 +6,7 @@ import { fieldArt } from './gfx/renderer.js';
 import { Readout } from './readout.js';
 
 const OUTRO = { victory: 1.4, gameover: 2 }, PATIENCE = .4;
-const SLIP_HOLD = 1, SLIP_READ = 1.2, LESSON = [6, 20];
+const SLIP_READ = 1.2, LESSON = [6, 20];
 
 export class Flight {
   constructor(shell) {
@@ -28,7 +28,6 @@ export class Flight {
     else { game.update(0, {}); game.update(0, { start: true }); }
     this.lesson = !this.drill && career.ships[ship] && !Object.values(career.ships).some(record => record.sorties) ? { age: 0, tried: new Set() } : null;
     this.leafed = 9;
-    this.lingered = 0;
     this.readout.quiet = card;
     this.readout.update(game, 0);
     this.readout.quiet = false;
@@ -108,7 +107,7 @@ export class Flight {
     const { game, renderer, controls, settings, career } = this.shell, { stage } = game;
     const input = controls.read(settings.autoFire), slip = this.readout.slip;
     this.teach(input, dt);
-    if (slip && !actBreak(game)) this.linger(slip, dt, tapped);
+    if (tapped && slip?.age > SLIP_READ && !actBreak(game)) this.depart();
     game.update(dt, input);
     const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE && renderer.atlas.has(['act']);
     if (paged && tapped && left < ACT_PAGE - .3) this.depart();
@@ -119,7 +118,6 @@ export class Flight {
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };
       this.lesson = null;
-      this.lingered = 0;
       this.shell.sweep();
       renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, {}), ['base', 'route']);
       return;
@@ -135,14 +133,6 @@ export class Flight {
   depart() {
     const { game } = this.shell;
     while (game._transition > 0) game.update(1 / 60, {});
-  }
-
-  linger(slip, dt, tapped) {
-    const { game } = this.shell;
-    if (tapped && slip.age > SLIP_READ) { this.depart(); return; }
-    if (!(game._transition > 0) || game._transition > .1 + dt || this.lingered >= SLIP_HOLD) return;
-    game._transition += dt;
-    this.lingered += dt;
   }
 
   teach(input, dt) {

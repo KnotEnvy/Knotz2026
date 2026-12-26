@@ -16,7 +16,8 @@ ARC_SIZE, ARC_MID = (129, 57), (64, 28)
 GATE_SIZE, GATE_MID = (33, 44), (16, 2)
 SHEETS = {
     "lights": (leviathan.SIZE, PIVOT, [100] * 4, [("dim", 0, 0), ("on", 1, 1), ("hurt", 2, 2), ("ruin", 3, 3)]),
-    "ports": (leviathan.SIZE, PIVOT, [100] * 8, [("west", 0, 3), ("east", 4, 7)]),
+    "ports": (leviathan.SIZE, PIVOT, [100] * 10, [("west", 0, 4), ("east", 5, 9)]),
+    "wreck": (leviathan.SIZE, (PIVOT[0], PIVOT[1] + int(leviathan.KEEL)), [100] * 30, [("stern", 0, 5), ("north", 6, 11), ("west", 12, 17), ("east", 18, 23), ("bow", 24, 29)]),
     "gate": (GATE_SIZE, GATE_MID, [90] * 6, [("shut", 0, 0), ("hot", 1, 1), ("open", 2, 5)]),
     "heart": (HEART_SIZE, HEART_MID, [100] + [120] * 4 + [100] + [70] * 6, [("deep", 0, 0), ("rise", 1, 4), ("shut", 5, 5), ("open", 6, 11)]),
     "storm": (STORM_SIZE, STORM_MID, [100] * 3, [("glow", 0, 2)]),
@@ -49,35 +50,57 @@ def port_bays():
     return [cols for cols in bays.values() if len(cols) == 5]
 
 
+def gallery_edge(side):
+    """Every column of the south face on one side of the gate, clear of the bastions: its top row and its row at the water."""
+    r = leviathan.lit("intact")
+    h, w = r.ramp.shape
+    out = []
+    for sx in range(-162, 113):
+        px = PIVOT[0] + sx
+        face = [y for y in range(h) if r.part[y, px] in ("side", "keel") and y > PIVOT[1] + 2 and r.layer[y, px] == "hull"]
+        clear = abs(sx) >= 26 and all(abs(sx - t[0]) >= 15 for t in TOWERS.values() if t[1] > 0) and abs(sx + 72) >= 13
+        if sx * side > 0 and clear and len(face) >= 4:
+            out.append((px, face[0], face[-1]))
+    return out
+
+
 def ports():
-    """The broadside: lids lift, the guns run out over the water, and their muzzles heat before they speak."""
+    """The broadside: lids lift, the guns run out over the water, then the whole gallery heats before it speaks."""
     out = []
     for side in (-1, 1):
-        for stage in range(4):
+        for stage in range(5):
             r = blank(SIZE)
+            if stage >= 3:
+                for px, top, low in gallery_edge(side):
+                    monsoon.paint(r, px, top, "o" if stage == 3 else "P" if px % 3 else "p", "glow")
+                    monsoon.paint(r, px, top + 1, "k" if stage == 3 else "O", "glow")
+                    if stage == 4:
+                        monsoon.paint(r, px, low, "o", "glow")
             for cols in port_bays():
                 if (cols[2][0] - PIVOT[0]) * side < 0 or abs(cols[2][0] - PIVOT[0] + 72) < 13:
                     continue
                 low = cols[2][2]
-                reach = (0, 1, 4, 4)[stage]
+                reach = (0, 1, 4, 4, 4)[stage]
                 for n, (px, top, _) in enumerate(cols):
-                    monsoon.paint(r, px, top + 1, "6" if n < 4 else "4", "hull")
+                    if stage < 3:
+                        monsoon.paint(r, px, top + 1, "6" if n < 4 else "4", "hull")
                     for y in range(top + 2, low + (0 if stage == 0 else 1)):
                         monsoon.paint(r, px, y, "0", "hull")
                     if stage == 0:
                         monsoon.paint(r, px, top + 3, "3" if n < 4 else "2", "hull")
                     if stage >= 2 and n in (0, 4):
-                        monsoon.paint(r, px, top + 2, "P" if stage == 3 else "o", "glow")
+                        monsoon.paint(r, px, top + 2, "o" if stage == 2 else "P", "glow")
                     if stage and 1 <= n <= 3:
                         for y in range(top + 3, low + reach + 1):
                             end = y == low + reach
                             monsoon.paint(r, px, y, ("6", "4", "2")[n - 1] if end else ("5", "3", "1")[n - 1], "super")
-                        if stage == 3:
-                            monsoon.paint(r, px, low + reach, "p" if n == 2 else "P", "glow")
+                        if stage >= 3:
+                            monsoon.paint(r, px, low + reach, ("p" if n == 2 else "P") if stage == 4 else "O", "glow")
+                        if stage == 4:
                             monsoon.paint(r, px, low + reach + 1, "P" if n == 2 else "O", "glow")
                             if n == 2:
                                 monsoon.paint(r, px, low + reach + 2, "O", "glow")
-                                monsoon.paint(r, px, low + reach - 1, "O", "glow")
+                                monsoon.paint(r, px, low + reach - 1, "P", "glow")
             out.append(r)
     return out
 
@@ -158,7 +181,8 @@ def core(r, mid, turn):
             for d in np.arange(well + .2, RING - 3.8, .5):
                 lit = np.cos(a + da) + np.sin(a + da) < 0
                 monsoon.paint(r, int(round(mid[0] + np.cos(a + da) * d)), int(round(mid[1] + np.sin(a + da) * d)), ("6" if lit else "3") if d > well + 1.6 else ("4" if lit else "2"), "hull")
-    monsoon.disc(r, mid, well, lambda t, d: "a" if d > well - 1.4 else "b" if d > well - 3.6 else "d" if d > 3.4 else "e", layer="glow")
+    monsoon.disc(r, mid, well + 1.6, lambda t, d: "d" if t > -.2 else "b", layer="glow", inner=well - .2)
+    monsoon.disc(r, mid, well, lambda t, d: "d" if d > well - 1.6 else "e" if d > well - 4.2 else "f", layer="glow")
     rng = np.random.default_rng(int(turn * 100) + 3)
     for arm in range(3):
         a = turn + arm * 2 * np.pi / 3
@@ -167,9 +191,9 @@ def core(r, mid, turn):
             a += rng.uniform(-.55, .55)
             nx, ny = mid[0] + np.cos(a) * d, mid[1] + np.sin(a) * d
             for qx, qy in navy.line((int(round(x)), int(round(y))), (int(round(nx)), int(round(ny)))):
-                monsoon.paint(r, qx, qy, "W" if d < well - 4 else "f", "glow")
+                monsoon.paint(r, qx, qy, "W" if d < well - 2.5 else "d", "glow")
             x, y = nx, ny
-    monsoon.disc(r, mid, 2.3, "W", layer="glow")
+    monsoon.disc(r, mid, 3.3, "W", layer="glow")
 
 
 def heart():
@@ -219,7 +243,7 @@ def storm():
                 if d >= 1:
                     continue
                 grid = (x + y + k) % 2
-                key = "d" if d < .3 else ("d" if grid else "b") if d < .5 else "b" if d < .68 else ("b" if grid else "a") if d < .84 else "a" if (x * 3 + y * 5 + k) % 4 else None
+                key = "b" if d < .4 else ("b" if grid else "a") if d < .62 else "a" if d < .8 or (x * 3 + y * 5 + k) % 4 else None
                 if key:
                     monsoon.paint(r, x, y, key, "hull")
         out.append(r)
@@ -308,4 +332,4 @@ def radar():
 def frames():
     if PART == "lights":
         return leviathan.light_frames()
-    return {"ports": ports, "gate": gate, "heart": heart, "storm": storm, "arc": arc, "ruin": ruin, "fire": fire, "radar": radar}[PART]()
+    return {"ports": ports, "wreck": leviathan.wreck_frames, "gate": gate, "heart": heart, "storm": storm, "arc": arc, "ruin": ruin, "fire": fire, "radar": radar}[PART]()

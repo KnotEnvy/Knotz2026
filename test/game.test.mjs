@@ -69,7 +69,7 @@ test('defeating a boss advances sector and replenishes resources', () => {
   game.player.hp = 1;
   game.player.bombs = 0;
   game._killEnemy(game.boss);
-  step(game, 240);
+  step(game, 360);
   assert.equal(game.stage, 2);
   assert.equal(game.player.hp, game.player.maxHp, 'an Act I sector clear repairs the hull (round 2)');
   assert.equal(game.player.bombs, 1);
@@ -201,17 +201,17 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   game._spawnBoss();
   const boss = game.boss;
   boss.age = 5;
-  boss.hp = boss.maxHp * .66 + 20;
+  boss.hp = boss.maxHp * .72 + 20;
   game._damageEnemy(boss, 400);
   assert.equal(boss.guard, true);
-  assert.equal(boss.guardUntil, 10);
+  assert.equal(boss.guardUntil, 8);
   assert.ok(boss.hp > 0 && boss.phase === 1);
   assert.ok(game.events.some(e => e.type === 'bossGuard'));
   game._damageEnemy(boss, 50);
   assert.equal(game.events.filter(e => e.type === 'bossGuard').length, 1, 'one cue per guarded phase');
   game.events = [];
 
-  boss.age = 10;
+  boss.age = 8;
   game.update(1/60, {});
   assert.equal(boss.phase, 2);
   assert.equal(boss.guard, false);
@@ -221,11 +221,11 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   game._damageEnemy(boss, 20);
   assert.ok(boss.hp < phase2Hp, 'damage resumes in phase two');
 
-  boss.age = 12;
-  boss.hp = boss.maxHp / 3 + 20;
+  boss.age = 10;
+  boss.hp = boss.maxHp * .44 + 20;
   game._damageEnemy(boss, 400);
-  assert.ok(boss.guardUntil <= 18 && boss.guardUntil > 17.9);
-  boss.age = 18;
+  assert.ok(boss.guardUntil <= 14.5 && boss.guardUntil > 14.4);
+  boss.age = 14.5;
   game.update(1/60, {});
   assert.equal(boss.phase, 3);
   assert.equal(boss.guard, false);
@@ -238,8 +238,8 @@ test('boss armor cue holds each phase long enough, then releases damage at the u
   boss.hp = 20;
   game._damageEnemy(boss, 100);
   assert.equal(boss.hp, 1);
-  assert.ok(boss.guardUntil <= 22 && boss.guardUntil > 21.9);
-  boss.age = 22;
+  assert.ok(boss.guardUntil <= 23.5 && boss.guardUntil > 23.4);
+  boss.age = 23.5;
   game.update(1/60, {});
   assert.equal(boss.guard, false);
   assert.ok(game.events.some(e => e.type === 'bossGuardEnd'));
@@ -252,7 +252,7 @@ test('bomb damage obeys the boss armor cycle while still clearing fire', () => {
   game._spawnBoss();
   const boss = game.boss;
   boss.age = 6;
-  boss.hp = boss.maxHp * .66 + 10;
+  boss.hp = boss.maxHp * .72 + 10;
   game.bullets.push({ x: 270, y: 650, vx: 0, vy: 60, r: 5, kind: 'red' });
   game._bomb();
   assert.equal(game.bullets.length, 0);
@@ -366,7 +366,7 @@ test('a three-sector clear keeps growing power through collected flagship spoils
     game.boss.y = 285;
     game._killEnemy(game.boss);
     if (stage < 3) {
-      step(game, 230);
+      step(game, 360);
       assert.equal(game.stage, stage + 1);
       assert.equal(game.pickups.length, 0, 'the interlude collects every flagship spoil');
     }

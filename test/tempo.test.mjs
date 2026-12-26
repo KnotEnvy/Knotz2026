@@ -91,3 +91,25 @@ test('the channels boats keep to are the ones measured from the world art', () =
     for (const { from, to, x } of lanes) assert.deepEqual(game._channel(from + 1, to - 1), x, `sector ${stage} at ${from}`);
   }
 });
+
+test('reserves never fly into the breath before a boss', () => {
+  for (let stage = 1; stage <= 6; stage++) {
+    const game = flying(), called = []; game.stage = stage; game.stageTime = game.stageGoal[stage] - 20; game._reserveAt = 0;
+    game._spawnPatrol = game._spawnSquadron = () => { called.push(game.stageTime); };
+    for (let f = 0; f < 60 * 19; f++) { game.stageTime += 1 / 60; game.enemies.length = game.bullets.length = 0; game._callReserves(1 / 60, []); }
+    assert.ok(called.length > 0, `sector ${stage} fills an empty field`);
+    assert.ok(called.every(t => t <= game.stageGoal[stage] - 7.5), `sector ${stage} rests from ${game.stageGoal[stage] - 7.5}: ${called.at(-1)}`);
+  }
+});
+
+test('the chain waits while there is nothing to shoot, and the guns rest under the warning', () => {
+  const game = flying(); game.stageTime = game.stageGoal[1] - 3; game.combo = 6; game._comboClock = .1; game.shots.length = 0;
+  for (let f = 0; f < 60 * 3 && !game._targets(); f++) { game.update(FRAME, { fire: true }); assert.equal(game.combo, 6); assert.equal(game.shots.length, 0); }
+  while (!game._targets()) game.update(FRAME, { fire: true });
+  assert.ok(game.boss, 'the flagship opens the guns again');
+  for (let f = 0; f < 60; f++) { game.player.invuln = 9; game.update(FRAME, { fire: true }); }
+  assert.ok(game.shots.length > 0 && game.combo < 6);
+  const calm = flying(); calm.combo = 5; calm._comboClock = 0; calm._transition = 2;
+  for (let f = 0; f < 60; f++) calm.update(FRAME, {});
+  assert.equal(calm.combo, 5, 'nor does it run down between sectors');
+});

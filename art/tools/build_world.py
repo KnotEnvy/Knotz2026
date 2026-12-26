@@ -1,11 +1,10 @@
-"""World sources: island chunks, props, water tiles and wildlife. Jobs are registered in build.py."""
+"""World sources: props, water tiles and wildlife. Jobs are registered in build.py."""
 import numpy as np
 
 import aseio
 import flora
 import life
 import palette
-import sector1
 import water
 from palette import ART
 
@@ -15,16 +14,6 @@ LAND = [(f"{r} {i}", c) for r, cols in palette.SECTOR1.items() for i, c in enume
 def plain(name, frames, durations=None, tags=(), layer="art"):
     h, w = frames[0].shape[:2]
     aseio.write(ART / f"world/{name}.aseprite", (w, h), [(layer, frames)], durations or [100] * len(frames), tags, (), LAND)
-
-
-def chunk(name):
-    def job():
-        c = sector1.CHUNKS[name]()
-        depth = np.dstack([c.depth] * 3 + [np.where(c.depth > 0, 255, 0)]).astype(np.uint8)
-        h, w = c.depth.shape
-        aseio.write(ART / f"world/{name}.aseprite", (w, h), [("depth", [depth]), ("seabed", [c.seabed]), ("ground", [c.ground]), ("canopy", [c.canopy])],
-                    [100], (), (), LAND, hidden=("depth",))
-    return job
 
 
 def props():
@@ -74,4 +63,4 @@ def wildlife():
                     [260, 220, 260, 260, 220, 260], [("rock", 0, 5)], (), LAND + [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)])
 
 
-JOBS = {**{f"world/{n}": chunk(n) for n in sector1.CHUNKS}, "world/props": props, "world/water": water_tiles, "world/life": wildlife}
+JOBS = {"world/props": props, "world/water": water_tiles, "world/life": wildlife}

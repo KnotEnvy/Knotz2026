@@ -87,7 +87,7 @@ test('selectShip resets the airframe to a bare sortie loadout', () => {
 test('guarded damage speeds the boss clock: a maxed arsenal kills Vesper far sooner than the drill kit', () => {
   for (const ship of SHIPS) {
     const drill = duel(ship, 1, DRILL_VESPER), maxed = duel(ship, 1, MAXED), reference = duel(ship, 1, REFERENCE);
-    assert.ok(drill.time > 19 && drill.time < 22.5, ship + ' drill kit keeps the authored pace: ' + drill.time.toFixed(2));
+    assert.ok(drill.time > 21 && drill.time < 24.5, ship + ' drill kit keeps the authored pace: ' + drill.time.toFixed(2));
     assert.ok(maxed.time > 13 && maxed.time < 18, ship + ' a P15 full kit kills Vesper in 13-18 s: ' + maxed.time.toFixed(2));
     assert.ok(reference.time > 12 && reference.time < 15.5, ship + ' the P25 reference kit kills Vesper in 12-15.5 s: ' + reference.time.toFixed(2));
     assert.ok(drill.time - maxed.time > 3 && maxed.time > reference.time, ship + ' power is rewarded');
@@ -97,7 +97,7 @@ test('guarded damage speeds the boss clock: a maxed arsenal kills Vesper far soo
 });
 
 test('no boss phase is shorter than 55% of its authored learn window, however strong the arsenal', () => {
-  const minimum = [5.5, 4.4, 2.2];
+  const minimum = [4.4, 3.5, 4.9];
   for (const stage of [1, 2, 3]) {
     const { starts, time } = duel('manta', stage, { level: 60, escorts: 6, sidewinder: 12, signature: 12 });
     const ends = [...starts.slice(1), time];
@@ -108,15 +108,15 @@ test('no boss phase is shorter than 55% of its authored learn window, however st
 
 test('the guard countdown (guardUntil) falls faster than real time while the floor soaks damage', () => {
   const game = quiet(); game._spawnBoss(); const boss = game.boss;
-  boss.age = 3; boss.y = 285; boss.hp = boss.maxHp * .66 + 5;
+  boss.age = 3; boss.y = 285; boss.hp = boss.maxHp * .72 + 5;
   game._damageEnemy(boss, 200);
-  assert.equal(boss.guard, true); assert.equal(boss.guardUntil, 10);
+  assert.equal(boss.guard, true); assert.equal(boss.guardUntil, 8);
   for (let i = 0; i < 120; i++) { boss.age += 1/120; game._damageEnemy(boss, 18); game._updateBossGuard(boss, 1/120); }
   assert.ok(boss.learnShift > .5, 'soaked damage buys learn age');
-  assert.ok(boss.guardUntil < 10 - .5 && boss.guardUntil >= 5.5, 'the unlock moves earlier but not past the phase minimum');
+  assert.ok(boss.guardUntil < 8 - .5 && boss.guardUntil >= 4.4, 'the unlock moves earlier but not past the phase minimum');
   boss.age = boss.guardUntil + .01; game.events = []; game._updateEnemies(1/120);
   assert.equal(boss.phase, 2); assert.ok(types(game).includes('bossGuardEnd'));
-  assert.ok(boss.age < 10, 'phase two arrives before the authored ten seconds');
+  assert.ok(boss.age < 8, 'phase two arrives before the authored eight seconds');
 });
 
 test('shield charges cap at 3 for every ship; each charge past the cap becomes +1 power', () => {
@@ -240,7 +240,7 @@ test('a stage advance counts uncollected salvage as lost before clearing it', ()
   const tokens = game.pickups.filter(t => t.salvage);
   const parked = tokens[0]; parked.y = -30; parked.vy = 0; parked.vx = 0;
   game._killEnemy(game.boss);
-  for (let i = 0; i < 240 && game.stage === 1; i++) { p.invuln = 99; game.update(1/60, {}); }
+  for (let i = 0; i < 360 && game.stage === 1; i++) { p.invuln = 99; game.update(1/60, {}); }
   assert.equal(game.stage, 2);
   assert.equal(game.pickups.length, 0);
   assert.equal(game.stats.salvageLost, parked.value);

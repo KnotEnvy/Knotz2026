@@ -2,6 +2,8 @@ export const LEVIATHAN_HP = 145000;
 const LEVIATHAN_TURRET_HP = 1800;
 const LEVIATHAN_SWAY = 20;
 const HEART_Y = -22;
+const HEART_RIM = 32;
+const STATION = 246;
 const WALL = [[-330,38,150,30],[-230,38,150,30],[-150,38,120,30]];
 const BLOCKS = [[-230,-22,120,78],[-70,-84,110,18],[70,-84,110,18],[176,-22,84,78],[150,30,50,38],[84,36,30,34]];
 export const LEVIATHAN_SHAPES = {
@@ -19,7 +21,7 @@ export const leviathan = {
   },
   _leviathanMove(e) {
     const entrance=Math.min(1,e.age/3.4);
-    e.y=-210+(1-(1-entrance)**3)*400;
+    e.y=-210+(1-(1-entrance)**3)*(STATION+210);
     e.x=270+Math.sin(Math.max(0,e.age-3.4)*.32)*LEVIATHAN_SWAY;
     e.angle=Math.sin(e.age*.7)*.015;
   },
@@ -65,8 +67,8 @@ export const leviathan = {
       if(e.age>=e.spiralAt) {
         const spin=e.age*1.05;
         for(let k=0;k<2;k++) {
-          this._bullet(e.x,e.y+HEART_Y,spin+k*Math.PI,152,"magenta",4.5);
-          this._bullet(e.x,e.y+HEART_Y,-spin+k*Math.PI+.5,152,"cyan",4.5);
+          for(const [a,color] of [[spin+k*Math.PI,"magenta"],[-spin+k*Math.PI+.5,"cyan"]])
+            this._bullet(e.x+Math.cos(a)*HEART_RIM,e.y+HEART_Y+Math.sin(a)*HEART_RIM,a,152,color,4.5);
         }
         e.spiralAt=e.age+(desperate?.3:.15)*this._bossPace();
       }

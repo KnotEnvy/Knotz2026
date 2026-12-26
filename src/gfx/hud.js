@@ -35,8 +35,8 @@ export function stock(hud, p, x, y, drop) {
   for (let k = 0; k < p.bombs; k++) place(hud, BOMB, 0, x + 6 - k * 8, y + drop);
 }
 
-function flagship(hud, boss, time) {
-  const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, health = Math.max(0, boss.hp / boss.maxHp) * 3 - (2 - phase);
+function flagship(hud, boss, time, game) {
+  const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, foot = game._bossGate(phase + 1), health = (boss.hp / boss.maxHp - foot) / (game._bossGate(phase) - foot);
   write(hud, boss.name, 135, 3, { align: .5, track: 1 });
   place(hud, BAR, 0, 74, 11);
   for (let k = 0; k < 3; k++) {
@@ -127,7 +127,7 @@ export function drawHud(view) {
   if (game.mode === 'playing' || game.mode === 'paused') {
     shade(hud, 0, model.deck ? 3 : 5, 1);
     if (!model.deck) { points(hud, game, 5, 4); stock(hud, p, 253, 3, 13); }
-    if (game.boss) flagship(hud, game.boss, time);
+    if (game.boss) flagship(hud, game.boss, time, game);
     else if (!game.practiceStage) rail(hud, game);
     if (model.wide) hullBar(hud, p, time, model.hurt || 0, 5, 17);
     else if (!model.deck) {
