@@ -7,7 +7,7 @@ import { comma, sectorAt, two } from '../campaign.js';
 
 const DROP = slate[0], BRIGHT = ivory[5], DIM = ivory[3];
 const LIFE = art('ui/hud_life'), BOMB = art('ui/hud_bomb'), MARKER = art('ui/hud_marker'),
-  HULL = art('ui/hud_hull'), SHIELD = art('ui/hud_shield'), SHEET = art('ui/hud_wake_wide');
+  HULL = art('ui/hud_hull'), SHIELD = art('ui/hud_shield'), ROLL = art('ui/hud_roll'), SHEET = art('ui/hud_wake_wide');
 const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_hazard'), SEAL = art('ui/stamp_cleared'), HEAD = art('ui/letterhead');
 const PLACES = [1, 2, 3, 4, 5, 6].map(n => art('ui/place_sector' + n));
 const FLAGSHIPS = ['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => art('ui/warning_' + name));
@@ -16,7 +16,7 @@ const LIVERY = [
   ['#f59a3e', '#86331d', '#511e1b', '#160a10'],
   ['#8a5ad8', '#4c3286', '#221642', '#0f1129'],
   ['#6d8594', '#405364', '#2a3949', '#101722'],
-  ['#e29a86', '#b46f7e', '#88537c', '#2d224e'],
+  ['#b46f7e', '#88537c', '#623f73', '#1f193a'],
   ['#547aa8', '#30487a', '#1d284e', '#0f132a'],
 ].map(shades => shades.map(shade => color(shade)));
 const PRESS = [
@@ -105,7 +105,7 @@ export function hullBar(hud, p, time, hurt, left, y) {
   const low = p.hp <= 1 && time % 0.5 < 0.25, x = write(hud, 'HULL', left, y + 1, { tint: low ? oxblood[5] : DIM }) + 4;
   for (let k = 0; k < p.maxHp; k++)
     place(hud, HULL, tagged(HULL, k < p.hp ? (low ? 'hit' : 'full') : k < p.hp + hurt ? 'hit' : 'empty'), x + k * 8, y);
-  for (let k = 0; k < p.shield; k++) place(hud, SHIELD, 0, x + p.maxHp * 8 + 2 + k * 8, y);
+  for (let k = p.shield - 1; k >= 0; k--) place(hud, SHIELD, 0, x + p.maxHp * 8 + 2 + k * 7, y);
 }
 
 function wakeBar(hud, p) {
@@ -138,11 +138,21 @@ function band(hud, edge) {
   hud.rect(-SPILL, edge, 270 + SPILL * 2, 1, brass[2]);
 }
 
-function beside(hud, { text, key, value, age }, p, px, reduced) {
-  const x = px(p.x), w = measure(text) + (value ? measure(value, 'numeral') + 5 : 0), side = x + 30 + w > 266 ? -1 : 1,
+const span = ({ text, value }) => measure(text) + (value ? measure(value, 'numeral') + 5 : 0);
+const sideOf = (word, x) => (x + 30 + span(word) > 266 ? -1 : 1);
+
+function beside(hud, word, p, px, reduced) {
+  const { text, key, value, age } = word, x = px(p.x), w = span(word), side = sideOf(word, x),
     slide = reduced || age > 0.08 ? 0 : 4, left = side > 0 ? x + 28 - slide : x - 28 - w + slide, y = px(p.y) - 6, tint = WORDS[key];
   const next = write(hud, text, left, y + 1, { tint, depth: 2 });
   if (value) write(hud, value, next + 5, y, { tint: key === 'loss' ? oxblood[5] : BRIGHT, size: 'numeral', depth: 2 });
+}
+
+function charged(hud, age, word, p, px, reduced) {
+  const x = px(p.x), w = ROLL.w, fits = side => (side > 0 ? x + 28 + w < 266 : x - 28 - w > 4),
+    wanted = word ? -sideOf(word, x) : 1, side = fits(wanted) ? wanted : -wanted, left = side > 0 ? x + 28 : x - 28 - w,
+    y = px(p.y) - (word && side !== wanted ? 22 : 7), lit = !reduced && age < 0.24 && age % 0.12 < 0.06;
+  place(hud, ROLL, tagged(ROLL, lit ? 'flash' : 'mark'), left, y);
 }
 
 function runsOut(hud, p, px) {
@@ -220,16 +230,15 @@ export function drawHud(view) {
     if (act < 0) {
       runsOut(hud, p, view.px);
       if (model.word) beside(hud, model.word, p, view.px, reduced);
+      if (model.charged >= 0) charged(hud, model.charged, model.word, p, view.px, reduced);
     }
     band(hud, model.deck && !game.boss ? 13 : EDGE);
     if (!model.deck) {
       hullBar(hud, p, time, model.hurt || 0, 5, 1);
       points(hud, game, 5, 11);
       stock(hud, p, 265, 0);
-      if (!model.wide) {
-        chain(hud, game, model, 265, 11, reduced);
-        wakeBar(hud, p);
-      }
+      chain(hud, game, model, 265, 11, reduced);
+      if (!model.wide) wakeBar(hud, p);
     }
     if (game.boss) flagship(hud, game.boss, model.deck ? 135 : 141, time, game, view.dt);
     else if (!game.practiceStage) rail(hud, game);
