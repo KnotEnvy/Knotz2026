@@ -143,7 +143,7 @@ export const sectorFour = {
         e.extraAt=e.fired===2&&this.threat>=SECOND_BURST_THREAT?e.age+.85:0;
       }
       if(e.burstLeft>0&&(e.burstClock-=h)<=0) {
-        const round=e.burstLeft===1&&this._voidAware()?"void":"red";
+        const round=e.burstLeft===1?this._voidVolley():"red";
         this._spread(e.x,e.y+10,p.x,p.y,e.wide?3:1,.07,this._vel(280),round,4.4);e.burstLeft--;e.burstClock=.075;
       }
     } else if(e.type==="gunboat") {

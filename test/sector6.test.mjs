@@ -422,6 +422,18 @@ test('THE SOVEREIGN holds a bare ship about three times longer than the referenc
   assert.ok(game.time >= 210 && game.time <= 320, 'bare kill time ' + game.time.toFixed(1));
 });
 
+test('THE SOVEREIGN fades with a pilot stripped in the duel, recovers with the kit, and gives nothing in phase one', () => {
+  const game = sortie('kestrel'); game.stage = 6; game._beatIndex = 999; kit(game, REFERENCE6); game.threat = game._threatTarget(); game._spawnBoss();
+  const boss = game.boss, settle = seconds => { for (let i = 0; i < seconds * 60; i++) { game.threat = game._threatTarget(); boss.age += 1 / 60; game._sovereignFire(boss, 1 / 60); } };
+  const bite = () => { const hp = boss.hp; game._damageEnemy(boss, 100); return hp - boss.hp; };
+  boss.age = 4; boss.escortsAlive = 0; kit(game, BARE); settle(1);
+  assert.equal(boss.rank, 1); assert.equal(boss.brittle, 1);
+  boss.phase = 2; const before = bite(); settle(10);
+  assert.equal(boss.rank, 0); assert.ok(bite() > before * 1.55, 'the glass gives way to what is left of the kit');
+  kit(game, REFERENCE6); settle(10);
+  assert.equal(boss.rank, 1); assert.equal(boss.brittle, 1);
+});
+
 test('THE SOVEREIGN meets a short campaign kit with less HP (never in drills) and a full arrival with rank-scaled HP', () => {
   const at = loadout => { const g = sortie('kestrel'); g.stage = 6; kit(g, loadout); g.threat = g._threatTarget(); g._spawnBoss(); return g.boss; };
   const full = at(REFERENCE6), p25 = at({ level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 }), bare = at(BARE);
