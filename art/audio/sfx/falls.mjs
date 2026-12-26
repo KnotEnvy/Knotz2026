@@ -316,8 +316,9 @@ function thunderhead(r) {
   lift(p.c, t => (t < 0.7 ? -10.5 - 9 * t : t < bolt - 0.03 ? -36 : -7.6 - 4.8 * (t - bolt)), 0.08);
   land(p, r, 0.0001, 0.62, { from: 150, to: 46, tau: 0.3 });
   land(p, r, bolt, 1.05, { from: 130, to: 37, tau: 0.75 });
-  p.hiss(t => ease(t / 0.0015) * (0.6 * exp(t, 0.05) + 0.4 * exp(t, 0.3)) * sheet(t), [['hp', 1100, 0.5], ['lp', 9500, 0.6]], { gain: 2.3, at: bolt, len: 1.4, wide: true });
-  for (const [at, gain, pan] of [[bolt, 0.9, 0], [bolt + 0.07, 0.8, -0.5], [bolt + 0.17, 0.65, 0.55], [bolt + 0.31, 0.5, -0.3]]) crack(p, r, at, gain, { lo: 900, hi: 11000, tau: 0.003, pan, body: 0 });
+  p.hiss(t => ease(t / 0.0015) * (0.6 * exp(t, 0.05) + 0.4 * exp(t, 0.3)) * sheet(t), [['hp', 1100, 0.5], ['lp', 9500, 0.6]], { gain: 1.9, at: bolt, len: 1.4, wide: true });
+  for (const [at, gain, pan] of [[bolt, 0.5, 0], [bolt + 0.07, 0.7, -0.5], [bolt + 0.17, 0.65, 0.55], [bolt + 0.31, 0.5, -0.3]]) crack(p, r, at, gain, { lo: 900, hi: 11000, tau: 0.003, pan, body: 0 });
+  p.drive(1.9);
   return p.out(0.8);
 }
 
