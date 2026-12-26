@@ -110,13 +110,13 @@ def lit(value, body, v, shade, mid, light, low=-0.9, high=1.2):
 
 
 def brass_amber(value, u, v, f):
-    body = ogive(u, v, -4.3, 0.4, 4.7, 2.75)
-    lit(value, body, v, 2, 3, 4, -1.0, 1.5)
-    value[body & (u < -3.1)] = 4 if f else 2
-    band = body & (u > -3.1) & (u < -1.9)
+    body = ogive(u, v, -4.6, 0.2, 5.0, 2.95)
+    lit(value, body, v, 2, 3, 4, -1.2, 1.6)
+    value[body & (u < -3.4)] = 4 if f else 2
+    band = body & (u > -3.4) & (u < -2.2)
     value[band] = 0
     value[band & (v > 0.9)] = 1
-    value[bar(u, v, 0.0 if f else 0.8, 3.0, 0.7)] = 5
+    value[disc(u, v, 0.2, 1.65 if f else 1.25, 1.3)] = 5
 
 
 def brass_red(value, u, v, f):
@@ -125,34 +125,31 @@ def brass_red(value, u, v, f):
     value[tail] = 2
     value[tail & (u < -4.6 - (reach - 4.6) * 0.55)] = 1
     value[tail & (np.abs(v) < 0.75) & (u > -7.2)] = 4
-    body = ogive(u, v, -4.6, 0.2, 4.6, 2.6)
+    body = ogive(u, v, -4.6, 0.2, 4.8, 2.7)
     lit(value, body, v, 2, 3, 4, -0.9, 1.4)
     band = body & (u > -3.6) & (u < -2.4)
     value[band] = 0
     value[band & (v > 0.9)] = 6
-    value[bar(u, v, -0.4 if f else 0.4, 3.2, 0.7)] = 5
+    value[disc(u, v, 0.2, 1.65 if f else 1.25, 1.3)] = 5
+
+
+def collared(value, u, v, f, r, core):
+    """A round tracer with a copper collar shrunk on behind its middle."""
+    ball = disc(u, v, 0, r)
+    lit(value, ball, v, 2, 3, 4, -r * 0.45, r * 0.45)
+    value[ball & (u < -r + 0.9)] = 2
+    band = ball & (u > -r + 0.9) & (u < -r + 2.1)
+    value[band] = 0
+    value[band & (v > 0.6)] = 1
+    value[disc(u, v, 0.3, core)] = 5
 
 
 def brass_magenta(value, u, v, f):
-    body = ogive(u, v, -4.3, -0.6, 5.3, 3.1, 1.7)
-    lit(value, body, v, 2, 3, 4, -1.3, 1.7)
-    value[body & (u < -3.0)] = 3 if f else 2
-    band = body & (u > -3.0) & (u < -1.8)
-    value[band] = 0
-    value[band & (v > 1.3)] = 1
-    value[disc(u, v, 0.9, 1.65, 1.2)] = 5
+    collared(value, u, v, f, 3.45, 1.65 if f else 1.25)
 
 
 def brass_rose(value, u, v, f):
-    body = ogive(u, v, -5.6, -0.6, 6.6, 3.6, 1.7)
-    lit(value, body, v, 2, 3, 3, -1.6, 2.0)
-    value[body & (v > 2.0) & (u > -1.6)] = 4
-    for at in (-4.7, -2.7):
-        band = body & (u > at) & (u < at + 1.0)
-        value[band] = 0
-        value[band & (v > 1.4)] = 1
-    value[disc(u, v, 1.2, (1.65, 2.1, 2.5)[f], 1.25)] = 4
-    value[disc(u, v, 1.2, (0.8, 1.65, 1.9)[f], 1.25)] = 5
+    collared(value, u, v, f % 2, 4.2, (1.25, 1.65, 2.1)[f])
 
 
 def brass_cyan(value, u, v, f):
@@ -168,29 +165,28 @@ def brass_cyan(value, u, v, f):
 NAVY = [
     Shot("amber", 15, [("copper", 2), ("copper", 4), *ramp("amber", 2, 3, 4), HOT], brass_amber, weights=[1.5, 1.5, 1, 1.05, 1.1, 1.3]),
     Shot("red", 25, [("copper", 2), *ramp("scarlet", 1, 2, 3, 4), HOT, ("copper", 4)], brass_red, weights=[1.5, 1, 1.02, 1.05, 1.1, 1.3, 1.5]),
-    Shot("magenta", 15, [("orchid", 0), *ramp("orchid", 1, 2, 3, 4), HOT], brass_magenta, weights=[1.6, 1.3, 1, 1.05, 1.1, 1.3], ms=120),
-    Shot("rose", 19, [("danger", 0), *ramp("danger", 1, 2, 3, 4), HOT], brass_rose, phases=3, weights=[1.5, 1.4, 1, 1.05, 1.1, 1.3], ms=150),
+    Shot("magenta", 15, [("copper", 2), ("copper", 4), *ramp("orchid", 1, 2, 3), HOT], brass_magenta, weights=[1.4, 1.4, 1, 1.05, 1.1, 1.3], ms=120),
+    Shot("rose", 17, [("copper", 2), ("copper", 4), *ramp("danger", 1, 2, 3), HOT], brass_rose, phases=3, weights=[1.4, 1.4, 1, 1.05, 1.1, 1.3], ms=150),
     Shot("cyan", 21, [("copper", 2), *ramp("lime", 1, 2, 3), HOT], brass_cyan, weights=[1.7, 1.2, 1, 1.05, 1.4]),
 ]
 
 STEAM = ("ivory", 4)
 
 
-def steam(value, u, v, f, at, ink, wide=1.0):
-    across = (1.1, -1.0, 0.3)[f]
-    value[(u + at + f * 0.9) ** 2 + (v - across) ** 2 < wide ** 2] = ink
-    value[(u + at + 1.6 + f * 0.9) ** 2 + (v - across * 1.9) ** 2 < (wide * 0.62) ** 2] = ink
+def steam(value, u, v, f, at, ink, wide=1.3):
+    value[(u + at + f * 0.8) ** 2 + (v - (0.8, -0.8, 0.0)[f]) ** 2 < wide ** 2] = ink
 
 
 def rivet_amber(value, u, v, f):
-    steam(value, u, v, f, 6.9, 6)
-    shank = bar(u, v, -5.2, -1.5, 1.55)
+    steam(value, u, v, f, 7.4, 6)
+    shank = bar(u, v, -5.4, -2.4, 2.45)
     value[shank] = 0
-    value[shank & (v > 0.4)] = 1
-    head = disc(u, v, 0.8, 3.35)
-    lit(value, head, v, 2, 3, 4, -1.3, 1.6)
-    value[head & (u < -1.2)] = 2
-    value[disc(u, v, 1.3, 1.65 if f == 1 else 0.85)] = 5
+    value[shank & (v > 0.6)] = 1
+    head = disc(u, v, 0, 3.55)
+    value[head] = 3
+    value[head & ~disc(u, v, 0, 2.6) & (v < -0.6)] = 2
+    value[head & ~disc(u, v, 0, 2.6) & (v > 0.9)] = 4
+    value[disc(u, v, 0, 1.65 if f == 1 else 1.25)] = 5
 
 
 def rivet_magenta(value, u, v, f):
@@ -318,48 +314,48 @@ def links(value, u, v, f, spans, inks):
 
 
 def tracer_red(value, u, v, f):
-    links(value, u, v, f, ((-6.4, 2.0, 0.8), (-9.8, 1.6, 0.8)), (7, 8))
-    case(value, u, v, -5.0, -1.0, 2.2)
-    head = bar(u, v, -1.0, 2.6, 2.2) | disc(u, v, 2.6, 2.2)
+    links(value, u, v, f, ((-7.2, 2.0, 0.8), (-10.6, 1.6, 0.8)), (7, 8))
+    case(value, u, v, -5.8, -2.0, 2.35)
+    head = bar(u, v, -2.0, 1.4, 2.35) | disc(u, v, 1.4, 2.35)
     lit(value, head, v, 3, 4, 5, -0.9, 1.3)
-    value[bar(u, v, -0.4, 3.2, 0.75)] = 6
+    value[bar(u, v, -1.2, 1.4, 0.8) | disc(u, v, 0.2, 1.25 if f else 0.9)] = 6
 
 
 def tracer_amber(value, u, v, f):
-    links(value, u, v, f, ((-5.6, 1.8, 0.8),), (7,))
-    case(value, u, v, -4.2, -1.0, 2.45)
-    head = bar(u, v, -1.0, 1.4, 2.45) | disc(u, v, 1.4, 2.45)
-    lit(value, head, v, 3, 4, 5, -1.0, 1.4)
-    value[disc(u, v, 1.3, 1.65 if f else 0.85)] = 6
+    links(value, u, v, f, ((-6.8, 1.8, 0.8),), (7,))
+    case(value, u, v, -5.4, -2.0, 2.8)
+    head = bar(u, v, -2.0, 0.5, 2.8) | disc(u, v, 0.5, 2.8)
+    lit(value, head, v, 3, 4, 5, -1.1, 1.5)
+    value[disc(u, v, 0.1, 1.65 if f else 1.25)] = 6
 
 
 def tracer_magenta(value, u, v, f):
-    links(value, u, v, f, ((-5.8, 1.8, 0.8),), (7,))
-    case(value, u, v, -4.4, -1.0, 3.0)
-    head = bar(u, v, -1.0, 1.0, 3.0) | disc(u, v, 1.0, 3.0)
+    links(value, u, v, f, ((-7.2, 1.8, 0.8),), (7,))
+    case(value, u, v, -5.8, -2.2, 3.2)
+    head = bar(u, v, -2.2, 0.4, 3.2) | disc(u, v, 0.4, 3.2)
     lit(value, head, v, 3, 4, 5, -1.3, 1.7)
-    value[disc(u, v, 1.2, 1.65)] = 6 if f else 5
-    value[disc(u, v, 1.2, 0.85)] = 6
+    value[disc(u, v, 0.1, 2.1)] = 5 if f else 4
+    value[disc(u, v, 0.1, 1.65 if f else 1.25)] = 6
 
 
 def tracer_cyan(value, u, v, f):
-    links(value, u, v, f, ((-5.8, 1.6, 0.6), (-8.6, 1.4, 0.6), (-11.2, 1.2, 0.6)), (7, 8, 8))
-    case(value, u, v, -4.6, -1.6, 1.4)
-    t = np.clip((u - 3.0) / 4.6, 0, 1)
-    head = (u > -1.6) & (u < 7.6) & (np.abs(v) < 1.4 * (1 - t ** 1.5))
+    links(value, u, v, f, ((-7.8, 1.6, 0.6), (-10.6, 1.4, 0.6), (-13.0, 1.2, 0.6)), (7, 8, 8))
+    case(value, u, v, -6.6, -3.4, 1.5)
+    t = np.clip((u - 1.4) / 4.6, 0, 1)
+    head = (u > -3.4) & (u < 6.0) & (np.abs(v) < 1.5 * (1 - t ** 1.5))
     value[head] = 4
     value[head & (v > 0.3)] = 5
-    value[head & (np.abs(v) < 0.6) & (u > -0.6) & (u < 6.4)] = 6
+    value[head & (np.abs(v) < 0.6) & (u > -2.4) & (u < 4.8)] = 6
 
 
 def tracer_rose(value, u, v, f):
-    links(value, u, v, f % 2, ((-7.2, 2.0, 0.8),), (7,))
-    case(value, u, v, -5.8, -1.4, 3.4)
-    head = bar(u, v, -1.4, 1.8, 3.4) | disc(u, v, 1.8, 3.4)
+    links(value, u, v, f % 2, ((-8.2, 2.0, 0.8),), (7,))
+    case(value, u, v, -6.8, -2.6, 3.6)
+    head = bar(u, v, -2.6, 0.5, 3.6) | disc(u, v, 0.5, 3.6)
     value[head] = 3
-    value[(bar(u, v, -1.4, 1.8, 2.5) | disc(u, v, 1.8, 2.5)) & (v > -1.5)] = 4
-    value[disc(u, v, 1.6, (1.65, 2.1, 2.6)[f], 1.15)] = 5
-    value[disc(u, v, 1.6, (0.8, 1.65, 1.9)[f], 1.15)] = 6
+    value[(bar(u, v, -2.6, 0.5, 2.7) | disc(u, v, 0.5, 2.7)) & (v > -1.6)] = 4
+    value[disc(u, v, 0.1, (1.65, 2.1, 2.6)[f], 1.1)] = 5
+    value[disc(u, v, 0.1, (1.25, 1.65, 2.0)[f], 1.1)] = 6
 
 
 def tracer_void(value, u, v, f):
@@ -374,8 +370,8 @@ def tracer_void(value, u, v, f):
 STORM = [
     Shot("red", 27, [*CASE, *ramp("scarlet", 1, 2, 3, 4), HOT, ("scarlet", 3), ("scarlet", 2)], tracer_red, bare=(7, 8), weights=[1.25, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6, 1.6]),
     Shot("amber", 19, [*CASE, *ramp("amber", 1, 2, 3, 4), HOT, ("amber", 3)], tracer_amber, bare=(7,), weights=[1.25, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6]),
-    Shot("magenta", 19, [*CASE, *ramp("orchid", 1, 2, 3, 4), HOT, ("orchid", 3)], tracer_magenta, bare=(7,), weights=[1.2, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6], ms=120),
-    Shot("cyan", 29, [*CASE, *ramp("lime", 1, 1, 2, 3), HOT, ("lime", 3), ("lime", 2)], tracer_cyan, bare=(7, 8), weights=[1.25, 1.3, 1.2, 1.2, 1.2, 1.25, 1.5, 1.8, 1.8]),
+    Shot("magenta", 21, [*CASE, *ramp("orchid", 1, 2, 3, 4), HOT, ("orchid", 3)], tracer_magenta, bare=(7,), weights=[1.2, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6], ms=120),
+    Shot("cyan", 31, [*CASE, *ramp("lime", 1, 1, 2, 3), HOT, ("lime", 3), ("lime", 2)], tracer_cyan, bare=(7, 8), weights=[1.25, 1.3, 1.2, 1.2, 1.2, 1.25, 1.5, 1.8, 1.8]),
     Shot("rose", 23, [*CASE, *ramp("danger", 1, 2, 3, 4), HOT, ("danger", 3)], tracer_rose, phases=3, bare=(7,), weights=[1.25, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.5], ms=150),
     Shot("void", 23, [*CASE, RIM, *ramp("violet", 2, 3, 4), ("violet", 3), ("violet", 2)], tracer_void, phases=4, bare=(6, 7), weights=[1, 1, 1.2, 1.1, 1.15, 1.3, 1.6, 1.6], ms=130),
 ]
@@ -462,28 +458,26 @@ FORGE = [
 SHEATH = [("chrome", 1), ("chrome", 3)]
 
 
-def needle(value, u, v, f, back, shoulder, tip, half, slot, glow, hot, glint=True):
+def needle(value, u, v, f, back, shoulder, tip, half, slot, glow, hot):
     t = np.clip((u - shoulder) / (tip - shoulder), 0, 1)
     body = (u > back) & (u < tip) & (np.abs(v) < half * (1 - t ** 1.3))
     value[body] = 0
     value[body & (v > half - 1.0)] = 1
     value[body & (np.abs(v) < slot) & (u > back + 1.2)] = glow
-    run = (tip - back - 3) * (0.55 if f else 0.15)
-    value[body & (np.abs(v) < slot) & (u > back + 1.2 + run) & (u < back + 1.2 + run + (tip - back) * 0.42)] = hot
-    if glint:
-        value[body & (np.abs(v) < slot * 0.8) & (u > tip - 2.6)] = hot
+    value[body & (np.abs(v) < slot) & (u > -2.2 - f) & (u < 2.6 + f)] = hot
+    value[body & (np.abs(v) < slot * 0.8) & (u > tip - 2.6)] = hot
 
 
 def steel_mirror(value, u, v, f):
-    needle(value, u, v, f, -6.6, 3.2, 8.4, 2.45, 1.0, 3, 4)
+    needle(value, u, v, f, -7.4, 2.6, 7.8, 2.45, 1.0, 3, 4)
 
 
 def steel_red(value, u, v, f):
-    needle(value, u, v, f, -6.0, 2.6, 7.6, 2.4, 1.0, 3, 4)
+    needle(value, u, v, f, -6.8, 2.2, 7.0, 2.4, 1.0, 3, 4)
 
 
 def steel_cyan(value, u, v, f):
-    needle(value, u, v, f, -7.4, 3.6, 9.6, 1.95, 0.75, 3, 4)
+    needle(value, u, v, f, -8.4, 3.0, 8.8, 1.95, 0.75, 3, 4)
 
 
 def steel_shard(value, u, v, f):
@@ -507,11 +501,11 @@ def aperture(value, u, v, f, r, window, core, glow, bright, hot):
 
 
 def steel_amber(value, u, v, f):
-    aperture(value, u, v, f, 4.9, (2.9, 3.4), (0.85, 1.65), 2, 3, 4)
+    aperture(value, u, v, f, 4.9, (2.9, 3.4), (1.25, 1.65), 2, 3, 4)
 
 
 def steel_rose(value, u, v, f):
-    aperture(value, u, v, f, 5.7, (3.2, 3.7, 4.2), (0.85, 1.65, 2.1), 2, 3, 4)
+    aperture(value, u, v, f, 5.7, (3.2, 3.7, 4.2), (1.25, 1.65, 2.1), 2, 3, 4)
 
 
 def steel_void(value, u, v, f):
@@ -529,36 +523,41 @@ MIRROR = [
     Shot("red", 21, [*SHEATH, ("scarlet", 1), ("scarlet", 2), ("scarlet", 4)], steel_red, weights=[1.15, 1.2, 1, 1.25, 1.5]),
     Shot("cyan", 25, [*SHEATH, ("lime", 1), ("lime", 2), ("lime", 4)], steel_cyan, weights=[1.15, 1.2, 1, 1.3, 1.6]),
     Shot("shard", 19, [*SHEATH, *ramp("danger", 1, 2, 3), HOT], steel_shard, weights=[1.3, 1.3, 1, 1.05, 1.1, 1.4]),
-    Shot("amber", 17, [*SHEATH, *ramp("amber", 2, 3), HOT], steel_amber, weights=[1, 1.2, 1.2, 1.25, 1.4]),
+    Shot("amber", 17, [*SHEATH, *ramp("amber", 3, 4), HOT], steel_amber, weights=[1, 1.2, 1.2, 1.25, 1.4]),
     Shot("rose", 19, [*SHEATH, *ramp("danger", 2, 3), HOT], steel_rose, phases=3, weights=[1, 1.2, 1.2, 1.25, 1.4], ms=150),
     Shot("void", 19, [*SHEATH, RIM, *ramp("violet", 3, 4)], steel_void, phases=4, weights=[1, 1.1, 1.2, 1.15, 1.3], ms=130),
 ]
 
 
-def swallow(value, u, v, f):
-    moon = disc(u, v, -1.6, 4.1) & ~disc(u, v, -4.9, 3.75)
-    value[moon] = 4
-    value[moon & (v < -1.0)] = 3
-    value[moon & (v > 1.6)] = 5
-    edge = moon & disc(u, v, -4.9, 4.75)
-    value[edge] = 1
-    value[edge & (v > 0.6)] = 2
-    value[edge & (v < -2.2)] = 0
-    value[disc(u, v, -2.9, 0.9 if f else 0.6)] = 7
-    value[bar(u, v, 0.3, 2.0, 0.75 if f else 0.6) | disc(u, v, 1.1, 1.0 if f else 0.0)] = 6
+def moon(value, u, v, f):
+    """VESPER is the evening star: a crescent that keeps its face to the screen while a gleam runs round its back."""
+    x, y = -v, -u
+    hollow = (x - 6.6) ** 2 + (y + 0.5) ** 2
+    body = ((x - 3.2) ** 2 + y ** 2 < 5.4 ** 2) & (hollow > 4.5 ** 2)
+    value[body] = 3
+    value[body & (y > 2.4)] = 2
+    value[body & (x + y < -2.2)] = 4
+    value[body & (hollow < 5.5 ** 2)] = 1
+    value[body & (hollow < 5.5 ** 2) & (y > 1.0)] = 0
+    a = np.radians(-62 + f * 41)
+    value[body & ((x - 3.2 + 4.5 * np.cos(a)) ** 2 + (y - 4.5 * np.sin(a)) ** 2 < 1.15 ** 2)] = 5
+    value[x ** 2 + y ** 2 < 1.65 ** 2] = 5
 
 
 def ingot(value, u, v, f):
-    long = (4.9, 3.7, 2.3, 3.7)[f]
-    block = bar(u, v, -long, long, 2.75) & (np.abs(u) + np.abs(v) * 0.7 < long + 1.2)
-    value[block] = 2
-    value[block & (v < -1.5)] = 0
-    top = bar(u, v, -long + 1.1, long - 1.1, 1.6)
-    value[top] = 3
-    value[top & (u > long - 2.9)] = 4
+    """AURELIA pours her gold: white from the mould at the leading end, a skin already setting and cracking at the other."""
+    long = (4.9, 3.8, 2.4, 3.8)[f]
+    block = bar(u, v, -long, long, 2.9) & (np.abs(u) + np.abs(v) * 0.7 < long + 1.3)
+    t = (u + long) / (2 * long)
+    value[block] = 1
+    value[block & (t > 0.14)] = 2
+    value[block & (t > 0.27)] = 3
+    value[block & (t > 0.4) & (np.abs(v) < 2.1)] = 4
+    value[block & (t > 0.14) & (v < -1.6)] = 1
+    skin = block & (t < 0.5) & (((np.abs(v - 0.3 - (f - 1.5) * 0.5) > 0.55) & (t < 0.3)) | (v < -1.7) | (v > 2.0))
+    value[skin & (np.abs(t - (0.19, 0.24, 0.3, 0.22)[f]) > 0.035)] = 0
     if f == 2:
-        value[bar(u, v, -1.0, 1.0, 1.0)] = 4
-    value[block & (u < -long + 1.1) & (v > -1.5)] = 1
+        value[bar(u, v, -1.3, 1.5, 1.6)] = 4
 
 
 def eye(value, u, v, f):
@@ -600,26 +599,34 @@ def feather(value, u, v, f):
 
 
 def pane(value, u, v, f):
-    glass = poly(u, v, [(7.4, -0.6), (1.2, 3.4), (-6.6, 2.0), (-3.2, -3.0)])
-    front = glass & (u * 0.92 + v * 0.38 > -1.4)
-    value[glass] = 2
-    value[glass & (v < 0.4)] = 1
-    value[glass & ~front & (v > 1.5)] = 3
-    value[front] = 5
-    value[front & (v < -0.1 + (u - 1) * 0.12)] = 4
-    value[front & (np.abs(v - 1.0 - (7.4 - u) * 0.1) < (0.75 if f else 0.5)) & (u > (2.4 if f else -0.2)) & (u < (5.8 if f else 3.4))] = 6
-    value[glass & (np.abs(u * 0.92 + v * 0.38 + 1.4) < 0.6)] = 0
+    """THE SOVEREIGN's window in small: a leaded lancet, turning until it shows its edge."""
+    x, y = -v, -u
+    wide = (3.6, 2.4, 0.75, 2.4)[f]
+    arch = (y < -0.6) & (y > -6.0) & (np.abs(x) < wide * (1 - np.clip((-0.6 - y) / 5.4, 0, 1) ** 1.7))
+    glass = arch | ((y >= -0.6) & (y < 5.2) & (np.abs(x) < wide))
+    value[glass] = 3
+    value[glass & (x > wide - 1.2)] = 2
+    value[glass & (y > 1.6)] = 2
+    value[glass & (y > 1.6) & (x > wide - 1.2)] = 1
+    value[glass & (y > 1.6) & (y < 2.6) & (wide > 1)] = 0
+    value[glass & (y > 1.6) & (np.abs(x) < 0.5) & (wide > 3)] = 0
+    value[glass & ((x + 0.5 * wide / 3.5) ** 2 + (y + 0.5) ** 2 < (1.65 * max(wide, 2.0) / 3.5 + 0.2) ** 2)] = 4
+    if wide < 1:
+        value[glass & (y < 1.0)] = 4
 
 
-BOSSES = [
-    Shot("vesper", 17, [*ramp("copper", 2, 3, 4), *ramp("amber", 2, 3, 4), HOT, ("aqua", 3)], swallow, weights=[1.1, 1.15, 1.2, 1, 1.05, 1.1, 1.4, 2.2]),
-    Shot("aurelia", 17, [("brass", 2), ("brass", 3), *ramp("amber", 3, 4), HOT], ingot, phases=4, weights=[1.1, 1.1, 1, 1.1, 1.3], ms=90),
-    Shot("crown", 15, [("orchid", 0), ("orchid", 1), *ramp("orchid", 2, 3, 4), HOT], eye, phases=6, turns=1, weights=[1.2, 1, 1, 1, 1, 1.6]),
-    Shot("leviathan", 21, [("lime", 0), *ramp("lime", 2, 3), HOT], bolt, phases=3, weights=[1, 1, 1.1, 1.5], ms=70),
-    Shot("halcyon", 25, [*ramp("amber", 1, 2, 3, 4), HOT], feather, phases=4, weights=[1, 1, 1.05, 1.2, 1.5], ms=120),
-    Shot("sovereign", 23, [RIM, ("chrome", 3), ("chrome", 4), ("chrome", 5), *ramp("danger", 2, 3), HOT], pane, weights=[1.8, 1, 1.05, 1.1, 1.05, 1.1, 1.4]),
-]
-OWNERS = {"vesper": 1, "aurelia": 2, "crown": 3, "leviathan": 4, "halcyon": 5, "sovereign": 6}
+EVENING = {"amber": ramp("amber", 2, 3, 4), "magenta": ramp("orchid", 2, 3, 4)}
+GAZES = {"magenta": "orchid", "cyan": "lime"}
+STORMS = {"cyan": [("lime", 0), *ramp("lime", 2, 3)], "magenta": [("orchid", 0), *ramp("orchid", 2, 3)]}
+BOSSES = {
+    1: [Shot(f"vesper_{kind}", 19, [("copper", 2), ("copper", 4), *inks, HOT], moon, phases=4, turns=1, weights=[1.2, 1.2, 1, 1.05, 1.1, 1.5], ms=110)
+        for kind, inks in EVENING.items()],
+    2: [Shot("aurelia_amber", 17, [("brass", 1), *ramp("amber", 2, 3, 4), HOT], ingot, phases=4, weights=[1.25, 1, 1.05, 1.1, 1.3], ms=90)],
+    3: [Shot(f"crown_{kind}", 15, [*ramp(name, 0, 1, 2, 3, 4), HOT], eye, phases=6, turns=1, weights=[1.2, 1, 1, 1, 1, 1.6]) for kind, name in GAZES.items()],
+    4: [Shot(f"leviathan_{kind}", 21, [*inks, HOT], bolt, phases=3, weights=[1, 1, 1.1, 1.5], ms=70) for kind, inks in STORMS.items()],
+    5: [Shot("halcyon_amber", 25, [*ramp("amber", 1, 2, 3, 4), HOT], feather, phases=4, weights=[1, 1, 1.05, 1.2, 1.5], ms=120)],
+    6: [Shot("sovereign_shard", 15, [RIM, *ramp("danger", 1, 2, 3), HOT], pane, phases=4, turns=1, weights=[1.6, 1, 1.05, 1.1, 1.4], ms=110)],
+}
 
 FLEETS = {1: NAVY, 2: HARBOUR, 3: CROWN, 4: STORM, 5: FORGE, 6: MIRROR}
 
@@ -637,11 +644,8 @@ def jobs(plain):
 
     def build(sector):
         def run():
-            for shot in FLEETS[sector]:
+            for shot in FLEETS[sector] + BOSSES[sector]:
                 save(sector, shot)
-            for shot in BOSSES:
-                if OWNERS[shot.name] == sector:
-                    save(sector, shot)
         return run
 
     return {f"shots{sector}": build(sector) for sector in FLEETS}
