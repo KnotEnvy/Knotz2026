@@ -38,7 +38,16 @@ export const lagoon = {
 };
 
 export const harbour = {
-  drawn: null,
+  drawn: {
+    waves: art('world/harbour_marks'),
+    lace: art('world/harbour_lace'),
+    leaf: art('world/harbour_leaf'),
+    plan: layout('world/sector2'),
+    floor: 5,
+    chop: 2,
+    quay: 1,
+    sheen: ['#35364a', '#25484d', '#494c38'],
+  },
   wind: 0.62,
   drift: 8,
   swellSpeed: 3.4,
@@ -54,7 +63,10 @@ export const harbour = {
   depthNoise: 0.05,
   shoal: [0.085, 0.01],
   streak: 0.55,
-  ramp: ['#090e14', '#0f171f', '#16232c', '#1f313a', '#2d454e', '#446067', '#678582', '#9ab2a8'],
+  ramp: [
+    '#0a1215', '#0c1519', '#0f1a1e', '#121f23', '#162528', '#1a2b2e', '#1f3234', '#24393a', '#2a4140', '#2f4947',
+    '#36524e', '#3d5b56', '#46655e', '#506f67', '#5c7a70', '#68857a', '#779286', '#86a091', '#98ae9d', '#a9bba9',
+  ],
   level: [4.6, 2.6],
   foam: ['#6d8886', '#a7bcb4', '#e2eadc'],
   shade: '#6a7698',
@@ -63,7 +75,11 @@ export const harbour = {
   caustic: [0, 0],
   roll: { length: 118, heading: 0.62, speed: 25, height: 1, lag: 0 },
   dawn: {
-    ramp: ['#101a28', '#172838', '#20394a', '#2c4e5a', '#40666a', '#61827c', '#8fa28c', '#c8c49c'],
+    ramp: [
+      '#0d181d', '#101c22', '#142228', '#18282e', '#1d2f34', '#22363b', '#283e42', '#2e4648', '#344e4e', '#3b5755',
+      '#43605c', '#4b6963', '#56736c', '#617d74', '#6e887c', '#7b9485', '#8ba190', '#9bae9a', '#acb9a4', '#bcc4ae',
+    ],
+    warm: ['#8a7460', '#c49a70', '#ffdc9c'],
     foam: ['#8c9c90', '#c8ceb4', '#f8eccc'],
     shade: '#7480a4',
     cool: '#ffffff',

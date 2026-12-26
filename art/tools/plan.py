@@ -11,6 +11,7 @@ from scipy import ndimage
 
 import aseio
 import weather
+import sea
 import sector2
 import stage
 from palette import ART
@@ -41,7 +42,7 @@ def two():
         dict(sprite="coaster", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
-    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life), sector2.CHUNKS
+    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour((4220, 5300))), sector2.CHUNKS
 
 
 def four():

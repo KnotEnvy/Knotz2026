@@ -64,6 +64,6 @@ function breaker(b) {
 const make = play => b => { rig(b, { base: 'core', drive: 'fire', lead: 'core', edge: 'fire' }); play(b); };
 export default {
   bpm: 144, key: 'Gm', stems: ['core', 'fire'], chain: STEM_CHAIN, loudness: -14, master: [['pk', 3800, 0.6, 1.5], ['hs', 6200, 0.7, 5]],
-  sections: { intro: { bars: 4, play: make(intro) }, hammer: { bars: 8, play: make(hammer) }, lamps: { bars: 16, play: make(lamps) }, lighthouse: { bars: 8, play: make(lighthouse) }, breaker: { bars: 16, play: make(breaker) }, hammer2: { bars: 8, play: make(hammer2) } },
+  sections: { intro: { bars: 4, skip: 2, play: make(intro) }, hammer: { bars: 8, play: make(hammer) }, lamps: { bars: 16, play: make(lamps) }, lighthouse: { bars: 8, play: make(lighthouse) }, breaker: { bars: 16, play: make(breaker) }, hammer2: { bars: 8, play: make(hammer2) } },
   form: { order: ['intro', 'hammer', 'lamps', 'lighthouse', 'breaker', 'hammer2', 'lamps'], loop: 1 },
 };

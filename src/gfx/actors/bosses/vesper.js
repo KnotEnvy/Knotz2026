@@ -11,7 +11,7 @@ const MAIN = art('bosses/vesper_turret'), SIDE = art('bosses/vesper_side_turret'
 const CORE = art('bosses/vesper_core'), CHARGE = art('bosses/vesper_charge'), FLAME = art('bosses/vesper_engine');
 const LAMPS = art('bosses/vesper_lights'), BURN = art('bosses/vesper_burn'), KEEL = art('bosses/vesper_wreck');
 const PIECE = arts('bosses/vesper_piece_', ['pod', 'bow', 'wing_l', 'wing_r', 'prow_r', 'stern']);
-const SCOUT = art('enemies/scout');
+const SCOUT = art('enemies/scout'), WASH = art('world/sea_wash');
 
 const LIFT = 26, ARRIVE = 2.8, TELL = 0.5;
 const SUN = '#ffd9a8', RUN = rgba(150, 255, 236);
@@ -51,6 +51,14 @@ function crew(b) {
 function downwash(view, x, y, power) {
   const { sea, fx, dt } = view, r = (a, b) => fx.random(a, b);
   if (!view.sector.sea || power <= 0) return;
+  if (sea.state.drawn) {
+    if (power > 0.4) sea.press(WASH, x, y);
+    if (r(0, 1) < dt * 26 * power) {
+      const a = r(0, TAU);
+      sea.splat(x + Math.sin(a) * r(84, 100), y + 6 + Math.cos(a) * r(64, 78), 4, 2.5, { up: 0.04 });
+    }
+    return;
+  }
   for (const keel of [-15, 15]) {
     if (r(0, 1) < dt * 46 * power) sea.splat(x + keel + r(-3, 3), y + r(-30, 46), 7, 10, { up: -0.16 * power, air: 0.2 * power });
     if (r(0, 1) < dt * 44 * power) sea.splat(x + keel + r(-9, 9), y + r(46, 62), 3.5, 3, { up: 0.08, foam: 0.42 * power, air: 0.26 });
