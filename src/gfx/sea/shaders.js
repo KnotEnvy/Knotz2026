@@ -282,12 +282,12 @@ void main(){
   if(uEye.w>0.){
     vec2 to=(world-uEye.xy)*vec2(1.,1.12); float r=length(to);
     if(r<uEye.z*2.6){
-      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+9.)*3.4-uTime*(.34+.5/(reach+.35)),wander=midUp*.5+smallUp*.25;
-      float arm=fract((turn*2.+wind*2.)/6.2831853+wander*.12),thread=fract((turn*5.+wind*3.4)/6.2831853+wander*.2);
-      float ring=smoothstep(2.6,1.5,reach)*smoothstep(.13,.3,reach)*uEye.w;
-      float edge=1.-smoothstep(0.,.10+.05/reach,abs(arm-.5)),hair=1.-smoothstep(0.,.05+.03/reach,abs(thread-.5));
-      slope+=vec2(-to.y,to.x)/max(r,8.)*(smoothstep(0.,.5,arm)-smoothstep(.5,.62,arm)*1.2-.3)*ring*1.5;
-      lumen=ring*max(edge*(1.15-reach*.3),hair*(.62-reach*.16));
+      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+16.)*2.3-uTime*(.26+.42/(reach+.4)),wander=midUp*.55+smallUp*.3;
+      float arm=fract((turn*2.+wind*2.)/6.2831853+wander*.11),thread=fract((turn*7.+wind*5.)/6.2831853+wander*.22);
+      float ring=smoothstep(2.5,1.4,reach)*smoothstep(.12,.32,reach)*uEye.w,swellUp=.5+.5*sin(turn*3.+wind*.7+r*.03);
+      float edge=1.-smoothstep(0.,.05+.09*swellUp+.02/reach,abs(arm-.5)),hair=1.-smoothstep(0.,.10,abs(thread-.5)),wash_=smoothstep(.5,.62,arm)*smoothstep(1.,.62,arm);
+      slope+=vec2(-to.y,to.x)/max(r,8.)*(smoothstep(0.,.5,arm)-smoothstep(.5,.62,arm)*1.2-.3)*ring*1.7;
+      lumen=ring*max(edge*(1.1-reach*.24),max(hair*step(.4,swellUp)*(.5-reach*.12),wash_*(.62-reach*.16)*(.4+lace.g*.9)));
       air=max(air,ring*edge*.5);
       depth=mix(depth,1.+.5*smoothstep(1.1,.05,reach),smoothstep(2.4,1.2,reach)*uEye.w);
     }

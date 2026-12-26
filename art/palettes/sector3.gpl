@@ -40,13 +40,13 @@ Columns: 7
  64  83 100	crag 4
 109 133 148	crag 5
 180 203 210	crag 6
- 14  13  20	hewn 0
- 29  27  38	hewn 1
- 48  45  56	hewn 2
- 73  68  80	hewn 3
-105  98 106	hewn 4
-149 140 138	hewn 5
-208 198 180	hewn 6
+ 13  13  19	hewn 0
+ 27  28  35	hewn 1
+ 45  46  54	hewn 2
+ 69  69  76	hewn 3
+100  97 104	hewn 4
+145 140 135	hewn 5
+207 198 180	hewn 6
   9  10  18	forged 0
  20  22  31	forged 1
  35  39  51	forged 2

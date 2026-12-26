@@ -1,4 +1,4 @@
-"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3] [4] [5] [6]
+"""Lay a sector out from its chunks: python art/tools/plan.py [2] [4] [5] [6]
 
 Pieces are named with the stage height of their south edge. Writes art/world/sectorN.json, with each chunk's lamps and lively spots as offsets from its centre.
 """
@@ -12,7 +12,6 @@ from scipy import ndimage
 import aseio
 import earth
 import sector2
-import sector3
 import stage
 from palette import ART
 
@@ -43,21 +42,6 @@ def two():
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
     return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life), sector2.CHUNKS
-
-
-def three():
-    pieces = [("teeth_west", 90), ("stack_east", 330), ("causeway", 490), ("arch_east", 850, 230), ("needles", 1110), ("shard_a", 1090), ("wreck_reef", 1470), ("wall_west", 1560, 36), ("wall_east", 2060),
-              ("boom_chain", 2640), ("bastion_west", 2860, 44), ("colonnade", 2930), ("keep_east", 3400), ("causeway", 3420, 36), ("gate", 3900),
-              ("shard_c", 4240), ("shard_b", 4420), ("shard_a", 4640), ("shard_d", 4760), ("shard_c", 5060), ("shard_b", 5180)]
-    swarm = lambda x, y, count, drift=5: dict(sprite="jelly", x=x, y=y, vx=drift, vy=3, count=count, layer="swarm")
-    birds = lambda tag, x, y, vx, vy, count: dict(sprite="petrel", tag=tag, x=x, y=y, vx=vx, vy=vy, count=count, layer="air")
-    eye = lambda x, y, radius, hulls: dict(sprite="wreck_bow", x=x, y=y, radius=radius, hulls=hulls, layer="eye")
-    life = [
-        swarm(200, 240, 9), birds("ne", 20, 330, 44, 10, 5), eye(178, 730, 46, 0), swarm(60, 960, 7, 4), swarm(60, 1450, 12), birds("nw", 250, 1300, -46, 8, 6),
-        swarm(170, 1720, 10, -3), swarm(80, 2330, 11), birds("ne", 60, 2420, 40, 12, 5), swarm(150, 2900, 8), birds("nw", 230, 3220, -42, 6, 4), swarm(140, 3560, 12, -5),
-        swarm(150, 4330, 9), birds("ne", 30, 4560, 48, 8, 6), eye(135, 5175, 88, 4), swarm(60, 4900, 8), swarm(214, 5400, 9, -4),
-    ]
-    return dict(sector=3, width=270, length=4920, loop=[4380, 5460], speed=60, pieces=pieces, life=life), sector3.CHUNKS
 
 
 def four():
@@ -124,7 +108,7 @@ def six():
     return dict(sector=6, width=270, length=6300, loop=[5900, 7100], speed=60, storms=storms, pieces=[], life=sorted(life, key=lambda e: e["pace"])), {}
 
 
-PLANS = {2: two, 3: three, 4: four, 5: five, 6: six}
+PLANS = {2: two, 4: four, 5: five, 6: six}
 AIRBORNE = (5, 6)
 
 

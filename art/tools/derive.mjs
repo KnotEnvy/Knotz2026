@@ -18,7 +18,7 @@ export function outline(mask, pivot) {
 
 export function shores(cut, pivot) {
   const { w, h, data } = cut, cols = Math.ceil(w / CELL), rows = Math.ceil(h / CELL), solid = Buffer.alloc(Math.ceil(cols * rows / 8)), sides = Array.from({ length: 8 }, () => []);
-  const land = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 0 && data[(y * w + x) * 4 + 1] === 0;
+  const land = (x, y) => { const at = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; return data[at + 3] > 0 && data[at + 1] === 0; };
   const around = sides.map((_, k) => { const a = k * Math.PI / 4, dx = Math.cos(a), dy = Math.sin(a); return [1, 5, -3].map(d => [Math.round(dx * d), Math.round(dy * d)]); });
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (!land(x, y)) continue;

@@ -11,7 +11,7 @@ from chart import CODE, EDGE, SUN, Chart, Coat
 
 REACH = 1.15
 STEP = 4
-ROCK, COURSED, PLATED, PILLARS, LIT, PORTAL, BANNER, CURVED = range(8)
+ROCK, COURSED, PLATED, PILLARS, LIT, PORTAL, BANNER, CURVED, SEAM = range(9)
 
 
 def scatter(a, b, salt=0):
@@ -30,9 +30,10 @@ class Caldera(Chart):
         self.heat = np.zeros(self.shape)
         self.cast = np.zeros(self.shape)
         self.round = np.zeros(self.shape)
-        self.grit, self.ruin = self.fractal(5, 2), self.rank(self.fractal(38, 3))
+        self.thin = np.zeros(self.shape)
+        self.grit, self.ruin = self.fractal(5, 2), self.rank(self.fractal(21, 3))
         self.lamps = []
-        self.fires = []
+        self.fires, self.sparks, self.pools = [], [], []
         self.r, self.c = np.mgrid[0:self.h, 0:self.w]
 
     # rock
@@ -79,7 +80,7 @@ class Caldera(Chart):
         height = np.round((height + rng.uniform(-.4, .4, n) * STEP) / STEP) * STEP + rng.integers(0, 2, n)
         height = np.where(share > .5, height.clip(2), 0)
         self.cell = cell.reshape(self.shape)
-        self.centre = cx
+        self.local = self.c - cx[self.cell]
         self.rise = height[self.cell]
         slope = mean(self.relief(ndimage.gaussian_filter(self.rise, 7), 1))
         crown = height - mean(ndimage.gaussian_filter(self.rise, 14))
@@ -96,7 +97,7 @@ class Caldera(Chart):
     def plan(self, points):
         return self.mask(points, smooth=False)
 
-    def deck(self, points, height, ramp="hewn", tone=3, skin=COURSED, tile=(14, 14), wear=.72, wall=0, kerb=True):
+    def deck(self, points, height, ramp="hewn", tone=3, skin=COURSED, tile=(14, 14), wear=.88, wall=0, kerb=True):
         """A paved level. wall: a parapet with gaps, that many pixels high. wear: how much of it is still whole."""
         m = points if isinstance(points, np.ndarray) and points.dtype == bool else self.plan(points)
         self.rise[m], self.skin[m], self.stuff[m], self.round[m] = height, skin, CODE[ramp], 0
@@ -140,14 +141,15 @@ class Caldera(Chart):
         self.top_coat.shift(m & seam, -1)
         self.top_coat.lay(d < radius * .16, ramp, 5)
 
-    def roof(self, x0, y0, x1, y1, base, ramp="forged", pitch=.55, seam=5):
+    def roof(self, x0, y0, x1, y1, base, ramp="forged", pitch=.55, seam=5, skin=LIT):
         """Hipped: every slope takes the moon its own way."""
-        self.box(x0, y0, x1, y1, base, ramp, 2, COURSED, kerb=False)
+        self.box(x0, y0, x1, y1, base, "hewn", 2, skin, kerb=False)
         m = self.plan([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
         edges = np.stack([self.x - x0, self.y - y0, x1 - self.x, y1 - self.y])
         side = edges.argmin(0)
-        self.rise[m] = (base + 1 + edges.min(0) * pitch)[m]
-        self.skin[m] = CURVED
+        eave = m & (edges.min(0) < 1)
+        self.rise[m] = (base + edges.min(0) * pitch)[m]
+        self.skin[m & ~eave], self.stuff[m & ~eave] = CURVED, CODE[ramp]
         tone = np.choose(side, [4, 2, 1, 3])
         rib = np.where((side == 0) | (side == 2), np.floor(self.y) % seam == 0, np.floor(self.x) % seam == 0)
         self.top_coat.lay(m, ramp, tone - rib)
@@ -183,6 +185,20 @@ class Caldera(Chart):
             self.box(x - 4, y - 4, x + 4, y + 4, height + 5, ramp, 3, cut=2)
             self.brazier(x, y, height + 5)
 
+    def obelisk(self, x, y, half, z, tall):
+        """The Crown's mark: an iron blade on end, split by one line of light."""
+        self.box(x - half - 3, y - half - 3, x + half + 3, y + half + 3, z + 4, tone=4)
+        m = np.maximum(np.abs(self.x - x), np.abs(self.y - y)) < half
+        near = np.maximum(np.abs(self.x - x), np.abs(self.y - y)) / half
+        self.rise[m] = (z + tall - near * tall * .3)[m]
+        self.skin[m], self.stuff[m], self.round[m] = SEAM, CODE["forged"], ((self.x - x) / half)[m] + .001
+        self.top_coat.lay(m, "forged", np.where(self.x < x, 4, 1))
+
+    def lantern(self, x, y, z):
+        self.box(x - 1, y - 1, x + 1, y + 1, z + 7, "forged", 2, PLATED, kerb=False)
+        self.sparks.append((x, y + z + 8))
+        self.pools.append((x, y + z - 1, 40))
+
     def level(self, x, y):
         c, r = self.at(x, y)
         return float(self.rise[int(r), int(np.clip(c, 0, self.w - 1))])
@@ -195,13 +211,35 @@ class Caldera(Chart):
         """Fill a bed with lava."""
         self.heat = np.where(bed, np.maximum(self.heat, np.clip(heat * (1.12 - near * .5), .1, 1)), self.heat)
 
+    def widen(self, by, low, high, ease=70):
+        """Move the two shores apart, with everything that stands on them."""
+        out = lambda y: np.round(by * np.clip(np.minimum(y - low, high - y) / ease, 0, 1))
+        push, mid = out(self.y).astype(int), 135 + EDGE
+        west = self.c + push < mid
+        east = self.c - push >= mid
+        source = np.where(west, self.c + push, np.where(east, self.c - push, self.c))
+        gap = ~(west | east)
+        coat = self.top_coat
+        for name in ("rise", "skin", "stuff", "heat", "round", "thin", "cell", "local"):
+            moved = getattr(self, name)[self.r, source]
+            if name in ("rise", "heat", "thin"):
+                moved[gap] = 0
+            setattr(self, name, moved)
+        coat.ramp, coat.step = coat.ramp[self.r, source], coat.step[self.r, source]
+        shift = self.shift = lambda x, y: x + int(out(y)) * (1 if x >= 135 else -1)
+        for name in ("fires", "sparks", "pools", "lamps", "wrecks"):
+            at = 1 if name == "wrecks" else 0
+            setattr(self, name, [(*e[:at], shift(e[at], e[at + 1]), *e[at + 1:]) for e in getattr(self, name)])
+        self.props = [(cy, shift(cx - EDGE, self.top - cy) + EDGE, *rest) for cy, cx, *rest in self.props]
+
     # light
     def light(self):
         """How far up the moon's shadow reaches over each point of the ground, and what the fires add."""
+        high = np.maximum(self.rise, self.thin)
         for t in range(2, 96, 2):
             dy, dx = int(round(SUN[1] * t)), int(round(SUN[0] * t))
             moved = np.zeros(self.shape)
-            moved[dy:, dx:] = self.rise[:-dy or None, :-dx or None] if dy and dx else self.rise
+            moved[dy:, dx:] = high[:-dy, :-dx]
             self.cast = np.maximum(self.cast, moved - t / REACH)
         glow = (self.heat > .1) * (.4 + self.heat)
         points = np.zeros(self.shape)
@@ -239,7 +277,9 @@ class Caldera(Chart):
         rim = np.zeros(self.shape, bool)
         for dr, dc in ((1, 0), (0, 1)):
             rim |= np.roll(rise, (dr, dc), (0, 1)) < rise - 2
-        dark = self.cast > rise + 1
+        curved = self.skin == CURVED
+        rim &= ~curved
+        dark = self.cast > rise + np.where(curved, 7, 1)
         grain = self.fractal(7, 2)
         bright = rim & ~dark
         step = step + np.where(bright, 2 - (grain < .42), 0)[at] - (dark[at] & (step > 0)) * 1
@@ -256,7 +296,7 @@ class Caldera(Chart):
         # jointed rock
         rock = skin == ROCK
         cell = self.cell[r, c]
-        along = (c - self.centre[cell]) / 8.5 + .5
+        along = self.local[r, c] / 8.5 + .5
         level = np.where(along < .24, 2, np.where(along < .68, 1, 0)) + (n < 2) - (k < h * .3) * (along < .68)
         level += (self.own[cell] > .72) & (n < h * .5)
         notch = (n + (self.own[cell] * 11).astype(int)) % 11 == 0
@@ -280,7 +320,9 @@ class Caldera(Chart):
         level = np.where((n < 3) | (k < 2), 3, 1 + (x % 6 == 0) - (n % 9 == 4))
         step[skin == PORTAL] = level[skin == PORTAL]
         turn = self.round[r, c]
-        step += (turn != 0) * ((turn < -.45).astype(int) - (turn > .3) - (turn > .75))
+        level = np.where(turn < 0, 3, 1) + (np.abs(turn) > .8) - (n % 17 == 16)
+        step[skin == SEAM] = level[skin == SEAM]
+        step += ((turn != 0) & (skin != SEAM)) * ((turn < -.45).astype(int) - (turn > .3) - (turn > .75))
         curved = skin == CURVED
         step[curved], ramp[curved] = self.top_coat.step[r, c][curved], self.top_coat.ramp[r, c][curved]
         out.ramp[wall], out.step[wall] = ramp, step.clip(0, 6)
@@ -300,6 +342,9 @@ class Caldera(Chart):
         weave = np.where(np.abs(x % 28 - 14) == 4, 3, np.where((np.abs(x % 28 - 14) + (n - 14)) % 8 == 0, 3, 1 + (x % 28 < 14)))
         slit = (skin == PLATED) & (x % 20 // 2 == 5) & (n > 13) & (n < 20) & (k > 8)
         put(slit, "fire", 3)
+        turn = np.abs(self.round[self.source[wall], self.c[wall]])
+        put((skin == SEAM) & (turn < .3) & (n > h * .16) & (n < h * .62) & (k > 9), "violet", 2)
+        put((skin == SEAM) & (turn < .3) & (n > h * .24) & (n < h * .5), "violet", 3)
         full = np.zeros((*self.shape, 4), np.uint8)
         full[wall] = glow
         rows, cols = np.nonzero(wall)
@@ -319,12 +364,12 @@ class Caldera(Chart):
         shine = self.land & ~molten & (lit > .26)
         base = out.step.astype(int)
         tone = np.round(base * .55 + np.minimum(lit, 1.5) * 2 - .5)
-        out.lay(shine, "scorch", tone.clip(0, 5))
+        out.lay(shine, "scorch", tone.clip(0, np.where(lit > 1.15, 4, 3)))
         crust = self.fractal(9, 2, stretch=1.6, tilt=60)[at]
-        level = np.floor(heat * 4.4 + (crust - .5) * 3.4).clip(0, 5)
+        level = np.floor(heat * 3.9 + (crust - .5) * 3.6).clip(0, 4)
         fall = wall & molten
         thread = scatter(self.c, 0, 3)[...] * .6 + scatter(self.c // 3, self.up // 17 + self.c, 5) * .6
-        level = np.where(fall, np.floor(2.2 + thread * 3.2 - (self.up < 6) * -1), level)
+        level = np.where(fall, np.floor(1.3 + thread * 3.4).clip(0, 5), level)
         for step in range(6):
             self.glowing[molten & (level == step)] = (*palette.rgb("magma", step), 255)
         dark_crust = flat & molten & (crust > .66) & (heat < .8)
