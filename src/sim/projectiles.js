@@ -113,7 +113,7 @@ export const projectiles = {
     const a = Math.atan2(ty - y, tx - x);
     for (let i = 0; i < count; i++) this._shard(x, y, a + (i - (count - 1) / 2) * step, speed);
   },
-  _mirrorMissile(x, y, angle, speed, homing = 1.8) {
+  _mirrorMissile(x, y, angle, speed, homing) {
     const b = this._bullet(x, y, angle, speed, 'mirror', 6);
     if (b) {
       b.style = 'missile';

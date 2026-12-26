@@ -106,9 +106,6 @@ export const sectorFive = {
         this._spawnFlakSet(FLAK_ROWS);
         this._spawnDroneDrift(6);
         break;
-      case 'flakGauntlet':
-        this._spawnFlakSet(FLAK_ROWS);
-        break;
       case 'flakPair':
         this._queueFlak([[0, 0, 2], [1.2, -125, 2]]);
         break;

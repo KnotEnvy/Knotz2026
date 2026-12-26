@@ -184,11 +184,8 @@ export const player = {
         this._finishRun('defeat');
         this._event('gameover', p.x, p.y, this.score);
       } else {
-        this._scatterArsenal(p.x, p.y);
         p.hp = p.maxHp;
-        p.level = p.power = 1;
         p.shield = p.maxShield = p.shipId === 'manta' ? 1 : 0;
-        p.shieldCap = SHIELD_CAP;
         p.x = 270;
         p.y = 750;
         p.invuln = 3.2;

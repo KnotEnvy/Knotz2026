@@ -136,7 +136,7 @@ export const pickups = {
     else if (item.type === 'sidewinder') {
       p.sidewinder += value;
       this._syncArsenal();
-    } else if (item.type === 'shield') this._addShield(value, p.shipId === 'manta' ? 2 : 1);
+    } else if (item.type === 'shield') this._addShield(p.shipId === 'manta' ? value * 2 : value);
     else if (item.type === 'reflector') this._addReflector(REFLECTOR_PICKUP * value);
     else if (item.type === 'signature') this._addSignature(value);
     else if (item.type === 'bomb') {
@@ -164,7 +164,7 @@ export const pickups = {
       p.reflector = 0;
       this._event('reflectorDown', p.x, p.y, 0);
     }
-    if (!levels && !pools.length) return 0;
+    if (!levels && !pools.length) return;
     let total = pools.reduce((sum, pool) => sum + pool.tokens, 0);
     while (total > SALVAGE_MAX_TOKENS) {
       let pick = null;
@@ -214,7 +214,6 @@ export const pickups = {
       this._scavengerFlank = this.threat >= RESCUE_THREAT;
     }
     this.events.push({ type: 'arsenalScatter', x, y, value: dropped, tokens: tokens.length, burned });
-    return tokens.length;
   },
   _releaseCarried(e) {
     const c = this._spillCarried(e);

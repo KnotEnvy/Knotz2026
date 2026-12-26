@@ -11,7 +11,6 @@ const SQUADS = {
   sweepR: [['sweep', -1, 6, 190]],
   riseBoth: [['rise', 1, 5], ['rise', -1, 5]],
   pincerSweep: [['sweep', 1, 6, 140], ['sweep', -1, 6, 250]],
-  pincerLoop: [['loop', 1, 5], ['loop', -1, 5]],
   skimL: [['skim', 1, 6]],
   skimR: [['skim', -1, 6]],
   hookL: [['hook', 1, 6]],

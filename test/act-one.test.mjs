@@ -157,7 +157,7 @@ test('rescue leads drop power below RESCUE_THREAT (0.5) in Act I, and nothing ge
   const drops = threat => {
     const game = quiet('kestrel', 2);
     game.threat = threat;
-    game._spawnStageBeat('drift', { rescue: 1 });
+    game._spawnStageBeat('vee', { rescue: 1 });
     const lead = game.enemies.find(e => e.rescue);
     assert.ok(lead, 'the drift centre scout is the rescue lead');
     game.events = [];
@@ -168,7 +168,7 @@ test('rescue leads drop power below RESCUE_THREAT (0.5) in Act I, and nothing ge
   assert.deepEqual(drops(0.45), ['power']);
   assert.deepEqual(drops(0.55), [], 'a kit above the rank gate gets no rescue power');
   const game = quiet('kestrel', 1);
-  game._spawnWave('split');
+  game._spawnWave('vee');
   game._spawnWave('bomber');
   assert.ok(game.enemies.every(e => !e.drop && !e.rescue));
 });
@@ -187,14 +187,14 @@ test('Act I generated drops are flavour: no escort, sidewinder, signature or shi
   for (let i = 0; i < 60; i++) {
     const g = quiet('kestrel', 1);
     g._seed = 1000 + i;
-    g._spawnStageBeat('drift');
+    g._spawnStageBeat('vee');
     const before = g.score;
     g.events = [];
     for (const e of [...g.enemies]) g._killEnemy(e);
     const bonus = g.events.find(e => e.type === 'squadronBonus');
-    assert.ok(bonus && bonus.value === 3 && (bonus.drops === 0 || bonus.drops === 1));
-    assert.equal(bonus.points, 450, 'a wipe always pays 150 per craft');
-    assert.ok(g.score - before >= 450);
+    assert.ok(bonus && bonus.value === 5 && (bonus.drops === 0 || bonus.drops === 1));
+    assert.equal(bonus.points, 750, 'a wipe always pays 150 per craft');
+    assert.ok(g.score - before >= 750);
     wipes++;
     items += bonus.drops;
     for (const d of g.events.filter(e => e.type === 'drop')) wipeTypes.add(d.value);
@@ -351,7 +351,7 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
     return game;
   };
   const tokens = game => {
-    game._spawnStageBeat('drift', { recover: 1 });
+    game._spawnStageBeat('vee', { recover: 1 });
     const lead = game.enemies.find(e => e.recover);
     game.events = [];
     game._killEnemy(lead);
@@ -379,7 +379,7 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   const power = level => {
     const game = at();
     kit(game, { level, escorts: 4, sidewinder: 1, signature: 2 });
-    game._spawnStageBeat('drift', { recover: 1 });
+    game._spawnStageBeat('vee', { recover: 1 });
     const lead = game.enemies.find(e => e.recover);
     const owed = game._actOneOwed().power;
     game.events = [];
