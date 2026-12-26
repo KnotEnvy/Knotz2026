@@ -213,28 +213,192 @@ def save(path, frames, tags, ms, pivot):
     aseio.write(ART / f"{path}.aseprite", frames[0].shape[1::-1], [("art", frames)], ms, tags, [("pivot", [(0, *pivot)])], INKS)
 
 
+def held(rng, length, values, hold):
+    """A value kept for a stretch, then another: the slow unevenness of a flame along its length."""
+    out, at = np.zeros(length, int), 0
+    while at < length:
+        n = int(rng.integers(hold[0], hold[1] + 1))
+        out[at:at + n] = rng.choice(values)
+        at += n
+    return out
+
+
+class Breath:
+    """HALCYON's beam is breathed, not fired: a plume whose core swells and narrows as it streams away from her, whose
+    edge peels off in tongues, and which is never narrower than what it kills. `wide` is the deadly width."""
+    FLOW, REACH = LONG // 4, 8
+
+    def __init__(self, style, wide, seed):
+        self.style, self.half = style, wide // 2
+        rng = self.rng = np.random.default_rng(seed)
+        self.edge = {side: self.half + held(rng, LONG, (0, 0, 1), (4, 9)) for side in (-1, 1)}
+        self.core = {side: held(rng, LONG, (1, 1, 2), (4, 10)) for side in (-1, 1)}
+        self.warm = {side: held(rng, LONG, (1, 1, 2), (3, 8)) for side in (-1, 1)}
+        self.heart = runs(rng, LONG, (6, 14), (1, 3))
+        self.sparks = [(int(rng.integers(0, LONG)), int(rng.choice((-1, 1)))) for _ in range(3)]
+        self.wander = held(rng, LONG, (-1, 0, 0, 1), (5, 10))
+        self.order = rng.permutation(LONG)
+
+    def blank(self, length=LONG):
+        return np.zeros((length, 2 * self.REACH + 1, 4), np.uint8)
+
+    def put(self, img, row, dx, ink):
+        if abs(dx) <= self.REACH:
+            img[row % img.shape[0], self.REACH + dx] = (*rgb(*(self.style[ink] if isinstance(ink, str) else ink)), 255)
+
+    def row(self, img, at, source, swell=0, to=None):
+        """One row across the plume, taken `source` rows along its pattern."""
+        s, r = self.style, source % LONG
+        for side in (-1, 1):
+            core = min(self.core[side][r] + swell, self.half - 1)
+            warm = min(core + self.warm[side][r], self.half)
+            for a in range(0 if side > 0 else 1, self.edge[side][r] + 1):
+                ink = "hot" if a < core else "warm" if a < warm else "body"
+                if s["heart"] and a < core - 1:
+                    ink = s["heart"]
+                self.put(img, at if to is None else to, side * a, ink)
+
+    def burn(self, frame, snap=False):
+        img, shift = self.blank(), -frame * self.FLOW
+        for r in range(LONG):
+            self.row(img, r, r + shift, 2 if snap else frame == 2)
+        for side in (-1, 1):
+            edge = np.roll(self.edge[side], -shift)
+            for r in range(LONG):
+                if snap:
+                    if self.heart[r]:
+                        self.put(img, r, side * (edge[r] + 1), "warm")
+                    continue
+                if edge[r] > self.half and edge[(r + 1) % LONG] == self.half:
+                    for k, (out, ink) in enumerate(((1, "body"), (1, "deep"), (2, "deep"), (3, "tip"))):
+                        self.put(img, r + 1 + k, side * (self.half + out), ink)
+        if not snap:
+            for r, side in self.sparks:
+                self.put(img, r - shift, side * (self.core[side][r % LONG] + 1), "fleck")
+        return img
+
+    def warn(self, state, frame):
+        """Before it burns: a thread down the middle, and sparks that start exactly on the deadly edge and are drawn in."""
+        img = self.blank()
+        level = ("thread", "swell", "charge").index(state)
+        for r in range(LONG):
+            mid = self.wander[r] if level < 2 else 0
+            if level == 0:
+                self.put(img, r, mid, "body" if self.heart[(r + frame * 3) % LONG] else "deep")
+            elif level == 1:
+                self.put(img, r, mid, "hot" if self.heart[(r + frame * 3) % LONG] else "warm")
+                if self.core[1][r] > 1:
+                    self.put(img, r, mid + (1 if self.wander[r] <= 0 else -1), "body")
+            else:
+                self.put(img, r, 0, "hot")
+                for side in (-1, 1):
+                    self.put(img, r, side, "warm")
+                    if frame % 2 or self.core[side][(r + frame * self.FLOW) % LONG] > 1:
+                        self.put(img, r, side * 2, "body")
+        gap = (12, 8, 6)[level]
+        for n, r in enumerate(range(0, LONG, gap)):
+            for side in (-1, 1):
+                at = r + (gap // 2 if side > 0 else 0) + int(self.order[n] % 2)
+                step = (frame + (0, 2, 1, 3)[n % 4] + (side > 0)) % 4
+                edge = side * self.half
+                if step == 0:
+                    self.put(img, at, edge, ("warm", "hot", "hot")[level])
+                    if level:
+                        self.put(img, at - 1, edge, "body")
+                elif step == 1:
+                    self.put(img, at + 1, edge - side, ("body", "warm", "warm")[level])
+                    self.put(img, at, edge, "deep")
+                elif step == 2:
+                    self.put(img, at + 2, edge - side * 2, ("deep", "body", "warm")[level])
+                    if level == 2:
+                        self.put(img, at + 1, edge - side, "deep")
+                elif level:
+                    self.put(img, at + 3, edge - side * 3, "deep")
+        return img
+
+    def part(self, frame):
+        """It ends as breath does: the stream comes apart into lengths, the lengths into wisps."""
+        whole, img = self.burn(0), self.blank()
+        keep = runs(self.rng, LONG, ((8, 15), (3, 7), (1, 3))[frame], ((2, 4), (5, 9), (9, 16))[frame])
+        lower = {tuple(rgb(*self.style[a])): self.style[b] for a, b in (("hot", "warm"), ("warm", "body"), ("body", "deep"), ("deep", "dark"))}
+        for r in np.nonzero(keep)[0]:
+            lean = (1, 2, 3)[frame] * (1 if (r // 9) % 2 else -1)
+            ends = min(k for k in range(1, 4) if not keep[(r - k) % LONG] or not keep[(r + k) % LONG] or k == 3)
+            for x in range(whole.shape[1]):
+                if not whole[r, x, 3] or abs(x - self.REACH) > min((2, 1, 0)[frame], ends - 1):
+                    continue
+                ink = tuple(whole[r, x, :3])
+                for _ in range(frame + 1):
+                    ink = tuple(rgb(*lower.get(ink, self.style["dark"])))
+                if 0 <= x + lean < whole.shape[1]:
+                    img[r, x + lean] = (*ink, 255)
+        return img
+
+    def throat(self, frame):
+        """Where it leaves her it is widest and whitest, and flame stands off its shoulders."""
+        img = self.blank(20)
+        for r in range(20):
+            self.row(img, 0, r - frame * self.FLOW, 2 if r < 9 else 1, to=r)
+            wide = self.half + (1 if r < 2 else 3 if r < 7 else 2 if r < 11 else 1 if r < 16 else 0) + (1 < r < 9 and (r + frame) % 4 == 0)
+            for side in (-1, 1):
+                for a in range(self.half, wide + 1):
+                    self.put(img, r, side * a, "body" if a == wide else "warm" if a >= wide - 1 else "hot")
+        for k, side in enumerate((-1, 1, -1)):
+            r = (2 + k * 5 + frame * 2) % 14
+            self.put(img, r, side * (self.half + 4), "deep")
+            self.put(img, r + 1, side * (self.half + 5), "tip")
+        return img
+
+    def nose(self, frame):
+        """The far end of a level beam: the stream closes to a point that licks forward and back."""
+        long = 24
+        img = self.blank(long)
+        reach = (0, 2, 1, 3)[frame]
+        for r in range(long):
+            left = long - 1 - reach - r
+            if left < 0:
+                continue
+            full = self.blank(1)
+            self.row(full, 0, r - frame * self.FLOW)
+            limit = self.half + 1 if left > 9 else max(0, int(round(np.sqrt(left / 9) * (self.half + 1))))
+            for x in range(full.shape[1]):
+                if full[0, x, 3] and abs(x - self.REACH) <= limit:
+                    img[r, x] = full[0, x]
+            if left <= 9:
+                for side in (-1, 1):
+                    self.put(img, r, side * limit, "body")
+        for k, side in enumerate((-1, 1)):
+            self.put(img, long - 2 - reach - k * 3, side * (2 + k), "tip")
+        self.put(img, long - 1 - reach + 1 if reach < 3 else long - 1, 0, "warm")
+        return img
+
+
+BREATH = (("thread", 4), ("swell", 4), ("charge", 4), ("snap", 1), ("full", 4), ("break", 3))
+
+
 def lattice(name, style, wide=9, seed=11):
-    """HALCYON's bars: lengths that run down the screen and lengths that run across it, with a cap for the open end."""
+    """HALCYON's bars: lengths that run down the screen with a throat where they leave her, and lengths that run across it with a nose for the open end."""
     for way in ("down", "level"):
-        frames, tags, ms, mid = [], [], [], 0
-        for state, count in STATES[1:]:
+        breath = Breath(style, wide, seed)
+        turn = (lambda i: i) if way == "down" else across
+        frames, tags, ms = [], [], []
+        for state, count in BREATH:
             first = len(frames)
             for f in range(count):
-                img, mid = upright(Strip(style, wide, LONG, seed + len(frames)).draw(state, f))
-                frames.append(img if way == "down" else across(img))
+                frames.append(turn(breath.burn(f, state == "snap") if state in ("snap", "full") else breath.part(f) if state == "break" else breath.warn(state, f)))
                 ms.append(50 if state in ("snap", "break") else 70)
             tags.append((state, first, len(frames) - 1))
-        if way == "level":
-            caps = [cap(style, wide, f, seed + 40 + f) for f in range(3)]
-            tall = frames[0].shape[0]
-            for c in caps:
-                canvas = np.zeros((tall, LONG, 4), np.uint8)
-                canvas[:, LONG - c.shape[1]:] = c[:tall]
-                frames.append(canvas)
-                ms.append(70)
-            tags.append(("cap", len(frames) - 3, len(frames) - 1))
-        save(f"bosses/{name}_{way}", frames, tags, ms, (mid, 0) if way == "down" else (LONG, mid))
-    lights(f"bosses/{name}_light", style, seed)
+        for f in range(4):
+            end = breath.throat(f) if way == "down" else breath.nose(f)
+            canvas = breath.blank()
+            if way == "down":
+                canvas[:end.shape[0]] = end
+            else:
+                canvas[LONG - end.shape[0]:] = end
+            frames.append(turn(canvas))
+            ms.append(70)
+        tags.append(("throat" if way == "down" else "cap", len(frames) - 4, len(frames) - 1))
+        save(f"bosses/{name}_{way}", frames, tags, ms, (Breath.REACH, 0) if way == "down" else (LONG, Breath.REACH))
 
 
 def lights(path, style, seed):

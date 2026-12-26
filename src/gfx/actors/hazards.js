@@ -69,8 +69,8 @@ function sheets(name, ...parts) {
 }
 
 const KINDS = {
-  rose: { ...sheets('bosses/halcyon_beam', 'down', 'level', 'light'), wide: 9, glow: '#ff5aa8', sparks: GOLD },
-  void: { ...sheets('bosses/halcyon_void', 'down', 'level', 'light'), wide: 9, glow: '#8a3cff', sparks: VIOLET },
+  rose: { ...sheets('bosses/halcyon_beam', 'down', 'level'), wide: 9, glow: '#ff5aa8', sparks: GOLD, breath: true },
+  void: { ...sheets('bosses/halcyon_void', 'down', 'level'), wide: 9, glow: '#8a3cff', sparks: VIOLET, breath: true },
   rail: { down: art('enemies/mirror_rail'), light: art('enemies/mirror_light'), wide: 6, glow: '#ff5aa8', sparks: CYAN },
   sweep: { lean: art('enemies/mirror_sweep'), light: art('enemies/mirror_light'), wide: 8, glow: '#ff5aa8', sparks: CYAN },
 };
@@ -84,9 +84,9 @@ function shape(bar) {
   return bar.orient === 'v' ? { kind, x: at, y: from, to } : { kind, level: true, y: at, from, to, right: bar.to < 540 };
 }
 
-function stage(bar) {
-  if (bar.state === 'fire') return bar.age - bar.warn < SNAP ? ['snap', 0] : ['full', Math.floor((bar.age - bar.warn) * 14) % 3];
-  const beat = Math.floor(bar.age / 0.09) % 2;
+function stage(bar, breath) {
+  if (bar.state === 'fire') return bar.age - bar.warn < SNAP ? ['snap', 0] : ['full', Math.floor((bar.age - bar.warn) * 14) % (breath ? 4 : 3)];
+  const beat = Math.floor(bar.age / 0.09) % (breath ? 4 : 2);
   return [bar.warn - bar.age < COMMIT ? 'charge' : bar.age < bar.warn * 0.4 ? 'thread' : 'swell', beat];
 }
 
@@ -104,12 +104,11 @@ function leaning(layer, sprite, state, step, g) {
 
 function lengths(layer, kind, state, step, g) {
   if (g.level) {
-    const sprite = kind.level, burns = state === 'snap' || state === 'full', turn = g.right ? 0 : FLIP, way = g.right ? -1 : 1,
+    const sprite = kind.level, turn = g.right ? 0 : FLIP, way = g.right ? -1 : 1,
       tip = g.right ? g.to : g.from, far = g.right ? g.from : g.to;
     if (!sprite.length) return;
     const capped = state === 'full';
     if (capped) layer.sprite(sprite, sprite.tag('cap')[0] + step, tip, g.y, turn);
-    else if (!burns && state !== 'break') layer.sprite(kind.light, kind.light.tag('mote')[0] + (state === 'charge' ? 1 : 0), tip + way * 2, g.y);
     for (let x = tip + way * (capped ? CAP : 0); way * (far - x) > 0; x += way * LONG) layer.sprite(sprite, sprite.tag(state)[0] + step, x, g.y, turn);
     return;
   }
@@ -117,13 +116,14 @@ function lengths(layer, kind, state, step, g) {
   if (!sprite.length) return;
   const frame = sprite.frames[sprite.tag(state)[0] + step];
   for (let y = g.y; y < end; y += LONG) layer.frame(sprite, y + LONG > end ? crop(frame, 0, 0, sprite.w, end - y) : frame, g.x, y);
+  if (kind.breath && (state === 'snap' || state === 'full')) layer.sprite(sprite, sprite.tag('throat')[0] + step, g.x, g.y);
 }
 
 function paint(view, g, state, step) {
   const kind = KINDS[g.kind], layer = view.bullets;
   if (g.kind === 'sweep') leaning(layer, kind.lean, state, step, g);
   else lengths(layer, kind, state, step, g);
-  if (g.level || state === 'break' || !kind.light.length) return;
+  if (g.level || state === 'break' || !kind.light?.length) return;
   const hot = state === 'snap' || state === 'full' || state === 'charge';
   layer.sprite(kind.light, kind.light.tag(hot ? 'flare' : 'mote')[0] + (hot ? Math.floor(view.time * 14) % 3 : state === 'swell' ? 1 : 0), g.x, Math.round(g.y));
 }
@@ -131,6 +131,14 @@ function paint(view, g, state, step) {
 function along(g, k) {
   if (g.kind === 'sweep') return [g.x + Math.cos(g.angle) * g.reach * k, g.y + Math.sin(g.angle) * g.reach * k];
   return g.level ? [g.from + (g.to - g.from) * k, g.y] : [g.x, g.y + (Math.min(g.to, FLOOR) - g.y) * k];
+}
+
+function torn(view, g, power) {
+  const { sky, time } = view;
+  if (!sky) return;
+  const [x0, y0] = along(g, 0), [x1, y1] = along(g, 1), count = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 16), beat = Math.floor(time * 10);
+  for (let i = 0; i <= count; i++)
+    sky.stirs.add(x0 + ((x1 - x0) * i) / count, y0 + ((y1 - y0) * i) / count, 22 + noise(i, beat) * 10, '#ff0000', power * (0.7 + 0.5 * noise(i + 40, beat)));
 }
 
 function strikes(view, g) {
@@ -167,9 +175,10 @@ function lasers(list, view) {
   const seen = new Set();
   for (const h of list) {
     if (h.kind !== 'laser' || h.state === 'off') continue;
-    const g = shape(h), [state, step] = stage(h);
+    const g = shape(h), breath = KINDS[g.kind].breath, [state, step] = stage(h, breath);
     paint(view, g, state, step);
     if (h.rotating) sweeping(h, view, g);
+    if (breath) torn(view, g, h.state === 'fire' ? 0.55 : 0.25 + 0.25 * Math.min(1, h.age / h.warn));
     if (h.state !== 'fire') continue;
     strikes(view, g);
     seen.add(h.id);
