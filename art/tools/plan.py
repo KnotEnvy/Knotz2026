@@ -16,7 +16,7 @@ import stage
 from palette import ART
 
 FAR = 900
-MOORED = {"coaster": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "buoy_green": (10, 10),
+MOORED = {"coaster": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "log_raft": (30, 88), "net_boom": (92, 12), "buoy_green": (10, 10),
           "tanker": (54, 240), "freighter": (42, 190), "dock": (64, 152), "barque": (28, 170), "tanker_bow": (60, 130), "tanker_stern": (60, 120), "lightship": (24, 86)}
 
 
@@ -34,9 +34,9 @@ def two():
         dict(sprite="gull", tag="ne", x=70, y=1450, vx=38, vy=4, count=5, layer="air"),
         dict(sprite="barge", x=104, y=1720, layer="sea"), dict(sprite="barge_ore", x=104, y=1792, layer="sea"), dict(sprite="tug", x=168, y=2070, layer="sea"),
         dict(sprite="barge", x=244, y=2360, layer="sea"), dict(sprite="barge_ore", x=244, y=2428, layer="sea"), dict(sprite="barge", x=208, y=2400, layer="sea"), dict(sprite="workboat", x=186, y=2360, vy=12, layer="sea"),
-        dict(sprite="hammerhead", x=178, y=2830, layer="tall", lift=30), dict(sprite="tug", x=222, y=2620, layer="sea"),
+        dict(sprite="hammerhead", x=178, y=2830, layer="tall", lift=30), dict(sprite="tug", x=222, y=2620, layer="sea"), dict(sprite="log_raft", x=17, y=2580, layer="sea"), dict(sprite="coaster", x=18, y=2705, layer="sea"), dict(sprite="log_raft", x=20, y=2836, layer="sea"),
         dict(sprite="gull", tag="se", x=30, y=2940, vx=40, vy=-6, count=5, layer="air"), dict(sprite="tug", x=106, y=3100, layer="sea"),
-        dict(sprite="workboat", x=214, y=3230, layer="sea"), dict(sprite="buoy_red", x=212, y=3410, layer="sea"), dict(sprite="buoy_green", x=58, y=3410, layer="sea"),
+        dict(sprite="workboat", x=214, y=3230, layer="sea"), dict(sprite="buoy_red", x=202, y=3408, layer="sea"), dict(sprite="buoy_green", x=68, y=3408, layer="sea"), dict(sprite="net_boom", x=26, y=3422, layer="sea"), dict(sprite="net_boom", x=246, y=3422, layer="sea"),
         dict(sprite="tug", x=55, y=3900, layer="sea"), dict(sprite="workboat", x=214, y=4020, layer="sea"),
         dict(sprite="coaster", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),

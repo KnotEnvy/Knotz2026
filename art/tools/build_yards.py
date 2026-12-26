@@ -49,6 +49,8 @@ BOATS = {
     "workboat": dict(make=H.workboat, size=(23, 37), heading=0, sway=8),
     "barge": dict(make=H.barge, size=(35, 67), heading=0, sway=3),
     "barge_ore": dict(make=lambda: H.barge(3, "brick"), size=(35, 67), heading=0, sway=3),
+    "log_raft": dict(make=H.log_raft, size=(37, 97), heading=2, sway=2),
+    "net_boom": dict(make=H.net_boom, size=(97, 19), heading=0, sway=3),
     "buoy_red": dict(make=H.buoy, size=(21, 29), heading=0, sway=16, foot=(10.5, 19)),
     "buoy_green": dict(make=lambda: H.buoy("teal"), size=(21, 29), heading=0, sway=16, foot=(10.5, 19)),
 }

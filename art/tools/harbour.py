@@ -477,6 +477,35 @@ def barge(seed=1, load="concrete"):
     return m
 
 
+def log_raft(seed=4):
+    """Three cribs of timber chained nose to tail, waiting for a mill that has shut."""
+    m, rng = Model(), np.random.default_rng(seed)
+    for k, y in enumerate((-30, 0, 30)):
+        for n, x in enumerate(np.arange(-12.4, 13, 3.6)):
+            a, b = y - 13 + rng.uniform(-1.6, 1.6), y + 13 + rng.uniform(-1.6, 1.6)
+            m.slab(rect(x - 1.6, a, x + 1.6, b), -1.6, .8, "timber", "keel", base=1, gain=2)
+            m.slab(rect(x - 1.7, a, x + 1.7, b), .8, 3 + rng.uniform(0, .8), "timber", f"log{k}{n}", inset=.05, base=rng.choice([1.5, 1.9, 2.3]), gain=3, layer="deck")
+        for t in (-9, 9):
+            beam(m, (-14, y + t), (14, y + t), 1.6, 3.8, 1.2, "steel", "chain", base=2, layer="deck", weight=1.2)
+    return m
+
+
+def net_boom():
+    """The harbour's gate against submarines: steel floats and spiked baulks holding a net nobody sees."""
+    m = Model()
+    for k, x in enumerate(np.arange(-42, 43, 14)):
+        y = 2.4 * np.sin(k * 1.1)
+        m.slab(ngon(x, y, 3.9, 8), -1.6, .8, "redlead", "keel", base=1.2, gain=3)
+        m.slab(ngon(x, y, 4.2, 8), .8, 5, "redlead" if k % 3 == 0 else "tin", f"float{k}", inset=.16, base=2.2, gain=3.6)
+        m.slab(ngon(x, y, 1.2, 6), 5, 6.6, "steel", f"eye{k}", base=3, gain=3)
+        if x < 42:
+            z = 2.4 * np.sin((k + 1) * 1.1)
+            beam(m, (x + 4, y), (x + 10, z), 3, .4, 2.4, "timber", "baulk", base=1.8)
+            for t in (5.4, 7, 8.6):
+                beam(m, (x + t, (y + z) / 2 - 3), (x + t, (y + z) / 2 + 3), 1, 2.8, 1, "steel", "spike", base=2.6, weight=1.3)
+    return m
+
+
 def buoy(ramp="redlead"):
     """Channel buoy: a drum, an open cage and a lamp."""
     m = Model()

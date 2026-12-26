@@ -80,6 +80,10 @@
     {"sprite": "skiff_moored", "x": 106, "y": 3196, "layer": "sea"},
     {"sprite": "seaplane", "x": 128, "y": 3236, "layer": "sea"},
     {"sprite": "shoal", "x": 196, "y": 3500, "layer": "under"},
+    {"sprite": "ray", "x": 184, "y": 4046, "vx": -2, "vy": 7, "layer": "under"},
+    {"sprite": "ray", "x": 166, "y": 4014, "vx": -2, "vy": 7, "layer": "under"},
+    {"sprite": "ray", "x": 206, "y": 4012, "vx": -2, "vy": 7, "layer": "under"},
+    {"sprite": "shoal", "x": 102, "y": 4036, "layer": "under"},
     {"sprite": "gull", "tag": "se", "x": 186, "y": 3960, "vx": 12, "vy": -9, "count": 5, "layer": "air"},
     {"sprite": "ray", "x": 192, "y": 4560, "vx": -3, "vy": -6, "layer": "under"},
     {"sprite": "shoal", "x": 84, "y": 5190, "layer": "under"}

@@ -92,6 +92,14 @@ def hole(c, x, y, r):
         c.pits.append(wide - r)
 
 
+def faro(c, x, y, r):
+    """A ring of coral a fathom down, standing alone in deep water with a pool of its own inside."""
+    a = np.arange(14) * 2 * np.pi / 14
+    c.shelf([(x + np.cos(t) * r * (1 + .1 * np.sin(3 * t + x)), y + np.sin(t) * r * 1.16 * (1 + .08 * np.sin(2 * t + y))) for t in a], 150, steep=6, lee=22, ragged=7)
+    inner = np.hypot(c.x - x + 2, (c.y - y) / 1.16) + (c.fractal(13, 2) - .5) * 11
+    c.depth = np.where(inner < r * .72, np.minimum(c.depth, 74 + 60 * np.clip((inner - r * .5) / (r * .22), 0, 1)), c.depth)
+
+
 def lay_floor(c):
     # atoll: one broken ring, high on the weather side, a pass to the east and sand spilled out of it
     c.shelf([(-40, 640), (30, 628), (84, 582), (116, 510), (126, 420), (118, 330), (92, 240), (52, 176), (-6, 142), (-40, 140)], 176, steep=6, lee=34)
@@ -134,6 +142,10 @@ def lay_floor(c):
         c.flats.append(c.shelf(bar, 214, steep=6, lee=16, ragged=6))
     with c.aside(300):
         hole(c, 24, 5104, 41)
+    with c.aside(380):
+        faro(c, 104, 4034, 40)
+        faro(c, 160, 3938, 19)
+        faro(c, 158, 4102, 11)
     c.shelf([(-40, 5380), (40, 5372), (98, 5330), (104, 5280), (70, 5244), (-40, 5226)], 150, steep=9, lee=30, ragged=8)
     c.shelf([(180, 4650), (176, 4740), (200, 4800), (236, 4790), (262, 4660), (270, 4560), (228, 4540)], 118, steep=16, lee=30, ragged=9)
     # scour: passes and drains
@@ -454,6 +466,8 @@ LIFE = [
     dict(sprite="skiff_moored", x=106, y=3196, layer="sea"),
     dict(sprite="seaplane", x=128, y=3236, layer="sea"),
     dict(sprite="shoal", x=196, y=3500, layer="under"),
+    *(dict(sprite="ray", x=x, y=y, vx=-2, vy=7, layer="under") for x, y in ((184, 4046), (166, 4014), (206, 4012))),
+    dict(sprite="shoal", x=102, y=4036, layer="under"),
     dict(sprite="gull", tag="se", x=186, y=3960, vx=12, vy=-9, count=5, layer="air"),
     dict(sprite="ray", x=192, y=4560, vx=-3, vy=-6, layer="under"),
     dict(sprite="shoal", x=84, y=5190, layer="under"),
