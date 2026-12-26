@@ -1,5 +1,5 @@
 import { art, arts } from '../core/atlas.js';
-import { LIT, SILHOUETTE, color, crop, struck } from '../core/batch.js';
+import { LIT, SILHOUETTE, WHITE, color, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
