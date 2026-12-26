@@ -125,6 +125,9 @@ test('every sector names a flagship with three phases, and medals stay honest', 
   );
   assert.equal(commendations({ ...base, hitsTaken: 0 })[0].name, 'Untouched');
   assert.deepEqual(commendations({ ...base, outcome: 'gameover', stage: 1 }), []);
+  const names = more => commendations({ ...base, shipId: 'kestrel', ...more }).map(m => m.name);
+  assert.deepEqual(names({ grazes: 140, kills: 1450, accuracy: 0.36, conversions: 25 }), ['Fleet breaker'], 'an ordinary clear earns no medal for skill');
+  assert.deepEqual(names({ grazes: 210, accuracy: 0.41, conversions: 70 }), ['Fleet breaker', 'Graze master', 'Sharpshooter', 'Wake rider']);
 });
 
 const HAND = [

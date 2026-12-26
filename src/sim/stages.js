@@ -1,4 +1,5 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, INTERLUDE, SCROLL_RATE } from './constants.js';
+import { gradeOf } from './grade.js';
 import { SHIELD_CAP, MAX_BOMBS } from './player.js';
 import { BONUS_LADDER } from './pickups.js';
 import { ACT_ONE_BEATS, ACT_ONE_LANES } from './act-one.js';
@@ -6,7 +7,7 @@ import { SECTOR_FOUR_BEATS, SECTOR_FOUR_LANES } from './sector4.js';
 import { SECTOR_FIVE_BEATS } from './sector5.js';
 import { SECTOR_SIX_BEATS } from './sector6.js';
 
-const SCORE_EXTENDS = [40000, 125000, 270000, 540000];
+const SCORE_EXTENDS = [150000, 1000000, 2200000, 3600000];
 const DRILL_LOADOUTS = [
   null,
   { level: 8, escorts: 2, sidewinder: 1, signature: 1, shield: 1 },
@@ -150,21 +151,10 @@ export const stages = {
   _finishRun(outcome) {
     const p = this.player, s = this.stats;
     const accuracy = s.shotsFired ? Math.min(1, s.shotsHit / s.shotsFired) : 0;
-    const merit =
-      (outcome === 'victory' ? 40 : 0) +
-      Math.min(20, this.score / 12000) +
-      Math.min(12, s.grazes / 30) +
-      Math.min(10, s.kills / 12) +
-      Math.min(10, accuracy * 12) +
-      Math.min(8, p.lives * 2) -
-      Math.min(24, s.hitsTaken * 0.65) -
-      s.livesLost * 2;
-    const grade = merit >= 84 ? 'S' : merit >= 68 ? 'A' : merit >= 50 ? 'B' : merit >= 32 ? 'C' : 'D';
     this.summary = {
       outcome,
       shipId: this.shipId,
       score: this.score,
-      grade,
       stage: this.stage,
       act: actOf(this.stage),
       livesRemaining: p.lives,
@@ -189,6 +179,7 @@ export const stages = {
       bossesDefeated: s.bossesDefeated,
       reactorsBroken: s.reactorsBroken,
     };
+    const grade = (this.summary.grade = gradeOf(this.summary));
     this._event('summary', 270, 320, grade).summary = this.summary;
   },
 };
