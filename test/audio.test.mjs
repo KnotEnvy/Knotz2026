@@ -387,11 +387,11 @@ test('each boss theme follows the boss phases, then a breath, the fanfare and th
     for (let i = 0; i < 11; i++) {
       game._transition = 3.5 - i * 0.25;
       await e.run(game, 0.25);
-      assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone');
+      assert.ok(!/^clear/.test(e.audio.score.stinger?.piece), 'the explosion is left alone');
     }
     game._transition = 0.55;
     await e.run(game, 0.5);
-    assert.equal(e.audio.score.stinger?.piece, 'clear');
+    assert.equal(e.audio.score.stinger?.piece, fanfare(stage));
     assert.equal(e.audio.state.piece, null);
     game.stage = stage + 1;
     game.stageTime = 0;
@@ -689,6 +689,7 @@ test('near misses are placed beside the ship, medals climb, and repeated hits st
   assert.ok(Math.max(...gains.slice(6)) < 0.85 && gains[0] > 0.5);
 });
 
+const fanfare = stage => (stage > 1 ? 'clear' + stage : 'clear');
 const LAST = { 1: ['vesper', 1.5], 2: ['aurelia', 1.5], 3: ['crown', 1.3], 5: ['halcyon', 1.3] };
 test('a boss comes apart in stages on the game clock, each in its own way, and leaves room before the fanfare', async () => {
   for (const stage of STAGES.slice(0, 5)) {
@@ -715,7 +716,7 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
       game._transition -= 1 / 60;
       e.step(game);
       await e.audio.settle();
-      if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition;
+      if (e.audio.score.stinger?.piece === fanfare(stage)) clear ??= length - game._transition;
     }
     assert.deepEqual(
       heard.map(h => h[1]),
@@ -765,6 +766,36 @@ test('bosses say what they are about to fire, and an aimed volley says so in eve
       assert.equal(said.filter(n => n === 'alert.aim').length, i ? 0 : 1, stage + ' aim');
       assert.equal(said.filter(n => n.startsWith(SECTORS[stage].boss + '.')).length > 0, true, stage + ' tell');
     }
+});
+
+test('what is gathered while a boss comes apart is held until its last blow', async () => {
+  const e = await engine(), game = field(), heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, now, options) {
+    heard.push([name, options?.gain ?? 0]);
+    return play.call(this, name, now, options);
+  };
+  const gather = () => {
+    heard.length = 0;
+    for (const type of ['medal', 'drop']) send(e, game, { type, x: 200, y: 0, value: 1 });
+    send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' });
+    return heard.map(h => h[0]);
+  };
+  await e.run(game, 0.5);
+  assert.deepEqual(gather(), ['medal', 'drop', 'pick.power']);
+  heard.length = 0;
+  game.boss = null;
+  game._transitionLength = game._transition = 6;
+  send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 }, { type: 'drop', x: 270, y: 150 });
+  assert.ok(!heard.some(h => h[0] === 'drop'));
+  for (const at of [0.8, 1.6, 2.4]) {
+    game._transition = 6 - at;
+    e.step(game);
+    assert.deepEqual(gather(), [], 'at ' + at);
+  }
+  game._transition = 2;
+  e.step(game);
+  assert.deepEqual(gather(), ['medal', 'drop', 'pick.power']);
+  assert.ok(heard.every(h => h[1] <= -8), 'and stays under the tail');
 });
 
 test('a mid-boss winds up once before each heavy blow, and dives are called as they are marked', async () => {

@@ -23,65 +23,26 @@ bbbiiwiibbb
 ...bb.bb...
 """
 BOMB = """
-b.b.b
-bbbbb
-.iwi.
-iwwwi
-rrrrr
-iwwti
-ittgi
-.ttg.
-..g..
+b..b..b
+bbbibbb
+..iwi..
+.iwwwi.
+.rrrrr.
+.iwwti.
+.iwtti.
+..ttg..
+...g...
 """
-ICONS = dict(power="""
-.aaaaa.
-ayyyyaA
-aywwyaA
-aywyyaA
-aywaaaA
-aAAAAAd
-.ddddd.
-""", escort="""
-...w...
-..iwi..
-..iwi..
-.biwib.
-bbiwibb
-bb.i.bb
-.......
-""", sidewinder="""
-...w...
-..iwi..
-..iwi..
-..iri..
-..iwi..
-.bitib.
-.b.a.b.
-""", signature="""
-...y...
-...y...
-yyyyyyy
-.yaaay.
-.ya.ay.
-ya...ay
-.......
-""", shield="""
-CCCCCCC
-CBBwBBC
-CBBwBBC
-CBwwwBC
-.CBwBC.
-..CBC..
-...C...
-""", reflector="""
-...Z...
-..ZwZ..
-.ZwZzZ.
-ZwZzzzZ
+SHIELD = """
+ZZZZZZZ
+ZzzwzzZ
+ZzwwzzZ
+ZzwzzzZ
+ZzzzzzZ
 .ZzzzZ.
 ..ZzZ..
 ...Z...
-""")
+"""
 MARKER = """
 ..w..
 .www.
@@ -169,15 +130,22 @@ def slanted(w, rows, colours):
 
 
 def hull_pips():
-    return [dropped(slanted(6, 6, [c("ivory", 5), c("ivory", 5), c("ivory", 3)])),
-            dropped(slanted(6, 6, [c("slate", 1)])),
-            dropped(slanted(6, 6, [c("oxblood", 5), c("oxblood", 4), c("oxblood", 3)]))]
+    return [dropped(slanted(6, 8, [c("ivory", 5), c("ivory", 5), c("ivory", 5), c("ivory", 3)])),
+            dropped(slanted(6, 8, [c("slate", 1)])),
+            dropped(slanted(6, 8, [c("oxblood", 5), c("oxblood", 4), c("oxblood", 4), c("oxblood", 3)]))]
 
 
 def wake_vanes():
     return [dropped(slanted(3, 6, [c("slate", 1)])),
             dropped(slanted(3, 6, [c("glass", 3), c("glass", 2), c("glass", 2)])),
             dropped(slanted(3, 6, [c("ivory", 5), c("ivory", 5), c("glass", 3)]))]
+
+
+def wake_sheets():
+    """The same vane struck large for a phone's lower board."""
+    return [slanted(9, 12, [c("slate", 1)]),
+            slanted(9, 12, [c("glass", 3), c("glass", 2), c("glass", 2), c("glass", 1)]),
+            slanted(9, 12, [c("ivory", 5), c("ivory", 5), c("ivory", 5), c("glass", 3)])]
 
 
 def boss_bar(width=122):
@@ -305,10 +273,11 @@ def drum(cells=3):
 def build():
     save("hud_life", [dropped(grid(LIFE))])
     save("hud_bomb", [dropped(grid(BOMB))])
-    save("hud_icons", [dropped(grid(t)) for t in ICONS.values()], states(list(ICONS)))
+    save("hud_shield", [dropped(grid(SHIELD))])
     save("hud_marker", [grid(MARKER), np.pad(grid(FLAG), ((0, 0), (1, 1), (0, 0)))], states(["craft", "flag"]))
     save("hud_hull", hull_pips(), states(["full", "empty", "hit"]))
     save("hud_wake", wake_vanes(), states(["empty", "fill", "charged"]))
+    save("hud_wake_wide", [dropped(v) for v in wake_sheets()], states(["empty", "fill", "charged"]))
     save("hud_boss", [boss_bar()[0]], slices=[(f"phase{k + 1}", [(0, *cell)], None, None) for k, cell in enumerate(boss_bar()[1])])
     save("hud_hazard", [hazard(k) for k in range(0, 16, 2)], [("scroll", 0, 7)], durations=[60] * 8)
     symbols = dict(roll=ROLL, bomb=NOVA, pause=PAUSE, **SPECIALS)

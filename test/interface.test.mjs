@@ -68,15 +68,15 @@ test('each counter is named once, the first time it changes, after the sector ha
   readout.update(game, 0);
   p.level += 1;
   readout.update(game, 1 / 60);
-  assert.equal(readout.naming, null);
+  assert.equal(readout.strip, null);
   game.events = [];
   readout.update(game, 2);
   readout.update(game, 1 / 60);
-  assert.equal(readout.naming.text, 'POWER');
+  assert.equal(readout.strip.text, 'POWER');
   readout.update(game, 3);
   p.level += 1;
   readout.update(game, 1 / 60);
-  assert.equal(readout.naming, null);
+  assert.equal(readout.strip, null);
 });
 
 test('every sector names a flagship with three phases, and medals stay honest', () => {
