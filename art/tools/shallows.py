@@ -223,11 +223,9 @@ def floor_art(c):
     c.bed.lay(heads, "reef", np.clip(np.floor(1.2 + lit * 1.6), 0, 3))
     c.bed.lay(np.roll(heads, (2, 2), (0, 1)) & ~heads & lee, "reef", 0)
     grass = (c.depth > 66) & (c.depth < 182) & (face < .1) & near & ~c.bed.on
-    blade = c.comb(c.noise(2.6), np.full(c.shape, .55), np.full(c.shape, .83), 5)
-    meadow = c.rank(c.fractal(34, 3, stretch=1.7, tilt=40)) + (blade - .5) * .3
-    c.depth = np.where(grass & (meadow > .74), c.depth * .8, c.depth)
-    c.depth = np.where(grass & (meadow > .82), c.depth * .86, c.depth)
-    c.bed.lay(grass & (meadow > .8) & (blade > .6), "reef", 1)
+    c.count += 1
+    meadow = c.rank(c.fractal(34, 3, stretch=1.7, tilt=40))
+    sea.meadows(c, grass & (meadow > .66))
     for d in c.pits:
         c.bed.lay((d > 1) & (d < 7 + fine * 7) & (grain > .56) & (c.depth > 100), "fan", step)
     c.surf = np.maximum(c.surf, np.clip(1.25 - np.abs(front + 6) / 11, 0, 1) * np.clip(face * 2 + .15, 0, 1) * np.clip(c.fractal(19, 2) * 2.6 - .5, .15, 1) * (c.depth > 90))

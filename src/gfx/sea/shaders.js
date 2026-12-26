@@ -204,8 +204,6 @@ uniform vec3 uRamp[12];
 uniform float uSteps;
 uniform vec2 uLevel;
 uniform vec3 uFoamColor[3];
-uniform vec3 uSpark;
-uniform vec2 uGlint;
 uniform vec4 uShore;
 uniform vec4 uCloud;
 uniform vec3 uAmbient;
@@ -435,9 +433,6 @@ void main(){
     result=mix(tone,min(tone+light*.3,1.),band);
   } else if(gild>.16&&dash&&depth>.16&&dark<.5&&(roll!=0?c2.g:c1.g)<gild*1.5){
     result=mark==2&&gild>.3?uGild[1]:mix(color,uGild[0],gild>.42?.9:.6);
-  } else if(dark<.5&&gloom<.5&&uGlint.x>0.&&depth>.3){
-    vec4 g=roll!=0?c2:c1;
-    if(mark==2&&fract(g.g*37.+uTime*.35)<uGlint.x&&g.b<(uGlint.y+.2*sin(uTime*3.+g.g*60.))*(roll!=0?.4:1.)) result=uSpark;
   }
   if(slick>.12&&foam<1.){
     float film=floor((slick+midUp*.35)*4.);
@@ -540,7 +535,7 @@ void main(){
 
   vec2 to=(vec2(here)-uPath.xy)/uPath.z;
   float gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.);
-  if(gild>.16&&dark<.5&&(code==2||code==3)) color=code==3&&gild>.3?uGild[1]:mix(color,uGild[0],gild>.42?.9:.6);
+  if(gild>.4&&dark<.5&&(code==2||code==3)) color=uGild[code==3?1:0];
 
   ivec2 sway=ivec2(round(sin(world.y*.13+beat*.125)),round(sin(world.x*.11+beat*.1)));
   vec4 bed=texelFetch(uBed,clamp(here+sway,ivec2(0),last),0);

@@ -10,12 +10,12 @@ from scipy import ndimage
 
 import aseio
 import palette
+from chart import CODE
 from palette import ART
 
 CUTS = (34, 160, 222)
 STEPS = np.array([2, 3, 5, 6])
 CODES = {".": 0, "x": 1, "o": 2, "O": 3, "*": 4, "w": 5, "W": 6}
-LIFT = np.array([0, -1, 1, 2])
 INK = np.array([(0, 0, 0, 0), (40, 52, 104, 255), (80, 168, 160, 255), (120, 204, 176, 255), (160, 222, 196, 255), (200, 238, 214, 255), (240, 250, 232, 255)], np.uint8)
 NET_INK = np.array([(0, 0, 0, 0), (0, 128, 0, 255), (0, 255, 0, 255)], np.uint8)
 
@@ -163,6 +163,7 @@ MARKS = {
         ["..............................", ".........................xx...", "......x....................xx.", "..............xx..............", ".........xx.........x.........", "...............xx.......xx...."],
         ["..............................", "..............................", "..............................", "..............................", "..............................", ".........................x...."]), GUST_MS),
 }
+MARKS["g1"] = ([np.hstack([f, np.zeros((6, 2), int), np.roll(f[::-1], 1, 1)[:, :22]]) for f in MARKS["g0"][0]], GUST_MS)
 KINDS = list(MARKS)
 PERIOD = {"s": 2.9, "c": 1.8, "r": 1.5, "k": 2.6, "b": 2.9, "g": 5.2}
 SIZE = (58, 8)
@@ -214,7 +215,7 @@ def net_frames(count=8):
         order = np.argsort(d, 0)
         who, next_ = order[0], order[1]
         near, far = np.take_along_axis(d, order[:1], 0)[0], np.take_along_axis(d, order[1:2], 0)[0]
-        joined = (who + next_) % 4 == 0
+        joined = (who + next_) % 9 < 4
         wall = (far - near < 1.5) & ~joined
         cells = np.zeros((NET, NET), bool)
         for k in range(len(CELLS)):
@@ -227,6 +228,62 @@ def net_frames(count=8):
 
 def write_net():
     aseio.write(ART / "world/sea_net.aseprite", (NET, NET), [("net", [NET_INK[f] for f in net_frames()])], [125] * 8, [("net", 0, 7)], [("pivot", [(0, 0, 0)])])
+
+
+GRASS = [np.array([[".dg".index(c) for c in row.ljust(max(map(len, rows)), ".")] for row in rows]) for rows in (
+    ["......ggggggg",
+     "...gggggggggggggg",
+     ".ggggggggggggggggggg",
+     "ggggggggggggggggggggg",
+     ".ggggggggggggggggggddd",
+     "...gggggggggggggddddd",
+     ".....dggggggdddddd",
+     "........dddddd"],
+    ["....gggggg",
+     "..gggggggggg",
+     "ggggggggggggdd",
+     ".gggggggggddd",
+     "...ddddddd"],
+    [".......ggggggggg",
+     "....ggggggggggggggg........gggg",
+     "..ggggggggggggggggggg...ggggggggg",
+     ".ggggggggggggggggggggggggggggggggd",
+     "gggggggggggggggggggggggggggggggddd",
+     ".gggggggggggggggggggggggggggddddd",
+     "...ggggggggggggggggdddddggdddd",
+     ".....dgggggggggddddd",
+     ".........dddddd"],
+    ["..ggggg",
+     "ggggggggd",
+     ".ggggddd",
+     "...ddd"],
+    ["...ggggggggg",
+     ".ggggggggggggggg",
+     "gggggggggggggggggd",
+     "ggggggggggggggggddd",
+     "..ggggggggggdddddd",
+     ".....dddddddd"],
+)]
+
+
+def meadows(c, where):
+    """Sea grass as beds with an edge: lit side up and left, the far side a step darker."""
+    light, dark = np.zeros(c.shape, bool), np.zeros(c.shape, bool)
+    seams = (c.top - c.loop[0], c.top - c.loop[1])
+    k, row = 0, 8
+    while row < c.h - 16:
+        row += (9, 16, 11, 21, 8, 14, 18)[k % 7]
+        for col in range(4 + (row * 5) % 19, c.w - 36, (25, 31, 22)[k % 3]):
+            k += 1
+            patch = GRASS[(k * 3) % len(GRASS)]
+            h, w = patch.shape
+            r, q = row + (k * 7) % 6, col + (k * 11) % 13
+            if k % 4 == 0 or r + h > c.h or q + w > c.w or any(r <= seam < r + h for seam in seams) or where[r:r + h, q:q + w][patch > 0].mean() < .8:
+                continue
+            light[r:r + h, q:q + w] |= patch == 2
+            dark[r:r + h, q:q + w] |= patch == 1
+    c.bed.lay(light, "reef", 1)
+    c.bed.lay(dark & ~light, "reef", 0)
 
 
 def disc(r):
@@ -297,20 +354,22 @@ def set_down(c, zone, tone):
     """Every wave of the sector: (kind, x, y, phase). Their lenses are laid into `tone`."""
     rng = np.random.default_rng(c.seed)
     taken = c.land | (c.bed.on & (zone >= 2)) | (ndimage.distance_transform_edt(~c.land) < 3)
+    shelf = zone >= 2
     out = []
     lo, hi = c.loop
 
     def place(kind, x, y, phase):
         """x, y: stage position of the sprite's top left corner."""
         row, col = c.top - y, x + 8
-        if row < 2 or col < 2 or row + SIZE[1] + 2 > c.h or col + SIZE[0] + 2 > c.w or y - SIZE[1] < 4 or y >= hi or (y >= lo > y - SIZE[1] - 2):
+        wide = min(SIZE[0], c.w - col)
+        if row < 2 or col < 2 or row + SIZE[1] + 2 > c.h or FOOT[kind][:, max(wide - 3, 0):].any() or y - SIZE[1] < 4 or y >= hi or (y >= lo > y - SIZE[1] - 2):
             return False
-        foot = ndimage.binary_dilation(FOOT[kind], np.ones((3, 5), bool))
+        foot = ndimage.binary_dilation(FOOT[kind], np.ones((3, 5), bool))[:, :wide]
         spots = [(row, col)] + ([(row - c.span, col)] if lo <= y < lo + 130 else [])
-        if any((taken[r:r + SIZE[1], k:k + SIZE[0]] & foot).any() for r, k in spots):
+        if any((taken[r:r + SIZE[1], k:k + wide] & foot).any() or (kind[0] in "sckg" and (shelf[r:r + SIZE[1], k:k + wide] & foot).any()) for r, k in spots):
             return False
         for r, k in spots:
-            taken[r:r + SIZE[1], k:k + SIZE[0]] |= foot
+            taken[r:r + SIZE[1], k:k + wide] |= foot
         out.append((kind, x, y, phase))
         return True
 
@@ -326,6 +385,12 @@ def set_down(c, zone, tone):
         for col in np.nonzero(surf[row] > .34)[0][::9]:
             kind = "b" + str((col + y) % 2)
             place(kind, int(col) - 8 - 7, y + 2, ((col * .74 - y * .67) / 70 + rng.random() * .3) % 1)
+    # wind on the water, in lanes that run with it
+    for n, y in enumerate(range(40, hi, 47)):
+        for x in ((n * 53) % 110 + 6, (n * 53 + 31) % 110 + 136):
+            r, q = c.top - y + 3, x + 8 + 20
+            if 0 <= q < c.w and tone[r, q] in (2, 3):
+                place("g" + str(n % 2), x, y, ((x * .74 - y * .67) / 160) % 1)
     for letter, order, pitch, gap, steps in ROWS:
         k = 0
         for line, y in enumerate(range(12, hi, pitch)):
@@ -340,14 +405,8 @@ def set_down(c, zone, tone):
                     phase = ((x * .74 - yy * .67) / 110 + rng.random() * .7) % 1
                     if place(kind, x, yy, phase):
                         box = (slice(c.top - yy, c.top - yy + SIZE[1]), slice(x + 8, x + 8 + SIZE[0]))
-                        tone[box] = np.where(BODY[kind], tone[r, q], tone[box])
+                        tone[box] = np.where(BODY[kind][:, :tone[box].shape[1]], tone[r, q], tone[box])
                 x += wide + gap + int(rng.integers(0, gap + 1))
-    # a few patches of wind, set along lanes that run with it
-    for y in range(40, hi, 61):
-        for x in ((y * 7) % 90 + 20, (y * 7) % 90 + 150):
-            r, q = c.top - y + 3, x + 8 + 15
-            if 0 <= q < c.w and tone[r, q] in (2, 3):
-                place("g0", x, y, ((x * .74 - y * .67) / 160) % 1)
     return sorted(out, key=lambda m: m[2])
 
 
@@ -358,77 +417,15 @@ def compose(c):
     marks = set_down(c, zone, tone)
     head, foot = c.top - c.loop[1], c.top - c.loop[0]
     tone[:head] = tone[foot - head:foot]
-    net = (zone >= 3) & ~c.land
+    sandy = np.isin(c.bed.ramp, [CODE["sand"], CODE["pearl"]])
+    flat = tidy(ndimage.gaussian_filter(np.where(c.land, 255.0, c.depth), 4) > 188, 3)
+    net = ((zone >= 3) | ((zone == 2) & flat)) & ~c.land & (sandy | ~c.bed.on)
     return tone, marks, net
 
 
 def plan(marks):
     """The waves as the layout carries them: x, y of the sprite's corner, kind, phase in 256ths."""
     return [v for kind, x, y, phase in marks for v in (int(x), int(y), KINDS.index(kind), int(phase * 256) % 256)]
-
-
-# what the shader does with it, for looking at the sea without the game
-WATER = np.array(palette.RAMPS["water"] + palette.RAMPS["foam"], np.uint8)
-SURF = (9, 8, 6.5, 5, 3.5, 2.2, 1.2, .6, 1.6, 3, 4.6, 6.2)
-
-
-def frame_of(kind, seconds):
-    drawn, ms = MARKS[kind]
-    t = seconds * 1000
-    for f, d in zip(drawn, ms):
-        if t < d:
-            return f
-        t -= d
-    return None
-
-
-def look(c, tone, marks, net, y0, time=0.0, high=450, nets=None):
-    """One screen of the sea as the game shows it, stage rows y0 to y0 + high."""
-    r0, r1 = c.top - y0 - high, c.top - y0
-    code = np.zeros((high, c.w), int)
-    for kind, x, y, phase in marks:
-        if y0 - 10 < y < y0 + high + 10:
-            f = frame_of(kind, (time + phase * PERIOD[kind[0]]) % PERIOD[kind[0]])
-            if f is None:
-                continue
-            row, col = c.top - y - r0, x + 8
-            h, w = f.shape
-            a, b = max(row, 0), min(row + h, high)
-            l, r = max(col, 0), min(col + w, c.w)
-            if a < b and l < r:
-                cut = f[a - row:b - row, l - col:r - col]
-                code[a:b, l:r] = np.where(cut > 0, cut, code[a:b, l:r])
-    t = tone[r0:r1]
-    nets = nets or net_frames()
-    rows, cols = np.mgrid[r0:r1, 0:c.w]
-    light = nets[int(time * 8) % 8][(rows + c.top) % NET, cols % NET]
-    light = np.where(net[r0:r1] & (code == 0), light, 0)
-    step = np.clip(t + np.where(code < 4, LIFT[np.minimum(code, 3)], 0) + (light > 0), 0, 7)
-    step = np.where(code >= 4, code + 4, step)
-    out = WATER[step]
-    bed = c.floor()[r0:r1]
-    show = (bed[..., 3] > 0) & (code < 2) & (light == 0)
-    out[show] = bed[show][:, :3]
-    out[(bed[..., 3] > 0) & (light > 0)] = WATER[7]
-    # surf
-    shore = c.shore[r0:r1]
-    beach = ndimage.maximum_filter(c.beach, 5)[r0:r1] & ~c.land[r0:r1]
-    part_ = np.floor(((cols - 8) * .6 + (c.top - rows)) / 38).astype(int)
-    s = (np.floor(time * 6).astype(int) + (part_ * 5) % 12) % 12
-    front = np.array(SURF)[s]
-    lace = ((cols * 3 + rows * 5) % 7 < 4) | ((cols + rows * 2) % 5 < 2)
-    coming = s < 8
-    crest = beach & (np.abs(shore - front) < .9)
-    trail = beach & coming & (shore > front) & (shore < front + 2.6) & lace
-    sheet = beach & coming & (shore < front) & (s > 4) & (shore > .5) & ~lace
-    out[trail] = WATER[8]
-    out[sheet] = WATER[8]
-    out[crest & coming] = WATER[10]
-    out[crest & ~coming & lace] = WATER[9]
-    for layer in (c.ground.image()[r0:r1], c.over[r0:r1]):
-        on = layer[..., 3] > 0
-        out[on] = layer[on][:, :3]
-    return out[:, 8:-8]
 
 
 def write():

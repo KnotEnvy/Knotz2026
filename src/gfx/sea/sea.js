@@ -364,7 +364,7 @@ export class Sea {
     const at = (day, first) => { const b = rgb(day); if (!first || hour >= 1) return b; const a = rgb(first); return b.map((v, i) => a[i] + (v - a[i]) * hour); };
     const list = (count, pick) => new Float32Array(Array.from({ length: count }, (_, i) => pick(i)).flat());
     return { ramp: list(12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])), foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
-      bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')), spark: at(state.spark || '#ffffff', dawn?.spark), shade: at(state.shade, dawn?.shade),
+      bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')), shade: at(state.shade, dawn?.shade),
       dawn: [...rgb(dawn?.light || '#000000'), dawn?.warmth ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0], cool: at('#ffffff', dawn?.cool),
       gild: list(2, i => rgb(dawn?.gild[i] || '#000000')), path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0] };
   }
@@ -405,7 +405,6 @@ export class Sea {
     gl.uniform1f(u.uSteps, steps);
     gl.uniform2fv(u.uLevel, state.level);
     gl.uniform3fv(u.uFoamColor, k.foam);
-    gl.uniform3fv(u.uSpark, k.spark);
     gl.uniform3fv(u.uShade, k.shade);
     gl.uniform4fv(u.uDawn, k.dawn);
     gl.uniform3fv(u.uCool, k.cool);
@@ -415,7 +414,6 @@ export class Sea {
     gl.uniform1f(u.uLustre, state.lustre ?? 1);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);
-    gl.uniform2fv(u.uGlint, state.glint);
     gl.uniform4fv(u.uShore, state.shore);
     gl.uniform2fv(u.uCaustic, state.caustic);
     gl.uniform1f(u.uDepthNoise, state.depthNoise);
