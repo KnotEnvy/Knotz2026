@@ -5,7 +5,8 @@ slanted lattice that closes over a tile; the game lays it down the whole sea and
 under that pattern: channels and shoals set down by hand along the sector, in half steps of the water ramp, their edges broken
 by the leaves themselves. On it stand a few sets of heavy swells, each a long soft shape a tone lighter above its crest and a
 tone darker below. The shelf keeps its flat steps, pools of sand, a net of light and beds of weed and coral; the dawn lights
-the leaves that face it; and foam is a threshold map of round clumps that the game thins out as it drains.
+the leaves that face it; and foam is a threshold map of round clumps that the game thins out as it drains. Under VESPER lies
+the water her engines press flat.
 """
 
 import numpy as np
@@ -17,17 +18,9 @@ from palette import ART
 CUTS = (20, 90, 150, 186, 204, 228, 244)
 DEEP = 2
 STEPS = 20     # of the water ramp: step 2t + 1 is tone t, the steps between are half tones, step 0 lies under the darkest
-CODES = {".": 0, "x": 1, "o": 2, "O": 3, "*": 4, "w": 5, "W": 6, "X": 7}
-INK = np.array([(k * 30, 0, 0, 255 * (k > 0)) for k in range(8)], np.uint8)
-
-
-def drawing(rows):
-    return np.array([[CODES[c] for c in row] for row in rows])
-
-
-def strip(*frames):
-    wide = max(len(r) for f in frames for r in f)
-    return [drawing([r.ljust(wide, ".") for r in f]) for f in frames]
+# what a mark tells the game of a pixel: 1 a tone darker, 7 half a tone darker, 2 lighter, 3 a lip of light, 4 to 6 foam,
+# 8 pressed flat and a tone darker
+INK = np.array([(k * 30, 0, 0, 255 * (k > 0)) for k in range(9)], np.uint8)
 
 
 WIND = (.35, .94)       # down the wind, one for the sector: crests lie across it, rising to the right
@@ -89,7 +82,6 @@ def swell(half, light, dark, lips):
 
 HEAVY_MS = [300, 300, 640, 640, 640, 420, 360, 300]
 SWELL_MS = [240, 240, 520, 520, 520, 340, 280, 240]
-BREAK_MS = [200, 170, 150, 170, 220, 300, 340, 300]
 
 MARKS = {
     # the heavy swells and the lesser ones that stand with them
@@ -99,41 +91,12 @@ MARKS = {
     "m0": (swell(20, 4, 5, ((-6, 6),)), SWELL_MS),
     "m1": (swell(16, 3, 4, ()), SWELL_MS),
     "m2": (swell(13, 3, 4, ()), SWELL_MS),
-    # breakers on the weather face of a reef: the swell gathers, bursts into round clumps of white and drains in pieces
-    "b0": (strip(
-        ["", "...oooooooo.....", "..xxxxxxxxxx...."],
-        ["", "..ooooOOOOoo....", ".xxxxxxxxxxxx...", "...xxxxxxxx....."],
-        ["....*ww*........", "..o*wWWw*woo....", ".xxxwwwwwwxxx...", "...xxxxxxxx....."],
-        ["...*www*..*w*...", "..wWWWWWw*wWWw..", ".*WWWWWWWWWWWW*.", "..wWWWWWwwWWWw..", "...*ww*x.*ww*...", ".....xxxxxx....."],
-        ["...*ww*....w*...", "..wWWWw*..wWWw..", ".*WWWw*.*wWWWW*.", "..wWWw*..*wWWw..", "...*w*.....w*..."],
-        ["...ww......*....", "..wWWw*..*wWw...", "..*WW*.ww.*W*...", "...**.wWWw......", "......*ww*......"],
-        ["", "...ww.....*w....", "..*Ww*..w..*....", "......*Ww*......"],
-        ["", "...*.......*....", ".......w*......."]), BREAK_MS),
-    "b1": (strip(
-        ["", "..oooo...", ".xxxxxx.."],
-        ["", ".ooOOoo..", "xxxxxxxx.", "..xxxx..."],
-        ["...ww....", ".*wWWw*..", "xxwwwwxx.", "..xxxx..."],
-        ["..*ww*...", ".wWWWWw..", "*WWWWWW*.", ".wWWWWw*.", "..*ww*x..", "...xx...."],
-        ["..*ww*...", ".wWWWw*..", "*WWWWw*..", ".wWWw*.w.", "..*w*...."],
-        ["..ww.....", ".wWWw.*w.", ".*ww*.wW*", "...*..*w.", "..ww....."],
-        ["", "..ww...*.", ".*Ww..ww.", "..*......"],
-        ["", "..*....*.", "...w....."]), BREAK_MS),
-    "b2": (strip(
-        ["", "....oooooooooooooo........", "..xxxxxxxxxxxxxxxxxx......"],
-        ["", "...ooooooOOOOOOOoooo......", ".xxxxxxxxxxxxxxxxxxxxx....", "....xxxxxxxxxxxxxx........"],
-        ["....*ww*.....*ww*.........", "..oo*WWw*www*wWWw*oo......", ".xxxxwwwwwwwwwwwwxxxxx....", "....xxxxxxxxxxxxxx........"],
-        ["...*www*...*www*..*w*.....", "..wWWWWWw*wWWWWWw*WWw*....", ".*WWWWWWWWWWWWWWWWWWWW*...", "..wWWWWWWwWWWWWWwwWWWw....", "...*www*x.*www*xx*ww*.....",
-         ".....xxxxxxxxxxxxxx......."],
-        ["...*ww*.....*ww*...w*.....", "..wWWWw*..*wWWWw*.wWWw....", ".*WWWw*..*wWWWWw*.wWW*....", "..wWWw*.w..wWWw*..*w*.....", "...*w*......*w*..........."],
-        ["...ww........ww....*......", "..wWWw*.....wWWw*.wWw.....", "..*WW*.*ww*.*WW*..*W*.....", "...**..wWWw..**...........", ".......*ww*..............."],
-        ["", "...ww........*w...........", "..*Ww*..ww...wW*...w......", ".......*Ww*..............."],
-        ["", "...*..........*...........", "........w*................"]), BREAK_MS),
     # foam carried off from the foot of a stack
     "w0": (wake(34), [125] * 16),
     "w1": (wake(20), [125] * 16),
 }
 KINDS = list(MARKS)
-PERIOD = {"h": 4.4, "m": 4.4, "b": 2.5, "w": 2.0}
+PERIOD = {"h": 4.4, "m": 4.4, "w": 2.0}
 SIZE = (88, 50)
 
 
@@ -235,40 +198,97 @@ def write_lace():
 # the leaves: every crest of the pattern as runs of pixels, each run a row higher than the last (a row lower where the
 # run is negative), with how thick its light and its shade lie: the left end steep, the top flat, like an arch seen
 # from the windward side
-LEAF = (128, 96)
-ROW, NEXT = (16, -6), (8, 5)            # along a row of crests; to the next row down the wind
-LEAVES = (
-    ((1, 2, 3, 4, 5), 2, 3), ((2, 3, 4, 4), 2, 2), ((1, 2, 2, 4, 5, -2), 3, 2), ((2, 3, 5), 2, 2), ((1, 1, 2, 3, 5, 6), 3, 3), ((2, 4, 6), 2, 3),
-    ((1, 2, 3, 4, -1), 2, 2), ((1, 2, 3, 3, 5, -2), 2, 3), ((3, 4, 5), 1, 2), ((1, 3, 4, 6), 2, 2), ((2, 2, 3), 1, 1), ((1, 2, 4), 2, 1),
-    ((1, 2, 2, 3, 4, 6, -2), 3, 3), ((1, 2, 3, 4, 5, 6, 5, -3), 3, 3), ((2, 3, 4, 5, 5, 6), 2, 3),
-)
-FLECKS = (((2, 3), 1, 0), ((3,), 1, 0), ((2, 2), 0, 1), ((1, 2), 1, 0), ((3, 2), 0, 1), ((2,), 1, 0))
 NUDGE_X = (0, 3, -2, 1, -3, 0, 2, -1, 3, -3, 1)
 NUDGE_Y = (0, 2, -1, 0, 1, -2, 1)
-CALM = ((30, 20, 14, 7), (94, 62, 16, 8), (60, 86, 11, 6))      # open water: x, y, half width, half height
 # how a leaf lives: (light added, pixels slid down the wind, parted, shade added)
 LEAF_LIFE = ((-1, 0, False, 1), (0, 0, False, 0), (0, 1, False, -1), (-1, 1, True, 0))
-LEAF_MS = 90
 
 
-def leaf_points():
-    """Where the leaves lie on the tile: (x, y, a number of its own). The lattice closes over the tile; the rows are
-    drawn closer here and wider there, and a few patches are left open."""
-    w, h = LEAF
-    found = {}
-    for i in range(-12, 24):
-        for j in range(-12, 30):
-            x, y = i * ROW[0] + j * NEXT[0], i * ROW[1] + j * NEXT[1]
-            if 0 <= x < w and 0 <= y < h:
-                found[(x, y)] = (x * 7 + y * 13 + (x * y) % 11) % 97
-    out = []
-    for (x, y), k in sorted(found.items()):
-        px = x + NUDGE_X[k % len(NUDGE_X)] + int(round(3 * np.sin(2 * np.pi * y / h + 2.1)))
-        py = y + NUDGE_Y[k % len(NUDGE_Y)] + int(round(2.2 * np.sin(2 * np.pi * x / w + 1.3) + 2.8 * np.sin(4 * np.pi * y / h + .4)))
-        away = lambda cx, cy, rx, ry: (((px - cx + w / 2) % w - w / 2) / rx) ** 2 + (((py - cy + h / 2) % h - h / 2) / ry) ** 2
-        if k % 11 != 5 and all(away(*calm) >= 1 for calm in CALM):
-            out.append((px % w, py % h, k))
-    return [(x + MENDED[x, y][0], y + MENDED[x, y][1], k) if (x, y) in MENDED else (x, y, k) for x, y, k in out if MENDED.get((x, y), 0) is not None]
+class Leafage:
+    """One water's pattern: the tile, the lattice that closes over it (along a row of crests; to the next row down the
+    wind), its leaves and the flecks between them, the patches left open (x, y, half width, half height), corrections by
+    hand (the leaf standing at x, y is taken out, or moved), how far the rows wander, how wide a leaf's own water is,
+    how far the whole pattern goes down the wind in one turn of its loop, and the time of a frame."""
+
+    def __init__(self, size, row, next, leaves, flecks, calm, mended, wander, reach, creep, ms, miss):
+        self.size, self.row, self.next, self.leaves, self.flecks, self.calm, self.mended = size, row, next, leaves, flecks, calm, mended
+        self.wander, self.reach, self.creep, self.ms, self.miss = wander, reach, creep, ms, miss
+
+    def points(self):
+        """Where the leaves lie on the tile: (x, y, a number of its own). The rows are drawn closer here and wider there."""
+        (w, h), (ax, ay), (bx, by), (sway, lift, dip) = self.size, self.row, self.next, self.wander
+        found = {}
+        for i in range(-24, 40):
+            for j in range(-24, 48):
+                x, y = i * ax + j * bx, i * ay + j * by
+                if 0 <= x < w and 0 <= y < h:
+                    found[(x, y)] = (x * 7 + y * 13 + (x * y) % 11) % 97
+        out = []
+        for (x, y), k in sorted(found.items()):
+            px = x + NUDGE_X[k % len(NUDGE_X)] + int(round(sway * np.sin(2 * np.pi * y / h + 2.1)))
+            py = y + NUDGE_Y[k % len(NUDGE_Y)] + int(round(lift * np.sin(2 * np.pi * x / w + 1.3) + dip * np.sin(4 * np.pi * y / h + .4)))
+            away = lambda cx, cy, rx, ry: (((px - cx + w / 2) % w - w / 2) / rx) ** 2 + (((py - cy + h / 2) % h - h / 2) / ry) ** 2
+            if k % self.miss != 5 and all(away(*calm) >= 1 for calm in self.calm):
+                out.append((px % w, py % h, k))
+        mended = self.mended
+        return [(x + mended[x, y][0], y + mended[x, y][1], k) if (x, y) in mended else (x, y, k) for x, y, k in out if mended.get((x, y), 0) is not None]
+
+    def crept(self, x, y, k, f, flecks=False):
+        """Where a leaf stands in a frame, and how it lives there. It goes down the wind as an inchworm does: the light
+        slides ahead, the body follows, half of the way at each of two beats. The beat depends on where the leaf lies
+        down the wind, so the steps pass over the water in bands, a quarter of the leaves at a time, and the sea never
+        steps all at once."""
+        beat = int((x * WIND[0] + y * WIND[1]) / 4.5 + k % (5 if flecks else 3))
+        first, second = -beat % 16, (8 - beat) % 16
+        return x + (f >= first) * self.creep[0], y + (f >= first) + (f >= second) * (self.creep[1] - 1), ((f + beat) // 4) % 4
+
+    def frames(self, count=16):
+        """The pattern through its loop, as -1, 0, 1, and for every pixel the way to the heart of the leaf it lies
+        with and that leaf's rank, 1 to 6."""
+        w, h = self.size
+        yy, xx = np.mgrid[0:h, 0:w]
+        ux, uy = np.array(self.row) / np.hypot(*self.row)
+        frames, points = [], self.points()
+        for f in range(count):
+            image = np.zeros((h, w), int)
+            best, off, rank = np.full((h, w), 1e9), np.zeros((h, w, 2), int), np.zeros((h, w), int)
+            for x, y, k in points:
+                runs, light, shade = self.leaves[k % len(self.leaves)]
+                px, py, life = self.crept(x, y, k, f)
+                grow, slide, part, deep = LEAF_LIFE[life]
+                for dx, dy, v in leaf(runs, max(1, light + grow), max(0, shade + deep), slide, part):
+                    image[(py + dy) % h, (px + dx) % w] = v
+                dx, dy = (px - xx + w // 2) % w - w // 2, (py - yy + h // 2) % h - h // 2
+                d = np.hypot((dx * ux + dy * uy) / self.reach[0], (-dx * uy + dy * ux) / self.reach[1])
+                closer = d < best
+                best = np.where(closer, d, best)
+                off[closer] = np.stack([dx, dy], -1)[closer]
+                rank[closer] = 1 + k % 6
+            for x, y, k in points:
+                runs, light, shade = self.flecks[k % len(self.flecks)]
+                px, py, life = self.crept(x, y, k, f, True)
+                if life == 3 or k % 5 == 0:
+                    continue
+                ax, ay = px + self.row[0] // 2 + NUDGE_X[(k + 3) % len(NUDGE_X)], py - 4 + NUDGE_Y[(k + 2) % len(NUDGE_Y)] + (life == 2)
+                spots = [((ay + dy) % h, (ax + dx) % w, v) for dx, dy, v in leaf(runs, light, shade)]
+                if not any(image[(r + a) % h, (q + b) % w] for r, q, _ in spots for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                    for r, q, v in spots:
+                        image[r, q] = v
+            frames.append((image, np.clip(off, (-16, -8), (15, 7)), rank))
+        return frames
+
+    def inks(self):
+        """The tile as the game reads it. Red: what the pixel is (0 shade, 1 water, 2 light, 3 the middle of the top of
+        a light, where the sun catches) times 64, and its leaf's rank times 8. Green and blue: the way to the leaf's
+        heart."""
+        out = []
+        for f, off, rank in self.frames():
+            kind = f + 1 + ((f == 1) & (np.roll(f, 1, 0) != 1) & (np.abs(off[..., 0]) < 5))
+            out.append(np.dstack([kind * 64 + rank * 8 + 4, (off[..., 0] + 16) * 8 + 4, (off[..., 1] + 8) * 16 + 8, np.full(f.shape, 255)]).astype(np.uint8))
+        return out
+
+    def write(self, name):
+        aseio.write(ART / f"world/{name}.aseprite", self.size, [("leaf", self.inks())], [self.ms] * 16, [("leaf", 0, 15)], [("pivot", [(0, 0, 0)])])
 
 
 def leaf(runs, light, shade, slide=0, part=False):
@@ -293,68 +313,76 @@ def leaf(runs, light, shade, slide=0, part=False):
     return [(dx, dy, v) for (dx, dy), v in out.items()]
 
 
-CREEP = (1, 2)      # how far the whole pattern goes down the wind in one turn of its loop
-# corrections by hand, after looking at the tile at seven times its size: the leaf standing at (x, y) is taken out, or moved
-MENDED = {(84, 21): None, (72, 24): (0, 2), (25, 78): (-2, 1)}
+# the open sea of sector 1: long leaves, three calm patches, three leaves mended after looking at the tile at seven times
+# its size
+SWELLS = Leafage(
+    size=(128, 96), row=(16, -6), next=(8, 5),
+    leaves=(
+        ((1, 2, 3, 4, 5), 2, 3), ((2, 3, 4, 4), 2, 2), ((1, 2, 2, 4, 5, -2), 3, 2), ((2, 3, 5), 2, 2), ((1, 1, 2, 3, 5, 6), 3, 3), ((2, 4, 6), 2, 3),
+        ((1, 2, 3, 4, -1), 2, 2), ((1, 2, 3, 3, 5, -2), 2, 3), ((3, 4, 5), 1, 2), ((1, 3, 4, 6), 2, 2), ((2, 2, 3), 1, 1), ((1, 2, 4), 2, 1),
+        ((1, 2, 2, 3, 4, 6, -2), 3, 3), ((1, 2, 3, 4, 5, 6, 5, -3), 3, 3), ((2, 3, 4, 5, 5, 6), 2, 3),
+    ),
+    flecks=(((2, 3), 1, 0), ((3,), 1, 0), ((2, 2), 0, 1), ((1, 2), 1, 0), ((3, 2), 0, 1), ((2,), 1, 0)),
+    calm=((30, 20, 14, 7), (94, 62, 16, 8), (60, 86, 11, 6)),
+    mended={(84, 21): None, (72, 24): (0, 2), (25, 78): (-2, 1)},
+    wander=(3, 2.2, 2.8), reach=(8, 3.7), creep=(1, 2), ms=90, miss=11,
+)
+# the harbour of sector 2 in the rain: a short steep chop, close set, that never rests
+CHOP = Leafage(
+    size=(192, 128), row=(10, -4), next=(6, 4),
+    leaves=(
+        ((1, 2, 3), 1, 2), ((2, 3), 1, 1), ((1, 2, 2), 2, 1), ((2, 2, 3), 1, 2), ((1, 3), 1, 1), ((2, 4), 2, 2), ((1, 1, 2, 3), 2, 2),
+        ((3, 3), 1, 1), ((1, 2, -1), 1, 1), ((1, 2, 3, -2), 2, 2), ((2, 2), 1, 2), ((1, 2, 4), 1, 1), ((1, 1, 3), 2, 1),
+    ),
+    flecks=(((2,), 1, 0), ((1, 2), 1, 0), ((2,), 0, 1), ((1, 1), 1, 0), ((3,), 0, 1), ((2, 1), 1, 0)),
+    calm=((22, 14, 9, 4), (70, 44, 11, 5), (150, 30, 8, 5), (120, 96, 13, 5), (40, 100, 7, 4), (176, 80, 6, 3)),
+    mended={},
+    wander=(3, 2.4, 2), reach=(5, 2.6), creep=(1, 2), ms=70, miss=13,
+)
 
 
-def crept(x, y, k, f, flecks=False):
-    """Where a leaf stands in a frame, and how it lives there. It goes down the wind as an inchworm does: the light slides
-    ahead, the body follows, half of the way at each of two beats. The beat depends on where the leaf lies down the
-    wind, so the steps pass over the water in bands, a quarter of the leaves at a time, and the sea never steps all at once."""
-    beat = int((x * WIND[0] + y * WIND[1]) / 4.5 + k % (5 if flecks else 3))
-    first, second = -beat % 16, (8 - beat) % 16
-    return x + (f >= first), y + (f >= first) + (f >= second), ((f + beat) // 4) % 4
+# the water under VESPER: pressed flat and a tone darker, torn at its rim along the leaves, with streaks of standing water
+# that run out from the middle, foam only on the rim behind her and in two trails that stream from the engines
+WASH = (208, 236)
+WASH_AT = (104, 150)
+WASH_MS = 150
 
 
-def leaf_frames(count=16):
-    """The pattern through its loop, as -1, 0, 1, and for every pixel the way to the heart of the leaf it lies with and
-    that leaf's rank, 1 to 6."""
-    w, h = LEAF
-    yy, xx = np.mgrid[0:h, 0:w]
-    ux, uy = np.array(ROW) / np.hypot(*ROW)
-    frames, points = [], leaf_points()
+def wash_frames(count=6):
+    (w, h), (cx, cy) = WASH, WASH_AT
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    dx, dy = x - cx, y - cy - 6
+    turn = np.arctan2(dy, dx)
+    r = np.hypot(dx / 94, dy / np.where(dy > 0, 74, 62))
+    piece = np.floor(turn * 14 / np.pi).astype(int)
+    frames = []
     for f in range(count):
-        image = np.zeros((h, w), int)
-        best, off, rank = np.full((h, w), 1e9), np.zeros((h, w, 2), int), np.zeros((h, w), int)
-        for x, y, k in points:
-            runs, light, shade = LEAVES[k % len(LEAVES)]
-            px, py, life = crept(x, y, k, f)
-            grow, slide, part, deep = LEAF_LIFE[life]
-            for dx, dy, v in leaf(runs, max(1, light + grow), max(0, shade + deep), slide, part):
-                image[(py + dy) % h, (px + dx) % w] = v
-            dx, dy = (px - xx + w // 2) % w - w // 2, (py - yy + h // 2) % h - h // 2
-            d = np.hypot((dx * ux + dy * uy) / 8, (-dx * uy + dy * ux) / 3.7)
-            closer = d < best
-            best = np.where(closer, d, best)
-            off[closer] = np.stack([dx, dy], -1)[closer]
-            rank[closer] = 1 + k % 6
-        for x, y, k in points:
-            runs, light, shade = FLECKS[k % len(FLECKS)]
-            px, py, life = crept(x, y, k, f, True)
-            if life == 3 or k % 5 == 0:
-                continue
-            ax, ay = px + 8 + NUDGE_X[(k + 3) % len(NUDGE_X)], py - 4 + NUDGE_Y[(k + 2) % len(NUDGE_Y)] + (life == 2)
-            spots = [((ay + dy) % h, (ax + dx) % w, v) for dx, dy, v in leaf(runs, light, shade)]
-            if not any(image[(r + a) % h, (q + b) % w] for r, q, _ in spots for a in (-1, 0, 1) for b in (-1, 0, 1)):
-                for r, q, v in spots:
-                    image[r, q] = v
-        frames.append((image, np.clip(off, (-16, -8), (15, 7)), rank))
+        rim = 1 + .05 * np.sin(turn * 5 + 1.3) + .035 * np.sin(turn * 11 + f * 2 * np.pi / count) + .03 * np.sin(turn * 17 - 2.1)
+        image = np.where(r < rim, 8, 0)
+        for k in range(30):
+            a, far = k * 2.39996 + .5, .26 + .66 * ((k * 7) % 13) / 13
+            out = (f + k * 5) % count
+            px, py = cx + np.cos(a) * (94 * far + out * 1.6), cy + 6 + np.sin(a) * (66 * far + out * 1.1)
+            long, thick = 9 + (k * 3) % 9, (2.3 + (k % 3) * .8) * np.sin(np.pi * (out + .5) / count)
+            u, v = (x - px) * .936 - (y - py) * .351, (x - px) * .351 + (y - py) * .936
+            image[((u / long) ** 2 + (v / thick) ** 2 < 1) & (image == 8)] = 7
+        lie = np.floor((x * .351 + y * .936) / 2).astype(int)
+        behind = (dy < -4) & (r > rim - .04) & (r < rim + .07)
+        image[behind & ((piece * 5 + (f // 2) * 3) % 7 < 3) & ((lie * 7 + piece) % 3 == 0)] = 4
+        for side in (-1, 1):
+            t = np.clip((cy - 58 - y) / 92, 0, 1)
+            off = x - (cx + side * (26 + t * 10)) - np.sin(y / 9 + f * 2 * np.pi / count) * 1.5
+            lane = np.floor(off / 2).astype(int)
+            torn = (y + 2 * f + (lane * lane * 5 + lane * 3) % 12) % 12
+            band = (y < cy - 58) & (y > cy - 150) & (np.abs(off) < 4 + 6 * t)
+            image[band & (torn < 2 + (lane * 7 + 1) % 5 - 3 * t) & ((lane + (y + 2 * f) // 12) % 3 > 0)] = 4
+            image[band & (torn < 2) & (t < .3) & (np.abs(off) < 3)] = 5
+        frames.append(image)
     return frames
 
 
-def leaf_inks(count=16):
-    """The tile as the game reads it. Red: what the pixel is (0 shade, 1 water, 2 light, 3 the middle of the top of a light, where
-    the sun catches) times 64, and its leaf's rank times 8. Green and blue: the way to the leaf's heart."""
-    out = []
-    for f, off, rank in leaf_frames(count):
-        kind = f + 1 + ((f == 1) & (np.roll(f, 1, 0) != 1) & (np.abs(off[..., 0]) < 5))
-        out.append(np.dstack([kind * 64 + rank * 8 + 4, (off[..., 0] + 16) * 8 + 4, (off[..., 1] + 8) * 16 + 8, np.full(f.shape, 255)]).astype(np.uint8))
-    return out
-
-
-def write_leaf():
-    aseio.write(ART / "world/sea_leaf.aseprite", LEAF, [("leaf", leaf_inks())], [LEAF_MS] * 16, [("leaf", 0, 15)], [("pivot", [(0, 0, 0)])])
+def write_wash():
+    aseio.write(ART / "world/sea_wash.aseprite", WASH, [("wash", [INK[f] for f in wash_frames()])], [WASH_MS] * 6, [("wash", 0, 5)], [("pivot", [(0, *WASH_AT)])])
 
 
 def stamps(*drawings, inks):
@@ -708,11 +736,6 @@ def set_down(c, tone):
     # every stack drags a wake from its lee foot
     for x, y, r, *_ in c.stacks:
         place("w0" if r > 14 else "w1", int(x + r * .1), int(y - r * .25), rng.random(), free=True)
-    # breakers stand where the swell strikes living reef
-    surf = ndimage.gaussian_filter(c.surf, 2)
-    for y in range(10, hi - 4, 9):
-        for col in np.nonzero(surf[c.top - y] > .34)[0][(y // 9) % 3::11]:
-            place("b" + str((col + y) % 3), int(col) - 8 - (12 if (col + y) % 3 == 2 else 7), y + 2, (col * WIND[0] - y * WIND[1]) / 70 + rng.random() * .3, free=True)
     # the sets stand wherever open water of middling depth has room for one, a clear stretch of calm from the next. A set
     # rolls through down the wind, and no two sets keep time
     stood, turn = [], 0
@@ -744,6 +767,80 @@ def compose(c):
     return np.clip(np.round(tone * 2).astype(int) + 1, 0, STEPS - 1), marks, net
 
 
+# the harbour in the rain: gusts lay darker water down in patches that go down the wind and fade, and every drop leaves a
+# ring. A ring is told in the green of a mark, by how bright it stands
+SQUALL = (120, 64)
+RING_INK = np.array([(0, 0, 0, 0), (0, 0, 0, 0), (0, 128, 0, 255), (0, 190, 0, 255), (0, 255, 0, 255)], np.uint8)
+GUST_LIFE = (.45, .7, .92, 1, 1, .92, .7, .45)
+
+
+def gust(half, tall, seed):
+    frames = []
+    w, h = SQUALL
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    for f, full in enumerate(GUST_LIFE):
+        cx, cy = w / 2 - 6 + f * WIND[0] * 2, h / 2 - 6 + f * WIND[1] * 1.6
+        u, v = (x - cx) * .936 - (y - cy) * .351, (x - cx) * .351 + (y - cy) * .936
+        r = (u / (half * full)) ** 2 + (v / (tall * full)) ** 2 + .22 * np.sin(u / 7 + seed) * np.sin(v / 4.5 + seed * 2)
+        frames.append(np.where(r < .62, 1, np.where(r < 1, 7, 0)))
+    return frames
+
+
+def ring(reach):
+    """A drop: the strike, the splash, then a ring that widens and breaks as it goes."""
+    w, h = SQUALL
+    frames = []
+    for life in range(reach + 2):
+        image = np.zeros((h, w), int)
+        r = life - 1
+        for dy in range(-4, 5):
+            for dx in range(-6, 7):
+                d = np.hypot(dx / 1.55, dy)
+                on = (dx, dy) == (0, 0) if life == 0 else d <= 1 if life == 1 else (r - .3 < d <= r + .55) and (life < reach + 1 or (dx + dy * 2) % 3 > 0)
+                if on:
+                    image[4 + dy, 6 + dx] = 4 if life < 2 else 3 if life == 2 else 2
+        frames.append(image)
+    return frames
+
+
+SQUALLS = {
+    "g0": ([INK[f] for f in gust(46, 22, 1)], [700] * 8), "g1": ([INK[f] for f in gust(34, 16, 4)], [600] * 8), "g2": ([INK[f] for f in gust(52, 15, 7)], [800] * 8),
+    "r0": ([RING_INK[f] for f in ring(2)], [90, 110, 150, 190]), "r1": ([RING_INK[f] for f in ring(3)], [90, 110, 140, 170, 200]), "r2": ([RING_INK[f] for f in ring(2)], [80, 100, 130, 160]),
+}
+SQUALL_PERIOD = {"g0": 9.5, "g1": 7.3, "g2": 11.9, "r0": 1.1, "r1": 1.5, "r2": .9}
+
+
+def write_harbour():
+    frames, durations, tags = [], [], []
+    for kind, (drawn, ms) in SQUALLS.items():
+        tags.append((kind, len(frames), len(frames) + len(drawn) - 1))
+        frames += drawn
+        durations += ms
+    aseio.write(ART / "world/harbour_marks.aseprite", SQUALL, [("marks", frames)], durations, tags, [("pivot", [(0, 0, 0)])])
+    aseio.write(ART / "world/harbour_lace.aseprite", (LACE, LACE), [("lace", lace_frames())], [125] * 8, [("lace", 0, 7)], [("pivot", [(0, 0, 0)])])
+    CHOP.write("harbour_leaf")
+
+
+def harbour(loop=(4220, 5300)):
+    """What the layout of sector 2 carries of its water: the gusts, set out by hand's rule on a slanted lattice, and the
+    rain, thin at the breakwater and thick by the time the storm stands over the yards."""
+    rng = np.random.default_rng(22)
+    lo, hi = loop
+    kinds, out = list(SQUALLS), []
+    fits = lambda y, tall: tall + 4 < y < hi and not y >= lo > y - tall - 2
+    for row, y in enumerate(range(70, hi, 58)):
+        for x in range(-70 + (row * 53) % 97, 240, 97):
+            if (row * 5 + x // 97) % 4 and fits(y, SQUALL[1]):
+                out.append((x + int(rng.integers(-12, 13)), y + int(rng.integers(-9, 10)), kinds.index("g" + str((row + x // 97) % 3)), int(rng.integers(0, 256))))
+    for y in range(12, hi, 4):
+        storm = min(1, max(0, (y - 200) / 3300))
+        for _ in range(rng.poisson(1.2 + 3.4 * storm)):
+            if fits(y, 9):
+                out.append((int(rng.integers(-6, 262)), y + int(rng.integers(0, 4)), kinds.index("r" + str(int(rng.integers(0, 3)))), int(rng.integers(0, 256))))
+    out.sort(key=lambda m: m[1])
+    return dict(kinds=[[k, SQUALL_PERIOD[k]] for k in kinds], marks=[int(v) for m in out for v in m], creep=list(CHOP.creep), beat=CHOP.ms / 1000)
+
+
 def plan(marks):
     """The waves as the layout carries them: x, y of the sprite's corner, kind, phase in 256ths."""
     return [v for kind, x, y, phase in marks for v in (int(x), int(y), KINDS.index(kind), int(phase * 256) % 256)]
@@ -753,7 +850,9 @@ def write():
     write_marks()
     write_net()
     write_lace()
-    write_leaf()
+    SWELLS.write("sea_leaf")
+    write_wash()
+    write_harbour()
 
 
 JOBS = {"world/sea": write}
