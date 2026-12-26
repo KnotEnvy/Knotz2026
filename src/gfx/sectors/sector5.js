@@ -10,11 +10,15 @@ const TILES = [art('world/cloudscape'), art('world/cloud_bank'), art('world/far_
 const SHIP = art('world/far_ship');
 const SLAG = art('world/slag');
 const FLARE = art('world/gas_flare');
-const STEAM = art('world/steam'), THUNDER = art('world/thunder');
+const STEAM = art('world/steam'), THUNDER = art('world/thunder'), WISP = art('world/wisp');
 const RAIN = [color('#4a5f86'), color('#7f93b4')];
 const FURNACE = '#e0642c', LANTERN = '#c8803c';
 const PART = '#ff0000';
-const RIFT = [[0, 0, 70], [-30, 62, 56], [26, -66, 54], [-54, 122, 44], [46, -120, 40], [40, 26, 46], [-46, -22, 44]];
+const RIFT = [
+  [0, 0, 70, 0], [-30, 62, 56, 0], [26, -66, 54, 0], [-54, 122, 44, 0], [46, -120, 40, 0], [40, 26, 46, 0], [-46, -22, 44, 0],
+  [64, 92, 30, 0.3], [72, -40, 26, 0.35], [-78, 60, 24, 0.45], [10, 168, 30, 0.5], [-70, -78, 26, 0.55], [-20, -150, 24, 0.6], [88, 20, 16, 0.6], [-96, 10, 16, 0.7],
+];
+const SCRAPS = [[-52, 60, 4, 0.2, 5], [38, 250, 5, 0.4, -4], [-16, 420, 4, 0.65, 3]];
 const FLEET = [[70, 60], [112, 118], [58, 170], [206, 300], [176, 356], [90, 470], [132, 540], [214, 610]];
 const HOURS = [
   { at: 0, light: [1, 0.96, 0.98] },
@@ -57,12 +61,27 @@ function tone() {
 }
 
 let torn = 0;
+const scraps = SCRAPS.map(() => ({ y: 0, out: false }));
 
-function rift({ game, dt }) {
+function calm() {
+  torn = 0;
+  scraps.forEach((scrap, i) => Object.assign(scrap, { y: SCRAPS[i][1], out: false }));
+}
+
+function rift({ game, dt, slide, time, low }, tint) {
   const boss = game?.boss, lost = !boss?.maxHp ? 0 : boss.dead ? 1 : 1 - boss.hp / boss.maxHp;
   torn += (lost - torn) * Math.min(1, dt * 1.2);
+  scraps.forEach((scrap, i) => {
+    const [dx, , look, from, vx] = SCRAPS[i];
+    scrap.y += (slide || 0) + dt * 7;
+    if (scrap.y > 480) Object.assign(scrap, { y: scrap.y - 560, out: torn > from });
+    if (scrap.out) low.sprite(WISP, look * 6 + (Math.floor(time / 0.42 + i * 2) % 6), Math.round(135 + dx + (vx * scrap.y) / 60), Math.round(scrap.y), LIT, tint);
+  });
   if (torn < 0.02) return;
-  for (const [dx, dy, size] of RIFT) sky.stirs.add(135 + dx, 236 + dy, size * (0.7 + 0.5 * torn), PART, torn * 2.2);
+  for (const [dx, dy, size, from] of RIFT) {
+    const open = (torn - from) / (1 - from);
+    if (open > 0) sky.stirs.add(135 + dx, 236 + dy, size * (0.7 + 0.5 * torn), PART, open * 2.2);
+  }
 }
 
 function stand(view, e, x, y, tint) {
@@ -164,12 +183,12 @@ sector(5, {
   },
   enter() {
     sky.reset();
-    torn = 0;
+    calm();
   },
   draw(view) {
     hour(view.scroll);
     const tint = tone();
-    rift(view);
+    rift(view, tint);
     FLEET.forEach(([x, y], i) => {
       const at = (y + Math.floor(view.scroll * 0.16 - view.time * 1.6)) % 700;
       sky.deep.sprite(SHIP, SHIP.at(view.time + i * 0.3), x, ((at + 700) % 700) - 60);
