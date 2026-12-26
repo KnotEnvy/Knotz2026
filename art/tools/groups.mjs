@@ -26,7 +26,7 @@ const OWN = {
   sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
   sector4: ['sea_fire', 'sea_fire_small', 'pall', 'typhoon_leaf', 'typhoon_lace', 'typhoon_marks'],
   sector5: ['cloudscape', 'storm_deck', 'far_sea', 'far_ship', 'wisp', 'steam', 'thunder', 'slag', 'gas_flare'],
-  sector6: ['night_earth', 'orbit_weather', 'debris_far', 'debris_mid', 'debris_near'],
+  sector6: ['night_earth', 'orbit_weather', 'orbit_aurora', 'orbit_dawn', 'debris_far', 'debris_mid', 'debris_near'],
 };
 
 export function grouping(layouts) {

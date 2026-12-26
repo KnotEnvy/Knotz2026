@@ -5,7 +5,7 @@ import { sector } from '../registry.js';
 import { Orbit } from '../sky/orbit.js';
 
 const STAGE = layout('world/sector6');
-const TILES = [art('world/night_earth'), art('world/orbit_weather')];
+const TILES = [art('world/night_earth'), art('world/orbit_weather'), art('world/orbit_aurora'), art('world/orbit_dawn')];
 const WRECKAGE = [
   { sprite: art('world/debris_far'), count: 14, pace: 0.5, spin: 3, tint: '#98a4c4' },
   { sprite: art('world/debris_mid'), count: 6, pace: 0.8, spin: 4, tint: '#c0cadc' },
@@ -18,9 +18,10 @@ const HOURS = [
   { at: 2800, top: 62, radius: 396, air: 1.1, thin: 0, aurora: 1, dawn: 0, litter: 0.3 },
   { at: 3700, top: 108, radius: 380, air: 1, thin: 0, aurora: 1, dawn: 0.05, litter: 0.8 },
   { at: 4700, top: 142, radius: 356, air: 0.9, thin: 0.2, aurora: 0.6, dawn: 0.36, litter: 1 },
-  { at: 5400, top: 176, radius: 332, air: 0.75, thin: 0.45, aurora: 0.3, dawn: 0.42, litter: 0.3 },
-  { at: 6300, top: 232, radius: 300, air: 0.6, thin: 0.97, aurora: 0.1, dawn: 0.46, litter: 0.06 },
-  { at: 10500, top: 240, radius: 290, air: 0.55, thin: 0.97, aurora: 0.05, dawn: 1, litter: 0.06 },
+  { at: 5400, top: 176, radius: 332, air: 0.75, thin: 0.45, aurora: 0.45, dawn: 0.42, litter: 0.3 },
+  { at: 6300, top: 232, radius: 300, air: 0.6, thin: 0.97, aurora: 0.4, dawn: 0.46, litter: 0.06 },
+  { at: 7600, top: 234, radius: 298, air: 0.59, thin: 0.97, aurora: 0, dawn: 0.58, litter: 0.06 },
+  { at: 10500, top: 240, radius: 290, air: 0.55, thin: 0.97, aurora: 0, dawn: 1, litter: 0.06 },
 ];
 const KEYS = Object.keys(HOURS[0]).slice(1);
 const NIGHT = [0.86, 0.9, 1], DAY = [1, 0.95, 0.9], ambient = [...NIGHT];
@@ -41,7 +42,8 @@ const orbit = new Orbit(TILES, WRECKAGE, {
   plan: STAGE,
   hour,
   stars: ['#56628c', '#7f8fbc', '#b8c8ee', '#ffe2b8'],
-  curtain: ['#6ae8b0', '#30b898', '#3074b0', '#40409c', '#32266c'],
+  curtain: ['#261c54', '#383084', '#2c5c96', '#268e86', '#3ec492', '#76ecac', '#ceffe4'],
+  veil: 264,
   air: ['#fff6e0', '#8fd4ff', '#3f82d6', '#234a92', '#152a5c'],
   city: ['#6b4436', '#b07a4c', '#ecd29a'],
   sun: ['#6a4a78', '#d08868', '#ffe6bc'],

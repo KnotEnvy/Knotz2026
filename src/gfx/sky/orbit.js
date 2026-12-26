@@ -4,6 +4,12 @@ import { wrap } from '../core/math.js';
 
 const MARGIN = 8;
 const MIRROR = 4;
+const CLEAR = 4;
+const SWAY = 0.02;
+const WEST = 184;
+const OVER = 96;
+const DISC = 16;
+const MORNING = 0.6;
 const FIELD = 640;
 const FOOT = 450;
 const DRIFT = 0.006;
@@ -20,50 +26,64 @@ const hash = n => {
   return x - Math.floor(x);
 };
 
-const AURORA =
+const VEIL =
   BAYER +
   `
 uniform float uTime;
-uniform vec3 uCurtain[5];
-float roll(float n){ return fract(sin(n*91.345+4.7)*47453.545); }
-float wave(float x){ float i=floor(x),f=x-i; f=f*f*(3.-2.*f); return mix(roll(i),roll(i+1.),f); }
-vec4 curtain(float a,float h,float n,ivec2 p,float reach){
-  float t=uTime,fold=wave(a/46.+t*.11+n*17.)*16.+wave(a/15.-t*.19+n*5.)*7.,up=h-fold-n*9.;
-  if(up<0.) return vec4(0.);
-  float body=smoothstep(.3,.72,wave(a/74.-t*.07+n*31.)),ray=.45+.55*wave(a/2.6+floor(t*7.)*.06*(n+1.)+n*11.)*(.6+.4*wave(a/9.+t*.5));
-  float tall=reach*(.45+.55*wave(a/22.+t*.16+n*3.)),k=up/tall;
-  if(k>1.) return vec4(0.);
-  float power=body*ray*(up<2.?1.15:pow(1.-k,1.25)),level=floor(power*5.+bayer(p)*.8)/5.;
-  float hue=k*3.6+bayer(p.yx)*.7;
-  int band=int(min(hue,3.));
-  return vec4(uCurtain[band],1.)*level;
+uniform sampler2D uVeil;
+uniform vec3 uCurtain[7];
+uniform int uVeilAt,uFade;
+vec4 veil(int x,int up){
+  ivec2 n=textureSize(uVeil,0);
+  if(up<0||up>=n.y) return vec4(0.);
+  int k=int(texelFetch(uVeil,ivec2(((x+uVeilAt)%n.x+n.x)%n.x,n.y-1-up),0).a*8.+.5)-1;
+  return k<uFade?vec4(0.):vec4(uCurtain[k-uFade/2],1.);
 }`;
 
 const FRAGMENT =
-  AURORA +
+  VEIL +
   `
-uniform sampler2D uEarth,uWeather,uLight;
+uniform sampler2D uEarth,uWeather,uMorning,uLight;
+uniform int uStage,uSunward;
 uniform ivec2 uEarthAt,uWeatherAt;
 uniform vec3 uGlobe,uAir[5],uCity[3],uSun[3],uAmbient;
-uniform float uRibbon,uAurora,uDawn,uThin,uSkin;
+uniform float uAurora,uDawn,uThin,uSkin;
 uniform vec3 uDisc;
 uniform bool uMirror;
 out vec4 oColor;
 vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p%n+n)%n,0); }
+vec4 morning(int x,int row){
+  ivec2 n=textureSize(uMorning,0)-ivec2(${DISC},0),at=ivec2(x+${WEST},row);
+  return uStage<1||at.x<0||at.y<0||at.x>=n.x||at.y>=n.y?vec4(0.):texelFetch(uMorning,at,0);
+}
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
   if(uMirror){
     p*=${MIRROR};
-    float h=mod(float(p.y)*-1.+wave(float(p.x)/60.)*50.+2000.,104.);
-    vec4 a=curtain(float(p.x),h,0.,p/${MIRROR},96.)+curtain(float(p.x)*1.3+90.,h-30.,1.,p/${MIRROR},70.);
-    oColor=vec4(min(a.rgb*2.7,1.),1.);
+    int h=int(mod(abs(mod(float(p.x),160.)-80.)*.5-float(p.y)+2000.,104.));
+    oColor=vec4(min(veil(p.x,h+${CLEAR}).rgb+veil(p.x+190,h-30).rgb*.6,1.),1.);
     return;
   }
   vec2 from=vec2(p)+.5-uGlobe.xy;
   float away=length(from)-uGlobe.z,sun=clamp(1.-abs(float(p.x)-uDisc.x)/(30.+uDawn*250.),0.,1.)*min(1.,uDawn*2.6);
   vec2 ray=vec2(p)+.5-uDisc.xy;
   float far=length(ray),shine=uDisc.z;
+  int along=int(floor(from.x)),over=int(floor(-from.y-sqrt(uGlobe.z*uGlobe.z-from.x*from.x)));
+  vec4 drawn=morning(along,${OVER}-1-over);
+  ivec2 disc=ivec2(along-uSunward+${DISC / 2},${DISC + 1}-int(floor(-from.y-sqrt(uGlobe.z*uGlobe.z-float(uSunward*uSunward)))));
+  if(uStage>0&&away>=0.&&drawn.a<.9&&disc.x>=0&&disc.y>=0&&disc.x<${DISC}&&disc.y<${DISC}){
+    vec4 face=texelFetch(uMorning,ivec2(textureSize(uMorning,0).x-${DISC}+disc.x,disc.y),0);
+    if(face.a>.5) drawn=face;
+  }
+  if(drawn.a>.5){
+    oColor=vec4(drawn.rgb,1.);
+    return;
+  }
   if(away>=0.){
+    if(uStage>0){
+      oColor=veil(along,over-${CLEAR});
+      return;
+    }
     vec3 air=vec3(0.);
     float cover=0.;
     float thick=uSkin*(1.+sun*.9);
@@ -74,11 +94,7 @@ void main(){
     float red=sun*1.5+(bayer(p)-.5)*.35-away/(26.*thick);
     if(cover>.5&&away>=3.5*thick&&red>.3) air=uSun[red>.95?2:red>.62?1:0];
     if(cover<.5&&away<17.*thick&&away>7.){ air=uAir[4]; cover=1.-(away-11.*thick)/(6.*thick)>bayer(p)?1.:cover; }
-    vec4 a=curtain(from.x,away-3.,0.,p,104.);
-    vec4 b=curtain(from.x*1.15+240.,away-9.,1.,p,76.);
-    vec4 c=curtain(from.x*.8-130.,away-2.,2.,p,52.);
-    vec4 glow=(a+b*.8+c*.6)*uAurora*(1.-sun*.7);
-    vec4 space=vec4(min(air*cover+glow.rgb,1.),max(cover,min(.75,glow.a*.6)));
+    vec4 space=cover>.5?vec4(air,1.):veil(along,over-${CLEAR});
     if(shine>0.){
       float halo=max(0.,1.-far/(24.+shine*44.))*shine;
       halo+=max(0.,1.-abs(ray.y)*.7-abs(ray.x)/(30.+shine*120.))*shine*.8+max(0.,1.-abs(ray.x)*.8-abs(ray.y)/(12.+shine*44.))*shine*.5;
@@ -105,17 +121,12 @@ void main(){
     else col=uCity[deep<90.&&fract(blink)<.3?max(0,k-1):k];
   }
   float dawn=sun*exp(-deep/(12.+uDawn*30.))*1.5+(cloudy?sky.a-.4:0.)*sun*exp(-deep/(24.+uDawn*110.))*1.5;
-  int lit=int(floor(dawn*3.4+bayer(p)*.7));
+  int lit=uStage>0?0:int(floor(dawn*3.4+bayer(p)*.7));
   if(lit>0) col=mix(col,uSun[min(lit,3)-1],cloudy?.75:.5);
   float green=floor(exp(-deep/62.)*uAurora*3.4-.3+bayer(p)*.9)/3.;
   col=mix(col,(col+vec3(.0,.02,.01))*vec3(.62,1.42,1.12),green*.8*(1.-sun*.6));
-  float haze=floor(exp(-deep/24.)*4.+bayer(p)*.8)/4.;
+  float haze=uStage>0?0.:floor(exp(-deep/24.)*4.+bayer(p)*.8)/4.;
   col=mix(col,uAir[2],haze*.62);
-  float line=float(p.y)-uRibbon+from.x*.22;
-  for(int i=0;i<2;i++){
-    vec4 a=curtain(from.x*.7+float(i)*300.,-line-float(i)*330.,float(i)+3.,p,34.);
-    col+=a.rgb*.42*max(0.,uAurora*2.-1.);
-  }
   vec3 blast=texelFetch(uLight,p>>1,0).rgb;
   col=col*uAmbient+col*floor(blast*4.+bayer(p)*.4)/4.*1.2;
   oColor=vec4(min(col,1.),1.);
@@ -157,7 +168,7 @@ export class Orbit {
   build(gpu, batch, w, h) {
     this.gpu = gpu;
     this.batch = batch;
-    this.program = gpu.program('orbit', FULLSCREEN, FRAGMENT, ['uEarth', 'uWeather', 'uLight']);
+    this.program = gpu.program('orbit', FULLSCREEN, FRAGMENT, ['uEarth', 'uWeather', 'uVeil', 'uMorning', 'uLight']);
     this.mirror = gpu.target(Math.ceil(w / MIRROR), Math.ceil(h / MIRROR));
     const o = this.options, flat = list => new Float32Array(list.flatMap(rgb));
     this.colors = { curtain: flat(o.curtain), air: flat(o.air), city: flat(o.city), sun: flat(o.sun), space: [...rgb(o.space), 1] };
@@ -227,12 +238,16 @@ export class Orbit {
     gl.uniform1f(u.uTime, view.time);
     gl.uniform3fv(u.uCurtain, k.curtain);
     gl.uniform1i(u.uMirror, mirror ? 1 : 0);
+    gl.uniform1i(u.uVeilAt, this.options.veil - Math.floor(view.scroll * SWAY));
+    gl.uniform1i(u.uFade, mirror ? 0 : Math.round((1 - this.now.aurora) * 7));
     if (mirror) return;
     const top = Math.round(this.now.top) - FOOT, west = this.options.middle + this.options.west;
     gl.uniform2i(u.uEarthAt, west, wrap(top - this.at[0], earth.h));
     gl.uniform2i(u.uWeatherAt, west + Math.floor(view.scroll * DRIFT), wrap(top - this.at[1], weather.h));
     gl.uniform3fv(u.uGlobe, this.globe);
     gl.uniform3fv(u.uDisc, this.disc);
+    gl.uniform1i(u.uStage, this.now.dawn >= MORNING ? 1 : 0);
+    gl.uniform1i(u.uSunward, this.options.sunward);
     gl.uniform1f(u.uAurora, this.now.aurora);
     gl.uniform1f(u.uDawn, this.now.dawn);
     gl.uniform1f(u.uThin, 0.5 + this.now.thin * 0.4);
@@ -241,7 +256,6 @@ export class Orbit {
     gl.uniform3fv(u.uCity, k.city);
     gl.uniform3fv(u.uSun, k.sun);
     gl.uniform3fv(u.uAmbient, this.options.ambient);
-    gl.uniform1f(u.uRibbon, wrap(this.at[0], 660) + 40);
   }
 
   render(scene, light, view, reuse = false) {
