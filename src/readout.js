@@ -1,9 +1,20 @@
 import { flightTime } from './progress.js';
 import { interludeProgress } from './timeline.js';
-import { sectorAt, two } from './campaign.js';
+import { sectorAt } from './campaign.js';
 
 const REWARDS = { life: 'EXTRA LIFE', shield: 'HULL REPAIRED', bomb: 'EXTRA SPECIAL' };
 const BEST = '2026-high-score';
+const COUNTERS = {
+  level: ['POWER', 'stronger guns'],
+  escorts: ['ESCORTS', 'fly beside you'],
+  sidewinder: ['SIDEWINDER', 'homing missiles'],
+  signature: ['SIGNATURE', 'your own second gun'],
+  shield: ['SHIELD', 'each stops one hit'],
+  reflector: ['REFLECTOR', 'seconds of turning shots'],
+  bombs: ['SPECIALS', 'one clears the sky'],
+  lives: ['LIVES', 'aircraft left'],
+};
+const NAMED = 2.4;
 
 function stored() {
   try {
@@ -26,11 +37,12 @@ function reactorCue(boss) {
   return reactor?.phase === 3 && reactor.broken ? 'RIGHT SPIRAL OFFLINE' : '';
 }
 
-const TALLY_TIME = 3.1, STAMP_AT = 1.7;
+const TALLY_TIME = 3.1, STAMP_AT = 1.7, BEAT = 1.8;
 
 export class Readout {
   constructor() {
     this.best = stored();
+    this.named = new Set();
     this.reset();
   }
 
@@ -39,6 +51,10 @@ export class Readout {
     Object.assign(this, {
       strip: null,
       slip: null,
+      beat: null,
+      naming: null,
+      stores: null,
+      unnamed: [],
       stamped: false,
       hurt: 0,
       hurtFor: 0,
@@ -73,11 +89,15 @@ export class Readout {
   }
 
   update(game, dt) {
-    const { strip, slip } = this, p = game.player;
+    const { strip, slip, beat } = this, p = game.player;
     if (strip) {
       strip.age += dt;
       strip.left -= dt;
       if (strip.left <= 0) this.strip = null;
+    }
+    if (beat) {
+      beat.age += dt;
+      if (beat.age >= BEAT) this.beat = null;
     }
     this.stamped = false;
     if (slip) {
@@ -93,6 +113,7 @@ export class Readout {
     }
     if (!this.since) this.open(game);
     this.watchHull(game, p, dt);
+    this.watchStores(p, dt);
     this.salvage = game.pickups.reduce((n, item) => n + (item.salvage && !item.dead ? 1 : 0), 0);
     this.signal = this.describe(game);
     if (game.practiceStage) return;
@@ -118,14 +139,32 @@ export class Readout {
     this.lives = p.lives;
   }
 
+  watchStores(p, dt) {
+    const { stores, naming, unnamed, named } = this, now = {};
+    for (const key of Object.keys(COUNTERS)) {
+      now[key] = Math.ceil(p[key] || 0);
+      if (!stores || stores[key] === now[key] || named.has(key)) continue;
+      named.add(key);
+      unnamed.push(key);
+    }
+    this.stores = now;
+    if (naming) {
+      naming.age += dt;
+      if (naming.age >= NAMED) this.naming = null;
+    } else if (unnamed.length && !this.strip && !this.beat && !this.slip) {
+      const key = unnamed.shift(), [text, note] = COUNTERS[key];
+      this.naming = { key, text, note, age: 0 };
+    }
+  }
+
   hear(event, game) {
     const sector = sectorAt(game.stage), { type, value } = event;
     if (type === 'stage') {
       this.open(game);
       this.slip = null;
-      if (!this.quiet) this.say(sector.name, 2.2, { note: 'Sector ' + two(game.stage) });
+      this.beat = this.quiet || game.practiceStage ? null : { stage: game.stage, age: 0 };
     } else if (type === 'bossEnter') {
-      if (game.practiceStage) this.say(sector.flagship, 2, { tone: 'alert', note: 'Flagship drill', rank: 2 });
+      if (game.practiceStage) this.say('FLAGSHIP DRILL', 2, { tone: 'alert', note: 'Unranked', rank: 2 });
     } else if (type === 'bossDown') {
       this.strip = null;
       this.slip = this.account(game);
@@ -163,6 +202,6 @@ export class Readout {
     const critical = game.player.hp <= 1, lance = lanceCue(game.boss);
     if (lance) return (critical ? 'CRITICAL. ' : '') + lance;
     if (critical) return 'HULL CRITICAL, EVADE';
-    return reactorCue(game.boss) || (this.salvage ? 'RECOVER SALVAGE, ' + this.salvage : '') || this.strip?.text || '';
+    return reactorCue(game.boss) || (this.salvage ? 'RECOVER SALVAGE, ' + this.salvage : '') || this.strip?.text || (this.beat ? sectorAt(this.beat.stage).name : '');
   }
 }

@@ -48,7 +48,7 @@ test('the readout follows one sector: name, tally, best score', () => {
   game.update(0, {});
   game.update(0, { start: true });
   readout.update(game, 0);
-  assert.equal(readout.strip.text, SECTORS[1].name);
+  assert.deepEqual([readout.beat.stage, readout.signal], [1, SECTORS[1].name]);
   game.score = 5000;
   game.stageTime = 30;
   game._spawnBoss();
@@ -58,6 +58,25 @@ test('the readout follows one sector: name, tally, best score', () => {
   readout.update(game, 1 / 60);
   assert.deepEqual(readout.slip.rows[0], ['SCORE', 5000]);
   assert.equal(readout.best, 5000);
+});
+
+test('each counter is named once, the first time it changes, after the sector has been announced', () => {
+  const game = new Game(), readout = new Readout();
+  game.update(0, {});
+  game.update(0, { start: true });
+  const p = game.player;
+  readout.update(game, 0);
+  p.level += 1;
+  readout.update(game, 1 / 60);
+  assert.equal(readout.naming, null);
+  game.events = [];
+  readout.update(game, 2);
+  readout.update(game, 1 / 60);
+  assert.equal(readout.naming.text, 'POWER');
+  readout.update(game, 3);
+  p.level += 1;
+  readout.update(game, 1 / 60);
+  assert.equal(readout.naming, null);
 });
 
 test('every sector names a flagship with three phases, and medals stay honest', () => {

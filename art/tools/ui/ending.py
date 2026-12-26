@@ -56,17 +56,30 @@ def line(points):
     return np.interp(XS, xs, ys)
 
 
+def strata(rise):
+    """The edge between two bands of sky: level, and broken into long flat streaks as thin haze breaks it."""
+    out = np.zeros((H, W))
+    for y in range(HORIZON):
+        rng = np.random.RandomState(900 + y)
+        x, on = -rng.randint(0, 120), bool(y % 2)
+        while x < W:
+            run = rng.randint(26, 90) if on else rng.randint(60, 190)
+            if on:
+                out[y, max(0, x):max(0, x + run)] = 3
+            x, on = x + run, not on
+    return out
+
+
 def sky(state):
     a = Art(W, H)
     rise = HORIZON - YY
-    wave = 2 * np.sin(XX / 53) + 1.5 * np.sin(XX / 17 + 1.3)
-    wave = 2.5 * np.sin(XX / 90) + 1.2 * np.sin(XX / 37 + 1.3)
+    wave = strata(rise)
     if state == "landfall":
-        swell = 30 * np.exp(-((XX - SUN[0]) / 230) ** 2)
-        band = 6 - np.digitize(rise + wave - swell, (0, 34, 78, 134, 196, 262))
-        halo = np.hypot((XX - SUN[0]) / 1.25, YY - SUN[1])
-        band = np.where((band == 6) & (swell < 9), 5, band)
-        band = np.maximum(band, np.where(halo < 25, 6, np.where(halo < 52 + wave, 5, 0)))
+        band = np.minimum(5, 6 - np.digitize(rise + wave, (0, 34, 78, 134, 196, 320)))
+        near = np.abs(XX - SUN[0]) + 26 * (rise + wave) / 3
+        band = np.where((rise + wave < 34) & (near < 330), 6, band)
+        halo = np.hypot(XX - SUN[0], YY - SUN[1])
+        band = np.maximum(band, np.where(halo < 21, 6, np.where(halo < 40, 5, 0)))
         for k, colour in enumerate(DAY_SKY):
             a.mask(band == k, colour)
         a.disc(SUN[0] + .5, SUN[1] + .5, 9.5, c("fire", 6))
@@ -169,10 +182,7 @@ def remnant(state):
     a.mask((YY > 254) & (YY < HORIZON) & (lean >= 124) & (lean < 178), c("slate", 4) if day else c("cloud", 1))
     a.mask((YY > 254) & (YY < HORIZON) & (lean >= 138) & (lean < 160), c("chart", 0) if day else c("cloud", 0))
     a.mask((YY > 254) & (YY < HORIZON) & (lean == 168), c("chart", 0) if day else c("cloud", 0))
-    flash = Art(W, H)
-    flash.mask((step >= 0) & (step <= 5) & (np.hypot(XX - 158, (YY - 240) * 1.4) < 20), c("cloud", 7))
-    flash.mask((step >= 0) & (np.hypot(XX - 158, (YY - 241) * 1.4) < 8), c("dawn", 7))
-    return a, flash
+    return a
 
 
 FAR_COAST = line([(286, 268), (310, 266), (334, 263), (352, 264), (380, 260), (398, 262), (430, 259), (452, 262), (486, 258), (520, 261), (560, 257), (600, 259), (640, 255)])
@@ -506,7 +516,7 @@ def sea(frame, state, mirror):
                 block = shape[y0:y1, x0:x1]
                 block[face] = -1
                 block[crest] = 1
-                sun = spread(cx, d)
+                sun = spread(cx, d) * np.clip((1.5 - d) / .4, 0, 1)
                 if sun > .3 and (d < .8 or n % 3 != j % 3):
                     reach = (.95 if d < .3 else .8) * shine * min(1, sun * 1.3)
                     lit = (np.abs(dx + .1) < reach) & (dy > -(thick + (d > .3)) * np.sqrt(arch)) & (dy <= 0)
@@ -682,7 +692,7 @@ def layers(state):
     """Every layer of one state as four frames."""
     day = state == "landfall"
     heaven, band = sky(state)
-    far, flash = remnant(state)
+    far = remnant(state)
     land, lamps = Art(W, H), Art(W, H)
     for art, lit in (town(), lighthouse(), cape()):
         land.blit(art)
@@ -698,8 +708,6 @@ def layers(state):
         water, cold = sea(k, state, mirror)
         g = Art(W, H)
         if day:
-            if k == 2:
-                g.blit(flash)
             if k % 2 == 0:
                 g.rect(LIGHT[0] - 1, LIGHT[1] - 44, 3, 5, c("fire", 5))
         else:

@@ -1,5 +1,6 @@
 import { margin } from './gfx/backdrop.js';
 import { shore } from './gfx/ending.js';
+import { trim } from './gfx/kit.js';
 import { FramePacer } from './gfx/pacer.js';
 import { Controls, DIRECTIONS } from './controls.js';
 import { Flight } from './flight.js';
@@ -263,10 +264,15 @@ export class Shell {
   }
 
   apply() {
-    const { game, settings, renderer, audio } = this;
+    const { game, settings, renderer, audio, layout } = this;
     renderer.reducedEffects = settings.reducedEffects;
     game.steady = settings.reducedEffects;
     renderer.showHitbox = settings.hitbox;
+    trim.even = settings.wholePixels;
+    if (layout.even !== settings.wholePixels) {
+      layout.even = settings.wholePixels;
+      layout.refresh();
+    }
     this.root.dataset.still = settings.reducedEffects;
     audio.setLevels(settings.music / 100, settings.effects / 100, settings.ambience / 100);
     for (const listen of this.listeners) listen();

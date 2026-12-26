@@ -23,6 +23,14 @@ export const SPRITES = {
   grade: ['ui/stamp_grade', ['grade_s', 'grade_a', 'grade_b', 'grade_c', 'grade_d']],
   clip: ['ui/clip'],
   logo: ['ui/logo_compact', ['dark']],
+  'figure-flying': ['ui/figure_flying'],
+  'figure-wake': ['ui/figure_wake'],
+  'pickup-power': ['fx/pickup_power#glow'],
+  'pickup-escort': ['fx/pickup_escort#glow'],
+  'pickup-sidewinder': ['fx/pickup_sidewinder#glow'],
+  'pickup-signature': ['fx/pickup_signature#glow'],
+  'pickup-shield': ['fx/pickup_shield#glow'],
+  'pickup-reflector': ['fx/pickup_reflector#glow'],
 };
 
 const aircraft = Object.keys(AIRCRAFT);
