@@ -5,7 +5,7 @@ import { CYAN, GOLD, VIOLET } from './effects.js';
 const GRAZE = art('fx/graze_spark'), LIFE = art('fx/pickup_life');
 const NAMES = { power: 'POWER', escort: 'ESCORTS', sidewinder: 'SIDEWINDER', signature: 'SIGNATURE', shield: 'SHIELD', reflector: 'REFLECTOR', bomb: 'BOMB' };
 const TINTS = { power: '#ffd23c', escort: '#92c6ff', sidewinder: '#ff8a3c', signature: '#fff08a', shield: '#4cd8ff', reflector: '#c08aff', bomb: '#ff5a5a' };
-const TIERS = new Set([7, 14, 25]), BELOW = 42, FLOOR = 430;
+const TIERS = new Set([7, 14, 25]), BELOW = 34, CLEAR = 60, FLOOR = 432;
 const met = new Set();
 
 effect('stage', e => { if (e.value === 1) met.clear(); });
@@ -14,7 +14,8 @@ effect(['pickup', 'salvageRecover'], (e, view, x, y) => {
   if (e.type === 'pickup' && NAMES[e.value] && !met.has(e.value) && !view.game.boss) {
     met.add(e.value);
     const p = view.game.player;
-    view.fx.label(NAMES[e.value], view.px(p.x), Math.min(FLOOR, view.px(p.y) + BELOW), TINTS[e.value], 1);
+    const at = view.px(p.y), under = at + CLEAR < FLOOR;
+    view.fx.label(NAMES[e.value], view.px(p.x), under ? at + BELOW : at - BELOW, TINTS[e.value], 1, under ? 1 : -1);
   }
   view.fx.burst(x, y, 10, 80, .4, GOLD);
 });
