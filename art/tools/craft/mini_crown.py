@@ -33,7 +33,7 @@ def model():
     m.slab([(-19.0, -12.0), (-25.0, -16.0), (-31.0, -8.0), (-30.0, 10.0), (-24.0, 16.0), (-19.0, 9.0)], 1.0, 7.0, "iron", "shrine", inset=.14,
            base=1.8, gain=4.4)
     m.loft([(-33.0, -24.4, 5.0, .3, .5), (-24.0, -24.4, 4.4, 4.4, 5.4), (-13.0, -24.4, 5.0, 3.4, 4.4), (-7.0, -24.4, 6.0, 1.2, 1.6)],
-           "violet", "crystal", profile=FACET, base=.4, gain=2.4, layer="guns", weight=1.4)
+           "lamp", "crystal", profile=FACET, base=.4, gain=2.4, layer="guns", weight=1.4)
     m.slab([(19.0, -19.0), (30.0, -19.0), (31.0, -15.6), (19.0, -15.6)], 4.0, 8.6, "iron", "yoke", base=2.0, gain=3.4, weight=1.4)
     for x0, x1, x2 in ((-30.4, -27.4, -28.0), (-18.4, -21.4, -20.8)):
         m.slab([(x0, -11.0), (x1, -12.0), (x2, -20.0)], 4.0, 9.0, "ashlar", "claw", base=2.4, gain=3.4, weight=1.6)
@@ -95,7 +95,7 @@ def details(r):
         for dx, dy in ((-1, -1), (0, -1), (-1, 0), (0, 0)):
             INK.paint(r, x + dx, y + dy, "Y" if (dx, dy) == (0, -1) else "X", "glow")
     # the crystal keeps a lit edge, so it holds against violet rock
-    ys, xs = np.nonzero((r.ramp == "violet"))
+    ys, xs = np.nonzero((r.ramp == "lamp"))
     rows = np.unique(ys)
     for y in rows:
         INK.paint(r, int(xs[ys == y].min()), int(y), "X")

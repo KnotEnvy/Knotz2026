@@ -14,7 +14,6 @@ import build_yards
 import forge
 import lettering
 import palette
-import pixels
 from craft import act1, act1_fleets, act5, monsoon, tether, zero
 from palette import ART
 
@@ -121,7 +120,7 @@ def lettering_sheets():
 
 
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
-JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, lettering=lettering_sheets)
 JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft), **bullets.jobs(plain), **zero.jobs(craft), **tether.jobs(plain), **act1_fleets.jobs(craft, gunboat)})
 
 

@@ -95,9 +95,9 @@ HARBOUR = Livery(
     ("gunmetal", "ochre", "sodium"))
 
 CROWN = Livery(
-    [("iron", 0, "012345"), ("ashlar", 0, "abcdef"), ("violet", 0, "VWXY"), ("fire", 1, "MOPQR"), ("smoke", 0, "sStu"), ("biolum", 2, "xyz")],
+    [("iron", 0, "012345"), ("ashlar", 0, "abcdef"), ("lamp", 0, "VWXY"), ("fire", 1, "MOPQR"), ("smoke", 0, "sStu"), ("biolum", 2, "xyz")],
     {"iron": (4, 3, 3), "ashlar": (5, 3, 4)},
-    ("iron", "ashlar", "violet", "biolum"), lift={"iron": 1}, floor={"iron": 1, "ashlar": 4})
+    ("iron", "ashlar", "lamp", "biolum"), lift={"iron": 1}, floor={"iron": 1, "ashlar": 4})
 
 
 def project(point, heading, centre):
