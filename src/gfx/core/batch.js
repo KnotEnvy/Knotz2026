@@ -13,11 +13,16 @@ export function rgba(r, g, b, a = 255) {
 }
 export const struck = (power = 1) => (Math.round(Math.min(1, power) * 255) << 24) >>> 0;
 const SPOTS = 8;
+const PLAIN = [1, 1, 1];
 export const strikes = {
   spots: new Float32Array(SPOTS * 4),
   next: 0,
   add(x, y, radius, life = 0.07) {
-    this.spots.set([x, y, radius, life], (this.next++ % SPOTS) * 4);
+    const { spots } = this, i = (this.next++ % SPOTS) * 4;
+    spots[i] = x;
+    spots[i + 1] = y;
+    spots[i + 2] = radius;
+    spots[i + 3] = life;
   },
   step(dt) {
     for (let i = 3; i < SPOTS * 4; i += 4) if (this.spots[i] > 0 && (this.spots[i] -= dt) <= 0) this.spots[i - 1] = 0;
@@ -255,7 +260,9 @@ export class Batch {
     this.buffer = gl.createBuffer();
     this.size = 0;
     this.calls = 0;
-    gl.bindVertexArray(this.vao);
+    this.staging = new Uint8Array(1 << 16);
+    this.set = { hard: NaN, gloss: NaN, w: 0, h: 0, x: 0, y: 0, red: NaN, green: NaN, blue: NaN };
+    gpu.attributes(this.vao);
     for (let i = 0; i < 5; i++) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribDivisor(i, 1);
@@ -278,22 +285,34 @@ export class Batch {
       layer.offset = total;
       total += layer.count * STRIDE;
     }
+    if (total > this.staging.length) this.staging = new Uint8Array(total * 2);
+    for (const layer of layers) if (layer.count) this.staging.set(layer.bytes.subarray(0, layer.count * STRIDE), layer.offset);
     this.reserve(total);
-    for (const layer of layers) if (layer.count) gl.bufferSubData(gl.ARRAY_BUFFER, layer.offset, layer.bytes, 0, layer.count * STRIDE);
+    if (total) gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.staging, 0, total);
+    this.struck = false;
   }
 
-  draw(layer, target, { origin = 0, originY = origin, light, ambient = [1, 1, 1], blend = 'over', hard = 0, gloss = 0, mirror = light }) {
+  dress(u, target, x, y, ambient, hard, gloss) {
+    const { gl } = this.gpu, { set } = this, [red, green, blue] = ambient;
+    if (hard !== set.hard) gl.uniform1f(u.uHard, (set.hard = hard));
+    if (gloss !== set.gloss) gl.uniform1f(u.uGloss, (set.gloss = gloss));
+    if (target.w !== set.w || target.h !== set.h) gl.uniform2f(u.uSize, (set.w = target.w), (set.h = target.h));
+    if (x !== set.x || y !== set.y) gl.uniform2f(u.uOrigin, (set.x = x), (set.y = y));
+    if (red !== set.red || green !== set.green || blue !== set.blue)
+      gl.uniform3f(u.uAmbient, (set.red = red), (set.green = green), (set.blue = blue));
+    if (!this.struck) gl.uniform4fv(u.uStrike, strikes.spots);
+    this.struck = true;
+  }
+
+  draw(layer, target, { origin = 0, originY = origin, light, ambient = PLAIN, blend = 'over', hard = 0, gloss = 0, mirror = light }) {
     if (!layer.count) return;
-    const gl = this.gpu.gl, at = layer.offset;
-    const u = this.gpu.use(this.program, ...this.atlas.units, light, mirror);
-    gl.uniform1f(u.uHard, hard);
-    gl.uniform1f(u.uGloss, gloss);
-    gl.uniform2f(u.uSize, target.w, target.h);
-    gl.uniform2f(u.uOrigin, origin, originY);
-    gl.uniform3fv(u.uAmbient, ambient);
-    gl.uniform4fv(u.uStrike, strikes.spots);
-    this.gpu.blend(blend);
-    gl.bindVertexArray(this.vao);
+    const { gpu } = this, { gl } = gpu, { units } = this.atlas, at = layer.offset;
+    this.dress(gpu.use(this.program), target, origin, originY, ambient, hard, gloss);
+    for (let i = 0; i < units.length; i++) gpu.bind(i, units[i]);
+    gpu.bind(units.length, light);
+    gpu.bind(units.length + 1, mirror);
+    gpu.blend(blend);
+    gpu.attributes(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.vertexAttribIPointer(0, 4, gl.SHORT, STRIDE, at);
     gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_SHORT, STRIDE, at + 8);

@@ -10,52 +10,57 @@ export const PAD = { a: '\ue100', b: '\ue101', x: '\ue102', y: '\ue103', dpad: '
 export const words = [];
 export const keycap = label => '\ue000' + [...label].map(ch => String.fromCharCode(0xe000 + ch.charCodeAt(0))).join('') + '\ue001';
 
-function glyph(name, ch) {
-  const font = SPRITES[name], tag = font.tags['u' + ch.charCodeAt(0).toString(16).padStart(4, '0')];
+const KEPT = 500;
+const shelves = Object.fromEntries(Object.keys(FACES).map(name => [name, new Map()]));
+
+function glyph(font, ch) {
+  const tag = font.tags['u' + ch.charCodeAt(0).toString(16).padStart(4, '0')];
   return tag ? font.frames[tag[0]] : null;
 }
 
-function* placed(text, name, track) {
-  const { advance, kern, space } = FACES[name];
-  let x = 0;
+function lay(raw, name, track) {
+  const { advance, kern, space } = FACES[name], font = SPRITES[name], text = name === 'text' ? raw : raw.toUpperCase(), glyphs = [];
+  let x = 0, w = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (i) x += kern[text[i - 1] + ch] || 0;
-    if (advance[ch]) yield [ch, x];
+    if (advance[ch]) {
+      const frame = glyph(font, ch);
+      if (frame) glyphs.push({ frame, x: x + frame.ox });
+      w = Math.max(w, x + (frame ? frame.ox + frame.w : advance[ch] - 1));
+    }
     x += (advance[ch] || space) + track;
   }
-  return x;
+  return { text, track, w, glyphs, frames: font.frames };
 }
 
-const settle = (text, name) => (name === 'text' ? String(text) : String(text).toUpperCase());
-
-export function measure(text, size = 'label', track = 0) {
-  let right = 0;
-  for (const [ch, x] of placed(settle(text, size), size, track)) {
-    const g = glyph(size, ch);
-    right = Math.max(right, x + (g ? g.ox + g.w : FACES[size].advance[ch] - 1));
-  }
-  return right;
+function laid(raw, name, track) {
+  const shelf = shelves[name], text = String(raw), known = shelf.get(text);
+  if (known && known.track === track && known.frames === SPRITES[name].frames) return known;
+  if (shelf.size >= KEPT) shelf.clear();
+  const line = lay(text, name, track);
+  shelf.set(text, line);
+  return line;
 }
 
-export function write(layer, text, x, y, { tint = IVORY, align = 0, shade = SHADE, alpha = 255, size = 'label', track = 0, depth = 1 } = {}) {
-  const w = measure(text, size, track), top = Math.round(y) - FACES[size].top, solid = alpha >= 255 ? SILHOUETTE : 0;
-  text = settle(text, size);
-  const left = Math.round(x) - Math.floor(w * align);
+export const measure = (text, size = 'label', track = 0) => laid(text, size, track).w;
+
+function strike(layer, glyphs, x, y, ink, solid, alpha) {
+  for (const { frame, x: at } of glyphs)
+    layer.put(x + at, y + frame.oy, frame.w, frame.h, frame.page, frame.u, frame.v, solid, alpha, ink, 0);
+}
+
+export function write(layer, raw, x, y, { tint = IVORY, align = 0, shade = SHADE, alpha = 255, size = 'label', track = 0, depth = 1 } = {}) {
+  const { text, w, glyphs } = laid(raw, size, track), top = Math.round(y) - FACES[size].top, solid = alpha >= 255 ? SILHOUETTE : 0,
+    left = Math.round(x) - Math.floor(w * align);
   words.push({ text, x: left, y: Math.round(y), w, alpha });
-  const strike = (ink, dx, dy) => {
-    for (const [ch, at] of placed(text, size, track)) {
-      const g = glyph(size, ch);
-      if (g) layer.put(left + at + g.ox + dx, top + g.oy + dy, g.w, g.h, g.page, g.u, g.v, solid, alpha, ink, 0);
-    }
-  };
   if (shade)
     for (let k = 1; k <= depth; k++) {
-      strike(shade, k, k);
-      strike(shade, k, k - 1);
-      strike(shade, k - 1, k);
+      strike(layer, glyphs, left + k, top + k, shade, solid, alpha);
+      strike(layer, glyphs, left + k, top + k - 1, shade, solid, alpha);
+      strike(layer, glyphs, left + k - 1, top + k, shade, solid, alpha);
     }
-  strike(tint, 0, 0);
+  strike(layer, glyphs, left, top, tint, solid, alpha);
   return left + w;
 }
 

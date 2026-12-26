@@ -18,7 +18,7 @@ import './actors/index.js';
 import './fx/index.js';
 import './sectors/index.js';
 
-export const WIDTH = 270;
+const WIDTH = 270;
 const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
@@ -260,23 +260,24 @@ export class Renderer {
     const base = (sector.lightning || [0, 0, 0]).map(v => v * blaze);
     gpu.into(this.light, [...base, 1]);
     batch.draw(lights.layer, this.light, { light: this.scene, blend: 'add' });
-    const reuse = this.quality.level > 1 && !this.reused && this.held === this.stage;
+    const craft = raise(sector.ambient, CRAFT_LIGHT), reuse = this.quality.level > 1 && !this.reused && this.held === this.stage;
     if (reuse) gpu.copy(this.backdrop, this.scene, view.drift * (sector.still ? 0 : 1), view.slide * (sector.still ? 0 : 1));
     if (!usesSea) sector.render(this.scene, this.light, view, reuse);
-    else if (!reuse) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
+    else if (!reuse) sea.render(this.scene, this.light, sector.ambient, craft);
     if (this.quality.level > 1 && !reuse) {
       gpu.copy(this.scene, this.backdrop);
       this.held = this.stage;
     }
     this.reused = reuse;
     gpu.into(this.scene);
+    const { hard, gloss = 0 } = sector, mirror = sector.mirror?.(), hero = raise(sector.ambient, HERO_LIGHT);
     for (const name of ORDER) {
       batch.draw(layers[name], this.scene, {
         light: this.light,
-        ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT),
-        hard: sector.hard,
-        gloss: name === 'air' ? sector.gloss : (sector.gloss || 0) * 0.35,
-        mirror: sector.mirror?.(),
+        ambient: name === 'hero' ? hero : craft,
+        hard,
+        gloss: name === 'air' ? gloss : gloss * 0.35,
+        mirror,
       });
       if (name === 'air') sector.veil?.(this.scene, this.light, view);
     }

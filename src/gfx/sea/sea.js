@@ -10,9 +10,11 @@ const TICK = 1 / 30;
 const SPLAT = 9;
 const MAX_SPLATS = 3000;
 const TAU = Math.PI * 2;
-const KEEL = premultiplied('#081c30', 0.8);
+const KEEL = premultiplied('#081c30', 0.8), SHADE = premultiplied('#06182c', 0.5), WETLINE = premultiplied('#27506a', 0.9);
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const NEAR = [[3, 150], [2, 196], [1, 232]];
+const RIM = NEAR.flatMap(([far, value]) => AROUND.map(([dx, dy]) => [far * dx, far * dy, value]));
+const HALO = RIM.map(([dx, dy, value]) => [(dx * (dy ? 0.75 : 1)) | 0, (dy * (dx ? 0.75 : 1)) | 0, value]);
 const SURF = [9, 8, 6.5, 5, 3.5, 2.2, 1.2, .6, 1.6, 3, 4.6, 6.2];
 const FIELD_W = 270, FIELD_H = 450;
 
@@ -111,7 +113,7 @@ export class Sea {
     for (const [state, tiles] of this.tiles) this.waveTextures.set(state, gpu.texture(TILE, TILE, { layers: tiles.length, data: tiles }));
     this.splatVao = gl.createVertexArray();
     this.splatBuffer = gl.createBuffer();
-    gl.bindVertexArray(this.splatVao);
+    gpu.attributes(this.splatVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.splatBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.splats.byteLength, gl.DYNAMIC_DRAW);
     [[0, 4, 0], [1, 1, 16], [2, 4, 20]].forEach(([at, size, offset]) => {
@@ -119,7 +121,6 @@ export class Sea {
       gl.vertexAttribPointer(at, size, gl.FLOAT, false, SPLAT * 4, offset);
       gl.vertexAttribDivisor(at, 1);
     });
-    gl.bindVertexArray(null);
     this.still();
   }
 
@@ -235,7 +236,16 @@ export class Sea {
 
   push(x, y, rx, ry, ring, up, oil, foam, air) {
     if (this.splatCount >= MAX_SPLATS) return;
-    this.splats.set([x, y, rx, ry, ring, up, oil, foam, air], this.splatCount++ * SPLAT);
+    const { splats } = this, i = this.splatCount++ * SPLAT;
+    splats[i] = x;
+    splats[i + 1] = y;
+    splats[i + 2] = rx;
+    splats[i + 3] = ry;
+    splats[i + 4] = ring;
+    splats[i + 5] = up;
+    splats[i + 6] = oil;
+    splats[i + 7] = foam;
+    splats[i + 8] = air;
     if (this.wrapping) return;
     this.wrapping = true;
     if (x - rx < 2) this.push(x + SIM_W, y, rx, ry, ring, up, oil, foam, air);
@@ -282,23 +292,21 @@ export class Sea {
   vessel(sprite, frame, x, y, { vx = 0, vy = 0, flash = 0, sunk = 0, wash = 1, wake = 1, flags = 0, reach = 1, awash = 0 } = {}) {
     const bob = this.bob(x, y, reach), cut = sprite.frames[frame], line = sprite.waterline?.[frame];
     y += bob.y;
-    const shape = this.mask,
-      footprint = (dx, dy, g, b = 0) => shape.frame(sprite, cut, x + dx, y + dy, flags | SILHOUETTE, rgba(0, g, b, 0));
     if (sunk > 0) {
       this.founder(sprite, frame, x, y, sunk, flags);
       return bob;
     }
-    this.under.frame(sprite, cut, x + 2, y + 4, flags | SILHOUETTE, premultiplied('#06182c', 0.5));
-    this.under.frame(sprite, cut, x + 1, y + 2, flags | SILHOUETTE, KEEL);
-    if (line) this.under.frame(sprite, line, x, y, flags | SILHOUETTE, premultiplied('#27506a', 0.9));
-    for (const [far, value] of NEAR)
-      for (const [dx, dy] of AROUND) footprint((dx * far * (dx && dy ? 0.75 : 1)) | 0, (dy * far * (dx && dy ? 0.75 : 1)) | 0, value * wash);
-    footprint(0, 0, 255, awash);
+    const { under, mask } = this, cast = flags | SILHOUETTE;
+    under.frame(sprite, cut, x + 2, y + 4, cast, SHADE);
+    under.frame(sprite, cut, x + 1, y + 2, cast, KEEL);
+    if (line) under.frame(sprite, line, x, y, cast, WETLINE);
+    for (const [dx, dy, value] of HALO) mask.frame(sprite, cut, x + dx, y + dy, cast, rgba(0, value * wash, 0, 0));
+    mask.frame(sprite, cut, x, y, cast, rgba(0, 255, awash, 0));
     if (line) {
       const low = Math.abs(bob.roll) > 0.25 ? Math.sign(bob.roll) : 0;
-      for (const [dx, dy] of AROUND) shape.frame(sprite, line, x + dx, y + dy, flags | SILHOUETTE, rgba(0, 0, 128, 0));
-      if (low) shape.frame(sprite, line, x - low * 2, y, flags | SILHOUETTE, rgba(0, 0, 128, 0));
-      shape.frame(sprite, line, x, y, flags | SILHOUETTE, rgba(0, 0, 230, 0));
+      for (const [dx, dy] of AROUND) mask.frame(sprite, line, x + dx, y + dy, cast, rgba(0, 0, 128, 0));
+      if (low) mask.frame(sprite, line, x - low * 2, y, cast, rgba(0, 0, 128, 0));
+      mask.frame(sprite, line, x, y, cast, rgba(0, 0, 230, 0));
     }
     this.surface.frame(sprite, cut, x, y, flags, WHITE, flash);
     if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
@@ -322,8 +330,7 @@ export class Sea {
     if (split > 1) {
       const top = { ...cut, h: split };
       this.surface.frame(sprite, top, x, y + glide, flags, rgba(150, 140, 140));
-      for (const [far, value] of NEAR)
-        for (const [dx, dy] of AROUND) this.mask.frame(sprite, top, x + dx * far, y + glide + dy * far, flags | SILHOUETTE, rgba(0, value, 0, 0));
+      for (const [dx, dy, value] of RIM) this.mask.frame(sprite, top, x + dx, y + glide + dy, flags | SILHOUETTE, rgba(0, value, 0, 0));
     }
     return see;
   }
@@ -374,7 +381,7 @@ export class Sea {
     if (this.splatCount) {
       gpu.use(this.splatProgram);
       gpu.blend('add');
-      gl.bindVertexArray(this.splatVao);
+      gpu.attributes(this.splatVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.splatBuffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.splats, 0, this.splatCount * SPLAT);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.splatCount);
@@ -549,7 +556,7 @@ export class Sea {
     gl.uniform3fv(u.uBloomColor, k.bloom);
     const across = Math.ceil(this.w / GRID) + 1, down = Math.ceil(this.h / GRID) + 1;
     gl.uniform3i(u.uGrid, across, this.w, this.h);
-    gl.bindVertexArray(gpu.empty);
+    gpu.attributes(gpu.empty);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, (across * 2 + 4) * down);
     batch.draw(this.glow, scene, { light });
   }

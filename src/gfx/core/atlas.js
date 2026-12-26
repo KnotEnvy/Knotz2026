@@ -123,12 +123,10 @@ function fill(sprite, source, group) {
 }
 
 function coastline({ left, top, cols, rows, cells, sides }) {
-  const packed = Uint8Array.from(atob(cells), c => c.charCodeAt(0)),
+  const packed = atob(cells), land = new Uint8Array(cols * rows),
     pairs = flat => Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2], flat[i * 2 + 1]]);
-  return {
-    shoreline: sides.map(pairs),
-    solid: { left, top, cols, rows, cells: Uint8Array.from({ length: cols * rows }, (_, i) => (packed[i >> 3] >> (i & 7)) & 1) },
-  };
+  for (let i = 0; i < land.length; i++) land[i] = (packed.charCodeAt(i >> 3) >> (i & 7)) & 1;
+  return { shoreline: sides.map(pairs), solid: { left, top, cols, rows, cells: land } };
 }
 
 const wait = seconds => new Promise(done => setTimeout(done, seconds * 1000));
