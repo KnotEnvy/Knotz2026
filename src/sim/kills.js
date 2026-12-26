@@ -100,6 +100,7 @@ export const kills = {
     if (wipe) Object.assign(this._event('squadronBonus', e.x, e.y), wipe);
     this._event('enemyDown', e.x, e.y, e.type);
     if (e.quay) this._lightQuay(e);
+    if (e.leads && e.ring) this._breakArm(e);
     if (ACT_TWO_TYPES.has(e.type)) this._actTwoKill(e);
   },
   _rollDrops(e, actOne) {

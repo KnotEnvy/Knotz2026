@@ -512,6 +512,7 @@ uniform vec3 uShade;
 uniform float uWash;
 uniform vec3 uCool;
 uniform vec4 uPath;
+uniform vec4 uLane;
 uniform vec3 uWarm[3];
 uniform float uSurf[12];
 uniform vec4 uWater;
@@ -625,7 +626,7 @@ void main(){
   if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*.5*(1.-band*.6));
 
   vec2 to=(vec2(here)-uPath.xy)/uPath.z;
-  float gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.);
+  float gild=uPath.w*clamp(1.08-(uLane.w>0.?abs(float(here.x)-uLane.x-(float(here.y)-uLane.y)*uLane.z)/uLane.w:length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2))),0.,1.);
   bool road=false;
   if(dark<.5&&gild>.3&&code==3) color=uWarm[gild>.55?2:1];
   else if(dark<.5&&code==0&&part==3&&!land&&(rolling?rung>9:deep||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=uWarm[gild<.3?0:gild<.5?1:2]; road=true; }
