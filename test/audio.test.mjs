@@ -95,7 +95,13 @@ class Context {
     return new Node(this, 'pan', { pan: 0 });
   }
   createBiquadFilter() {
-    return new Node(this, 'filter', { frequency: 350, Q: 1 });
+    return new Node(this, 'filter', { frequency: 350, Q: 1, gain: 0 });
+  }
+  createChannelSplitter() {
+    return new Node(this, 'splitter', {});
+  }
+  createChannelMerger() {
+    return new Node(this, 'merger', {});
   }
   createWaveShaper() {
     return new Node(this, 'shaper', {});
