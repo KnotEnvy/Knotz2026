@@ -1,5 +1,5 @@
 """Enemy fire by who fires it. A colour means the same thing in every sector; the form belongs to the fleet.
-Sector 1 fires brass shells with a copper band, sector 2 hot rivets that steam, sector 3 cut glass, sector 4 tracer in
+Sector 1 fires brass shells with a copper band, sector 2 hot rivets, sector 3 cut glass, sector 4 tracer in
 links out of a dark case, sector 5 cinders that flake and sector 6 lights carried in machined steel.
 Each flagship has one shot of her own."""
 import numpy as np
@@ -81,22 +81,58 @@ def bar(u, v, back, front, half):
     return (u > back) & (u < front) & (np.abs(v) < half)
 
 
+class Hand:
+    """A shot drawn by hand an eighth and a quarter turn off upright, then turned and mirrored into the twelve slanted
+    headings. Small letters lie on the port flank and capitals on the starboard, each lit or shaded by where its flank
+    ends up; pulse letters change with the phase."""
+
+    def __init__(self, eighth, quarter, flanks, pulse):
+        self.drawn, self.flanks, self.pulse = (quarter, eighth), flanks, pulse
+
+    def cells(self, f, k):
+        a = k * np.pi / 8
+        port_lit, mirror = not -np.cos(a) - np.sin(a) > 0, k % 4 == 3
+        rows = np.array([list(row) for row in self.drawn[k % 2]])
+        if mirror:
+            rows = np.fliplr(rows)
+        rows = np.rot90(rows, -((k + 1) // 4 % 4 if mirror else k // 4))
+
+        def ink(ch):
+            if ch == ".":
+                return -1
+            if ch.isdigit():
+                return int(ch)
+            if ch.lower() in self.pulse:
+                then = self.pulse[ch.lower()][f]
+                return ink(then.upper() if ch.isupper() else then)
+            lit, shaded = self.flanks[ch.lower()]
+            return lit if (ch.islower() != mirror) == port_lit else shaded
+
+        return np.array([[ink(ch) for ch in row] for row in rows])
+
+
+def plate(size, top, *rows):
+    blank = "." * size
+    return [blank] * top + [row.ljust(size, ".") for row in rows] + [blank] * (size - top - len(rows))
+
+
 class Shot:
     """One kind of shot: `draw(value, u, v, f)` paints classes onto a blank field, hottest last."""
 
-    def __init__(self, name, size, inks, draw, phases=2, weights=None, bare=(), ms=100, turns=TURNS):
+    def __init__(self, name, size, inks, draw, phases=2, weights=None, bare=(), ms=100, turns=TURNS, hand=None):
         self.name, self.size, self.inks, self.draw, self.phases, self.bare, self.ms = name, size, inks, draw, phases, bare, ms
-        self.weights, self.turns = weights or [1 + 0.09 * i for i in range(len(inks))], turns
+        self.weights, self.turns, self.hand = weights or [1 + 0.09 * i for i in range(len(inks))], turns, hand
+
+    def cells(self, f, k):
+        if self.hand and k % 4:
+            return self.hand.cells(f, k)
+        u, v = frame(k, self.size)
+        value = np.full(u.shape, -1)
+        self.draw(value, u, v, f)
+        return settle(value, self.size, self.weights)
 
     def frames(self):
-        out = []
-        for f in range(self.phases):
-            for k in range(self.turns):
-                u, v = frame(k, self.size)
-                value = np.full(u.shape, -1)
-                self.draw(value, u, v, f)
-                out.append(rimmed(settle(value, self.size, self.weights), self.inks, self.bare))
-        return out
+        return [rimmed(self.cells(f, k), self.inks, self.bare) for f in range(self.phases) for k in range(self.turns)]
 
 
 def ramp(name, *steps):
@@ -121,7 +157,7 @@ def brass_amber(value, u, v, f):
 
 def brass_red(value, u, v, f):
     reach = 10.6 if f else 9.2
-    tail = (u < -4.6) & (u > -reach) & (np.abs(v) < 2.1 * (u + reach) / (reach - 4.6))
+    tail = (u < -4.6) & (u > -reach) & (np.abs(v) < 1.9 * (u + reach) / (reach - 4.6))
     value[tail] = 2
     value[tail & (u < -4.6 - (reach - 4.6) * 0.55)] = 1
     value[tail & (np.abs(v) < 0.75) & (u > -7.2)] = 4
@@ -162,23 +198,67 @@ def brass_cyan(value, u, v, f):
     value[body & (np.abs(v) < 0.7) & (u > (-2.0 if f else -0.6)) & (u < 6.6)] = 4
 
 
+SHELL = Hand(
+    plate(15, 2,
+          ".........3",
+          ".......a33",
+          "......a333A",
+          "......a3g3A",
+          ".....ag55gA",
+          ".....a555A",
+          "....a355gA",
+          "...cc0g3A",
+          "....ee00A",
+          ".....eeeCC"),
+    plate(15, 4,
+          ".......aaa3",
+          "......a3g3A",
+          ".....ag55gA",
+          "...ca35553A",
+          "...ecg55gA",
+          "...ee0g3A",
+          "....ee0A",
+          ".....eeC"),
+    {"a": (4, 2), "c": (1, 0)}, {"g": "35", "e": "24"})
+TRACER = Hand(
+    plate(25, 8,
+          "............a3A",
+          "...........a3DA",
+          "...........a3gA",
+          "..........aj55A",
+          "..........a555A",
+          ".........ad55JA",
+          ".........ccgDA",
+          ".........a300C",
+          ".........223DA",
+          ".........242",
+          ".........42",
+          ".........4",
+          ".........1",
+          "........x"),
+    plate(25, 9,
+          "............aaa3",
+          "...........adg3A",
+          "..........aj55gA",
+          ".........ad555DA",
+          "........cdg55JA",
+          "........dc3gDA",
+          ".......2230DA",
+          ".......242DC",
+          ".......422",
+          "......1",
+          ".....x"),
+    {"a": (4, 2), "d": (3, 2), "c": (6, 0)}, {"g": "35", "j": "d5", "x": ".1"})
 NAVY = [
-    Shot("amber", 15, [("copper", 2), ("copper", 4), *ramp("amber", 2, 3, 4), HOT], brass_amber, weights=[1.5, 1.5, 1, 1.05, 1.1, 1.3]),
-    Shot("red", 25, [("copper", 2), *ramp("scarlet", 1, 2, 3, 4), HOT, ("copper", 4)], brass_red, weights=[1.5, 1, 1.02, 1.05, 1.1, 1.3, 1.5]),
+    Shot("amber", 15, [("copper", 2), ("copper", 4), *ramp("amber", 2, 3, 4), HOT], brass_amber, weights=[1.5, 1.5, 1, 1.05, 1.1, 1.3], hand=SHELL),
+    Shot("red", 25, [("copper", 2), *ramp("scarlet", 1, 2, 3, 4), HOT, ("copper", 4)], brass_red, weights=[1.5, 1, 1.02, 1.05, 1.1, 1.3, 1.5],
+         hand=TRACER),
     Shot("magenta", 15, [("copper", 2), ("copper", 4), *ramp("orchid", 1, 2, 3), HOT], brass_magenta, weights=[1.4, 1.4, 1, 1.05, 1.1, 1.3], ms=120),
     Shot("rose", 17, [("copper", 2), ("copper", 4), *ramp("danger", 1, 2, 3), HOT], brass_rose, phases=3, weights=[1.4, 1.4, 1, 1.05, 1.1, 1.3], ms=150),
     Shot("cyan", 21, [("copper", 2), *ramp("lime", 1, 2, 3), HOT], brass_cyan, weights=[1.7, 1.2, 1, 1.05, 1.4]),
 ]
 
-STEAM = ("ivory", 4)
-
-
-def steam(value, u, v, f, at, ink, wide=1.3):
-    value[(u + at + f * 0.8) ** 2 + (v - (0.8, -0.8, 0.0)[f]) ** 2 < wide ** 2] = ink
-
-
 def rivet_amber(value, u, v, f):
-    steam(value, u, v, f, 7.4, 6)
     shank = bar(u, v, -5.4, -2.4, 2.45)
     value[shank] = 0
     value[shank & (v > 0.6)] = 1
@@ -186,19 +266,17 @@ def rivet_amber(value, u, v, f):
     value[head] = 3
     value[head & ~disc(u, v, 0, 2.6) & (v < -0.6)] = 2
     value[head & ~disc(u, v, 0, 2.6) & (v > 0.9)] = 4
-    value[disc(u, v, 0, 1.65 if f == 1 else 1.25)] = 5
+    value[disc(u, v, 0, 1.65 if f else 1.25)] = 5
 
 
 def rivet_magenta(value, u, v, f):
-    steam(value, u, v, f, 6.2, 6)
     nut = ngon(u, v, 0, 4.25, 6)
     lit(value, nut, v, 2, 3, 4, -1.6, 2.0)
-    value[disc(u, v, 0, 2.45)] = 1 if f != 1 else 2
+    value[disc(u, v, 0, 2.45)] = 2 if f else 1
     value[disc(u, v, 0, 1.45)] = 5
 
 
 def rivet_rose(value, u, v, f):
-    steam(value, u, v, f, 7.2, 6, 1.2)
     slug = (np.abs(u - 0.2) / 4.0) ** 4 + (np.abs(v) / 3.7) ** 4 < 1
     value[slug] = 2
     value[slug & (u < -2.4)] = 1
@@ -209,32 +287,30 @@ def rivet_rose(value, u, v, f):
 
 
 def rivet_red(value, u, v, f):
-    steam(value, u, v, f, 8.6, 6)
     head = bar(u, v, -7.0, -4.6, 2.7)
     value[head] = 1
     value[head & (v > 0.6)] = 2
     t = np.clip((u + 4.6) / 10.4, 0, 1)
     shank = (u > -4.8) & (u < 5.8) & (np.abs(v) < 2.0 * (1 - t ** 1.5) + 0.25)
     lit(value, shank, v, 2, 3, 4, -0.7, 0.9)
-    value[shank & (np.abs(v) < 0.75) & (u > (-1.6 if f == 1 else -0.6)) & (u < 4.6)] = 5
+    value[shank & (np.abs(v) < 0.75) & (u > (-1.6 if f else -0.6)) & (u < 4.6)] = 5
 
 
 def rivet_cyan(value, u, v, f):
-    steam(value, u, v, f, 8.0, 5, 0.9)
-    rod = bar(u, v, -6.4, 5.4, 1.05)
+    rod = bar(u, v, -9.2, 1.0, 1.05)
     value[rod] = 2
-    value[rod & (u < -3.4)] = 1
-    value[rod & (v > 0.2) & (u > -3.4)] = 3
-    value[disc(u, v, 5.2, 1.9 if f == 1 else 1.5)] = 3
-    value[disc(u, v, 5.2, 1.2 if f == 1 else 0.9)] = 4
+    value[rod & (u < -6.2)] = 1
+    value[rod & (v > 0.2) & (u > -6.2)] = 3
+    value[disc(u, v, 0, 2.3 if f else 2.0)] = 3
+    value[disc(u, v, 0, 1.65 if f else 1.25)] = 4
 
 
 HARBOUR = [
-    Shot("amber", 19, [*ramp("amber", 0, 1, 2, 3, 4), HOT, STEAM], rivet_amber, phases=3, bare=(6,), weights=[1.2, 1.2, 1, 1.05, 1.1, 1.3, 1.1]),
-    Shot("magenta", 19, [*ramp("orchid", 0, 1, 2, 3, 4), HOT, STEAM], rivet_magenta, phases=3, bare=(6,), weights=[1, 1.2, 1, 1.05, 1.1, 1.3, 1.1], ms=120),
-    Shot("rose", 21, [*ramp("danger", 0, 1, 2, 3, 4), HOT, STEAM], rivet_rose, phases=3, bare=(6,), weights=[1, 1.1, 1, 1.05, 1.1, 1.3, 1.1], ms=150),
-    Shot("red", 25, [*ramp("scarlet", 0, 1, 2, 3, 4), HOT, STEAM], rivet_red, phases=3, bare=(6,), weights=[1, 1.2, 1, 1.05, 1.1, 1.4, 1.1]),
-    Shot("cyan", 23, [*ramp("lime", 0, 1, 2, 3), HOT, STEAM], rivet_cyan, phases=3, bare=(5,), weights=[1, 1.2, 1.1, 1.15, 1.4, 1.1]),
+    Shot("amber", 19, [*ramp("amber", 0, 1, 2, 3, 4), HOT], rivet_amber, weights=[1.2, 1.2, 1, 1.05, 1.1, 1.3]),
+    Shot("magenta", 19, [*ramp("orchid", 0, 1, 2, 3, 4), HOT], rivet_magenta, weights=[1, 1.2, 1, 1.05, 1.1, 1.3], ms=120),
+    Shot("rose", 21, [*ramp("danger", 0, 1, 2, 3, 4), HOT], rivet_rose, phases=3, weights=[1, 1.1, 1, 1.05, 1.1, 1.3], ms=150),
+    Shot("red", 25, [*ramp("scarlet", 0, 1, 2, 3, 4), HOT], rivet_red, weights=[1, 1.2, 1, 1.05, 1.1, 1.4]),
+    Shot("cyan", 23, [*ramp("lime", 0, 1, 2, 3), HOT], rivet_cyan, weights=[1, 1.2, 1.1, 1.15, 1.4]),
 ]
 
 
@@ -419,8 +495,8 @@ def cinder_cyan(value, u, v, f):
     lump = poly(u, v, SPLINT)
     value[lump] = 1
     value[lump & (v > 0.0)] = 2
-    value[lump & (u > 0.4) & (np.abs(v) < 1.0)] = 3
-    value[bar(u, v, -0.8 if f == 1 else 0.6, 6.0, 0.55)] = 4
+    value[lump & (u > -1.8) & (np.abs(v) < 1.0)] = 3
+    value[bar(u, v, -2.4 if f == 1 else -1.4, 5.0, 0.6)] = 4
 
 
 def cinder_rose(value, u, v, f):
@@ -463,8 +539,8 @@ def needle(value, u, v, f, back, shoulder, tip, half, slot, glow, hot):
     body = (u > back) & (u < tip) & (np.abs(v) < half * (1 - t ** 1.3))
     value[body] = 0
     value[body & (v > half - 1.0)] = 1
-    value[body & (np.abs(v) < slot) & (u > back + 1.2)] = glow
-    value[body & (np.abs(v) < slot) & (u > -2.2 - f) & (u < 2.6 + f)] = hot
+    value[body & (np.abs(v) < slot) & (u > np.round(back + 0.7) + 0.5)] = glow
+    value[body & (np.abs(v) < slot) & (np.abs(u) < 2.5 + f)] = hot
     value[body & (np.abs(v) < slot * 0.8) & (u > tip - 2.6)] = hot
 
 
@@ -518,10 +594,40 @@ def steel_void(value, u, v, f):
     value[disc(u, v, 0, 2.4)] = 2
 
 
+NEEDLE = Hand(
+    plate(23, 4,
+          "..............4",
+          ".............4",
+          "............333",
+          "...........a333A",
+          "..........agggA",
+          "..........a444A",
+          ".........a444A",
+          ".........a444A",
+          ".........a444A",
+          "........a444A",
+          "........agggA",
+          ".......a333A",
+          ".......a033A",
+          "........000"),
+    plate(23, 6,
+          "................4",
+          "............a334",
+          "...........ag333",
+          "..........a44g33",
+          ".........a4444gA",
+          "........a44444A",
+          ".......ag4444A",
+          "......a33g44A",
+          ".....a3333gA",
+          ".....00333A",
+          "......003A",
+          ".......0A"),
+    {"a": (1, 0)}, {"g": "34"})
 MIRROR = [
-    Shot("mirror", 23, [*SHEATH, ("chrome", 2), ("chrome", 4), HOT], steel_mirror, weights=[1.15, 1.2, 1, 1.25, 1.5]),
+    Shot("mirror", 23, [*SHEATH, ("chrome", 2), ("chrome", 4), HOT], steel_mirror, weights=[1.15, 1.2, 1, 1.25, 1.5], hand=NEEDLE),
     Shot("red", 21, [*SHEATH, ("scarlet", 1), ("scarlet", 2), ("scarlet", 4)], steel_red, weights=[1.15, 1.2, 1, 1.25, 1.5]),
-    Shot("cyan", 25, [*SHEATH, ("lime", 1), ("lime", 2), ("lime", 4)], steel_cyan, weights=[1.15, 1.2, 1, 1.3, 1.6]),
+    Shot("cyan", 25, [*SHEATH, ("lime", 1), ("lime", 3), HOT], steel_cyan, weights=[1.15, 1.2, 1, 1.3, 1.6]),
     Shot("shard", 19, [*SHEATH, *ramp("danger", 1, 2, 3), HOT], steel_shard, weights=[1.3, 1.3, 1, 1.05, 1.1, 1.4]),
     Shot("amber", 17, [*SHEATH, *ramp("amber", 3, 4), HOT], steel_amber, weights=[1, 1.2, 1.2, 1.25, 1.4]),
     Shot("rose", 19, [*SHEATH, *ramp("danger", 2, 3), HOT], steel_rose, phases=3, weights=[1, 1.2, 1.2, 1.25, 1.4], ms=150),
@@ -545,42 +651,43 @@ def moon(value, u, v, f):
 
 
 def ingot(value, u, v, f):
-    """AURELIA pours her gold: white from the mould at the leading end, a skin already setting and cracking at the other."""
-    long = (4.9, 3.8, 2.4, 3.8)[f]
-    block = bar(u, v, -long, long, 2.9) & (np.abs(u) + np.abs(v) * 0.7 < long + 1.3)
-    t = (u + long) / (2 * long)
-    value[block] = 1
-    value[block & (t > 0.14)] = 2
-    value[block & (t > 0.27)] = 3
-    value[block & (t > 0.4) & (np.abs(v) < 2.1)] = 4
-    value[block & (t > 0.14) & (v < -1.6)] = 1
-    skin = block & (t < 0.5) & (((np.abs(v - 0.3 - (f - 1.5) * 0.5) > 0.55) & (t < 0.3)) | (v < -1.7) | (v > 2.0))
-    value[skin & (np.abs(t - (0.19, 0.24, 0.3, 0.22)[f]) > 0.035)] = 0
-    if f == 2:
-        value[bar(u, v, -1.3, 1.5, 1.6)] = 4
+    """AURELIA pours her gold: white at the heart, a skin setting in plates at the trailing end and cracking as it tumbles."""
+    long = (6.2, 4.9, 3.4, 4.9)[f]
+    block = bar(u, v, -long, long, 3.9) & (np.abs(u) + np.abs(v) * 0.7 < long + 1.7)
+    back, deep = u + long, long * 0.74
+    value[block] = 3
+    value[block & (v < -2.7)] = 2
+    skin = block & (back < deep + 0.8 * np.sign(np.sin(v * 1.9 + f)))
+    plates = skin & (np.abs(v - (0.4, -0.6, 0.2, 0.9)[f]) > 0.5) & (np.abs(back - deep * 0.5) > 0.5)
+    value[plates] = 0
+    value[plates & (v > 2.4)] = 1
+    value[block & disc(u, v, 0.3, 2.3, 1.2)] = 4
 
 
 def eye(value, u, v, f):
-    x, y, look, blink = -v, -u, (f % 3 - 1) * 1.6, f >= 3
-    tall = 1.15 if blink else 3.05
-    r = (5.6 ** 2 + tall ** 2) / (2 * tall)
-    white = (x ** 2 + (y - r + tall) ** 2 < r * r) & (x ** 2 + (y + r - tall) ** 2 < r * r)
+    """THE CROWN's eye: the lids come down to half and no further, and the pupil burns on the hit centre."""
+    x, y, look, blink = -v, -u, (f % 3 - 1) * 1.2, f >= 3
+    r = (5.6 ** 2 + 3.05 ** 2) / (2 * 3.05)
+    white = (x ** 2 + (y - r + 3.05) ** 2 < r * r) & (x ** 2 + (y + r - 3.05) ** 2 < r * r)
+    if blink:
+        white &= np.abs(y) < 1.5
     value[white] = 4
-    value[white & (y < -tall + 1.3)] = 3
+    value[white & (y < (-0.5 if blink else -1.75))] = 3
     iris = white & ((x - look) ** 2 + y ** 2 < 2.85 ** 2)
-    value[iris] = 2
-    value[iris & ((x - look) ** 2 + y ** 2 < 1.75 ** 2)] = 0
-    value[white & (np.abs(x - look) < 0.5) & (np.abs(y) < (0.6 if blink else 1.5))] = 5
+    value[iris] = 0
+    value[iris & (x - look + y > 1.4)] = 1
+    value[white & ((x - look) ** 2 + y ** 2 < 1.8 ** 2)] = 5
 
 
 def bolt(value, u, v, f):
     w = v * (1, -1, 1)[f] * 0.85
     zig = [(7.6, 0.3), (0.2, 2.9), (1.5, 0.7), (-7.6, -0.3), (-0.2, -2.9), (-1.5, -0.7)]
-    body = poly(u, w, zig, 1.0 if f < 2 else 0.86)
+    spine = [(5.4, 0.6), (1.0, 1.5), (0.4, 0.2), (-0.4, -0.2), (-1.0, -1.5), (-5.0, -0.6)]
+    body = poly(u, w, zig, 1.0 if f < 2 else 0.86) | stroke(u, w, spine, 1.15)
     value[body] = 1
     value[body & (w > -0.5 + u * 0.1)] = 2
-    value[stroke(u, w, [(5.4, 0.6), (1.0, 1.5), (0.4, 0.2), (-0.4, -0.2), (-1.0, -1.5), (-5.0, -0.6)], 0.5) & body] = 3
-    value[disc(u, v, 0, 1.0)] = 3
+    value[stroke(u, w, spine, 0.7) & body] = 3
+    value[disc(u, v, 0, 1.4)] = 3
 
 
 def feather(value, u, v, f):
@@ -601,18 +708,18 @@ def feather(value, u, v, f):
 def pane(value, u, v, f):
     """THE SOVEREIGN's window in small: a leaded lancet, turning until it shows its edge."""
     x, y = -v, -u
-    wide = (3.6, 2.4, 0.75, 2.4)[f]
+    wide = (3.6, 2.4, 1.5, 2.4)[f]
     arch = (y < -0.6) & (y > -6.0) & (np.abs(x) < wide * (1 - np.clip((-0.6 - y) / 5.4, 0, 1) ** 1.7))
     glass = arch | ((y >= -0.6) & (y < 5.2) & (np.abs(x) < wide))
     value[glass] = 3
     value[glass & (x > wide - 1.2)] = 2
     value[glass & (y > 1.6)] = 2
     value[glass & (y > 1.6) & (x > wide - 1.2)] = 1
-    value[glass & (y > 1.6) & (y < 2.6) & (wide > 1)] = 0
+    value[glass & (y > 1.6) & (y < 2.6)] = 0
     value[glass & (y > 1.6) & (np.abs(x) < 0.5) & (wide > 3)] = 0
     value[glass & ((x + 0.5 * wide / 3.5) ** 2 + (y + 0.5) ** 2 < (1.65 * max(wide, 2.0) / 3.5 + 0.2) ** 2)] = 4
-    if wide < 1:
-        value[glass & (y < 1.0)] = 4
+    if wide < 2:
+        value[glass & (np.abs(x) < 0.5) & (y < 1.4)] = 4
 
 
 EVENING = {"amber": ramp("amber", 2, 3, 4), "magenta": ramp("orchid", 2, 3, 4)}
@@ -621,7 +728,7 @@ STORMS = {"cyan": [("lime", 0), *ramp("lime", 2, 3)], "magenta": [("orchid", 0),
 BOSSES = {
     1: [Shot(f"vesper_{kind}", 19, [("copper", 2), ("copper", 4), *inks, HOT], moon, phases=4, turns=1, weights=[1.2, 1.2, 1, 1.05, 1.1, 1.5], ms=110)
         for kind, inks in EVENING.items()],
-    2: [Shot("aurelia_amber", 17, [("brass", 1), *ramp("amber", 2, 3, 4), HOT], ingot, phases=4, weights=[1.25, 1, 1.05, 1.1, 1.3], ms=90)],
+    2: [Shot("aurelia_amber", 19, [("brass", 1), *ramp("amber", 2, 3, 4), HOT], ingot, phases=4, weights=[1.25, 1, 1.05, 1.1, 1.3], ms=90)],
     3: [Shot(f"crown_{kind}", 15, [*ramp(name, 0, 1, 2, 3, 4), HOT], eye, phases=6, turns=1, weights=[1.2, 1, 1, 1, 1, 1.6]) for kind, name in GAZES.items()],
     4: [Shot(f"leviathan_{kind}", 21, [*inks, HOT], bolt, phases=3, weights=[1, 1, 1.1, 1.5], ms=70) for kind, inks in STORMS.items()],
     5: [Shot("halcyon_amber", 25, [*ramp("amber", 1, 2, 3, 4), HOT], feather, phases=4, weights=[1, 1, 1.05, 1.2, 1.5], ms=120)],
