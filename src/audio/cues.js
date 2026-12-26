@@ -24,6 +24,9 @@ export const CUES = {
   'ui.skip': { level: -21, bus: 'ui', max: 1 },
   'ui.launch': { level: -14, bus: 'ui', max: 1, duck: { music: [-6, 0.8, 0.4] } },
 
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].map(stage => ['place.' + stage, { level: -14, bus: 'player', max: 2, gap: 0.2, duck: { music: [-4, 0.5, 0.5] } }]),
+  ),
   stamp: { level: -13, bus: 'ui', max: 2, gap: 0.05, duck: { music: [-4, 0.1, 0.3] } },
 
   'gun.kestrel': { level: -21, bus: 'gun', max: 2, gap: 0.05, jitter: 0.03 },
@@ -66,6 +69,7 @@ export const CUES = {
   'boom.boss': { level: -9, bus: 'player', max: 1, duck: { music: [-12, 1.2, 0.8], gun: [-9, 2], enemy: [-12, 2], ambience: [-8, 1, 1] } },
   'boss.burst': { level: -12.5, bus: 'player', max: 3, gap: 0.05, jitter: 0.08 },
   'boss.end': { level: -7, bus: 'player', max: 1, duck: { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 0.7, 1.4] } },
+  'hull.quench': { level: -24, bus: 'combat', max: 2, gap: 0.3, jitter: 0.1, vary: 2 },
   'water.small': { level: -27, bus: 'combat', max: 3, gap: 0.08, jitter: 0.08 },
   'water.large': { level: -19.5, bus: 'combat', max: 2, gap: 0.15, jitter: 0.06 },
 
@@ -156,6 +160,11 @@ export const CUES = {
   'leviathan.open': { level: -11.5, bus: 'player', max: 1, gap: 2 },
   'leviathan.beat': { level: -18.5, bus: 'alert', max: 2, gap: 0.4, jitter: 0.02 },
   'leviathan.sink': { level: -11, bus: 'player', max: 2 },
+  'leviathan.pass': { level: -14.5, bus: 'combat', max: 1, gap: 1 },
+  'leviathan.overload': { level: -12, bus: 'player', max: 1 },
+  'leviathan.rend': { level: -8.5, bus: 'player', max: 1, duck: heavy },
+  'leviathan.flood': { level: -11.5, bus: 'player', max: 1 },
+  'leviathan.close': { level: -8.5, bus: 'player', max: 1, duck: heavy },
   'halcyon.tell': { level: -18, bus: 'alert', max: 1, gap: 0.3, jitter: 0.03, duck: notice },
   'halcyon.lattice': { level: -15, bus: 'alert', max: 1, gap: 0.5, duck: { music: [-3, 0.6, 0.3], gun: [-5, 0.7] } },
   'halcyon.beam': { level: -12, bus: 'combat', max: 2, gap: 0.15, jitter: 0.04, duck: heavy },
@@ -191,6 +200,7 @@ export const CUES = {
   'halcyon.pulse': { level: -11, bus: 'combat', max: 1, gap: 0.5, duck: heavy },
   'sovereign.shot': { level: -20.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 },
   'mirror.copy': { level: -13, bus: 'combat', max: 1, gap: 1, jitter: 0.04 },
+  'mirror.wipe': { level: -14, bus: 'player', max: 1, gap: 0.3, duck: notice },
   'mirror.break': { level: -9, bus: 'combat', max: 1, duck: heavy },
   'plate.hit': { level: -19.5, bus: 'combat', max: 3, gap: 0.1, jitter: 0.04, vary: 3 },
   'plate.crack': { level: -11.5, bus: 'combat', max: 1, gap: 0.3, duck: heavy },

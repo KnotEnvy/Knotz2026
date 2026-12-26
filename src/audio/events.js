@@ -30,6 +30,7 @@ export class Events {
     this.cries = new Set();
     this.shore = null;
     this.laneAt = -9;
+    this.landed = 0;
     this.tells = new Tells(this);
     this.batch = { types: new Set(), booms: 0, used: new Set() };
   }
@@ -93,8 +94,13 @@ export class Events {
     this.shore ??= { from: t, cries: [1.6, 4.2] };
     if (t - this.shore.from >= this.shore.cries[0]) this.play('gull', { x: 60 + 420 * this.random(), gain: 1 - this.shore.cries.shift() / 4 });
   }
+  arrive(game, s) {
+    if (s.practice || (game.stageTime || 0) > 0.5 || (s.screen !== 'play' && s.screen !== 'pause')) this.landed = 0;
+    else if (s.live && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: 0.1 })) this.landed = s.stage;
+  }
   watch(game, dt, s, t) {
     this.now = t;
+    if (dt > 0) this.arrive(game, s);
     this.fall(s);
     this.ending(s, t);
     if (!s.live) {
