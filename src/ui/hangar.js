@@ -44,7 +44,7 @@ export class Hangar {
 
   badge(n) {
     const tell = () => this.describe(n);
-    return h('button.badge', { type: 'button', 'data-drill': n, onclick: () => this.launch(n), onfocus: tell, onblur: () => this.describe(0), onpointerenter: tell, onpointerleave: () => this.describe(0) }, h('i.art', { 'aria-hidden': 'true' }), h('span.label'));
+    return h('button.badge', { type: 'button', 'data-drill': n, onclick: () => this.launch(n), onfocus: tell, onblur: () => this.describe(0), onpointerenter: tell, onpointerleave: () => this.describe(0) }, h('i.art', { 'aria-hidden': 'true' }), h('span.label'), h('span.text'));
   }
 
   describe(n) {
@@ -88,10 +88,11 @@ export class Hangar {
     });
     this.best.replaceChildren(...(record.sorties ? [h('span', { text: 'Best ' + comma(record.bestScore) }), h('em', { text: record.bestClears ? plural(record.bestClears, 'sector') + ' cleared' : plural(record.sorties, 'sortie', 'sorties') })] : [h('span', { text: 'No sorties flown yet.' })]));
     STAGES.forEach(n => {
-      const badge = this.badges[n - 1], met = n <= career.bossSeen, best = drills[id + '-' + n], [face, label] = badge.children;
+      const badge = this.badges[n - 1], met = n <= career.bossSeen, best = drills[id + '-' + n], [face, label, note] = badge.children;
       badge.disabled = !met;
       face.className = 'art badge-' + SECTORS[n].badge + (met ? '-met' : '-locked');
-      setText(label, met ? SECTORS[n].flagship : 'Not met');
+      setText(label, met ? SECTORS[n].flagship : 'Sector ' + two(n));
+      setText(note, !met ? '' : best ? 'Best ' + flightTime(best.bestTime) : 'Sector ' + n + ', not drilled yet');
       badge.setAttribute('aria-label', met ? SECTORS[n].flagship + ' drill' + (best ? ', best ' + flightTime(best.bestTime) + ', ' + plural(best.fewestHits, 'hit') : '') : 'Flagship ' + n + ', not met');
     });
     this.describe(0);

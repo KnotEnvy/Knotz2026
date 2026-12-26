@@ -15,8 +15,8 @@ function torpedo(r) {
   p.hiss(hump(0.09, 0.2), [['hp', 1400, 0.6], ['lp', 6000, 0.6]], { gain: 0.5 }); return p.drive(1.9).room('field', 0.3).eq(['hp', 46, 0.7], ['pk', 420, 0.8, -2], ['lp', 7600, 0.6]).out(0.35);
 }
 function dart(r) {
-  const p = new Patch(0.7, r), k = j(r, 0.12); smack(p, r, 0.0022, 1200, 9500, 1.1); smack(p, r, 0.014, 180, 900, 0.7);
-  p.hiss(t => (1 - exp(t, 0.004)) * (0.7 * exp(t, 0.07) + 0.3 * exp(t, 0.2)), [['hp', 500, 0.6]], { gain: 1.7, sweep: ['bp', t => k * (1500 + 2600 * (1 - exp(t, 0.12))), 0.35] }); return p.drive(1.6).room('field', 0.28).eq(['hp', 130, 0.7], ['lp', 8200, 0.6]).out(0.2);
+  const p = new Patch(0.7, r), k = j(r, 0.12); smack(p, r, 0.004, 500, 4200, 0.45); smack(p, r, 0.02, 120, 620, 0.9);
+  p.hiss(t => (1 - exp(t, 0.004)) * (0.7 * exp(t, 0.07) + 0.3 * exp(t, 0.2)), [['hp', 500, 0.6]], { gain: 1.7, sweep: ['bp', t => k * (700 + 1500 * (1 - exp(t, 0.12))), 0.35] }); return p.drive(1.4).room('hall', 0.24).eq(['hp', 100, 0.7], ['lp', 4200, 0.6]).out(0.25);
 }
 function voiced(p, r, { from, to, tau, gain = 1, at = 0, bend = 0.5, growl = 0 }) {
   const f = fall(from, to, tau * bend), env = t => (1 - exp(t, 0.0045)) * exp(t, tau) * (1 + growl * Math.sin(2 * Math.PI * 34 * t));

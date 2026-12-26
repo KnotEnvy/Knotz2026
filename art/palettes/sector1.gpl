@@ -53,3 +53,21 @@ Columns: 8
 132  74  60	rust 2
 178 116  80	rust 3
 214 166 116	rust 4
+ 70  74 104	pearl 0
+112 112 134	pearl 1
+144 140 154	pearl 2
+174 166 170	pearl 3
+200 190 184	pearl 4
+222 214 202	pearl 5
+ 26  30  54	karst 0
+ 48  50  76	karst 1
+ 82  78  98	karst 2
+126 110 114	karst 3
+174 146 124	karst 4
+216 184 142	karst 5
+238 216 172	karst 6
+ 22  46  52	scrub 0
+ 38  70  54	scrub 1
+ 72 100  58	scrub 2
+118 130  66	scrub 3
+170 164  88	scrub 4

@@ -10,7 +10,13 @@ export const lagoon = {
   level: [7.9, 1.9],
   foam: ['#b0d6b4', '#dcecce', '#f8fae6'], spark: '#fff0c4', shade: '#7c8fb4',
   glint: [.1, .35], shore: [1, 16, 2.6, 5.5], caustic: [.4, 0],
-  caps: [9, 0], fade: [.0095, .0052], cloud: { speed: .05, cover: 1.75, dark: .8 }, wash: 1,
+  caps: [9, 0], fade: [.0075, .013], cloud: { speed: .05, cover: 1.95, dark: .6 }, wash: 1,
+  roll: { length: 132, heading: .72, speed: 23, height: 1, lag: .22 },
+  dawn: {
+    ramp: ['#0f2042', '#112e52', '#154064', '#1d5670', '#2e6c79', '#4c8685', '#7da18e', '#bdb394'],
+    foam: ['#b49aa8', '#e4beb6', '#ffead6'], spark: '#ffdcb0', shade: '#7a80b4', cool: '#9a9cd2',
+    light: '#e0948c', warmth: [.42, .1], gild: ['#e29a80', '#ffe2b4'], path: [22, 24, 240, 1.15, .35],
+  },
 };
 
 export const harbour = {
@@ -25,7 +31,8 @@ export const harbour = {
   level: [4.2, 2.5],
   foam: ['#7f9894', '#b0c2b9', '#e2e8d8'], spark: '#fff0c4', shade: '#7480a0',
   lustre: .3, glint: [0, 0], shore: [1.5, 28, 5, 12], caustic: [0, 0],
-  caps: [9, 0], fade: [.011, .006], cloud: { speed: .06, cover: 1.9, dark: .7 }, wash: 1.2, rain: [.5, 1.6],
+  roll: null, dawn: null,
+  caps: [9, 0], fade: [.011, .014], cloud: { speed: .06, cover: 1.9, dark: .7 }, wash: 1.2, rain: [.5, 1.6],
 };
 
 export const maelstrom = {
@@ -40,7 +47,8 @@ export const maelstrom = {
   level: [4.4, 2.6],
   foam: ['#363a6c', '#5a6aa4', '#94a8d8'], spark: '#d8ecff', shade: '#6a68a0',
   lustre: .5, glint: [0, 0], shore: [1.2, 26, 4, 10], caustic: [0, 0],
-  caps: [1.66, .13], fade: [.017, .006], cloud: { speed: .07, cover: 1.6, dark: .8 }, wash: 1.2,
+  roll: null, dawn: null,
+  caps: [1.66, .13], fade: [.017, .013], cloud: { speed: .07, cover: 1.6, dark: .8 }, wash: 1.2,
   bloom: { power: .85, crest: .62, crests: .8, colors: ['#1a7c94', '#6cf0dc'] },
   eye: { x: 135, y: 200, radius: 96, power: 1 },
 };
@@ -58,7 +66,8 @@ export const typhoon = {
   foam: ['#4f736f', '#86a69c', '#c6d4c6'], spark: '#f2f6dc', shade: '#6d8494',
   lustre: .45, glint: [0, 0], shore: [1.4, 22, 6, 7], caustic: [0, 0],
   mountain: { length: 190, heading: 1.36, speed: 26, height: 1.25, breaks: .7 },
-  caps: [2.9, .12], fade: [.009, .007], cloud: { speed: .1, cover: 1.4, dark: .9 }, wash: 1.5, rain: [.8, 1.9, .42, .5],
+  roll: null, dawn: null,
+  caps: [2.9, .12], fade: [.009, .014], cloud: { speed: .1, cover: 1.4, dark: .9 }, wash: 1.5, rain: [.8, 1.9, .42, .5],
 };
 
 export const states = { lagoon, harbour, maelstrom, typhoon };

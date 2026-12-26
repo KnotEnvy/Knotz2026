@@ -110,6 +110,7 @@ try {
       }
       if (extra.includes('seabed')) place(channels.bed ||= [], f, await read('seabed', f));
       if (extra.includes('depth')) { const cut = place(channels.terrain ||= [], f, terrain(color, await read('depth', f))); if (!f) first = cut; }
+      if (extra.includes('chart')) { const cut = place(channels.terrain ||= [], f, await read('chart', f)); if (!f) first = cut; }
     }
     const coast = first && shores(first, pivot);
     if (coast) (coasts[group] ||= {})[info.name] = coast;

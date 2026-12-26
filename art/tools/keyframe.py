@@ -1,17 +1,12 @@
-"""The sector 1 key frame, put together from the .aseprite sources: python art/tools/keyframe.py <output folder>"""
-import sys
+"""A picture of the playfield put together from the .aseprite sources, for review exports."""
 from functools import lru_cache
-from pathlib import Path
 
 import numpy as np
-from PIL import Image
 from scipy import ndimage
 
 import aseio
 import lettering
 import palette
-import sector1
-import terrain
 import water
 from palette import ART, rgb
 
@@ -39,10 +34,6 @@ class Scene:
     def open_water(self, scroll=60):
         bank = np.vstack(frames("world/water_shoal"))[..., 0]
         self.depth = np.roll(bank, scroll, 0)[:H].copy()
-
-    def chunk(self, name, x, y):
-        parts = [frames(f"world/{name}", layer)[0] for layer in ("depth", "seabed", "ground", "canopy")]
-        sector1.place(self.depth, self.seabed, self.land, terrain.Chunk(parts[0][..., 0], *parts[1:]), x, y)
 
     def region(self, sprite, x, y):
         W, H = self.size
@@ -185,72 +176,3 @@ nyoorrn
 def _icon(text):
     import pixels
     return pixels.grid(text)
-
-
-def compose(time=2.0):
-    s = Scene()
-    s.open_water()
-    s.chunk("reef", 170, -44)
-    s.chunk("atoll", -78, 40)
-    s.chunk("reef", -66, 352)
-    s.chunk("islet", 188, 316)
-
-    boat, boat_mask = frames("enemies/gunboat")[0], frames("enemies/gunboat", "waterline")[0]
-    bx, by = 176, 150
-    bomber = frames("enemies/bomber")
-    scouts = [(246, 38, 8), (242, 76, 9), (224, 110, 10), (226, 272, 11)]
-    scout = frames("enemies/scout")
-    player, px, py = frames("aircraft/kestrel")[2], 122, 372
-
-    afloat(s, boat, boat_mask, bx, by)
-    s.light(98, 252, 34)
-    s.surface(time)
-    s.shade[:] = 0
-    s.put(boat, bx, by)
-    s.put(frames("enemies/deck_turret")[9], bx, by + 10)
-
-    s.shadow(bomber[1], 78 + 15, 92 + 21)
-    s.shadow(player, px + 13, py + 18)
-    for x, y, d in scouts:
-        s.shadow(scout[d], x + 11, y + 15)
-    for y, x in zip(*np.nonzero(s.shade)):
-        s.image[y, x] = palette.darker(s.image[y, x], 1)
-
-    s.put(bomber[1], 78, 92)
-    for x, y, d in scouts:
-        s.put(scout[d], x, y)
-
-    blast = frames("fx/blast_medium")
-    s.put(blast[8], 206, 214)
-    s.put(blast[4], 98, 252)
-    shot, flame, muzzle = frames("fx/kestrel_shot"), frames("fx/kestrel_flame"), frames("fx/kestrel_muzzle")
-    for k in range(6):
-        for side in (-11, 11):
-            s.put(shot[k % 2], px + side, py - 34 - k * 32)
-    for dx in (-3, 3):
-        s.put_at(flame[1], px + dx - 2 - (dx > 0), py + 19)
-    s.put(player, px, py)
-    for side in (-11, 11):
-        s.put(muzzle[0], px + side, py - 17)
-
-    s.put(frames("fx/pickup_power")[2], 60, 322)
-    ball, dart = frames("fx/bullet_amber"), frames("fx/bullet_red")
-    for ring, reach in enumerate((34, 66, 98)):
-        for k in range(5):
-            a = np.radians(112 + (k - 2) * 17)
-            s.put(ball[ring % 2], int(bx + np.cos(a) * reach), int(by + 12 + np.sin(a) * reach))
-    for x, y, d in ((206, 300, 11), (190, 317, 11), (174, 334, 11), (206, 134, 10), (194, 151, 10)):
-        s.put(dart[d], x, y)
-    hud(s)
-    return s.image
-
-
-if __name__ == "__main__":
-    folder = Path(sys.argv[1])
-    folder.mkdir(parents=True, exist_ok=True)
-    picture = Image.fromarray(compose())
-    picture.save(folder / "keyframe.png")
-    if "--motion" in sys.argv:
-        loop = [Image.fromarray(compose(2 + k / 10)).resize((W * 2, H * 2), Image.NEAREST) for k in range(40)]
-        loop[0].save(folder / "sea-motion.gif", save_all=True, append_images=loop[1:], duration=100, loop=0)
-    picture.resize((W * 3, H * 3), Image.NEAREST).save(folder / "keyframe@3x.png")

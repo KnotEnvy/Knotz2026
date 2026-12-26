@@ -71,7 +71,7 @@ export class Sea {
     this.h = h;
     this.splatProgram = gpu.program('splat', SPLAT_VERTEX, SPLAT_FRAGMENT);
     this.rippleProgram = gpu.program('ripple', FULLSCREEN, RIPPLE_FRAGMENT, ['uPrevious', 'uImpulse']);
-    this.foamProgram = gpu.program('foam', FULLSCREEN, FOAM_FRAGMENT, ['uPrevious', 'uImpulse', 'uWaves', 'uLace']);
+    this.foamProgram = gpu.program('foam', FULLSCREEN, FOAM_FRAGMENT, ['uPrevious', 'uImpulse', 'uWaves', 'uLace', 'uTerrain']);
     this.program = gpu.program('sea', SEA_VERTEX, SEA_FRAGMENT, ['uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed']);
     this.targets = { bed: gpu.target(w, h), terrain: gpu.target(w, h), under: gpu.target(w, h), surface: gpu.target(w, h), mask: gpu.target(w, h) };
     this.impulse = gpu.target(SIM_W, SIM_H);
@@ -105,6 +105,7 @@ export class Sea {
   configure(state) {
     this.state = state;
     this.uniforms = null;
+    this.hour = 1;
     state.swell.forEach(([length, amount, turn, bend], i) => {
       const a = state.wind + turn, k = TAU / length;
       this.swell.set([Math.cos(a), Math.sin(a), k, amount], i * 4);
@@ -122,8 +123,8 @@ export class Sea {
     this.top = wrap(this.base[1], SIM_H);
     for (const layer of this.layers) layer.clear();
     this.wakeCount = this.landCount = 0;
-    const { mountain } = this.state;
-    if (mountain) this.climb = time * mountain.speed / mountain.length;
+    const { mountain, roll } = this.state, train = mountain || roll;
+    if (train) this.climb = time * train.speed / train.length;
     this.state.swell.forEach(([length], i) => { this.swellMove[i * 4] = wrap(time * this.state.swellSpeed * Math.sqrt(length) / length, 1) * TAU; });
   }
 
@@ -279,8 +280,9 @@ export class Sea {
     this.ripple.reverse();
     const blow = [Math.cos(state.wind) * state.drift * TICK * beats, Math.sin(state.wind) * state.drift * TICK * beats], step = [0, 0];
     for (let i = 0; i < 2; i++) { this.drift[i] += blow[i]; step[i] = Math.trunc(this.drift[i]); this.drift[i] -= step[i]; }
-    u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture);
+    u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture, this.targets.terrain);
     this.field(u);
+    gl.uniform1f(u.uTear, (state.tear ?? .24) * beats);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
     gl.uniform2i(u.uDrift, step[0], step[1]);
@@ -302,7 +304,9 @@ export class Sea {
     gl.uniform4fv(u.uSwellMove, this.swellMove);
     const m = this.state.mountain;
     gl.uniform4f(u.uMount, m ? 1 / m.length : 1, m ? m.height : 0, m ? this.climb : 0, m ? m.breaks : 9);
-    if (m) gl.uniform2f(u.uMountDir, Math.cos(m.heading), Math.sin(m.heading));
+    const roll = this.state.roll, train = m || roll;
+    gl.uniform4f(u.uRoll, roll ? 1 / roll.length : 1, roll ? this.climb % 1024 : 0, roll ? roll.height : 0, roll ? roll.lag : 0);
+    if (train) gl.uniform2f(u.uMountDir, Math.cos(train.heading), Math.sin(train.heading));
   }
 
   update(dt) {
@@ -320,6 +324,22 @@ export class Sea {
     const beats = this.half ? 2 : 1, beat = TICK * beats;
     this.pending = Math.min(this.pending + dt, TICK * 3);
     while (this.pending >= beat) { this.pending -= beat; this.tick(beats); }
+  }
+
+  daybreak(hour) {
+    hour = Math.round(hour * 48) / 48;
+    if (hour !== this.hour) this.uniforms = null;
+    this.hour = hour;
+  }
+
+  colours() {
+    const { state, hour } = this, dawn = state.dawn, steps = state.ramp.length, last = i => Math.min(steps - 1, i);
+    const at = (day, first) => { const b = rgb(day); if (!first || hour >= 1) return b; const a = rgb(first); return b.map((v, i) => a[i] + (v - a[i]) * hour); };
+    const list = (count, pick) => new Float32Array(Array.from({ length: count }, (_, i) => pick(i)).flat());
+    return { ramp: list(12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])), foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
+      bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')), spark: at(state.spark, dawn?.spark), shade: at(state.shade, dawn?.shade),
+      dawn: [...rgb(dawn?.light || '#000000'), dawn ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0], cool: at('#ffffff', dawn?.cool),
+      gild: list(2, i => rgb(dawn?.gild[i] || '#000000')), path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0] };
   }
 
   render(scene, light, ambient, hull = ambient) {
@@ -351,8 +371,7 @@ export class Sea {
     if (eye) gl.uniform4f(u.uEye, eye.x + MARGIN + this.across, eye.y - this.scroll, eye.radius, eye.power ?? 1);
     else gl.uniform4f(u.uEye, 0, 0, 1, 0);
     const steps = state.ramp.length;
-    this.uniforms ||= { ramp: new Float32Array(36).map((_, i) => rgb(state.ramp[Math.min(steps - 1, Math.floor(i / 3))])[i % 3]), foam: new Float32Array(state.foam.flatMap(rgb)),
-      bloom: new Float32Array((state.bloom?.colors || ['#000000', '#000000']).flatMap(rgb)), spark: rgb(state.spark), shade: rgb(state.shade) };
+    this.uniforms ||= this.colours();
     const k = this.uniforms;
     gl.uniform3fv(u.uRamp, k.ramp);
     gl.uniform1f(u.uSteps, steps);
@@ -360,6 +379,10 @@ export class Sea {
     gl.uniform3fv(u.uFoamColor, k.foam);
     gl.uniform3fv(u.uSpark, k.spark);
     gl.uniform3fv(u.uShade, k.shade);
+    gl.uniform4fv(u.uDawn, k.dawn);
+    gl.uniform3fv(u.uCool, k.cool);
+    gl.uniform4fv(u.uPath, k.path);
+    gl.uniform3fv(u.uGild, k.gild);
     gl.uniform1f(u.uLustre, state.lustre ?? 1);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);

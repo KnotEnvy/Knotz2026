@@ -3,13 +3,10 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import numpy as np
 from PIL import Image
 
 import aseio
 import lettering
-import sector1
-import water
 from palette import ART, RAMPS, rgb
 
 WIDTH = 470
@@ -18,7 +15,6 @@ def at_sea(*names):
     return [(n, SEA) for n in names]
 
 
-CHUNKS = tuple(f"world/{n}" for n in sector1.CHUNKS)
 SHEETS = {
     "fleet": at_sea("aircraft/kestrel", "enemies/scout", "enemies/bomber", "enemies/gunboat", "enemies/gunboat_north", "enemies/deck_turret"),
     "explosions": at_sea("fx/blast_small", "fx/blast_medium", "fx/blast_large", "fx/smoke", "fx/ember"),
@@ -28,26 +24,14 @@ SHEETS = {
                    "fx/kestrel_flame", *(f"fx/bullet_{k}" for k in ("red", "amber", "rose", "magenta", "void", "cyan", "shard", "mirror"))),
     "shields": at_sea("fx/shield_idle", "fx/shield_hit", "fx/reflector_idle", "fx/reflector_hit"),
     "pickups": at_sea(*(f"fx/pickup_{n}" for n in ("power", "escort", "sidewinder", "signature", "shield", "reflector", "bomb", "life"))),
-    "chunks": at_sea(*CHUNKS),
     "props": [(f"world/{n}", SAND) for n in ("palm", "crown", "rock", "hut")],
     "life": at_sea("world/gull", "world/ray", "world/shoal", "world/skiff", "world/skiff_moored", "world/fisher", "world/seaplane"),
     "water": [(f"world/water_{n}", STORM) for n in ("ripple", "swell", "caustic", "foam", "foam_streak", "foam_froth", "gust", "depth_ramp")],
 }
 
 
-def afloat(name):
-    """A chunk is only half a picture without the sea its depth layer describes."""
-    depth, seabed, ground, canopy = (aseio.read(ART / f"{name}.aseprite", layer)[0] for layer in ("depth", "seabed", "ground", "canopy"))
-    land = np.where(canopy[..., 3:] > 0, canopy, ground)
-    dry = land[..., 3] > 0
-    level = np.maximum(depth[..., 0].astype(int), 70)
-    image = water.sea(level + np.where(dry & (level == 255), 9, 0), 2.0, seabed=seabed)
-    image[dry] = land[dry][:, :3]
-    return [np.dstack([image, np.full(dry.shape, 255, np.uint8)])]
-
-
 def row(name, back):
-    cells = afloat(name) if name in CHUNKS else aseio.read(ART / f"{name}.aseprite")
+    cells = aseio.read(ART / f"{name}.aseprite")
     lines, line, x = [], [], 2
     for c in cells:
         if x + c.shape[1] + 2 > WIDTH and line:

@@ -62,6 +62,13 @@ function vector({ w, h, data }) {
   const body = [...paths].map(([c, d]) => `<path fill="#${(c >>> 8).toString(16).padStart(6, '0')}" d="${d}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>\n`;
 }
+const FOCUS = ['###.........###', '#.............#', '#.............#', '...............', '......ooo......', '.....o...o.....', '....o..+..o....', '....o.+++.o....', '....o..+..o....', '.....o...o.....', '......ooo......', '...............', '#.............#', '#.............#', '###.........###'];
+const FOCUS_INKS = { '#': 0xfffae6ff, o: 0xbeeee0ff, '+': 0xf59668ff };
+function drawn(rows) {
+  const image = blank(rows[0].length, rows.length);
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (FOCUS_INKS[ch]) dot(image, x, y, FOCUS_INKS[ch]); }));
+  return image;
+}
 const MARK = 0x749cacff, SEA = 0xc6dedaff, RULE = 0xa2c4caff, RED = 0xd85440ff, PAPER = 0xeee2c4ff;
 function dot(image, x, y, colour) { if (x >= 0 && y >= 0 && x < image.w && y < image.h) image.data.writeUInt32BE(colour, (y * image.w + x) * 4); }
 function round(size, paint) {
@@ -153,6 +160,7 @@ try {
   }
   const plain = await tagged('ui/hud_touch', 'pause'), face = plain.data.readUInt32BE((TOUCH.y * plain.w + TOUCH.x - 1) * 4);
   for (const icon of ['roll', 'nova', 'barrier', 'storm', 'pause']) packed.push(['icon-' + icon, cutout(crop(await tagged('ui/hud_touch', icon), ...EMBLEM), face)]);
+  packed.push(['icon-focus', drawn(FOCUS)]);
   packed.sort((a, b) => b[1].h - a[1].h || b[1].w - a[1].w);
   let x = 0, y = 0, tall = 0;
   const places = packed.map(([name, image]) => {
