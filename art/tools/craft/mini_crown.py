@@ -2,7 +2,7 @@
 spike on the other, two lanterns for thrusters. Level, three damaged, then five wreck pieces."""
 import numpy as np
 
-from forge import Model, ngon
+from forge import Model, ngon, rect
 
 from craft import navy, squadron as sq
 
@@ -48,6 +48,9 @@ def model():
     m.paint([(-19.0, -12.0), (-25.0, -16.0), (-31.0, -8.0), (-28.8, -7.4), (-24.8, -13.4), (-20.0, -10.0)], "ashlar", "shrine", shift=2.4)
     m.paint([(19.0, 9.0), (26.0, 14.0), (31.0, 8.0), (29.0, 6.8), (25.4, 11.6), (20.0, 7.6)], "ashlar", "siege", shift=1.2)
     m.paint([(-19.0, 9.0), (-24.0, 16.0), (-30.0, 10.0), (-28.0, 8.8), (-23.6, 13.6), (-20.0, 7.6)], "ashlar", "shrine", shift=1.2)
+    m.paint(rect(-24, -24, 24, 22), "ashlar", "column", shift=1.4)
+    m.paint(rect(-24, -24, 24, 22), "ashlar", "keep", shift=1.0)
+    m.paint([(-40, 36), (36, -40), (-40, -40)], "ashlar", "column", "keep", shift=-1)
     return m
 
 

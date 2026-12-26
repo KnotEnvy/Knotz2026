@@ -1,5 +1,5 @@
 """SHARD: two forward-curved iron blades, bone along their edges, round a hexagonal core that carries a violet lamp. Sixteen headings."""
-from forge import Model, SPINE, ngon
+from forge import Model, SPINE, ngon, rect
 
 from craft import navy, squadron as sq
 
@@ -25,6 +25,7 @@ def model():
     m.paint([(2.2, -3.2), (7.2, -1.2), (11.2, -4.4), (11.0, -2.0), (7.2, 1.4), (2.2, -.8)], "ashlar", "bladeR", "bladeL", shift=2.8, mirror=True)
     m.paint([(11.2, -4.6), (14.4, -6.2), (11.2, -15.0), (10.6, -12.0), (12.0, -6.0)], "ashlar", "tip", "hook", shift=2.8, mirror=True)
     m.paint([(-2, -11), (2, -11), (.6, -5.6), (-.6, -5.6)], "ashlar", "body", shift=2.8)
+    m.paint(rect(3.4, -18, 16, 8), "ashlar", "bladeR", "bladeL", "hook", "tip", shift=1.4, mirror=True)
     return m
 
 

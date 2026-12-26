@@ -32,6 +32,8 @@ def model():
     m.paint([(6.4, -10.2), (9.6, -14.6), (10, -10), (7, -8)], "ashlar", "canardR", "canardL", shift=2.8, mirror=True)
     m.paint([(-.7, -13.6), (.7, -13.6), (.7, -3), (-.7, -3)], "ashlar", "body", shift=2.0)
     m.paint([(-4, 8.4), (0, 11.6), (4, 8.4), (4, 10.2), (0, 13.6), (-4, 10.2)], "ashlar", "body", shift=2.0)
+    m.paint([(2.2, -9.0), (7.6, -2.8), (12.8, 3.2), (19.2, 10.4), (19.4, 17), (13.0, 9.4), (8.0, 6.0), (2.2, 1.0)],
+            "ashlar", "deltaR", "deltaL", shift=1.4, mirror=True)
     return m
 
 

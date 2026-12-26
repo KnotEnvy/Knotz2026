@@ -28,6 +28,7 @@ def model():
     m.paint(rect(FLOAT_X - 3.4, -8.2, FLOAT_X + 3.4, -5.8), "ochre", "float", mirror=True)
     m.paint([(-3.6, 5.4), (0, 2.8), (3.6, 5.4), (3.6, 7.4), (0, 4.8), (-3.6, 7.4)], "ochre", "body", shift=-.4)
     m.paint(rect(-3.6, -8.8, 3.6, -7.2), "oxblood", "body", shift=.3)
+    m.paint(rect(2.4, -8, 9.0, 9), "ochre", "wingR", "wingL", shift=-1, mirror=True)
     return m
 
 

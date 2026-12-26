@@ -22,6 +22,7 @@ def model():
     m.slab(rect(-4.4, 6.8, 4.4, 10.6), 2.2, 5.8, "gunmetal", "locker", inset=.12, base=3.0, gain=3.8)
     m.paint([(-9, 2.6), (9, 2.6), (9, 5.0), (-9, 5.0)], "ochre", "house", shift=-.4)
     m.paint([(-2, -5.6), (2, -5.6), (2, 1.0), (-2, 1.0)], "oxblood", "house", shift=.2)
+    m.paint(rect(-10, -4, 10, 12), "ochre", "house", shift=-1)
     return m
 
 

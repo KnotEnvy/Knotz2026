@@ -34,6 +34,7 @@ def model():
     for x in (-8, -3, 2):
         m.paint([(x, -13.6), (x + 2.6, -13.6), (x + 5.4, -6.4), (x + 2.8, -6.4)], "ochre", "gantry", shift=-.6)
     m.paint([(-7, 11.0), (7, 11.0), (7, 13.0), (-7, 13.0)], "oxblood", "power", shift=0)
+    m.paint(rect(-30, -30, 30, 30), "ochre", "boom", "arm", "gantry", shift=-1)
     return m
 
 
