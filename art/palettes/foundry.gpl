@@ -2,9 +2,9 @@ GIMP Palette
 Name: Storm Atlas foundry brass
 Columns: 6
 #
- 30  22  38	brass 0
- 66  46  48	brass 1
-116  86  44	brass 2
-176 140  54	brass 3
-228 198  96	brass 4
-252 240 176	brass 5
+ 30  22  38	ormolu 0
+ 66  46  48	ormolu 1
+116  86  44	ormolu 2
+176 140  54	ormolu 3
+228 198  96	ormolu 4
+252 240 176	ormolu 5

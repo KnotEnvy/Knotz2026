@@ -2,7 +2,7 @@
 canted wide off the tail, clear of the wings so it never reads as a star."""
 from forge import Model, SPINE, rect
 
-from craft import monsoon, navy, skyforge
+from craft import navy
 
 SIZE = (33, 33)
 CENTRE = (16.5, 17.5)

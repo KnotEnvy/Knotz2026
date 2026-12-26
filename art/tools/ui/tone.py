@@ -1,11 +1,8 @@
-"""Palette access for interface art: the shared ramps plus the chart and title ramps."""
+"""Palette access for interface art, and the ramps it keeps at hand in Aseprite."""
 import palette
 
-for _name in ("atlas", "title"):
-    palette.RAMPS.update(palette.load(_name))
-palette.LOOKUP.update({rgb: (ramp, step) for ramp, cols in palette.RAMPS.items() for step, rgb in enumerate(cols)})
-
-SWATCHES = [(f"{r} {i}", c) for r, cols in palette.RAMPS.items() for i, c in enumerate(cols)]
+SETS = ("fleet", "sector1", "effects", "sector2", "sector3", "monsoon", "skyforge", "meridian", "sector6", "atlas", "title")
+SWATCHES = [(f"{r} {i}", c) for name in SETS for r, cols in palette.PALETTES[name].items() for i, c in enumerate(cols)]
 
 
 def c(ramp, step):

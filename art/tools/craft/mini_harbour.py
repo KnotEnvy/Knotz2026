@@ -136,7 +136,7 @@ def details(r, pose, old=False):
 
 
 FIRES = {"fire_1": (-27, -26, 7), "fire_2": (27, 6, 8), "fire_3": (-6, -38, 11), "fire_4": (27, 9, 7)}
-SLICES = {"gun_l": (-POD_X, -15, 7.6), "gun_r": (POD_X, -15, 7.6), "heavy": (0, 37, 9), "nozzle_l": (-POD_X, -53, 7), "nozzle_r": (POD_X, -53, 7), **FIRES}
+SLICES = {"gun_l": (-POD_X, -15, 7.6), "gun_r": (POD_X, -15, 7.6), "heavy": (0, 37, 9), **FIRES}
 TEETH = [(62, 29), (57, 33), (52, 29), (46, 34), (41, 29), (36, 33), (31, 29)]
 PIECES = {
     "pod_l": [(0, 0), (26, 0), (26, 28), (0, 28)],

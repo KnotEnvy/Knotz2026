@@ -188,12 +188,12 @@ def plan():
     return out
 
 
-def edged(lv, plate, tone, lit=None, shade=None):
+def edged(lv, plate, tone, shade=None):
     """Lay one plate with its own rim: the side toward the light a step up, the side away two down."""
     lv[plate] = tone
     up = plate & ~(np.roll(plate, 1, 1) & np.roll(plate, 1, 0))
     down = plate & ~(np.roll(plate, -1, 1) & np.roll(plate, -1, 0))
-    lv[up & ~down] = min(5, tone + 1) if lit is None else lit
+    lv[up & ~down] = min(5, tone + 1)
     lv[down] = max(2, tone - 2) if shade is None else shade
 
 
@@ -417,7 +417,7 @@ def lit(state):
             sky.paint(r, x, y, "P" if mid > 2.5 else "O" if mid > 1.5 else "Q" if (y // 2) % 3 else "P", "glow")
         else:
             sky.paint(r, x, y, iron[y, x], "damage")
-    fittings(r, lv)
+    fittings(r)
     return r
 
 
@@ -431,7 +431,7 @@ def frames():
     return out
 
 
-def fittings(r, lv):
+def fittings(r):
     """Where the crew are: the bridge in the back of the head, and the gun in the root of the tail."""
     for x, key in ((-4, "P"), (-3, "Q"), (1, "P"), (2, "O")):
         sky.paint(r, *at(x, -55), key, "glow")

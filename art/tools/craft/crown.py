@@ -81,10 +81,6 @@ def disc(m, x, y, r):
     return (m.X - x) ** 2 + (m.Y - y) ** 2 < r * r
 
 
-def gon(x, y, r, n=8, turn=.5):
-    return [(x + r * np.sin((k + turn) * 2 * np.pi / n), y - r * np.cos((k + turn) * 2 * np.pi / n)) for k in range(n)]
-
-
 def place(base, deg, along, side):
     ux, uy = at(deg, 1)
     return base[0] + ux * along + uy * side, base[1] + uy * along - ux * side

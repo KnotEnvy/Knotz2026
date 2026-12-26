@@ -410,7 +410,7 @@ w.wtwwtwwtwtwtt.t
 CAST = {**KEY, "7": c("copper", 4), "8": c("copper", 5), "p": c("nebula", 1), "P": c("nebula", 2), "L": c("nebula", 3), "F": c("spray", 2), "V": c("spray", 0),
         "v": c("chrome", 2), "B": c("chrome", 3), "C": c("chrome", 4), "5": c("chrome", 5)}
 ENAMEL = dict(kestrel=(("slate", 2), ("slate", 3)), manta=(("amber", 1), ("amber", 2)), wraith=(("cloud", 2), ("cloud", 3)),
-              vesper=(("glass", 1), ("teal", 2)), aurelia=(("scorch", 1), ("scorch", 2)), crown=(("murk", 2), ("murk", 4)),
+              vesper=(("glass", 1), ("tarnish", 2)), aurelia=(("scorch", 1), ("scorch", 2)), crown=(("murk", 2), ("murk", 4)),
               leviathan=(("gale", 2), ("gale", 4)), halcyon=(("gilt", 2), ("gilt", 3)), sovereign=(("chrome", 1), ("vapour", 1)))
 
 

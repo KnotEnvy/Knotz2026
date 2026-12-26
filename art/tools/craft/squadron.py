@@ -7,9 +7,6 @@ import palette
 
 from craft import navy
 
-for name in ("sector4", "squadrons"):
-    palette.RAMPS.update(palette.load(name))
-
 
 class Livery:
     """One squadron's hand-pixel keys and the two ramps its outline is carried by."""
@@ -42,9 +39,9 @@ class Livery:
     def centred(self, r, at, rows, layer="hull", only=None):
         self.stamp(r, (at[0] - len(rows[0]) // 2, at[1] - len(rows) // 2), rows, layer, only)
 
-    def run(self, r, a, b, key, layer="hull", only="solid", step=1):
-        for n, (x, y) in enumerate(navy.line(a, b)):
-            if n % step == 0 and not (only == "solid" and not navy.solid(r, x, y)):
+    def run(self, r, a, b, key, layer="hull", only="solid"):
+        for x, y in navy.line(a, b):
+            if not (only == "solid" and not navy.solid(r, x, y)):
                 self.paint(r, x, y, key, layer)
 
     def barrel(self, r, breech, muzzle, shaft, tip):

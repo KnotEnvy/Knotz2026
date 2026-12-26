@@ -32,7 +32,7 @@ TRUSS = [(49, 4.5), (45, 3.5), (40.5, 5), (39, 9), (40.5, 15), (45, 16), (49, 14
 PIPE = [(-44, -9.6), (-40.5, -10.6), (-36.5, -9), (-35.5, -5), (-37.5, -2), (-42, -1.4), (-44.5, -4.5)]
 CRACK = [(15, -41), (18, -40.5), (19, -35), (22, -31), (21, -25), (24.5, -20), (23.5, -13), (25, -7), (23, -1), (21, -3), (22, -8), (20, -13), (21, -19), (18, -24), (19, -30), (16, -34)]
 CRATER = [(4, -72), (8, -73.5), (12, -71), (14, -67), (12, -64), (7, -63), (4, -66)]
-KEY = {**{str(i): f"brass{i}" for i in range(6)}, **{c: f"smoke{i}" for i, c in enumerate("qwert")}, **{c: f"steel{i}" for i, c in enumerate("zcvbnm")},
+KEY = {**{str(i): f"ormolu{i}" for i in range(6)}, **{c: f"smoke{i}" for i, c in enumerate("qwert")}, **{c: f"steel{i}" for i, c in enumerate("zcvbnm")},
        **{c: f"fire{i}" for i, c in enumerate("_ROYWPH")}, **{c: f"amber{i}" for i, c in enumerate("asdfg")}, **{c: f"oxblood{i}" for i, c in enumerate("ABCDEF")}}
 
 
@@ -43,9 +43,9 @@ def materials(m):
     m.material("house", "steel", bias=-.3, lo=1, hi=3)
     m.material("sooty", "smoke", bias=-.5, hi=2)
     m.material("iron", "steel", bias=-.3, hi=3)
-    m.material("trim", "brass", bias=.12, lo=3, keep=True)
-    m.material("brass", "brass", bias=-.05, lo=1)
-    m.material("dull", "brass", bias=-.3, lo=1, hi=3)
+    m.material("trim", "ormolu", bias=.12, lo=3, keep=True)
+    m.material("brass", "ormolu", bias=-.05, lo=1)
+    m.material("dull", "ormolu", bias=-.3, lo=1, hi=3)
     m.material("copper", "copper", bias=.06, lo=1, gloss=.94)
     m.material("strake", "copper", bias=-.12, lo=2, hi=4)
     m.material("patina", "jade", flat=1)
@@ -56,7 +56,7 @@ def materials(m):
     m.material("gut", "steel", bias=-.6, hi=1)
     m.material("scorch", "smoke", bias=-.6, hi=2)
     m.material("rib", "steel", flat=3)
-    m.material("wire", "brass", flat=3)
+    m.material("wire", "ormolu", flat=3)
     m.material("hazard", "amber", flat=2)
     m.material("rust", "oxblood", bias=-.2, lo=1, hi=3)
 
