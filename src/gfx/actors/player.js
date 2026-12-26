@@ -13,7 +13,8 @@ const ORBITAL = art('aircraft/orbital', 7, 7);
 const CORE = art('fx/hit_core', 7, 7);
 const SHIELD = { idle: art('fx/shield_idle'), hit: art('fx/shield_hit') }, REFLECT = { idle: art('fx/reflector_idle'), hit: art('fx/reflector_hit') };
 const EIGHTHS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
-const NOZZLES = [['nozzle_l', [-3, 20]], ['nozzle_r', [2, 20]]], GUNS = [['gun_l', [-8, -12]], ['gun_r', [8, -12]]];
+const NOZZLES = [['nozzle_l', [-3, 20]], ['nozzle_r', [2, 20]]], GUNS = [['gun_l', [-4, -18]], ['gun_r', [4, -18]]];
+const FAN = [...GUNS, ['wing_l', [-15, -17]], ['wing_r', [15, -17]]];
 
 function pose(sprite, p) {
   if (sprite.missing) return 0;
@@ -44,7 +45,7 @@ actor('player', (p, view) => {
   }
   hero.sprite(craft, frame, x, y, LIT, WHITE, blink ? rgba(255, 255, 255, 150) : 0);
   if (craft.glow) hero.frame(craft, craft.glow[frame], x, y);
-  if (p.firePulse > .4 && p.roll <= 0) for (const [name, spare] of GUNS) {
+  if (p.firePulse > .4 && p.roll <= 0) for (const [name, spare] of p.shipId === 'kestrel' && p.level > 4 ? FAN : GUNS) {
     const [dx, dy] = craft.point(name, frame) || spare;
     hero.whole(muzzle, p.firePulse > .7 ? 0 : 1, x + dx, y + dy);
   }

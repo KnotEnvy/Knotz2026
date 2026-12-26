@@ -14,9 +14,9 @@ for name in ("sector4", "squadrons"):
 class Livery:
     """One squadron's hand-pixel keys and the two ramps its outline is carried by."""
 
-    def __init__(self, keys, rim, inks, lift=None, floor=None):
+    def __init__(self, keys, rim, inks, tone):
         self.key = {c: (ramp, start + i) for ramp, start, chars in keys for i, c in enumerate(chars)}
-        self.rim, self.lift, self.floor = rim, lift or {}, floor or {}
+        self.rim, self.tone = rim, tone
         ramps = {**palette.FLEET, **{n: palette.RAMPS[n] for n in inks}}
         self.colours = [(f"{n} {i}", c) for n, cols in ramps.items() for i, c in enumerate(cols)]
 
@@ -67,13 +67,11 @@ class Livery:
                         self.paint(r, x, y, k, layer)
 
     def edge(self, r):
-        """Keep every face off the ground's value, light the upper-left lip of the outline and set the lower-right one."""
-        lit_skin = ~np.isin(r.layer, ("damage", "glow"))
-        for ramp, steps in self.lift.items():
-            r.level[(r.ramp == ramp) & lit_skin] += steps
-        for ramp, least in self.floor.items():
-            flat = (r.ramp == ramp) & lit_skin
-            r.level[flat] = np.maximum(r.level[flat], least)
+        """Raise the lit planes clear of the sector's ground, leaving the shadows dark, then rim the outline."""
+        skin = ~np.isin(r.layer, ("damage", "glow"))
+        for ramp, shown in self.tone.items():
+            on = (r.ramp == ramp) & skin
+            r.level[on] = np.array(shown)[np.minimum(r.level[on], len(shown) - 1)]
         h, w = r.ramp.shape
         for y in range(h):
             for x in range(w):
@@ -92,12 +90,14 @@ HARBOUR = Livery(
     [("gunmetal", 0, "0123456"), ("steel", 0, "abcdef"), ("oxblood", 0, "jkmrop"), ("ochre", 0, "qwxyz"), ("sodium", 0, "GHIJK"),
      ("fire", 1, "MOPQR"), ("glass", 0, "nNvV"), ("jade", 2, "TUW"), ("smoke", 0, "sStu")],
     {"gunmetal": (5, 1, 2), "oxblood": (4, 1, 2), "ochre": (3, 1, 2), "steel": (4, 1, 2)},
-    ("gunmetal", "ochre", "sodium"))
+    ("gunmetal", "ochre", "sodium"),
+    {"gunmetal": (0, 1, 3, 4, 5, 5, 6), "steel": (0, 1, 3, 4, 5, 5), "ochre": (1, 1, 2, 3, 3), "oxblood": (1, 1, 3, 4, 4, 5)})
 
 CROWN = Livery(
     [("iron", 0, "012345"), ("ashlar", 0, "abcdef"), ("lamp", 0, "VWXY"), ("fire", 1, "MOPQR"), ("smoke", 0, "sStu"), ("biolum", 2, "xyz")],
-    {"iron": (4, 3, 3), "ashlar": (5, 3, 4)},
-    ("iron", "ashlar", "lamp", "biolum"), lift={"iron": 1}, floor={"iron": 1, "ashlar": 4})
+    {"iron": (4, 2, 3), "ashlar": (5, 2, 3)},
+    ("iron", "ashlar", "lamp", "biolum"),
+    {"iron": (1, 2, 3, 4, 5, 5), "ashlar": (1, 2, 3, 4, 4, 5)})
 
 
 def project(point, heading, centre):

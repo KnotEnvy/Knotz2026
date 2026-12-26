@@ -5,7 +5,7 @@ from sculpt import FLEET, Palette, Pose, Sheet, develop, layers, rasterise, reto
 
 ORDER = ("airframe", "canopy", "markings", "finish", "glow")
 BANKS = (-48, -32, -16, 0, 16, 32, 48)
-ROLLS = (0, 45, 90, 135, 180, 225, 270, 315)
+ROLLS = (0, 45, 72, 135, 180, 225, 288, 315)
 KEY = {**{str(i): f"ivory{i}" for i in range(6)},
        **{c: f"slate{i}" for i, c in enumerate("qwert")},
        **{c: f"amber{i}" for i, c in enumerate("asdfg")},
