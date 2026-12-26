@@ -83,8 +83,9 @@ def raised(name, model, size, foot, heading=0, bank=0, seed=1):
 def industry():
     raised("mooring_mast", works.mast(), (93, 183), (42, 142), 0, 25, 2)
     raised("flare_stack", works.stack(), (85, 163), (42, 122), 0, 26, 6)
-    raised("sky_balloon", works.balloon(), (43, 73), (21, 56))
+    raised("sky_balloon", works.balloon(), (43, 77), (21, 57))
     raised("sky_works", works.slung(), (161, 171), (80, 106), 14)
+    raised("sky_liner", works.liner(), (111, 263), (55, 146))
     raised("airship", works.airship(), (53, 113), (26, 66))
 
 
