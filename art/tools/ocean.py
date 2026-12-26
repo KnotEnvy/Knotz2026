@@ -151,6 +151,22 @@ def crate(ramp="redlead", length=19, sunk=0):
     return m
 
 
+def whale(beat):
+    """A sperm whale two fathoms down: block of a head, flukes at the end of a long back."""
+    m = Model()
+    sway = lambda y: np.sin(beat - (y + 30) * .045) * max(0, y + 8) ** 1.5 * .012
+    ribs = [(-34, 4.4, 5), (-31, 6.2, 7), (-18, 7.2, 8), (-4, 7.4, 8), (10, 5.6, 6.4), (22, 3, 4), (31, 1.4, 2)]
+    m.loft([(y, sway(y), 0, w, h) for y, w, h in ribs], "tin", "back", base=1.7, gain=2.6)
+    for s in (-1, 1):
+        m.face([(s * 6, -12, 1.6), (s * 12.5, -4, .6), (s * 11.4, -1, .6), (s * 6.4, -4, 1.6)][::s], "tin", "fin", base=1.2, gain=2)
+        x = sway(31)
+        m.face([(x, 29, 1.6), (x + s * 10.5, 36 + np.cos(beat) * 1.5, 1.2), (x + s * 9, 38.6 + np.cos(beat) * 1.5, 1.2), (x, 34, 1.6)][::s], "tin", "fluke", base=1.5, gain=2)
+    for y in (16, 19.4, 22.6):
+        m.slab(ngon(sway(y), y, 1, 6), 4, 6, "tin", "knuckle", base=2.6, gain=2, weight=1.3)
+    m.slab(ngon(-1.6, -30, 1, 6), 6.4, 7.4, "steel", "blowhole", base=.6, gain=0, weight=1.4)
+    return m
+
+
 def sheet(image, mask, ramp, step):
     image[mask] = (*palette.rgb(ramp, step), 255)
 

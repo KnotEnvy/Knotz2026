@@ -14,6 +14,7 @@ const JELLIES = [art('world/jelly_small'), art('world/jelly'), art('world/jelly_
 const STEAM = particleRamp('#8c8f94', '#5f6872', '#3d4754', '#242e3b');
 const NIGHT = rgba(4, 6, 12, 255), MOON = color('#9fb0c8');
 const EMBERS = ['#fff2b0', '#ffc94a', '#fb8a1e'].map(hex => color(hex));
+const SLAG = ['#fb8a1e', '#de4a16', '#a01f18'].map(hex => color(hex));
 const TAU = Math.PI * 2;
 const HOLD = [150, 350], CRAWL = 1.5;
 const SPAN = { x: 135, y: 4576, lift: 60 };
@@ -68,7 +69,7 @@ function pour(view) {
     const drop = base - top;
     for (let k = 0; k < 2; k++) {
       const at = (time * (34 + x % 5 * 4) + x * 17 + k * drop * .5) % drop;
-      water.glow.rect(x, Math.round(top + at), 1, Math.min(4, Math.ceil(drop - at)), EMBERS[(x + k) % 3]);
+      water.glow.rect(x, Math.round(top + at), 1, Math.min(4, Math.ceil(drop - at)), x > 215 ? EMBERS[1 + (x + k) % 2] : SLAG[(x + k) % 3]);
     }
     if (wet && fx.random() < dt * 2.6) fx.particle(x + fx.random(-3, 3), base + 2, fx.random(2, 9), fx.random(-16, -6), fx.random(1.2, 2.8), STEAM, { size: fx.random() < .5 ? 3 : 2, drag: .3, sea: true });
     if (wet && x % 3 === 0) light.add(x, base + 6, 92, '#ff6a1e', .3);
@@ -76,10 +77,10 @@ function pour(view) {
   }
   STAGE.race.forEach(([x, y], i) => {
     const at = 450 + scroll - y;
-    light.add(x, at, 96, '#ff6a1e', .34 + .05 * Math.sin(time * 2.3 + i * 1.7));
+    if (i % 2) light.add(x, at, 84, '#ff6a1e', (.08 + Math.max(0, x - 170) * .0026) * (1 + .15 * Math.sin(time * 2.3 + i * 1.7)));
     if (i) {
-      const [px, py] = STAGE.race[i - 1], k = (time * .55 + i * .37) % 1;
-      for (let n = 0; n < 3; n++) { const t = (k + n / 3) % 1; water.glow.rect(Math.round(px + (x - px) * t + Math.sin(n * 3 + i) * 2), Math.round(450 + scroll - py + (py - y) * t), 2, 2, EMBERS[n]); }
+      const [px, py] = STAGE.race[i - 1], k = (time * .4 + i * .37) % 1;
+      for (let n = 0; n < 3; n++) { const t = (k + n / 3) % 1; water.glow.rect(Math.round(px + (x - px) * t + Math.sin(n * 3 + i) * 2), Math.round(450 + scroll - py + (py - y) * t), 2, 1, SLAG[n]); }
     }
   });
 }

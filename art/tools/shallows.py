@@ -1,7 +1,8 @@
 """Sector 1, the reef lanes at first light, painted whole.
 
 Up the route: a broken atoll, Pearl Bank drying on the west with the coral wall across the lane from it, the ORION STAR on her reef,
-The Needles, Lantern Cay with its village and its light, then the outer reef where the old picket forts stand and VESPER waits.
+The Needles, Lantern Cay with its village and its light, then the outer reef where VESPER waits: the picket's old forts,
+her cruiser on the bottom, a blue hole and two cays nobody has named.
 """
 from functools import lru_cache
 
@@ -10,6 +11,8 @@ from scipy import ndimage
 
 import aseio
 import castaways
+import crown as warships
+import flats
 import flora
 import harbour
 import palette
@@ -38,7 +41,7 @@ def wall(c, shape, top, steep=5, lee=26, ragged=7):
 class Shallows(Chart):
     def __init__(self):
         super().__init__(LENGTH, LOOP, seed=71)
-        self.reefs, self.coasts, self.flats, self.turn = [], [], [], 0
+        self.reefs, self.coasts, self.flats, self.pits, self.turn = [], [], [], [], 0
         self.rough = self.fractal(26, 3)
 
     # the sea floor
@@ -79,6 +82,16 @@ def picture(model, size, foot=None, **turn):
     return structures.show(model, size, foot=foot, **turn).image()
 
 
+def hole(c, x, y, r):
+    """A blue hole: the roof of a cave fallen in, sixty fathoms straight down through the shelf."""
+    for dy in (0, -c.span):
+        wide = np.hypot(c.x - x, (c.y - y - dy) * 1.06) + (c.fractal(16, 2) - .5) * 13
+        c.raise_to(np.clip(1 - np.maximum(wide - r - 14, 0) / 26, 0, 1) ** .8 * 212)
+        c.depth = np.where(wide < r + 3, 128, c.depth)
+        c.depth = np.where(wide < r - 1, 44 - np.clip((r - 1 - wide) / 6, 0, 1) * 44, c.depth)
+        c.pits.append(wide - r)
+
+
 def lay_floor(c):
     # atoll: one broken ring, high on the weather side, a pass to the east and sand spilled out of it
     c.shelf([(-40, 640), (30, 628), (84, 582), (116, 510), (126, 420), (118, 330), (92, 240), (52, 176), (-6, 142), (-40, 140)], 176, steep=6, lee=34)
@@ -115,11 +128,17 @@ def lay_floor(c):
     for x, side in ((84, -1), (188, 1)):
         c.shelf([(x, 4100), (x - side * 16, 4330), (x + side * 6, 4600), (x - side * 12, 4900), (x + side * 8, 5200), (x - side * 10, 5500), (x + side * 4, 5800), (x, 6080),
                  (135 + side * 170, 6080), (135 + side * 170, 4100)], 34, steep=18, lee=40, ragged=18)
+    # a sandy lagoon over the drowned cruiser, tide bars at the head of the reef
+    c.flats.append(c.shelf([(300, 4640), (252, 4650), (238, 4700), (246, 4770), (300, 4790)], 206, steep=12, lee=34, ragged=8))
+    for bar in ([(-40, 5830), (16, 5836), (50, 5868), (58, 5900), (30, 5878), (-40, 5862)], [(-40, 5914), (12, 5918), (44, 5944), (28, 5950), (-40, 5940)]):
+        c.flats.append(c.shelf(bar, 214, steep=6, lee=16, ragged=6))
+    with c.aside(300):
+        hole(c, 24, 5104, 41)
+    c.shelf([(-40, 5380), (40, 5372), (98, 5330), (104, 5280), (70, 5244), (-40, 5226)], 150, steep=9, lee=30, ragged=8)
+    c.shelf([(180, 4650), (176, 4740), (200, 4800), (236, 4790), (262, 4660), (270, 4560), (228, 4540)], 118, steep=16, lee=30, ragged=9)
     # scour: passes and drains
     c.cut([(-30, 392), (40, 372), (88, 330), (140, 306), (196, 312)], 8, 34)
-    c.cut([(-30, 1230), (20, 1216), (52, 1240), (92, 1212), (150, 1218)], 3, 120, 5)
-    c.cut([(-30, 1430), (30, 1452), (66, 1420), (104, 1436), (160, 1410)], 4, 104, 6)
-    c.cut([(-30, 1050), (24, 1062), (60, 1020), (110, 1008)], 3, 124, 5)
+    c.count += 3
     c.cut([(300, 1236), (250, 1252), (214, 1226), (160, 1240)], 8, 40)
     c.cut([(20, 3130), (66, 3108), (108, 3120), (150, 3092), (200, 3088)], 11, 66)
     c.cut([(300, 2090), (240, 2100), (190, 2070), (150, 2080)], 10, 30)
@@ -132,6 +151,11 @@ def lay_coasts(c):
     c.coast([(-40, 3742), (30, 3744), (84, 3706), (112, 3634), (114, 3540), (98, 3450), (72, 3376), (44, 3318), (24, 3250), (18, 3180), (30, 3120), (58, 3070), (92, 3030), (114, 2960),
              (122, 2860), (112, 2752), (96, 2660), (92, 2580), (98, 2510), (86, 2462), (62, 2456), (44, 2500), (16, 2540), (-40, 2560)], .16, 8)
     c.coast([(300, 3850), (252, 3838), (232, 3790), (234, 3720), (256, 3668), (300, 3650)], .2, 6)
+    with c.aside(330):
+        c.coast([(300, 4242), (270, 4240), (250, 4214), (246, 4176), (252, 4138), (270, 4112), (300, 4108)], .75, 5)
+        c.coast([(300, 5574), (270, 5570), (253, 5540), (256, 5496), (251, 5462), (266, 5436), (300, 5430)], .55, 6)
+        c.coast([(-40, 4884), (0, 4886), (20, 4868), (24, 4838), (11, 4822), (-40, 4826)], .8, 4)
+        c.coast([(-40, 5344), (20, 5342), (58, 5332), (80, 5312), (84, 5290), (66, 5270), (36, 5264), (4, 5256), (-40, 5258)], .7, 4)
 
 
 NEEDLES = ((232, 2412, 30, 112, 3, 4), (196, 2352, 17, 74, 5, 2), (258, 2316, 21, 84, 8, 3), (224, 2296, 9, 34, 12, 1), (216, 2560, 19, 88, 21, 3), (240, 2600, 9, 34, 14, 1), (246, 2700, 25, 98, 9, 4),
@@ -191,22 +215,9 @@ def floor_art(c):
     c.depth = np.where(grass & (meadow > .74), c.depth * .8, c.depth)
     c.depth = np.where(grass & (meadow > .82), c.depth * .86, c.depth)
     c.bed.lay(grass & (meadow > .8) & (blade > .6), "reef", 1)
+    for d in c.pits:
+        c.bed.lay((d > 1) & (d < 7 + fine * 7) & (grain > .56) & (c.depth > 100), "fan", step)
     c.surf = np.maximum(c.surf, np.clip(1.25 - np.abs(front + 6) / 11, 0, 1) * np.clip(face * 2 + .15, 0, 1) * np.clip(c.fractal(19, 2) * 2.6 - .5, .15, 1) * (c.depth > 90))
-
-
-def pearl(c):
-    """The bank at low water: long bars the ebb has combed, gutters draining between them, all of it the inside of a shell."""
-    d = c.distance(c.mask([(-40, 1580), (30, 1590), (78, 1548), (104, 1464), (108, 1350), (96, 1210), (80, 1090), (60, 976), (28, 900), (-40, 872)]))
-    swale = np.sin((c.x * 1.0 - (c.y - 900) * .36 + (c.fractal(70, 2) - .5) * 120) * .082) * .5 + .5
-    drains = np.clip((205 - c.depth) / 90, 0, 1)
-    height = swale * .8 + c.fractal(46, 3) * .75 - drains * 1.2 - np.clip((d + 22) / 30, 0, 1) * .9
-    bars = ndimage.binary_opening((height > .52) & (d < 0), iterations=3)
-    size, count = ndimage.label(bars)
-    small = np.nonzero(np.bincount(size.ravel()) < 700)[0]
-    bars &= ~np.isin(size, small)
-    c.land |= bars
-    c.bank, c.swell = bars, height
-    c.bankside = d < 14
 
 
 def dry_art(c):
@@ -218,9 +229,11 @@ def dry_art(c):
         rock = np.where(k <= d + .01, r, rock)
     rock = np.where(c.bank | (c.bankside & (d > 20)), 0, rock)
     shell = c.bankside & (d > 12)
-    beach = ~dry & (away <= 4 + 7 * np.clip(c.fractal(15, 2) * 1.6 - .3, 0, 1)) & (away <= 8.5) & (rock < .5)
+    with c.aside(370):
+        apron = 9 + c.fractal(12, 2) * 9
+    beach = ~dry & (away <= 4 + 7 * np.clip(c.fractal(15, 2) * 1.6 - .3, 0, 1)) & (away <= 8.5) & (rock < .5) & ~c.creek
     c.beach = beach
-    c.raise_to(np.where(rock < .5, 249 - away * 2.6, 216 - away * 13).clip(0) * (away < 30) * ~dry)
+    c.raise_to(np.where(rock < .5, 249 - away * 2.6 - np.maximum(away - apron, 0) * 7, 216 - away * 13).clip(0) * ~dry * ~c.creek)
     c.bed.lay((beach | (dry & (ndimage.distance_transform_edt(dry) < 4))) & ~shell, "sand", 2)
     c.bed.lay((beach | c.bank) & shell, "pearl", 3)
     c.bed.lay(beach & ~shell & (away > 4.5), "sand", 1)
@@ -228,12 +241,9 @@ def dry_art(c):
     lit = c.relief(ndimage.gaussian_filter(drift * 9 + fine * 1.5, 1), 1)
     sand = 3 + (lit > .3) - (lit < -.34)
     c.ground.lay(dry & ~shell, "sand", np.where(inland < 2.2, 2, sand))
-    # the bank
-    rib = np.sin((c.x * .5 + c.y * .86 + c.fractal(30, 2) * 34) * 1.05)
-    crown = ndimage.gaussian_filter(c.swell, 2)
-    tone = 3 + (crown > .72 + (fine - .5) * .1).astype(int) + (crown > 1.2 + (fine - .5) * .16)
-    c.ground.lay(c.bank, "pearl", tone)
-    c.ground.shift(c.bank & (rib > .6) & (fine > .44) & (inland > 5) & (drift > .42), -1)
+    with c.aside(380):
+        flats.sand(c)
+    c.count += 2
     # weather coast: ledges broken off at the tide line
     ledge = c.fractal(8, 2)
     shelfy = (rock > .5) & (away < 5.5) & ~dry & (ledge > .5) & (away > 0)
@@ -341,32 +351,46 @@ def orion(c):
     c.add(palm(3), 60, 1868, 14, "palm")
 
 
+def cruiser(c):
+    """The picket's cruiser, whole but for her back, three fathoms down in water you could read through."""
+    for part, x, y, heading in (("stern", 236, 4614, 28), ("bow", 202, 4722, 15)):
+        shot = structures.show(structures.scaled(warships.dreadnought(part), .86), (121, 141), heading=heading, roll=5)
+        image = shot.image()
+        grown = c.noise(7)[:image.shape[0], :image.shape[1]] > .72
+        fathom = np.clip(np.floor((30 - shot.height) / 9), 0, 3)[..., None] * .07
+        image[..., :3] = np.minimum(255, image[..., :3] * (.86 - fathom) + np.array([30, 108, 122]) * (.3 + fathom))
+        image[grown & (image[..., 3] > 0), :3] = palette.rgb("reef", 1)
+        c.sink(image, x, y)
+
+
 def forts(c):
-    for x, y, gun in ((28, 4430, True), (246, 4985, False), (222, 5046, True), (30, 5700, False)):
+    for x, y, gun in ((28, 4430, True), (30, 5700, False)):
         c.add(picture(castaways.fort(gun), (61, 81), (30, 54)), x, y, 24, wet=True)
+    with c.aside(430):
+        cruiser(c)
     fallen = structures.show(castaways.fort(True).moved(dz=-9), (91, 91), heading=40, roll=64, pitch=10)
     image, up = fallen.image(), fallen.height
     dry, sunk = image.copy(), image.copy()
     dry[up < .6] = 0
     sunk[..., :3] = np.where(up[..., None] < .6, sunk[..., :3] * .5 + np.array([26, 100, 116]) * .5, sunk[..., :3])
-    c.sink(sunk, 44, 5320)
-    c.add(dry, 44, 5320, 10, wet=True)
+    c.sink(sunk, 230, 5046)
+    c.add(dry, 230, 5046, 10, wet=True)
 
 
 def furnish(c):
     orion(c)
     forts(c)
+    flats.camp(c, palms)
     for x, y, k in ((128, 1132, 5), (132, 1172, 4), (124, 1092, 3)):
         c.add(picture(castaways.racks(k), (41, 41), heading=-14), x, y, 3)
-    c.add(picture(flora.hut(12, 9), (25, 25)), 24, 1296, 7)
-    c.add(picture(structures.skiff(), (25, 29), heading=62, roll=16), 70, 1262, 3)
     c.add(picture(structures.skiff(), (25, 29), heading=-28, roll=-14), 40, 3150, 3)
     palms(c, (20, 572), (34, 560), (46, 552), (60, 536), (70, 516), (76, 494), (76, 468), (6, 566), (102, 392), (99, 374), (30, 224), (58, 236), (72, 262), (12, 218),
-          (26, 1330), (36, 1312), (24, 1304), (238, 3812), (246, 3700), (250, 3672), (240, 3740),
+          (238, 3812), (246, 3700), (250, 3672), (240, 3740),
           (92, 2594), (100, 2680), (112, 2770), (118, 2850), (116, 2920), (104, 2986), (34, 3160), (52, 3290), (70, 3330), (84, 3374), (96, 3430), (108, 3500), (112, 3570), (108, 3640), (88, 3690),
-          (30, 3240), (24, 3206), (86, 3060), (40, 3058), (66, 2546))
+          (30, 3240), (24, 3206), (86, 3060), (40, 3058), (66, 2546), (258, 4214), (254, 4190), (264, 4186), (260, 4140), (256, 5532), (264, 5546), (254, 5476), (266, 5452), (8, 4866), (58, 5318), (66, 5304), (50, 5324), (22, 5328), (30, 5274))
+    c.add(picture(structures.seaplane(), (51, 51), heading=128, roll=11), 56, 5288, 5)
     deep = c.green & (c.d < -17) & (c.high < 5)
-    wood(c, deep & ~((c.x > 20) & (c.y > 2985) & (c.y < 3275)) & ~((c.y < 2560) & (c.y > 2440)), 5)
+    wood(c, deep & ~((c.x > 20) & (c.y > 2985) & (c.y < 3275)) & ~((c.y < 2560) & (c.y > 2440)) & ~((c.y > 5240) & (c.y < 5360) & (c.x > 30)), 5)
     stones(c, (12, 618, 16, 8), (40, 610, 11, 6), (66, 584, 13, 7), (88, 552, 9, 5), (58, 606, 7, 4), (124, 3560, 12, 7), (122, 3646, 15, 9), (104, 3712, 12, 7), (134, 3610, 8, 4),
            (222, 3850, 14, 8), (216, 3808, 9, 5), (238, 3868, 10, 6), (110, 2524, 12, 7), (104, 2476, 14, 8), (74, 2438, 10, 5), (118, 2556, 8, 4), (216, 3336, 11, 5), (228, 3350, 8, 4))
     for n in NEEDLES:
@@ -380,9 +404,12 @@ def finish(c):
     c.ground.shift(c.shade & c.ground.on, -1)
     wet = c.shade & ~c.land
     c.stand()
+    with c.aside(440):
+        flats.grass(c)
     c.land |= c.solid
     c.wet = wet
     c.shore = np.minimum(48, ndimage.distance_transform_edt(~c.land))
+    flats.quiet(c)
 
 
 def coded(c):
@@ -395,7 +422,9 @@ def build(props=True):
     c = Shallows()
     lay_floor(c)
     lay_coasts(c)
-    pearl(c)
+    with c.aside(400):
+        flats.bank(c)
+    c.count += 5
     floor_art(c)
     dry_art(c)
     hills(c)
@@ -413,7 +442,9 @@ LIFE = [
     dict(sprite="ray", x=160, y=880, vx=-3, vy=-6, layer="under"),
     dict(sprite="shoal", x=182, y=1010, layer="under"),
     dict(sprite="skiff_moored", x=112, y=1226, layer="sea"),
-    dict(sprite="gull", tag="sw", x=150, y=1420, vx=-12, vy=-8, count=4, layer="air"),
+    *(dict(sprite="wader", tag=tag, x=x, y=y, layer="shore") for tag, x, y in (("egret", 52, 1174), ("egret", 71, 1176), ("egret", 34, 1052), ("egret", 36, 1536), ("egret", 42, 1440),
+                                                                               ("piper", 78, 1202), ("piper", 74, 1196), ("piper", 80, 1190), ("piper", 40, 976), ("piper", 34, 982), ("piper", 56, 1524), ("piper", 60, 1518))),
+    dict(sprite="gull", tag="sw", x=176, y=1580, vx=-12, vy=-8, count=4, layer="air"),
     dict(sprite="shoal", x=170, y=1560, layer="under"),
     dict(sprite="gull", tag="nw", x=92, y=1960, vx=-10, vy=12, count=6, layer="air"),
     dict(sprite="ray", x=150, y=2240, vx=3, vy=-6, layer="under"),
@@ -425,7 +456,7 @@ LIFE = [
     dict(sprite="shoal", x=196, y=3500, layer="under"),
     dict(sprite="gull", tag="se", x=186, y=3960, vx=12, vy=-9, count=5, layer="air"),
     dict(sprite="ray", x=192, y=4560, vx=-3, vy=-6, layer="under"),
-    dict(sprite="shoal", x=76, y=5120, layer="under"),
+    dict(sprite="shoal", x=84, y=5190, layer="under"),
 ]
 MOORED = {"skiff_moored": (9, 22), "skiff": (9, 22), "seaplane": (38, 32)}
 
@@ -445,7 +476,7 @@ def tiles():
             w, h = MOORED[e["sprite"]]
             row = LOOP[1] - e["y"]
             solid[row - h // 2:row + h // 2, max(0, e["x"] - w // 2):e["x"] + w // 2] = True
-    stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.lanes(solid)), ART / "world/sector1.json")
+    stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json")), ART / "world/sector1.json")
 
 
 JOBS = {"world/shallows": tiles}

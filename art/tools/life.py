@@ -46,6 +46,65 @@ def ray_frames():
     return [forge.render(ray(np.sin(k * np.pi / 4)), (29, 29), forge.spin(205), cast=.6).image() for k in range(8)]
 
 
+EGRET = ("""
+..w...
+.aw...
+..w...
+..www.
+..wwws
+...ws.
+...k..
+...k..""", """
+......
+..w...
+.aw...
+..www.
+..wwws
+...ws.
+..k.k.
+..k...""", """
+......
+......
+..www.
+.wwwws
+.w.ws.
+.a.k..
+...k..
+......""")
+PIPER = ("""
+......
+......
+......
+.kb...
+..bbb.
+..wwb.
+...k..
+......""", """
+......
+......
+......
+......
+.kbb..
+..bbb.
+..wwb.
+..k.k.""")
+
+
+def waders():
+    """Egrets stalking the pools, sandpipers running the tide line."""
+    ink = dict(w=("ivory", 5), s=("ivory", 3), a=("amber", 3), k=("slate", 0), b=("timber", 1))
+    def cut(text):
+        image = np.zeros((9, 7, 4), np.uint8)
+        for r, line in enumerate(text.strip("\n").splitlines()):
+            for q, mark in enumerate(line):
+                if mark in ink:
+                    image[r, q] = (*palette.rgb(*ink[mark]), 255)
+        return image
+    egret, piper = [cut(t) for t in EGRET], [cut(t) for t in PIPER]
+    order = [egret[0], egret[0], egret[1], egret[0], egret[2], egret[1]], [piper[0], piper[1], piper[0], piper[1], piper[0], piper[0]]
+    return [*order[0], *order[1]], [1400, 900, 500, 1100, 700, 600, 160, 140, 160, 140, 900, 700], [("egret", 0, 5), ("piper", 6, 11)]
+
+
 def shoal_frames(size=(37, 29), count=15, seed=4, frames=8):
     """Small fish holding station and shuffling: each is two or three dark pixels with a flank that flashes on the turn."""
     rng = np.random.default_rng(seed)

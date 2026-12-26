@@ -52,6 +52,7 @@ def water_tiles():
 def wildlife():
     gulls, tags = life.gull_frames()
     plain("gull", gulls, [90, 80, 80, 110, 80, 90] * 4, tags)
+    plain("wader", *life.waders())
     plain("ray", life.ray_frames(), [140] * 8, [("swim", 0, 7)], "under")
     plain("shoal", life.shoal_frames(), [160] * 8, [("swim", 0, 7)], "under")
     for name, boat in life.BOATS.items():

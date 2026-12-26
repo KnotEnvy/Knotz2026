@@ -53,12 +53,12 @@ Columns: 8
 132  74  60	rust 2
 178 116  80	rust 3
 214 166 116	rust 4
- 70  74 104	pearl 0
-112 112 134	pearl 1
-144 140 154	pearl 2
-174 166 170	pearl 3
-200 190 184	pearl 4
-222 214 202	pearl 5
+112  88  84	pearl 0
+150 124 108	pearl 1
+184 156 128	pearl 2
+208 182 146	pearl 3
+224 202 164	pearl 4
+240 222 186	pearl 5
  26  30  54	karst 0
  48  50  76	karst 1
  82  78  98	karst 2
@@ -71,3 +71,7 @@ Columns: 8
  72 100  58	scrub 2
 118 130  66	scrub 3
 170 164  88	scrub 4
+ 58  96 118	pool 0
+ 96 142 152	pool 1
+150 180 176	pool 2
+234 202 170	pool 3

@@ -44,6 +44,7 @@ def cranes():
 
 BOATS = {
     "coaster": dict(make=H.coaster, size=(45, 131), heading=0, sway=2),
+    "liner": dict(make=H.liner, size=(55, 235), heading=0, sway=1),
     "tug": dict(make=H.tug, size=(31, 45), heading=0, sway=6),
     "workboat": dict(make=H.workboat, size=(23, 37), heading=0, sway=8),
     "barge": dict(make=H.barge, size=(35, 67), heading=0, sway=3),
