@@ -2,7 +2,7 @@ import { art } from '../../core/atlas.js';
 import { rgba, color } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, CYAN } from '../../fx/effects.js';
-import { blast, smoulder, splash, debris, flotsam, slick } from '../../fx/combat.js';
+import { blast, smoulder, splash, debris, slick } from '../../fx/combat.js';
 import { lightningAt } from '../../../timeline.js';
 import { CELL } from '../../core/atlas.js';
 import { hot } from '../common.js';
@@ -24,6 +24,9 @@ const RUIN = art('bosses/leviathan_ruin');
 const FLAME = art('bosses/leviathan_fire');
 const RADAR = art('bosses/leviathan_radar');
 const ROLLS = [0, 1, 2, 3].map(n => art('bosses/leviathan_sink_' + n));
+const PLUNGE = art('bosses/leviathan_plunge');
+const ADRIFT = art('bosses/leviathan_adrift');
+const WORK = art('bosses/leviathan_work');
 const EACH = 16;
 
 const HEART_AT = 778;
@@ -35,7 +38,7 @@ const SLIDE = 290;
 const SHADE = 9;
 const QUAY = 802;
 const BRIDGE = 500;
-const FUNNELS = [[-30, 158], [-30, 183]];
+const FUNNELS = [[-30, 176], [-30, 199]];
 const LENSES = [[-74, 127], [78, 127]];
 const TUBES = [[-48, 494], [48, 494]];
 const AERIALS = [[38, 172, 1], [41, 839, 3]];
@@ -46,10 +49,22 @@ const SIDES = [[0, 50], [5, 64], [14, 74], [26, 80], [118, 80], [130, 100], [498
   [1012, 64], [1038, 42], [1052, 22], [1060, 5]];
 const FIRES = [
   [],
-  [[-30, 150, 0], [40, 176, 0], [-62, 108, 1], [20, 66, 1]],
+  [[-30, 170, 0], [40, 176, 0], [-62, 108, 1], [20, 66, 1]],
   [[-52, 512, 0], [30, 516, 0], [-118, 520, 1], [122, 512, 0], [86, 524, 1]],
 ];
 const WOUNDS = [[-46, 100, 0], [2, 100, 0], [58, 108, 1]];
+const TOWER = ['intact', 'struck', 'gutted'];
+const TOWER_LIGHTS = ['lights', 'fewer', 'least'];
+const STRUCK = [[], [[-36, 520, 1], [15, 522, 1], [-13, 548, 1], [-84, 345, 1], [-80, 296, 1]], [[-2, 550, 2], [-13, 524, 1], [38, 514, 1], [-44, 504, 1], [18, 537, 1], [-82, 440, 1]]];
+const ALIGHT = [[], [[-13, 547, 1], [15, 524, 1]], [[-4, 549, 0], [8, 547, 1], [-13, 526, 1], [38, 514, 1]]];
+const DRIFT = [[-108, 8, 'baulk'], [-84, 46, 'float'], [-44, 62, 'hatch'], [-4, 76, 'boat'], [46, 58, 'drums'], [90, 40, 'baulk'], [112, 4, 'spar'], [-118, 52, 'drums'], [22, 98, 'hatch']];
+const SWELLS = [[0, 22, 236, 2.8, 0.6, 9], [0.7, 12, 150, 2.2, 0.35, 6]];
+const AFLOAT = 2.2;
+const LIFT = [-84, 345];
+const RAIL = [83, 270, 432];
+const SCARS = [[1, -80, 296, 0], [2, -82, 440, 1], [2, 84, 352, 0]];
+const HANDS = [[-72, 300, 336, 0], [-96, 352, 322, 3.1], [-73, 362, 410, 1.2], [-95, 420, 396, 5.5], [72, 262, 300, 2], [94, 330, 372, 4.4], [72, 380, 432, 0.7]];
+const CAP = color('#fffae6'), COAT = color('#4e4a6a');
 const HURTS = [[0.26, 41, 840, 0], [0.2, -84, 786, 0], [0.14, -40, 824, 1], [0.09, 86, 700, 0], [0.05, 84, 770, 1]];
 const SODIUM = color('#ffa860'), COLD = color('#cfe0e8'), BEAM = color('#cfe8da'), STORM = color('#8ff0c4'), VOID = color('#8a3cff'), RED = color('#ff5548'),
   REFLECT = color('#e88a3a');
@@ -66,7 +81,7 @@ const beam = s => {
 
 function recall(b, view) {
   let m = memo.get(b);
-  if (!m) memo.set(b, (m = { phase: 1, since: -9, bursts: [], crew: new Map(), arc: null, arcAt: 0, along: b.along / 2, rate: 0, fired: { [-1]: -9, 1: -9 }, hurt: false }));
+  if (!m) memo.set(b, (m = { phase: 1, since: -9, bursts: [], crew: new Map(), arc: null, arcAt: 0, along: b.along / 2, rate: 0, fired: { [-1]: -9, 1: -9 }, hurt: false, tower: 0, gantry: RAIL[1], laden: true }));
   if (m.phase !== b.phase) {
     m.phase = b.phase;
     m.since = view.time;
@@ -91,28 +106,21 @@ const FOOTING = (() => {
   return { left, top, cols, rows, cells };
 })();
 
-function footing(sea, x, y) {
-  const land = (sea.lands[sea.landCount++] ||= {});
-  land.solid = FOOTING;
-  land.x = x;
-  land.y = y;
-}
-
 function hull(b, m, ship, view) {
   const { sea } = view, lit = b.phase === 3 ? 'dim' : 'lights', since = view.time - m.since, flash = hot(b);
   let dark = b.age < 1.7 || (b.phase > 1 && since < 0.7 && Math.floor(since * 19) % 3 === 0);
   if (b.phase === 3 && since > 1.1 && Math.floor(view.time * 7.3) % 9 === 0) dark = true;
-  footing(sea, ship.x, ship.y(0));
+  sea.deck(FOOTING, ship.x, ship.y(0));
   for (const part of PARTS) {
     const top = ship.y(part.to), low = ship.y(part.from);
     if (low < -4 - SHADE || top > 454) continue;
-    const y = ship.y(part.anchor), stern = part.name === 'stern';
-    const look = part.name === 'cross' && b.phase === 3 && since > 0.3 ? 'wreck' : stern && m.hurt ? 'hurt' : 'intact', frame = part.sprite.tag(look)[0];
+    const y = ship.y(part.anchor), stern = part.name === 'stern', cross = part.name === 'cross';
+    const look = cross ? (b.phase === 3 && since > 0.3 ? 'wreck' : TOWER[m.tower]) : stern && m.hurt ? 'hurt' : 'intact', frame = part.sprite.tag(look)[0];
     sea.shadow(part.sprite, frame, ship.x, y, SHADE);
     sea.vessel(part.sprite, frame, ship.x, y, { wake: 0, reach: 0, wash: 0.8, flash });
     if (dark || (stern && b.phase > 1)) continue;
     const guns = b.turretsAlive, waking = b.age < 2.5 || (b.phase === 1 && b.age < 2.9 && Math.floor(b.age * 22) % 2);
-    const tag = waking ? 'dim' : part.name === 'cross' && b.phase === 3 ? null : !stern ? lit : guns > 2 ? 'lights' : guns > 0 ? 'dim' : null;
+    const tag = waking ? 'dim' : cross ? (b.phase === 3 ? null : TOWER_LIGHTS[m.tower]) : !stern ? lit : guns > 2 ? 'lights' : guns > 0 ? 'dim' : null;
     if (tag) sea.glow.frame(part.sprite, part.sprite.glow[part.sprite.tag(tag)[0]], ship.x, y);
   }
 }
@@ -137,6 +145,48 @@ function quarterdeck(b, m, ship, view) {
   for (const [dx, s, size] of [[-46, 100, 1], [0, 100, 1], [-60, 110, 0], [58, 108, 0]]) m.bursts.push({ at: view.time + (dx + 60) * 0.002, dx, s, size });
 }
 
+function tower(b, m, view) {
+  const hp = b.hp / b.maxHp, want = b.phase > 2 || (b.phase === 2 && hp < 0.533) ? 2 : b.phase === 2 && hp < 0.667 ? 1 : 0;
+  while (m.tower < want) {
+    STRUCK[++m.tower].forEach(([dx, s, size], i) => m.bursts.push({ at: view.time + i * 0.12, dx, s, size }));
+    if (m.tower === 2) m.bursts.push({ at: view.time + 0.3, dx: RAIL[0], s: m.gantry, size: 2 });
+  }
+}
+
+function ablaze(view, x, y, small, i) {
+  const { sea, fx, light } = view, t = view.time;
+  if (y < -10 || y > 460) return;
+  sea.glow.frame(FLAME, FLAME.glow[FLAME.at(t + i * 0.37, small ? 'small' : 'big')], x, y);
+  if (!small) light.add(x, y, 26, SODIUM, 0.38 + 0.12 * Math.sin(t * 17 + i * 2));
+  if (fx.random() < view.dt * (small ? 1.6 : 3.2)) smoulder(view, x + fx.random(-2, 2), y - 3, small, true);
+}
+
+function walls(b, m, ship, view) {
+  const { sea } = view, t = b.age, onto = (frame, dx, s) => {
+    const y = ship.y(s);
+    if (y < -20 || y > 470) return false;
+    sea.surface.sprite(WORK, frame, ship.x + dx, y);
+    if (WORK.glow) sea.glow.frame(WORK, WORK.glow[frame], ship.x + dx, y);
+    return true;
+  };
+  for (const [stage, dx, s, n] of SCARS) if (m.tower >= stage) onto(WORK.tag('scar')[0] + n, dx, s);
+  const beat = t % 10, down = beat < 3.5 ? 0 : beat < 4.7 ? (beat - 3.5) / 0.4 : beat < 7.3 ? 3 : beat < 8.5 ? 3 - (beat - 7.3) / 0.4 : 0;
+  if (onto(m.tower ? WORK.tag('jam')[0] : WORK.tag('lift')[0] + Math.round(down), ...LIFT) && m.tower) ablaze(view, ship.x + LIFT[0], ship.y(LIFT[1]) - 2, true, 50);
+  if (m.tower < 2) {
+    const run = t % 16, k = Math.min(1, (run < 8 ? run : run - 8) / 6), e = k * k * (3 - 2 * k);
+    m.gantry = Math.round(run < 8 ? RAIL[1] + (RAIL[2] - RAIL[1]) * e : RAIL[2] - (RAIL[2] - RAIL[1]) * e);
+    m.laden = run < 7 || run >= 15;
+  }
+  if (onto(WORK.tag(m.tower > 1 ? 'broken' : m.laden ? 'gantry' : 'bare')[0], RAIL[0], m.gantry) && m.tower > 1) ablaze(view, ship.x + RAIL[0] + 4, ship.y(m.gantry), true, 51);
+  HANDS.forEach(([dx, from, to, lag], n) => {
+    if (m.tower > (n % 2 ? 0 : 1)) return;
+    const u = (t * 0.11 + lag * 0.13) % 2, k = Math.min(1, Math.max(0, ((u < 1 ? u : 2 - u) - 0.1) / 0.8)), y = ship.y(Math.round(from + (to - from) * k));
+    if (y < 0 || y > 452) return;
+    sea.surface.rect(ship.x + dx, y, 1, 1, CAP);
+    sea.surface.rect(ship.x + dx, y + 1, 1, 1, COAT);
+  });
+}
+
 function lamps(b, ship, view) {
   const { light } = view;
   if (b.age < 2.5) return;
@@ -148,7 +198,7 @@ function lamps(b, ship, view) {
     for (let dx = -84; dx <= 84; dx += 42) glow(dx, 199, 20, SODIUM, 0.3);
     for (const dx of [-60, 0, 60]) glow(dx, 122, 22, SODIUM, 0.26);
   }
-  if (b.phase < 3) for (let dx = -60; dx <= 60; dx += 40) glow(dx, 528, 19, SODIUM, 0.32);
+  if (b.phase < 3) for (const dx of [-60, 60]) glow(dx, 528, 19, SODIUM, 0.32);
   for (let s = 250; s < 740; s += 56) {
     glow(-75, s, 15, COLD, 0.22);
     glow(75, s + 28, 15, COLD, 0.22);
@@ -279,16 +329,10 @@ function ruins(b, m, ship, view) {
 }
 
 function burning(b, m, ship, view) {
-  const { sea, fx, light } = view, t = view.time, hp = b.hp / b.maxHp;
-  const flame = (dx, s, small, i) => {
-    const x = ship.x + dx, y = ship.y(s);
-    if (y < -10 || y > 460) return;
-    sea.glow.frame(FLAME, FLAME.glow[FLAME.at(t + i * 0.37, small ? 'small' : 'big')], x, y);
-    if (!small) light.add(x, y, 26, SODIUM, 0.38 + 0.12 * Math.sin(t * 17 + i * 2));
-    if (fx.random() < view.dt * (small ? 1.6 : 3.2)) smoulder(view, x + fx.random(-2, 2), y - 3, small, true);
-  };
+  const t = view.time, hp = b.hp / b.maxHp, flame = (dx, s, small, i) => ablaze(view, ship.x + dx, ship.y(s), small, i);
   for (let phase = 1; phase < b.phase; phase++) FIRES[phase].forEach(([dx, s, small], i) => flame(dx, s, small, i + phase * 5));
   if (m.hurt) WOUNDS.forEach(([dx, s, small], i) => flame(dx, s, small, i + 30));
+  if (b.phase === 2) for (let stage = 1; stage <= m.tower; stage++) ALIGHT[stage].forEach(([dx, s, small], i) => flame(dx, s, small, i + stage * 7 + 40));
   HURTS.forEach(([below, dx, s, small], i) => {
     if (hp >= below) return;
     if (!m['hurt' + i]) {
@@ -354,7 +398,9 @@ actor('boss:LEVIATHAN', (b, view) => {
   view.steer(STEAM + Math.max(0, m.rate), 0);
   view.mounts.set(b.id, { x, y });
   quarterdeck(b, m, ship, view);
+  tower(b, m, view);
   hull(b, m, ship, view);
+  walls(b, m, ship, view);
   gallery(b, m, ship, view);
   heart(b, m, ship, view);
   ruins(b, m, ship, view);
@@ -373,7 +419,7 @@ effect('broadside', (e, view) => {
   if (!at) return;
   memo.get(b).fired[e.value] = view.time;
   const y = at.y - (BRIDGE - 8 - b.along / 2);
-  for (let dx = 6; dx <= 128; dx += 11) {
+  for (let dx = 61; dx <= 128; dx += 11) {
     view.fx.burst(at.x + e.value * dx, y, 2, 46, 0.22, SPARK);
     if (view.fx.random() < 0.4) smoulder(view, at.x + e.value * dx, y + 2, true, true);
   }
@@ -460,7 +506,8 @@ function forepart(view, state, x, at, t) {
   if (u >= 1) return false;
   const since = t - CRACK, i = Math.min(ROLLS.length * EACH - 1, Math.floor(since < 4 ? since * 12 : 48 + (since - 4) * 10)), SINK = ROLLS[Math.floor(i / EACH)], frame = SINK.tag('roll')[0] + (i % EACH), cut = SINK.frames[frame];
   if (u < 0.5) sea.shadow(SINK, frame, x, y, SHADE);
-  sea.vessel(SINK, frame, x, y, { wake: 0, reach: 0 });
+  const bob = sea.vessel(SINK, frame, x, y, { wake: 0, reach: 0 });
+  if (!view.reduced && lightningAt(view.time, 4)?.flash > 0.3) view.low.sprite(SINK, SINK.tag('flash')[0] + (i % EACH), x, y + bob.y);
   const left = x - SINK.px + cut.ox, top = y - SINK.py + cut.oy;
   state.spot = [left + cut.w / 2, top + cut.h / 2];
   for (let i = 0; i < 3; i++) {
@@ -478,8 +525,34 @@ function forepart(view, state, x, at, t) {
   return true;
 }
 
+function wreckage(view, state, c) {
+  const { sea } = view, [cx, cy] = (state.adrift ||= [...state.spot]);
+  DRIFT.forEach(([dx, dy, tag], n) => {
+    const since = c + AFLOAT - n * 0.22, far = Math.hypot(dx, dy / 0.86);
+    if (since < 0) return;
+    let lift = 0, out = Math.min(1, since / 3) * 4;
+    SWELLS.forEach(([wait, from, to, life], swell) => {
+      const k = Math.min(1, (c - 0.7 - wait) / life), past = from + (to - from) * (1 - (1 - k) ** 2) - far;
+      if (k <= 0 || past < -8) return;
+      const ride = Math.exp(-Math.max(0, past) / 36);
+      lift += (past < 0 ? 1 + past / 8 : Math.cos(past / 8)) * ride * 3.6;
+      out += (1 - ride) * 6;
+      if (past >= 0 && !state['swell' + swell + n]) {
+        state['swell' + swell + n] = true;
+        if (!swell) splash(view, Math.round(cx + dx), Math.round(cy + dy) + 2, 0);
+      }
+    });
+    const x = Math.round(cx + dx * (1 + out / far)), y = Math.round(cy + dy * (1 + out / far));
+    if (!state['up' + n]) {
+      state['up' + n] = true;
+      splash(view, x, y, 0);
+    }
+    sea.vessel(ADRIFT, ADRIFT.tag(tag)[0], x, y - Math.round(lift), { wake: 0, wash: 0.6, reach: 0.7 });
+  });
+}
+
 function closing(view, state, x, y, c) {
-  const { sea, fx } = view, [cx, cy] = state.spot, n = view.dt * 30;
+  const { sea, fx, light } = view, [cx, cy] = state.spot, n = view.dt * 30;
   if (c < 0.7) {
     const r = 30 * (1 - c / 0.7) + 6;
     sea.under.frame(ROLLS[3], ROLLS[3].frames[ROLLS[3].tag('roll')[1]], x + 2, y + 6 + Math.round(c * 14), 0, rgba(120, 150, 170, 255 * (1 - c / 0.7)));
@@ -488,15 +561,34 @@ function closing(view, state, x, y, c) {
   }
   if (!state.closed) {
     state.closed = true;
-    splash(view, cx, cy, 2);
+    fx.play(PLUNGE, cx, cy + 10, { tag: 'wall', layer: 'low', sea: true });
+    for (const [dx, dy, wait] of [[-92, 14, 0.16], [84, 8, 0.28], [-18, 24, 0.44]]) fx.after(wait, (v, sx, sy) => splash(v, sx, sy, 2), cx + dx, cy + dy);
+    for (const [wait, from, to, life, foam, width] of SWELLS)
+      fx.after(wait, (v, sx, sy) => v.fx.ring(sx, sy, { from, to, life, foam, up: 0.5 * foam, width }), cx, cy);
+    sea.splat(cx, cy + 6, 96, 22, { up: 1, foam: 1, air: 1 });
+    light.flash(cx, cy - 30, 250, COLD, 0.9, 1.3);
     slick(view, cx - 4, cy + 8, 2, 9);
-    flotsam(view, cx, cy + 4, 4, 42);
   }
-  if (fx.random() < view.dt * 10 * Math.max(0.12, 1 - (c - 0.7) / 2.2)) {
+  const after = c - 0.7, fall = Math.max(0, 1 - Math.abs(after - 1.3) / 0.8), boil = Math.max(0, 1 - after / 3.2) ** 2;
+  for (let i = 0; i < 4 && after < 1.5; i++)
+    sea.splat(cx + fx.random(-94, 94), cy + 12 + fx.random(-5, 8), fx.random(8, 16), fx.random(4, 8), { foam: 0.9 * n, up: 0.3 * n, air: 0.7 * n });
+  for (let i = 0; i < 3 && fall > 0; i++) {
+    const px = cx + fx.random(-100, 100), py = cy + fx.random(-4, 22);
+    sea.splat(px, py, fx.random(4, 9), fx.random(3, 6), { foam: 0.8 * n * fall, up: 0.25 * n * fall, air: 0.6 * n * fall });
+    if (fx.random() < fall * 0.5) fx.particle(px, py - fx.random(10, 50), fx.random(-8, 8), fx.random(30, 80), fx.random(0.25, 0.5), FOAM, { fall: 160, sea: true });
+  }
+  if (boil > 0.02) {
+    sea.splat(cx + fx.random(-4, 4), cy + fx.random(-3, 3), 8 + 26 * boil, 6 + 18 * boil, { ring: 3, up: 0.3 * n * boil, foam: 0.5 * n * boil, air: 0.8 * n * boil });
+    if (fx.random() < view.dt * 26 * boil) {
+      const r = fx.random(5, 13) * (0.5 + 0.5 * boil);
+      sea.splat(cx + fx.random(-56, 56) * (0.4 + 0.6 * boil), cy + fx.random(-22, 26), r, r * 0.8, { up: 0.6 * boil, foam: 0.6 * boil, air: 0.9 });
+    }
+  }
+  if (fx.random() < view.dt * 10 * Math.max(0.06, 1 - after / 3)) {
     const r = fx.random(1.5, 4);
     sea.splat(cx + fx.random(-34, 30), cy + fx.random(-26, 30), r, r, { air: 0.9, up: 0.06, foam: 0.3 });
   }
-  if (fx.random() < view.dt * 5) sea.splat(cx + fx.random(-46, 40), cy + fx.random(-30, 40), fx.random(6, 12), fx.random(5, 10), { oil: 0.6 });
+  if (after < 3 && fx.random() < view.dt * 5) sea.splat(cx + fx.random(-46, 40), cy + fx.random(-30, 40), fx.random(6, 12), fx.random(5, 10), { oil: 0.6 });
 }
 
 effect('bossDown', (e, view, x, y) => {
@@ -513,7 +605,7 @@ effect('bossDown', (e, view, x, y) => {
       rain[0] *= ease;
       rain[3] *= ease;
     }
-    if (t < CRACK + HOLD) footing(v.sea, sx, at(0));
+    if (t < CRACK + HOLD) v.sea.deck(FOOTING, sx, at(0));
     afterpart(v, sx, at, t);
     if (t < CRACK) overload(v, sx, hy, t / CRACK);
     else {
@@ -523,6 +615,7 @@ effect('bossDown', (e, view, x, y) => {
       }
       if (t < CRACK + 2.5) release(v, sx, hy, (t - CRACK) / 2.5);
       if (!forepart(v, state, sx, at, t)) closing(v, state, sx, at(PIVOT), t - CRACK - ROLL);
+      if (t > CRACK + ROLL - AFLOAT) wreckage(v, state, t - CRACK - ROLL);
     }
     v.fx.after(0, sink);
   };
