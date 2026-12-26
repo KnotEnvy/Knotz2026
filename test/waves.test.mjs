@@ -35,7 +35,7 @@ test('courses mirror from side to side and never jump', () => {
 });
 
 test('every craft of a beat comes in over an edge of the field, and all of a wave leaves again', () => {
-  const heralded = new Set(['echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites']);
+  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites']);
   for (let stage = 1; stage <= 6; stage++)
     for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
       if (heralded.has(pattern)) continue;
@@ -71,7 +71,7 @@ test('the ribbon of sector 1 is round the lighthouse before it comes into view, 
   const { game, craft } = fly(1);
   assert.ok(craft.every(e => e.y <= 0));
   let ringed = 0;
-  watch(game, 9, () => {
+  watch(game, 14, () => {
     const light = 120 * game.stageTime - 4103, round = craft.filter(e => e.ring);
     for (const e of round) if (e.age > 0.05) assert.ok(Math.abs(Math.hypot(e.x - 150, e.y - light) - RINGS.light.r) < 3);
     if (round.length === craft.length && light > RINGS.light.r) ringed += FRAME;
@@ -108,6 +108,46 @@ test('no craft of a flock jumps, and a flock is as tough as the guns it meets', 
   assert.ok(tough('spread', 1) < tough('spread', 5) && tough('spread', 5) < tough('spread', 11));
   assert.ok(tough('pierce', 5) > tough('spread', 5));
   assert.deepEqual(ringAt('light', 0, 0), [RINGS.light.r, 0]);
+});
+
+const beat = (stage, name) => {
+  const at = STAGE_BEATS[stage].find(b => b[1] === name)[0], game = flying(stage, at);
+  game._spawnStageBeat(name);
+  return { game, boats: game.enemies.filter(e => e.type === 'turret') };
+};
+
+test('gunboats lie behind land, out of reach, and come out into open water before they fire', () => {
+  for (const stage of [1, 3]) {
+    const { game, boats } = beat(stage, 'ambush'), out = new Set();
+    assert.ok(boats.length >= 2);
+    watch(game, 14, () => {
+      for (const e of boats) {
+        if (!e.lee) out.add(e);
+        else assert.ok(e.fireAt === Infinity && (e.phasing || Math.abs(e.x - e.lee.to) < Math.abs(e.x - e.lee.from)));
+      }
+    });
+    assert.equal(out.size, boats.length);
+  }
+});
+
+test('one gunboat shot at the lock sets off every boat along its quay and none on the other', () => {
+  const { game, boats } = beat(2, 'lock');
+  watch(game, 5, () => {});
+  const near = boats.filter(e => e.quay < 0), far = boats.filter(e => e.quay > 0);
+  assert.equal(near.length, 4);
+  assert.equal(far.length, 4);
+  game._killEnemy(near[1]);
+  watch(game, 1.2, () => {});
+  assert.ok(near.every(e => e.dead));
+  assert.ok(far.every(e => !e.dead));
+});
+
+test('the flood brings gunboats down the lock faster than the water about them', () => {
+  const { game, boats } = beat(2, 'sluice');
+  assert.equal(boats.length, 5);
+  assert.ok(boats.every(e => e.surf && e.vy > 120 && e.y < 0));
+  watch(game, 8, () => {});
+  assert.ok(boats.every(e => !game.enemies.includes(e)));
 });
 
 test('a rest keeps the reserves on the ground', () => {

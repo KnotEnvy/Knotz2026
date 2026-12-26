@@ -3,7 +3,9 @@ import { RINGS } from './rings.js';
 import { SCROLL_RATE } from './constants.js';
 
 const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
-const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, RIBBON_HP = 11, WHIRL_HP = 11;
+const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 11;
+const AMBUSH = { 1: [[2592, 218, 170, 110], [2738, 245, 180, 76]], 3: [[3800, 226, 158, 96], [3700, 62, 122, 150], [4120, 216, 146, 110], [4166, 58, 124, 90]] };
+const QUAY_FUSE = 0.42;
 const both = [-1, 1];
 const files = (type, course, sides, n, o) =>
   function (s) {
@@ -253,10 +255,12 @@ const WAVES = {
     return [this._ringOf('light', n, i => i / n, { squad, y0, hp: RIBBON_HP * this._mettle(5), fireAt: 2.9, every: 5 })[0], null];
   },
   point(s) {
-    const { xs, step } = this._berths(1), boats = [];
-    for (let i = 0; i < 3; i++) boats.push(this._enemy('turret', xs[0], -50 - i * step, { fireAt: 1.2 + i * 0.35, fireRate: 2.2 }));
+    const boat = this._enemy('turret', this._berths(1).xs[0], -50, { fireAt: 1.2, fireRate: 2.2 });
     const wake = this._courseFile('scout', 'shoe', -1, 6 + s, { squad: this._newSquad(), wait: 1.6, fireAt: 0.8 });
-    return [wake[1], boats[1]];
+    return [wake[1], boat];
+  },
+  ambush() {
+    for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, { out });
   },
   traffic(s) {
     const squad = this._newSquad(), up = this._courseFile('scout', 'chase', 1, 5, { squad, wait: 1.1, fireAt: 2 });
@@ -272,14 +276,24 @@ const WAVES = {
     let post = null;
     for (const [i, row] of [3520, 3600, 3680, 3760].entries()) {
       const [left, right] = this._channel(row - 45, row + 45);
-      for (const x of [left + 14, right - 14])
-        post = this._enemy('turret', x * 2, art - row * 2, { vy: GROUND, fireAt: 1 + i * 0.2 + (x > 135 ? 0.9 : 0), fireRate: 2.4, squad });
+      for (const x of [left + 14, right - 14]) {
+        post = this._enemy('turret', x * 2, art - row * 2, { vy: GROUND, fireAt: 1 + i * 0.3 + (x > 135 ? 0.9 : 0), fireRate: 2.6, squad });
+        post.hp = post.maxHp *= MOORED_HP;
+        post.quay = x < 135 ? -1 : 1;
+        post.bare = true;
+      }
     }
     const craft = this._courseFile('scout', 'chase', -1, 6, { squad: this._newSquad(), wait: 3.2, fireAt: 2 });
     return [craft.at(-1), post];
   },
   sluice() {
-    this._markLane([270, 232, 308, 270]);
+    this._tell(270, EDGE, 0, 1, 1.3);
+    const wedge = [0, 1, -1, 2, -2].map(k =>
+      this._enemy('turret', 270 + k * 46, -300 - Math.abs(k) * 84, { vy: 270, fireAt: 1.7 + Math.abs(k) * 0.25, fireRate: 1.5 }),
+    );
+    for (const e of wedge) Object.assign(e, { surf: e === wedge[0] ? 2 : 1, bare: true });
+    this._event('sluice', 270, 0, 0);
+    return [wedge[0], null];
   },
   maelstrom() {
     const squad = this._newSquad(), y0 = GROUND * this.stageTime - MAELSTROM, n = 13;
@@ -397,6 +411,15 @@ export const waves = {
       e.hp = e.maxHp *= hp;
       return Object.assign(e, { ring, slot: slot(i), y0, fall: GROUND, amp: 0 });
     });
+  },
+  _lightQuay(e) {
+    const moored = this.enemies.filter(o => o.quay === e.quay && !o.dead && !o.burns && o.y > 0);
+    for (const way of both) {
+      const next = moored.filter(o => (o.y - e.y) * way > 0).sort((a, b) => (a.y - b.y) * way)[0];
+      if (!next) continue;
+      next.burns = QUAY_FUSE;
+      Object.assign(this._event('fuse', e.x, e.y, QUAY_FUSE), { dx: next.x - e.x, dy: next.y - e.y });
+    }
   },
   _rideRing(e, h) {
     const { holds, spin, fling } = RINGS[e.ring], [x, y, vx, vy] = this._ringPath(e, h);
