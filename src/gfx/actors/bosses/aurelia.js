@@ -6,12 +6,12 @@ import { FIRE, GOLD, SMOKE, SPARK } from '../../fx/effects.js';
 
 const HULL = art('bosses/aurelia'), HEAT = art('bosses/aurelia_glow'), LAMPS = art('bosses/aurelia_lights');
 const POT = art('bosses/aurelia_crucible'), CROWN = art('bosses/aurelia_crown'), TAP = art('bosses/aurelia_tap');
-const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
+const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'), CURTAIN = art('bosses/aurelia_curtain'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
 const PIECE = Object.fromEntries(['yoke_l', 'yoke_r', 'stern', 'bow', 'drum_l', 'drum_r'].map(name => [name, art('bosses/aurelia_piece_' + name)]));
 
 const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = .5, TAU = Math.PI * 2, SIDES = [-1, 1];
 const GOLDEN = '#ffb84a', MOLTEN = '#ffd060', WHITE_HOT = '#fff0c0';
-const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')];
+const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'), FIRELIT = color('#f0d8b8');
 const BREAKUP = [
   { sprite: PIECE.yoke_l, vx: -52, vy: 12, fall: 1, burn: 1.2, sink: 1.4 },
   { sprite: PIECE.yoke_r, vx: 52, vy: 15, fall: 1.1, burn: 1, sink: 1.4 },
@@ -199,25 +199,34 @@ function spill(view, pot, b) {
 }
 
 function veil(s, b, view) {
-  const c = b.cover, { low, fx, light } = view;
+  const c = b.cover, { low, fx } = view;
   if (!c) return;
   const left = c.until - b.age, age = 3.2 - left;
   if (left < -.15) return;
-  const cx = view.px(c.x), top = view.px(c.y) + 4, front = top + age * 900, thin = clamp(left / .8), flow = b.age * 38, shift = flow % 11, turn = Math.floor(flow / 11);
-  const [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag');
-  for (let row = -1; top + row * 11 + shift < 462; row++) {
-    const y = Math.round(top + row * 11 + shift), n = row - turn;
+  const cx = view.px(c.x), top = view.px(c.y) + 4, front = Math.min(462, top + age * 900);
+  const [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag'), [drift] = STEAM.tag('drift');
+  const hang = b.age * 16, slide = hang % 32, pass = Math.floor(hang / 32);
+  for (let row = 0; top + row * 32 + slide + 4 < front; row++) {
+    const y = Math.round(top + row * 32 + slide + 20), worn = left / .8 - mix(row - pass, 5) * .5;
+    if (worn < .15) continue;
+    low.sprite(CURTAIN, worn < .5 ? 2 : worn < .8 || y - top > 190 ? 1 : 0, cx, y, 0, HAZE);
+  }
+  const flow = b.age * 34, shift = flow % 13, turn = Math.floor(flow / 13);
+  for (let row = -1; ; row++) {
+    const y = Math.round(top + row * 13 + shift), n = row - turn, deep = y - top;
     if (y > front) break;
     for (let col = -1; col <= 1; col++) {
-      const k = mix(n, col), born = clamp((y - top + 6) / 34), last = left - k * .8;
+      const k = mix(n, col), last = left - k * .8, odd = ((n % 4) + 4) % 4;
       if (last < 0) continue;
-      const cell = born < 1 ? 1 + Math.floor(born * 3) : last < .16 ? rag + Math.floor(mix(n, col + 7) * 3) : wall + Math.floor(mix(n, col + 3) * 4);
-      low.sprite(STEAM, cell, cx + col * 12 + Math.round((k - .5) * 4), y + (col ? 0 : 5), LIT);
+      if (deep > 120 ? (col ? odd % 2 !== (col < 0 ? 0 : 1) : odd !== 2 || k < .45) : deep > 46 && (col ? (n + col) % 3 === 0 : odd % 2 === 0)) continue;
+      const pick = mix(n, col + 3), torn = deep > 120 && pick > .62;
+      const cell = deep < 30 ? drift + 1 + Math.floor(clamp((deep + 6) / 36) * 3) : last < .16 || torn ? rag + Math.floor(mix(n, col + 7) * 3) : deep > 120 && pick < .3 ? drift + 3 : wall + Math.floor(pick * 4);
+      low.sprite(STEAM, cell, cx + col * 13 + Math.round((k - .5) * 4), y + (col ? 0 : 6), 0, deep < 46 ? FIRELIT : HAZE);
     }
   }
-  if (thin >= 1) for (let i = 0; i < 2; i++) if (fx.random() < view.dt * 16) {
-    const y = fx.random(top + 30, Math.min(front, 450));
-    fx.play(STEAM, cx + fx.random(-20, 20), y, { tag: [1, 5], vx: fx.random(8, 20), vy: fx.random(-30, -14), speed: fx.random(.9, 1.3), flags: LIT, sea: true });
+  if (left > .8 && fx.random() < view.dt * 7) {
+    const y = fx.random(top + 40, Math.max(top + 41, front - 12));
+    fx.play(STEAM, cx + fx.random(-18, 18), y, { tag: [drift + 1, drift + 6], vx: fx.random(6, 16), vy: fx.random(-24, -10), speed: fx.random(.8, 1.1), sea: true });
   }
   for (const shot of view.game.bullets) {
     if (shot.dead || shot.y < c.y - 30) continue;
@@ -276,13 +285,19 @@ function volley(s, b, view, x, y) {
 function furnace(s, b, view, x, y, frame, rage = 0) {
   const { air, light, fx, time, dt } = view, [tx, ty] = HULL.point('throat'), want = b.guard || !s.lit ? 1 : 0;
   s.door = clamp(s.door + (want ? 1 : -1) * dt / .34);
-  const [closing] = THROAT.tag('closing'), cell = s.door >= 1 ? THROAT.tag('shut')[0] : s.door > 0 ? closing + (s.door > .5 ? 1 : 0) : THROAT.at(time * (1 + rage), 'fire');
+  const [closing] = THROAT.tag('closing'), cell = s.door >= 1 ? THROAT.at(time * .8, 'shut') : s.door > 0 ? closing + (s.door > .5 ? 1 : 0) : THROAT.at(time * (1 + rage), 'fire');
   air.sprite(THROAT, cell, x + tx, y + ty, LIT, WHITE, flare(b, .5));
-  if (THROAT.glow) air.frame(THROAT, THROAT.glow[cell], x + tx, y + ty);
-  const open = 1 - s.door, [gx, gy] = under(x + tx, y + ty, LIFT);
+  if (THROAT.glow && (s.lit || s.door < 1)) air.frame(THROAT, THROAT.glow[cell], x + tx, y + ty);
+  const open = 1 - s.door, banked = .45 + .55 * open, [gx, gy] = under(x + tx, y + ty, LIFT);
+  if (s.lit || open > 0) {
+    light.add(x + tx, y + ty, 48, MOLTEN, banked * (.45 + .08 * Math.sin(time * 9)) + rage);
+    light.add(gx, gy + 12, 150 + rage * 60, GOLDEN, banked * (.3 + .05 * Math.sin(time * 7.3)) + rage * .5);
+  }
+  if (s.lit && s.door >= 1 && fx.random() < dt * 5) {
+    const end = fx.random() < .5 ? -1 : 1;
+    fx.particle(x + tx + fx.random(-1, 1), y + ty + end * 9, fx.random(-26, 26), end * fx.random(20, 54), fx.random(.2, .45), GOLD, { drag: 1.6 });
+  }
   if (open > 0) {
-    light.add(x + tx, y + ty, 48, MOLTEN, open * (.45 + .08 * Math.sin(time * 9)) + rage);
-    light.add(gx, gy + 12, 150 + rage * 60, GOLDEN, open * (.3 + .05 * Math.sin(time * 7.3)) + rage * .5);
     if (fx.random() < dt * (5 + rage * 40)) fx.particle(x + tx + fx.random(-6, 6), y + ty + fx.random(-6, 6), fx.random(-14, 22), fx.random(-50, -16) * (1 + rage), fx.random(.4, .8), GOLD, { drag: 1.2 });
   }
   air.whole(HEAT, HEAT.at(time, 'glow_' + (frame + 1)), x, y);
@@ -373,11 +388,11 @@ function cloud(view, x, y, count, wide, tall, life) {
   }
   puffs.sort((a, b) => a.y - b.y);
   fx.wreck({ x, y, sea: true, draw(w, v) {
-    const [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag');
+    const [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag'), [drift] = STEAM.tag('drift');
     for (const p of puffs) {
       const t = w.age - p.at;
       if (t < 0 || t > p.last) continue;
-      const k = t / p.last, cell = t < .24 ? 1 + Math.floor(t / .08) : k > .72 ? rag + p.kind % 3 : wall + p.kind;
+      const k = t / p.last, cell = t < .24 ? drift + 1 + Math.floor(t / .08) : k > .72 ? rag + p.kind % 3 : wall + p.kind;
       v.low.sprite(STEAM, cell, Math.round(w.x + p.x + p.vx * t), Math.round(w.y + p.y + p.vy * t), LIT);
     }
     return w.age < life;
@@ -386,9 +401,9 @@ function cloud(view, x, y, count, wide, tall, life) {
 
 function pool(view, x, y) {
   view.fx.wreck({ x, y, sea: true, draw(w, v) {
-    const cell = w.age < .24 ? SPILL.at(w.age, 'spread') : w.age < 1.3 ? SPILL.at(w.age, 'boil') : SPILL.at(w.age - 1.3, 'crust', false);
+    const cell = w.age < .24 ? SPILL.at(w.age, 'spread') : w.age < 1.5 ? SPILL.at(w.age, 'boil') : SPILL.at(w.age - 1.5, 'crust', false);
     if (cell < 0) return false;
-    const px = Math.round(w.x), py = Math.round(w.y), heat = clamp(1 - (w.age - 1) / 1.6);
+    const px = Math.round(w.x), py = Math.round(w.y), heat = clamp(1 - (w.age - 1.2) / 1.9);
     v.sea.glow.frame(SPILL, SPILL.glow[cell], px, py);
     v.light.add(px, py, 170, MOLTEN, .9 * heat + .12, .8);
     if (heat > 0 && wet(v, px, py)) v.sea.splat(px + v.fx.random(-34, 34), py + v.fx.random(-20, 20), 8, 5, { up: .2 * heat, foam: .5 * heat, air: .5 });
