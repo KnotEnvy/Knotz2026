@@ -1,66 +1,7 @@
-"""Compose a sector layout into one strip and playfield windows: python art/tools/stage.py <layout.json> <output folder>
-
-Layout y runs up the stage: a piece at y is centred on screen row 450 - (y - scrolled). Pieces merge in list order.
-Writes back "lanes": for each stretch of the stage, the x range a gunboat can hold without touching anything solid.
-"""
+"""Sector layouts: the water a gunboat can hold, and the file itself. Layout y runs up the stage: a piece at y is centred on screen row 450 - (y - scrolled)."""
 import json
-import sys
-from pathlib import Path
 
-import numpy as np
-from PIL import Image
-
-import keyframe
-import sector1
-import terrain
-from palette import darker
-
-VIEW, HULL = 450, 17
-
-
-def strip(layout, time=2.0, life=True):
-    height, width = layout["loop"][1], layout["width"]
-    s = keyframe.Scene(width, height)
-    bank = np.vstack(keyframe.frames("world/water_shoal"))[..., 0]
-    s.depth = np.tile(bank, (height // bank.shape[0] + 1, 1))[-height:].copy()
-    for p in layout["pieces"]:
-        parts = [keyframe.frames(f"world/{p['chunk']}", layer)[0] for layer in ("depth", "seabed", "ground", "canopy")]
-        h, w = parts[0].shape[:2]
-        sector1.place(s.depth, s.seabed, s.land, terrain.Chunk(parts[0][..., 0], *parts[1:]), p["x"] - w // 2, height - p["y"] - h // 2)
-    solid = (s.land[..., 3] > 0) | (s.depth >= 250)
-    if life:
-        for e in layout["life"]:
-            if e["layer"] == "under":
-                f = keyframe.frames(f"world/{e['sprite']}")
-                ys, xs, sy, sx = s.region(f[1], e["x"], height - e["y"])
-                wet = s.land[ys, xs, 3] == 0
-                s.seabed[ys[wet], xs[wet]] = f[1][sy[wet], sx[wet]]
-    hulls = []
-    if life:
-        for e in layout["life"]:
-            if e["layer"] == "sea":
-                f = keyframe.frames(f"world/{e['sprite']}")[k_of(e, 6)]
-                hulls.append((f, e["x"], height - e["y"]))
-                keyframe.moor(s, f, e["x"], height - e["y"], moving="vy" in e)
-    s.surface(time)
-    for f, x, y in hulls:
-        s.put(f, x, y)
-    if life:
-        flock = [(0, 0), (-13, 9), (12, 13), (-24, 21), (22, 27), (-3, 24)]
-        for e in layout["life"]:
-            if e["layer"] == "air":
-                f = keyframe.frames(f"world/{e['sprite']}")
-                first = {"ne": 0, "se": 6, "sw": 12, "nw": 18}[e["tag"]]
-                for k, (dx, dy) in enumerate(flock[:e["count"]]):
-                    bird, x, y = f[first + (k * 2 + 1) % 6], e["x"] + dx, height - e["y"] + dy
-                    for yy, xx in zip(*s.region(bird, x + 9, y + 13)[:2]):
-                        s.image[yy, xx] = darker(s.image[yy, xx])
-                    s.put(bird, x, y)
-    return s.image, solid
-
-
-def k_of(entry, count):
-    return (entry["x"] * 7 + entry["y"]) % count
+HULL = 17
 
 
 def lanes(solid, low=45, high=225, step=50):
@@ -106,17 +47,3 @@ def save(layout, path):
         else:
             lines.append(f'  "{key}": {json.dumps(value)}{comma}')
     path.write_text("\n".join(lines) + "\n}\n")
-
-
-if __name__ == "__main__":
-    source, folder = Path(sys.argv[1]), Path(sys.argv[2])
-    folder.mkdir(parents=True, exist_ok=True)
-    plan = json.loads(source.read_text())
-    picture, solid = strip(plan)
-    plan["lanes"] = lanes(solid)
-    save(plan, source)
-    image = Image.fromarray(picture)
-    image.save(folder / "stage-strip.png")
-    for k, y in enumerate(range(0, plan["loop"][1] - VIEW + 1, VIEW)):
-        bottom = image.height - y
-        image.crop((0, bottom - VIEW, 270, bottom)).resize((540, 900), Image.NEAREST).save(folder / f"window-{k:02d}@2x.png")
