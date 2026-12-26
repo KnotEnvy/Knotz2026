@@ -16,9 +16,9 @@ function boiler(r) {
   return p.drive(1.7).room('field', 0.14).eq(['hp', 32, 0.7], ['lp', 8000, 0.6]).out(0.9);
 }
 function stoke(r) {
-  const p = new Patch(0.62, r), k = 1 + r.bi() * 0.1; smack(p, r, 0.003, 260, 4200, 0.8); p.tone(fall(330 * k, 78, 0.03), pop(0.075), { gain: 1, wave: 1.8 });
-  p.hiss(t => (1 - exp(t, 0.002)) * (0.7 * exp(t, 0.05) + 0.3 * exp(t, 0.16)), null, { gain: 1.2, colour: 'pink', sweep: ['lp', t => 380 + 2800 * k * exp(t, 0.06), 0.1] }); p.metal(18, 230 * k, 1700, 0.05, { gain: 0.45 });
-  return p.drive(1.9).room('field', 0.16).eq(['hp', 60, 0.7], ['lp', 5600, 0.6]).out(0.2);
+  const p = new Patch(0.7, r), k = 1 + r.bi() * 0.12, lick = Array.from({ length: 40 }, () => 0.35 + 0.65 * r()); smack(p, r, 0.0024, 900, 8500, 1.2); smack(p, r, 0.018, 220, 1300, 0.9); p.tone(fall(300 * k, 92, 0.02), pop(0.05), { gain: 0.6, wave: 1.8 });
+  p.hiss(t => (1 - exp(t, 0.003)) * (0.6 * exp(t, 0.07) + 0.4 * exp(t, 0.17)) * lick[Math.floor(t * 95) % 40], [['hp', 380, 0.6]], { gain: 1.7, colour: 'pink', sweep: ['lp', t => 900 + 5200 * k * exp(t, 0.09), 0.12] }); p.metal(26, 600 * k, 4200, 0.05, { gain: 0.35 });
+  return p.drive(1.8).room('field', 0.2).eq(['hp', 85, 0.7], ['pk', 260, 0.8, -3], ['lp', 8000, 0.6]).out(0.2);
 }
 function thunder(r) {
   const p = new Patch(4, r), rolls = 9 + Math.floor(r() * 4);

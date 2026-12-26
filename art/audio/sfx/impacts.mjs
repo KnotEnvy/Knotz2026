@@ -31,8 +31,11 @@ function armour(r) {
   for (const [m, g, tau] of [[1, 0.1, 0.075], [1.347, 0.08, 0.06], [1.791, 0.05, 0.045], [2.41, 0.03, 0.03]]) p.tone(t => top * m * bend(t), pop(tau, 0.0008), { gain: g });
   p.metal(8, 1500 * k, 5200, 0.04, { gain: 0.22 }); return p.drive(1.2).room('field', 0.07).eq(['hp', 120, 0.7], ['lp', 9000, 0.6]).out(0.1);
 }
-function core(r) { const p = new Patch(0.26, r), k = j(r, 0.08); p.tone(fall(300 * k, 92, 0.014), pop(0.034), { gain: 0.6, wave: 1.5 }); p.hiss(pop(0.02), [['bp', 880 * k, 0.6]], { gain: 2.2, colour: 'pink' }); p.metal(6, 620, 2600, 0.028, { gain: 0.8 }); p.hiss(pop(0.0035), [['bp', 2200, 0.7]], { gain: 0.6, len: 0.02 }); return p.drive(2).room('close', 0.12).eq(['lp', 6000, 0.6], ['hp', 60, 0.7]).out(0.05); }
-
+function core(r) {
+  const p = new Patch(0.34, r), k = j(r, 0.14), grain = Array.from({ length: 40 }, () => r() ** 2);
+  smack(p, r, 0.0013, 1700, 10500, 1.1); p.hiss(t => (1 - exp(t, 0.0006)) * exp(t, 0.045) * (0.25 + 0.75 * grain[Math.floor(t * 210) % 40]), [['hp', 1500 * k, 0.6], ['pk', 3900 * k, 0.8, 4], ['lp', 9500, 0.6]], { gain: 1.2 });
+  sheet(p, r, { count: 50, lo: 2600 * k, hi: 8800, tau: 0.045, gain: 0.3 }); smack(p, r, 0.012, 90, 260, 0.7); return p.drive(1.4).room('field', 0.16).eq(['hp', 90, 0.7], ['pk', 700, 0.8, -5]).out(0.1);
+}
 function blast(r, o) {
   const { len, low, tau, bright, debris = 0, stereo = false, lumps = 3, water = 0, wet = 0.15, drive = 2.1, crack = 1, sub = 1, earthy = false, front = 0 } = o, p = new Patch(len, r, stereo ? 2 : 1), k = j(r, 0.07);
   if (front) { smack(p, r, 0.0026, 900, 8500, front); p.hiss(t => (1 - exp(t, 0.0004)) * exp(t, 0.016), [['hp', 420, 0.5], ['lp', 5200, 0.6]], { gain: front * 0.8, len: 0.12, wide: true }); }

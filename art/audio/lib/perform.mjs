@@ -8,7 +8,7 @@ export function phrases(notes) {
   return out;
 }
 
-export function perform(notes, beat, { bend = 1, lean = 1, depth = 1, falls = 1 } = {}) {
+export function perform(notes, beat, { bend = 1, lean = 1, depth = 1, falls = 1, glide = 1 } = {}) {
   const r = rng('take' + notes.map(n => n.b.toFixed(2) + n.p % 12).join()), ms = v => v / 1000 / beat, out = [];
   for (const phrase of phrases(notes)) {
     const top = phrase.reduce((k, n, i) => (n.p >= phrase[k].p ? i : k), 0), from = phrase[0].b, crest = Math.max(0.01, phrase[top].b - from), last = phrase.at(-1), span = Math.max(0.01, last.b - from - crest);
@@ -24,6 +24,7 @@ export function perform(notes, beat, { bend = 1, lean = 1, depth = 1, falls = 1 
       if (i === top && size * beat > 0.5) { g.bend = -2 * bend; g.bendTime = 0.11 + 0.07 * r(); } else if (long && (!i || leap >= 5)) { g.bend = -(0.7 + 0.6 * r()) * bend; g.bendTime = 0.055 + 0.03 * r(); } else if (!short && r() < 0.3) { g.bend = -0.4 * bend; g.bendTime = 0.04; }
       if (n.scoop) { g.bend = -n.scoop * bend; g.bendTime = 0.12; }
       if (size * beat > 0.3) { g.vib = (0.25 + 0.17 * clamp(size * beat - 0.3, 0, 1)) * (i === top ? 1.35 : 1) * (0.85 + 0.3 * r()); g.vibDelay = clamp(size * beat * 0.32, 0.1, 0.34); g.swell = clamp(size * beat - 0.45, 0, 1); }
+      g.glide *= glide; g.bendTime *= 0.5 + 0.5 * glide;
       if (!after && size * beat > 0.4 && r() < 0.45) g.fall = (1.5 + 2 * r()) * falls;
       out.push(g);
     });

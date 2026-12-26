@@ -9,10 +9,14 @@ function rocket(r, size, body = 1) {
   p.hiss(t => Math.min(1, t / 0.05) * exp(t, 0.16 * size), [['hp', 1500, 0.6], ['lp', 6000, 0.6]], { gain: 0.4 * size }); return p.drive(1.8).room('field', 0.26).eq(['hp', 50, 0.7], ['lp', 7000, 0.6]).out(0.25 * size);
 }
 function torpedo(r) {
-  const p = new Patch(0.85, r); p.tone(fall(130, 52, 0.05), pop(0.11), { gain: 1 }); p.ring([[205, 0.5, 0.05], [318, 0.3, 0.04]]);
-  p.hiss(hump(0.07, 0.17), null, { gain: 1.7, colour: 'pink', sweep: ['bp', t => 340 + 900 * exp(t, 0.2), 0.3] });
-  for (let i = 0; i < 7; i++) { const f = 260 + r() * 520; p.tone(t => f * (1 + 2.2 * t / 0.06), pop(0.018, 0.004), { gain: 0.16, at: 0.12 + r() * 0.45, len: 0.08 }); }
-  return p.drive(1.6).eq(['lp', 4200, 0.6], ['hp', 42, 0.7]).out(0.15);
+  const p = new Patch(1.25, r), k = j(r, 0.08), flutter = Array.from({ length: 48 }, () => 0.5 + 0.5 * r());
+  smack(p, r, 0.003, 700, 8000, 1.1); smack(p, r, 0.03, 110, 900, 1.2); p.tone(fall(210 * k, 58, 0.03), pop(0.13), { gain: 0.9, wave: 1.5 });
+  p.hiss(t => (1 - exp(t, 0.006)) * (0.6 * exp(t, 0.1) + 0.4 * exp(t, 0.3)) * flutter[Math.floor(t * 64) % 48], [['hp', 160, 0.6]], { gain: 2.1, colour: 'pink', sweep: ['lp', t => 700 + 4800 * k * exp(t, 0.16), 0.12] });
+  p.hiss(hump(0.09, 0.2), [['hp', 1400, 0.6], ['lp', 6000, 0.6]], { gain: 0.5 }); return p.drive(1.9).room('field', 0.3).eq(['hp', 46, 0.7], ['pk', 420, 0.8, -2], ['lp', 7600, 0.6]).out(0.35);
+}
+function dart(r) {
+  const p = new Patch(0.7, r), k = j(r, 0.12); smack(p, r, 0.0022, 1200, 9500, 1.1); smack(p, r, 0.014, 180, 900, 0.7);
+  p.hiss(t => (1 - exp(t, 0.004)) * (0.7 * exp(t, 0.07) + 0.3 * exp(t, 0.2)), [['hp', 500, 0.6]], { gain: 1.7, sweep: ['bp', t => k * (1500 + 2600 * (1 - exp(t, 0.12))), 0.35] }); return p.drive(1.6).room('field', 0.28).eq(['hp', 130, 0.7], ['lp', 8200, 0.6]).out(0.2);
 }
 function enemyShot(r, kind) {
   const spec = { small: [430, 250, 0.028, 0.5], fan: [310, 170, 0.045, 0.85], fast: [760, 330, 0.026, 0.4], heavy: [205, 92, 0.075, 1.1] }[kind], [a, b, tau, w] = spec, k = j(r, 0.05), p = new Patch(tau * 5 + 0.1, r);
@@ -26,6 +30,6 @@ function bossShot(r) {
 }
 const rr = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
-  missile: rr(4, r => rocket(r, 1)), sidewinder: rr(4, r => rocket(r, 0.72, 0.5)), torpedo: rr(3, torpedo),
+  missile: rr(4, r => rocket(r, 1)), sidewinder: rr(4, dart), torpedo: rr(3, torpedo),
   'shot.small': rr(5, r => enemyShot(r, 'small')), 'shot.fan': rr(4, r => enemyShot(r, 'fan')), 'shot.fast': rr(4, r => enemyShot(r, 'fast')), 'shot.heavy': rr(4, r => enemyShot(r, 'heavy')), 'boss.shot': rr(6, bossShot),
 };

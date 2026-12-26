@@ -31,12 +31,13 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
       tx += (Math.max(50, Math.min(490, gx + push)) - tx) * 0.2; ty += (gy - ty) * 0.12;
       return { fire: !o.burst || game.time % (o.burst[0] + o.burst[1]) < o.burst[0], pointerActive: true, pointerX: tx, pointerY: ty, roll: Math.floor(game.time * 60) % 660 === 600, bomb: game.boss && Math.floor(game.boss.age * 60) === 840 };
     };
-    const total = o.seconds + o.ending, chunk = 0.5; let left = Math.round(o.from * 60), done = 0;
+    const total = o.seconds + o.ending, chunk = 0.5; let left = Math.round(o.from * 60), done = 0, stage = 0, card = 0;
     while (left-- > 0) { if (o.god) game.player.invuln = 1; game.update(1 / 60, bot()); }
     const advance = until => {
       for (; done < Math.round(until * 60); done++) {
         if (o.god && game.player.hp < 3) game.player.hp = 3;
-        game.update(1 / 60, game.mode === 'playing' ? bot() : {}); for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
+        if (stage && game.stage !== stage) card = 144; stage = game.stage;
+        if (card > 0) card--; else game.update(1 / 60, game.mode === 'playing' ? bot() : {}); if (!card) for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
         audio.update(game, 1 / 60); peak = Math.max(peak, audio.voices.live.length);
         if (done % 30 === 0) states.push([done / 60, audio.state.piece, audio.state.section, audio.state.music]);
       }
@@ -141,7 +142,7 @@ try {
     report.takes = Object.fromEntries(await Promise.all(jobs.map(async ([name, o]) => { const { lufs, range, peak, voices, memory, plays, states } = await record(name, o), counts = {}; for (const [, c] of plays) counts[c] = (counts[c] || 0) + 1; return [name, { lufs, range, peak, voices, memory, counts, sections: [...new Set(states.map(x => x[1] + '.' + x[2]))] }]; })));
   }
   if (!only || only === 'mask') {
-    const first = { seconds: 62, ending: 20 }, second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], flank: ['alert.flank'], furnace: ['aurelia.shot'], 'reactor open': ['reactor.open'], 'reactor break': ['reactor.break'] };
+    const first = { seconds: 62, ending: 20 }, second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], charge: ['alert.charge'], furnace: ['aurelia.shot'], 'reactor open': ['reactor.open'], 'reactor break': ['reactor.break'] };
     const chosen = process.argv[3]?.split(','), pairs = await Promise.all(Object.entries(groups).filter(([k]) => !chosen || chosen.includes(k)).map(async ([k, list]) => { const leg = /reactor|furnace/.test(k) ? second : first, [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, k === 'gun' ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27) : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]))]; }));
     report.prominence = Object.fromEntries(pairs);
     const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9, furnace: -9 };

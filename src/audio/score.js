@@ -67,6 +67,7 @@ export class Score {
       want(opening('phase')); want(opening(s.practice || s.stage >= LAST_STAGE ? 'victory' : 'clear')); if (!s.boss) want(opening('warning')); return keys;
     }
     if (s.interlude >= 0) { want(opening('interlude')); if (this.wasBoss) want(opening('clear')); }
+    if (s.still && playing !== 'interlude') want(opening('interlude'));
     if (sector) { if (playing !== sector.field) want(opening(sector.field)); if (s.near) { want(opening('warning')); want(opening(sector.boss)); } } else if (playing !== 'interlude') want(opening('interlude'));
     return keys;
   }
@@ -126,9 +127,12 @@ export class Score {
       return;
     }
     if (!sector) { if (playing && playing !== 'interlude') this.to(null, t, { fade: 0.4 }); this.drift(at, t); return; }
-    if (playing !== sector.field) { if (t < this.rest) return; if (this.loaded(sector.field)) { this.stinger?.stop(t, 0.25); this.level = 'engaged'; this.levelSince = this.quiet = t; this.to(sector.field, at, { fade: 0.25, mix: MIX[sector.field].engaged }); } else if (this.deck) this.to(null, t, { fade: 0.4 }); }
+    if (s.still && s.stage > 1) { if (playing !== 'interlude' && playing !== sector.field && t >= this.rest - 1.3) this.loaded('interlude') && this.to('interlude', at, { fade: 0.3 }); return; }
+    if (playing === 'interlude' && this.loaded(sector.field)) { this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t); return; }
+    if (playing !== sector.field) { if (t < this.rest) return; if (this.loaded(sector.field)) this.begin(sector.field, at, t); else if (this.deck) this.to(null, t, { fade: 0.4 }); }
     else this.steer(s, t);
   }
+  begin(piece, at, t) { this.stinger?.stop(t, 0.25); this.level = 'engaged'; this.levelSince = this.quiet = at; this.to(piece, at, { fade: 0.25, mix: MIX[piece].engaged }); }
   restart(t) { if (this.deck && this.deck.piece !== 'title') this.to(null, t, { fade: 0.08 }); this.stinger?.stop(t, 0.08); this.wasBoss = this.cleared = false; this.cued = null; this.ended = null; this.rest = 0; }
   clock(t) {
     const deck = this.deck && !this.deck.over && this.deck.parts.length ? this.deck : null; if (!deck) return null;
