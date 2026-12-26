@@ -177,7 +177,13 @@ effect('bayDown', (e, view, x, y) => {
 
 function furnace(view, x, y) {
   const { fx, sky, light } = view;
-  sky?.stirs.flash(x, y, 96, PART, 1.3, 1.1, true);
+  if (sky) {
+    sky.stirs.flash(x, y, 54, PART, 1.5, 0.85, true);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2 + fx.random(-0.3, 0.3), far = fx.random(34, 78);
+      fx.after(k % 3 * 0.06, v => v.sky.stirs.flash(x + Math.cos(a) * far, y + Math.sin(a) * far * 0.7, fx.random(18, 34), PART, fx.random(0.5, 1.6), fx.random(0.45, 0.75), true));
+    }
+  }
   fx.play(GLOW.large, x, y + 10, { layer: 'low' });
   light.flash(x, y, 240, '#ffb060', 0.45, 2);
   blast(view, x, y - 4, 2, false, 'steel', false);
