@@ -32,6 +32,9 @@ export const medals = {
     const route = { total: points.length, left: points.length };
     for (const [x, y] of points) this.medals.push({ x, y, vx: 0, vy, age: 0, tier: ROUTE_TIER, route, laid: true });
   },
+  _routeOut() {
+    return this.medals.some(m => m.laid);
+  },
   _layRoute(shape) {
     if (shape === 'herald') {
       this._layMedals(HERALDS[this.stage].map(([x, y]) => [270 + x, HERALD_TOP - y]), HERALD_SPEED);

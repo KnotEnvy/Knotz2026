@@ -104,7 +104,6 @@ export const pickups = {
         item.life -= h;
         if (item.life <= 0) {
           item.dead = true;
-          this.stats.salvageLost += item.value || 1;
           this._event('salvageExpire', item.x, item.y, item.type);
           continue;
         }
@@ -188,7 +187,7 @@ export const pickups = {
         this._float(x, y, token, { age: 0, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: SALVAGE_LIFE });
       });
     const dropped = tokens.reduce((sum, token) => sum + token.value, 0);
-    p.level = p.power = 1;
+    p.level = 1;
     p.escorts = 0;
     p.escortSlots.length = 0;
     p.sidewinder = 0;

@@ -218,7 +218,6 @@ function sortie(ship) {
 function outfit(game, kit) {
   const p = game.player;
   Object.assign(p, kit);
-  p.power = p.level;
   p.maxShield = Math.max(p.maxShield, p.shield);
   game._syncEscortSlots();
   game._syncOrbitals();

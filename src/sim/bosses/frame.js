@@ -6,41 +6,39 @@ import { SOVEREIGN_HP, SOVEREIGN_RANK_HP } from './sovereign.js';
 const FLAGSHIPS = [
   null,
   {
-    name: 'VESPER', hp: 6800, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 8, 14.5, 23.5], least: [0, 0.5, 0.36, 0.33], give: 2.6, par: 0.19,
-    plate: 0.5, cadence: [0.9, 0.68, 0.6], shapes: [[0, 6, 48, 84], [0, -20, 124, 40]],
+    name: 'VESPER', hp: 6800, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 9, 18.5, 29], frays: 33, give: 2.6, par: 0.19,
+    brace: [4, 0.24, 2.4], plate: 0.5, cadence: [0.95, 0.78, 0.84], shapes: [[0, 6, 48, 84], [0, -20, 124, 40]],
   },
   {
-    name: 'AURELIA', hp: 19000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 9, 16, 26.5], give: 5.2, par: 0.14,
-    plate: 0.4, cadence: [0.78, 0.58, 0.5],
+    name: 'AURELIA', hp: 19000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 10, 20.5, 32], frays: 37, give: 5.2, par: 0.14,
+    brace: [11, 0.1, 1.6], plate: 0.4, cadence: [0.82, 0.64, 0.74],
     shapes: [
       [0, -6, 52, 86], [0, 10, 100, 36], [0, -118, 30, 34], [0, -214, 100, 12], [0, 64, 22, 26], [-126, -124, 42, 180], [-126, 14, 46, 46],
       [126, -56, 42, 112], [126, -166, 40, 40], [126, 14, 46, 46],
     ],
   },
   {
-    name: 'THE CROWN', hp: 23000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 9.5, 18.5, 30.5], give: 5.2, par: 0.15,
-    plate: 0.4, cadence: [0.8, 0.6, 0.52], shapes: [[0, 0, 116, 116], [0, 146, 20, 40]],
+    name: 'THE CROWN', hp: 23000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 11, 22.5, 36], frays: 43, give: 5.2, par: 0.15,
+    brace: [14, 0.075, 1.9], plate: 0.4, cadence: [0.86, 0.7, 0.84], shapes: [[0, 0, 116, 116], [0, 146, 20, 40]],
   },
   { name: 'LEVIATHAN', hp: LEVIATHAN_HP, y: -210, r: 80, w: 210, h: 80, gates: [0.8, 0.4], learn: [0, 24, 46, 68], give: 20, par: 0.016 },
   { name: 'HALCYON', hp: HALCYON_HP, y: -190, r: 70, w: 220, h: 70, gates: [0.66, 1 / 3], learn: [0, 24, 48, 74], give: 20, par: 0.017, mercy: [0.55, 100] },
   { name: 'THE SOVEREIGN', hp: SOVEREIGN_HP, y: -200, r: 75, w: 200, h: 80, gates: [0.66, 1 / 3], learn: [0, 24, 50, 78], give: 20, par: 0.016, mercy: [0.62, 130] },
 ];
-const LEAST = 0.55, GUARD_SMOOTH = 0.4, PLATE_CRACKS = [2 / 3, 1 / 3];
+const LEAST = 0.55, LEAST_PLATED = 0.85, GUARD_SMOOTH = 0.4, PLATE_CRACKS = [2 / 3, 1 / 3];
 const FRAY_FROM = 1.4, FRAY_RATE = 3;
 const ACT_ONE_BOSS_PACE_BASE = 1.5, ACT_ONE_BOSS_PACE_K = 0.6;
 const BOSS_TELL = 0.5;
 
 export const bossFrame = {
   _spawnBoss() {
-    for (const e of this.enemies) if (!e.dead && e.carrying) this.stats.salvageLost += e.carrying.value || 1;
     this.enemies = [];
     this.bullets.length = 0;
     this._scavengerCall = 0;
     this._clearHazards();
-    const { name, hp: full, y, r, w, h, shapes } = FLAGSHIPS[this.stage];
-    const { mercy } = FLAGSHIPS[this.stage];
+    const { name, hp: full, y, r, w, h, shapes, mercy } = FLAGSHIPS[this.stage], brace = this._brace();
     const ease = this.practiceStage ? 1 : this.stage < ACT_TWO_STAGE ? this._actOneMercy(true) : mercy ? this._lateMercy(...mercy) : 1;
-    const hp = full * ease * (this.stage === 6 ? 1 + SOVEREIGN_RANK_HP * this._sovereignRank() : 1);
+    const hp = full * ease * brace * (this.stage === 6 ? 1 + SOVEREIGN_RANK_HP * this._sovereignRank() : 1);
     this.boss = {
       id: ++this._id,
       type: 'boss',
@@ -63,6 +61,8 @@ export const bossFrame = {
       phaseStart: 0,
       guardAbsorb: 0,
       absorbRate: 0,
+      brace,
+      paid: 0,
       seed: this._rand(),
       value: 12000 * this.stage,
     };
@@ -101,10 +101,7 @@ export const bossFrame = {
       if (e.leviathan) this._leviathanEnterPhase(e);
       else if (e.halcyon) this._halcyonEnterPhase(e);
       else if (e.sovereign) this._sovereignEnterPhase(e);
-      else if (this.stage < ACT_TWO_STAGE) {
-        const tokens = this._actOneRecovery(e, []);
-        if (tokens.length) this._dropMany(e.x, e.y + 40, tokens);
-      }
+      if (!e.leviathan) this._phaseGifts(e);
     }
     if (e.phase === 3 && e.guard && this._bossUnlocked(e)) this._dropGuard(e);
     if (this.stage <= 3 && !e.tell && e.age > 2.8 && e.age >= e.fireAt - BOSS_TELL) {
@@ -122,6 +119,11 @@ export const bossFrame = {
       e.fireAt = e.age + (FLAGSHIPS[this.stage].cadence[e.phase - 1] * ACT_ONE_BOSS_PACE_BASE) / (1 + ACT_ONE_BOSS_PACE_K * this.threat);
     }
   },
+  _phaseGifts(e) {
+    const gifts = this.stage < ACT_TWO_STAGE ? this._actOneRecovery(e, []) : [];
+    if (!this.player.shield) gifts.unshift('shield');
+    if (gifts.length) this._dropMany(e.x, e.y + 40, gifts);
+  },
   _bossFire(e) {
     const phase = e.phase, stage = this.stage;
     const salvo = (e.salvo = (e.salvo || 0) + 1);
@@ -132,8 +134,12 @@ export const bossFrame = {
     else this._crownFire(e, salvo, speed, sway);
     this._event('bossShot', e.x, e.y);
   },
+  _brace() {
+    const { brace } = FLAGSHIPS[this.stage];
+    return brace ? 1 + Math.min(brace[2], brace[1] * Math.max(0, this.player.arsenal - brace[0])) : 1;
+  },
   _bossFray(e) {
-    const par = FLAGSHIPS[this.stage].learn[3] * FRAY_FROM;
+    const { frays, learn } = FLAGSHIPS[this.stage], par = frays || learn[3] * FRAY_FROM;
     return 1 + (Math.max(0, e.age - par) / par) * FRAY_RATE;
   },
   _bossGate(phase) {
@@ -143,8 +149,8 @@ export const bossFrame = {
     return FLAGSHIPS[this.stage].learn[e.phase];
   },
   _bossPhaseMin(e) {
-    const { learn, least } = FLAGSHIPS[this.stage];
-    return (least ? least[e.phase] : LEAST) * (learn[e.phase] - learn[e.phase - 1]);
+    const { learn, plate } = FLAGSHIPS[this.stage];
+    return (plate ? LEAST_PLATED : LEAST) * (learn[e.phase] - learn[e.phase - 1]);
   },
   _bossUnlocked(e) {
     return e.age + e.learnShift >= this._bossLearnEnd(e) && e.age >= e.phaseStart + this._bossPhaseMin(e);

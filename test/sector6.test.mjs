@@ -14,7 +14,6 @@ const sortie = (ship = 'kestrel') => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   if (loadout.shield != null) game.player.maxShield = Math.max(game.player.maxShield, loadout.shield);
   game._syncEscortSlots();
   game._syncOrbitals();
@@ -151,7 +150,7 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
     const p = game.player;
     assert.equal(game.stage, 6);
     assert.equal(game.practiceStage, 6);
-    assert.deepEqual([p.level, p.power, p.escorts, p.sidewinder, p.signature, p.shield], [62, 62, 6, 24, 22, 3]);
+    assert.deepEqual([p.level, p.escorts, p.sidewinder, p.signature, p.shield], [62, 6, 24, 22, 3]);
     assert.equal(game.boss.name, 'THE SOVEREIGN');
     assert.equal(game.boss.w, 200);
     assert.equal(game.boss.h, 80);
@@ -282,7 +281,8 @@ test('every satellite sweep leaves a reachable gap of 110 px or more at the ship
             game._satelliteSweep(sat, game.player);
             sweeps++;
             const h = game.hazards.at(-1);
-            assert.ok(h.rotating && h.warn === 1.15 && h.state === 'warn');
+            const cornered = Math.abs(crossing(h, py, h.angle0) - game.player.x) < 70;
+            assert.ok(h.rotating && Math.abs(h.warn - (cornered ? 1.6 : 1.15)) < 1e-9 && h.state === 'warn');
             for (const y of [py - 60, py, py + 60].filter(y => y >= 230 && y <= 820)) {
               const a = crossing(h, y, h.angle0), b = crossing(h, y, h.angle1), lo = Math.min(a, b) - h.width - 9,
                 hi = Math.max(a, b) + h.width + 9;
@@ -393,29 +393,34 @@ test('a shard breaks on any player shot (spent unless it pierces); void studs do
   assert.ok(s4.dead && count(game.events, 'flakEat') === 1);
 });
 
-test('shard curtains have no natural gap: every row is shards with void studs, and the ship carves its own lane', () => {
+test('shard curtains have no natural gap: a craft lays every row in shards with void studs, and the ship carves its own lane', () => {
   const game = quiet6('wraith', BARE);
   game.threat = 0;
   game.bullets.length = 0;
   game.events = [];
   game._spawnShardCurtain(5);
   assert.equal(game.events.find(e => e.type === 'shardCurtain').value, 5);
-  const rows = new Map();
-  for (const b of game.bullets) (rows.get(b.y) || rows.set(b.y, []).get(b.y)).push(b);
+  const p = game.player, rows = new Map();
+  p.y = 820;
+  for (let f = 0; f < 60 * 5; f++) {
+    p.invuln = 99;
+    const had = new Set(game.bullets);
+    game.update(1 / 60, {});
+    for (const b of game.bullets) {
+      if (had.has(b)) continue;
+      const craft = game.enemies.find(e => e.lays && Math.abs(e.x - b.x) < 26 && Math.abs(e.y - b.y) < 24);
+      if (craft) rows.set(craft.id, [...(rows.get(craft.id) || []), { x: b.x, kind: b.kind }]);
+    }
+  }
   assert.equal(rows.size, 5);
   for (const row of rows.values()) {
     row.sort((a, b) => a.x - b.x);
     for (let i = 1; i < row.length; i++) assert.ok(row[i].x - row[i - 1].x <= 27.01, 'no gap of its own');
     assert.ok(row.some(b => b.kind === 'void') && row.filter(b => b.kind === 'shard').length > row.length * 0.7);
   }
-  const p = game.player, row = [...rows.values()][0], target = row.find(b => b.kind === 'shard' && b.x > 100 && b.x < 440);
-  for (const b of game.bullets) {
-    b.y += 500;
-    b.vy = 0;
-  }
-  p.x = target.x;
+  game.bullets.length = 0;
+  const target = game._shard(p.x, 260, 0, 0);
   p.y = 760;
-  p.invuln = 99;
   step(game, 0.6, { fire: true });
   assert.ok(target.dead, 'carved');
 });
@@ -554,12 +559,16 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   w.selectShip('wraith');
   w.startDrill(6);
   w.hazards.length = 0;
-  w._sovereignMirror(w.boss);
-  const rails = w.hazards
-    .filter(h => h.kind === 'laser' && h.mirror)
-    .map(h => h.pos)
-    .sort((a, b) => a - b);
-  assert.equal(rails.length, 4, 'Wraith: four mirror rails');
+  const volley = () => {
+    w.hazards.length = 0;
+    w._sovereignMirror(w.boss);
+    return w.hazards
+      .filter(h => h.kind === 'laser' && h.mirror)
+      .map(h => h.pos)
+      .sort((a, b) => a - b);
+  };
+  const lessons = [volley(), volley(), volley()].map(v => v.length), rails = volley();
+  assert.deepEqual([...lessons, rails.length], [1, 2, 3, 4], 'Wraith: one mirror rail, then a pair, then the full rack of four');
   for (let i = 1; i < rails.length; i++) assert.ok(rails[i] - rails[i - 1] - 12 >= 100, 'rail gaps ' + rails.join(','));
 });
 
@@ -665,14 +674,12 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.deepEqual([cut.value, cut.amount, cut.quiet], ['power', value, false]);
   const back = game.pickups.find(i => i.salvage && i.type === 'power');
   assert.ok(back && back.value === value, 'the salvage drops back (salvage: true)');
-  const lost0 = game.stats.salvageLost;
   const seen = step(game, 2.2, () => {
     p.invuln = 99;
     return {};
   });
   assert.equal(count(seen, 'tetherLost'), 3);
   assert.equal(count(seen, 'sovereignGrow'), 3);
-  assert.ok(game.stats.salvageLost > lost0, 'lost for good');
   assert.equal(game.boss.weapons.length, 3);
   assert.equal(game.boss.grown, 3);
   assert.deepEqual(
@@ -754,7 +761,7 @@ test('THE SOVEREIGN: the reference kit kills it in 70-100 s, no phase much longe
   }
 });
 
-test('THE SOVEREIGN holds a bare ship about three times longer than the reference kit (drill, no mercy)', () => {
+test('THE SOVEREIGN holds a bare ship about twice as long as the reference kit, and hands back a kit on the way (drill, no mercy)', () => {
   const game = new Game();
   game.selectShip('manta');
   game.startDrill(6);
@@ -766,7 +773,82 @@ test('THE SOVEREIGN holds a bare ship about three times longer than the referenc
     game.update(1 / 60, tracker(game));
   }
   assert.equal(game.mode, 'victory');
-  assert.ok(game.time >= 210 && game.time <= 320, 'bare kill time ' + game.time.toFixed(1));
+  assert.ok(game.time >= 120 && game.time <= 200, 'bare kill time ' + game.time.toFixed(1));
+  assert.ok(game.player.arsenal >= 40, 'kit at the end ' + game.player.arsenal);
+});
+
+test('THE SOVEREIGN pays a stripped pilot at every memory and phase, what is missing most first, and a kitted one nothing', () => {
+  const paid = loadout => {
+    const game = new Game();
+    game.selectShip('wraith');
+    game.startDrill(6);
+    kit(game, loadout);
+    game.pickups.length = 0;
+    game._sovereignKeepsake(game.boss);
+    return game.pickups.map(i => [i.type, i.value || 1]);
+  };
+  assert.deepEqual(paid(BARE), [['power', 5], ['signature', 1]]);
+  assert.deepEqual(paid({ ...BARE, level: 30, signature: 3 }), [['power', 3], ['escort', 1]]);
+  assert.deepEqual(paid(REFERENCE6), []);
+});
+
+test('a pilot stripped bare in the second phase of THE SOVEREIGN is paid again and again until a kit stands', () => {
+  const game = new Game();
+  game.selectShip('wraith');
+  game.startDrill(6);
+  kit(game, REFERENCE6);
+  game._spawnBoss();
+  const boss = game.boss, bot = tracker(game);
+  while (boss.phase < 2) {
+    boss.hp = Math.min(boss.hp, boss.maxHp * 0.7);
+    game.player.invuln = 99;
+    game.update(1 / 60, bot);
+  }
+  kit(game, BARE);
+  for (let f = 0; f < 60 * 30; f++) {
+    game.player.invuln = 99;
+    game.update(1 / 60, tracker(game));
+  }
+  assert.ok(game.player.arsenal >= 22, 'kit after 30 s ' + game.player.arsenal);
+  assert.ok(game.player.escorts && game.player.signature && game.player.sidewinder);
+});
+
+test('ready ghosts take a copied rail for WRAITH and are spent by it; the next one hurts', () => {
+  const game = quiet6('wraith'), p = game.player;
+  p.shield = 0;
+  const rail = () => {
+    p.invuln = 0;
+    game.hazards.length = 0;
+    game._mirrorRail(p.x, 200, 0, 0.2);
+    game.hazards[0].state = 'fire';
+    game._meetBeams();
+  };
+  const hits = game.stats.hitsTaken;
+  rail();
+  assert.equal(game.stats.hitsTaken, hits);
+  assert.ok(p.orbitals.length && p.orbitals.every(o => o.cool > 1));
+  rail();
+  assert.equal(game.stats.hitsTaken, hits + 1);
+});
+
+test('satellites rest after a sweep and its return: at high threat no beam is up for at least 2 s', () => {
+  const game = quiet6();
+  game.threat = 0.88;
+  for (const [dir, x] of [[1, 200], [-1, 340]]) Object.assign(game._enemy('satellite', x, 240, { dir, fireAt: 0.1 }), { baseY: 240, hp: 1e9 });
+  let quiet = 0;
+  const rests = [];
+  for (let i = 0; i < 60 * 16; i++) {
+    game.threat = 0.88;
+    game.player.invuln = 9;
+    game._updateHazards(1 / 60);
+    game._updateEnemies(1 / 60);
+    if (!game.hazards.some(h => h.rotating)) quiet += 1 / 60;
+    else {
+      if (quiet) rests.push(quiet);
+      quiet = 0;
+    }
+  }
+  assert.ok(rests.length >= 2 && rests.slice(1).every(r => r > 1.9), 'rests ' + rests.map(r => r.toFixed(2)));
 });
 
 test('THE SOVEREIGN fades with a pilot stripped in the duel, and recovers with the kit, from the first phase on', () => {
