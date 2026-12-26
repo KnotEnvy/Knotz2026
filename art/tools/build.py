@@ -64,12 +64,12 @@ def project(point, turn, centre):
     return int(np.floor(centre[0] + p[0])), int(np.floor(centre[1] + p[1] * np.cos(forge.LEAN) - p[2] * np.sin(forge.LEAN)))
 
 
-def kestrel():
-    from craft.kestrel import BANKS
-    turns = [forge.spin(bank=b) for b in BANKS]
-    marks = {"nozzle_l": (-3, 20.5, 2), "nozzle_r": (3, 20.5, 2), "gun_l": (-11, -13, 3), "gun_r": (11, -13, 3)}
-    pivots = [(n, [(i, *project(p, t, (25.5, 26))) for i, t in enumerate(turns)]) for n, p in marks.items()]
-    craft("kestrel", "aircraft", [80] * 7, [("bank", 0, 6)], ["hull", "canopy", "markings"], pivots=pivots)
+def sculpted(module):
+    """Sprites made with the sculpt package: the module's build() returns finished sheets."""
+    def job():
+        for sheet in importlib.import_module(f"craft.{module}").build():
+            sheet.save()
+    return job
 
 
 def scout():
@@ -113,9 +113,6 @@ def deck_turret():
 
 def effects():
     g = pixels.grid
-    plain("fx/kestrel_shot", [g(t) for t in pixels.SHOT], [50, 50], [("fly", 0, 1)], "glow")
-    plain("fx/kestrel_muzzle", [g(t) for t in pixels.MUZZLE], [33, 33], [("flash", 0, 1)], "glow", [("pivot", [(0, 4, 6)])])
-    plain("fx/kestrel_flame", [g(t) for t in pixels.FLAME], [50, 50, 50], [("burn", 0, 2)], "glow", [("pivot", [(0, 2, 0)])])
     plain("fx/shot_round", [g(t) for t in pixels.ROUND], [90, 90], [("fly", 0, 1)], "glow")
     plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
 
@@ -127,7 +124,8 @@ def lettering_sheets():
                     [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
 
 
-JOBS = dict(kestrel=kestrel, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
+JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
 JOBS.update({**build_world.JOBS, **build_fx.JOBS, **act1.jobs(craft)})
 
 
