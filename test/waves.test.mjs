@@ -150,6 +150,29 @@ test('the flood brings gunboats down the lock faster than the water about them',
   assert.ok(boats.every(e => !game.enemies.includes(e)));
 });
 
+test("the shades of sector 6's rests touch nothing, copy the player's moves, look back and are gone before the next beat", () => {
+  for (const [name, count] of [['shade', 1], ['shades', 4]]) {
+    const beats = STAGE_BEATS[6], n = beats.findIndex(b => b[1] === name), game = flying(6, beats[n][0]), p = game.player;
+    watch(game, 0.1, () => {});
+    game._spawnStageBeat(name, {});
+    assert.equal(game.shades.length, count);
+    const first = game.shades[0], hp = p.hp;
+    let looked = false;
+    for (let f = 0; f < (beats[n + 1][0] - beats[n][0]) * 60; f++) {
+      p.invuln = 0;
+      p.x = 270 + 60 * Math.sin(f / 30);
+      game._reserveAt = Infinity;
+      game.update(FRAME, { fire: true });
+      if (f === 110) assert.ok(Math.abs(first.x - first.ox - 270) < 62 && first.y > 780);
+      looked ||= first.whole && first.turn === 1 && first.y < p.y;
+      assert.ok(!game._targets());
+    }
+    assert.ok(looked);
+    assert.equal(p.hp, hp);
+    assert.equal(game.shades.length, 0);
+  }
+});
+
 test('a rest keeps the reserves on the ground', () => {
   for (let stage = 1; stage <= 6; stage++)
     for (const [at, pattern, drops] of STAGE_BEATS[stage]) {

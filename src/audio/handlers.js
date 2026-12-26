@@ -217,6 +217,7 @@ export const HANDLERS = {
   },
   sovereignGrow: p('sovereign.grow'),
   mirrorCopy: p('mirror.copy'),
+  shades: p('reflector.up', { gain: -4, rate: 0.6 }),
   mirrorMemory: (c, e) => {
     c.play('mirror.wipe', { x: 270 });
     c.play('place.' + e.value, { x: 270, delay: 0.3, gain: -4 });

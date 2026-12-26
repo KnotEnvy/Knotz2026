@@ -27,6 +27,7 @@ import { scavengers } from './sim/scavengers.js';
 import { sectorFour } from './sim/sector4.js';
 import { sectorFive } from './sim/sector5.js';
 import { echoes } from './sim/echoes.js';
+import { shades } from './sim/shades.js';
 import { satellites } from './sim/satellites.js';
 import { sectorSix } from './sim/sector6.js';
 import { bossFrame } from './sim/bosses/frame.js';
@@ -91,6 +92,7 @@ Object.assign(
   sectorFour,
   sectorFive,
   echoes,
+  shades,
   satellites,
   sectorSix,
   bossFrame,
