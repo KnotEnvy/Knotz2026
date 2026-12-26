@@ -55,7 +55,7 @@ def three():
     life = [
         swarm(200, 240, 9), birds("ne", 20, 330, 44, 10, 5), eye(178, 730, 46, 0), swarm(60, 960, 7, 4), swarm(60, 1450, 12), birds("nw", 250, 1300, -46, 8, 6),
         swarm(170, 1720, 10, -3), swarm(80, 2330, 11), birds("ne", 60, 2420, 40, 12, 5), swarm(150, 2900, 8), birds("nw", 230, 3220, -42, 6, 4), swarm(140, 3560, 12, -5),
-        swarm(150, 4330, 9), birds("ne", 30, 4560, 48, 8, 6), eye(135, 5130, 88, 4), swarm(60, 4900, 8), swarm(214, 5400, 9, -4),
+        swarm(150, 4330, 9), birds("ne", 30, 4560, 48, 8, 6), eye(135, 5175, 88, 4), swarm(60, 4900, 8), swarm(214, 5400, 9, -4),
     ]
     return dict(sector=3, width=270, length=4920, loop=[4380, 5460], speed=60, pieces=pieces, life=life), sector3.CHUNKS
 
@@ -95,9 +95,9 @@ def five():
         gap(250, 2290, 70, 80, .8), gap(20, 2460, 70, 90, .8), gap(140, 2930, 172, 300, 1, .34),
         *canyon(34, (150, 3400), (196, 3560), (150, 3760), (90, 3930), (130, 4120), (190, 4300)), gap(30, 3560, 50, 80, .7),
         gap(210, 4560, 80, 90, .9), gap(60, 4830, 90, 80, .9), gap(220, 5070, 70, 110, .9), gap(90, 5290, 80, 70, .8),
-        *canyon(50, (135, 5490), (120, 5760), (150, 6000), (128, 6240), (135, 6510)), gap(250, 5860, 60, 60, .7), gap(20, 6130, 60, 70, .7),
+        *canyon(50, (135, 5490), (120, 5760), (150, 6000), (128, 6240), (135, 6510), (178, 6700)), gap(140, 6930, 128, 190, 1, .4), *canyon(46, (100, 7120), (150, 7330), (135, 7570)), gap(20, 7360, 60, 80, .8), gap(250, 7190, 50, 60, .7), gap(250, 5860, 60, 60, .7), gap(20, 6130, 60, 70, .7),
     ]
-    soot = [*fall(120, 3940, .6), *fall(190, 4470), *fall(20, 4720), *fall(210, 4960), *fall(30, 5180, .8), *fall(236, 5290, .7), *fall(210, 5930, .5)]
+    soot = [*fall(120, 3940, .6), *fall(190, 4470), *fall(20, 4720), *fall(210, 4960), *fall(30, 5180, .8), *fall(236, 5290, .7), *fall(210, 5930, .5), *fall(30, 7230, .5)]
     life = [
         stand("tower_c", 236, 560), stand("tower_a", 28, 800),
         stand("tower_b", 246, 960), stand("tower_e", 14, 1130), stand("tower_c", 216, 1230), stand("tower_d", 250, 1420), stand("tower_a", 30, 1450), stand("tower_e", 224, 1700), stand("tower_b", 8, 1760), stand("tower_c", 92, 1920), stand("tower_a", 256, 1960),
@@ -105,8 +105,9 @@ def five():
         hang("sky_balloon", 60, 3470, lift=26), stand("mooring_mast", 232, 3540, tall=1), hang("airship", 238, 3765, vy=5, lift=40), hang("sky_pipeline", 135, 3850, lift=34), stand("mooring_mast", 34, 4020, tall=1), hang("airship", 52, 4215, vy=4, lift=40), stand("tower_c", 244, 4120), hang("sky_balloon", 214, 4260, lift=26),
         stand("flare_stack", 222, 4400, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1), stand("flare_stack", 246, 4690, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1), hang("sky_balloon", 92, 4960, lift=26), stand("flare_stack", 24, 5080, burn=1), stand("flare_stack", 62, 5150, burn=1), hang("sky_pipeline", 135, 5240, lift=34), stand("mooring_mast", 238, 5400, tall=1), stand("tower_a", 16, 5420),
         stand("tower_e", 250, 5600), stand("tower_b", 6, 5700), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, burn=1), stand("tower_d", 262, 6060), stand("tower_c", 26, 6170), stand("tower_a", 238, 6310), stand("mooring_mast", 20, 6400, tall=1), stand("tower_e", 262, 6480),
+        stand("tower_b", 250, 6660), stand("tower_a", 2, 6690), hang("sky_balloon", 34, 6850, lift=26), hang("airship", 244, 6960, vy=4, lift=40), stand("tower_d", 6, 7090), stand("flare_stack", 32, 7190, burn=1), stand("tower_c", 254, 7130), hang("sky_balloon", 246, 7300, lift=26), stand("tower_e", 12, 7370), stand("mooring_mast", 236, 7430, tall=1), stand("tower_a", 268, 7540), stand("tower_c", 0, 7560),
     ]
-    return dict(sector=5, width=270, length=6000, loop=[5460, 6540], speed=60, openings=openings, soot=soot, pieces=[], life=life), {}
+    return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, openings=openings, soot=soot, pieces=[], life=life), {}
 
 
 def six():

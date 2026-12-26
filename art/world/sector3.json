@@ -42,7 +42,7 @@
     {"sprite": "jelly", "x": 140, "y": 3560, "vx": -5, "vy": 3, "count": 12, "layer": "swarm"},
     {"sprite": "jelly", "x": 150, "y": 4330, "vx": 5, "vy": 3, "count": 9, "layer": "swarm"},
     {"sprite": "petrel", "tag": "ne", "x": 30, "y": 4560, "vx": 48, "vy": 8, "count": 6, "layer": "air"},
-    {"sprite": "wreck_bow", "x": 135, "y": 5130, "radius": 88, "hulls": 4, "layer": "eye"},
+    {"sprite": "wreck_bow", "x": 135, "y": 5175, "radius": 88, "hulls": 4, "layer": "eye"},
     {"sprite": "jelly", "x": 60, "y": 4900, "vx": 5, "vy": 3, "count": 8, "layer": "swarm"},
     {"sprite": "jelly", "x": 214, "y": 5400, "vx": -4, "vy": 3, "count": 9, "layer": "swarm"}
   ],
