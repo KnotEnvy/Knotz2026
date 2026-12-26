@@ -91,7 +91,7 @@ void main(){
     }
     glow=.4+(1.-min(1.,(c.a-cut)*1.6))*.7;
     float under=floor(s.b*max(0.,1.1-c.a*2.8)*4.+.25)/4.;
-    col=mix(col,uBolt,under*.6);
+    col=mix(col,uBolt,under*.78);
   } else {
     int wall=0;
     if(torn) for(int k=1;k<8;k++) if(crest(p-ivec2(0,k))>cut){ if(float(k)<cut*18.) wall=k; break; }

@@ -28,18 +28,19 @@ def strips():
     return [cut(v) for v in (tone, ramp, height)], [kindled(boiling, *heart) for heart in HEARTS]
 
 
-def kindled(boiling, x, y, r, half=48):
-    """Lightning behind the cloud: first deep in the folds of the core, then through every fold there is."""
+def kindled(masses, x, y, r, half=48):
+    """Lightning behind the cloud: first in the folds at the core alone, then out of every fold near, catching the flank beside it."""
     row, col = TALL - FOOT - y, x + 17
     near = np.full((2 * half + 1, 2 * half + 1), -1)
     left, right = max(0, col - half), min(WIDE, col + half + 1)
-    near[:, left - col + half:right - col + half] = boiling[row - half:row + half + 1, left:right]
+    near[:, left - col + half:right - col + half] = masses[row - half:row + half + 1, left:right]
     v, u = np.mgrid[-half:half + 1, -half:half + 1]
-    d = np.hypot(u - r * .08, v - r * .12) / r
-    fold = near >= 0
-    core = np.where(fold & (near <= 2) & (d < .58), 3 - near - (d > .34), -1)
-    full = np.where(fold & (near <= 3) & (d < 1.05), 3 - near - (d > .72), -1)
-    return np.clip(core, -1, 3), np.clip(full, -1, 2)
+    d = np.hypot(u, v) / r
+    fold, flank = near == 0, near == 1
+    wall = lambda far: flank & np.any([cumulus.moved(fold, k, round(k * .3)) for k in range(1, far + 1)], 0)
+    core = np.where(fold & (d < .62), 3, np.where(wall(3) & (d < .5), 1, -1))
+    full = np.where(fold & (d < 1.05), 2, np.where(wall(5) & (d < .9), 1, np.where(wall(13) & (d < .8), 0, -1)))
+    return core, full
 
 
 def steam(seed, frame, frames=10, size=(37, 37)):
