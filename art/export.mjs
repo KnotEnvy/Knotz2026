@@ -135,6 +135,7 @@ try {
       }
       if (extra.includes('seabed')) place(channels.bed ||= [], f, await read('seabed', f));
       if (extra.includes('depth')) place(channels.terrain ||= [], f, terrain(color, await read('depth', f)));
+      if (extra.includes('chart')) place(channels.terrain ||= [], f, await read('chart', f));
     }
     const pivot = points.pivot?.[0] || [info.w >> 1, info.h >> 1];
     sprites[info.name] = { w: info.w, h: info.h, pivot, ms: info.durations, frames, ...channels };
