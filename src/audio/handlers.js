@@ -17,6 +17,7 @@ const PICKUP = {
   signature: 'pick.weapon',
   reflector: 'reflector.up',
 };
+const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -4, rate: 0.86 } };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
 const HEAVY_WAVE = new Set(['bomber', 'mini', 'turret', 'destroyer', 'cruiser', 'foundry1', 'foundry2', 'gate']);
 const p = (name, extra) => (c, e) => c.play(name, { x: e.x, ...extra });
@@ -80,6 +81,11 @@ function medal(c, e, g, t) {
   c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - Math.min(6, k * 0.6), rate: 2 ** (CHAIN[Math.min(k, 7 + (k % 2))] / 12) });
 }
 
+const FELT = 0.25, SLIP = [2, -3, -10];
+function slip(c, g) {
+  if (c.combo - g.combo > FELT) SLIP.forEach((k, i) => c.play('medal', { x: 270, delay: 0.16 + 0.15 * i, gain: 4, rate: 2 ** (k / 12) }));
+}
+
 const BOSS_SHOT = Object.fromEntries(STAGES.slice(1).map(stage => [stage, BOOK[stage].badge + '.shot']));
 const locking = (c, e) => c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) }),
   home = (stage, name, other) => (c, e, g, t) => (g.boss && g.stage === stage ? c.play(name, { x: e.x }) : c.has('bossDown') || other(c, e, g, t));
@@ -117,10 +123,17 @@ export const HANDLERS = {
   salvageRecover: (c, e) => c.once('salvage') && c.play('salvage.get', { x: e.x, rate: step(c.chain++) }),
   salvageExpire: p('salvage.lost'),
   arsenalScatter: p('scatter', { delay: 0.12 }),
-  shieldHit: (c, e) => c.has('shieldBreak') || c.play('shield.hit', { x: e.x }),
+  shieldHit(c, e, g) {
+    if (!c.has('shieldBreak')) c.play('shield.hit', { x: e.x });
+    slip(c, g);
+  },
   shieldBreak: p('shield.break'),
   shieldRestore: (c, e) => c.has('bomb') || c.play('shield.restore', { x: e.x }),
-  playerHit: (c, e) => c.has('lifeLost') || c.play('player.hit', { x: e.x }),
+  playerHit(c, e, g) {
+    if (c.has('lifeLost')) return;
+    c.play('player.hit', { x: e.x });
+    slip(c, g);
+  },
   lifeLost: p('player.lost'),
   brush,
   medal,
@@ -156,7 +169,7 @@ export const HANDLERS = {
   bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }),
   bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }),
   bossDown: (c, e, g) => {
-    c.play('boom.boss', { x: e.x });
+    c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
   },
   plateCrack: (c, e, g) => {

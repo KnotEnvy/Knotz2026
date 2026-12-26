@@ -2,6 +2,7 @@
 towers under the funnels, an aft basin of open sea between two armoured walls, the gun bridge that spans it from blister
 to blister, the forward basin, the cradle where something is kept on four chains, the harbour front and the blade bow."""
 import numpy as np
+from scipy import ndimage
 
 import aseio
 import forge
@@ -24,7 +25,7 @@ CRADLE, CRADLE_AT, QUAY = 58.5, 748.0, 802.0
 HEART = (0, 778)
 TOWERS = {"triple": (-88, 71), "fan": (-42, 44), "flak": (42, 44), "broadside": (84, 71)}
 BATTERY = (0, 29)
-FUNNELS = ((-30, 142), (-30, 167))
+FUNNELS = ((-30, 160), (-30, 183))
 PIERS = (-48, 48)
 EARTHS = ((-48, 794), (48, 794), (-51, 765), (51, 765))
 STERN = [(0, 50), (5, 64), (14, 74), (26, 80), (118, 80), (130, BEAM)]
@@ -34,8 +35,9 @@ BREAK = 778
 ROOF = .8
 SLOPE = 7
 BASINS = ((QUAY_AFT, BRIDGE), (BRIDGE_END, CRADLE_AT - 6))
-HOUSES = [(-98, 262, -80, 292, 8), (-96, 334, -78, 352, 10), (-99, 444, -85, 478, 5), (80, 226, 98, 250, 7), (83, 448, 99, 482, 7),
+HOUSES = [(80, 226, 98, 250, 7), (83, 448, 99, 482, 7),
           (-98, 572, -80, 598, 9), (-99, 656, -85, 686, 5), (81, 566, 98, 590, 7), (80, 668, 96, 686, 10)]
+TOWER = {"citadel": (54, 487, 525, 0.0, 44.0, 2.3, 2.5), "tower": (24, 494, 512, 44.0, 150.0, 2.8, 3.1), "wheelhouse": (15, 498, 508, 150.0, 158.0, 3.0, 3.3)}
 TANKS = [(87, 318, 6), (87, 331, 6), (-88, 620, 5), (88, 612, 5)]
 
 
@@ -92,7 +94,7 @@ class Yard:
             self.m.face([foot(ax + n[0], sa + n[1], low, seen), foot(bx + n[0], sb + n[1], low, seen), foot(bx, sb, top, seen), foot(ax, sa, top, seen)],
                         ramp, part, base=base, gain=gain, layer=layer)
 
-    def block(self, poly, z0, z1, part, base=3.0, gain=2.4, layer="deck", wall=2.7, inset=0.0):
+    def block(self, poly, z0, z1, part, base=3.0, gain=2.4, layer="deck", wall=2.7, inset=0.0, ramp="gunmetal"):
         """A storey whose roof outline is given as it is seen; its walls drop straight to z0."""
         poly = clip(poly, self.lo)
         if len(poly) < 3:
@@ -100,10 +102,10 @@ class Yard:
         top = [at(x, s, z1)[:2] for x, s in poly]
         centre = np.mean(top, 0)
         foot = [tuple(centre + (np.array(p) - centre) * (1 + inset)) for p in top]
-        self.m.face([(*p, z1) for p in top], "gunmetal", part, base=base + ROOF, gain=gain, layer=layer)
+        self.m.face([(*p, z1) for p in top], ramp, part, base=base + ROOF, gain=gain, layer=layer)
         for i in range(len(top)):
             j = (i + 1) % len(top)
-            self.m.face([(*foot[i], z0), (*foot[j], z0), (*top[j], z1), (*top[i], z1)], "gunmetal", part + "_wall", base=wall, gain=3.6, layer=layer)
+            self.m.face([(*foot[i], z0), (*foot[j], z0), (*top[j], z1), (*top[i], z1)], ramp, part + "_wall", base=wall, gain=3.6, layer=layer)
 
 
 def clip_run(a, b, lo):
@@ -230,10 +232,11 @@ def works(y):
         y.block(octagon(tx, ts, 10.5), DECK + (3 if abs(tx) > 60 else 0), DECK + (8 if abs(tx) > 60 else 5), "drum", base=3.3, wall=2.6)
     y.block([(-19, 22), (19, 22), (19, 36), (13, 40), (-13, 40), (-19, 36)], DECK, DECK + 5, "battery", base=3.0, wall=2.2)
     y.block(box(-BEAM + 4, 124, BEAM - 4, QUAY_AFT - 6), DECK, DECK + 7, "shelter", base=2.5, wall=2.2)
-    y.block(box(-46, 132, -14, 182), DECK + 7, DECK + 13, "casing", base=2.7, wall=2.3)
+    y.block(box(-46, 150, -14, 198), DECK + 7, DECK + 13, "casing", base=2.7, wall=2.3)
     y.block(box(14, 150, 62, 196), DECK + 7, DECK + 12, "hangar", base=2.9, wall=2.4)
     y.block(box(-WALL, BRIDGE, WALL, BRIDGE_END), 0.0, 30.0, "bridge", base=2.6, wall=2.2)
-    y.block([(-15, BRIDGE - 3), (15, BRIDGE - 3), (15, BRIDGE_END - 4), (9, BRIDGE_END), (-9, BRIDGE_END), (-15, BRIDGE_END - 4)], 0.0, 37.0, "gatehouse", base=3.1, wall=2.3)
+    for name, (half, south, north, z0, z1, base, wall) in TOWER.items():
+        y.block(box(-half, south + z1 * SIN, half, north + z1 * SIN), z0, z1, name, base=base, wall=wall, ramp="ivory")
     for side in (-1, 1):
         y.block(octagon(side * 86, 515, 17), 0.0, 35.0, "keep", base=2.9, wall=2.4)
         y.block(octagon(side * 86, 515, 10), 35.0, 40.0, "keep_top", base=3.3, wall=2.6)
@@ -421,8 +424,8 @@ def shelter(r, lit):
                 monsoon.paint(r, MID + x, col[0], "O" if (x * 7) % 4 else "o", "glow")
     for fx, fs in FUNNELS:
         ship.stack(r, P(fx, fs + 16), wide=19, long=11, body=7)
-    run(r, (-46, 132), (-14, 132), "5", "super")
-    for s in (150, 176):
+    run(r, (-46, 150), (-14, 150), "5", "super")
+    for s in (168, 192):
         rows(r, -11, s, ["55", "42", "42", "31"], "super")
     for x, s in ((-74, 127), (78, 127)):
         ship.lens(r, P(x, s))
@@ -433,9 +436,9 @@ def shelter(r, lit):
             monsoon.paint(r, x + dx, y + dy, "O", "markings")
             monsoon.paint(r, x + dx + 1, y + dy, "0", "markings")
     monsoon.disc(r, P(38, 172), 3.2, lambda t, d: "5" if t > .3 else "3" if t > -.5 else "1", layer="super")
-    hatch(r, -8, 198, 6, 4)
+    hatch(r, 4, 198, 6, 4)
     for x in (4, 10):
-        cowl(r, x, 144)
+        cowl(r, x, 160)
     for x in range(-92, 96, 23):
         bitts(r, x, 202)
     if lit:
@@ -471,7 +474,7 @@ def is_port(x):
 
 def arches(r):
     """The basin runs on under the bridge through three low arches; torpedo tubes lie in the two piers."""
-    for cx, half in ((-31, 8), (31, 8)):
+    for cx, half in ((-62, 5), (62, 5)):
         for x in range(cx - half, cx + half + 1):
             col = face(r, "bridge_wall", x)
             if len(col) < 6:
@@ -496,27 +499,12 @@ def crossing(r, lit, hot=False):
     gallery(r, "side", -139, -101)
     gallery(r, "side", 101, 139)
     arches(r)
-    for x in range(-14, 15):
-        col = face(r, "gatehouse_wall", x)
-        if len(col) < 6:
-            continue
-        for n, y in enumerate(col):
-            low = len(col) - 1 - n
-            edge = abs(x) >= 13
-            key = "5" if n == 0 else "k" if low == 0 else ("O" if (n + (x > 0)) % 2 else "0") if edge else "0" if low < 3 and abs(x) < 8 else "3" if x < -4 else "2"
-            monsoon.paint(r, MID + x, y, key, "markings" if key in "Ok" else "hull")
-    col = face(r, "gatehouse_wall", 0)
-    if col:
-        monsoon.disc(r, (MID, col[3] + 1), 3.4, lambda t, d: "5" if d > 2.3 and t > .1 else "2" if d > 2.3 else ("V" if hot else "v") if d > 1.1 else ("U" if hot else "V"), layer="super")
-        if hot or lit:
-            monsoon.disc(r, (MID, col[3] + 1), 2.2, lambda t, d: ("V" if d > 1.1 else "U") if hot else "v", layer="glow")
     for s, keys in ((510, "2"), (511, "5"), (520, "2"), (521, "5")):
         for x in range(-68, 69):
-            if abs(x) > 16 and (x + 70) % 6:
+            if abs(x) > 55 and (x + 70) % 6:
                 put(r, x, s, keys)
-    for x in (-58, -36, 26, 50):
+    for x in (-64, 58):
         hatch(r, x, 527, 6, 4)
-    rows(r, -5, 524, ["55555", "4n.N2", "4.N.2", "32221"], "super")
     for side in (-1, 1):
         cx = side * 86
         monsoon.disc(r, P(cx, 515), 6.2, lambda t, d: "5" if d > 4.6 and t > .1 else "2" if d > 4.6 else "1", layer="super")
@@ -540,7 +528,7 @@ def crossing(r, lit, hot=False):
                     monsoon.paint(r, MID + cx + x, col[3], "O", "glow")
         tub(r, side * 114, 546)
     if lit:
-        for x in range(-60, 61, 24):
+        for x in (-60, 60):
             lamp(r, x, 529, "O")
         for side in (-1, 1):
             lamp(r, side * 104, 538, "w")
@@ -706,7 +694,7 @@ def waterline(r):
         if r.layer[y, x] in ("super", "glow", "chain", "markings"):
             continue
         open_side = any(not (0 <= y + dy < TALL and 0 <= x + dx < WIDE) or not solid[y + dy, x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if open_side and r.part[y, x] in ("deck", "side", "keel", "quay", "altar", "bastion_wall", "buttress_wall", "keep_wall", "bridge_wall", "horn_wall"):
+        if open_side and r.part[y, x] in ("deck", "side", "keel", "quay", "altar", "bastion_wall", "buttress_wall", "keep_wall", "bridge_wall", "horn_wall", "citadel_wall"):
             r.part[y, x] = "keel"
 
 
@@ -717,7 +705,7 @@ def afloat(r):
     return r
 
 
-def details(r, lit=True, hot=False, hurt=False):
+def details(r, lit=True, hot=False, hurt=False, tower=0):
     from craft import leviathan_decks as decks
     afloat(r)
     decks.planks(r, 3, 122)
@@ -737,6 +725,7 @@ def details(r, lit=True, hot=False, hurt=False):
     decks.altars(r)
     crossing(r, lit, hot)
     decks.rangefinder(r)
+    decks.citadel(r, lit, tower)
     cradle(r, lit)
     decks.engine(r, lit)
     harbour_front(r, lit)
@@ -755,7 +744,7 @@ _lit = {}
 
 def whole(state="intact"):
     if state not in _lit:
-        _lit[state] = details(bare(), hurt=state == "hurt")
+        _lit[state] = details(bare(), hurt=state == "hurt", tower={"struck": 1, "gutted": 2}.get(state, 0))
     return _lit[state]
 
 
@@ -805,29 +794,29 @@ def anchor(name):
 
 
 def wrecked(whole):
-    """The gun bridge after the broadsides were answered: the span down west of the gatehouse, the gatehouse gutted, the gallery burnt out."""
+    """The gun bridge after the broadsides were answered: the span down west of the citadel, the tower a black shell, the gallery burnt out."""
     r = navy.clone(whole)
     rng = np.random.default_rng(41)
     top, low = P(0, BRIDGE_END + 6)[1], P(0, BRIDGE - 14)[1]
-    west, east = -54, -27
+    west, east = -67, -57
     for y in range(top, low + 1):
-        a, b = west + int(rng.integers(-2, 3)), east + int(rng.integers(-2, 3))
+        a, b = west + int(rng.integers(-1, 2)), east + int(rng.integers(-1, 2))
         for x in range(a, b + 1):
             r.ramp[y, MID + x] = r.layer[y, MID + x] = r.part[y, MID + x] = ""
         for x, key in ((a - 1, "5"), (a - 2, "0"), (b + 1, "0"), (b + 2, "1")):
             if navy.solid(r, MID + x, y):
                 monsoon.paint(r, MID + x, y, key, "damage")
-    for x, st, lines in ((-47, 506, ["2221", "1110", ".00."]), (-36, 517, ["322", "110"]), (-43, 496, ["21", "10"])):
+    for x, st, lines in ((-64, 506, ["2221", "1110", ".00."]), (-61, 517, ["322", "110"]), (-63, 496, ["21", "10"])):
         px, py = P(x, st)
         for dy, line in enumerate(lines):
             for dx, key in enumerate(line):
                 if key != ".":
                     monsoon.paint(r, px + dx, py + dy, key, "hull")
                     r.part[py + dy, px + dx] = "keel"
-    for x, st, size, seed in ((0, 527, 8, 3), (-66, 526, 4, 5), (-18, 524, 4, 6), (38, 526, 5, 7), (62, 520, 3, 8), (-120, 528, 4, 9), (122, 522, 5, 10), (86, 524, 4, 11)):
+    for x, st, size, seed in ((50, 526, 5, 7), (62, 520, 3, 8), (-120, 528, 4, 9), (122, 522, 5, 10), (86, 524, 4, 11)):
         monsoon.burst(r, P(x, st), size, seed)
-    for y, x in zip(*np.nonzero((r.part == "bridge_wall") | (r.part == "gatehouse_wall"))):
-        if (x * 7 + y * 3) % 5 < 3:
+    for y, x in zip(*np.nonzero((r.part == "bridge_wall") | (r.ramp == "ivory"))):
+        if (x * 7 + y * 3) % 5 < 3 or r.ramp[y, x] == "ivory":
             monsoon.shade(r, x, y, -1, 0)
     return r
 
@@ -861,11 +850,14 @@ def section(name):
     frames = [crop(dark, name), crop(only_glow(lit), name), crop(only_glow(lit, few), name)]
     tags = [("intact", 0, 0), ("lights", 1, 1), ("dim", 2, 2)]
     if name == "cross":
-        frames.append(crop(wrecked(dark), name))
+        frames.append(crop(wrecked(unlit(whole("gutted"))), name))
         tags.append(("wreck", 3, 3))
         for side, tag in ((-1, "west"), (1, "east")):
             tags.append((tag, len(frames), len(frames) + 3))
             frames += [crop(decks.gunports(dark, side, step), name) for step in (1, 2, 3, 4)]
+        tags += [("struck", 12, 12), ("fewer", 13, 13), ("gutted", 14, 14), ("least", 15, 15)]
+        ruin = whole("gutted")
+        frames += [crop(unlit(whole("struck")), name), crop(only_glow(whole("struck")), name), crop(unlit(ruin), name), crop(only_glow(ruin), name)]
     if name == "fore":
         frames.append(crop(sheared(dark), name))
         tags.append(("torn", 3, 3))
@@ -900,8 +892,8 @@ def torn(y):
         y.m.face([foot(x, BREAK, KEEL), foot(x + 12, BREAK, KEEL), foot(x + 5, BREAK - reach, KEEL - 2)], "oxblood", "tear", base=.6, gain=1.2, layer="hull")
 
 
-def pose(k):
-    """The bow half heeled to starboard and standing on her broken end."""
+def heeled(k):
+    """The bow half heeled to starboard and standing on her broken end, as rendered, with the turn and shift that put her there."""
     pitch, bank, sink = stance(k)
     y = Yard(BREAK)
     hull(y)
@@ -909,16 +901,52 @@ def pose(k):
     torn(y)
     turn = forge.spin(bank=bank, pitch=-pitch)
     centre = np.array(foot(0, SINK_AT, 0))
-    m = y.m.moved(*(turn.T @ np.array([0, 0, sink]) - centre))
-    r = forge.render(m, SINK_SIZE, turn, centre=(SINK_PIVOT[0] + .5, SINK_PIVOT[1] + .5), clean=False)
+    offset = turn.T @ np.array([0, 0, sink]) - centre
+    r = forge.render(y.m.moved(*offset), SINK_SIZE, turn, centre=(SINK_PIVOT[0] + .5, SINK_PIVOT[1] + .5), clean=False)
     navy.tidy(r, 1)
-    dress(r, turn, turn.T @ np.array([0, 0, sink]) - centre)
+    dress(r, turn, offset)
+    return r, turn, offset
+
+
+HULL = ("deck", "side", "keel", "tear", "belly", "bilge", "quay", "fcsl", "fcsl_wall", "front", "front_wall", "breakwater", "breakwater_wall")
+
+
+def pose(k):
+    """One frame of the roll: what the sea has taken is gone, what is near it is wet, and nothing stands in the water once its deck has gone under."""
+    r, turn, offset = heeled(k)
+    r = navy.clone(r)
     r.level[(r.part == "deck") & (r.ramp == "gunmetal") & (r.level < 1)] = 1
     solid = r.ramp != ""
     under = solid & (r.height < 0)
     r.ramp[under] = r.layer[under] = r.part[under] = ""
+    body = np.isin(r.part.astype(str), HULL) & (r.ramp != "")
+    lumps, count = ndimage.label((r.ramp != "") & ~body)
+    plate = (r.part == "deck") & (r.layer == "deck") & (r.ramp == "gunmetal")
+    for n in range(1, count + 1):
+        ring = ndimage.binary_dilation(lumps == n) & (lumps != n)
+        if (ring & body).sum() >= ring.sum() * .5 or plate.sum() < 50:
+            continue
+        about = ndimage.binary_dilation(lumps == n, iterations=16)
+        ys, xs = np.nonzero(plate & ndimage.binary_dilation(about, iterations=30))
+        if len(ys) < 20:
+            r.ramp[lumps == n] = r.layer[lumps == n] = r.part[lumps == n] = ""
+            continue
+        lie = np.linalg.lstsq(np.stack([xs, ys, np.ones_like(xs)], 1).astype(float), r.height[ys, xs], rcond=None)[0]
+        near = ndimage.distance_transform_edt(~plate, return_distances=False, return_indices=True)
+        for py, px in zip(*np.nonzero((lumps == n) | (about & (r.part == "deck") & (r.layer != "deck")))):
+            high = lie @ (px, py, 1)
+            if high < 2.5:
+                r.ramp[py, px] = r.layer[py, px] = r.part[py, px] = ""
+                continue
+            sy, sx = near[0][py, px], near[1][py, px]
+            r.ramp[py, px], r.level[py, px], r.layer[py, px], r.part[py, px], r.height[py, px] = "gunmetal", r.level[sy, sx], "deck", "deck", high
+    pieces, count = ndimage.label(r.ramp != "")
+    sizes = ndimage.sum(r.ramp != "", pieces, range(1, count + 1)) if count else []
+    for n, size in enumerate(sizes, 1):
+        if size < max(sizes) * .4:
+            r.ramp[pieces == n] = r.layer[pieces == n] = r.part[pieces == n] = ""
     wet = ("oxblood", "weed", "rust")
-    for py, px in zip(*np.nonzero(solid & ~under)):
+    for py, px in zip(*np.nonzero(r.ramp != "")):
         z = r.height[py, px]
         if z < 1.6:
             r.part[py, px] = "keel"
@@ -932,26 +960,57 @@ def pose(k):
             r.part[py, px] = "side"
         if r.part[py, px] == "tear" and (px * 7 + py * 13) % 23 == 0:
             r.ramp[py, px], r.level[py, px], r.layer[py, px] = "fire", 2 + (px + py) % 2, "glow"
+    careen(r, turn, offset)
     r.level[(r.ramp == "oxblood") & (r.level > 3)] = 3
     r.level[(r.ramp == "oxblood") & (r.part == "belly") & (r.level > 2)] = 2
-    streams(r, k, turn, turn.T @ np.array([0, 0, sink]) - centre)
     return r
 
 
-def streams(r, k, turn, offset):
-    """Sea pouring back off the bottom as it comes up: thin runs down the frames from the keel to the water, each led by a bead of foam."""
-    ys, xs = np.nonzero(((r.part == "bilge") | (r.part == "belly")) & ((r.ramp == "oxblood") | (r.ramp == "weed")) & (r.height > 3))
+def struck(r):
+    """The same frame under lightning: every colour one step up its own ramp, and nothing left for the storm to tint."""
+    out = navy.clone(r)
+    for y, x in zip(*np.nonzero(out.ramp != "")):
+        out.level[y, x] = min(len(palette.RAMPS[out.ramp[y, x]]) - 1, out.level[y, x] + 1)
+        out.part[y, x] = "lit"
+    return out
+
+
+DOCKS = ((6, 26, 800, 838), (-56, -37, 852, 902), (10, 29, 930, 966), (-25, -4, 992, 1022))
+CHESTS = ((16, 882, 5, 8), (-46, 816, 4, 7), (-14, 950, 4, 6), (44, 926, 4, 7))
+_growth = []
+
+
+def careen(r, turn, offset):
+    """Her bottom as the dockyard left it: plain red between a bar keel and two docking keels, a few plates newer than the rest, the sea chests, and weed where the paint gave up."""
+    from blast import noise
+    if not _growth:
+        _growth.append(noise(320, 17, 71))
+    under = ((r.part == "bilge") | (r.part == "belly")) & (r.ramp != "")
+    for ramp in ("ivory", "rust"):
+        r.ramp[under & (r.ramp == ramp)] = "oxblood"
+    red = under & (r.ramp == "oxblood")
+    if not red.any():
+        return
+    plain = ndimage.median_filter(np.where(red, r.level, -1), size=5)
+    r.level[red] = np.where(plain[red] >= 0, plain[red], r.level[red])
+    ys, xs = np.nonzero(red)
     z = r.height[ys, xs]
     p = np.stack([xs - SINK_PIVOT[0], (ys - SINK_PIVOT[1] + z * SIN) / COS, z], 1) @ turn - offset
-    frame = np.floor((DECK * SIN - p[:, 1] * COS) / 1.3).astype(int)
-    for py, px, f, h in zip(ys, xs, frame, z):
-        if (f * f * 7 + f * 13) % 29 > 1:
-            continue
-        beat = (h * 1.1 + k * 1.6 + f * 5) % 15
-        if beat < 1.2:
-            r.ramp[py, px], r.level[py, px] = "foam", 0
-        elif beat < 6:
-            r.level[py, px] = min(len(palette.RAMPS[r.ramp[py, px]]) - 1, r.level[py, px] + 1)
+    for py, px, x, s in zip(ys, xs, p[:, 0], -(p[:, 1] * COS - p[:, 2] * SIN)):
+        level = r.level[py, px]
+        off = abs(x)
+        if 30 <= off < 35 and s < 992:
+            level += 1 if off < 32 else -1
+        elif any(x0 <= x < x1 and s0 <= s < s1 for x0, x1, s0, s1 in DOCKS):
+            level += 1
+        for cx, cs, rx, rs in CHESTS:
+            d = ((x - cx) / rx) ** 2 + ((s - cs) / rs) ** 2
+            if d < 1:
+                level = 0 if d < .55 or x < cx else level + 1
+        grown = _growth[0][int(s - 760) % 320, int(x + 130) % 320] + (.14 if off > 54 else 0) + (.16 if s < 796 else 0)
+        if grown > .8:
+            r.ramp[py, px], level = "weed", 0 if grown < .88 else 1
+        r.level[py, px] = max(0, min(len(palette.RAMPS[r.ramp[py, px]]) - 1, level))
 
 
 _drawn = {}
@@ -977,7 +1036,183 @@ def dress(r, turn, offset):
 
 def sink(n):
     frames = [pose(k) for k in range(n * EACH, (n + 1) * EACH)]
-    save(f"leviathan_sink_{n}", frames, [80] * EACH, [("roll", 0, EACH - 1)], SINK_PIVOT)
+    frames += [struck(r) for r in frames]
+    save(f"leviathan_sink_{n}", frames, [80] * len(frames), [("roll", 0, EACH - 1), ("flash", EACH, 2 * EACH - 1)], SINK_PIVOT)
+
+
+PLUNGE_SIZE, PLUNGE_PIVOT = (240, 160), (120, 138)
+PLUNGE_STEPS = [("water", 5), ("water", 6), ("water", 7), ("foam", 0), ("foam", 1), ("foam", 2)]
+
+
+def wall(reach=96, tall=122, frames=20, seed=61):
+    """A curtain of water thrown up along the line where she went: a few great heads standing shoulder to shoulder, lit on the left, that tear from the crown down and fall back into their own foam."""
+    import spray
+    from blast import noise
+    rng = np.random.default_rng(seed)
+    width, height = PLUNGE_SIZE
+    scale = spray.SCALE
+    big = max(width, height) * scale
+    lace = noise(big, 7.5 * scale, seed + 3)[:height * scale, :width * scale]
+    torn = noise(big, 13 * scale, seed + 5)[:height * scale, :width * scale]
+    fray = noise(big, 6.5 * scale, seed + 7)[:height * scale, :width * scale]
+    heads = []
+    grain = np.repeat(noise(big, 5 * scale, seed + 9)[:height * scale // 5 + 1], 5, axis=0)[:height * scale, :width * scale]
+    for row, count in ((0, 6), (1, 7), (2, 7), (3, 9)):
+        for k in range(count):
+            x = -reach + 2 * reach * (k + rng.uniform(.3, .7)) / count
+            edge = (1 - (abs(x) / reach) ** 3.2) ** .7
+            heads.append(dict(row=row, x=x, y=(row - 1) * 5.0, half=rng.uniform(.8, 1.0) * (21, 17, 13, 12)[row], up=(.3 + .7 * edge) * rng.uniform(.72, 1.0) * (1.0, .78, .5, .13)[row],
+                              tip=(rng.uniform(-.5, .5), rng.uniform(6, 15), rng.uniform(-2, 2)),
+                              lean=x / reach * rng.uniform(8, 22), slow=rng.uniform(0, .12) + (.3 if row == 3 else 0), wait=abs(x) / reach * .07 + rng.uniform(0, .03) + (0, .01, .03, .05)[row]))
+    heads.sort(key=lambda h: h["row"])
+    images = []
+    for f in range(frames):
+        t = (f + .6) / frames
+        p = spray.Plate(width, height, PLUNGE_PIVOT)
+        r = np.hypot(p.x / (reach + 18), p.y / (spray.TILT * 19))
+        rim = .5 + .6 * (1 - np.exp(-3.4 * t)) + (lace - .5) * .4
+        patch = (r < rim) & (r > max(0, t - .5) * 1.5 * rim) & (lace > np.clip((t - .5) * 1.5, 0, .84))
+        p.paint(patch, ("foam", 0))
+        p.paint(patch & (r > rim - .3 * (1 - t)) & (lace > .42 + t * .3), ("foam", 1))
+        for head in heads:
+            u = t - head["wait"]
+            if u <= 0:
+                continue
+            fall = np.clip((u - .32 - head["slow"]) / .5, 0, 1)
+            stand = 1 - (1 - u / .22) ** 2 if u < .22 else 1 - fall ** 1.6 * .9
+            full = tall * head["up"]
+            top = full * stand
+            if top < 2:
+                continue
+            base = head["y"] * spray.TILT
+            h = base - p.y
+            q = np.clip(h / max(top, 1), 0, 1)
+            cx = head["x"] + head["lean"] * (h / tall) ** 2 * np.sign(np.maximum(h, 0) + 1)
+            cap = min(top, head["half"] * 1.5)
+            round_ = np.sqrt(np.clip(1 - (np.clip(h - (top - cap), 0, cap) / cap) ** 2, 0, 1))
+            half = (head["half"] * (.72 + .3 * np.sin(q * 2.7)) * (1 - .3 * fall) + np.clip(8 - h, 0, 8) * .7) * round_ + (fray - .5) * 8 * (.3 + .7 * q)
+            s = (p.x - cx) / np.maximum(half, .5)
+            body = (h > -3 + (fray - .5) * 5) & (h < top * (1 - (torn - .25) * (.1 + fall * .7))) & (np.abs(s) < 1)
+            low, mid, lit, white = PLUNGE_STEPS[head["row"]:head["row"] + 3] + [PLUNGE_STEPS[min(5, head["row"] + 3)]]
+            bend = s + (grain - .5) * 1.1 + (lace - .5) * .3 - q * .45
+            crest = body & (q > .68 + (lace - .5) * .5) if head["row"] < 3 else np.zeros_like(body)
+            p.paint(ndimage.shift(body & (h > 4), (1.3 * scale, 1.6 * scale), order=0) & ~body, ("water", 4))
+            p.paint(body, mid)
+            p.paint(body & (bend > .42), low)
+            p.paint(body & (bend < -.3), lit)
+            p.paint(crest & (bend <= .42), lit)
+            p.paint(crest & (bend < -.3), white)
+            p.paint(body & (h < 6 + (fray - .5) * 7) & (bend > -.1) & (fall < .5), low)
+            if head["row"] == 3:
+                continue
+            where, length, lean = head["tip"]
+            length *= (1 - fall * 2.2) * min(1, u / .16)
+            if length > 2 and top > cap:
+                x0 = head["x"] + head["lean"] * (top / tall) ** 2 + where * head["half"] * .5
+                p.line((x0, base - top + 5), (x0 + lean + head["lean"] * .3, base - top - length), 4.2, white if where < 0 else lit, 1.2)
+                p.dot(x0 + lean * 1.6 + head["lean"] * .45, base - top - length - 3.5 - u * 8, 1.5, lit)
+        images.append(p.image())
+    return images
+
+
+ADRIFT = {
+    "boat": ["......3ttttttttt3.....", "...3twwWWWWWWWWwwt3...", ".3twwwwwwwwwwwwwwwwt3.", "2uuuuuuuuuuuuuuuuuuuu2", ".2tttttttttttttttttg2.", "...2ggggggggggggggg2..", "......22uuuuuuuu22...."],
+    "baulk": ["FFEE................", "DEFFFEED............", "ABDDEFFFFEED........", "..AABDDEFFFFFEED....", "......AABDDEFFFFFE..", "..........AABBDDDA.."],
+    "float": ["...RSSSSSR...", ".RSSwwwwwSSR.", "RSw5222225wSR", "RSw2000002wRr", "RRw2000002wRr", ".rRwwwwwwwRr.", "...rrRRRrr..."],
+    "hatch": [".FFFEFFFEFFE.", "5FFEFFFEFFFD2", "5EEDEEEDEEED2", "5FFEFFFEFFFD2", "5EEDEEEDEEED2", "4BBBABBBABBA2", ".22222222222."],
+    "drums": [".jll..jll..", "jlllh5lllh.", "jhhhh5hhhh2", "jhhhh3hhhh2", ".h22..h22.."],
+    "spar": ["66......................", "4666666.........5.......", "..3346666666....5.......", "........334666666666....", "..............3356666666", "................5...3344", "................3......."],
+}
+
+
+def adrift():
+    """What she leaves on the water: a capsized whaler, a deck baulk, a float, a hatch board, lashed drums and a length of the mast."""
+    from craft import leviathan_decks
+    size, frames = (28, 12), []
+    for lines in ADRIFT.values():
+        r = blank(size)
+        monsoon.stamp(r, ((size[0] - len(lines[0])) // 2, (size[1] - len(lines)) // 2), lines, "hull")
+        frames.append(r)
+    save("leviathan_adrift", frames, [100] * len(frames), [(name, n, n) for n, name in enumerate(ADRIFT)], (size[0] // 2, size[1] // 2))
+
+
+WORK_SIZE = (40, 32)
+
+
+def lift(depth, jammed=False):
+    """The aircraft lift in the port wall: the platform and the machine on it at one of four depths, seen down the well from the south."""
+    from craft import leviathan_decks as decks
+    r = blank(WORK_SIZE)
+    x0, y0, w, h = 8, 3, 24, 26
+    for y in range(h):
+        for x in range(w):
+            edge = x in (0, w - 1) or y in (0, h - 1)
+            if edge:
+                key = "5" if (x == 0 or y == 0) and not (x == w - 1 or y == h - 1) else "2"
+            elif y <= depth * 2:
+                key = "0" if y == 1 else "1"
+            elif x <= depth:
+                key = "1"
+            else:
+                key = "321"[min(2, depth)] if depth else "2"
+                if not depth and (x in (2, w - 3) or y in (2, h - 3)) and (x + y) % 6 < 3:
+                    key = "O"
+            monsoon.paint(r, x0 + x, y0 + y, key, "hull")
+    plane = decks.WRECK if jammed else decks.FOLDED
+    left, top = x0 + (w - len(plane[0])) // 2, y0 + 6 + depth
+    monsoon.stamp(r, (left, top), plane, "hull")
+    for dy, row in enumerate(plane):
+        for dx, ch in enumerate(row):
+            if ch != "." and depth and not jammed:
+                monsoon.shade(r, left + dx, top + dy, -min(depth, 2), 0)
+    if depth == 3:
+        for y in (12, 13):
+            monsoon.paint(r, x0 + w - 2, y0 + y, "O", "glow")
+    return r
+
+
+def gantry(load=True, broken=False):
+    """The shell gantry that runs the starboard wall: two trucks on their rails, a yellow girder between, the crab and what hangs from it."""
+    r = blank(WORK_SIZE)
+    for x0 in (2, 33):
+        monsoon.stamp(r, (x0, 9), ["55553", "56443", "54332", "54332", "54332", "43322", "42221", ".111."], "hull")
+    for x in range(6, 34):
+        sag = 0 if not broken or x < 19 else min(5, (x - 18) // 2)
+        if broken and x in (18, 19):
+            continue
+        band = x in (6, 33) or (x - 6) % 9 == 8
+        for dy, key in enumerate("PPOok"):
+            monsoon.paint(r, x, 10 + dy + sag, "0" if band and dy < 3 else "x" if broken and x > 19 and (x + dy) % 3 == 0 else key, "hull")
+    crab = 12 if not broken else 24
+    monsoon.stamp(r, (crab, 8 + (4 if broken else 0)), ["55553", "56442", "54332", "32221"], "hull")
+    if load and not broken:
+        for dy in (12, 13, 14, 15):
+            monsoon.paint(r, crab + 2, dy + 3, "4", "hull")
+        monsoon.stamp(r, (crab - 1, 19), ["S6S6S6", "464646", "353535", "242424", ".1.1.1"], "hull")
+    if broken:
+        monsoon.stamp(r, (15, 14), ["..x.z..", ".xzZx.k", "xzxxzx.", ".xk.x.."], "hull")
+    return r
+
+
+SCARS = [["...x..z.....", ".xzxx.xzx...", "x00x1xx0zx.k", ".x1000x00xz.", "..xz0x10xx..", "...kxzx.x...", ".....x......"],
+         ["....xz......", "..xx00xz.x..", ".z0x1x00xzx.", "xx00kx0x10x.", ".zx0x00xzx..", "..x.xzxx.k..", "......z....."]]
+
+
+def work():
+    """The moving parts of the two walls: the lift at four depths and jammed with its machine burnt, the gantry loaded, light and broken, and two scars for the plating."""
+    frames = [lift(d) for d in range(4)] + [lift(1, True), gantry(), gantry(False), gantry(False, True)]
+    for lines in SCARS:
+        r = blank(WORK_SIZE)
+        monsoon.stamp(r, ((WORK_SIZE[0] - len(lines[0])) // 2, (WORK_SIZE[1] - len(lines)) // 2), lines, "hull")
+        frames.append(r)
+    save("leviathan_work", frames, [100] * len(frames), [("lift", 0, 3), ("jam", 4, 4), ("gantry", 5, 5), ("bare", 6, 6), ("broken", 7, 7), ("scar", 8, 9)], (WORK_SIZE[0] // 2, WORK_SIZE[1] // 2))
+
+
+def plunge():
+    frames = wall()
+    inks = COLOURS + [(f"water {i}", c) for i, c in enumerate(palette.RAMPS["water"])]
+    aseio.write(ART / "bosses" / "leviathan_plunge.aseprite", PLUNGE_SIZE, [("art", frames)], [50] * 5 + [80] * 4 + [60] * (len(frames) - 9), [("wall", 0, len(frames) - 1)], [("pivot", [(0, *PLUNGE_PIVOT)])],
+                inks)
 
 
 LAYERS = ["hull", "deck", "super", "chain", "damage", "markings", "glow"]
@@ -988,6 +1223,9 @@ def jobs(craft):
     parts = importlib.import_module("craft.leviathan_parts")
     out = {f"leviathan_{name}": (lambda name=name: section(name)) for name in SECTIONS}
     out.update({f"leviathan_sink_{n}": (lambda n=n: sink(n)) for n in range(ROLLS)})
+    out["leviathan_plunge"] = plunge
+    out["leviathan_adrift"] = adrift
+    out["leviathan_work"] = work
     for name, (size, pivot, durations, tags) in parts.SHEETS.items():
         def job(name=name, size=size, pivot=pivot, durations=durations, tags=tags):
             parts.PART, parts.SIZE = name, size

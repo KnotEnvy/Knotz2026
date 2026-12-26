@@ -2,7 +2,7 @@ import { actAt, sectorAt, two } from '../campaign.js';
 import { h, icon, key, line, setText } from './dom.js';
 import { route } from './route.js';
 import { slider, sound } from './inputs.js';
-import { stores } from './stores.js';
+import { kit } from './stores.js';
 
 export class PauseBoard {
   constructor(shell) {
@@ -12,6 +12,7 @@ export class PauseBoard {
     this.act = h('p.label.act');
     this.advice = h('p.text.lines');
     this.route = route();
+    this.kit = kit();
     this.resume = key('resumeButton', 'Resume', () => shell.resume());
     this.restart = key('retryPauseButton', 'Restart sortie', () => shell.launch({ drill: shell.drill }));
     this.root = h(
@@ -44,9 +45,10 @@ export class PauseBoard {
           h('div.route-head', {}, h('p.label', { text: 'Route' }), this.act),
           this.route.root,
           this.advice,
+          this.kit.row,
         ),
       ),
-      stores(),
+      this.kit.list,
     );
   }
 
@@ -57,6 +59,7 @@ export class PauseBoard {
     setText(this.act, actAt(game.stage).name);
     setText(this.restart.firstChild, drill ? 'Restart drill' : 'Restart sortie');
     setText(this.advice, game.boss ? sector.advice : sector.line + ' Flagship: ' + sector.flagship + '.');
+    this.kit.set(game.player);
     this.route.set(drill ? 0 : game.stage - 1, game.stage);
   }
 

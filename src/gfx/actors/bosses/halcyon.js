@@ -19,7 +19,8 @@ const GLIDE = [1, 2, 1, 0], BEAT = 1.1;
 const LIFT = 26, FALL = [0.62, 1];
 const PART = '#ff0000', HEAT = '#00ff00';
 const SUN = '#ffdcae', FURNACE = '#ff8a3a';
-const BEAM = ['#ffd2ea', '#ee6cb0', '#a8347a'].map(c => color(c)), VOID = ['#ece0ff', '#a45cff', '#6634c4'].map(c => color(c));
+const VOID = color('#b47cff'), STATIC = art('bosses/halcyon_emp');
+const GLOW = { small: art('bosses/halcyon_glow_small'), large: art('bosses/halcyon_glow_large') };
 const WOUNDS = [
   [],
   [[-34, 2], [-24, 8], [-44, 4], [82, -21], [96, 2], [0, -8], [88, 20]],
@@ -37,13 +38,13 @@ const DUSK = [70, 52, 98];
 
 const slot = e => (e.ox < 0 ? 0 : e.ox > 0 ? 2 : 1);
 
-function drip(view, x, y, heavy = false) {
+function drip(view, x, y, heavy = false, warm = true) {
   const { fx } = view, life = fx.random(0.55, 0.85);
   fx.particle(x, y, (LIFT * FALL[0]) / life + fx.random(-5, 5), (LIFT * FALL[1]) / life + fx.random(-4, 4), life, heavy ? GOLD : FIRE, {
     size: heavy || fx.random() < 0.3 ? 2 : 1,
     drag: 0,
   });
-  if (fx.random() < (heavy ? 0.5 : 0.2))
+  if (warm && fx.random() < (heavy ? 0.5 : 0.2))
     fx.after(life, v => v.sky?.stirs.flash(x + LIFT * FALL[0], y + LIFT, heavy ? 30 : 20, HEAT, 0.5, heavy ? 0.8 : 0.5, true));
 }
 
@@ -81,15 +82,9 @@ function bays(b, view, at) {
   });
 }
 
-function ribs(view, frame, at, lead, tones) {
-  const f = CHARGE.glow[frame];
-  if (!f) return;
-  const lit = lead < 0.3 ? 3 : lead < 0.55 ? 2 : 1, tall = Math.ceil(f.h / 3), run = lit === 3 && (view.time * 12) % 2 < 1;
-  for (let band = 0; band < lit; band++) {
-    const tone = run ? [1, 0, 1][band] : 3 - lit + band;
-    const strip = { ...f, v: f.v + band * tall, h: Math.min(tall, f.h - band * tall), oy: f.oy + band * tall };
-    view.air.frame(CHARGE, strip, at.x, at.y, 0, tones[tone]);
-  }
+function ribs(view, first, at, lead, tint) {
+  const stage = lead < 0.3 ? 2 : lead < 0.55 ? 1 : 0, f = CHARGE.glow[first + stage];
+  if (f && !(stage === 2 && (view.time * 12) % 4 >= 3)) view.air.frame(CHARGE, f, at.x, at.y, 0, tint);
 }
 
 function tells(b, view, at, pose) {
@@ -110,11 +105,12 @@ function tells(b, view, at, pose) {
   if (b.phase > 1 && b.hangarAt - b.age < 0.7) glow('hangar', b.hangarAt - b.age < 0.3 ? 1 : 0);
   if (b.phase > 1) {
     const beams = guard ? 9 : b.latticeAt - b.age, row = b.phase === 3 ? b.rowAt - b.age : 9, lead = Math.min(beams, row);
-    if (lead < 0.8) ribs(view, CHARGE.tag('lattice')[0] + (b.phase - 2) * 3 + pose, at, lead, b.phase === 3 ? VOID : BEAM);
+    if (lead < 0.8) ribs(view, CHARGE.tag('lattice')[0] + (b.phase - 2) * 9 + pose * 3, at, lead, b.phase === 3 ? VOID : WHITE);
   }
   if (b.phase === 3 && b.empAt - b.age < 0.6) {
-    light.add(at.x, at.y - 54, 30, '#8ad0ff', 1.4 * clamp(1 - (b.empAt - b.age) / 0.6));
-    air.rect(at.x - 4, at.y - 56, 8, 2, color('#d8f4ff'));
+    const near = b.empAt - b.age < 0.25, beat = Math.floor(view.time * 12);
+    light.add(at.x, at.y - 54, 30, '#8ad0ff', 0.5 * clamp(1 - (b.empAt - b.age) / 0.6));
+    air.sprite(STATIC, STATIC.tag(near ? 'pulse' : 'live')[0] + (beat % 2) * 8 + (beat & 1), at.x, at.y - 55);
   }
 }
 
@@ -179,12 +175,32 @@ effect('bayDown', (e, view, x, y) => {
   view.sky?.stirs.flash(x + LIFT * FALL[0], y + LIFT, 50, HEAT, 1.2, 0.8, true);
 });
 
+function furnace(view, x, y) {
+  const { fx, sky, light } = view;
+  sky?.stirs.flash(x, y, 96, PART, 1.3, 1.1, true);
+  fx.play(GLOW.large, x, y + 10, { layer: 'low' });
+  light.flash(x, y, 240, '#ffb060', 0.45, 2);
+  blast(view, x, y - 4, 2, false, 'steel', false);
+  for (let k = 0; k < 18; k++) {
+    const a = -Math.PI / 2 + fx.random(-1.1, 1.1), speed = fx.random(90, 210);
+    fx.play(SHARD, x + fx.random(-22, 22), y + fx.random(-6, 6), {
+      tag: 'abcd'[k % 4],
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      drag: 1.3,
+      life: fx.random(0.9, 1.7),
+      speed: fx.random(0.7, 1.4),
+      delay: 0.08 + fx.random(0.3),
+    });
+  }
+  for (let k = 0; k < 30; k++) fx.after(fx.random(0.5), v => drip(v, x + v.fx.random(-40, 40), y + v.fx.random(-16, 10), k % 2 === 0, false));
+  for (const [dx, delay] of [[-52, 0.3], [44, 0.5]]) fx.after(delay, (v, px, py) => v.fx.play(GLOW.small, px, py, { layer: 'low' }), x + dx, y + 14);
+}
+
 effect('wingBreak', (e, view, x, y) => {
   const { fx, light } = view;
   light.flash(x, y, 190, '#ffd9a0', 0.7, 1.6);
   for (let k = 0; k < 46; k++) fx.after(fx.random(0.5), v => drip(v, x + v.fx.random(-104, 104), y + v.fx.random(-30, 24), k % 2 === 0));
-  for (const dx of [-84, -42, 0, 42, 84])
-    fx.after(0.5 + Math.abs(dx) * 0.002, v => v.sky?.stirs.flash(x + dx + LIFT * FALL[0], y + LIFT, 60, HEAT, 1.4, 0.8, true));
   for (const [dx, dy, delay, size] of [[-16, -12, 0.2, 1], [17, -10, 0.5, 1], [0, 34, 0.8, 0], [0, -34, 1.3, 1]])
     fx.after(delay, v => {
       blast(v, x + dx, y + dy, size);
@@ -209,13 +225,12 @@ effect('wingBreak', (e, view, x, y) => {
         const dim = sunk * 0.8, tint = rgba(...DUSK.map(c => 255 - (255 - c) * dim), 255);
         v.air.sprite(WRECK, frame, px, py, LIT, tint);
         v.air.frame(WRECK, WRECK.glow[frame], px, py, 0, rgba(255, 255 - 90 * dim, 255 - 150 * dim, 255));
-        v.light.add(px + ox, py + oy, 46, FURNACE, 0.5 * (1 - sunk));
-        if (sunk < 0.6 && v.fx.random() < v.dt * 14) drip(v, px + ox + v.fx.random(-34, 34), py + oy + v.fx.random(-14, 14), v.fx.random() < 0.3);
-        if (fall > 0.3) v.sky?.stirs.add(px + ox, py + oy, 64, HEAT, 0.25 + 0.65 * Math.sin(Math.min(1, (fall - 0.3) / 0.7) * Math.PI));
+        if (sunk < 0.6 && v.fx.random() < v.dt * 14) drip(v, px + ox + v.fx.random(-34, 34), py + oy + v.fx.random(-14, 14), v.fx.random() < 0.3, false);
+        if (sunk < 0.5 && v.fx.random() < v.dt * 2.2) blast(v, px + ox + v.fx.random(-30, 30), py + oy + v.fx.random(-12, 12), 0);
         if (!w.struck && fall > 0.5) {
           w.struck = true;
-          v.sky?.stirs.flash(px + ox, py + oy, 84, HEAT, 2.2, 1, true);
-          v.light.flash(px + ox, py + oy, 90, FURNACE, 0.7, 1);
+          if (tag === 'spine') furnace(v, px + ox, py + oy);
+          else v.fx.play(GLOW.small, px + ox, py + oy + 8, { layer: 'low' });
         }
         return true;
       },

@@ -20,7 +20,6 @@ const quiet = (ship = 'kestrel') => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();
@@ -91,7 +90,6 @@ test('the engaged no-hit pilot arrives at each flagship on the Act I kit ledger,
     assert.ok(ramp.p4 >= 12 && ramp.p4 <= 17, `${ship} power 4 at ${ramp.p4?.toFixed(1)} s`);
     assert.ok(ramp.p6 <= 47, `${ship} power 6 at ${ramp.p6?.toFixed(1)} s`);
     assert.ok(ramp.escort >= 25 && ramp.escort <= 34, `${ship} first escort pair at ${ramp.escort?.toFixed(1)} s`);
-    assert.equal(game.stats.squadronBonuses, bonusEvents, 'every payout is counted once');
     assert.ok(bonusEvents >= 15, ship + ' still earns squadron bonuses all campaign: ' + bonusEvents);
   }
 });

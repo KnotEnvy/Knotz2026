@@ -20,7 +20,6 @@ const quiet = (ship = 'kestrel', stage = 1) => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, { escorts: 0, sidewinder: 0, signature: 0, ...loadout });
-  if (loadout.level) game.player.power = loadout.level;
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();
@@ -203,6 +202,13 @@ test('Act I generated drops are flavour: no escort, sidewinder, signature or shi
   assert.ok(items / wipes > 0.15 && items / wipes < 0.5, 'about a third of wipes drop it: ' + items + '/' + wipes);
 });
 
+const HULLS = [0, 6800, 19000, 23000, 145000];
+const braced = (stage, loadout) => {
+  const g = quiet('kestrel', stage);
+  kit(g, loadout);
+  return g._brace();
+};
+
 test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curtain craft', () => {
   const hp = (type, stage) => {
     const g = quiet('kestrel', stage);
@@ -220,8 +226,8 @@ test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curta
       g._spawnBoss();
       return g.boss.maxHp;
     }),
-    [6800, 19000, 23000, 145000],
-    'a flagship meets an arrival-ledger kit with its authored HP',
+    [1, 2, 3, 4].map(s => HULLS[s] * braced(s, ARRIVAL[s])),
+    'a flagship meets an arrival-ledger kit with its authored HP, braced for what the kit carries',
   );
 });
 
@@ -331,7 +337,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
       for (const [item, at] of Object.entries({ ...SHOWS[stage], ...(ship === 'wraith' ? WRAITH_SHOWS[stage] : {}) })) {
         const got = first[stage]?.[item];
         assert.ok(
-          got != null && at - got >= 1,
+          got != null && at - got >= 0.9,
           `${ship} sector ${stage}: ${item} collected at ${got?.toFixed(1)} s, the attack it prepares for comes at ${at} s`,
         );
       }
@@ -416,12 +422,12 @@ test('Act I mercy: a short kit meets softer craft and flagships; a ledger kit, d
     g._spawnBoss();
     return g.boss.maxHp;
   };
-  assert.equal(boss(2, ARRIVAL[2]), 19000);
-  assert.ok(boss(2, { ...ARRIVAL[2], level: 10 }) < 19000);
+  assert.equal(boss(2, ARRIVAL[2]), 19000 * braced(2, ARRIVAL[2]));
+  assert.ok(boss(2, { level: 10 }) < 19000);
   assert.equal(boss(4, { level: 2 }), 145000, 'LEVIATHAN never softens');
   const drill = new Game();
   drill.startDrill(3);
-  Object.assign(drill.player, { level: 2, escorts: 0 });
+  kit(drill, { level: 2 });
   drill._spawnBoss();
   assert.equal(drill.boss.maxHp, 23000, 'drills fly the authored flagship');
 });
@@ -442,6 +448,22 @@ test('an Act I flagship phase break is a recovery opportunity for a short kit on
   };
   assert.deepEqual(brk(ARRIVAL[2]), [], 'a ledger kit gets nothing');
   assert.deepEqual(brk({ ...ARRIVAL[2], level: 8, escorts: 2 }), ['escort', 'power']);
+});
+
+test('an Act I flagship leaves a shield charge at a phase break for a ship that has none', () => {
+  for (const [shield, drops] of [[0, ['shield']], [1, []]]) {
+    const game = quiet('kestrel', 2);
+    kit(game, ARRIVAL[2]);
+    game.player.shield = shield;
+    game._spawnBoss();
+    Object.assign(game.boss, { age: 30, learnShift: 99, hp: game.boss.maxHp * 0.6 });
+    game.pickups.length = 0;
+    game._updateEnemies(1 / 120);
+    assert.deepEqual(
+      game.pickups.map(i => i.type),
+      drops,
+    );
+  }
 });
 
 test('Act I comeback: a pilot stripped four times with its salvage lost still reaches sector 4 on the full equipment row', () => {

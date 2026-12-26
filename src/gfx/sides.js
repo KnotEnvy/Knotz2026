@@ -53,32 +53,23 @@ function named(layer, label, x, y, w) {
 function drum(layer, digits, x, y, tint) {
   const f = DRUM.frames[0],
     cut = (sx, w, dx) => layer.put(x + dx, y + f.oy, w, f.h, f.page, f.u + sx, f.v, 0, 255, 0xffffffff, 0);
-  if (digits.length === 2) {
-    cut(0, 16, 0);
-    cut(26, f.w - 26, 16);
-  } else place(layer, DRUM, 0, x, y);
+  cut(0, 16, 0);
+  cut(26, f.w - 26, 16);
   [...digits].forEach((ch, k) => {
     if (ch !== ' ') write(layer, ch, x + 8 + k * 11, y + 4, { ...BARE, align: 0.5, size: 'numeral', tint });
   });
 }
 
-const chainLeft = game => (game.combo < 1.05 ? 0 : Math.ceil(Math.max(0, Math.min(1, game._comboClock / 4)) * 13));
-
-function instruments(layer, x, y, wide, game) {
-  const p = game.player, ready = p.wake >= 0.5, resting = p.rollCooldown > 0, chain = game.combo.toFixed(1).replace('.', '');
+function instruments(layer, x, y, wide, p) {
+  const ready = p.wake >= 0.5, resting = p.rollCooldown > 0;
   panel(layer, 'board', x, y, wide, 115);
   x -= Math.round((232 - wide) * 0.3);
   place(layer, FACE, 0, x + 10, y + 10);
   place(layer, NEEDLE, Math.round(Math.min(1, p.wake) * 32), x + 10, y + 10);
-  place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 14);
-  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 19, {
+  place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 46);
+  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, {
     tint: resting ? slate[3] : ready ? amber[3] : ivory[4],
   });
-  drum(layer, '×' + chain, x + 112, y + 44, amber[3]);
-  layer.rect(x + 135, y + 55, 2, 2, ivory[5]);
-  named(layer, 'CHAIN', x + 158, y + 47, 54);
-  layer.rect(x + 158, y + 63, 54, 4, NIGHT);
-  layer.rect(x + 159, y + 64, chainLeft(game) * 4, 2, amber[3]);
 }
 
 function controls(layer, x, y, wide, special) {
@@ -171,8 +162,6 @@ export function sidesKey(view, { x, y, w, h }) {
     Math.round(p.wake * 32),
     p.wake >= 0.5,
     p.rollCooldown > 0,
-    game.combo.toFixed(1),
-    chainLeft(game),
     model.record,
     topped(game, model),
     model.lesson,
@@ -202,7 +191,7 @@ export function drawSides(layer, view, around) {
   }
   stores(layer, left, fy + 290, wide, game.player);
   place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
-  instruments(layer, right, fy + 12, wide, game);
+  instruments(layer, right, fy + 12, wide, game.player);
   panel(layer, 'tag', right, fy + 136, wide, 19);
   if (topped(game, model)) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });

@@ -1,12 +1,13 @@
 export const CAMPAIGN_STAGES = 6;
 export const ACT_TWO_STAGE = 4;
+export const FIELD_TOP = 44;
 export function actOf(stage) {
   return stage >= ACT_TWO_STAGE ? 2 : 1;
 }
 export const INTERLUDE = 3.5;
 export const BOSS_WARNING_LEAD = 3.2;
 export const ACT_TWO_INTERLUDE = 8.5;
-const BOSS_INTERLUDE = [0, 5.6, 6, 7, 10.2, 6, 9.5];
+const BOSS_INTERLUDE = [0, 5.6, 6, 7, 11, 6, 9.5];
 export function interludeAfter(stage) {
   return BOSS_INTERLUDE[stage] || INTERLUDE;
 }

@@ -16,7 +16,7 @@ const PAGES = [
     'Wake and chain',
     [
       'Every shot that passes close fills the WAKE gauge. Past the red mark, your next roll is charged: it turns the fire around you into score.',
-      'Each aircraft you bring down adds to the chain, and the chain multiplies the score. It runs out in four seconds, and a hit breaks it.',
+      'Each aircraft you bring down adds to the chain, and the chain multiplies the score. It runs out in four seconds, and a hit takes most of it.',
       'Every special clears the shots around you: NOVA for KESTREL, BARRIER for MANTA, STORM for WRAITH.',
     ],
     'wake',
@@ -24,7 +24,7 @@ const PAGES = [
   [
     'The arsenal',
     [
-      'Fallen aircraft leave these, and they stack.',
+      'Fallen aircraft leave these, and they stack. Pause counts them.',
       'A hit scatters part of the arsenal over the field. Fly through it to catch it again. From Act II, scavengers try to carry it off.',
       'Violet shots cannot be reflected. The rest can.',
       'The hull is repaired between sectors. A special comes back too.',

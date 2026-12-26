@@ -4,6 +4,7 @@ const special = { music: [-9, 0.9, 1.4], gun: [-10, 0.7], enemy: [-9, 0.8], ambi
 const reward = { gun: [-7, 0.24], enemy: [-5, 0.2], combat: [-4, 0.16] }, notice = { gun: [-3, 0.4] },
   brace = { music: [-4, 0.7, 0.3], gun: [-7, 0.7], enemy: [-4, 0.5], combat: [-4, 0.5] },
   sight = { gun: [-4, 0.32], enemy: [-3, 0.25] };
+const entrance = { music: [-6, 1.3, 0.7], gun: [-6, 1.3], enemy: [-5, 1.2], combat: [-3, 1.2] };
 const ending = { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 1.6, 1.4] };
 export const GROUPS = { reward: { most: 2, hush: 4 }, blast: { shorten: 0.3 } };
 const GROUPED = [
@@ -168,7 +169,7 @@ export const CUES = {
   'leviathan.pass': { level: -14.5, bus: 'combat', max: 1, gap: 1 },
   'leviathan.strain': { level: -10, bus: 'player', max: 1 },
   'leviathan.rend': { level: -8.5, bus: 'player', max: 1, duck: heavy },
-  'leviathan.roll': { level: -13.5, bus: 'player', max: 1 },
+  'leviathan.roll': { level: -9.5, bus: 'player', max: 1 },
   'leviathan.close': { level: -7, bus: 'player', max: 1, duck: { gun: [-12, 1.2], ambience: [-10, 1, 1] } },
   'halcyon.tell': { level: -18, bus: 'alert', max: 1, gap: 0.3, jitter: 0.03, duck: notice },
   'halcyon.lattice': { level: -15, bus: 'alert', max: 1, gap: 0.5, duck: { music: [-3, 0.6, 0.3], gun: [-5, 0.7] } },
@@ -180,12 +181,12 @@ export const CUES = {
   'sovereign.eye': { level: -17.5, bus: 'alert', max: 1, gap: 0.3, jitter: 0.03, duck: notice },
   'sovereign.tether': { level: -16, bus: 'alert', max: 1, gap: 0.5, duck: notice },
   'sovereign.grow': { level: -14, bus: 'combat', max: 1, gap: 0.5 },
-  'grapnel.come': { level: -13, bus: 'player', max: 1, gap: 0.3 },
+  'grapnel.come': { level: -9.5, bus: 'player', max: 1, gap: 0.3, duck: entrance },
   'grapnel.reel': { level: -11.5, bus: 'combat', max: 1, gap: 0.3, duck: heavy },
   'grapnel.tell': { level: -11.5, bus: 'alert', max: 1, gap: 0.6, jitter: 0.02, duck: brace },
   'grapnel.fire': { level: -11.5, bus: 'combat', max: 2, gap: 0.5, jitter: 0.04, duck: notice },
   'grapnel.down': { level: -9.5, bus: 'player', max: 1 },
-  'dropforge.come': { level: -13, bus: 'player', max: 1, gap: 0.3 },
+  'dropforge.come': { level: -8, bus: 'player', max: 1, gap: 0.3, duck: entrance },
   'dropforge.reel': { level: -11.5, bus: 'combat', max: 1, gap: 0.3, duck: heavy },
   'dropforge.tell': { level: -11.5, bus: 'alert', max: 1, gap: 0.6, jitter: 0.02, duck: brace },
   'dropforge.fire': { level: -11, bus: 'combat', max: 2, gap: 0.5, jitter: 0.04, duck: notice },
@@ -213,9 +214,9 @@ export const CUES = {
   'plate.hit': { level: -19.5, bus: 'combat', max: 3, gap: 0.1, jitter: 0.04, vary: 3 },
   'plate.crack': { level: -11.5, bus: 'combat', max: 1, gap: 0.3, duck: heavy },
   'plate.break': { level: -10, bus: 'player', max: 1, duck: heavy },
-  sluice: { level: -10.5, bus: 'combat', max: 1, duck: { music: [-4, 1, 0.8], gun: [-4, 0.8] } },
+  sluice: { level: -10.5, bus: 'alert', max: 1, duck: { music: [-7, 1.2, 0.8], gun: [-7, 1.2], enemy: [-5, 1.2] } },
   fuse: { level: -21, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06 },
-  shades: { level: -23, bus: 'ambience', max: 1, gap: 1 },
+  shades: { level: -20, bus: 'ambience', max: 1, gap: 1 },
   gull: { level: -23, bus: 'ambience', max: 2, gap: 0.8, jitter: 0.06, vary: 5 },
   thunder: { level: -24, bus: 'ambience', max: 2, gap: 1, jitter: 0.12 },
   'beam.fire': { level: -11, bus: 'combat', max: 2, gap: 0.1, duck: heavy },

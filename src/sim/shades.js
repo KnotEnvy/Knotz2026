@@ -1,39 +1,50 @@
 import { keep } from './lists.js';
 import { PATH_HZ } from './echoes.js';
 
-export const SHADE = { rises: 0.8, passes: 0.5, looks: 0.42, ahead: 190 };
-const LEAP = 3600;
+export const SHADE = { rises: 0.7, passes: 0.5, looks: 0.42, ahead: 190 };
+const LEAP = 3600, LAG = 0.14, WALL = 54, FLOOR = 780, SWITCH = 7;
 const FLIGHTS = {
-  one: { copies: 1.4, slots: [[150, 14, 0.3]] },
-  four: { copies: 1.05, slots: [[-140, 40, 0.18], [140, 40, 0.18], [-212, 104, 0.36], [212, 104, 0.36]] },
+  one: { copies: 1.5, apart: 0, wings: [[1]], reach: [150], low: 14 },
+  four: { copies: 0.32, apart: 1, wings: [[-1, 1], [-1, 1]], reach: [128, 140], low: 40 },
 };
 
 export const shades = {
   _callShades(name) {
-    const { copies, slots } = FLIGHTS[name], p = this.player, turned = p.x > 270 ? -1 : 1;
-    this.shades = slots.map(([ox, oy, lag], i) => ({
-      id: 'shade' + i,
-      ship: p.shipId,
-      ox: ox * turned,
-      oy,
-      lag,
-      age: -i * 0.06,
-      parts: copies + SHADE.rises + (i >> 1) * 0.16,
-      x: this._clamp(p.x + ox * turned, 34, 506),
-      y: 960,
-      turn: 0,
-      whole: false,
-    }));
-    this._event('shades', this.shades[0].x, 800, slots.length);
+    const { copies, apart, wings, reach, low } = FLIGHTS[name], p = this.player, turned = p.x > 270 ? -1 : 1, parts = copies + SHADE.rises;
+    this.shades = wings.flatMap((wing, w) =>
+      wing.map((way, i) => {
+        const wingman = { side: way * turned, reach: reach[w], paired: wing.length > 1 }, ox = this._shadeLane(wingman, p.x);
+        return {
+          ...wingman,
+          id: 'shade' + (w * 2 + i),
+          ship: p.shipId,
+          ox,
+          oy: low,
+          age: -w * apart - i * 0.06,
+          parts,
+          x: this._clamp(p.x + ox, WALL, 540 - WALL),
+          y: 960,
+          turn: 0,
+          whole: false,
+        };
+      }),
+    );
+    this._event('shades', this.shades[0].x, 800, this.shades.length);
+  },
+  _shadeLane({ side, reach, paired }, px) {
+    const fits = way => Math.abs(px + way * reach - 270) <= 270 - WALL;
+    if (!fits(side)) return -side * reach;
+    return paired && !fits(-side) ? 2 * side * reach : side * reach;
   },
   _updateShades(h) {
     if (!this.shades.length) return;
     keep(this.shades, s => {
       s.age += h;
-      const was = s.x, i = this._pathIndex(Math.round(s.lag * PATH_HZ)), left = s.age - s.parts;
+      const was = s.x, i = this._pathIndex(Math.round(LAG * PATH_HZ)), left = s.age - s.parts;
       if (left <= 0) {
-        const k = this._clamp(s.age / SHADE.rises, 0, 1), eased = 1 - (1 - k) ** 3;
-        const x = this._clamp(this.path.x[i] + s.ox, 34, 506), y = Math.min(840, this.path.y[i] + s.oy);
+        const k = this._clamp(s.age / SHADE.rises, 0, 1), eased = 1 - (1 - k) ** 3, lane = this._shadeLane(s, this.path.x[i]);
+        s.ox += (lane - s.ox) * (k ? Math.min(1, h * SWITCH) : 1);
+        const x = this._clamp(this.path.x[i] + s.ox, WALL, 540 - WALL), y = Math.min(FLOOR, this.path.y[i] + s.oy);
         s.x = x;
         s.y = 960 + (y - 960) * eased;
         s.top = s.y - SHADE.ahead - s.oy;

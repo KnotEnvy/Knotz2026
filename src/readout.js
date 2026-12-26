@@ -15,6 +15,8 @@ const COUNTERS = {
   lives: ['LIVES', 'aircraft left'],
 };
 const NAMED = 2.4;
+const PICKUPS = { power: 'level', escort: 'escorts', sidewinder: 'sidewinder', signature: 'signature', shield: 'shield', reflector: 'reflector', bomb: 'bombs' };
+const WORD = 0.8, TURN = 0.3, LOSS = 1.1, FELT = 0.25, CHARGED = 0.7;
 
 function stored() {
   try {
@@ -52,7 +54,12 @@ export class Readout {
       strip: null,
       slip: null,
       beat: null,
-      naming: null,
+      word: null,
+      next: null,
+      loss: null,
+      charged: -1,
+      wake: 0,
+      combo: 1,
       stores: null,
       unnamed: [],
       stamped: false,
@@ -88,8 +95,43 @@ export class Readout {
     this.strip = { text, tone, note, rank, age: 0, left: seconds };
   }
 
+  speak(text, key, value, life = WORD) {
+    const word = { text, key, value, life, age: 0 }, now = this.word;
+    if (!now || now.text === text || now.age >= TURN) this.word = word;
+    else this.next = word;
+  }
+
+  watchWord(dt) {
+    const { word, next } = this;
+    if (!word) return;
+    word.age += dt;
+    if (next && word.age >= TURN) [this.word, this.next] = [next, null];
+    else if (word.age >= word.life) this.word = null;
+  }
+
+  watchChain(game, dt) {
+    const { combo, loss } = this;
+    if (loss && (loss.age += dt) >= LOSS) this.loss = null;
+    if (combo - game.combo > FELT) {
+      this.loss = { from: combo, to: game.combo, age: 0 };
+      this.next = null;
+      this.word = { text: 'CHAIN', key: 'loss', value: '×' + game.combo.toFixed(1), life: LOSS, age: 0 };
+    }
+    this.combo = game.combo;
+  }
+
+  watchWake({ wake }, dt) {
+    if (this.charged >= 0 && (this.charged += dt) >= CHARGED) this.charged = -1;
+    if (wake >= 0.5 && this.wake < 0.5) this.charged = 0;
+    if (wake < 0.5) this.charged = -1;
+    this.wake = wake;
+  }
+
   update(game, dt) {
     const { strip, slip, beat } = this, p = game.player;
+    this.watchWord(dt);
+    this.watchChain(game, dt);
+    this.watchWake(p, dt);
     if (strip) {
       strip.age += dt;
       strip.left -= dt;
@@ -140,7 +182,7 @@ export class Readout {
   }
 
   watchStores(p, dt) {
-    const { stores, naming, unnamed, named } = this, now = {};
+    const { stores, unnamed, named } = this, now = {};
     for (const key of Object.keys(COUNTERS)) {
       now[key] = Math.ceil(p[key] || 0);
       if (!stores || stores[key] === now[key] || named.has(key)) continue;
@@ -148,17 +190,13 @@ export class Readout {
       unnamed.push(key);
     }
     this.stores = now;
-    if (naming) {
-      naming.age += dt;
-      if (naming.age >= NAMED) this.naming = null;
-    } else if (unnamed.length && !this.strip && !this.beat && !this.slip) {
-      const key = unnamed.shift(), [text, note] = COUNTERS[key];
-      this.naming = { key, text, note, age: 0 };
-    }
+    if (!unnamed.length || this.strip || this.beat || this.slip || this.word) return;
+    const [text, note] = COUNTERS[unnamed.shift()];
+    this.say(text, NAMED, { note, tone: 'prize', rank: 0 });
   }
 
   hear(event, game) {
-    const { type, value } = event;
+    const { type, value } = event, key = PICKUPS[value];
     if (type === 'stage') {
       this.open(game);
       this.slip = null;
@@ -169,6 +207,9 @@ export class Readout {
       this.strip = null;
       this.slip = this.account(game);
     } else if (game._transition > 0) return;
+    else if (type === 'pickup' || type === 'salvageRecover') {
+      if (key && !game.boss) this.speak(COUNTERS[key][0], key, String(Math.ceil(game.player[key] || 0)));
+    } else if (type === 'routeBonus') this.speak('MEDAL ROUTE', 'route', '', LOSS);
     else if (type === 'bossGuard') {
       if (game.boss?.plate) this.teach('plate', 'ARMOUR UP', 2, { tone: 'gain', note: 'Keep firing to break it' });
     } else if (type === 'reactorOpen')
