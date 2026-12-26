@@ -26,7 +26,7 @@ def model():
     m.paint([(21.2, -20), (24.2, -20), (24.2, 20), (21.2, 20)], "ivory", "wingR", "wingL", shift=-.4, mirror=True)
     m.paint([(7.4, -6.6), (20, -.6), (20, 1.8), (7.4, -4.2)], "steel", "wingR", "wingL", shift=-.6, mirror=True)
     m.paint([(16, 5.4), (28.6, 4.6), (28.6, 5.6), (16, 6.6)], "oxblood", "wingR", "wingL", shift=-1.2, layer="hull", weight=1.6, mirror=True)
-    return m
+    return navy.deepen(m, .55)
 
 
 def render():
@@ -148,6 +148,7 @@ def damage(r, k):
     for y in (26, 36):
         navy.paint(r, 40, y, "0")
     navy.paint(r, 24, 21, "0")
+    navy.paint(r, 59, 14, "-")
     navy.stamp(r, (48, 19), navy.FLAMES[k], layer="glow")
     navy.stamp(r, (15, 29), navy.FLAMES[(k + 1) % 3], layer="glow")
     navy.stamp(r, (30, 20), navy.LICKS[(k + 2) % 3], layer="glow")

@@ -35,11 +35,12 @@ def model():
     m.paint([(-8.2, 3.8), (-6.8, 6.4), (-8.2, 8.8), (-9.6, 6.4)], "amber", "wingL", level=3, weight=2.0)
     m.paint([(5.6, 7.2), (11.4, 7.2), (11.4, 8.4), (5.6, 8.4)], "steel", "wingR", shift=.2, weight=1.4)
     m.paint([(5.6, 9.8), (11.4, 9.8), (11.4, 11), (5.6, 11)], "steel", "wingR", shift=.2, weight=1.4)
-    return m
+    return navy.deepen(m, .55)
 
 
 def finish(r, k):
     heading = k * 22.5
+    navy.trim(r, keep=("ivory",))
     x, y = navy.project((-8.2, 6.4, 2.6), heading, CENTRE)
     if navy.solid(r, x, y) and r.ramp[y, x] == "amber":
         navy.paint(r, x, y, "1", "markings")

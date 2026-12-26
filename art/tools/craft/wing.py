@@ -31,11 +31,12 @@ def model():
     m.paint(rect(-1.4, -9.8, 1.4, -5.4), "steel", "body", shift=-.9, layer="hull")
     m.paint(rect(-6, 7.8, 6, 9.0), "ivory", "body", shift=-.6)
     m.paint([(8.3, -12), (9.4, -12), (9.4, 10), (8.3, 10)], "oxblood", "wingR", "wingL", shift=-1.2, mirror=True, layer="hull", weight=1.5)
-    return m
+    return navy.deepen(m, .45)
 
 
 def finish(r, k):
     heading = k * 22.5
+    navy.trim(r)
     navy.lift_edges(r)
     navy.glint(r)
     nose_down = 4 < k < 12

@@ -49,7 +49,7 @@ def model():
     m.paint(rect(16, 9.6, 33, 12.4), "ivory", "heavy", shift=-.3)
     m.paint(rect(-32, -10.6, -18, -8.0), "ivory", "light", shift=-.3)
     m.paint(rect(-14, 14.6, 14, 17.2), "ivory", "engine", shift=-.4)
-    return m
+    return navy.deepen(m, .4)
 
 
 def render():
@@ -195,7 +195,7 @@ def scars(r):
     navy.breach(r, (43, 40), SPLIT)
     navy.breach(r, (36, 57), SPLIT)
     navy.stamp(r, (33, 50), ["n.Cn..n", ".n..n..", "n....n."], layer="canopy", only="solid")
-    for x, y in ((6, 17), (7, 17), (6, 18), (7, 18), (6, 19), (64, 42), (65, 42), (65, 43), (64, 41), (65, 41), (46, 8), (46, 9), (45, 8)):
+    for x, y in ((6, 16), (7, 16), (6, 17), (7, 17), (6, 18), (7, 18), (6, 19), (64, 42), (65, 42), (65, 43), (64, 41), (65, 41), (46, 8), (46, 9), (45, 8)):
         navy.paint(r, x, y, "-")
 
 
@@ -238,6 +238,7 @@ def wreck(whole, name):
         if r.ramp[y, x] == "oxblood" and (x * 3 + y * 5) % 23 < 7:
             r.level[y, x] = max(0, r.level[y, x] - 1)
     navy.tidy(r, 1)
+    navy.trim(r)
     label, count = ndimage.label(r.ramp != "", structure=np.ones((3, 3)))
     for n in range(1, count + 1):
         speck = label == n

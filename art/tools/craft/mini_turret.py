@@ -24,7 +24,7 @@ def model():
     m.slab(rect(-5.6, -10.2, 5.6, -6.6), 2.2, 6.2, "steel", "mantlet", inset=.14, base=3.2, gain=3.8)
     m.paint(rect(-10, 4.2, 10, 6.4), "ivory", "house", shift=-.4)
     m.paint([(-1.2, -3.2), (1.2, -3.2), (1.2, 2.4), (-1.2, 2.4)], "oxblood", "lid", shift=.2)
-    return m
+    return navy.deepen(m, .3)
 
 
 def finish(r, k):

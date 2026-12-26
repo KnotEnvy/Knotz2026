@@ -70,7 +70,7 @@ def model():
     m.paint(rect(9, 19.6, 18, 25), "ivory", "rudder", shift=-.4, mirror=True)
     m.paint(rect(8, -7.6, 16, -2.4), "steel", "nacelle", shift=-.4, mirror=True)
     m.paint([(14, 2.6), (23.4, -.2), (23.4, .8), (14, 3.8)], "oxblood", "wingR", "wingL", shift=-1.2, layer="hull", weight=1.6, mirror=True)
-    return m
+    return navy.deepen(m, .55)
 
 
 def render():
@@ -101,6 +101,7 @@ def details(r):
         navy.stamp(r, (x, 31), ["jjjjjjjj"], only="solid")
     navy.stamp(r, (5, 24), ["mmmm"], only="solid")
     navy.stamp(r, (43, 24), ["jjjj"], only="solid")
+    navy.paint(r, 26, 49, "-")
     navy.paint(r, 3, 23, "Y", "glow")
     navy.paint(r, 49, 23, "f", "glow")
     for x, y, k in ((24, 13, "c"), (28, 13, "n"), (25, 9, "j"), (26, 9, "j"), (27, 9, "j")):
@@ -125,7 +126,7 @@ CRACK = ["....n", "..Cn.", ".n..."]
 def damage(r, k):
     navy.breach(r, (39, 22), HOLE)
     navy.breach(r, (12, 34), SCORCH)
-    for x, y in ((11, 3), (12, 3), (11, 4), (12, 4), (11, 5), (13, 3), (11, 6), (44, 31), (45, 31), (46, 31), (45, 30), (47, 31)):
+    for x, y in ((11, 3), (12, 3), (11, 4), (12, 4), (11, 5), (13, 3), (11, 6), (44, 31), (45, 31), (46, 31), (45, 30), (47, 31), (46, 32), (45, 32)):
         navy.paint(r, x, y, "-")
     navy.breach(r, (11, 5), [".xx", "x0.", "x.."])
     navy.breach(r, (27, 14), ["XX.", "x0X", "Xx.", ".X."])

@@ -17,6 +17,14 @@ KEY = {
 FIXED = ("glow", "canopy", "markings", "guns")
 
 
+def deepen(model, by):
+    """Sink the red planes toward true oxblood; rims and lips stay lit."""
+    for f in model.faces:
+        if f.ramp == "oxblood":
+            f.base -= by
+    return model
+
+
 def project(point, heading, centre, lean=forge.LEAN):
     """Sprite pixel that a model point lands on at this heading."""
     p = forge.spin(heading=heading) @ np.array(point, float)
@@ -125,9 +133,10 @@ def tidy(r, passes=2):
                     _take(r, x, y, others[0])
 
 
-def trim(r):
-    """Take off nubs that hang on by one side; for round things, never for noses and wingtips."""
-    nubs = [(x, y) for y, x in zip(*np.nonzero(r.ramp != "")) if r.layer[y, x] not in ("guns", "glow") and len(_around(r, x, y)) <= 1]
+def trim(r, keep=()):
+    """Take off nubs that hang on by one side. keep names the ramps whose points are meant, such as painted tips."""
+    nubs = [(x, y) for y, x in zip(*np.nonzero(r.ramp != ""))
+            if r.layer[y, x] not in ("guns", "glow") and r.ramp[y, x] not in keep and len(_around(r, x, y)) <= 1]
     for x, y in nubs:
         r.ramp[y, x] = r.layer[y, x] = ""
 
@@ -145,7 +154,7 @@ def glint(r):
         r.level[y, x] = 3
 
 
-def lift_edges(r, floor=3):
+def lift_edges(r, floor=4):
     """Keep the lit upper-left rim of the outline light enough to survive a night sea."""
     h, w = r.ramp.shape
     for y in range(h):
@@ -153,7 +162,7 @@ def lift_edges(r, floor=3):
             if not solid(r, x, y) or r.ramp[y, x] != "oxblood" or r.layer[y, x] != "hull":
                 continue
             open_up = not solid(r, x, y - 1) or not solid(r, x - 1, y)
-            open_down = not solid(r, x, y + 1) and not solid(r, x + 1, y)
+            open_down = not solid(r, x, y + 1) or not solid(r, x + 1, y)
             if open_up and not open_down:
                 r.level[y, x] = max(r.level[y, x], floor)
 
