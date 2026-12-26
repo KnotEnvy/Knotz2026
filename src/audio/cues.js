@@ -60,7 +60,7 @@ export const CUES = {
   'hit.missile': { level: -23, bus: 'combat', max: 4, gap: 0.05, jitter: 0.06 },
   'boom.small': { level: -20.5, bus: 'combat', max: 2, gap: 0.09, jitter: 0.09 },
   'boom.medium': { level: -18.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.07, duck: { gun: [-3, 0.12] } },
-  'boom.large': { level: -10.5, bus: 'combat', max: 3, gap: 0.08, jitter: 0.05, duck: heavy },
+  'boom.large': { level: -9.5, bus: 'combat', max: 3, gap: 0.08, jitter: 0.05, duck: { music: [-5, 0.32, 0.5], gun: [-6, 0.26], enemy: [-5, 0.24] } },
   'boom.huge': {
     level: -7.5,
     bus: 'combat',
