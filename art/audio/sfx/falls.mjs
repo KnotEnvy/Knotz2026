@@ -43,65 +43,92 @@ function engines(r) {
   lift(p.c, t => -19 + 3 * (t / end), 0.2);
   return p.out(0.1);
 }
+const plank = (p, r, at, gain, pan, k = 1, fibres = 26) => {
+  for (const [late, g] of [[0, 1], [0.011 * j(r, 0.3), 0.7], [0.029 * j(r, 0.3), 0.5]]) {
+    p.hiss(t => (1 - exp(t, 0.0001)) * (0.75 * exp(t, 0.0014) + 0.25 * exp(t, 0.009)), [['hp', 1000 * k, 0.5], ['lp', 11000, 0.6]], { gain: 2.2 * g * gain, at: at + late, len: 0.09, pan });
+    p.ring([[205, 0.34, 0.03], [432, 0.5, 0.024], [768, 0.5, 0.018], [1190, 0.46, 0.012], [1870, 0.36, 0.008], [2740, 0.26, 0.005]].map(([f, q, tau]) => [f * k * j(r, 0.09), q, tau, r() * TAU]), { gain: 1.5 * g * gain, at: at + late, len: 0.25, pan });
+  }
+  for (let i = 0; i < fibres; i++) {
+    const late = 0.03 + 0.3 * r() ** 2, f = (1300 + 3600 * r() ** 1.5) * k, g = gain * (0.25 + 0.6 * r()) * exp(late, 0.2);
+    p.hiss(pop(0.0008, 0.0001), [['hp', 1800, 0.6]], { gain: 1.1 * g, at: at + late, len: 0.012, pan: pan + r.bi() * 0.4 });
+    p.ring([[f, 0.5, 0.0045], [f * 1.63, 0.36, 0.003], [f * 0.44, 0.4, 0.008]], { gain: 1.2 * g, at: at + late, len: 0.06, pan: pan + r.bi() * 0.4 });
+  }
+};
+const rip = (p, r, at, len, gain, from, to, pan) => {
+  for (let t = 0; t < len; t += j(r, 0.35) / (from + (to - from) * Math.sin(Math.PI * t / len))) {
+    const f = 620 + 900 * r() + 700 * t / len, g = gain * (0.35 + 0.65 * r()) * (1 - 0.6 * t / len);
+    p.hiss(pop(0.001, 0.0001), [['hp', 1100, 0.6], ['lp', 10000, 0.6]], { gain: 1.3 * g, at: at + t, len: 0.015, pan: pan + r.bi() * 0.5 });
+    p.ring([[f, 0.5, 0.009], [f * 1.7, 0.42, 0.006], [f * 2.9, 0.28, 0.0035]], { gain: g, at: at + t, len: 0.09, pan: pan + r.bi() * 0.5 });
+  }
+};
+const lash = (p, r, at, gain, pan, f = 230) => {
+  p.hiss(pop(0.0011, 0.0001), [['hp', 2300, 0.6]], { gain: 2.6 * gain, at, len: 0.02, pan });
+  p.tone(t => 780 + 6900 * exp(t, 0.016), t => ease(t / 0.0008) * exp(t, 0.028), { gain: 0.8 * gain, at, len: 0.2, pan });
+  for (let m = 1; m < 12; m++) {
+    const q = f * m * Math.sqrt(1 + 0.0016 * m * m), flat = 0.11 + 0.02 * r();
+    p.tone(t => q * (1 - flat + (0.34 + flat) * exp(t, 0.035)), t => ease(t / 0.0012) * exp(t, 0.24 / m ** 0.45), { gain: 0.62 * gain / m ** 0.55, at, len: 0.8, pan: pan * (1 - 0.05 * m) });
+  }
+  p.hiss(hump(0.075, 0.03), null, { gain: 1.1 * gain, at: at + 0.05, len: 0.25, pan: -pan * 0.4, sweep: ['bp', t => 900 + 5200 * ease(t / 0.09), 0.5] });
+  p.hiss(pop(0.0016, 0.0001), [['hp', 1500, 0.6]], { gain: 2 * gain, at: at + 0.135, len: 0.03, pan: -pan * 0.6 });
+  p.ring([[610, 0.5, 0.014], [1040, 0.4, 0.009], [1720, 0.3, 0.006]], { gain: 0.9 * gain, at: at + 0.135, len: 0.1, pan: -pan * 0.6 });
+};
 function spar(r) {
-  const p = new Patch(1.25, r, 2);
-  timber(p, r, 0.0001, 2, -0.15, 0.46, 2.6);
-  timber(p, r, 0.028, 1.2, 0.3, 0.62, 2);
-  p.hiss(t => ease(t / 0.006) * exp(t, 0.1), [['hp', 120, 0.6], ['pk', 420, 0.7, 5], ['lp', 1500, 0.6]], { gain: 1.4, colour: 'pink', wide: true, len: 0.7 });
-  for (const [at, gain, pan] of [[0.15, 0.55, 0.45], [0.27, 0.35, -0.4]]) timber(p, r, at, gain, pan, 0.8, 1.4);
-  p.drive(1.25).room('field', 0.14).eq(['hp', 44, 0.7], ['hs', 2600, 0.7, 1]);
-  land(p, r, 0.0001, 1.15, { from: 135, to: 50, tau: 0.42, knock: 0 });
-  edge(p, r, 1.1, 700, 6500, 0.007);
-  splinter(p, r, 0.03, 0.2, 0.5, 0.2);
-  return p.out(0.5);
+  const p = new Patch(0.95, r, 2);
+  plank(p, r, 0.0001, 1.3, -0.15, 0.9, 34);
+  plank(p, r, 0.047, 0.8, 0.35, 1.2, 22);
+  rip(p, r, 0.06, 0.2, 0.7, 60, 190, 0.1);
+  plank(p, r, 0.21, 0.5, -0.4, 1.35, 12);
+  p.drive(1.3).room('field', 0.12).eq(['hp', 90, 0.7], ['pk', 420, 0.7, -3], ['hs', 1500, 0.7, 5]);
+  land(p, r, 0.0001, 0.6, { from: 135, to: 52, tau: 0.26, knock: 0 });
+  return p.out(0.35);
 }
-const timber = (p, r, at, gain, pan, k = 1, dry = 1) => {
-  p.hiss(t => (1 - exp(t, 0.0003)) * (0.8 * exp(t, 0.005) + 0.2 * exp(t, 0.03)), [['hp', 420, 0.5], ['pk', 1250 * k, 0.8, 6], ['lp', 7000, 0.6]], { gain: 1.9 * gain, at, len: 0.25, pan });
-  p.ring([[152, 0.5, 0.05], [243, 0.5, 0.045], [391, 0.46, 0.034], [618, 0.4, 0.024], [977, 0.32, 0.016], [1540, 0.22, 0.01]].map(([f, g, tau]) => [f * k * j(r, 0.07), g, tau * dry, r() * TAU]), { gain: 1.5 * gain, at, len: 0.4, pan });
-};
-const splinter = (p, r, at, len, gain, pan) => {
-  for (let t = 0.004, d = 0.007; t < len; t += d * (0.5 + r()), d *= 1.09) timber(p, r, at + t, gain * exp(t, len * 0.6) * (0.5 + 0.6 * r()), pan + r.bi() * 0.35, 1.5 + 1.3 * r(), 0.6);
-};
+function rigging(r) {
+  const p = new Patch(1, r, 2);
+  lash(p, r, 0.0001, 1, -0.35, 214);
+  lash(p, r, 0.052, 0.7, 0.4, 287);
+  plank(p, r, 0.19, 0.5, 0.2, 1.3, 10);
+  p.drive(1.2).room('field', 0.12).eq(['hp', 130, 0.7]);
+  land(p, r, 0.0001, 0.22, { from: 130, to: 58, tau: 0.2, knock: 0 });
+  return p.out(0.3);
+}
+function plunge(r) {
+  const p = new Patch(2, r, 2), seethe = grain(r, 34, 0.25), slow = grain(r, 7, 0.4);
+  slap(p, r, 0.0001, 1.1, 0, { size: 0.9, dark: 190 });
+  p.hiss(t => ease(t / 0.02) * exp(t, 0.16), [['hp', 70, 0.6], ['lp', 700, 0.6]], { gain: 2.2, colour: 'pink', wide: true, len: 1 });
+  for (const [at, from, to, len, pan] of [[0.13, 62, 170, 0.2, 0], [0.31, 96, 260, 0.13, 0.4], [0.44, 120, 330, 0.1, -0.4]])
+    p.tone(t => from * (to / from) ** Math.min(1.2, t / len), t => ease(t / 0.035) * exp(Math.max(0, t - len * 0.6), len * 0.35), { gain: 1.1, at, len: len * 3, pan, wave: 1.3 });
+  p.hiss(t => ease(t / 0.18) * exp(Math.max(0, t - 0.2), 0.42) * seethe(t) * slow(t), [['hp', 900, 0.6], ['pk', 2600, 0.6, 3], ['lp', 8500, 0.6]], { gain: 1.7, at: 0.12, wide: true });
+  for (let i = 0; i < 90; i++) {
+    const f = 420 + 2300 * r() ** 1.6, tau = 0.006 + 0.012 * r();
+    p.tone(t => f * (1 + 9 * t), pop(tau, 0.001), { gain: 0.42 * (0.3 + r()), at: 0.16 + 1.25 * r() ** 1.5, len: tau * 8, pan: r.bi() * 0.85 });
+  }
+  bubbles(p, r, 24, { at: 0.2, spread: 1.2, lo: 150, hi: 620, gain: 0.26 });
+  p.drive(1.3).room('field', 0.12).eq(['hp', 40, 0.7]);
+  land(p, r, 0.0001, 0.8, { from: 118, to: 38, tau: 0.46, knock: 0.3, dark: 300 });
+  return p.out(0.6);
+}
 const creak = (p, r, at, len, from, to, gain, pan) => {
   for (let t = 0; t < len; t += (1 / (from * (to / from) ** (t / len))) * j(r, 0.18)) {
     const k = 1 + 0.35 * t / len;
     p.ring([[318 * k, 0.5, 0.012], [507 * k, 0.5, 0.01], [842 * k, 0.4, 0.007], [1390 * k, 0.26, 0.005]], { gain: gain * Math.sin(Math.PI * Math.min(1, (t + 0.02) / len)) ** 0.7 * j(r, 0.3), at: at + t, len: 0.08, pan });
   }
 };
-const airscrew = (p, r, at, len, from, to, gain, pan) => {
-  let turn = 0;
-  const rate = t => from * (to / from) ** (t / len), miss = grain(r, 11, 0), blade = t => { turn += rate(t) / 48000; return exp((turn % 1) / rate(t), 0.004 + 0.2 / rate(t) * 0.05); };
-  p.hiss(t => ease(t / 0.05) * (1 - ease((t - len + 0.06) / 0.06)) * blade(t) * (miss(t) > 0.28 + 0.3 * t / len ? 1 : 0.2), [['hp', 110, 0.6], ['pk', 520, 0.7, 6], ['lp', 3000, 0.6]], { gain, at, len, pan, colour: 'pink' });
-};
 function fabric(r) {
-  const p = new Patch(4.2, r, 2), thread = grain(r, 150, 0), sail = [0, 0];
-  crack(p, r, 0.0001, 0.9, { lo: 900, hi: 9000, body: 0 });
-  timber(p, r, 0.0001, 2.6, -0.1, 0.8, 1.6);
-  timber(p, r, 0.021, 1.8, 0.3, 1, 1.3);
-  splinter(p, r, 0.03, 0.2, 0.7, -0.4);
-  for (const [at, len, pan, gain, top] of [[0.03, 0.5, 0.1, 2.4, 3400], [0.4, 0.34, -0.7, 1.7, 3900]])
-    p.hiss(t => ease(t / 0.01) * (1 - ease((t - len * 0.75) / (len * 0.25))) * thread(t) ** 1.5, [['pk', 900, 0.6, 5]], { gain, at, len, pan, wide: Math.abs(pan) < 0.2, sweep: ['bp', glide(top, 1100, len), 0.3] });
-  for (const [k, from, to, pan, at, len] of [[0, 19, 8, -0.65, 0.22, 0.86], [1, 15, 6, 0.65, 0.34, 1.5]])
-    p.hiss(t => { sail[k] += (from + (to - from) * t / len) / 48000; return ease(t / 0.08) * (1 - ease((t - len + 0.2) / 0.2)) * Math.max(0, Math.sin(TAU * sail[k])) ** 5; }, [['hp', 170, 0.6], ['pk', 480, 0.7, 5], ['lp', 3200, 0.6]], { gain: 2, at, len, pan, colour: 'pink' });
-  creak(p, r, 0.2, 0.5, 34, 92, 1.3, 0.35);
-  timber(p, r, 0.46, 1.9, 0.6, 0.7, 1.8);
-  crack(p, r, 1, 0.8, { lo: 700, hi: 8000, tau: 0.003, body: 0 });
-  timber(p, r, 1, 3.2, 0, 0.62, 2);
-  timber(p, r, 1.045, 2.2, -0.45, 0.78, 1.5);
-  timber(p, r, 1.1, 1.8, 0.5, 0.9, 1.4);
-  splinter(p, r, 1.02, 0.4, 0.8, 0.1);
-  slap(p, r, 1.01, 1.3, 0, { size: 0.85, dark: 130 });
-  airscrew(p, r, 0.0001, 0.9, 62, 54, 1.5, -0.4);
-  airscrew(p, r, 1.12, 1.75, 44, 8, 2.4, 0.35);
-  for (const [at, gain, pan, k] of [[1.5, 0.8, -0.6, 0.8], [2.05, 0.7, 0.5, 0.66]]) timber(p, r, at, gain, pan, k, 1.4);
-  p.hiss(t => ease(t / 0.2) * exp(Math.max(0, t - 0.3), 0.6), [['hp', 130, 0.6], ['lp', 1500, 0.6]], { gain: 0.8, at: 1.15, wide: true, colour: 'pink' });
-  weight(p, 1, 1, 150, 42, 0.42);
-  clear(p).drive(1.3);
-  p.room('field', 0.11).eq(['hp', 46, 0.7], ['hs', 4200, 0.7, -5]);
-  lift(p.c, t => (t < 0.8 ? -10.5 - 3 * t : t < 0.92 ? -16 : -8.5 - 5 * (t - 1)), 0.12);
-  land(p, r, 0.0001, 0.62, { from: 150, to: 52, tau: 0.4 });
-  land(p, r, 0.46, 0.34, { from: 120, to: 48, tau: 0.3, knock: 0.6 });
-  land(p, r, 1, 0.8, { from: 140, to: 41, tau: 0.6 });
+  const p = new Patch(2.9, r, 2);
+  for (const [at, gain, pan, k, fibres] of [[0.0001, 2.4, -0.1, 0.72, 44], [0.024, 1.7, 0.35, 0.95, 30], [0.058, 1.4, -0.4, 1.15, 30]]) plank(p, r, at, gain, pan, k, fibres);
+  rip(p, r, 0.07, 0.62, 1.5, 46, 210, 0);
+  creak(p, r, 0.12, 0.55, 60, 24, 1.2, -0.3);
+  for (const [at, gain, pan, f] of [[0.17, 0.95, -0.65, 188], [0.39, 0.85, 0.65, 246], [0.72, 0.6, -0.3, 305]]) lash(p, r, at, gain, pan, f);
+  for (const [at, gain, pan, k] of [[0.31, 1.5, 0.5, 0.85], [0.56, 1.2, -0.55, 1], [0.84, 0.8, 0.3, 1.2]]) plank(p, r, at, gain, pan, k, 22);
+  for (let i = 0; i < 26; i++) {
+    const u = i / 26, at = 0.7 + 1.5 * u ** 1.15 + 0.05 * r(), k = 0.8 + 1.1 * r(), g = 0.62 * exp(at - 0.7, 0.75) * (0.4 + 0.6 * r()), pan = r.bi() * 0.9;
+    p.ring([[487 * k, 0.5, 0.022], [795 * k, 0.45, 0.016], [1330 * k, 0.34, 0.01], [2210 * k, 0.2, 0.006]], { gain: g, at, len: 0.18, pan });
+    p.hiss(pop(0.001, 0.0001), [['hp', 1400, 0.6]], { gain: g, at, len: 0.015, pan });
+  }
+  p.drive(1.35).room('field', 0.12).eq(['hp', 60, 0.7], ['pk', 420, 0.7, -3], ['hs', 1500, 0.7, 5]);
+  lift(p.c, t => (t < 0.5 ? -9 - 4 * t : -11 - 7.5 * (t - 0.5)), 0.12);
+  land(p, r, 0.0001, 0.8, { from: 150, to: 44, tau: 0.5, knock: 0.6 });
+  land(p, r, 0.31, 0.3, { from: 128, to: 50, tau: 0.26, knock: 0.4 });
   return p.out(0.5);
 }
 
@@ -168,19 +195,25 @@ function pier(r) {
   p.ring([[1210, 0.4, 0.1], [1630, 0.34, 0.08], [2480, 0.26, 0.06], [3390, 0.18, 0.04]].map(([f, g, tau]) => [f * j(r, 0.04), g, tau, r() * TAU]), { gain: 0.5 });
   return p.out(0.6);
 }
+const shard = (p, r, at, gain, pan, k, len) => {
+  const spin = 15 + 5 * r(), side = pan > 0 ? 1 : -1;
+  crack(p, r, at, 0.9 * gain, { lo: 1500, hi: 11000, pan, body: 0 });
+  for (const [f, g, q] of [[466, 0.5, 1], [1012, 0.5, 0.8], [1693, 0.42, 0.6], [2571, 0.32, 0.42], [3890, 0.2, 0.28]])
+    p.tone(t => f * k * (1 - 0.05 * t / len), t => ease(t / 0.0015) * exp(t, len * 0.42 * q) * (0.55 + 0.45 * Math.cos(TAU * (spin * t - 0.22 * spin * t * t / len))), { gain: 0.78 * g * gain, at, len: len * 1.5, pan: side * Math.min(1, Math.abs(pan) + 0.25) });
+};
 function mainspring(r) {
   const p = new Patch(4.6, r, 2), grit = grain(r, 37, 0), churn = grain(r, 14, 0.2);
   crack(p, r, 0.0001, 2.2, { lo: 1000, hi: 11500, body: 180 });
-  for (const [f, pan, len] of [[520, -0.5, 0.7], [655, 0.5, 0.58]])
-    p.tone(t => f * (0.3 + 0.7 * exp(t, 0.22)) * (1 + 0.16 * exp(t, 0.3) * Math.sin(TAU * (38 * t - 14 * t * t))), t => ease(t / 0.004) * exp(t, len * 0.36), { gain: 0.8, len, pan, wave: 4 });
-  winding(p, r, 0.08, 1.2, 44, 7, 620, 0.5, -0.3);
-  for (const [i, f] of [587, 622, 880, 1245, 1760, 2349].entries()) p.ring([[f, 0.5, 0.3], [f * 2.76, 0.3, 0.12], [f * 5.4, 0.16, 0.05]], { gain: 0.42, at: 0.02 + 0.03 * i, len: 1.4, pan: (i % 2 ? 1 : -1) * 0.6 });
-  for (const [at, pan, gain, k] of [[0.14, 0.5, 0.8, 0.62], [0.3, -0.5, 0.9, 0.55], [0.5, 0.1, 1.1, 0.48]]) block(p, r, at, 1.5 * gain, pan, k);
-  for (let i = 0; i < 18; i++) p.ring([[(1500 + 2600 * r()) * 1, 0.4, 0.05 + 0.05 * r()]], { gain: 0.34 * (0.5 + r()), at: 0.01 + 0.4 * r() ** 2, len: 0.5, pan: r.bi() * 0.9 });
-  p.hiss(t => ease(t / 0.05) * (1 - ease((t - 1) / 0.5)) * grit(t), [['hp', 260, 0.6], ['pk', 1400, 0.6, 4], ['lp', 5200, 0.6]], { gain: 1.4, at: 0.02, len: 1.6, wide: true });
-  for (const [at, gain, pan] of [[0.95, 0.6, 0.4]]) {
-    block(p, r, at, 1.3 * gain, pan, 0.8);
-    slap(p, r, at, 0.9 * gain, pan, { size: 0.7, dark: 200 });
+  for (const [f, g, pan] of [[392, 0.5, 0], [396, 0.4, -0.5], [847, 0.5, 0.5], [1418, 0.46, -0.3], [2150, 0.36, 0.3], [3260, 0.26, 0]])
+    p.tone(f, t => ease(t / 0.001) * exp(t, 0.4) * (1 - ease((t - 0.13) / 0.02)), { gain: 1.6 * g, len: 0.16, pan });
+  for (const [at, gain, pan, k, len] of [[0.14, 1.5, 0.05, 0.84, 0.9], [0.2, 1.2, 0.6, 1.02, 0.8], [0.28, 1.2, -0.6, 0.93, 0.95], [0.38, 1.1, 0.85, 1.17, 0.75], [0.45, 1.1, -0.85, 1.09, 0.8], [0.6, 1.2, -0.1, 0.76, 0.95]]) shard(p, r, at, gain, pan, k, len);
+  winding(p, r, 0.08, 1.2, 44, 7, 620, 0.35, -0.3);
+  for (const [at, pan, gain, k] of [[0.14, 0.5, 0.8, 0.62], [0.3, -0.5, 0.9, 0.55], [0.5, 0.1, 1.1, 0.48]]) block(p, r, at, 1.3 * gain, pan, k);
+  p.hiss(t => ease(t / 0.05) * (1 - ease((t - 1) / 0.5)) * grit(t), [['hp', 260, 0.6], ['pk', 1400, 0.6, 4], ['lp', 5200, 0.6]], { gain: 0.8, at: 0.02, len: 1.6, wide: true });
+  for (const [at, gain, pan, k] of [[0.78, 0.9, 0.2, 1.1], [0.97, 1, -0.6, 0.9], [1.13, 1, 0.65, 0.98], [1.3, 1.1, -0.35, 0.8]]) {
+    block(p, r, at, 1.2 * gain, pan, k);
+    p.ring([[430, 0.5, 0.09], [905, 0.45, 0.07], [1520, 0.36, 0.05], [2380, 0.24, 0.03]].map(([f, g, tau]) => [f * k * j(r, 0.03), g, tau, r() * TAU]), { gain: 0.9 * gain, at, len: 0.6, pan });
+    slap(p, r, at + 0.012, 0.6 * gain, pan, { size: 0.45, dark: 260 });
   }
   crack(p, r, 1.6, 1.5, { lo: 700, hi: 9500, tau: 0.003, body: 130 });
   block(p, r, 1.6, 2, -0.2, 0.7);
@@ -194,12 +227,13 @@ function mainspring(r) {
     clank(p, r, at, 0.9, i % 2 ? 1420 : 1680, 0.02);
     p.hiss(pop(0.0012, 0.0001), [['hp', 1600, 0.6]], { gain: 1, at, len: 0.03, pan: i % 2 ? 0.2 : -0.2 });
   }
-  clear(p).drive(1.25);
-  p.room('hall', 0.14).eq(['hp', 44, 0.7], ['hs', 4200, 0.7, -4]);
-  lift(p.c, t => (t < 0.6 ? -10.5 - 6 * t : t < 1.5 ? -16 - 1.5 * (t - 0.6) : -11.5 - 6 * (t - 1.6)), 0.15);
+  p.drive(1.25);
+  p.room('hall', 0.14).eq(['hp', 44, 0.7], ['hs', 4800, 0.7, -3]);
+  lift(p.c, t => (t < 0.6 ? -9.5 - 5 * t : t < 1.42 ? -12.5 - 1.5 * (t - 0.6) : t < 1.54 ? -19 : -11.5 - 6 * (t - 1.6)), 0.12);
   land(p, r, 0.0001, 0.85, { from: 145, to: 43, tau: 0.6 });
   land(p, r, 0.3, 0.36, { from: 110, to: 46, tau: 0.32, knock: 0.5 });
   land(p, r, 0.5, 0.44, { from: 105, to: 42, tau: 0.38, knock: 0.5 });
+  for (const [at, gain] of [[0.97, 0.24], [1.3, 0.3]]) land(p, r, at, gain, { from: 112, to: 46, tau: 0.22, knock: 0.3 });
   land(p, r, 1.6, 0.7, { from: 130, to: 38, tau: 0.7 });
   return p.out(0.7);
 }
@@ -221,31 +255,49 @@ function turbines(r) {
   return p.out(0.1);
 }
 function wing(r) {
-  const p = new Patch(1.35, r, 2), sheet = grain(r, 33, 0);
-  p.ring([[88, 0.6, 0.3], [139, 0.5, 0.26], [226, 0.44, 0.18], [371, 0.34, 0.12], [640, 0.24, 0.07]].map(([f, g, tau]) => [f * j(r, 0.04), g, tau, r() * TAU]), { gain: 1.6 });
-  p.hiss(t => ease(t / 0.012) * exp(Math.max(0, t - 0.2), 0.12) * sheet(t), [['pk', 420, 0.6, 5]], { gain: 2, len: 0.9, wide: true, colour: 'pink', sweep: ['bp', glide(1700, 260, 0.6), 0.2] });
-  for (const m of [1, 1.33]) p.tone(t => m * (310 - 190 * ease(t / 0.55)) * (1 + 0.05 * sheet(t)), t => ease(t / 0.04) * exp(Math.max(0, t - 0.25), 0.14) * (0.4 + 0.6 * sheet(t)), { gain: 0.45, len: 0.9, wave: 2.4 });
+  const p = new Patch(0.9, r, 2);
+  for (const [i, at] of [0.0001, 0.055, 0.1, 0.137, 0.168, 0.194, 0.216].entries()) {
+    const k = 0.8 + 0.5 * r(), pan = (i % 2 ? 1 : -1) * 0.4, gain = i ? 0.75 : 1.5;
+    p.hiss(pop(0.0012, 0.0001), [['hp', 1500, 0.6]], { gain: 1.6 * gain, at, len: 0.02, pan });
+    p.ring([[690, 0.5, 0.03], [1310, 0.5, 0.024], [2260, 0.42, 0.016], [3710, 0.28, 0.01]].map(([f, g, tau]) => [f * k * j(r, 0.04), g, tau, r() * TAU]), { gain, at, len: 0.25, pan });
+  }
+  p.ring([[139, 0.5, 0.2], [226, 0.44, 0.16], [371, 0.36, 0.12], [640, 0.26, 0.08]].map(([f, g, tau]) => [f * j(r, 0.04), g, tau, r() * TAU]), { gain: 0.9 });
   p.drive(1.25);
-  p.room('sky', 0.14).eq(['hp', 44, 0.7], ['hs', 2600, 0.7, 1]);
-  land(p, r, 0.0001, 1.05, { from: 150, to: 47, tau: 0.42, knock: 0 });
-  edge(p, r, 1, 900, 9500, 0.006);
-  p.hiss(t => ease(t / 0.02) * exp(Math.max(0, t - 0.12), 0.1) * sheet(t + 1), null, { gain: 0.5, len: 0.7, wide: true, sweep: ['bp', glide(4200, 1300, 0.5), 0.35] });
+  p.room('sky', 0.14).eq(['hp', 70, 0.7]);
+  land(p, r, 0.0001, 0.7, { from: 150, to: 50, tau: 0.3, knock: 0 });
+  return p.out(0.35);
+}
+function shear(r) {
+  const p = new Patch(2.1, r, 2), snap = 0.8, teeth = grain(r, 62, 0), jag = grain(r, 21, 0.3), flap = grain(r, 13, 0.25), pull = t => ease(t / 0.05) * (0.5 + 0.5 * ease(t / snap)) * (1 - ease((t - snap) / 0.03));
+  for (const [m, gain, pan] of [[1, 2.4, 0], [1.62, 2, -0.4], [2.7, 1.5, 0.4]])
+    p.hiss(t => pull(t) * teeth(t * (1 + 0.5 * t) + m) ** 1.6 * jag(t), null, { gain, len: snap + 0.1, pan, sweep: ['bp', t => m * (640 + 1150 * (t / snap) ** 1.4) * (1 + 0.16 * (teeth(t) - 0.5)), 0.8] });
+  for (const [m, pan] of [[1, -0.3], [1.34, 0.3], [2.21, 0]])
+    p.tone(t => m * (330 + 460 * (t / snap) ** 1.5) * (1 + 0.09 * (teeth(t) - 0.5)), t => pull(t) * teeth(t * 1.3 + m) * jag(t), { gain: 0.5, len: snap + 0.1, pan, wave: 5 });
+  for (let t = 0, rate = 14; t < snap; t += j(r, 0.25) / rate, rate = 14 + 72 * (t / snap) ** 1.6) {
+    const f = 1500 + 2300 * r(), g = 0.6 + 0.6 * r(), pan = r.bi() * 0.6;
+    p.hiss(pop(0.0009, 0.0001), [['hp', 2200, 0.6]], { gain: 1.4 * g, at: t + 0.0001, len: 0.014, pan });
+    p.ring([[f, 0.5, 0.011], [f * 1.52, 0.4, 0.007], [f * 0.37, 0.5, 0.016]], { gain: g, at: t + 0.0001, len: 0.12, pan });
+  }
+  crack(p, r, snap, 2.6, { lo: 900, hi: 11000, tau: 0.002, body: 0 });
+  p.metal(26, 480, 5200, 0.17, { gain: 1.5, at: snap });
+  p.ring([[118, 0.5, 0.3], [187, 0.5, 0.25], [301, 0.46, 0.18], [522, 0.4, 0.12], [905, 0.3, 0.08]].map(([f, g, tau]) => [f * j(r, 0.04), g, tau, r() * TAU]), { gain: 1.6, at: snap, len: 1.1 });
+  const gale = t => ease(t / 0.07) * exp(Math.max(0, t - 0.14), 0.36);
+  p.hiss(t => gale(t) * flap(t), null, { gain: 3.2, at: snap + 0.03, wide: true, colour: 'pink', sweep: ['bp', t => 480 + 1500 * hump(0.12, 0.35)(t), 0.4] });
+  p.hiss(t => gale(t) * flap(t + 3), [['hp', 2200, 0.6], ['lp', 9000, 0.6]], { gain: 1, at: snap + 0.03, wide: true });
+  p.drive(1.35).room('sky', 0.13).eq(['hp', 60, 0.7], ['hs', 6000, 0.7, -2]);
+  lift(p.c, t => (t < snap - 0.04 ? -14.5 + 5 * (t / snap) : -8.5 - 9 * (t - snap)), 0.1);
+  land(p, r, snap, 0.8, { from: 160, to: 45, tau: 0.42 });
   return p.out(0.5);
 }
 function thunderhead(r) {
   const p = new Patch(4.6, r, 2), sheet = grain(r, 51, 0), gust = grain(r, 6, 0.35), roll = grain(r, 9, 0.12), rain = grain(r, 70, 0.3);
-  for (const [at, pan, k, gain] of [[0.0001, -0.6, 1, 1], [0.36, 0.6, 0.88, 1.1]]) {
-    crack(p, r, at, 2 * gain, { lo: 800, hi: 10500, tau: 0.002, pan: pan * 0.5, body: 0 });
-    weight(p, at, 1.9 * gain, 165 * k, 45 * k, 0.36);
-    p.ring([[118, 0.5, 0.3], [187, 0.5, 0.25], [301, 0.44, 0.18], [522, 0.36, 0.11], [905, 0.26, 0.07], [1480, 0.16, 0.04]].map(([f, g, tau]) => [f * k * j(r, 0.04), g, tau, r() * TAU]), { gain: 1.5 * gain, at, len: 1.1, pan });
-    p.hiss(t => ease(t / 0.01) * exp(Math.max(0, t - 0.34), 0.1) * sheet(t + at) ** 1.3, [['pk', 700, 0.6, 6]], { gain: 3 * gain, at: at + 0.005, len: 0.7, pan, sweep: ['bp', glide(3600 * k, 620, 0.55), 0.35] });
-    p.hiss(t => ease(t / 0.02) * exp(Math.max(0, t - 0.2), 0.2), [['hp', 60, 0.6], ['lp', 620, 0.6]], { gain: 2 * gain, at, len: 0.9, pan, colour: 'pink' });
-    for (const m of [1, 1.31, 2.12]) p.tone(t => m * k * (560 - 330 * ease(t / 0.5)) * (1 + 0.05 * sheet(t)), t => ease(t / 0.03) * exp(Math.max(0, t - 0.25), 0.12) * sheet(t + at), { gain: 0.5, at: at + 0.01, len: 0.7, pan, wave: 4 });
-  }
-  arc(p, r, 0.3, 0.26, 0.6, 0.7);
-  arc(p, r, 0.62, 0.24, 0.6, -0.4);
+  crack(p, r, 0.0001, 1.7, { lo: 800, hi: 10500, tau: 0.002, body: 0 });
+  p.metal(20, 420, 4200, 0.13, { gain: 1.1, at: 0.0001 });
+  p.hiss(t => ease(t / 0.05) * (1 - ease((t - 0.42) / 0.26)) * gust(t * 2), null, { gain: 3, len: 0.75, wide: true, colour: 'pink', sweep: ['bp', t => 1500 - 900 * ease(t / 0.7), 0.5] });
+  for (const [side, from, beat] of [[-1, 1080, 15], [1, 890, 12]]) for (const [m, g] of [[1, 0.5], [2.02, 0.26], [3.05, 0.14]])
+    p.tone(t => m * from * (0.24 + 0.76 * exp(t, 0.36)), t => ease(t / 0.06) * (1 - ease((t - 0.3) / 0.42)) * (0.55 + 0.45 * Math.sin(TAU * (beat * t - 4 * t * t))), { gain: 1.1 * g, at: 0.02, len: 0.76, pan: side * 0.8, wave: 1.5 });
   const bolt = 1.05;
-  for (const [at, gain, pan] of [[bolt - 0.05, 0.5, 0.5], [bolt, 2.2, 0], [bolt + 0.07, 1.4, -0.5], [bolt + 0.16, 1, 0.55], [bolt + 0.3, 0.6, -0.3]]) crack(p, r, at, gain, { lo: 900, hi: 11500, tau: 0.0018, pan, body: at === bolt ? 150 : 0 });
+  for (const [at, gain, pan] of [[bolt, 2.2, 0], [bolt + 0.07, 1.4, -0.5], [bolt + 0.16, 1, 0.55], [bolt + 0.3, 0.6, -0.3]]) crack(p, r, at, gain, { lo: 900, hi: 11500, tau: 0.0018, pan, body: at === bolt ? 150 : 0 });
   p.hiss(t => ease(t / 0.004) * exp(t, 0.16) * sheet(t), [['hp', 900, 0.6], ['lp', 10500, 0.6]], { gain: 2.6, at: bolt, len: 0.9, wide: true });
   for (const [at, len, pan, top, gain] of [[bolt + 0.02, 1.3, -0.5, 3200, 3.6], [bolt + 0.35, 1.6, 0.45, 2100, 3], [bolt + 1.05, 1.8, -0.1, 1100, 1.5]])
     p.hiss(t => ease(t / 0.06) * exp(t, len * 0.36) * roll(t), null, { gain, at, len, pan, colour: 'pink', sweep: ['lp', glide(top, 420, len), 0.12] });
@@ -261,10 +313,12 @@ function thunderhead(r) {
   }
   clear(p).drive(1.25);
   p.room('sky', 0.14).eq(['hp', 44, 0.7], ['hs', 4200, 0.7, -6]);
-  lift(p.c, t => (t < 0.24 ? -7 : t < 0.7 ? -9.5 : t < bolt - 0.06 ? -20 : -8.6 - 4.8 * (t - bolt)), 0.12);
-  land(p, r, 0.0001, 0.8, { from: 160, to: 46, tau: 0.42 });
-  land(p, r, 0.36, 0.72, { from: 140, to: 42, tau: 0.46 });
-  land(p, r, bolt, 0.95, { from: 130, to: 37, tau: 0.75 });
+  lift(p.c, t => (t < 0.7 ? -10.5 - 9 * t : t < bolt - 0.03 ? -36 : -7.6 - 4.8 * (t - bolt)), 0.08);
+  land(p, r, 0.0001, 0.62, { from: 150, to: 46, tau: 0.3 });
+  land(p, r, bolt, 1.05, { from: 130, to: 37, tau: 0.75 });
+  p.hiss(t => ease(t / 0.0015) * (0.6 * exp(t, 0.05) + 0.4 * exp(t, 0.3)) * sheet(t), [['hp', 1100, 0.5], ['lp', 9500, 0.6]], { gain: 1.9, at: bolt, len: 1.4, wide: true });
+  for (const [at, gain, pan] of [[bolt, 0.5, 0], [bolt + 0.07, 0.7, -0.5], [bolt + 0.17, 0.65, 0.55], [bolt + 0.31, 0.5, -0.3]]) crack(p, r, at, gain, { lo: 900, hi: 11000, tau: 0.003, pan, body: 0 });
+  p.drive(1.9);
   return p.out(0.8);
 }
 
@@ -316,7 +370,7 @@ function lastShip(r) {
 }
 const c = (make, bank) => ({ n: 1, make, bank });
 export default {
-  'vesper.fail': c(engines, 'vesper'), 'vesper.blow': c(spar, 'vesper'), 'vesper.end': c(fabric, 'vesper'), 'aurelia.fail': c(furnace, 'aurelia'), 'aurelia.end': c(crucible, 'aurelia'),
-  'crown.fail': c(escapement, 'crown-wide'), 'crown.blow': c(pier, 'crown-wide'), 'crown.end': c(mainspring, 'crown-wide'), 'halcyon.fail': c(turbines, 'halcyon-wide'), 'halcyon.blow': c(wing, 'halcyon-wide'), 'halcyon.end': c(thunderhead, 'halcyon-wide'),
+  'vesper.fail': c(engines, 'vesper'), 'vesper.blow': c(spar, 'vesper'), 'vesper.wire': c(rigging, 'vesper'), 'vesper.plunge': c(plunge, 'vesper'), 'vesper.end': c(fabric, 'vesper'), 'aurelia.fail': c(furnace, 'aurelia'), 'aurelia.end': c(crucible, 'aurelia'),
+  'crown.fail': c(escapement, 'crown-wide'), 'crown.blow': c(pier, 'crown-wide'), 'crown.end': c(mainspring, 'crown-wide'), 'halcyon.fail': c(turbines, 'halcyon-wide'), 'halcyon.blow': c(wing, 'halcyon-wide'), 'halcyon.shear': c(shear, 'halcyon-wide'), 'halcyon.end': c(thunderhead, 'halcyon-wide'),
   'sovereign.fail': c(mirrored, 'sovereign-wide'), 'sovereign.blow': c(faraway, 'sovereign-wide'), 'sovereign.end': c(lastShip, 'sovereign-wide'),
 };

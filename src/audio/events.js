@@ -84,10 +84,15 @@ export class Events {
     if (now > this.falling.quiet) this.falling.quiet = 0;
     while (parts.length && parts[0][0] <= now) {
       const [, name, gain = 0, side, rate] = parts.shift();
+      if (name === 'hush') {
+        for (const v of this.falling.voices) if (!v.name.endsWith('.end')) this.voices.stop(v, this.now, 0.03);
+        this.voices.mixer.duck({ enemy: [-18, gain], combat: [-18, gain], ambience: [-18, gain, 0.6] }, this.now);
+        continue;
+      }
       const sweep = Array.isArray(side) ? side.map(d => d / 300) : null;
       const voice = this.play(name, { x: name === 'boss.end' ? 270 : x + (sweep ? 0 : side ?? 220 * (this.random() - 0.5)), sweep, gain, rate });
-      if (name.endsWith('.fail')) this.falling.bed = voice;
-      if (name.endsWith('.end')) this.voices.stop(this.falling.bed, this.now, 0.05);
+      if (name.endsWith('.end')) this.voices.stop(this.falling.voices.find(v => v.name.endsWith('.fail')), this.now, 0.05);
+      if (voice) this.falling.voices.push(voice);
     }
   }
   flocks(game, s) {
