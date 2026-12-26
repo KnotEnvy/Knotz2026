@@ -8,6 +8,7 @@ const FLIGHT = ['hull', 'glow'].map(name => art('title/ending_flight#' + name));
 const WIDE = [[0, -140, 468], [3.2, 292, 338], [6.5, 336, 330], [11, 588, 356]], TALL = [[0, -110, 520], [3.2, 92, 376], [6.5, 106, 370], [11, 128, 362]];
 const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
 const SOFT = 176, BAND = 8, SIGNAL = 44;
+export const shore = w => look(SCENE.sky, w).x;
 export const NIGHTFALL = 3.2;
 export const LIGHT = NIGHTFALL + 1.4;
 

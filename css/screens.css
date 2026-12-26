@@ -1,6 +1,8 @@
 .page{position:absolute;left:calc((var(--w) - var(--page))/2);top:calc((var(--h) - 450px)/2);width:var(--page);height:450px;--page:min(var(--w),800px)}
 
 #titleScreen{color:var(--ivory)}
+#titleScreen{--mount:var(--title-mount)}
+#endScreen{--mount:var(--shore-mount)}
 #stage[data-wide=true]>#titleScreen,#stage[data-wide=true]>#endScreen{left:max(var(--left),var(--mount));right:max(var(--right),var(--mount));bottom:var(--bottom)}
 .wordmark{position:absolute;left:34px;top:16px;width:250px;height:108px;background:url(../assets/ui/wordmark.png) 0 0/250px 108px}
 .motto{position:absolute;left:40px;top:128px;color:var(--cream);letter-spacing:1px}

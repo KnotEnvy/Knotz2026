@@ -1,4 +1,5 @@
 import { margin } from './gfx/backdrop.js';
+import { shore } from './gfx/ending.js';
 import { FramePacer } from './gfx/pacer.js';
 import { Controls, DIRECTIONS } from './controls.js';
 import { Flight } from './flight.js';
@@ -43,7 +44,7 @@ export class Shell {
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => this.audio.unlock(), { capture: true });
     this.renderer.canvas.addEventListener('webglcontextlost', () => this.pause());
     this.renderer.redraw = () => this.repaint();
-    const settle = ({ w }) => this.layout.stage.style.setProperty('--mount', margin(w) + 'px');
+    const settle = ({ w }) => { for (const [name, inset] of [['title', margin(w)], ['shore', shore(w)]]) this.layout.stage.style.setProperty('--' + name + '-mount', inset + 'px'); };
     settle(this.layout.box);
     this.layout.listeners.push(settle, () => this.repaint());
     this.go('title');
