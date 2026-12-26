@@ -125,10 +125,13 @@ export const bossFrame = {
     if (!this.player.shield) gifts.unshift('shield');
     if (gifts.length) this._dropMany(e.x, e.y + 40, gifts);
   },
+  _salvoSpeed(phase) {
+    return 140 + this.stage * 14 + phase * 8;
+  },
   _bossFire(e) {
     const phase = e.phase, stage = this.stage;
     const salvo = (e.salvo = (e.salvo || 0) + 1);
-    const speed = 140 + stage * 14 + phase * 8;
+    const speed = this._salvoSpeed(phase);
     const sway = Math.sin(e.age * 0.8) * 0.09;
     if (stage === 1) this._vesperFire(e, salvo, speed, sway);
     else if (stage === 2) this._aureliaFire(e, salvo, speed, sway);
