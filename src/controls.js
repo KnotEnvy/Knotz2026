@@ -51,16 +51,12 @@ export class Controls {
       event.preventDefault();
       canvas.setPointerCapture(event.pointerId);
       canvas.focus({ preventScroll: true });
-      const player = this.player();
       this.fresh = true;
       this.pointer = {
         id: event.pointerId,
         touch: event.pointerType === 'touch',
-        from: this.toField(event.clientX, event.clientY),
-        x: player.x,
-        y: player.y,
       };
-      this.track(event);
+      this.anchor(event);
     });
     canvas.addEventListener('pointermove', event => {
       if (event.pointerId === this.pointer?.id) this.track(event);
@@ -72,8 +68,16 @@ export class Controls {
     canvas.addEventListener('contextmenu', event => event.preventDefault());
   }
 
+  anchor(at = this.pointer?.at) {
+    if (!this.pointer) return;
+    const { x, y } = this.player();
+    Object.assign(this.pointer, { from: this.toField(at.clientX, at.clientY), x, y });
+    this.track(at);
+  }
+
   track(event) {
     const { x, y } = this.toField(event.clientX, event.clientY), p = this.pointer;
+    p.at = { clientX: event.clientX, clientY: event.clientY };
     this.aim = p.touch ? { x: p.x + x - p.from.x, y: p.y + y - p.from.y } : { x: Math.max(0, Math.min(540, x)), y: Math.max(0, Math.min(900, y)) };
   }
 

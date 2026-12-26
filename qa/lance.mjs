@@ -98,6 +98,10 @@ const parts = {
       await page.setViewportSize(viewport);
       await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, viewport);
       await page.waitForTimeout(80);
+      if (viewport.width > viewport.height) {
+        assert.equal(await page.locator('#app').getAttribute('data-screen'), 'pause', 'turning the phone in a fight must pause it');
+        await page.locator('#resumeButton').tap();
+      }
       await page.waitForFunction(() => lanceAtlas.has(['play', 'sector3']) && !document.getElementById('playScreen').hasAttribute('data-page'));
       await page.evaluate(() => {
         const g = lanceGame;

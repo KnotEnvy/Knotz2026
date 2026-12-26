@@ -92,6 +92,7 @@
 .deck{position:absolute;left:580px;top:341px;width:204px;display:grid;grid-template-columns:98px 98px;gap:6px 8px}
 #launchButton{grid-column:span 2;height:36px;font:16px/14px "Atlas Display"}
 #hangarScreen:not(:has(.key:focus,.key:hover,.badge:focus)) #launchButton{--face:var(--red);border-image-source:url(../assets/ui/key-focus.png);color:var(--ivory)}
+#launchButton:focus::before{content:"";position:absolute;left:12px;top:5px;width:6px;height:11px;background:var(--ivory);clip-path:polygon(0 0,2px 0,2px 2px,4px 2px,4px 4px,6px 4px,6px 7px,4px 7px,4px 9px,2px 9px,2px 11px,0 11px)}
 #launchButton:active{border-image-source:url(../assets/ui/key-pressed.png)!important}
 #hangarScreen .hints{position:absolute;left:18px;bottom:15px}
 [data-snug=true] #hangarScreen .page{--page:704px}
@@ -105,6 +106,11 @@
 [data-snug=true] .best{left:226px;width:266px}
 [data-snug=true] .drills{left:502px;width:198px}
 [data-snug=true] .deck{left:501px;width:198px;grid-template-columns:95px 95px}
+
+[data-vast=true] #hangarScreen .page{--page:940px}
+[data-vast=true] :is(.plate,.best){left:318px}
+[data-vast=true] .drills{left:700px}
+[data-vast=true] .deck{left:698px;width:224px;grid-template-columns:108px 108px}
 
 [data-wide=false] #hangarScreen .page{--page:270px;--slack:max(0px,round(down,(var(--h) - var(--top) - var(--bottom) - 448px)/4,1px));top:var(--top);height:calc(var(--h) - var(--top) - var(--bottom))}
 [data-wide=false] #hangarScreen .logo-dark{left:60px;top:6px}
@@ -125,6 +131,7 @@
 [data-wide=false] .card{width:34px;height:34px;border:0;background:none;position:relative;left:auto}
 [data-wide=false] .card b,[data-wide=false] .card .label,[data-wide=false] .card .text,[data-wide=false] .card .cursor{display:none}
 [data-wide=false] .card .art{left:3px;top:4px}
+[data-wide=false] .card:focus::after{content:"";position:absolute;left:0;top:-2px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
 [data-wide=false] .card[aria-checked=true]{left:auto}
 [data-wide=false] .card[aria-checked=true] .art{top:1px}
 [data-wide=false] .card[aria-checked=true]::before{left:9px;top:32px;width:15px;height:2px}
@@ -163,7 +170,7 @@
 
 #playScreen[data-page]>*{visibility:hidden}
 #playScreen[inert]{visibility:hidden}
-[data-sill=true][data-deck=false] #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
+[data-sill=true]:is([data-deck=false],[data-tight=true]) #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
 #pauseButton{position:absolute;left:calc(var(--fx) + 270px + var(--gap));top:calc(var(--fy) + 412px);width:var(--panel);height:26px}
 .touch-controls{display:none}
 [data-wide=false] #pauseButton{left:calc(var(--fx) + 276px);top:calc(var(--fy) + 8px);width:min(52px,var(--w) - var(--fx) - 280px)}
@@ -174,14 +181,16 @@
 [data-touch=true] .touch{height:max(60px,var(--thumb))}
 [data-touch=true] #touchPause{position:absolute;right:max(8px,var(--right));top:calc(var(--top) + 8px);width:max(44px,var(--thumb));height:var(--thumb)}
 [data-touch=true] #touchPause .label{display:none}
-[data-touch=true][data-wide=true] .triggers{left:calc(var(--fx) + 270px + var(--gap));right:auto;width:var(--panel);grid-template-columns:repeat(3,1fr)}
+[data-touch=true][data-wide=true] .triggers{left:calc(var(--fx) + 270px + var(--gap));right:auto;bottom:max(var(--bottom) + 8px,var(--below));width:var(--panel);grid-template-columns:repeat(3,1fr)}
 [data-touch=true][data-wide=true] .triggers .touch{height:84px}
-[data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - 50px);right:auto;top:calc(var(--fy) + 166px);width:50px}
+[data-touch=true][data-small=true] .triggers .touch{height:120px;gap:9px}
+[data-touch=true][data-small=true] .triggers .label{font:16px/14px "Atlas Display"}
+[data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - max(50px,var(--thumb)));right:auto;top:calc(var(--fy) + 166px);width:max(50px,var(--thumb));height:max(50px,var(--thumb))}
 [data-sill=true] .triggers{left:calc(var(--fx) + 5px);right:auto;width:260px;--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,64px);bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);grid-template-columns:repeat(3,1fr);gap:7px}
 [data-sill=true] .touch{height:var(--pad)}
-[data-sill=true][data-deck=false] .triggers .touch{gap:2px}
+[data-sill=true][data-tight=true] .triggers .touch{gap:2px}
 [data-sill=true] #touchPause{left:calc(var(--fx) + 268px - max(34px,var(--thumb)));right:auto;top:calc(var(--fy) + 26px);width:max(34px,var(--thumb));height:var(--thumb)}
-[data-sill=true][data-margin=true] #touchPause{left:calc(var(--fx) + 277px);top:calc(var(--fy) + 6px)}
+[data-sill=true][data-margin=true] #touchPause{left:calc(var(--fx) + 279px);top:calc(var(--fy) + 6px);width:38px;height:38px}
 [data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}
 [data-deck=true] #touchPause{left:calc(var(--fx) + 228px);top:calc(var(--fy) - var(--head) + 1px);width:40px;height:calc(var(--head) - 7px)}
 .touch[data-lit] .label{color:var(--brass)}
@@ -198,13 +207,13 @@
 .pause-board nav .cursor{display:none}
 .pause-board [class^=rule]{margin:2px 0}
 #pauseScreen .stores{display:none}
-[data-deck=true] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 70px)/2);gap:5px 12px;color:var(--ivory)}
+[data-deck=true][data-tight=false] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 64px)/2);gap:2px 12px;color:var(--ivory)}
 [data-deck=true] #pauseScreen .stores .text{color:var(--dim)}
 #pauseScreen .stores li{grid-template-columns:15px 1fr auto}
 #pauseScreen .stores .num{grid-column:3;grid-row:1/span 2}
 .kit{display:flex;justify-content:space-between;margin-top:3px;padding:0 1px}
 .kit li{display:flex;align-items:center;gap:3px}
-[data-wide=true] .kit,[data-deck=true] .kit{display:none}
+[data-wide=true] .kit,[data-deck=true][data-tight=false] .kit{display:none}
 .route-head{display:flex;justify-content:space-between;margin:2px 0 4px}
 .pause-board .act{position:static;text-shadow:none}
 .pause-board .lines{margin:2px 0 0}
@@ -218,12 +227,13 @@
 .route li:not(:last-child)::after{content:"";position:absolute;left:15px;right:2px;top:6px;height:1px;background:repeating-linear-gradient(90deg,var(--mark) 0 3px,transparent 3px 5px)}
 .route li.done:not(:last-child)::after{background:repeating-linear-gradient(90deg,var(--red) 0 3px,transparent 3px 5px)}
 
+.half,.desk{display:grid;gap:inherit}
 .sheet{display:grid;place-items:center}
 .folder{position:relative;width:250px}
 .folder .paper{position:relative;display:grid;gap:8px;padding:10px 9px 8px 10px;min-height:236px;align-content:start}
 .folder .key{margin-top:4px}
 .leaf{display:grid;gap:9px;align-content:start;min-height:150px}
-#optionsSheet .setting:has(.text){display:grid;grid-template-columns:1fr auto;gap:5px 8px}
+#optionsSheet .setting:has(.text){display:grid;align-content:center;grid-template-columns:1fr auto;gap:5px 8px}
 #optionsSheet .setting .text{grid-row:2;color:var(--soft);line-height:9px;margin:-1px 0}
 #optionsSheet .setting .switch{grid-row:1/span 2;grid-column:2}
 #optionsSheet .key,#manualDialog #manualDoneButton{justify-self:end;width:90px}
@@ -295,11 +305,77 @@
 [data-wide=true] #endScreen[data-phase=signal] .coda{left:auto;right:36px;top:36px;bottom:auto}
 [data-wide=false] #endScreen:not([data-phase=""]) .record{top:auto;bottom:calc(var(--bottom) + 48px)}
 [data-wide=false] #endScreen[data-phase=signal] .coda{display:block;left:0;right:0;top:calc(var(--top) + 26px);bottom:auto;text-align:center}
-#endScreen .rule-pencil:has(+.track-made[hidden]),[data-wide=false] #endScreen:not([data-phase=""]) :is(.track-made,.rule-pencil:has(+.track-made)),[data-wide=false][data-tall=false] #endScreen:not([data-phase=""]) .record :is(.medals,ul,.medals+*){display:none}
+#endScreen .rule-pencil:has(+.track-made[hidden]),[data-wide=false] #endScreen:not([data-phase=""]) :is(.track-made,.rule-pencil:has(+.track-made)),[data-wide=false][data-tall=false] #endScreen:not([data-phase=""]) .record :is(.medals,ul,.rule-pencil:has(+.medals)){display:none}
 .filed .record{animation:land .1s steps(1,end),thud .12s .35s steps(1,end),thud .12s .6s steps(1,end)}
 .filed .record:has(>#gradeLockup[hidden]){animation:land .1s steps(1,end),thud .12s .35s steps(1,end)}
 .filed #gradeLockup{animation:strike .6s steps(1,end)}
 .filed .record>[class*=stamp]{animation:strike .35s steps(1,end)}
 @keyframes strike{0%{visibility:hidden}84%{visibility:visible;transform:translateY(-10px)}92%{visibility:visible;transform:translateY(-4px)}to{visibility:visible;transform:none}}
 @keyframes thud{0%{transform:translateY(4px)}50%{transform:translateY(2px)}to{transform:none}}
+
+[data-touch=true] :is(.key,.entry){min-height:var(--thumb)}
+[data-touch=true] .setting{min-height:var(--thumb)}
+[data-touch=true] .setting:has(.text){min-height:max(31px,var(--thumb))}
+[data-touch=true] .slider input{inset:calc((15px - var(--thumb))/2) 0;height:var(--thumb);touch-action:none}
+[data-touch=true] #hangarScreen :is(.turn,.card){min-width:var(--thumb);min-height:var(--thumb)}
+[data-touch=true] #hangarScreen .badge{min-height:var(--thumb)}
+[data-touch=true] :is(.half,.desk){gap:0}
+[data-touch=true] .half .rule-pencil{margin:4px 0}
+[data-touch=true][data-wide=false] .pause-board nav{grid-template-columns:1fr 1fr}
+[data-touch=true][data-wide=false] .pause-board nav .key:not(:nth-last-child(-n+2)){grid-column:span 2}
+
+#stage[data-low=true]{--from:max(16px,var(--left));--to:max(16px,var(--right));--foot:max(12px,var(--bottom))}
+#stage[data-low=true] .wordmark{left:var(--from);top:12px}
+#stage[data-low=true] .motto{left:calc(var(--from) + 6px);right:auto;top:118px;bottom:auto}
+#stage[data-low=true] .menu{left:calc(var(--from) + 4px);bottom:var(--foot);width:204px;grid-template-columns:98px 98px}
+#stage[data-low=true] #titleScreen .act{display:grid;right:var(--to);bottom:var(--foot)}
+
+#stage[data-low=true] #optionsSheet .folder{width:492px}
+#stage[data-low=true] #optionsSheet .paper{grid-template-columns:1fr 1fr;gap:8px 24px;padding:10px 12px 8px;min-height:0}
+#stage[data-low=true] #optionsSheet .paper>:is(.display,.rule-double,.key){grid-column:1/-1}
+#stage[data-low=true] #optionsSheet .paper>.rule-pencil,#stage[data-low=true] #optionsSheet .half .rule-pencil{display:none}
+#stage[data-low=true] #optionsSheet .half{gap:0;align-content:space-between}
+#stage[data-low=true] #optionsSheet .setting{min-height:max(38px,var(--thumb))}
+
+#stage[data-low=true] #manualDialog .folder{width:500px}
+#stage[data-low=true] #manualDialog .paper{padding:10px 9px 8px 10px;min-height:0}
+#stage[data-low=true] #manualDialog .leaf{display:block;columns:2;column-gap:15px;height:132px;min-height:0}
+#stage[data-low=true] #manualDialog .leaf>*{break-inside:avoid;margin-bottom:11px}
+#stage[data-low=true] #manualDialog .key{width:120px;justify-self:end}
+
+#stage[data-low=true] #hangarScreen .page{--page:calc(var(--w) - var(--from) - var(--to));left:var(--from);top:0;height:var(--h)}
+#stage[data-low=true] #hangarScreen .plate{left:0;top:calc((var(--h) - 251px)/2)}
+#stage[data-low=true] #hangarScreen :is(.logo-dark,.selector,.drills,.best,.deck){left:279px;right:0;width:auto}
+#stage[data-low=true] #hangarScreen .logo-dark{right:auto;width:150px;top:12px}
+#stage[data-low=true] #hangarScreen .selector{top:40px}
+#stage[data-low=true] #hangarScreen .drills{top:84px}
+#stage[data-low=true] #hangarScreen .range{top:14px;left:0;grid-template-columns:repeat(3,1fr);gap:0}
+#stage[data-low=true] #hangarScreen .badge{height:max(43px,var(--thumb))}
+#stage[data-low=true] #hangarScreen .badge .art{left:calc(50% - 13px);top:3px}
+#stage[data-low=true] #hangarScreen .badge .label{display:block;left:0;right:0;top:31px;text-align:center}
+#stage[data-low=true] #hangarScreen .badge:focus::before,#stage[data-low=true] #hangarScreen .badge:enabled:hover::before{left:calc(50% - 16px)}
+#stage[data-low=true] #hangarScreen .best{top:auto;bottom:calc(var(--foot) + 46px)}
+#stage[data-low=true] #hangarScreen .deck{bottom:var(--foot);grid-template-columns:70px 1fr}
+
+#stage[data-low=true] .pause-board{left:calc((var(--w) + var(--left) - var(--right) - 492px)/2);top:calc((var(--h) - var(--bottom))/2);transform:translateY(-50%)}
+#stage[data-low=true] .pause-board .paper{width:492px;padding:12px;grid-template-columns:226px 1fr;column-gap:20px;align-items:start}
+#stage[data-low=true] .pause-board .clip{left:219px}
+#stage[data-low=true] .pause-board nav{grid-template-columns:none;grid-row:2;margin:0}
+#stage[data-low=true] .pause-board nav .key{grid-column:auto!important}
+#stage[data-low=true] .pause-board .where{position:static;grid-column:2;grid-row:1;display:flex;justify-content:space-between;padding-top:9px}
+#stage[data-low=true] .pause-board .desk{grid-column:2;grid-row:2}
+#stage[data-low=true] .desk>.rule-pencil{display:none}
+#stage[data-low=true] .kit{display:flex}
+
+#stage[data-low=true] #endScreen .record{left:var(--from);right:auto;top:7px;bottom:auto;width:264px;max-height:none;padding-bottom:3px}
+#stage[data-low=true] #endScreen .record dl{gap:3px;margin:5px 0 6px}
+#stage[data-low=true] #endScreen .record ul{gap:4px;margin-bottom:6px}
+#stage[data-low=true] #endScreen .record :is(.rule-pencil:has(+.track-made),.track-made){display:none}
+#stage[data-low=true] #endScreen .record :is(.medals,ul,.rule-pencil:has(+.medals)):not([hidden]){display:grid}
+#stage[data-low=true] #endScreen header{left:calc(var(--from) + 280px);right:var(--to);top:16px;justify-items:start;text-align:left}
+#stage[data-low=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal}
+#stage[data-low=true] .actions{left:auto;right:var(--to);bottom:var(--foot);width:232px}
+#stage[data-low=true] .landing{left:var(--from);width:348px;top:16px}
+#stage[data-low=true] .skip{left:auto;right:var(--to);bottom:var(--foot)}
+#stage[data-low=true] #endScreen[data-phase=signal] .coda{left:auto;right:var(--to);top:20px}
 [data-still=true] *{animation:none!important}
