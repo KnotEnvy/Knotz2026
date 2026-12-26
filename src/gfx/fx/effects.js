@@ -72,10 +72,10 @@ export class Effects {
     return a;
   }
 
-  label(text, x, y, tint, life = .9) {
+  label(text, x, y, tint, life = .9, way = -1) {
     if (this.labels.length >= LABELS) this.labels.shift();
-    for (const l of this.labels) if (Math.abs(l.x - x) < 60 && Math.abs(l.y - y) < 12) y = l.y - 13;
-    this.labels.push({ text, x, y, tint: typeof tint === 'string' ? color(tint) : tint, age: 0, life });
+    for (const l of this.labels) if (Math.abs(l.x - x) < 60 && Math.abs(l.y - y) < 12) y = l.y + 13 * way;
+    this.labels.push({ text, x, y, tint: typeof tint === 'string' ? color(tint) : tint, age: 0, life, way });
   }
 
   unlabel(pattern) { this.labels = this.labels.filter(l => !pattern.test(l.text)); }
@@ -160,7 +160,7 @@ export class Effects {
     this.count = live;
     this.labels = this.labels.filter(l => {
       l.age += dt;
-      const rise = Math.round(Math.min(1, l.age * 4) * 7);
+      const rise = Math.round(Math.min(1, l.age * 4) * 7) * -l.way;
       const half = measure(l.text) / 2 + 4;
       write(layers.over, l.text, Math.max(half, Math.min(270 - half, l.x)), l.y - rise, { tint: l.tint, align: .5, alpha: l.age > l.life * .7 ? 255 * (1 - (l.age - l.life * .7) / (l.life * .3)) : 255 });
       return l.age < l.life;

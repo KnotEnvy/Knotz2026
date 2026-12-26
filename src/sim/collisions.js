@@ -208,8 +208,7 @@ export const collisions = {
     if(e.type!=="boss") {e.hp-=amount;return;}
     amount*=this._bossFray(e);
     if(e.turretsAlive>0||e.baysAlive>0||e.escortsAlive>0)amount*=LEVIATHAN_ARMOR;
-    const floor=this._bossUnlocked(e)?0:(e.phase===1?Math.floor(e.maxHp*.66)-1:
-      e.phase===2?Math.floor(e.maxHp/3)-1:1);
+    const floor=this._bossUnlocked(e)?0:Math.max(1,Math.floor(e.maxHp*this._bossGate(e.phase))-1);
     const attempted=e.hp-amount;
     if(floor>0&&attempted<=floor) {
       if(!e.guard) {
