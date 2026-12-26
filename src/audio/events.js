@@ -136,7 +136,8 @@ export class Events {
     if (!name) return;
     if (this.arrival?.stopped && now < BOSS_WARNING_LEAD - 0.1) this.arrival = this.hushed = null;
     if (s.stage === 4 && now >= FLASHES[0] && !this.flashed) {
-      this.flashed = this.play('thunder', { x: 270, gain: 15 });
+      this.play('thunder', { x: 270, gain: 15 });
+      this.flashed = true;
       this.voices.mixer.duck({ alert: [-10, 0.6, 0.6], music: [-12, 0.6, 0.5] }, this.now);
     }
     if (now >= HERALD && !this.hushed) {

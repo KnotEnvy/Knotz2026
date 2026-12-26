@@ -224,7 +224,7 @@ export const CUES = {
   fuse: { level: -21, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06 },
   shades: { level: -20, bus: 'ambience', max: 1, gap: 1 },
   gull: { level: -23, bus: 'ambience', max: 2, gap: 0.8, jitter: 0.06, vary: 5 },
-  thunder: { level: -24, bus: 'ambience', max: 2, gap: 1, jitter: 0.12 },
+  thunder: { level: -24, bus: 'ambience', max: 2, gap: 0.2, jitter: 0.12 },
   'beam.fire': { level: -11, bus: 'combat', max: 2, gap: 0.1, duck: heavy },
   'boss.enter': { level: -11, bus: 'combat', max: 1, duck: { ambience: [-8, 1.5, 1.5] } },
   'boss.phase': {
