@@ -25,24 +25,26 @@ def turned(root, shape, degrees, side):
 
 def model(pose=0, lost=(), blade="ashlar"):
     m = Model()
-    m.loft([(-50, 0, 0, 4.2, 6), (-6, 0, 0, 5.2, 6.6), (0, 0, 0, 6.5, 7)], "iron", "shaft", profile=ARMOUR, base=2.3, gain=4.2)
+    black = 0 if blade == "ashlar" else 1
+    trim = 3.5 - 1.9 * black
+    m.loft([(-50, 0, 0, 4.2, 6), (-6, 0, 0, 5.2, 6.6), (0, 0, 0, 6.5, 7)], "iron", "shaft", profile=ARMOUR, base=2.3 - black, gain=4.2)
     for y in (-32, -17):
         m.slab(rect(-6.6, y, 6.6, y + 3.4), 0, 7.6, "ashlar", "band", inset=.1, base=3.4, gain=4.2)
-    m.loft([(-59, 0, 2, .8, 1.4), (-53, 0, 1, 4.2, 5.4), (-48, 0, 0, 5.8, 6.8)], "ashlar", "finial", profile=ARMOUR, base=3.5, gain=4.4)
-    m.slab([(-18, -48), (18, -48), (16, -40.5), (-16, -40.5)], 1, 6.6, "iron", "guard", inset=.12, base=2.4, gain=4.2)
+    m.loft([(-59, 0, 2, .8, 1.4), (-53, 0, 1, 4.2, 5.4), (-48, 0, 0, 5.8, 6.8)], blade, "finial", profile=ARMOUR, base=trim, gain=4.4)
+    m.slab([(-18, -48), (18, -48), (16, -40.5), (-16, -40.5)], 1, 6.6, "iron", "guard", inset=.12, base=2.4 - black, gain=4.2)
     for side in (-1, 1):
         x = side * GUARD_X
-        m.loft([(-46.5, x, 2, 3.6, 4.4), (-40, x, 2, 4, 4.8), (-34, x, 2.2, 2.6, 3.2), (-29, x, 2.6, .9, 1.3)], "ashlar", "tusk", profile=ARMOUR, base=3.5, gain=4.4)
-    m.slab([(-8, -4), (8, -4), (12.5, 12), (9.5, 31), (-9.5, 31), (-12.5, 12)], 0, 9.4, "iron", "core", inset=.16, base=2.3, gain=4.4)
-    m.slab([(-3, -1), (3, -1), (4.5, 12), (3, 27), (-3, 27), (-4.5, 12)], 9.4, 11.4, "iron", "crest", inset=.2, base=2.8, gain=4.2)
+        m.loft([(-46.5, x, 2, 3.6, 4.4), (-40, x, 2, 4, 4.8), (-34, x, 2.2, 2.6, 3.2), (-29, x, 2.6, .9, 1.3)], blade, "tusk", profile=ARMOUR, base=trim, gain=4.4)
+    m.slab([(-8, -4), (8, -4), (12.5, 12), (9.5, 31), (-9.5, 31), (-12.5, 12)], 0, 9.4, "iron", "core", inset=.16, base=2.3 - black, gain=4.4)
+    m.slab([(-3, -1), (3, -1), (4.5, 12), (3, 27), (-3, 27), (-4.5, 12)], 9.4, 11.4, "iron", "crest", inset=.2, base=2.8 - black, gain=4.2)
     m.slab(rect(-10.5, 29, 10.5, 33.4), 0, 9.8, "ashlar", "collar", inset=.08, base=3.4, gain=4.2)
-    m.loft([(32, 0, 1, 7.4, 7.4), (39, 0, 1, 5.4, 6.2), (51, 0, 1.5, 2.6, 3.2), (58.5, 0, 2, .6, 1)], "ashlar", "tip", profile=ARMOUR, base=3.5, gain=4.4)
+    m.loft([(32, 0, 1, 7.4, 7.4), (39, 0, 1, 5.4, 6.2), (51, 0, 1.5, 2.6, 3.2), (58.5, 0, 2, .6, 1)], blade, "tip", profile=ARMOUR, base=trim, gain=4.4)
     for side in (-1, 1):
         if side in lost:
             continue
         for name, (root, shape) in (("upper", UPPER), ("lower", LOWER)):
             m.slab(turned(root, shape, SWING[pose] * (1 if name == "upper" else .8), side), 2, 7.8, blade, name + ("R" if side > 0 else "L"), inset=.2,
-                   base=3.6 if blade == "ashlar" else 2.6, gain=5.2)
+                   base=3.6 - 2 * black, gain=5.2)
     return m
 
 
