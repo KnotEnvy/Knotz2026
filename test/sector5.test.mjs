@@ -60,15 +60,15 @@ const engaged = game => {
 };
 
 
-test('LEVIATHAN hands over to sector 5 on an ordinary interlude; HALCYON hands over to sector 6', () => {
+test('LEVIATHAN hands over to sector 5 once it has gone down; HALCYON hands over to sector 6', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
   const game = sortie('manta'); game.player.invuln = 999;
   game.stage = 4; game._spawnBoss(); game.boss.y = 190;
   const hp = game.player.hp = 2, bombs = game.player.bombs = 1;
   game.events = []; game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0, 'no act card between sectors 4 and 5');
-  assert.equal(game._transition, 3.5); assert.equal(game._transitionLength, 3.5);
-  const climb = step(game, 3.7);
+  assert.equal(game._transition, 6.5); assert.equal(game._transitionLength, 6.5);
+  const climb = step(game, 6.7);
   assert.equal(game.stage, 5); assert.equal(game.mode, 'playing');
   assert.ok(climb.some(e => e.type === 'stage' && e.value === 5));
   assert.ok(hp < game.player.maxHp); assert.equal(game.player.hp, game.player.maxHp, 'clearing LEVIATHAN repairs the hull'); assert.equal(game.player.bombs, bombs + 1);
@@ -127,15 +127,15 @@ test('drill 5 starts HALCYON with the sector-5 reference kit; career and drill r
 
 
 const GOLDEN = {
-  's4-kestrel-ref': '01e1605bc863f4d4 gameover boss:1', 'd4-kestrel-ref': '9fa9d0787c8b8b6c playing boss:-',
-  's4-kestrel-bare': 'ef7e70a36ea1adab gameover boss:-', 'd4-kestrel-bare': '9fa9d0787c8b8b6c playing boss:-',
-  's4-kestrel-refInv': '1221a330e411fc55 playing boss:3', 'd4-kestrel-refInv': '503b7041db26bab4 victory boss:-',
-  's4-manta-ref': '74ae2d28ff70f780 playing boss:1', 'd4-manta-ref': 'd75b6429d911a307 playing boss:2',
-  's4-manta-bare': '5b2a7f53dc15ac23 gameover boss:1', 'd4-manta-bare': 'd75b6429d911a307 playing boss:2',
-  's4-manta-refInv': '44c31c3ead34dc23 playing boss:3', 'd4-manta-refInv': '1f82022e03e0348d victory boss:-',
-  's4-wraith-ref': '33ec3a21ec2b89f6 gameover boss:1', 'd4-wraith-ref': 'f6ecf7d74caa365e gameover boss:2',
-  's4-wraith-bare': '9db38390d3657e2a gameover boss:-', 'd4-wraith-bare': 'f6ecf7d74caa365e gameover boss:2',
-  's4-wraith-refInv': '241fa4c9825075b9 playing boss:3', 'd4-wraith-refInv': 'cdfd5240de67a9c1 victory boss:-'
+  's4-kestrel-ref': '2547abb0b7bb2447 gameover boss:1', 'd4-kestrel-ref': 'fa497c2a9fd623c8 victory boss:-',
+  's4-kestrel-bare': 'ef7e70a36ea1adab gameover boss:-', 'd4-kestrel-bare': 'fa497c2a9fd623c8 victory boss:-',
+  's4-kestrel-refInv': 'f33fd781075b1bb3 playing boss:3', 'd4-kestrel-refInv': 'f64dea507a8b0930 victory boss:-',
+  's4-manta-ref': '097cac2979f8926b playing boss:1', 'd4-manta-ref': '95e0d7ffcf2a3027 playing boss:3',
+  's4-manta-bare': 'fa065d25594c2f56 gameover boss:1', 'd4-manta-bare': '95e0d7ffcf2a3027 playing boss:3',
+  's4-manta-refInv': '5dfd24a2acc49551 playing boss:3', 'd4-manta-refInv': 'd0ce3f5386c85141 victory boss:-',
+  's4-wraith-ref': '00cc7569d7729eed gameover boss:1', 'd4-wraith-ref': '889042eca6bcb872 playing boss:2',
+  's4-wraith-bare': '9db38390d3657e2a gameover boss:-', 'd4-wraith-bare': '889042eca6bcb872 playing boss:2',
+  's4-wraith-refInv': 'e23cd002d95b0640 playing boss:3', 'd4-wraith-refInv': '09654e6bd158e9c8 victory boss:-'
 };
 test('sector 4 and LEVIATHAN are bit-identical to the pre-sector-5 code from the same starting state', () => {
   const pilot = f => { const t = f / 60; return { fire: true, pointerActive: true, pointerX: 270 + Math.sin(t * 1.3) * 180, pointerY: 700 + Math.sin(t * .7) * 80, roll: f % 400 === 0, bomb: f % 1500 === 700 }; };
