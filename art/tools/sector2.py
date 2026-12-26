@@ -154,8 +154,8 @@ def fuel_farm():
         y.line([(222 + off * .4, 40), (222 + off * .4, 290)], ramp, 2, 1.2)
     for at in (140, 184):
         y.add(H.truck("redlead"), 186, at, (15, 33), heading=90, tall=5)
-    for x, at in ((224, 108), (224, 196), (190, 131), (190, 190), (226, 296)):
-        y.lamp(x, at, .9, (-3, 0))
+    for x, at, power in ((224, 108, .8), (224, 200, .8), (190, 131, .5), (226, 296, .8)):
+        y.lamp(x, at, power, (-3, 0))
     y.puddles(amount=.2)
     return y.finish()
 
@@ -297,36 +297,45 @@ def lock():
 
 def basin_west():
     """The inner basin's quay: low, plain, ending exactly as it begins so it can run on for as long as the fight lasts."""
-    y = Yard(-24, 60, 540, seed=101)
-    y.deck(rect(-30, -20, 28, 560), tone=2, face=7, joint=(20, 20), fenders=0)
-    y.flat(rect(12, -20, 27, 560), "concrete", 3)
-    y.rails([(20, -20), (20, 560)], 4.4)
-    for at, model, size, tall in ((70, H.shed(70, 24, 8, 5, lights=4, seed=44), (47, 91), 8), (250, H.shed(90, 24, 8, 5, lights=5, seed=48), (47, 111), 8)):
-        y.add(model, -6, at, size, heading=90, tall=tall)
-    y.add(H.boxes(2, 3, 52, tall=2), -8, 380, (35, 53), tall=6)
-    y.add(H.tower(22, 24, 12, seed=9), -8, 468, (33, 45), tall=8)
+    y = Yard(-24, 74, 540, seed=101)
+    y.deck(rect(-30, -20, 40, 560), tone=2, face=7, joint=(20, 20), fenders=0)
+    y.flat(rect(22, -20, 39, 560), "concrete", 3)
+    y.line([(21.5, -20), (21.5, 560)], "concrete", 4)
+    y.rails([(31, -20), (31, 560)], 4.4)
+    y.deck([(36, 196), (52, 202), (52, 238), (36, 244)], tone=3, face=5, joint=(60, 12), wear=.3)
+    y.add(H.shed(76, 26, 8, 5, lights=5, seed=44), 4, 66, (49, 97), heading=90, tall=8)
+    y.add(H.tower(26, 26, 13, seed=9), 4, 148, (37, 49), tall=8)
+    y.add(H.boxes(2, 3, 52, tall=2), 4, 222, (35, 53), tall=6)
+    y.add(H.shed(96, 26, 8, 5, "brick", lights=6, seed=48), 4, 324, (49, 117), heading=90, tall=8)
+    y.add(H.silo(9, 9, "tin", True), 2, 408, (23, 31), tall=8)
+    y.add(H.silo(9, 9, "redlead", True), 2, 432, (23, 31), tall=8)
+    y.add(H.shed(50, 26, 8, 5, lights=3, seed=53), 4, 490, (49, 71), heading=90, tall=8)
     for at, kind, ramp in ((128, "box", "brick"), (146, "box", "tin"), (330, "tank", "teal"), (348, "tank", "tin"), (366, "box", "redlead")):
-        y.add(H.wagon(kind, ramp), 20, at, (11, 23), tall=3)
-    for at in (30, 120, 210, 300, 390, 480):
-        y.lamp(8, at, .9, (4, 0))
+        y.add(H.wagon(kind, ramp), 31, at, (11, 23), tall=3)
+    y.add(H.engine(), 31, 390, (11, 29), tall=4)
+    for at in (30, 114, 190, 262, 384, 456):
+        y.lamp(20, at, .9, (4, 0))
     y.puddles(rect(-24, 12, 60, 528), amount=.2)
     return y.finish()
 
 
 def basin_east():
-    y = Yard(210, 294, 540, seed=103)
-    y.deck(rect(242, -20, 300, 560), tone=2, face=7, joint=(20, 20), fenders=0)
-    y.flat(rect(243, -20, 256, 560), "concrete", 3)
-    y.line([(256.5, -20), (256.5, 560)], "concrete", 4)
-    y.add(H.shed(80, 30, 9, 6, "brick", lights=5, seed=58), 280, 130, (53, 101), heading=90, tall=9)
-    y.add(H.silo(13, 11, "tin", True), 278, 226, (31, 41), tall=9)
-    y.add(H.silo(13, 11, "tin", False), 278, 262, (31, 41), tall=9)
-    y.add(H.shed(110, 30, 9, 6, "tin", lights=7, seed=61), 280, 372, (53, 131), heading=90, tall=9)
-    y.add(H.boxes(1, 3, 64, tall=2, sparse=0), 278, 462, (33, 33), tall=6)
-    y.add(H.truck(load="teal"), 250, 190, (15, 33), tall=4)
-    for at in (56, 146, 236, 326, 416, 506):
-        y.lamp(262, at, .9, (-4, 0))
-    y.puddles(rect(200, 12, 300, 528), amount=.2)
+    y = Yard(196, 294, 540, seed=103)
+    y.deck(rect(230, -20, 300, 560), tone=2, face=7, joint=(20, 20), fenders=0)
+    y.flat(rect(231, -20, 246, 560), "concrete", 3)
+    y.line([(246.5, -20), (246.5, 560)], "concrete", 4)
+    y.deck([(234, 420), (218, 426), (218, 462), (234, 468)], tone=3, face=5, joint=(60, 12), wear=.3)
+    y.add(H.shed(84, 30, 9, 6, "brick", lights=5, seed=58), 266, 70, (53, 105), heading=90, tall=9)
+    y.add(H.tower(24, 24, 14, seed=12), 266, 150, (35, 47), tall=9)
+    y.add(H.silo(13, 11, "tin", True), 266, 206, (31, 41), tall=9)
+    y.add(H.silo(13, 11, "tin", False), 266, 242, (31, 41), tall=9)
+    y.add(H.shed(110, 30, 9, 6, "tin", lights=7, seed=61), 266, 336, (53, 131), heading=90, tall=9)
+    y.add(H.boxes(2, 3, 64, tall=2, sparse=0), 266, 446, (33, 53), tall=6)
+    y.add(H.boxes(1, 2, 66, tall=1, sparse=0), 240, 300, (23, 25), tall=4)
+    y.add(H.truck(load="teal"), 239, 170, (15, 33), tall=4)
+    for at in (30, 122, 216, 300, 410, 500):
+        y.lamp(250, at, .9, (-4, 0))
+    y.puddles(rect(196, 12, 300, 528), amount=.2)
     return y.finish()
 
 

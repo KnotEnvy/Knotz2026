@@ -32,6 +32,7 @@ try {
         if (last < 0) renderer.enter(game);
         last = at;
       }
+      while (!strike && window.bolt(game.time, stage)) renderer.draw(Object.assign(game, { time: game.time + 1 / 30, events: [] }), 1 / 30);
       if (strike) { while (!window.bolt(game.time, stage)) game.time += 1 / 60; game.time += strike; renderer.draw(Object.assign(game, { events: [] }), 0); }
       const cut = document.createElement('canvas'), gl = renderer.gpu.gl, w = 270, h = 450, m = (renderer.scene.w - w) / 2, pixels = new Uint8Array(w * h * 4);
       cut.width = w; cut.height = h;

@@ -158,18 +158,18 @@ def trolley():
     return m
 
 
-def hammerhead(arm=46, tail=24):
+def hammerhead(arm=58, tail=24):
     """The dockyard's fixed giant: a lattice tower, a long arm one way and a counterweight the other."""
     m = Model()
     for x, y in ((-8, -8), (8, -8), (8, 8), (-8, 8)):
-        m.slab(rect(x - 2, y - 2, x + 2, y + 2), 0, 34, "tin", "leg", base=2.2, gain=3)
-    m.slab(rect(-10, -10, 10, 10), 33, 36, "tin", "deck", base=2.6, gain=3)
-    m.slab(ngon(0, 0, 8, 10), 36, 41, "tin", "ring", base=2.4, gain=3.4)
+        m.slab(rect(x - 2, y - 2, x + 2, y + 2), 0, 34, "teal", "leg", base=2.2, gain=3)
+    m.slab(rect(-10, -10, 10, 10), 33, 36, "teal", "deck", base=2.6, gain=3)
+    m.slab(ngon(0, 0, 8, 10), 36, 41, "teal", "ring", base=2.4, gain=3.4)
     for x in (-5.2, 5.2):
-        beam(m, (x, -tail), (x, arm), 3.4, 42, 5, "tin", "arm", base=3.4, gain=3.4, weight=1.2)
+        beam(m, (x, -tail), (x, arm), 3.4, 42, 5, "teal", "arm", base=3.4, gain=3.4, weight=1.2)
     for k, y in enumerate(np.arange(-tail + 3, arm, 8.5)):
-        beam(m, (-5, y), (5, y), 1.8, 43, 2.4, "tin", "tie", base=2.2)
-        beam(m, (-5 if k % 2 else 5, y), (5 if k % 2 else -5, min(arm, y + 8.5)), 1.3, 43, 1.6, "tin", "lace", base=1.7, weight=1.1)
+        beam(m, (-5, y), (5, y), 1.8, 43, 2.4, "teal", "tie", base=2.2)
+        beam(m, (-5 if k % 2 else 5, y), (5 if k % 2 else -5, min(arm, y + 8.5)), 1.3, 43, 1.6, "teal", "lace", base=1.7, weight=1.1)
     m.slab(rect(-9, -tail - 5, 9, -tail + 8), 40, 50, "concrete", "weight", inset=.05, base=3, gain=3)
     m.slab(rect(-7, -10, 7, 3), 46, 53, "brick", "winch", inset=.05, base=3.2, gain=3)
     m.slab(rect(-3, -8, 3, 1), 53, 54, "brick", "lid", base=3.8, gain=3)

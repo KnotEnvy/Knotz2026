@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 import numpy as np
+from scipy import ndimage
 
 import sector2
 import stage
@@ -18,27 +19,27 @@ MOORED = {"coaster": (28, 116), "barge": (22, 58), "barge_ore": (22, 58), "tug":
 
 
 def two():
-    pieces = [("mole_drowned", 120), ("mole_east", 290), ("mole_light", 380), ("terminal", 880), ("terminal_east", 1060), ("pier", 1630), ("rail_yard", 1700),
-              ("fuel_farm", 2130), ("sub_pens", 2380), ("dry_dock", 2800), ("arsenal", 3290), ("lock", 3850),
-              ("basin_west", 4080), ("basin_east", 4080), ("basin_west", 4620), ("basin_east", 4620), ("basin_west", 5160), ("basin_east", 5160)]
+    pieces = [("mole_drowned", 100), ("mole_east", 250), ("mole_light", 330, 52), ("terminal", 800), ("terminal_east", 960), ("pier", 1500), ("rail_yard", 1560),
+              ("fuel_farm", 1980), ("sub_pens", 2140), ("dry_dock", 2520), ("arsenal", 2960),
+              ("basin_west", 3680), ("basin_east", 3680), ("lock", 3496), ("basin_west", 4220), ("basin_east", 4220), ("basin_west", 4760), ("basin_east", 4760)]
     crane = lambda side, y: dict(sprite=f"gantry_{side}", x=62 if side == "east" else 212, y=y, layer="tall", lift=26, run=[18, 52], turn=1 if side == "east" else -1)
     life = [
-        dict(sprite="buoy_red", x=196, y=150, layer="sea"), dict(sprite="buoy_green", x=112, y=60, layer="sea"), dict(sprite="buoy_green", x=136, y=640, layer="sea"), dict(sprite="buoy_red", x=210, y=760, layer="sea"),
-        dict(sprite="gull", tag="ne", x=60, y=210, vx=34, vy=6, count=4, layer="air"), dict(sprite="gull", tag="se", x=-10, y=700, vx=42, vy=-8, count=6, layer="air"),
-        dict(sprite="workboat", x=230, y=700, vy=16, layer="sea"), dict(sprite="tug", x=236, y=880, vy=9, layer="sea"),
-        crane("east", 1370), crane("east", 1150), crane("west", 1450), crane("west", 1236),
-        dict(sprite="coaster", x=98, y=1010, layer="sea"), dict(sprite="coaster", x=214, y=1920, layer="sea"), dict(sprite="workboat", x=218, y=1700, layer="sea"),
-        dict(sprite="gull", tag="ne", x=70, y=1560, vx=38, vy=4, count=5, layer="air"),
-        dict(sprite="barge", x=104, y=1850, layer="sea"), dict(sprite="barge_ore", x=104, y=1922, layer="sea"), dict(sprite="tug", x=168, y=2210, layer="sea"),
-        dict(sprite="barge", x=244, y=2560, layer="sea"), dict(sprite="barge_ore", x=244, y=2628, layer="sea"), dict(sprite="barge", x=208, y=2600, layer="sea"), dict(sprite="workboat", x=186, y=2560, vy=12, layer="sea"),
-        dict(sprite="hammerhead", x=178, y=3110, layer="tall", lift=30), dict(sprite="tug", x=222, y=2900, layer="sea"),
-        dict(sprite="gull", tag="se", x=30, y=3240, vx=40, vy=-6, count=5, layer="air"), dict(sprite="tug", x=112, y=3420, layer="sea"),
-        dict(sprite="workboat", x=214, y=3560, layer="sea"), dict(sprite="buoy_red", x=212, y=3800, layer="sea"), dict(sprite="buoy_green", x=58, y=3800, layer="sea"),
-        dict(sprite="tug", x=44, y=4300, layer="sea"), dict(sprite="workboat", x=228, y=4420, layer="sea"),
-        dict(sprite="tug", x=43, y=4800, layer="sea"), dict(sprite="workboat", x=230, y=5060, layer="sea"), dict(sprite="workboat", x=231, y=5100, layer="sea"), dict(sprite="barge", x=48, y=5420, layer="sea"),
-        dict(sprite="gull", tag="ne", x=40, y=5330, vx=36, vy=4, count=3, layer="air"),
+        dict(sprite="buoy_red", x=196, y=150, layer="sea"), dict(sprite="buoy_green", x=112, y=60, layer="sea"), dict(sprite="buoy_green", x=108, y=720, layer="sea"), dict(sprite="buoy_red", x=210, y=710, layer="sea"),
+        dict(sprite="gull", tag="ne", x=60, y=190, vx=34, vy=6, count=4, layer="air"), dict(sprite="gull", tag="se", x=-10, y=650, vx=42, vy=-8, count=6, layer="air"),
+        dict(sprite="workboat", x=230, y=650, vy=16, layer="sea"), dict(sprite="tug", x=236, y=795, vy=9, layer="sea"),
+        crane("east", 1275), crane("east", 1070), crane("west", 1350), crane("west", 1136),
+        dict(sprite="coaster", x=96, y=925, layer="sea"), dict(sprite="coaster", x=214, y=1790, layer="sea"), dict(sprite="workboat", x=218, y=1570, layer="sea"),
+        dict(sprite="gull", tag="ne", x=70, y=1450, vx=38, vy=4, count=5, layer="air"),
+        dict(sprite="barge", x=104, y=1720, layer="sea"), dict(sprite="barge_ore", x=104, y=1792, layer="sea"), dict(sprite="tug", x=168, y=2070, layer="sea"),
+        dict(sprite="barge", x=244, y=2360, layer="sea"), dict(sprite="barge_ore", x=244, y=2428, layer="sea"), dict(sprite="barge", x=208, y=2400, layer="sea"), dict(sprite="workboat", x=186, y=2360, vy=12, layer="sea"),
+        dict(sprite="hammerhead", x=178, y=2830, layer="tall", lift=30), dict(sprite="tug", x=222, y=2620, layer="sea"),
+        dict(sprite="gull", tag="se", x=30, y=2940, vx=40, vy=-6, count=5, layer="air"), dict(sprite="tug", x=106, y=3100, layer="sea"),
+        dict(sprite="workboat", x=214, y=3230, layer="sea"), dict(sprite="buoy_red", x=212, y=3410, layer="sea"), dict(sprite="buoy_green", x=58, y=3410, layer="sea"),
+        dict(sprite="tug", x=55, y=3900, layer="sea"), dict(sprite="workboat", x=214, y=4020, layer="sea"),
+        dict(sprite="tug", x=56, y=4400, layer="sea"), dict(sprite="workboat", x=218, y=4660, layer="sea"), dict(sprite="workboat", x=219, y=4700, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
+        dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
-    return dict(sector=2, width=270, length=5000, loop=[4620, 5700], speed=68.5, pieces=pieces, life=life), sector2.CHUNKS
+    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life), sector2.CHUNKS
 
 
 PLANS = {2: two}
@@ -47,7 +48,9 @@ PLANS = {2: two}
 def survey(chunks, name):
     y = chunks()[name]()
     local = lambda x, at: [int(x - y.x0 - y.w // 2), int(at - y.h // 2)]
-    lamps = [[*local(x, at), power] for x, at, power in y.lamps]
+    dry = ndimage.distance_transform_edt(y.depth >= 250)
+    inland = lambda x, at: dry[min(y.h - 1, max(0, int(at))), min(y.w - 1, max(0, int(x - y.x0)))]
+    lamps = [[*local(x, at), round(power * (.4 + .6 * min(1, inland(x, at) / 20)), 2)] for x, at, power in y.lamps]
     return name, dict(home=y.home[0], h=y.h, w=y.w, solid=y.depth >= 250, lamps=lamps, marks={k: [local(*p) for p in v] for k, v in y.marks.items()})
 
 

@@ -38,7 +38,7 @@ def cranes():
     standing("gantry_east", H.gantry(), (125, 71), 0, (34, 45))
     standing("gantry_west", H.gantry(), (125, 71), 180, (91, 45))
     standing("trolley", H.trolley(), (21, 35), 0, (10, 28))
-    standing("hammerhead", H.hammerhead(), (45, 111), 0, (22, 60))
+    standing("hammerhead", H.hammerhead(), (105, 81), 90, (66, 56))
 
 
 BOATS = {
