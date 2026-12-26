@@ -67,7 +67,7 @@ actor('mini', (e, view) => {
   }
   if (charge > 0) {
     const beat = charge > .45 && Math.sin(e.age * 34) > 0 ? .5 : 0;
-    light.add(x + hx, y + hy, 24 + charge * 26, ship.charge, .2 + charge * .35 + beat * .5);
+    light.add(x + hx, y + hy, 20 + charge * 20, ship.charge, .15 + charge * .25 + beat * .4);
   }
   if (ship.lamp) { const [name, reach, tint, power] = ship.lamp, [lx, ly] = hull.point(name, frame); light.add(x + lx, y + ly, reach, tint, power + .05 * Math.sin(time * 9 + e.seed * 7)); }
   if (s.fired) {
