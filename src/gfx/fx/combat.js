@@ -1,91 +1,156 @@
 import { art } from '../core/atlas.js';
 import { WHITE } from '../core/batch.js';
 import { effect } from '../registry.js';
-import { FIRE, SPARK, FOAM, SMOKE, STEEL, GOLD } from './effects.js';
+import { FIRE, SPARK, FOAM, SMOKE, STEEL, GOLD, SAND } from './effects.js';
 
-const SMALL = art('fx/blast_small', 'dev/blast_small');
-const MEDIUM = art('fx/blast_medium', 64, 64);
-const LARGE = art('fx/blast_large', 'dev/blast_large');
-const PUFF = art('fx/smoke', 'dev/smoke');
-const SPLASH = art('fx/splash', 'dev/splash');
-const COLUMN = art('fx/splash_large', 'dev/splash_large');
-const FALLING = art('enemies/scout', 33, 33);
+const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_large')];
+const PUFF = art('fx/smoke');
+const SPLASH = art('fx/splash'), PLUME = art('fx/plume'), COLUMN = art('fx/splash_large'), RING = art('fx/ripple_ring');
+const HIT = art('fx/hit_spark'), EMBER = art('fx/ember'), MUZZLE = art('fx/enemy_muzzle');
+const DEBRIS = { oxblood: art('fx/debris_oxblood'), steel: art('fx/debris_steel') };
+const FLOTSAM = art('fx/flotsam');
+const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];
+const FALLING = { scout: art('enemies/scout'), wing: art('enemies/wing'), ace: art('enemies/ace') };
 
-const HEAVY = new Set(['bomber', 'carrier', 'turret', 'mini', 'boxBomber', 'satellite', 'foundryBay', 'stationTurret', 'mirrorEscort']);
+const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
-const MOUNTED = new Set(['hullTurret', 'tailGunner']);
+const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
+const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
+export const wet = (view, x, y) => !!view.sector.sea && !view.sea.landAt(x, y);
 
-export function splash(view, x, y, large = false) {
+export function splash(view, x, y, size = 0) {
   const { fx, sea } = view;
   if (!view.sector.sea) return;
-  fx.play(large ? COLUMN : SPLASH, x, y, { layer: 'low', sea: true });
-  sea.splat(x, y, large ? 9 : 3, large ? 8 : 3, { up: large ? .5 : .22, foam: large ? 1 : .6, air: large ? .5 : .1 });
-  if (large) fx.ring(x, y, { from: 6, to: 34, life: .9, foam: .5, up: .12 });
+  if (!wet(view, x, y)) { fx.burst(x, y, 4 + size * 6, 40 + size * 25, .4 + size * .15, SAND, { fall: 60, sea: true, size: size ? 2 : 1 }); return; }
+  fx.play([SPLASH, PLUME, COLUMN][size], x, y, { layer: 'low', sea: true, speed: fx.random(.88, 1.12) });
+  if (size === 1 || (!size && fx.random() < .22)) fx.play(RING, x, y, { layer: 'wash', sea: true, delay: .06 + size * .1, speed: fx.random(.8, 1) * (size ? 1 : 1.5) });
+  sea.splat(x, y, [2.4, 6, 9][size], [2.4, 5, 8][size], { up: [.18, .38, .5][size], foam: [.45, .9, 1][size], air: [.1, .35, .5][size] });
+  if (size > 1) fx.ring(x, y, { from: 6, to: 34, life: .9, foam: .5, up: .12 });
 }
 
-export function blast(view, x, y, size, afloat = false) {
-  const { fx, light } = view, big = size > 1;
-  const lift = afloat ? 0 : 14;
-  fx.play(size > 1 ? LARGE : size > 0 ? MEDIUM : SMALL, x, y, { sea: afloat });
-  light.flash(x + lift * .4, y + lift, [54, 96, 170][size], '#ff9a48', [.35, .6, 1][size], [1, 1.3, 1.8][size], afloat);
-  fx.burst(x, y, [7, 14, 34][size], [80, 120, 190][size], [.4, .6, .9][size], SPARK, { drag: 2.4 });
-  fx.burst(x, y, [3, 8, 20][size], [45, 70, 110][size], [.6, .9, 1.4][size], STEEL, { size: 2, drag: 1.2, fall: 40 });
-  if (size > 0) for (let i = 0; i < size * 4; i++) fx.play(PUFF, x + fx.random(-14, 14) * size, y + fx.random(-14, 14) * size, { delay: .3 + fx.random(.4), vy: -8, vx: 6, sea: afloat, speed: .7 });
-  if (view.sector.sea && (afloat || big)) {
-    fx.ring(x, y + lift, { from: 8, to: big ? 110 : 52, life: big ? 1.2 : .8, foam: big ? 1.2 : .9, up: .2, width: big ? 6 : 4 });
-    view.sea.splat(x, y + lift, big ? 26 : 12, big ? 22 : 10, { up: .4, foam: afloat ? 1 : .3, air: afloat ? .7 : .2 });
+export function debris(view, x, y, count, speed, kind = 'steel') {
+  const { fx } = view;
+  for (let i = 0; i < count; i++) {
+    const a = fx.random(Math.PI * 2), v = speed * fx.random(.45, 1);
+    fx.play(DEBRIS[kind], x, y, { tag: pick(fx, 'a', 'b', 'c'), vx: Math.cos(a) * v, vy: Math.sin(a) * v + 12, drag: 1.4, life: fx.random(.45, .95), speed: fx.random(.8, 1.3), layer: 'low',
+      then: (v2, px, py) => { if (view.sector.sea) splash(v2, px, py, 0); } });
   }
 }
 
-function crash(view, x, y, vx, vy) {
+export function embers(view, x, y, count, reach) {
   const { fx } = view;
-  fx.wreck({ x, y, vx: vx * .5, vy: Math.max(10, vy * .4), spin: fx.random(-9, 9), turn: fx.random(16), drop: 0, draw(w, v) {
+  for (let i = 0; i < count; i++) fx.play(EMBER, x + fx.random(-reach, reach), y + fx.random(-reach, reach), { vx: fx.random(-20, 26), vy: fx.random(-34, 6), delay: fx.random(.5), speed: fx.random(.5, 1) });
+}
+
+export function smoulder(view, x, y, wisp = true, sea = false) {
+  view.fx.play(PUFF, x, y, { tag: wisp ? 'wisp' : pick(view.fx, 'puff', 'puff_b'), vx: view.fx.random(5, 13), vy: view.fx.random(-16, -7), sea, speed: view.fx.random(.75, 1.1) });
+}
+
+export function blast(view, x, y, size, afloat = false, kind = 'steel') {
+  const { fx, light } = view, lift = afloat ? 0 : 14, delay = Math.min(.2, fx.salvo++ * .035);
+  fx.play(BLAST[size], x, y, { tag: size < 2 ? pick(fx, 'burst', 'burst_b') : 'burst', sea: afloat, delay, speed: fx.random(.9, 1.12) });
+  if (size > 1) for (let i = 0; i < 3; i++) fx.play(BLAST[i % 2], x + fx.random(-34, 34), y + fx.random(-30, 30), { tag: pick(fx, 'burst', 'burst_b'), delay: .12 + i * .11, sea: afloat, speed: fx.random(.9, 1.1) });
+  light.flash(x + lift * .4, y + lift, [54, 96, 170][size], '#ff9a48', [.35, .6, 1][size], [1, 1.3, 1.8][size], afloat);
+  fx.burst(x, y, [6, 12, 30][size], [80, 120, 190][size], [.35, .5, .8][size], SPARK, { drag: 2.4 });
+  debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
+  embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size]);
+  if (!view.sector.sea || !wet(view, x, y)) return;
+  if (afloat || size > 1) {
+    fx.ring(x, y + lift, { from: 8, to: size > 1 ? 110 : 52, life: size > 1 ? 1.2 : .8, foam: size > 1 ? 1 : .7, up: .2, width: size > 1 ? 6 : 4 });
+    view.sea.splat(x, y + lift, size > 1 ? 26 : 12, size > 1 ? 22 : 10, { up: .4, foam: afloat ? .7 : .2, air: afloat ? .8 : .3 });
+  }
+}
+
+const fading = (age, life, tail) => age > life - tail ? Math.max(0, (life - age) / tail) * 255 : 255;
+
+export function slick(view, x, y, size = 2, life = 9) {
+  view.fx.wreck({ x, y, sea: true, draw(w, v) {
+    const step = Math.min(size, Math.floor(w.age / .9));
+    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, WHITE, 0, fading(w.age, life, 2));
+    return w.age < life;
+  } });
+}
+
+export function flotsam(view, x, y, count, reach) {
+  const { fx } = view;
+  for (let i = 0; i < count; i++) {
+    const tag = pick(fx, 'plate', 'rib', 'panel', 'crate'), life = fx.random(5, 9), at = [x + fx.random(-reach, reach), y + fx.random(-reach, reach)];
+    if (!wet(view, ...at)) continue;
+    fx.wreck({ x: at[0], y: at[1], vx: fx.random(-4, 5), sea: true, age: -fx.random(.2, .9), draw(w, v) {
+      if (w.age < 0) return true;
+      w.x += w.vx * v.dt;
+      const px = Math.round(w.x), py = Math.round(w.y) + v.sea.bob(w.x, w.y, .6).y;
+      if (!w.wet) { w.wet = true; splash(v, px, py, 0); }
+      v.sea.surface.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px, py, 0, 0xffa89c94, 0, fading(w.age, life, .8));
+      return w.age < life;
+    } });
+  }
+}
+
+function crash(view, type, x, y, vx, vy) {
+  const { fx } = view, sprite = FALLING[type];
+  fx.wreck({ x, y, vx, vy, spin: fx.random(-9, 9), turn: fx.random(16), drop: 0, draw(w, v) {
     const dt = v.dt;
     w.x += w.vx * dt;
     w.y += w.vy * dt + v.slide * w.drop;
     w.turn += w.spin * dt;
     w.drop = Math.min(1, w.drop + dt / .85);
     const lift = Math.round(12 * (1 - w.drop)), px = Math.round(w.x), py = Math.round(w.y), frame = ((Math.floor(w.turn) % 16) + 16) % 16;
-    if (FALLING.length < 16) return false;
-    v.sea.shadow(FALLING, frame, px, py, lift);
-    v.low.sprite(FALLING, frame, px, py, 8, 0xff8890a0);
-    if (v.fx.random() < dt * 26) v.fx.play(PUFF, px, py, { speed: 1.6, vy: -4 });
+    if (v.sector.sea) v.sea.shadow(sprite, frame, px, py, lift);
+    v.low.sprite(sprite, frame, px, py, 8, 0xff8890a0);
+    if (v.fx.random() < dt * 17) smoulder(v, px + v.fx.random(-4, 4), py + v.fx.random(-3, 3), v.fx.random() < .35);
     v.fx.particle(px, py, v.fx.random(-8, 8), v.fx.random(-20, 0), .3, FIRE, { size: 2 });
     if (w.drop < 1) return true;
-    splash(v, px, py, true);
-    v.sea.splat(px, py + 2, 10, 7, { oil: .8 });
-    for (let i = 0; i < 5; i++) v.fx.after(.4 + i * .5, q => q.sea.splat(px + v.fx.random(-5, 5), py + (q.scroll - v.scroll) + v.fx.random(-3, 3), 3, 2, { foam: .5, air: .4 }));
+    if (!v.sector.sea) return false;
+    if (wet(v, px, py)) {
+      splash(v, px, py, 1);
+      slick(v, px, py + 2, 0, 6);
+      flotsam(v, px, py, 2, 9);
+    } else {
+      v.fx.play(BLAST[0], px, py, { sea: true, tag: 'burst_b' });
+      for (let i = 0; i < 6; i++) v.fx.after(.3 + i * .5, q => smoulder(q, px, py + q.scroll - v.scroll, true, true));
+    }
     return false;
   } });
 }
 
+export function muzzle(view, x, y, vx, vy) {
+  const k = ((Math.round(Math.atan2(vx, -vy) / (Math.PI / 8)) % 16) + 16) % 16;
+  view.fx.play(MUZZLE, x, y, { tag: [k * 2, k * 2 + 1] });
+  view.light.flash(x, y, 30, '#ffb070', .08, .6);
+}
+
 effect('explode', (e, view, x, y) => {
-  const type = e.value;
-  if (type === 'boss') return;
-  if (type === 'hull') { blast(view, x, y, 2, true); return; }
-  if (MOUNTED.has(type)) { blast(view, x, y, 0, view.sector.sea); return; }
-  const afloat = AFLOAT.has(type);
-  blast(view, x, y, type === 'mini' || type === 'station' || type === 'foundry' ? 2 : HEAVY.has(type) || afloat ? 1 : 0, afloat);
-  if (view.sector.sea && !afloat && !HEAVY.has(type) && view.fx.random() < .4) crash(view, x, y, view.fx.random(-30, 30), 40);
+  const type = e.value, { fx } = view;
+  if (type === 'boss' || (type === 'turret' && view.sector.sea)) return;
+  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = view.game.stage < 4 ? 'oxblood' : 'steel';
+  blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
+  if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
+  if (view.sector.sea && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
 });
 effect('bossDown', (e, view, x, y) => {
-  for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1, false));
-  view.fx.after(1.5, v => blast(v, x, y, 2, false));
+  for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
+  view.fx.after(1.5, v => blast(v, x, y, 2));
 });
-effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.fx.burst(x, y, 3, 60, .22, SPARK));
-effect(['bossCoreHit', 'missileHit'], (e, view, x, y) => { view.fx.burst(x, y, 7, 80, .3, SPARK); view.light.flash(x, y, 34, '#ffb060', .12, .7); if (e.type === 'missileHit') view.fx.play(SMALL, x, y, { speed: 1.5 }); });
+effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.fx.play(HIT, x + Math.round(view.fx.random(-3, 3)), y + Math.round(view.fx.random(-3, 3)), { tag: pick(view.fx, 'hit', 'hit_b') }));
+effect(['bossCoreHit', 'missileHit'], (e, view, x, y) => {
+  view.fx.play(HIT, x, y, { tag: pick(view.fx, 'hit', 'hit_b') });
+  view.fx.burst(x, y, 4, 80, .3, SPARK);
+  view.light.flash(x, y, 34, '#ffb060', .12, .7);
+  if (e.type === 'missileHit') view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: pick(view.fx, 'burst', 'burst_b') });
+});
 effect('bossArmorHit', (e, view, x, y) => view.fx.burst(x, y, 4, 70, .2, STEEL));
 effect('squadronBonus', (e, view, x, y) => view.fx.label(e.points ? '+' + e.points : 'WING DOWN', x, y, '#ffe07a', 1.2));
-effect('mineBurst', (e, view, x, y) => blast(view, x, y, 1, true));
+effect('mineBurst', (e, view, x, y) => { blast(view, x, y, 1, true); splash(view, x, y, 1); });
 effect('enemyDown', (e, view, x, y) => { if (e.value === 'mini' || e.value === 'hull' || e.value === 'carrier') view.fx.label('+' + Math.round(1200 * view.game.combo), x, y, WHITE, 1); });
 effect('shoot', (e, view, x, y) => {
-  view.light.flash(x, y - 4, 26, '#ffd890', .07, .55);
-  if (!view.sector.sea || view.fx.random() > .24) return;
+  view.light.flash(x, y - 4, 26, '#a8e4ff', .07, .5);
+  if (!view.sector.sea || view.fx.random() > .1) return;
   const sx = x + view.fx.random(-14, 14), sy = y - view.fx.random(90, 210);
-  view.fx.after(.18, v => { if (sy > 0 && !v.game.enemies.some(o => Math.abs(o.x / 2 - sx) < 26 && Math.abs(o.y / 2 - sy) < 40)) for (let i = 0; i < 3; i++) v.fx.after(i * .08, q => splash(q, sx + v.fx.random(-4, 4), sy - i * 15)); });
+  view.fx.after(.18, v => { if (sy > 0 && !v.game.enemies.some(o => Math.abs(o.x / 2 - sx) < 26 && Math.abs(o.y / 2 - sy) < 40)) for (let i = 0; i < 3; i++) v.fx.after(i * .07 + v.fx.random(.05), q => splash(q, sx + v.fx.random(-5, 5), sy - i * 17 + v.fx.random(-5, 5))); });
 });
 effect('bossShot', (e, view, x, y) => view.light.flash(x, y + 14, 70, '#ff7a50', .16, .8));
-effect('playerHit', (e, view, x, y) => { blast(view, x, y, 1); view.fx.burst(x, y, 20, 160, .7, GOLD, { size: 2 }); });
+effect('playerHit', (e, view, x, y) => { blast(view, x, y, 0); view.fx.burst(x, y, 20, 160, .7, GOLD, { size: 2 }); debris(view, x, y, 3, 90); });
 effect('lifeLost', (e, view, x, y) => blast(view, x, y, 2));
 effect('arsenalScatter', (e, view, x, y) => view.fx.burst(x, y, 26, 170, .8, GOLD));
 effect('hullDown', (e, view, x, y) => { for (let i = 0; i < 8; i++) view.fx.after(.1 + i * .16, v => blast(v, x + v.fx.random(-16, 16), y + v.scroll - view.scroll + v.fx.random(-55, 55), i % 3 ? 0 : 1, true)); });

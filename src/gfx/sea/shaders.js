@@ -284,7 +284,7 @@ void main(){
     lapHull=clamp((touch-.62+swing*.9)*2.6,0.,1.)*uWash;
   }
   float density=clamp(max(froth.r,surf)+lapHull*(.55+froth.r),0.,1.15);
-  density*=1.+smallUp*.5;
+  density*=1.+smallUp*.5+midUp*.95*(1.-lapHull)*step(surf,froth.r);
   vec2 along=vec2(dot(world,vec2(-uWind.y,uWind.x)),dot(world,uWind)*uStreak);
   float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+uMid[2]/3)&127,0).g,streak=texelFetch(uLace,ivec2(floor(along))&127,0).g;
   float churn=froth.r>surf?mix(fine*.75+lace.r*.25,streak*.8+lace.r*.2,uStreak<1.?1.-smoothstep(.45,.85,froth.r):0.):lace.r*.6+fine*.4;

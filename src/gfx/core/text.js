@@ -2,13 +2,13 @@ import { art } from './atlas.js';
 import { WHITE, color } from './batch.js';
 
 const SHADE = color('#0b1426');
-const FONTS = { small: art('ui/font_small', 'dev/font'), large: art('ui/font_large', 'dev/font') };
+const FONTS = { small: art('ui/font_small'), large: art('ui/font_large') };
 const GAP = 1;
 const SPACE = 3;
 
 function glyph(font, code) {
   const tag = font.tags['u' + code.toString(16).padStart(4, '0')];
-  return tag ? font.frames[tag[0]] : font.tags.u0030 ? null : font.frames[code - 32] || null;
+  return tag ? font.frames[tag[0]] : null;
 }
 
 function advance(font, code) {

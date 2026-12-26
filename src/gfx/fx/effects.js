@@ -17,11 +17,14 @@ export const CYAN = particleRamp('#ffffff', '#b8fff6', '#52d8e8', '#2a7fb0');
 export const STEEL = particleRamp('#c9d2c4', '#92a5a8', '#667c8c', '#44566a', '#2b3747');
 export const VIOLET = particleRamp('#fff0ff', '#f49cff', '#b04cf0', '#5a2aa0');
 export const GOLD = particleRamp('#fffbe0', '#ffe07a', '#ffb63c', '#c0702c');
+export const SAND = particleRamp('#f4e6bd', '#e6d0a0', '#b08e68', '#8a6a55');
 
 export class Effects {
   constructor() {
     this.p = new Float32Array(PARTICLES * FIELDS);
     this.anims = [];
+    this.landed = [];
+    this.salvo = 0;
     this.pool = [];
     this.labels = [];
     this.rings = [];
@@ -58,10 +61,10 @@ export class Effects {
     }
   }
 
-  play(sprite, x, y, { tag, layer = 'bursts', sea = false, vx = 0, vy = 0, delay = 0, flags = 0, speed = 1 } = {}) {
+  play(sprite, x, y, { tag, layer = 'bursts', sea = false, vx = 0, vy = 0, drag = 0, delay = 0, flags = 0, speed = 1, life = 0, follow = null, then = null } = {}) {
     if (this.anims.length >= ANIMS) this.pool.push(this.anims.shift());
     const a = this.pool.pop() || {};
-    Object.assign(a, { sprite, x, y, tag, layer, sea, vx, vy, age: -delay, flags, speed });
+    Object.assign(a, { sprite, x, y, tag, layer, sea, vx, vy, drag, age: -delay, flags, speed, life, follow, then });
     this.anims.push(a);
     return a;
   }
@@ -116,17 +119,24 @@ export class Effects {
       sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: 30 * dt * Math.max(0, 1 - b.age * 2), up: 3 * dt });
       return b.age < .5;
     });
+    const landed = this.landed;
+    this.salvo = 0;
     for (const a of this.anims) {
       a.age += dt * a.speed;
-      a.x += a.vx * dt;
-      a.y += a.vy * dt + (a.sea ? slide : 0);
+      if (a.sea) a.y += slide;
       if (a.age < 0) { this.anims[n++] = a; continue; }
-      const frame = a.sprite.at(a.age, a.tag, false);
-      if (frame < 0) { this.pool.push(a); continue; }
+      if (a.drag) { const k = Math.max(0, 1 - a.drag * dt); a.vx *= k; a.vy *= k; }
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      const frame = a.life && a.age > a.life ? -1 : a.sprite.at(a.age, a.tag, a.life > 0);
+      if (frame < 0) { if (a.then) landed.push(a); else this.pool.push(a); continue; }
       this.anims[n++] = a;
-      layers[a.layer].whole(a.sprite, frame, Math.round(a.x), Math.round(a.y), a.flags);
+      const at = a.follow;
+      layers[a.layer].whole(a.sprite, frame, Math.round(a.x) + (at ? view.px(at.x) : 0), Math.round(a.y) + (at ? view.px(at.y) : 0), a.flags);
     }
     this.anims.length = n;
+    for (const a of landed) { a.then(view, Math.round(a.x), Math.round(a.y)); a.then = null; this.pool.push(a); }
+    landed.length = 0;
     const p = this.p, fx = layers.bursts;
     let live = 0;
     for (let i = 0; i < this.count; i++) {
