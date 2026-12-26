@@ -37,6 +37,8 @@ export class FlightRecord {
         h('dl', {}, ROWS.map(([label, id]) => h('div', {}, h('dt.label', { text: label }), this.values[id]))), this.best, line('pencil'),
         h('h3.label.medals', { text: 'Commendations' }), this.medals, this.advice, line('pencil'), h('div.track-made', {}, h('h3.label', { text: 'Route' }), this.route.root)),
       h('div.actions', {}, this.again, key('changeShipButton', 'Hangar', () => shell.hangar())), this.coda);
+    this.stamp.addEventListener('animationend', () => this.struck(this.stamp));
+    this.lockup.addEventListener('animationend', () => this.struck(this.grade));
     addEventListener('pointerdown', () => { if (shell.screen === 'end') this.press(); });
   }
 
@@ -85,7 +87,10 @@ export class FlightRecord {
   file() {
     this.armed = performance.now() + 700;
     if (!this.shell.settings.reducedEffects) restart(this.root, 'filed');
+    else this.struck(this.stamp);
   }
+
+  struck(mark) { this.shell.audio.stamped?.(mark.className.match(/(?:stamp|grade)-\S+/)[0].replace('stamp-', '')); }
 
   phase(name) {
     if (this.root.dataset.phase === name) return false;

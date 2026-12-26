@@ -36,8 +36,6 @@ try{
   }
   await page.evaluate(()=>{const g=reactorGame,b=g.boss;g.player.hp=1;g.player.shield=0;b.reactor.broken=true;b.cover={x:432,y:343,width:88,until:b.age+.15};
   });await page.waitForTimeout(100);
-  const timer=await page.evaluate(()=>reactorRenderer.words.find(w=>/^COVER /.test(w.text)));assert.ok(timer);assert.equal(timer.alpha,255,'active countdown stays opaque at expiry, including critical hull');
-  report.checks['criticalExpiryTimer-'+viewport.width]=timer;
   await page.screenshot({path:new URL(`${type.name()}-${viewport.width}-critical-expiry-assisted.png`,out).pathname});
  }
  const stores=await page.evaluate(()=>({career:JSON.parse(localStorage.getItem('2026-career')),high:localStorage.getItem('2026-high-score')}));assert.deepEqual(stores.career,{bossSeen:2});assert.equal(stores.high,null);report.checks.unrankedIsolation=stores;

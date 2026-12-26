@@ -22,7 +22,7 @@ function reactorCue(boss) {
   return reactor?.phase === 3 && reactor.broken ? 'RIGHT SPIRAL OFFLINE' : '';
 }
 
-const TALLY_TIME = 3.1;
+const TALLY_TIME = 3.1, STAMP_AT = 1.7;
 
 export class Readout {
   constructor() {
@@ -32,7 +32,7 @@ export class Readout {
 
   reset() {
     this.record = this.best;
-    Object.assign(this, { strip: null, slip: null, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, told: new Set() });
+    Object.assign(this, { strip: null, slip: null, stamped: false, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, told: new Set() });
   }
 
   saveHighScore(score = this.best) {
@@ -55,7 +55,14 @@ export class Readout {
   update(game, dt) {
     const { strip, slip } = this, p = game.player;
     if (strip) { strip.age += dt; strip.left -= dt; if (strip.left <= 0) this.strip = null; }
-    if (slip) { slip.rows[0] = this.account(game).rows[0]; if (game._transition <= TALLY_TIME) slip.age += dt; if (interludeProgress(game) < 0) this.slip = null; }
+    this.stamped = false;
+    if (slip) {
+      const { age } = slip;
+      slip.rows[0] = this.account(game).rows[0];
+      if (game._transition <= TALLY_TIME) slip.age += dt;
+      this.stamped = age < slip.stampAt && slip.age >= slip.stampAt;
+      if (interludeProgress(game) < 0) this.slip = null;
+    }
     if (game.events !== this.batch) { this.batch = game.events; for (const event of game.events) this.hear(event, game); }
     if (!this.since) this.open(game);
     this.watchHull(game, p, dt);
@@ -99,7 +106,7 @@ export class Readout {
 
   account(game) {
     const from = this.since || { score: 0, grazes: 0, hits: 0, time: 0 }, { stats } = game;
-    return { age: 0, rows: [['SCORE', Math.floor(game.score - from.score)], ['GRAZES', stats.grazes - from.grazes], ['HITS TAKEN', stats.hitsTaken - from.hits], ['TIME', flightTime(game.time - from.time).split('.')[0]]] };
+    return { age: 0, stampAt: STAMP_AT, rows: [['SCORE', Math.floor(game.score - from.score)], ['GRAZES', stats.grazes - from.grazes], ['HITS TAKEN', stats.hitsTaken - from.hits], ['TIME', flightTime(game.time - from.time).split('.')[0]]] };
   }
 
   describe(game) {

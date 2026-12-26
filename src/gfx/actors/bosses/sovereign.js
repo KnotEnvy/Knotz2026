@@ -276,7 +276,7 @@ effect('mirrorShatter', (e, view, x, y) => {
     }
   });
   fx.wreck({ x, y, draw(w, v) {
-    const t = w.age, after = t - BREAK, game = v.game, won = game.mode === 'victory';
+    const t = w.age, after = t - BREAK, game = v.game, won = game.mode === 'victory', full = won || game._transition < 1.4;
     if ((game.mode !== 'playing' && !won) || game.stage !== 6) return false;
     if (after < 0) {
       const crack = BALL.tag('crack')[0] + Math.min(2, Math.floor(t / (BREAK / 3))), shake = t > BREAK * .5 ? Math.round(Math.sin(t * 90)) : 0;
@@ -291,7 +291,7 @@ effect('mirrorShatter', (e, view, x, y) => {
       return true;
     }
     const rise = clamp(after / RISE), ease = rise * rise * (3 - 2 * rise);
-    w.light = won ? Math.min(1, (w.light || 0) + v.dt * .5) : Math.max(w.light || 0, .44 * ease + .22 * clamp((after - RISE) / 3));
+    w.light = full ? Math.min(1, (w.light || 0) + v.dt * .5) : Math.max(w.light || 0, .44 * ease + .22 * clamp((after - RISE) / 3));
     morning(v, w.light, w.x, w.y + EYE);
     const sun = SUN.tag('rise')[0] + Math.min(6, Math.floor(after / .5));
     v.low.frame(SUN, SUN.glow[sun], w.x, w.y + EYE);

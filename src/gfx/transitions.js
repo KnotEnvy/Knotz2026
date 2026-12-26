@@ -24,16 +24,14 @@ function flagTag(layer, x, y, name) {
 
 function voyage(layer, { sheet, route, inked, lit, x: from, across, h }, stage, w, y, age, still) {
   const here = stage - 1, fit = Math.min(6, Math.floor((w - 12) / across)), first = here < 3 ? 0 : 6 - fit, folded = fit < 6 ? FOLD : 0, left = (w - fit * across - folded) >> 1;
-  const at = k => left + (first ? folded : 0) + (k - first) * across, level = k => y - k % 2 * 2, flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .3) / .9) * 18) / 18, rise = Math.round(h * flown);
+  const at = k => left + (first ? folded : 0) + (k - first) * across, flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .3) / .9) * 18) / 18, rise = Math.round(h * flown);
   for (const k of STAGES.keys()) if (k >= first && k < first + fit) {
-    const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, at(k), level(k) + top);
+    const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, at(k), y + top);
     strip(sheet);
     strip(route);
     if (k < here) strip(inked, k === here - 1 ? h - rise : 0);
   }
-  const top = level(here) - (still || age > .12 ? 0 : 3), card = (sx, sy, w, h, dx = sx) => piece(layer, lit, here, from + here * across + sx, sy, w, h, at(here) + dx, top + sy);
-  card(0, 0, across, h);
-  if (sheet === WIDE.sheet) { card(109, 106, 13, 19, 111); card(109, 106, 1, 19, 110); }
+  piece(layer, lit, here, from + here * across, 0, across, h, at(here), y - (still || age > .12 ? 0 : 3));
   if (folded) fold(layer, first ? 1 : 6, first ? left : at(first + fit), y + 104);
   return left;
 }
