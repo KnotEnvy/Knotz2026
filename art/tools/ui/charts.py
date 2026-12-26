@@ -1,4 +1,4 @@
-"""The atlas: one printed plate for each sector, and the folded route sheet that carries all six as strips."""
+"""The atlas: one printed plate for each sector, and the route: each sheet folded, each laid open, the rail beside them."""
 import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt
 
@@ -630,8 +630,6 @@ SECTORS = ["THE SHALLOWS", "STORM WALL", "THE CROWN", "IRON MONSOON", "SKYFORGE"
 FLAGSHIPS = ["VESPER", "AURELIA", "THE CROWN", "LEVIATHAN", "HALCYON", "THE SOVEREIGN"]
 DIM = {SAND: SAND_LO, SAND_LO: c("sand", 2), c("sand", 2): c("sand", 1), WASH: TINT, TINT: LINE, LINE: DEEP, DEEP: c("slate", 3), c("ivory", 5): c("ivory", 4),
        c("ivory", 4): c("ivory", 3), RED: RED_DEEP, c("amber", 2): c("amber", 1)}
-CUTS = dict(wide=dict(size=(800, 450), at=(22, 104), strip=126, crop=26, head=26, foot=40),
-            phone=dict(size=(270, 284), at=(9, 4), strip=42, crop=76, head=18, foot=16))
 CLIMB = [2, 3, 3, 3, 8, 15, 24]
 
 
@@ -648,80 +646,109 @@ def dimmed(image):
     return out
 
 
-def route_sheet(cut):
-    """All six plates as strips on one sheet folded like a concertina. Frame n is the sheet with sector n+1 under
-    the lamp: `sheet` is the whole thing in half light, `lit` the present strip, `route` the pencil, `inked` what
-    has been flown. Returns the layers and the lit rectangle for each frame."""
-    spec = CUTS[cut]
-    (w, h), (ax, ay), strip, crop, head, foot = spec["size"], spec["at"], spec["strip"], spec["crop"], spec["head"], spec["foot"]
-    tall = head + H + foot
-    plates = [printed(k, (crop, crop + strip)) for k in range(6)]
-    base = ay + head + H + foot - 5
-    profile = [(ax + k * strip, base - round(CLIMB[k] * foot / 56)) for k in range(7)]
+HEAD, FOOT, FOLD, CROP, OPEN = 26, 40, 100, 40, W + 12
+TALL = HEAD + H + FOOT
+BASE = TALL - 5
+PROFILE = [BASE - round(rise * FOOT / 56) for rise in CLIMB]
 
-    def panel(k, lit):
-        a = Art(w, h)
-        x, y = ax + k * strip, ay
-        a.rect(x, y, strip, tall, c("ivory", 4))
-        art, route = plates[k]
-        a.blit(art.a[:, crop:crop + strip], x, y + head)
-        a.rect(x + 3, y + head - 1, strip - 6, 1, INK_SOFT)
-        a.rect(x + 3, y + head + H, strip - 6, 1, INK_SOFT)
-        if lit:
-            a.rect(x + 3, y + head - 3, strip - 6, 1, INK_SOFT)
-        number = f"{k + 1:02d}"
-        if cut == "wide":
-            write(a, x + 6, y + 6, number, "display", RED_DEEP if lit else INK_SOFT)
-            write(a, x + 31, y + 10, SECTORS[k], "label", INK if lit else INK_SOFT)
-            a.box(x + 6, y + head + H + 5, 7, 7, RED_DEEP if lit else INK_SOFT)
-            a.line(x + 8, y + head + H + 7, x + 10, y + head + H + 9, RED_DEEP if lit else INK_SOFT)
-            a.line(x + 10, y + head + H + 7, x + 8, y + head + H + 9, RED_DEEP if lit else INK_SOFT)
-            write(a, x + 17, y + head + H + 5, FLAGSHIPS[k].title(), "text", INK if lit else INK_SOFT)
+
+def ground(a, k, wide, ink):
+    """The height flown along the foot of a sheet, hatched under its line."""
+    y0, y1 = PROFILE[k], PROFILE[k + 1]
+    for px in range(2, wide - 1):
+        top = round(y0 + (y1 - y0) * px / wide)
+        if px % 3 == 0:
+            a.rect(px, top + 1, 1, BASE - top, LINE)
+        a.rect(px, top, 1, 1, ink)
+    a.rect(2, BASE + 1, wide - 4, 1, INK_SOFT)
+
+
+def crossed(a, x, y, ink):
+    a.box(x, y, 7, 7, ink)
+    a.line(x + 2, y + 2, x + 4, y + 4, ink)
+    a.line(x + 4, y + 2, x + 2, y + 4, ink)
+
+
+def edges(a, wide, lit):
+    a.rect(0, 0, 1, TALL, c("ivory", 5 if lit else 4))
+    a.rect(0, 0, wide, 1, c("ivory", 5 if lit else 4))
+    a.rect(wide - 1, 0, 1, TALL, c("ivory", 2))
+    a.rect(0, TALL - 1, wide, 1, c("ivory", 2))
+
+
+def folded(k):
+    """One sheet of the route with its sides turned under: the middle of the plate, in half light."""
+    art, route = printed(k, (CROP, CROP + FOLD))
+    a = Art(FOLD, TALL)
+    a.rect(0, 0, FOLD, TALL, c("ivory", 4))
+    a.blit(art.a[:, CROP:CROP + FOLD], 0, HEAD)
+    for y in (HEAD - 1, HEAD + H):
+        a.rect(3, y, FOLD - 6, 1, INK_SOFT)
+    write(a, 6, 6, f"{k + 1:02d}", "display", INK_SOFT)
+    lines = SECTORS[k].split(" ")
+    for n, text in enumerate(lines):
+        write(a, 31, 10 if len(lines) == 1 else 5 + n * 9, text, "label", INK_SOFT)
+    crossed(a, 6, HEAD + H + 5, INK_SOFT)
+    write(a, 17, HEAD + H + 5, FLAGSHIPS[k].title(), "text", INK_SOFT)
+    ground(a, k, FOLD, INK_SOFT)
+    a.a[...] = dimmed(a.a)
+    edges(a, FOLD, False)
+    pencil, red = Art(FOLD, TALL), Art(FOLD, TALL)
+    pencil.blit(plan(route).a[:, CROP:CROP + FOLD], 0, HEAD)
+    red.blit(inked(route, 1).a[:, CROP:CROP + FOLD], 0, HEAD)
+    y0, y1 = PROFILE[k], PROFILE[k + 1]
+    for px in range(2, FOLD - 1):
+        red.rect(px, round(y0 + (y1 - y0) * px / FOLD), 1, 1, RED_DEEP)
+    return a.a, pencil.a, red.a
+
+
+def opened(k):
+    """The present sheet, laid flat under the lamp: the whole plate, its names and the pencilled way through it."""
+    art, route = printed(k)
+    a = Art(OPEN, TALL)
+    a.rect(0, 0, OPEN, TALL, c("ivory", 4))
+    a.blit(art, 6, HEAD)
+    a.blit(plan(route), 6, HEAD)
+    for y in (HEAD - 3, HEAD - 1, HEAD + H):
+        a.rect(3, y, OPEN - 6, 1, INK_SOFT)
+    write(a, 8, 6, f"{k + 1:02d}", "display", RED_DEEP)
+    write(a, 33, 10, SECTORS[k], "label", INK)
+    crossed(a, 8, HEAD + H + 5, RED_DEEP)
+    write(a, 19, HEAD + H + 5, FLAGSHIPS[k].title(), "text", INK)
+    ground(a, k, OPEN, INK_SOFT)
+    a.poly([(OPEN - 13, 5), (OPEN - 3, 9), (OPEN - 13, 13)], RED)
+    a.rect(OPEN - 14, 4, 1, 14, INK)
+    edges(a, OPEN, True)
+    return a.a
+
+
+RAIL = 38
+
+
+def rail(here):
+    """The whole route on a strip beside the open sheet, flown from the foot up."""
+    a = Art(RAIL, TALL)
+    a.rect(0, 0, RAIL, TALL, c("ivory", 4))
+    top, step = 16, 50
+    at = [top + (5 - k) * step for k in range(6)]
+    for k in range(5):
+        for y in range(at[k + 1] + 16, at[k] - 1):
+            if y % 5 < 3:
+                a.rect(12, y, 1, 1, RED if k < here else INK_FAINT)
+    for k, y in enumerate(at):
+        cy = y + 7
+        if k < here:
+            a.disc(12.5, cy + .5, 6.5, RED)
+            for dx, dy in ((-3, 0), (-2, 1), (-1, 2), (0, 1), (1, 0), (2, -1), (3, -2)):
+                a.rect(12 + dx, cy + dy, 1, 2, c("ivory", 4))
+        elif k == here:
+            a.ring(12.5, cy + .5, 6.5, 2, RED)
+            a.disc(12.5, cy + .5, 2.2, RED)
         else:
-            write(a, x + strip // 2, y + 2, number, "display", RED_DEEP if lit else INK_SOFT, align="centre")
-        (x0, y0), (x1, y1) = profile[k], profile[k + 1]
-        for px in range(x0 + 2, x1 - 1):
-            top = round(y0 + (y1 - y0) * (px - x0) / (x1 - x0))
-            if px % 3 == 0:
-                a.rect(px, top + 1, 1, base - top, LINE)
-            a.rect(px, top, 1, 1, INK_SOFT)
-        a.rect(x + 2, base + 1, strip - 4, 1, INK_SOFT)
-        if lit and cut == "wide":
-            a.poly([(x + strip - 13, y + 5), (x + strip - 3, y + 9), (x + strip - 13, y + 13)], RED)
-            a.rect(x + strip - 14, y + 4, 1, 14, INK)
-        if not lit:
-            a.a[...] = dimmed(a.a)
-        a.rect(x, y, 1, tall, c("ivory", 2) if k else c("ivory", 5 if lit else 4))
-        if k % 2 == 0 and k:
-            a.rect(x + 1, y, 1, tall, c("ivory", 5 if lit else 4))
-        a.rect(x + strip - 1, y, 1, tall, c("ivory", 2))
-        return a, (x, y, strip, tall)
-
-    sheet = Art(w, h)
-    for k in range(6):
-        x, y = ax + k * strip, ay
-        sheet.rect(x + 3, y + 4, strip, tall, c("table", 0))
-    pencil = Art(w, h)
-    for k in range(6):
-        sheet.blit(panel(k, False)[0])
-        x, y = ax + k * strip, ay
-        marks = plan(plates[k][1]).a[:, crop:crop + strip]
-        pencil.blit(marks, x, y + head)
-    lit, flown, boxes = [], [], []
-    for present in range(6):
-        a, box = panel(present, True)
-        lit.append(a.a)
-        boxes.append(box)
-        red = Art(w, h)
-        for k in range(present):
-            x, y = ax + k * strip, ay
-            red.blit(inked(plates[k][1], 1).a[:, crop:crop + strip], x, y + head)
-            (x0, y0), (x1, y1) = profile[k], profile[k + 1]
-            for px in range(x0 + 2, x1 - 1):
-                red.rect(px, round(y0 + (y1 - y0) * (px - x0) / (x1 - x0)), 1, 1, RED_DEEP)
-        flown.append(red.a)
-    layers = [("sheet", [sheet.a] * 6), ("lit", lit), ("route", [pencil.a] * 6), ("inked", flown)]
-    return layers, boxes, (ax, ay, strip * 6, tall + 2)
+            a.ring(12.5, cy + .5, 5.5, 1, INK_FAINT)
+        write(a, 22, cy - 2, f"{k + 1:02d}", "label", RED_DEEP if k == here else INK_SOFT)
+    edges(a, RAIL, True)
+    return a.a
 
 
 def build():
@@ -730,8 +757,8 @@ def build():
         pencil = plan(route)
         ase.write(ART / f"ui/chart_{name}.aseprite", (W, H), [("print", [art.a] * 17), ("route", [pencil.a] * 17), ("inked", [inked(route, k / 16).a for k in range(17)])],
                   [100] * 17, [("progress", 0, 16)], [("start", [(0, *route[0], 1, 1)], None, None), ("flagship", [(0, *route[-1], 1, 1)], None, None)], SWATCHES)
-    for cut in CUTS:
-        layers, boxes, whole = route_sheet(cut)
-        name = "chart_route" if cut == "wide" else "chart_route_phone"
-        ase.write(ART / f"ui/{name}.aseprite", CUTS[cut]["size"], layers, [100] * 6, [(f"sector{k + 1}", k, k) for k in range(6)],
-                  [("lit", [(k, *boxes[k]) for k in range(6)], None, None), ("sheet", [(0, *whole)], None, None)], SWATCHES)
+    sheets = [folded(k) for k in range(6)]
+    size, plain = (FOLD, TALL), [(f"sector{k + 1}", k, k) for k in range(6)]
+    ase.write(ART / "ui/chart_route_fold.aseprite", size, [(name, [s[n] for s in sheets]) for n, name in enumerate(("sheet", "route", "inked"))], [100] * 6, plain, [], SWATCHES)
+    ase.write(ART / "ui/chart_route_open.aseprite", (OPEN, TALL), [("sheet", [opened(k) for k in range(6)])], [100] * 6, plain, [], SWATCHES)
+    ase.write(ART / "ui/chart_route_rail.aseprite", (RAIL, TALL), [("sheet", [rail(k) for k in range(6)])], [100] * 6, plain, [], SWATCHES)
