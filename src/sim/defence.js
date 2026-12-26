@@ -1,5 +1,4 @@
-import { ORBITAL_COOL } from './arsenal.js';
-import { CHAIN_TIME } from './kills.js';
+import { ORBITAL_COOL, GHOST_REST } from './arsenal.js';
 
 const REFLECTOR_RADIUS = 44, REFLECT_COST = 0.06;
 const WAKE_REACH = 46, TURNED_DAMAGE = 14;
@@ -30,19 +29,17 @@ export const defence = {
     this._reportWards(tally);
   },
   _convert(b) {
-    const p = this.player, points = Math.round(180 * this.combo), before = p.wake;
+    const p = this.player, points = Math.round(180 * this.combo);
     b.dead = true;
     this._awardScore(points);
     p.wake = Math.min(1, p.wake + 0.025);
     this._returnFire(b, TURNED_DAMAGE + p.level * 0.5);
-    this.wakeConversions++;
     this.stats.conversions++;
     const event = this.events.find(o => o.type === 'wakeConvert');
     if (event) {
       event.value++;
       event.points += points;
-      event.resource += p.wake - before;
-    } else this.events.push({ type: 'wakeConvert', x: b.x, y: b.y, value: 1, points, resource: p.wake - before });
+    } else this.events.push({ type: 'wakeConvert', x: b.x, y: b.y, value: 1, points });
   },
   _ward(b, d2, tally) {
     const p = this.player;
@@ -60,10 +57,17 @@ export const defence = {
       o.cool = ORBITAL_COOL;
       b.dead = true;
       tally.eaten++;
-      this.stats.orbitalEats++;
       return true;
     }
     return false;
+  },
+  _ghostsTake(bar) {
+    const p = this.player, ready = p.orbitals.filter(o => o.cool <= 0);
+    if (!ready.length) return false;
+    for (const o of ready) o.cool = GHOST_REST * this._orbitalHaste();
+    bar.state = 'off';
+    this._event('orbitalEat', p.x, p.y, ready.length);
+    return true;
   },
   _reportWards(tally) {
     const p = this.player, { reflected, eaten } = tally;
@@ -81,8 +85,7 @@ export const defence = {
     this.graze++;
     this.stats.grazes++;
     this._awardScore(Math.ceil(GRAZE_POINTS * (1 + GRAZE_DARING * Math.max(0, near)) * this.combo));
-    this.combo = Math.min(8, this.combo + 0.025 + 0.05 * Math.max(0, near));
-    this._comboClock = CHAIN_TIME;
+    this._growChain(0.025 + 0.05 * Math.max(0, near));
     this._chargeWake(GRAZE_WAKE + GRAZE_WAKE_CLOSE * Math.max(0, near));
     this._event('brush', b.x, b.y, near);
     if (this.graze % 8 === 0) this._event('graze', p.x, p.y, this.graze);
@@ -145,7 +148,6 @@ export const defence = {
   },
   _screened(eaten, first) {
     if (!eaten) return;
-    this.stats.flakEats += eaten;
     const existing = this.events.find(event => event.type === 'flakEat');
     if (existing) existing.value += eaten;
     else this._event('flakEat', first.x, first.y, eaten);

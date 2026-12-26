@@ -4,9 +4,14 @@ import { SHIELD_CAP } from './player.js';
 const STREAM_CEILING = 8;
 const OVERPOWER_DAMAGE = 0.06;
 export const MAX_ESCORTS = 6;
-export const ESCORT_BERTH = { kestrel: 44, manta: 52, wraith: 42 };
+const ESCORT_BERTHS = {
+  kestrel: [[54, 20], [50, 54], [24, 66]],
+  manta: [[60, 18], [54, 52], [24, 62]],
+  wraith: [[54, 20], [50, 54], [24, 72]],
+};
 const ORBIT_RADIUS = 46;
-export const ORBITAL_COOL = 0.6;
+export const ORBITAL_COOL = 0.6,
+  GHOST_REST = 2.6;
 const ORBITALS_SHOWN = 6;
 const BOLTS = [[2, 30, 25], [3, 22, 14], [4, 14, 7], [5, 10, 4], [3, 10, 2], [2, 8, 0]];
 const CRESCENTS = [[2, 38, 25], [3, 24, 14], [4, 13, 5], [3, 13, 3], [2, 13, 0]], RAILS = [[2, 24, 14], [3, 12, 6], [2, 18, 3], [1, 0, 0]];
@@ -20,7 +25,6 @@ export const arsenal = {
   _increasePower(amount) {
     const p = this.player;
     p.level += amount;
-    p.power = p.level;
     this.stats.powerPeak = Math.max(this.stats.powerPeak, p.level);
     this._event('powerUp', p.x, p.y, p.level);
     this._syncArsenal();
@@ -73,6 +77,10 @@ export const arsenal = {
       o.angle = (p.orbitAngle || 0) + (i / count) * Math.PI * 2;
     });
   },
+  _escortBerth({ side, rank }) {
+    const p = this.player, [ox, oy] = p.focus ? [20 + rank * 13, -8 - rank * 12] : ESCORT_BERTHS[p.shipId][rank];
+    return [p.x + side * ox, p.y + oy];
+  },
   _syncEscortSlots() {
     const p = this.player;
     while (p.escortSlots.length > p.escorts) p.escortSlots.pop();
@@ -107,8 +115,7 @@ export const arsenal = {
       this._awardScore(points);
       p.wake = Math.min(1, p.wake + Math.min(0.5, erased * 0.025));
       this.stats.conversions += erased;
-      this.wakeConversions += erased;
-      this.events.push({ type: 'wakeConvert', x: p.x, y: p.y, value: erased, points, resource: Math.min(0.5, erased * 0.025) });
+      this.events.push({ type: 'wakeConvert', x: p.x, y: p.y, value: erased, points });
     }
     const damage = special === 'barrier' ? 120 : special === 'storm' ? 260 : 400;
     const bossDamage = special === 'barrier' ? 100 : special === 'storm' ? 300 : 390;
@@ -328,6 +335,9 @@ export const arsenal = {
     this._signatureClock = Math.max(0.55, 1.5 - sig * 0.12);
     this._event('torpedoLaunch', p.x, p.y, count);
   },
+  _orbitalHaste() {
+    return 1 + Math.max(0, this.player.signature - ORBITALS_SHOWN) * 0.15;
+  },
   _updateArsenal(h, firing) {
     const p = this.player;
     if (p.reflector > 0) {
@@ -336,14 +346,13 @@ export const arsenal = {
     }
     this._syncEscortSlots();
     for (const slot of p.escortSlots) {
-      const tx = p.focus ? p.x + slot.side * (20 + slot.rank * 13) : p.x + slot.side * (ESCORT_BERTH[p.shipId] + slot.rank * 22);
-      const ty = p.focus ? p.y - 8 - slot.rank * 12 : p.y + 12 + slot.rank * 26;
-      const k = Math.min(1, h * (10 - slot.rank * 2));
+      const [tx, ty] = this._escortBerth(slot);
+      const k = Math.min(1, h * (15 - slot.rank * 2));
       slot.x += (this._clamp(tx, 12, 528) - slot.x) * k;
       slot.y += (ty - slot.y) * k;
     }
     if (p.orbitals.length) {
-      const haste = 1 + Math.max(0, p.signature - ORBITALS_SHOWN) * 0.15;
+      const haste = this._orbitalHaste();
       p.orbitAngle = ((p.orbitAngle || 0) + h * 2.4) % (Math.PI * 2);
       const n = p.orbitals.length, scale = 1 + (p.level - 1) * 0.04;
       p.orbitals.forEach((o, i) => {

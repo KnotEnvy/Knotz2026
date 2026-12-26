@@ -16,6 +16,27 @@ function clear(b) {
   b.power('rhy', 0, [{ b: 0, d: 1.9, p: 38, v: 1 }, { b: 2, d: 0.45, p: 46, v: 1 }, { b: 2.5, d: 0.45, p: 48, v: 1 }, { b: 3, d: 3.6, p: 38, v: 1 }]);
   b.play('bell', 'bells', 0, line('r:6 D6:0.5 F#6:0.5 A6:0.5 D7:3'), { vel: 0.7 }); b.chords('pad', 'pad', 0, [['D', 2], ['Bb', 0.5], ['C', 0.5], ['Dadd9', 3.5]], { low: 57, attack: 0.03, release: 0.8, v: 0.8 });
 }
+const CALL = 'A4:0.75 D5:0.75 E5:0.75 A5:1.75 Bb5:1 C6:1 D6:7', LOW = 'A3:0.75 D4:0.75 E4:0.75 A4:1.75 Bb4:1 C5:1 D5:7';
+const floor = b => { b.play('timp', 'timp', 0, line('D2:2 D2:2 Bb1:1 C2:1 D2:4')); b.sub('sub', 0, line('D2:4 A#1:1 C2:1 D2:6')); };
+function forged(b) {
+  floor(b); b.drums('kit', 0, { k: 'X..X..X.....X...', 4: 'X.....X.....X...' }); b.drums('metal', 0, { D: 'X.....X.....X...', A: '...x..x.x.x.X...' }); b.drums('metal', 1, { A: '........X.......' });
+  b.play('brass', 'horns', 0, line(LOW), { kind: 'horns' }); b.play('brass', 'bones', 0, line(LOW).map(n => ({ ...n, p: n.p - 12 })), { kind: 'trombones' }); b.play('strings', 'celli', 0, line('D3:4 Bb2:1 C3:1 D3:7'), { kind: 'celli', trem: 0.4, attack: 0.03 });
+  b.play('brass', 'trpts', 1, line('r:2 F#5:5'), { kind: 'trumpets', vel: 0.7 }); b.bass('bass', 0, line('D2:4^ A#1:1^ C2:1^ D2:7^')); b.power('rhy', 0, [{ b: 0, d: 1.9, p: 38, v: 1 }, { b: 2, d: 0.45, p: 46, v: 1 }, { b: 2.5, d: 0.45, p: 48, v: 1 }, { b: 3, d: 3.6, p: 38, v: 1 }]);
+}
+function crowned(b) {
+  floor(b); b.drums('perc', 0, { P: 'X...........X...' }); b.play('bell', 'bells', 0, line(CALL), { vel: 1 }); b.play('strings', 'vlns', 0, line(CALL), { attack: 0.03 }); b.play('brass', 'horns', 0, line(LOW), { kind: 'horns' });
+  b.play('choir', 'choir', 0, line('D4:4 F4:1 G4:1 A4:7'), { vowel: 'ah', vel: 1 }); b.play('choir', 'choir', 0, line('A4:4 Bb4:1 C5:1 F#5:7'), { vowel: 'ah', vel: 0.9 }); b.play('strings', 'celli', 0, line('D3:4 Bb2:1 C3:1 D3:7'), { kind: 'celli', attack: 0.03 });
+}
+function mustered(b) {
+  floor(b); b.drums('kit', 0, { S: 'x..x..x.xxXxX...', C: '............X...' }); b.roll('kit', 'g', 4, 6, 0.3, 0.9, 8); b.drums('perc', 0, { P: 'X.......X...X...' }); b.play('brass', 'trpts', 0, line(LOW), { kind: 'trumpets' });
+  b.play('brass', 'horns', 0, line('D3:2.25 D4:1.75 D4:1 E4:1 F#4:7'), { kind: 'horns' }); b.play('brass', 'bones', 0, line('D2:4 Bb1:1 C2:1 D2:7'), { kind: 'trombones', attack: 0.05 }); b.play('choir', 'choir', 1, line('A3:7'), { vowel: 'oh', vel: 0.9 });
+  b.play('strings', 'celli', 0, line('D3:4 F3:1 G3:1 A3:7'), { kind: 'celli', trem: 0.3, attack: 0.05 });
+}
+function aloft(b) {
+  b.sub('sub', 0, line('D2:4 A#1:1 C2:1 D2:6')); b.drums('kit', 0, { k: 'X..X..X...X.X...', s: '....X.....XxX...', C: 'X...........X...', r: 'x.x.x.x.x.x.....' }); b.lead('ldsyn', 0, line(CALL)); b.play('strings', 'vlns', 0, line(CALL), { attack: 0.03 });
+  b.play('pluck', 'arp', 0, line('D5:0.5 A5:0.5 F5:0.5 A5:0.5 D5:0.5 A5:0.5 E5:0.5 A5:0.5 F5:0.5 Bb5:0.5 G5:0.5 C6:0.5 F#5:0.5 A5:0.5 D6:0.5 A5:0.5 F#5:0.5 A5:0.5 D6:0.5 A5:0.5')); b.play('brass', 'bones', 0, line('D3:2.25 D3:1.75 Bb2:1 C3:1 D3:7'), { kind: 'trombones', vel: 0.8 });
+  b.bass('bass', 0, line('D2:4^ A#1:1^ C2:1^ D2:7^')); b.power('rhy', 0, [{ b: 0, d: 1.9, p: 38, v: 1 }, { b: 2, d: 0.45, p: 46, v: 1 }, { b: 2.5, d: 0.45, p: 48, v: 1 }, { b: 3, d: 3.6, p: 38, v: 1 }]); b.chords('pad', 'pad', 0, [['D', 2], ['Bb', 0.5], ['C', 0.5], ['Dadd9', 3.5]], { low: 57, attack: 0.03, release: 0.8, v: 0.9 });
+}
 function victory(b) {
   for (let i = 0; i < 4; i++) b.drums('kit', i, i < 3 ? { k: 'X.....x.X.x.....', s: '....X.......X..x', r: 'x...x...x...x...', ...(i ? {} : { C: 'X...............', c: 'X...............' }) } : { k: 'X.......X.......', s: 'X..xX.xXXxXxXXXX', 3: '....x.x.........' });
   b.drums('kit', 4, { k: 'X...............', C: 'X...............', c: 'X...............', P: 'X...............' });
@@ -49,6 +70,10 @@ const single = (bpm, bars, play, loudness, tail = 2.4, chain = BRIGHT) => ({ bpm
 export default {
   warning: single(150, 2, warning, -15.5, 0.6, TIGHT),
   clear: single(150, 2, clear, -14.5, 2.6),
+  clear2: single(150, 2, forged, -14.5, 1.9),
+  clear3: single(150, 2, crowned, -14.5, 1.9),
+  clear4: single(150, 2, mustered, -14.5, 1.9),
+  clear5: single(150, 2, aloft, -14.5, 1.9),
   victory: single(150, 5, victory, -14.5, 3),
   dawn: single(100, 3, dawn, -16, 3, DUSK),
   gameover: single(80, 4, gameover, -18, 2.6, DUSK),
