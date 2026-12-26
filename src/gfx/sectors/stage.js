@@ -1,0 +1,42 @@
+import { LIT } from '../core/batch.js';
+
+const FLOCK = [[0, 0], [-13, 9], [12, 13], [-24, 21], [22, 27], [-3, 24]];
+const BOTTOM = 450;
+
+export function* along(list, loop, scroll, reach) {
+  const span = loop ? loop[1] - loop[0] : 0;
+  for (const item of list) {
+    const base = BOTTOM + scroll - item.y, room = reach(item);
+    const last = span && item.y >= loop[0] ? Math.floor((base + room) / span) : 0;
+    for (let lap = span ? Math.max(0, Math.min(last, Math.ceil((base - BOTTOM - room) / span))) : 0; lap <= last; lap++) {
+      const y = base - lap * span;
+      if (y > -room && y < BOTTOM + room) yield { item, y };
+    }
+  }
+}
+
+const tall = piece => (piece.sprite.h >> 1) + 12;
+const roaming = () => 110;
+
+const LIFE = {
+  under(e, x, y, view) { view.sea.under.sprite(e.sprite, e.sprite.at(view.time + e.x * .13), x, y); },
+  sea(e, x, y, view) {
+    view.sea.vessel(e.sprite, e.sprite.at(view.time + e.x * .37), x, y, { vx: e.vx || 0, vy: -(e.vy || 0), wash: .8, reach: .5 });
+  },
+  air(e, x, y, view) {
+    for (let i = 0; i < e.count; i++) {
+      const [dx, dy] = FLOCK[i % FLOCK.length], sway = Math.round(Math.sin(view.time * 1.3 + i * 2.1) * 2);
+      const frame = e.sprite.at(view.time + i * .31 + e.x, e.tag), bx = x + dx + sway, by = y + dy + Math.round(Math.sin(view.time * .9 + i) * 2);
+      view.low.sprite(e.sprite, frame, bx, by, LIT);
+      view.sea.shadow(e.sprite, frame, bx, by, 13);
+    }
+  },
+};
+
+export function drawStage(plan, view) {
+  for (const { item, y } of along(plan.pieces, plan.loop, view.scroll, tall)) view.sea.ground(item.sprite, 0, item.x - view.across, y);
+  for (const { item, y } of along(plan.life, plan.loop, view.scroll, roaming)) {
+    const seen = Math.max(0, y + 40) / view.sector.pace;
+    LIFE[item.layer](item, Math.round(item.x - view.across + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen), view);
+  }
+}
