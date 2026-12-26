@@ -9,7 +9,7 @@ import { encodePng } from './tools/png.mjs';
 const root = resolve(import.meta.dirname, '..'), art = join(root, 'art');
 const SCALE = 4, SHEET = 256;
 const TOUCH = { x: 8, y: 7, w: 13, h: 9, sink: 3, across: 30, down: 28 }, EMBLEM = [6, 5, 18, 14];
-const FLIGHT = [['wraith', 540, 118], ['manta', 442, 158], ['kestrel', 330, 214]];
+const FLIGHT = [['wraith', 445, 168], ['manta', 330, 212], ['kestrel', 190, 256]];
 
 const css = [];
 let sheets = null;
@@ -154,13 +154,13 @@ async function shareCard() {
   const card = blank(600, 315);
   for (const layer of CARD_LAYERS) {
     const scene = await raw('title/scene#' + layer);
-    blit(card, scene, 290 - (scene.w >> 1), -96);
+    blit(card, scene, 240 - (scene.w >> 1), -60);
   }
   for (const [id, px, py] of FLIGHT) {
     const hull = await raw(AIRCRAFT[id] + '#hull'), [x, y, w, h] = box([hull]);
     for (const image of [hull, await raw(AIRCRAFT[id] + '#glow')]) blit(card, image, px - x - (w >> 1), py - y - (h >> 1));
   }
-  blit(card, await raw('ui/logo'), 24, 22);
+  blit(card, await raw('ui/logo'), 348, 10);
   await save('brand/og-image.png', grow(card, 2));
 }
 
