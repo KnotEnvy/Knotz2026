@@ -69,7 +69,7 @@ test('sounds that repeat constantly have several takes and never play the same o
 });
 
 test('every event the game emits is voiced or deliberately silent', () => {
-  const source = readFileSync(join(root, 'src/game.js'), 'utf8'), emitted = new Set([...source.matchAll(/(?:_event\(|events\.push\(\{type:)["'](\w+)["']/g)].map(m => m[1]));
+  const source = ['src/game.js', ...readdirSync(join(root, 'src/sim'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => join('src/sim', f))].map(f => readFileSync(join(root, f), 'utf8')).join('\n'), emitted = new Set([...source.matchAll(/(?:_event\(|events\.push\(\{type:)["'](\w+)["']/g)].map(m => m[1]));
   assert.ok(emitted.size > 40);
   for (const type of emitted) assert.ok(HANDLERS[type] || QUIET.has(type), 'unhandled event: ' + type);
   for (const type of PRIORITY) assert.ok(HANDLERS[type], type);
