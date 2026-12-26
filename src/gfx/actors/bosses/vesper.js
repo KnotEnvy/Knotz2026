@@ -252,7 +252,7 @@ effect('bossDown', (e, view) => {
       guns(s, still, v, x, y, 2, false);
       if (Math.sin(w.age * 31) > k * 2.6 - 1.2) v.air.whole(LAMPS, LAMPS.at(v.time, 'idle_3'), x, y);
       const [cx, cy] = HULL.point('core', 2);
-      v.light.add(x + cx, y + cy, 44 + k * 30, '#bff6ee', .5 + k * .7);
+      v.light.add(x + cx, y + cy, 44 + k * 30, '#bff6ee', .35 + k * .35);
       for (const p of parts) { p.x = x; p.y = y; }
       return true;
     }
