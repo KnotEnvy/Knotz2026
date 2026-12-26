@@ -27,7 +27,7 @@ async function findSources() {
 async function readLayouts() {
   const layouts = [];
   for (const name of layoutNames()) {
-    const path = join(art, name + '.json'), { pieces, life, loop, openings, soot, storms } = JSON.parse(await readFile(path, 'utf8')), plan = { loop, pieces, life, openings, soot, storms };
+    const path = join(art, name + '.json'), { sector, width, length, speed, lanes, ...plan } = JSON.parse(await readFile(path, 'utf8'));
     arrange(name, plan);
     layouts.push({ name, path, plan });
   }

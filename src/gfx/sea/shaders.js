@@ -140,6 +140,13 @@ void main(){
       next.g+=over*smoothstep(.05,.0,abs(w.x))*.1;
     }
   }
+  if(uRoll.z>.9&&uCap<4.){
+    vec2 w=train(world,1.);
+    vec4 torn=texelFetch(uLace,ivec2(floor(world*vec2(.7,.9)))&127,0);
+    float over=max(0.,w.y*uRoll.z-.86-torn.r*.3);
+    if(w.x<.022&&w.x>-.018) next.r+=over*(torn.g>.42?1.3:.2);
+    else if(w.x<0.&&w.x>-.11&&torn.g>.66) next.r+=over*.5;
+  }
   if(uRoll.z>0.){
     vec4 floor_=texelFetch(uTerrain,min(cell,textureSize(uTerrain,0)-1),0);
     float breaks=float(marks(floor_.b)>>3&7)/7.;
@@ -278,16 +285,19 @@ void main(){
   vec4 ground=texelFetch(uTerrain,clamp(here+bend,ivec2(0),textureSize(uTerrain,0)-1),0);
   float shore=texelFetch(uTerrain,here,0).g*48.;
   float depth=ground.r;
+  float lumen=0.;
   if(uEye.w>0.){
-    vec2 to=world-uEye.xy; float r=length(to*vec2(1.,1.18));
-    depth=max(depth,0.);
-    float hole=clamp(1.-r/uEye.z,0.,1.),swirl=atan(to.y,to.x),wind=log(r+14.)*4.6-uTime*1.5;
-    float arm=sin(swirl*2.+wind+midUp*1.2)*.5+.5,vein=sin(swirl*5.+wind*2.1+midUp*2.)*.5+.5;
-    float band=smoothstep(uEye.z*2.,uEye.z*.45,r)*smoothstep(uEye.z*.16,uEye.z*.34,r)*uEye.w;
-    slope+=vec2(-to.y,to.x)/max(r,8.)*(arm-.4)*band*1.3;
-    froth.r=max(froth.r,band*max(smoothstep(.62,1.,arm)*.95,smoothstep(.8,1.,vein)*.62));
-    air=max(air,band*smoothstep(.35,1.,arm)*.6);
-    depth=1.+hole*.45;
+    vec2 to=(world-uEye.xy)*vec2(1.,1.12); float r=length(to);
+    if(r<uEye.z*2.6){
+      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+16.)*2.3-uTime*(.26+.42/(reach+.4)),wander=midUp*.55+smallUp*.3;
+      float arm=fract((turn*2.+wind*2.)/6.2831853+wander*.11),thread=fract((turn*7.+wind*5.)/6.2831853+wander*.22);
+      float ring=smoothstep(2.5,1.4,reach)*smoothstep(.12,.32,reach)*uEye.w,swellUp=.5+.5*sin(turn*3.+wind*.7+r*.03);
+      float edge=1.-smoothstep(0.,.05+.09*swellUp+.02/reach,abs(arm-.5)),hair=1.-smoothstep(0.,.10,abs(thread-.5)),wash_=smoothstep(.5,.62,arm)*smoothstep(1.,.62,arm);
+      slope+=vec2(-to.y,to.x)/max(r,8.)*(smoothstep(0.,.5,arm)-smoothstep(.5,.62,arm)*1.2-.3)*ring*1.7;
+      lumen=ring*max(edge*(1.1-reach*.24),max(hair*step(.4,swellUp)*(.5-reach*.12),wash_*(.62-reach*.16)*(.4+lace.g*.9)));
+      air=max(air,ring*edge*.5);
+      depth=mix(depth,1.+.5*smoothstep(1.1,.05,reach),smoothstep(2.4,1.2,reach)*uEye.w);
+    }
   }
   depth+=midUp*uDepthNoise*(1.-depth);
   int marked=marks(ground.b);
@@ -364,7 +374,7 @@ void main(){
   }
 
   float surf=0.,bare=0.;
-  if(uRoll.z>0.&&shore>0.&&shore<14.){
+  if(uRoll.w>0.&&shore>0.&&shore<14.){
     float clock=fract(crest.x+.5+midUp*.03),up=clock<.5?smoothstep(.36,.5,clock):1.-smoothstep(.5,1.,clock);
     if((marks(texelFetch(uTerrain,here,0).b)&64)>0){
       float edge=mix(6.6,.4,up*(.55+.45*crest.y))+midUp*1.1+smallUp*.8;
@@ -377,10 +387,11 @@ void main(){
       if(shore<reach+.5) surf=1.-shore*.05;
       else if(shore<reach*2.+1.) surf=bare_*(.2+.4*up);
     }
-  } else if(uRoll.z<=0.&&shore<uShore.y&&shore>0.){
+  } else if(uRoll.w<=0.&&shore<uShore.y&&shore>0.){
     vec2 away=vec2(shoreAt(here+ivec2(3,0))-shoreAt(here-ivec2(3,0)),shoreAt(here+ivec2(0,3))-shoreAt(here-ivec2(0,3)))/6.;
     float exposed=clamp(.52-dot(away,uWind)*.55,.1,1.)*uShore.x;
     float breath=.5+.5*sin(uTime*.9+world.x*.05+world.y*.03+midUp*.9);
+    if(uRoll.z>0.) breath=mix(breath,clamp(back*1.3,0.,1.),.7*min(1.,uRoll.z));
     float reach=.6+uShore.z*exposed*(.35+.65*breath)+smallUp*1.2;
     float second=reach+(uShore.w*exposed)*(1.35-breath*.7)+midUp*1.5;
     if(shore<reach+.6) surf=1.05-shore*.05;
@@ -434,6 +445,7 @@ void main(){
     float live=froth.r*.9+(air*.6+min(.5,abs(raised)*1.4))*(.25+lace.b*1.1)+max(0.,surf)*.5;
     live+=smoothstep(uBloom.y,uBloom.y+.35,midUp+smallUp*.6+gust*.12)*.55*uBloom.z;
     live*=uBloom.x;
+    live=max(live,lumen*(.75+lace.b*.55));
     if(live>churn*.85+.12) result=mix(result,uBloomColor[live>churn*.7+.52?1:0],foam>1.?.35:.85);
   }
   float sheet=1.;

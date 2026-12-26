@@ -332,6 +332,8 @@ export class Sea {
     this.hour = hour;
   }
 
+  flare(x, y, radius, power, near, bright) { this.flash = { path: [x + MARGIN, y + MARGIN, radius, power], gild: new Float32Array([...rgb(near), ...rgb(bright)]) }; }
+
   colours() {
     const { state, hour } = this, dawn = state.dawn, steps = state.ramp.length, last = i => Math.min(steps - 1, i);
     const at = (day, first) => { const b = rgb(day); if (!first || hour >= 1) return b; const a = rgb(first); return b.map((v, i) => a[i] + (v - a[i]) * hour); };
@@ -364,7 +366,7 @@ export class Sea {
     gl.uniform2f(u.uWind, Math.cos(state.wind), Math.sin(state.wind));
     gl.uniform4f(u.uStroke, state.chop.cover, state.rollers.cover, state.shoal[0], state.shoal[1]);
     gl.uniform2iv(u.uMid, this.moved);
-    gl.uniform3fv(u.uAmbient, ambient);
+    gl.uniform3fv(u.uAmbient, state.land || ambient);
     gl.uniform3fv(u.uHull, hull);
     gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
     const eye = state.eye;
@@ -381,8 +383,9 @@ export class Sea {
     gl.uniform3fv(u.uShade, k.shade);
     gl.uniform4fv(u.uDawn, k.dawn);
     gl.uniform3fv(u.uCool, k.cool);
-    gl.uniform4fv(u.uPath, k.path);
-    gl.uniform3fv(u.uGild, k.gild);
+    gl.uniform4fv(u.uPath, this.flash?.path || k.path);
+    gl.uniform3fv(u.uGild, this.flash?.gild || k.gild);
+    this.flash = null;
     gl.uniform1f(u.uLustre, state.lustre ?? 1);
     gl.uniform4fv(u.uStrength, state.strength);
     gl.uniform2fv(u.uSun, state.sun);

@@ -8,7 +8,6 @@ import harbour as H
 import life
 import palette
 import sector2
-import sector3
 from palette import ART
 
 COLOURS = [(f"{r} {i}", c) for r, cols in palette.RAMPS.items() for i, c in enumerate(cols)]
@@ -85,4 +84,4 @@ def creatures():
 
 
 JOBS = {**{f"yard/{n}": chunk(n, sector2.CHUNKS) for n in sector2.CHUNKS}, "yard/cranes": cranes, "yard/boats": boats,
-        **{f"crown/{n}": chunk(n, sector3.CHUNKS) for n in sector3.CHUNKS}, "crown/wrecks": wrecks, "crown/creatures": creatures}
+        "crown/wrecks": wrecks, "crown/creatures": creatures}
