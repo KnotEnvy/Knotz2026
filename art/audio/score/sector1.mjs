@@ -70,10 +70,10 @@ function verse2(b) {
   verseBed(b, VERSE2, BASS_A2, true);
   const m = line(THEME_A2), harmony = line(`F#4:3 A4:3 C#5:2 | D5:5 D5:1 D5:2 | C#5:6 D5:1 C#5:1 | B4:3 A4:3 F#4:2
     | F#4:3 A4:3 C#5:2 | D5:5 G5:1 D5:2 | G5:3 G5:3 E5:2 | F#5:7 r:1`);
-  b.lead('ldsyn', 0, m); b.guitarLead('ldgtr', 0, m, { pan: 0.25 }); b.play('brass', 'trpts', 0, harmony, { kind: 'trumpets', vel: 0.55 });
+  b.lead('ldsyn', 0, m); b.guitarLead('ldgtr', 0, shift(m, 0, 0, 1.12), { pan: 0.25 }); b.play('brass', 'trpts', 0, harmony, { kind: 'trumpets', vel: 0.42 });
   b.play('strings', 'vlns', 0, m, { attack: 0.05 });
-  const c = line(COUNTER_A); b.play('brass', 'horns', 0, c, { kind: 'horns', vel: 0.72 }); b.play('strings', 'celli', 0, c, { kind: 'celli', attack: 0.06, vel: 0.8 });
-  b.play('strings', 'ost', 0, arpNotes(VERSE2, '0010001000100121', 57, 0.75), { kind: 'violas', attack: 0.012, release: 0.05, marcato: 0.6, vib: 0 });
+  const c = line(COUNTER_A); b.play('brass', 'horns', 0, c, { kind: 'horns', vel: 0.5 }); b.play('strings', 'celli', 0, c, { kind: 'celli', attack: 0.06, vel: 0.65 });
+  b.play('strings', 'ost', 0, arpNotes(VERSE2, '0010001000100121', 57, 0.55), { kind: 'violas', attack: 0.012, release: 0.05, marcato: 0.6, vib: 0 });
   riser(b, 'fx', 32, 1.5, 0.4);
 }
 function chorus(b) {

@@ -13,7 +13,7 @@ export const MANIFEST = {
   "music-sector1": {
    "channels": 2,
    "seconds": 213.6,
-   "bytes": 2955984
+   "bytes": 2957976
   },
   "music-vesper": {
    "channels": 2,
@@ -158,8 +158,8 @@ export const MANIFEST = {
        "seconds": 6.4,
        "full": 8.2,
        "bytes": {
-        "core": [ 0, 99648 ],
-        "fire": [ 99648, 114816 ]
+        "core": [ 0, 99696 ],
+        "fire": [ 99696, 114840 ]
        }
       } ]
     },
@@ -172,8 +172,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 14.6,
        "bytes": {
-        "core": [ 214464, 191448 ],
-        "fire": [ 405912, 216360 ]
+        "core": [ 214536, 191520 ],
+        "fire": [ 406056, 216384 ]
        }
       } ]
     },
@@ -186,8 +186,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 14.6,
        "bytes": {
-        "core": [ 622272, 187560 ],
-        "fire": [ 809832, 218256 ]
+        "core": [ 622440, 188664 ],
+        "fire": [ 811104, 218784 ]
        }
       } ]
     },
@@ -200,8 +200,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 12.82,
        "bytes": {
-        "core": [ 1028088, 176592 ],
-        "fire": [ 1204680, 200400 ]
+        "core": [ 1029888, 176616 ],
+        "fire": [ 1206504, 200352 ]
        }
       },
       {
@@ -209,8 +209,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 14.6,
        "bytes": {
-        "core": [ 1405080, 192696 ],
-        "fire": [ 1597776, 213816 ]
+        "core": [ 1406856, 192792 ],
+        "fire": [ 1599648, 213792 ]
        }
       } ]
     },
@@ -223,8 +223,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 14.6,
        "bytes": {
-        "core": [ 1811592, 185064 ],
-        "fire": [ 1996656, 198264 ]
+        "core": [ 1813440, 185112 ],
+        "fire": [ 1998552, 198264 ]
        }
       } ]
     },
@@ -237,8 +237,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 12.82,
        "bytes": {
-        "core": [ 2194920, 160080 ],
-        "fire": [ 2355000, 194160 ]
+        "core": [ 2196816, 160128 ],
+        "fire": [ 2356944, 194208 ]
        }
       },
       {
@@ -246,8 +246,8 @@ export const MANIFEST = {
        "seconds": 12.8,
        "full": 14.6,
        "bytes": {
-        "core": [ 2549160, 182760 ],
-        "fire": [ 2731920, 224064 ]
+        "core": [ 2551152, 182736 ],
+        "fire": [ 2733888, 224088 ]
        }
       } ]
     }
