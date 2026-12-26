@@ -1,5 +1,5 @@
 """Fleet gun houses, sixteen headings each, told apart by outline and barrel count: one void lance, two flak needles
-between drum ears, three rifles in an angular house, five stubs fanned from a half drum, six tubes in a flat rack."""
+between drum ears, three rifles in an angular house, three stubby muzzles splayed from a wedge casing, six tubes in a flat rack."""
 import numpy as np
 
 import forge
@@ -47,15 +47,16 @@ def triple(m):
 
 def fan(m):
     _base(m, 7.6)
-    arc = [(np.cos(a) * 8, np.sin(a) * 6.6 + .6) for a in np.linspace(np.pi, 2 * np.pi, 9)]
-    house = arc + [(8, 4.4), (6.4, 6.4), (-6.4, 6.4), (-8, 4.4)]
-    m.slab(house, 1.8, 5.2, "gunmetal", "house", inset=.2, base=3.6, gain=3.6)
-    for a in (-52, -26, 0, 26, 52):
+    nose = [(np.sin(a) * 9.6, -np.cos(a) * 9.6 + 2.4) for a in np.radians(np.linspace(-52, 52, 7))]
+    house = nose + [(5, 6.6), (-5, 6.6)]
+    for a in (-36, 0, 36):
         s, c = np.sin(np.radians(a)), -np.cos(np.radians(a))
-        _tube(m, s * 4.5, c * 4.5 + 1, s * 14.4, c * 14.4 + 1, 3.6, 1.2, 1.5, f"stub{a}", base=4.5)
-        _tube(m, s * 13.2, c * 13.2 + 1, s * 15.6, c * 15.6 + 1, 3.6, 1.6, 1.8, f"tip{a}", base=2.0)
-    m.slab(ngon(0, 1.6, 4.4, 10), 5.2, 7.6, "gunmetal", "drum", inset=.28, base=4.3, gain=3.6)
-    m.paint([(-9, 3.4), (9, 3.4), (9, 5.4), (-9, 5.4)], "amber", "house", level=2)
+        _tube(m, s * 8, c * 8 + 2.4, s * 15.4, c * 15.4 + 2.4, 3.6, 1.6, 1.8, f"stub{a}", base=4.6, weight=2.2)
+        _tube(m, s * 14.4, c * 14.4 + 2.4, s * 16.4, c * 16.4 + 2.4, 3.6, 2.2, 2.0, f"tip{a}", base=1.8, weight=2.2)
+    m.slab(house, 1.8, 5.6, "gunmetal", "house", inset=.14, base=4.0, gain=3.6)
+    m.slab(ngon(0, 2.2, 3.6, 10), 5.6, 7.0, "gunmetal", "drum", inset=.24, base=4.3, gain=3.6)
+    m.paint([(np.sin(a) * r, -np.cos(a) * r + 2.4) for r, run in ((8.2, np.radians(np.linspace(-50, 50, 7))), (6.2, np.radians(np.linspace(50, -50, 7)))) for a in run],
+            "amber", "house", level=2)
 
 
 def flak(m):

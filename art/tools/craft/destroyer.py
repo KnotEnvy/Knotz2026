@@ -8,13 +8,13 @@ from forge import Model, SPINE, ngon, rect
 from craft import monsoon, navy, ship
 from craft.monsoon import COS, SIN
 
-SIZE = (59, 145)
+SIZE = (59, 149)
 DECK = 6.0
-CENTRE = (29.5, 72.5 + DECK * SIN)
-MID = (29, 72)
+CENTRE = (29.5, 74.5 + DECK * SIN)
+MID = (29, 74)
 MOUNTS = [(0, -40), (0, -3), (0, 36)]
 SEAT = 8.0
-DECKLINE = [(0, -66), (4.5, -60), (8.8, -52), (13, -42), (16.6, -28), (18.6, -12), (19.4, 8), (19.4, 26), (18.6, 42), (16.8, 54), (14.6, 65)]
+DECKLINE = [(0, -71), (2.4, -64), (5.6, -55), (9.4, -45), (13.2, -34), (16.4, -22), (18.6, -9), (19.4, 6), (19.2, 22), (17.8, 38), (15.2, 52), (11.8, 66)]
 
 
 def Y(dy, z=DECK):
@@ -28,8 +28,8 @@ def plan(points):
 
 def model():
     m = Model()
-    ship.hull(m, DECKLINE, Y, DECK, flare=1.17, bow_back=3.5)
-    ship.forecastle(m, DECKLINE, Y, DECK, DECK + 3, -27)
+    ship.hull(m, DECKLINE, Y, DECK, flare=1.2, bow_back=5, stern_back=2, knuckle=True, plate=2.1)
+    ship.forecastle(m, DECKLINE, Y, DECK, DECK + 3, -27, plate=2.3)
 
     # bridge: deckhouse, a tall bridge with wings, the director on its roof
     m.slab(plan([(-8, -29), (8, -29), (12.5, -24), (12.5, -13), (-12.5, -13), (-12.5, -24)]), DECK, DECK + 5, "gunmetal", "bridge",
@@ -60,8 +60,8 @@ def model():
     m.slab(plan(rect(-10, 46.5, 10, 52)), DECK, DECK + 4.5, "gunmetal", "house", inset=.1, base=3.5, gain=4, layer="super")
 
     for x in (-1, 1):
-        m.paint(plan([(x * 14.6, 60), (x * 10.6, 60), (x * 5.6, 65.5), (x * 9.6, 65.5)]), "amber", "deck", level=2)
-        m.paint(plan([(x * 7.6, 60), (x * 3.6, 60), (x * -1.4, 65.5), (x * 2.6, 65.5)]), "amber", "deck", level=2)
+        m.paint(plan([(x * 12.4, 61), (x * 8.8, 61), (x * 4.4, 66.5), (x * 8, 66.5)]), "amber", "deck", level=2)
+        m.paint(plan([(x * 6.4, 61), (x * 2.8, 61), (x * -1.6, 66.5), (x * 2, 66.5)]), "amber", "deck", level=2)
     return m
 
 
@@ -71,15 +71,16 @@ def details(r, turn, k, state):
     def on(x, dy, z=DECK):
         return monsoon.project((x, Y(dy), z), turn, CENTRE)
 
-    ship.plating(r, at, [(-16, 17), (-12, 33), (4, 55), (-7, -13)], [-26, 6, 29, 49], 20)
+    ship.dress(r, MID, planked=[(-70, -28), (30, 66)], plates=[(-19, -12, -6, 1, 1), (7, -10, 19, 2, 0), (-19, 14, -8, 30, 0), (8, 18, 19, 32, 1), (-8, 1, 8, 13, 1)],
+               glints=[(-13, -30), (-16, -6), (-15, 36), (5, 44), (-5, -61)])
     # forecastle: hawse pipes, chains, pennant number and the breakwater
     for s in (1, -1):
-        x, y = on(3.2 * s, -59, 9)
+        x, y = on(2.4 * s, -62, 9)
         monsoon.paint(r, x, y, "0")
-        monsoon.line(r, (x, y - 1), (x - 2 * s, y - 4), "52")
+        monsoon.line(r, (x, y - 1), (x - s, y - 5), "52")
     monsoon.stamp(r, (MID[0] - 3, on(0, -56, 9)[1] - 1), ["..t.ttt", ".tt...t", "..t..t.", "..t..t.", ".ttt.t."], layer="markings", only="solid")
     for s in (1, -1):
-        a, b = on(0, -51.5, 9), on(11 * s, -45.5, 9)
+        a, b = on(0, -52, 9), on(8 * s, -46, 9)
         monsoon.line(r, a, b, "5", layer="deck")
         monsoon.line(r, (a[0], a[1] + 1), (b[0], b[1] + 1), "1", layer="deck")
 
@@ -126,7 +127,7 @@ def details(r, turn, k, state):
         monsoon.line(r, (x + 3 * s, MID[1] + 52), (x + 3 * s, MID[1] + 62), "2")
     monsoon.stamp(r, at(-3, 54), ["..t.ttt", ".tt...t", "..t..t.", "..t..t.", ".ttt.t."], layer="markings", only="solid")
 
-    ship.weather(r, on, DECKLINE, DECK, [-44, -30, -6, 18, 34, 52], rust=[-57, 2, 41])
+    ship.weather(r, on, DECKLINE, DECK, [-44, -30, -6, 18, 34, 52], rust=[-55, 2, 41])
 
 
 WOUNDS = [(-7, 24), (10, -17), (-11, 47), (9, 12)]
@@ -160,9 +161,9 @@ BRIDGE = [
     ".....11111111111110......",
 ]
 PIECES = [
-    [(0, 0), (59, 0), (59, 51), (46, 54), (40, 50), (35, 56), (29, 52), (23, 58), (17, 53), (11, 57), (0, 54)],
-    [(0, 54), (11, 57), (17, 53), (23, 58), (29, 52), (35, 56), (40, 50), (46, 54), (59, 51), (59, 89), (48, 93), (41, 89), (34, 95), (27, 90), (20, 94), (13, 88), (0, 92)],
-    [(0, 92), (13, 88), (20, 94), (27, 90), (34, 95), (41, 89), (48, 93), (59, 89), (59, 145), (0, 145)],
+    [(0, 0), (59, 0), (59, 53), (46, 56), (40, 52), (35, 58), (29, 54), (23, 60), (17, 55), (11, 59), (0, 56)],
+    [(0, 56), (11, 59), (17, 55), (23, 60), (29, 54), (35, 58), (40, 52), (46, 56), (59, 53), (59, 91), (48, 95), (41, 91), (34, 97), (27, 92), (20, 96), (13, 90), (0, 94)],
+    [(0, 94), (13, 90), (20, 96), (27, 92), (34, 97), (41, 91), (48, 95), (59, 91), (59, 149), (0, 149)],
 ]
 
 

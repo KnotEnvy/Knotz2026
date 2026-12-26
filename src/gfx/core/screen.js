@@ -15,7 +15,7 @@ void main(){
   vec2 p=uSource.xy+k*uSource.zw,scale=uField.zw/uSource.zw;
   vec2 cell=floor(p),f=p-cell;
   vec2 soft=clamp(f*scale,0.,.5)+clamp((f-1.)*scale+.5,0.,.5);
-  vec3 c=texture(uImage,(cell+soft)/vec2(textureSize(uImage,0))).rgb;
+  vec3 c=scale==floor(scale)?texelFetch(uImage,ivec2(cell),0).rgb:textureLod(uImage,(cell+soft)/vec2(textureSize(uImage,0)),0.).rgb;
   if(uDusk>0.){
     float k=dot(c,vec3(.3,.55,.15))*4.6;
     vec3 night=vec3(.039,.047,.102),low=vec3(.067,.086,.173),mid=vec3(.102,.133,.243),high=vec3(.149,.196,.329),top=vec3(.188,.282,.478);
@@ -58,7 +58,12 @@ export class Screen {
     this.around = { x: Math.ceil(x / this.scale), y: Math.ceil(y / this.scale), w: Math.ceil(wide / this.scale) + 1, h: Math.ceil(tall / this.scale) + 1 };
   }
 
-  show(image, field, source, flash = [0, 0, 0, 0], dusk = 0) {
+  beside() {
+    const { x, y, w, h } = this.field, { width, height } = this.canvas, left = Math.max(0, x), right = Math.min(width, x + w), top = Math.max(0, y), bottom = Math.min(height, y + h);
+    return [[0, 0, left, height], [right, 0, width - right, height], [left, 0, right - left, top], [left, bottom, right - left, height - bottom]].filter(r => r[2] > 0 && r[3] > 0);
+  }
+
+  show(image, field, source, flash = [0, 0, 0, 0], dusk = 0, parts = null) {
     const { gpu, canvas } = this, gl = gpu.gl;
     gpu.into(null);
     gpu.blend('none');
@@ -68,6 +73,13 @@ export class Screen {
     gl.uniform2f(u.uWindow, canvas.width, canvas.height);
     gl.uniform4fv(u.uFlash, flash);
     gl.uniform1f(u.uDusk, dusk);
-    gpu.fill();
+    gl.enable(gl.SCISSOR_TEST);
+    for (const [x, y, w, h] of parts || [[field.x, field.y, field.w, field.h]]) {
+      const left = Math.max(0, Math.floor(x)), top = Math.max(0, Math.floor(y)), right = Math.min(canvas.width, Math.ceil(x + w)), bottom = Math.min(canvas.height, Math.ceil(y + h));
+      if (right <= left || bottom <= top) continue;
+      gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
+      gpu.fill();
+    }
+    gl.disable(gl.SCISSOR_TEST);
   }
 }

@@ -1,10 +1,12 @@
-import { SR, clamp, compress, db, eq, hz, mixInto, mixPan, mixStereo, rng, saturate, secs } from './dsp.mjs';
+import { SR, clamp, compress, db, eq, hz, mixPan, mixStereo, rng, saturate, secs } from './dsp.mjs';
 import { chorus, echo, monoBelow, reverb, widen } from './space.mjs';
 import { integrated } from './meter.mjs';
 import { DRUM_PAN, drum, timp } from '../instruments/drums.mjs';
 import { amp, ensemble, legatoString, pluck } from '../instruments/strings.mjs';
 import { brass, choir, whistleFlute } from '../instruments/winds.mjs';
-import { bassSynth, bell, epiano, leadLine, marimba, pad, piano, pluckSynth } from '../instruments/keys.mjs';
+import { brassLine, leadVoice, stringLine } from '../instruments/lines.mjs';
+import { perform, solo } from './perform.mjs';
+import { bassSynth, bell, epiano, marimba, pad, piano, pluckSynth } from '../instruments/keys.mjs';
 
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export function note(name) {
@@ -90,14 +92,17 @@ export class Band {
     }
   }
   guitarLead(name, startBar, notes, o = {}) {
-    const seq = notes.map(n => ({ t: this.t(this.bar(startBar) + n.b) + 0.004, d: n.d * this.beat, p: n.p, v: n.v, slide: n.slide, scoop: n.scoop, pick: o.pick }));
+    const seq = this.cast(notes, startBar, o.feel).map(n => ({ ...n, t: n.t + 0.004, pick: o.pick }));
     const s = legatoString(seq, this.n / SR, { r: this.r, ...o }); amp(s, { gain: o.gain ?? 20, tone: 0.45, low: 170, level: 0.5, tight: 0.8 });
     this.put(name, s, 0, 1, o.pan || 0);
   }
-  lead(name, startBar, notes, o = {}) {
-    this.put(name, leadLine(notes.map(n => ({ t: this.t(this.bar(startBar) + n.b), d: n.d * this.beat, p: n.p, v: n.v, scoop: n.scoop })), this.n / SR, { r: this.r, ...o }), 0);
-  }
+  cast(notes, startBar, feel = {}) { return perform(notes, this.beat, feel).map(n => ({ ...n, t: this.t(this.bar(startBar) + n.b), d: n.d * this.beat })); }
+  lead(name, startBar, notes, o = {}) { this.put(name, leadVoice(this.cast(notes, startBar, o.feel), this.n / SR, { r: this.r, ...o }), 0); }
   play(kind, name, startBar, notes, o = {}) {
+    if ((kind === 'brass' || kind === 'strings') && !o.stab && !o.trem && !o.marcato && !o.swell && !o.block && solo(notes)) {
+      const from = this.t(this.bar(startBar)), sung = this.cast(notes, 0, { bend: 1, falls: kind === 'brass' ? 0.8 : 0, ...o.feel }), length = Math.max(...sung.map(n => n.t + n.d)) + (o.release ?? 0.12) * 7 + 0.1;
+      this.put(name, (kind === 'brass' ? brassLine : stringLine)(sung, length, { r: this.r, ...o, v: o.vel ?? 0.95 }), from, 1); return;
+    }
     const make = {
       strings: (p, dur, v) => ensemble({ p, dur, v, r: this.r, ...o }), brass: (p, dur, v) => brass({ p, dur, v, r: this.r, ...o }), choir: (p, dur, v) => choir({ p, dur, v, r: this.r, ...o }),
       pad: (p, dur, v) => pad({ p, dur, v, r: this.r, ...o }), pluck: (p, dur, v) => pluckSynth({ p, dur, v, r: this.r, ...o }), marimba: (p, dur, v) => marimba({ p, v, r: this.r }), bell: (p, dur, v) => bell({ p, v, r: this.r, ...o }),

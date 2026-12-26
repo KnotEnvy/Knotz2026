@@ -5,7 +5,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { f32, loadPieces } from './lib/files.mjs';
 
 const root = resolve(import.meta.dirname, '../..'), cache = join(root, 'artifacts/audio/render');
-async function job({ kind, name, section }) {
+async function job({ kind, name, section, part }) {
   if (kind === 'music') {
     const { Band } = await import('./lib/band.mjs'), piece = (await loadPieces())[name], s = piece.sections[section];
     const b = new Band({ bpm: piece.bpm, bars: s.bars, tail: piece.tail ?? 1.8, seed: name + section });
@@ -16,10 +16,10 @@ async function job({ kind, name, section }) {
     const { renderCue } = await import('./sfx/index.mjs'); for (const f of readdirSync(cache)) if (f.startsWith(`sfx.${name}.`) && /^\d+\.\d\.f32$/.test(f.slice(name.length + 5))) rmSync(join(cache, f)); renderCue(name).forEach((v, i) => f32(join(cache, `sfx.${name}.${i}.${v.length}.f32`), v));
   } else if (kind === 'ambience') {
     const loops = (await import('./ambience/index.mjs')).default; f32(join(cache, `amb.${name}.f32`), loops[name].render());
-  }
+  } else return (await import('./pack.mjs')).packUnit({ part, name });
 }
 if (!isMainThread) {
-  try { await job(workerData); parentPort.postMessage('ok'); } catch (e) { parentPort.postMessage(e.stack || String(e)); }
+  try { parentPort.postMessage({ value: await job(workerData) }); } catch (e) { parentPort.postMessage({ error: e.stack || String(e) }); }
 } else {
   const only = process.argv.slice(2).filter(a => !a.startsWith('-')), wants = k => !only.length || only.some(o => k === o || k.startsWith(o + '.'));
   mkdirSync(cache, { recursive: true });
@@ -29,16 +29,18 @@ if (!isMainThread) {
   for (const name of sfx) if (wants('sfx.' + name)) jobs.push({ kind: 'sfx', name });
   const amb = Object.keys((await import('./ambience/index.mjs')).default);
   for (const name of amb) if (wants('ambience.' + name)) jobs.push({ kind: 'ambience', name });
-  if (!process.argv.includes('--pack-only')) {
-    const t0 = Date.now(); let next = 0, failed = 0;
-    await Promise.all(Array.from({ length: Math.min(jobs.length, Math.max(1, availableParallelism() - 4)) }, async () => {
-      while (next < jobs.length) {
-        const j = jobs[next++], t = Date.now();
-        const m = await new Promise(done => { const w = new Worker(new URL(import.meta.url), { workerData: j }); let r; w.on('message', v => { r = v; }); w.on('error', e => done(e.stack)); w.on('exit', () => done(r)); });
-        if (m !== 'ok') { failed++; console.error('FAILED', j, m); } else if (Date.now() - t > 8000) console.log(j.kind, j.name, j.section || '', ((Date.now() - t) / 1000).toFixed(1) + 's');
+  const perform = async list => {
+    const t0 = Date.now(), results = []; let next = 0, failed = 0;
+    await Promise.all(Array.from({ length: Math.min(list.length, Number(process.env.JOBS) || Math.max(1, availableParallelism() - 4)) }, async () => {
+      while (next < list.length) {
+        const i = next++, j = list[i], t = Date.now();
+        const m = await new Promise(done => { const w = new Worker(new URL(import.meta.url), { workerData: j }); let r = { error: 'no result' }; w.on('message', v => { r = v; }); w.on('error', e => done({ error: e.stack })); w.on('exit', () => done(r)); });
+        if (m.error) { failed++; console.error('FAILED', j, m.error); } else if (Date.now() - t > 8000) console.log(j.kind, j.name, j.section || '', ((Date.now() - t) / 1000).toFixed(1) + 's');
+        results[i] = m.value;
       }
     }));
-    console.log(`${jobs.length} jobs in ${((Date.now() - t0) / 1000).toFixed(0)}s`); if (failed) process.exit(1);
-  }
-  if (!process.argv.includes('--no-pack')) await (await import('./pack.mjs')).pack();
+    console.log(`${list.length} jobs in ${((Date.now() - t0) / 1000).toFixed(0)}s`); if (failed) process.exit(1); return results;
+  };
+  if (!process.argv.includes('--pack-only')) await perform(jobs);
+  if (!process.argv.includes('--no-pack')) { const { packUnits, writePack } = await import('./pack.mjs'), units = await packUnits(); writePack(units, await perform(units.map(u => ({ kind: 'pack', ...u })))); }
 }

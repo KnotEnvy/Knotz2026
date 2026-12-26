@@ -45,7 +45,10 @@ float bayer(ivec2 p){
 const FRAGMENT = BAYER + `
 uniform sampler2DArray uAtlas;
 uniform sampler2D uLight;
+uniform sampler2D uMirror;
 uniform vec3 uAmbient;
+uniform float uHard;
+uniform float uGloss;
 flat in ivec2 vSource;
 flat in ivec2 vBox;
 flat in uvec4 vInfo;
@@ -78,6 +81,13 @@ void main(){
   c.a*=vTint.a;
   if((flags&${LIT}u)!=0u){
     ivec2 here=ivec2(gl_FragCoord.xy);
+    if(uHard>0.) c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),uHard);
+    if(uGloss>0.){
+      float top=max(c.r,max(c.g,c.b)),grey=1.-min(1.,(top-min(c.r,min(c.g,c.b)))*2.2),facet=smoothstep(.22,.6,top)*grey*uGloss;
+      ivec2 size=textureSize(uMirror,0);
+      vec3 seen=texelFetch(uMirror,((here+ivec2(top*70.,top*130.))>>2)%size,0).rgb;
+      c.rgb=mix(c.rgb,c.rgb*.45+seen*(.4+top*.55),facet);
+    }
     vec3 light=texelFetch(uLight,here>>1,0).rgb;
     light=floor(light*5.+bayer(here)*.35+.2)/5.;
     c.rgb=min(c.rgb*(uAmbient+light*1.15)+light*c.rgb*c.rgb*.35,1.);
@@ -171,7 +181,7 @@ export class Batch {
     const gl = gpu.gl;
     this.gpu = gpu;
     this.atlas = atlas;
-    this.program = gpu.program('sprite', VERTEX, FRAGMENT, ['uAtlas', 'uLight']);
+    this.program = gpu.program('sprite', VERTEX, FRAGMENT, ['uAtlas', 'uLight', 'uMirror']);
     this.vao = gl.createVertexArray();
     this.buffer = gl.createBuffer();
     this.size = 0;
@@ -194,10 +204,12 @@ export class Batch {
     for (const layer of layers) if (layer.count) gl.bufferSubData(gl.ARRAY_BUFFER, layer.offset, layer.bytes, 0, layer.count * STRIDE);
   }
 
-  draw(layer, target, { origin = 0, originY = origin, light, ambient = [1, 1, 1], blend = 'over' }) {
+  draw(layer, target, { origin = 0, originY = origin, light, ambient = [1, 1, 1], blend = 'over', hard = 0, gloss = 0, mirror = light }) {
     if (!layer.count) return;
     const gl = this.gpu.gl, at = layer.offset;
-    const u = this.gpu.use(this.program, this.atlas.texture, light);
+    const u = this.gpu.use(this.program, this.atlas.texture, light, mirror);
+    gl.uniform1f(u.uHard, hard);
+    gl.uniform1f(u.uGloss, gloss);
     gl.uniform2f(u.uSize, target.w, target.h);
     gl.uniform2f(u.uOrigin, origin, originY);
     gl.uniform3fv(u.uAmbient, ambient);

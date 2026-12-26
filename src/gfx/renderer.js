@@ -10,6 +10,7 @@ import { words } from './core/text.js';
 import { drawHud } from './hud.js';
 import { drawSides, sidesKey } from './sides.js';
 import { actorFor, sectorFor, allSectors } from './registry.js';
+import { Quality } from './quality.js';
 import { lightningAt } from '../timeline.js';
 import './actors/index.js';
 import './fx/index.js';
@@ -21,6 +22,7 @@ const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
 const ORDER = ['wash', 'low', 'air', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
 const STEP = 1 / 120;
+const SETTLED = 40;
 const CRAFT_LIGHT = .62;
 const SWING = .7;
 const HERO_LIGHT = .84;
@@ -44,6 +46,8 @@ export class Renderer {
     this.stats = { frames: 0, sprites: 0, calls: 0 };
     this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, across: 0, drift: 0, time: 0, dt: 0 };
     Object.assign(this.view, this.layers);
+    this.quality = new Quality();
+    this.boxAge = 0;
     this.stage = 0;
     this.lastRun = 0;
     this.flow = { ahead: 0, across: 0, wantAhead: 0, wantAcross: 0, y: 0, x: 0 };
@@ -56,6 +60,9 @@ export class Renderer {
     this.atlas = await new Atlas(new URL('../../assets/atlas/', import.meta.url)).load(progress);
     this.sea.prepare(states);
     this.build();
+    const moved = () => { this.boxAge = 0; };
+    addEventListener('resize', moved);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(moved).observe(this.canvas);
     this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.lost = true; });
     this.canvas.addEventListener('webglcontextrestored', () => { this.gpu.reset(); this.build(); this.lost = false; this.redraw?.(); });
     return this;
@@ -67,6 +74,7 @@ export class Renderer {
     this.screen.build(gpu);
     this.scene = gpu.target(FULL_W, FULL_H, { linear: true });
     this.light = gpu.target(FULL_W >> 1, FULL_H >> 1);
+    this.backdrop = gpu.target(FULL_W, FULL_H);
     this.wideTarget = null;
     this.sea.state = states.lagoon;
     for (const entry of allSectors()) entry.build?.(gpu, this.batch, FULL_W, FULL_H);
@@ -98,14 +106,14 @@ export class Renderer {
     this.gpu.gl.readPixels(0, 0, 1, 1, this.gpu.gl.RGBA, this.gpu.gl.UNSIGNED_BYTE, pixel);
   }
 
-  fit() { this.screen.fit(this.box.getBoundingClientRect(), WIDTH, HEIGHT); }
+  fit() { this.screen.fit(this.box.getBoundingClientRect(), WIDTH, HEIGHT); this.boxAge = SETTLED; }
 
   toField(clientX, clientY) {
     const f = this.screen.css;
     return { x: (clientX - f.x) / f.w * WIDTH * 2, y: (clientY - f.y) / f.h * HEIGHT * 2 };
   }
 
-  reset() { this.fx.reset(); this.lights.reset(); this.stage = 0; }
+  reset() { this.held = 0; this.fx.reset(); this.lights.reset(); this.stage = 0; }
 
   enter(game) {
     this.stage = game.stage;
@@ -148,6 +156,10 @@ export class Renderer {
     this.lastGameScroll = game.scroll;
     dt = Math.min(.05, dt);
     const view = this.view, { sea, lights, fx, sector, layers } = this;
+    const now = performance.now(), quality = this.quality.step(now - this.lastDraw);
+    this.lastDraw = now;
+    sea.half = quality > 0;
+    fx.thin = quality ? .5 : 1;
     this.travel(game);
     Object.assign(view, { game, dt, model, time: game.time, reduced: this.reducedEffects, showHitbox: this.showHitbox });
     for (const name of ORDER) layers[name].clear();
@@ -183,11 +195,15 @@ export class Renderer {
     const base = (sector.lightning || [0, 0, 0]).map(v => v * blaze);
     gpu.into(this.light, [...base, 1]);
     batch.draw(lights.layer, this.light, { light: this.scene, blend: 'add' });
-    if (usesSea) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
-    else sector.render(this.scene, this.light, view);
+    const reuse = this.quality.level > 1 && !this.reused && this.held === this.stage;
+    if (reuse) gpu.copy(this.backdrop, this.scene, view.drift * (sector.still ? 0 : 1), view.slide * (sector.still ? 0 : 1));
+    if (!usesSea) sector.render(this.scene, this.light, view, reuse);
+    else if (!reuse) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
+    if (this.quality.level > 1 && !reuse) { gpu.copy(this.scene, this.backdrop); this.held = this.stage; }
+    this.reused = reuse;
     gpu.into(this.scene);
     for (const name of ORDER) {
-      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
+      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT), hard: sector.hard, gloss: name === 'air' ? sector.gloss : (sector.gloss || 0) * .35, mirror: sector.mirror?.() });
       if (name === 'air') sector.veil?.(this.scene, this.light, view);
     }
     this.stats.calls = batch.calls;
@@ -198,7 +214,7 @@ export class Renderer {
 
   present(game) {
     const { screen, view } = this;
-    this.fit();
+    if (--this.boxAge <= 0) this.fit();
     const force = this.reducedEffects ? 0 : Math.min(6, game.shake * .34), t = game.time * 47;
     const x = Math.round(Math.sin(t) * force), y = Math.round(Math.cos(t * 1.31) * force);
     const flash = this.reducedEffects ? 0 : Math.round(Math.max(0, game.flash - .3) * 6) / 6 * .5;
@@ -226,7 +242,7 @@ export class Renderer {
       batch.draw(wide, this.wideTarget, { light: this.light });
     }
     const s = screen.scale, field = screen.field;
-    screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h });
+    screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, 0, screen.beside());
   }
 
   page(paint) {
