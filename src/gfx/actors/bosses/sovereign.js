@@ -68,30 +68,31 @@ function remember(b) {
 }
 
 function sky(view, x, y, flash) {
-  const { air, time } = view, beat = time % 7.5, [first, last] = GLASS.tag('sheen');
-  const frame = beat < 0.55 ? Math.min(last, first + Math.floor(beat / 0.11)) : GLASS.at(time, 'day');
-  air.sprite(GLASS, frame, x, y, 0, WHITE, flash);
+  const { air, time } = view;
+  air.sprite(GLASS, GLASS.at(time, 'day'), x, y, 0, WHITE, flash);
   for (const [cloud, pace, dy] of DRIFT) within(air, CLOUD, cloud, x + Math.round((time * pace + cloud * 61) % 116) - 58, y + dy, x, y);
   if (time % 3.2 < 0.3) air.rect(x - 14, y - 3, 2, 1, WHITE);
 }
 
-function picture(b, view, x, y, memory, since, line, flash) {
+function picture(view, x, y, memory, down, line, flash) {
   if (!memory) {
     sky(view, x, y, flash);
     return;
   }
-  const down = Math.min(DRIFT_MOST, Math.floor(since * DRIFT_PACE));
   within(view.air, MEMORY, memory - 1, x, y + down, x, y, { flash, bottom: line });
 }
 
 function glass(b, view, x, y, flash) {
-  const { air, light } = view, since = b.age - b.memoryAt, line = TOP + Math.round((since / WIPE) * (SILL - TOP + 2));
+  const { air, light } = view, known = remember(b), since = b.age - b.memoryAt, down = Math.min(DRIFT_MOST, Math.floor(since * DRIFT_PACE));
+  const line = TOP + Math.round((since / WIPE) * (SILL - TOP + 2));
+  if (known.memory !== b.memory) Object.assign(known, { memory: b.memory, left: known.down ?? DRIFT_MOST });
+  known.down = down;
   if (b.memory && since < WIPE) {
-    picture(b, view, x, y, b.memory - 1, 9, SILL, flash);
-    picture(b, view, x, y, b.memory, since, line, flash);
+    picture(view, x, y, b.memory - 1, known.left, SILL, flash);
+    picture(view, x, y, b.memory, down, line, flash);
     air.rect(x - HALF, y + line, HALF * 2, 2, WHITE);
     light.add(x, y + line, 70, DAY, 0.8);
-  } else picture(b, view, x, y, b.memory, since, SILL, flash);
+  } else picture(view, x, y, b.memory, down, SILL, flash);
   if (b.memory) within(air, CRACKS, b.memory - 1, x, y, x, y);
 }
 
