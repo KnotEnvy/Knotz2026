@@ -463,6 +463,20 @@ def ending(w, h, state="landfall"):
     return a
 
 
+def interlude(w, h, frame=0):
+    """Between sector 3 and 4: the one picture, and the card over it."""
+    a = Art(w, h)
+    src = ase.Source(ART / "title/interlude.aseprite")
+    ox = 40 if wide(w) else 330
+    for layer in ("sky", "fleet", "sea", "wreck", "flight", "gate", "glow"):
+        a.blit(src.frame(frame, [layer])[:h, ox:ox + w])
+    mid = w // 2
+    write(a, mid, 26 if wide(w) else 18, "ACT II", "label", BRASS, DROP, "centre", track=2)
+    end = headline(a, mid, 40 if wide(w) else 32, "IRON MONSOON", 400 if wide(w) else 262, IVORY, "centre")
+    write(a, mid, end + 2, "The Crown was only the gate.", "text", c("ivory", 4), DROP, "centre")
+    return a
+
+
 def record(w, h, won):
     a = backdrop(w, h, strike=not won, flight_out=won)
     data = dict(score=1482500, grazes=127, rolls=12, lives=2, grade="A", sector=6) if won else dict(score=86120, grazes=41, rolls=4, lives=0, grade="C", sector=1)
