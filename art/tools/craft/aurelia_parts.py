@@ -184,47 +184,69 @@ def crane(pal):
     return s
 
 
-def throat(pal):
-    """The furnace mouth: fire seen from above, and the two-leaved bell that slides shut over it while the armour cycles. Shut, it is a grate: the fire shows through its slots and round its rim."""
-    size, c, r = 25, 12, 10.6
-    yy, xx = np.mgrid[0:size, 0:size]
-    d = np.hypot(xx - c, yy - c)
-    mouth = d < r
-    steel, brass = pal.ramp("steel"), pal.ramp("brass")
-    s = Sheet("bosses", "aurelia_throat", size, size, pal)
+CRAZE = [[(3, 6), (5, 9), (4, 12), (7, 15), (6, 18), (9, 20), (12, 19)], [(23, 31), (21, 28), (22, 25), (19, 22), (20, 19), (17, 17), (14, 18)], [(4, 30), (7, 28), (8, 25)], [(22, 5), (19, 8), (20, 11), (18, 13)]]
 
-    def frame(k, shut, ms):
-        gap = r * (1 - shut)
-        off = np.abs(xx - c) - gap
-        leaf = mouth & (off >= 0) & (d < r - 1.7 * shut)
-        slot = leaf & (off >= 2.5) & (off < 7.5) & (np.abs(np.abs(yy - c) - 4.5) < 1.2) & (d < r - 3.4)
-        slot |= leaf & (off >= 3.5) & (off < 8.5) & (yy == c)
-        fire = mouth & ~(leaf & ~slot)
-        glow, door = melt(fire, k, pal, cool=1 if shut >= 1 else 0, core=(c, c)) if fire.any() else blank(size, size), blank(size, size)
-        iron = leaf & ~slot
+
+def throat(pal):
+    """The hearth: melt seen from above through its firebars, and the two armoured leaves that slide shut over it while the armour holds. Shut, the fire shows through the louvres; shots craze the leaves in two stages before they give."""
+    w, h, cx, cy = 27, 37, 13, 18
+    yy, xx = np.mgrid[0:h, 0:w]
+    mouth = (np.abs(xx - cx) <= 12) & (np.abs(yy - cy) <= 17)
+    bars = mouth & ((yy - cy + 18) % 9 >= 7)
+    steel, brass = pal.ramp("steel"), pal.ramp("brass")
+    s = Sheet("bosses", "aurelia_throat", w, h, pal)
+
+    def frame(k, shut, ms, cracks=0):
+        gap = 12.6 * (1 - shut)
+        off = np.abs(xx - cx) - gap
+        leaf = mouth & (off >= 0)
+        slot = leaf & (off >= 2.5) & (off < 9.5) & ((yy - cy + 17) % 5 == 2)
+        split = np.zeros_like(mouth)
+        for line in CRAZE[:cracks * 2]:
+            for (x0, y0), (x1, y1) in zip(line, line[1:]):
+                n = max(abs(x1 - x0), abs(y1 - y0))
+                for t in range(n + 1):
+                    split[round(y0 + (y1 - y0) * t / n), round(x0 + (x1 - x0) * t / n)] = True
+        if cracks > 1:
+            split |= (np.hypot(xx - 9, yy - 20) < 2.6) | (np.hypot(xx - 19, yy - 21) < 2.2)
+        open_ = slot | (split & leaf)
+        fire = mouth & ~(leaf & ~open_)
+        glow, door = melt(fire, k, pal, cool=1 if shut >= 1 and not cracks else 0, core=(cx, cy)) if fire.any() else blank(w, h), blank(w, h)
+        iron = (leaf & ~open_) | (bars & ~leaf)
         door[iron] = (*steel[2], 255)
-        door[iron & (yy - c < -xx + c - 1)] = (*steel[3], 255)
-        door[iron & (yy - c > -xx + c + 9)] = (*steel[1], 255)
-        door[iron & (off < 1)] = (*brass[3], 255)
+        door[bars & ~leaf] = (*steel[1], 255)
+        door[bars & ~leaf & ((yy - cy + 18) % 9 == 7)] = (*steel[3], 255)
+        plate = leaf & ~open_
+        door[plate & ((yy - cy) + (xx - cx) < -12)] = (*steel[3], 255)
+        door[plate & ((yy - cy) + (xx - cx) > 14)] = (*steel[1], 255)
+        door[plate & (off < 1)] = (*brass[3], 255)
         under = np.zeros_like(slot)
-        under[1:] = slot[:-1]
-        door[iron & under] = (*steel[0], 255)
+        under[1:] = open_[:-1]
+        door[plate & under] = (*steel[0], 255)
         if shut >= 1:
-            door[iron & (xx == c)] = (*brass[4], 255)
-            door[iron & (xx == c + 1)] = (*steel[0], 255)
-            for bx, by in ((c - 6, c - 8), (c + 6, c - 8), (c - 6, c + 8), (c + 6, c + 8)):
+            door[plate & (xx == cx)] = (*brass[4], 255)
+            door[plate & (xx == cx + 1)] = (*steel[0], 255)
+            for bx, by in ((cx - 9, cy - 15), (cx + 9, cy - 15), (cx - 9, cy + 15), (cx + 9, cy + 15), (cx - 3, cy), (cx + 4, cy)):
                 door[by, bx] = (*brass[4], 255)
+        near = np.zeros_like(split)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            near |= np.roll(split, (dy, dx), (0, 1))
+        door[plate & near & ~split] = (*steel[0], 255)
+        glow[bars & ~leaf] = 0
         s.frame({"hull": door, "glow": glow}, ms)
 
     for k in range(4):
         frame(k, 0, 110)
     for shut in (.34, .67):
         frame(1, shut, 70)
-    for k in range(4):
-        frame(k, 1, 130)
+    for cracks in (0, 1, 2):
+        for k in range(4):
+            frame(k, 1, 130, cracks)
     s.tag("fire", 0, 3)
     s.tag("closing", 4, 5)
     s.tag("shut", 6, 9)
+    s.tag("crack_1", 10, 13)
+    s.tag("crack_2", 14, 17)
     return s
 
 
