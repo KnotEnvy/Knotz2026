@@ -763,7 +763,7 @@ def compose(c):
     marks = set_down(c, tone)
     head, foot = c.top - c.loop[1], c.top - c.loop[0]
     tone[:head] = tone[foot - head:foot]
-    net = ((tone >= DEEP + 4) | ((tone == DEEP + 3) & (ndimage.distance_transform_edt(tone >= DEEP + 3) > 5))) & ~c.land & ~c.bed.on
+    net = np.zeros(c.shape, bool)
     return np.clip(np.round(tone * 2).astype(int) + 1, 0, STEPS - 1), marks, net
 
 
