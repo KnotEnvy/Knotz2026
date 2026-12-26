@@ -24,7 +24,7 @@ function flak(h, view) {
   for (let at = 12, k = 0; at <= 528; at += 26, k++) {
     const reach = Math.min(540, ...h.gaps.map(gap => Math.abs(at - gap))) - h.gapW / 2;
     if (reach < 0 || h.age < reach / 1400) continue;
-    low.sprite(FUSE, first + (noise(k, beat) < 0.5 ? 0 : 1), view.px(at), y);
+    low.sprite(FUSE, first + Math.floor(noise(k, h.id) * 4) * 2 + (noise(k, beat) < 0.5 ? 0 : 1), view.px(at), y);
     if (last && k % 3 === 0) light.add(view.px(at), y, 34, '#ffb842', 0.45);
   }
 }

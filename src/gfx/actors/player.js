@@ -25,8 +25,8 @@ function pose(sprite, p) {
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
 
-const STUN = art('fx/stun_arc'), BLINK = rgba(255, 255, 255, 150);
-const SPARK = rgba(146, 198, 255), GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
+const STUN = art('fx/stun_arc'), FLICK = art('fx/muzzle_spark'), BLINK = rgba(255, 255, 255, 150);
+const GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
 const wards = { shield: 0, mirror: 0 }, STRUCK = 0.1, REST = 0, WORN = 1, FLASH = 2, SWEEP = 8, STATIONS = 6;
@@ -129,7 +129,11 @@ actor('player', (p, view) => {
     for (const name of p.shipId === 'kestrel' && p.level > 4 ? FAN : GUNS) {
       const [dx, dy] = craft.point(name, frame);
       hero.whole(muzzle, p.firePulse > 0.7 ? 0 : 1, x + dx, y + dy);
-      if (heft > 1 && p.firePulse > 0.7) for (const side of [-1, 1]) hero.rect(x + dx + side * 4 - (side < 0 ? heft - 1 : 0), y + dy, heft, 1, SPARK);
+      if (heft > 1 && p.firePulse > 0.7) {
+        const flick = FLICK.glow[FLICK.tag(heft > 2 ? 'three' : 'two')[0] + (Math.floor(time * 30) & 1)];
+        hero.frame(FLICK, flick, x + dx + 4, y + dy);
+        hero.frame(FLICK, flick, x + dx - 3, y + dy, FLIP);
+      }
     }
   for (const o of p.orbitals) hero.sprite(ORBITAL, 0, view.px(o.x), view.px(o.y), 0, o.cool > 0 ? 0xff707070 : WHITE);
   for (const kind in wards) wards[kind] = Math.max(0, wards[kind] - view.dt);

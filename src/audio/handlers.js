@@ -158,7 +158,7 @@ export const HANDLERS = {
   lanceFire: home(3, 'crown.lance', p('beam.fire')),
   laserFire: home(5, 'halcyon.beam', p('beam.fire')),
   lanceCancel: opening,
-  bossEnter: p('boss.enter', { x: 270 }),
+  bossEnter: c => c.arrival || c.play('boss.enter', { x: 270 }),
   bossPhase: (c, e, g) => {
     const last = Number(e.value) > 2;
     c.play(last ? 'boss.last' : 'boss.phase', { x: 270 });
