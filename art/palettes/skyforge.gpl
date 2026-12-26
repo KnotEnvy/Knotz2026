@@ -47,12 +47,12 @@ Columns: 9
 204 158 178	plum 7
  19  16  33	soot 0
  28  22  45	soot 1
- 40  30  57	soot 2
+ 37  28  54	soot 2
  56  41  70	soot 3
- 76  54  83	soot 4
-100  70  95	soot 5
-130  91 107	soot 6
-166 120 120	soot 7
+ 84  60  88	soot 4
+112  79 101	soot 5
+146 103 114	soot 6
+184 135 126	soot 7
  17  19  47	high 0
  26  28  64	high 1
  38  40  84	high 2
@@ -65,3 +65,12 @@ Columns: 9
 108  38  42	kiln 1
 162  62  42	kiln 2
 216 106  52	kiln 3
+ 13  24  42	mist 0
+ 19  36  55	mist 1
+ 27  50  69	mist 2
+ 38  67  84	mist 3
+ 56  89 102	mist 4
+ 92  78 160	bolt 0
+134 116 204	bolt 1
+184 168 238	bolt 2
+238 230 255	bolt 3
