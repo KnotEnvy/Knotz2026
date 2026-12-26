@@ -1,0 +1,41 @@
+GIMP Palette
+Name: Storm Atlas sector 1 The Shallows
+Columns: 8
+#
+ 11  36  66	water 0
+ 12  52  84	water 1
+ 14  70 102	water 2
+ 18  91 116	water 3
+ 28 113 128	water 4
+ 48 139 140	water 5
+ 82 162 146	water 6
+132 190 158	water 7
+176 214 180	foam 0
+220 236 206	foam 1
+248 250 230	foam 2
+ 20  66  84	reef 0
+ 40  90  92	reef 1
+ 84 112  96	reef 2
+134 138 104	reef 3
+ 98  76  76	sand 0
+146 116  94	sand 1
+186 154 112	sand 2
+214 186 134	sand 3
+232 212 162	sand 4
+ 12  30  42	jungle 0
+ 16  50  50	jungle 1
+ 26  76  54	jungle 2
+ 52 104  54	jungle 3
+ 98 136  54	jungle 4
+158 172  76	jungle 5
+212 204 112	jungle 6
+ 32  30  46	rock 0
+ 58  54  70	rock 1
+ 92  84  92	rock 2
+134 122 116	rock 3
+182 168 146	rock 4
+ 48  32  42	timber 0
+ 86  58  54	timber 1
+130  92  70	timber 2
+176 136  94	timber 3
+214 182 130	timber 4
