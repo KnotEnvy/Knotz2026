@@ -36,3 +36,4 @@ function gull(r, take) {
 }
 const c = (n, make, bank = 'combat') => ({ n, make, bank });
 export default { 'shot.volley': c(3, volley), 'plate.hit': c(4, plate), 'plate.crack': c(2, crack), 'plate.break': c(1, broken), route: c(1, route), gull: c(4, gull, 'gull') };
+export { gull };

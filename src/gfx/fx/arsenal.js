@@ -1,4 +1,5 @@
 import { art, arts } from '../core/atlas.js';
+import { wrap } from '../core/math.js';
 import { effect } from '../registry.js';
 import { CYAN, GOLD, VIOLET } from './effects.js';
 
@@ -77,7 +78,7 @@ effect(['orbitalEat', 'flakEat'], (e, view, x, y) => view.fx.burst(x, y, 4, 60, 
 effect('brush', (e, view, x, y) => {
   const { fx } = view, p = view.game.player, px = view.px(p.x), py = view.px(p.y);
   const quarter = Math.round(Math.atan2(x - px, py - y) / (Math.PI / 2) - 0.3);
-  fx.play(GRAZE, Math.round((x + px) / 2), Math.round((y + py) / 2), { tag: 'abcd'[((quarter % 4) + 4) % 4] });
+  fx.play(GRAZE, Math.round((x + px) / 2), Math.round((y + py) / 2), { tag: 'abcd'[wrap(quarter, 4)] });
   if (e.value > 0.55) for (let i = 0; i < 3; i++) fx.particle(x, y, (px - x) * 5 + fx.random(-20, 20), (py - y) * 5 + fx.random(-20, 20), 0.22, CYAN);
 });
 effect(['shieldHit', 'shieldBreak'], (e, view, x, y) => {

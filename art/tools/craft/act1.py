@@ -27,16 +27,16 @@ def states(craft, name, module):
 
 
 def capital(craft, module="mini", **kw):
-    """A mid-boss: every pose whole, every pose at half health, then one frame per wreck piece with a pivot at its own middle."""
+    """A mid-boss: every pose whole, hurt and crippled, then one frame per part it sheds, each with a mark at its own middle."""
     mod = importlib.import_module(f"craft.{module}")
     frames = mod.frames()
-    whole = 2 * mod.POSES
+    whole = 3 * mod.POSES
     pieces = [(whole + n, *mod.pivot(r)) for n, r in enumerate(frames[whole:])]
     centre = (int(mod.CENTRE[0]), int(mod.CENTRE[1]))
     slices = [(n, [(k, *navy.project(p, 0, mod.CENTRE)) for k in range(whole)]) for n, p in mod.SLICES.items()]
     slices.append(("pivot", [(0, *centre)]))
     slices.append(("mass", [(k, *centre) for k in range(whole)] + pieces))
-    tags = [("level", 0, mod.POSES - 1), ("damaged", mod.POSES, whole - 1), ("wreck", whole, len(frames) - 1)]
+    tags = [("level", 0, mod.POSES - 1), ("damaged", mod.POSES, 2 * mod.POSES - 1), ("crippled", 2 * mod.POSES, whole - 1), ("wreck", whole, len(frames) - 1)]
     craft(module, "enemies", [100] * len(frames), tags, STATES, pivots=slices, **kw)
 
 

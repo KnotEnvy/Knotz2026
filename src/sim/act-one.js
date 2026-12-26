@@ -14,7 +14,8 @@ export const ACT_ONE_BEATS = [
     [26.4, 'shoeL'],
     [28.4, 'flank'],
     [31, 'hush', { lasts: 3 }],
-    [33.9, 'lighthouse', { recover: 1 }],
+    [33.3, 'lighthouse', { recover: 1 }],
+    [35.2, 'ambush'],
     [38.4, 'point', { lead: 'sidewinder', heavy: ['power'], wraith: { lead: 'signature' } }],
     [43.2, 'mini', { heavy: ['power'] }],
     [48, 'hush', { lasts: 2 }],
@@ -64,7 +65,7 @@ export const ACT_ONE_BEATS = [
     [22.8, 'fork'],
     [23, 'hush', { lasts: 2.8 }],
     [25.8, 'maelstrom', { recover: 1 }],
-    [29, 'mini'],
+    [31, 'mini'],
     [34.6, 'ace', { recover: 1 }],
     [37, 'wing', { lead: 'escort', heavy: ['power'] }],
     [39.6, 'scissor'],
@@ -73,14 +74,15 @@ export const ACT_ONE_BEATS = [
     [47, 'route'],
     [47.2, 'hush', { lasts: 2.4 }],
     [49.6, 'pincer', { lead: 'reflector', rescue: 1 }],
-    [51.8, 'shoeL'],
+    [51.6, 'hookR'],
     [53.5, 'twins', { heavy: ['power'] }],
-    [59, 'turret', { recover: 1 }],
-    [62.5, 'gate'],
-    [64.5, 'drift', { recover: 1 }],
+    [56.2, 'ambush'],
+    [59.4, 'hookL', { recover: 1 }],
+    [61.4, 'gate'],
+    [65, 'skimR', { recover: 1 }],
     [66.4, 'chase'],
     [69.8, 'colonnade', { recover: 1 }],
-    [71.6, 'shoeR'],
+    [71.6, 'skimL'],
     [72.6, 'ace', { lead: 'bomb' }],
     [74, 'climb'],
     [75.4, 'wing', { recover: 1 }],
@@ -109,15 +111,22 @@ const ACT_ONE_SMALL = 0.12;
 
 export const actOne = {
   _updateActOneEnemy(e, h, p) {
+    if (e.burns && (e.burns -= h) <= 0) {
+      this._killEnemy(e);
+      return;
+    }
     if (e.wheel) this._rideWheel(e, h);
-    if (e.course) this._flyCourse(e);
+    if (e.ring) this._rideRing(e, h);
+    else if (e.course) this._flyCourse(e);
     else if (!e.wheel) {
+      if (e.lee) this._slipOut(e);
       e.x = e.baseX + e.vx * e.age + e.turnVx * Math.max(0, e.age - e.turnAt) + e.amp * Math.sin(e.age * e.freq + e.phase);
       const hovering = e.holdFor > 0 && e.y >= e.holdY;
       if (hovering) e.holdFor -= h;
       e.y += e.vy * h * (hovering ? HOVER : 1);
       e.angle = Math.atan2(e.vx + (e.age > e.turnAt ? e.turnVx : 0) + e.amp * e.freq * Math.cos(e.age * e.freq + e.phase), e.vy) * 0.35;
     }
+    if (e.type === 'mini') this._midBossStep(e, h);
     if (e.echo && e.age >= e.echo.at) this._midBossEcho(e);
     if (e.age >= e.fireAt && e.y < 680 && this._mayFire(e, p)) {
       this._enemyFire(e, p);
