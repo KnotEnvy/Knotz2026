@@ -1,7 +1,6 @@
 """What the reef keeps: the ORION STAR broken in three, the picket's old sea forts, needles of karst, the pearl fishers' racks. Waterline at z 0."""
 import numpy as np
 
-import forge
 from forge import Model, ngon, rect
 from harbour import beam
 
@@ -180,7 +179,7 @@ def shaft(m, x, y, r, height, rng, sides=13, foot=True, crown=.3):
     flute = 1 + .17 * np.where(np.arange(sides) % 2, 1, -1) * rng.uniform(.5, 1.2, sides)
     ring = np.stack([np.cos(a), np.sin(a) * .88], 1) * r * flute[:, None]
     lean = rng.uniform(-.2, .2, 2) * r
-    courses = [(-2, .8), (3, .78), (6, 1.06), (height * .3, .92), (height * .55, .74), (height * .78, .5), (height, .16)]
+    courses = [(-2, .8), (3, .78), (6, 1.06), (height * .22, .84), (height * .48, .62), (height * .76, .42), (height, .12)]
     wild = rng.uniform(-.09, .09, (len(courses), sides)) * height
     peak = rng.uniform(.8, 1.12, sides)
     rings = []
@@ -191,7 +190,7 @@ def shaft(m, x, y, r, height, rng, sides=13, foot=True, crown=.3):
         for i in range(sides):
             j = (i + 1) % sides
             green = n == 3 and rng.random() < crown
-            m.face([low[i], low[j], high[j], high[i]], "scrub" if green else "karst", f"w{n}{i % 2}", base=(1.6 if n == 0 else 3.1 if n < 3 else 3.7) + rng.uniform(-.45, .45) - (.4 if i % 2 else 0) - (.6 if green else 0), gain=4.4)
+            m.face([low[i], low[j], high[j], high[i]], "scrub" if green else "karst", f"w{n}{i % 2}", base=(1.6 if n == 0 else 3.1 if n < 3 else 4) + rng.uniform(-.45, .45) - (.4 if i % 2 else 0) - (.6 if green else 0), gain=5.2)
     m.face(rings[-1], "karst", "tip", base=5, gain=1)
 
 
@@ -204,7 +203,7 @@ def karst(seed, r, height, spires=3):
     for k in range(spires):
         t = turn + k * 6.28 / spires + rng.uniform(-.5, .5)
         size = rng.uniform(.34, .52) * r
-        shaft(m, np.cos(t) * r * .62, np.sin(t) * r * .56, size, height * rng.uniform(.26, .6), rng, 9, crown=.5)
+        shaft(m, np.cos(t) * r * .62, np.sin(t) * r * .56, size, height * rng.uniform(.3, .72), rng, 9, crown=.5)
     return m
 
 

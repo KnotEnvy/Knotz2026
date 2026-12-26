@@ -15,7 +15,7 @@ export const lagoon = {
   dawn: {
     ramp: ['#0f2042', '#112e52', '#154064', '#1d5670', '#2e6c79', '#4c8685', '#7da18e', '#bdb394'],
     foam: ['#b49aa8', '#e4beb6', '#ffead6'], spark: '#ffdcb0', shade: '#7a80b4', cool: '#9a9cd2',
-    light: '#e0948c', warmth: [.3, .1], gild: ['#e29a80', '#ffe2b4'], path: [18, 30, 210, 1, .35],
+    light: '#e0948c', warmth: [.42, .1], gild: ['#e29a80', '#ffe2b4'], path: [22, 24, 240, 1.15, .35],
   },
 };
 

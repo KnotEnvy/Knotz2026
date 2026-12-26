@@ -10,7 +10,7 @@ const LANTERN = { x: 79, y: 2540 };
 function lantern(view, x, y, power) {
   if (y < -160 || y > 610) return;
   const turn = view.time * .7, dx = Math.cos(turn), dy = Math.sin(turn);
-  for (let k = 1; k < 7; k++) view.light.add(x + dx * k * 23, y + 12 + dy * k * 19, 20 + k * 9, '#ffe0b8', (.34 - k * .03) * power);
+  for (let k = 1; k < 7; k++) view.light.add(x + dx * k * 23, y + 12 + dy * k * 19, 20 + k * 9, '#ffe0b8', (.24 - k * .02) * power);
   view.light.add(x, y, 30, '#ffd9a0', .8 * power);
 }
 

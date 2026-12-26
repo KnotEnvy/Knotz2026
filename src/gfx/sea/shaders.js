@@ -299,7 +299,7 @@ void main(){
     back=crest.y*uRoll.z*(d<0.?smoothstep(-.44,-.05,d):1.-smoothstep(0.,.05,d));
     front=crest.y*uRoll.z*smoothstep(-.01,.05,d)*(1.-smoothstep(.09,.36,d));
     vec2 to=(vec2(here)-uPath.xy)/uPath.z;
-    gild=uPath.w*clamp(1.12-length(vec2(to.x*.85+to.y*.35,to.y*.62-to.x*.3)),0.,1.)*(.55+back*.8);
+    gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.)*(.55+back*.8);
   }
   float flat_=smoothstep(.12,.42,depth);
   float level=mix(uLevel.x,uLevel.y,clamp(depth,0.,1.)-shoal*uStroke.z*flat_-uStroke.w*flat_)-max(0.,depth-1.)*5.;
@@ -310,6 +310,7 @@ void main(){
   int roll=stroke(c2,(uStroke.y+ruffle*.5+gild*.6)*open);
   if(roll!=0) mark=roll;
   if(depth<.16) mark=0;
+  bool dash=mark>0;
   float surge=dot(push,uSun)*(1.+smallUp*.5);
   if(surge>.3) mark=max(mark,surge>.75?2:1); else if(surge<-.3&&mark<1) mark=-1;
   float lit=dot(slope,uSun);
@@ -333,7 +334,6 @@ void main(){
 
   float net=texelFetch(uLace,(cell+wobble-ivec2(uTime*2.,0.))&127,0).a;
   bool caust=net>.2&&(uRoll.z<=0.||back>.34+.3*lace.b)&&depth>.035&&depth<uCaustic.x+gust*.03&&mark<=0;
-  bool dash=mark>0;
   if(caust) mark=1;
 
   vec2 fall=vec2(texelFetch(uLight,(here>>1)+ivec2(1,0),0).g-texelFetch(uLight,(here>>1)-ivec2(1,0),0).g,

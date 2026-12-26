@@ -282,7 +282,7 @@ export class Sea {
     for (let i = 0; i < 2; i++) { this.drift[i] += blow[i]; step[i] = Math.trunc(this.drift[i]); this.drift[i] -= step[i]; }
     u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture, this.targets.terrain);
     this.field(u);
-    gl.uniform1f(u.uTear, (state.tear ?? .1) * beats);
+    gl.uniform1f(u.uTear, (state.tear ?? .24) * beats);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
     gl.uniform2i(u.uDrift, step[0], step[1]);

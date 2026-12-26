@@ -119,8 +119,8 @@ export function strokeTile(seed, { count, lengths, lie = -.2, thick = 1, bow = 1
 }
 
 export function laceTile() {
-  const n = LACE * LACE, lump = soft(8, 8), rag = soft(3, 16), curd = soft(21, 32), grit = soft(5, 64), wide = holes(11, 150, 1.8, 6), fine = holes(29, 520, 1, 2.6), light = net(), data = new Uint8Array(n * 4);
-  const lace = rank(lump.map((v, i) => v * .8 + rag[i] * .7 + curd[i] * .3 + wide[i] * .85)), froth = rank(rag.map((v, i) => v * .7 + curd[i] * .6 + grit[i] * .22 + fine[i] * .5)), mass = rank(lump.map((v, i) => v + rag[i] * .5));
+  const n = LACE * LACE, lump = soft(8, 8), rag = soft(3, 16), curd = soft(21, 32), grit = soft(5, 64), wide = holes(11, 210, 1.6, 5.5), fine = holes(29, 640, 1.2, 3.2), light = net(), data = new Uint8Array(n * 4);
+  const lace = rank(lump.map((v, i) => v * .55 + rag[i] * .6 + curd[i] * .45 + wide[i] * .95)), froth = rank(rag.map((v, i) => v * .5 + curd[i] * .55 + grit[i] * .3 + fine[i] * .8)), mass = rank(lump.map((v, i) => v + rag[i] * .5));
   for (let i = 0; i < n; i++) data.set([lace[i], froth[i], mass[i], light[i]], i * 4);
   return data;
 }

@@ -157,9 +157,10 @@ def stone(kind, w, d, h):
 
 
 def needle(c, x, y, r, h, seed, spires):
-    size = (int(r * 3.2) | 1, int(r * 2.7 + h * .42) | 1)
+    r, h = r * .86, h * 1.65
+    size = (int(r * 3.4) | 1, int(r * 2.7 + h * .42) | 1)
     foot = (size[0] / 2, size[1] - r * 1.4)
-    c.add(picture(castaways.karst(seed, r, h, spires), size, foot), x, y + (foot[1] - size[1] // 2), h * .36, "peak", wet=True)
+    c.add(picture(castaways.karst(seed, r, h, spires), size, foot), x, y + (foot[1] - size[1] // 2), h * .27, "peak", wet=True)
 
 
 def floor_art(c):
