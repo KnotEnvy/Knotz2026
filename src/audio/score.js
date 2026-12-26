@@ -4,7 +4,7 @@ import { BOSS_WARNING_LEAD } from '../timeline.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
-const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 3, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
+const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 3, STAMPED = { 4: 1.4 }, WAIT = 5, DAWN = 1.9, DECODE_LEAD = 6, TAIL = 2;
 export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
 const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
 const ACT_END = ACT_TWO_STAGE - 1, resting = piece => piece === 'interlude' || piece === 'actbreak',
@@ -186,6 +186,7 @@ export class Score {
     this.phase = 0;
     this.ended = null;
     this.wasBoss = false;
+    this.carded = null;
     this.rest = 0;
     this.now = 0;
   }
@@ -232,7 +233,7 @@ export class Score {
       want(opening(restOf(s.stage)));
       if (this.wasBoss) want(opening('clear'));
     }
-    if (s.still && !resting(playing)) want(opening('interlude'));
+    if (s.card && !resting(playing)) want(opening('interlude'));
     if (sector) {
       if (playing !== sector.field) want(opening(sector.field));
       if (s.near) {
@@ -344,7 +345,7 @@ export class Score {
       return;
     }
     if (this.wasBoss && s.interlude >= 0) {
-      const act = s.stage === ACT_END, breath = Math.max(BREATH, s.interludeLength - CHORD - (act ? 0.9 : 0)),
+      const act = s.stage === ACT_END, breath = Math.max(BREATH, s.interludeLength - (STAMPED[s.stage] ?? CHORD) - (act ? 0.9 : 0)),
         now = s.interlude * s.interludeLength;
       if (this.deck && !resting(playing) && !this.cleared) {
         this.to(null, t, { fade: 0.16 });
@@ -385,15 +386,13 @@ export class Score {
       this.drift(at, t);
       return;
     }
-    if (s.still && s.stage > 1) {
-      if (!resting(playing) && playing !== sector.field && t >= this.rest - 1.3) this.loaded('interlude') && this.to('interlude', at, { fade: 0.3 });
+    if (s.card) {
+      this.carded ??= t;
+      if (t - this.carded > WAIT) this.drift(at, t);
+      else if (this.deck) this.to(null, t, { fade: 0.15 });
       return;
     }
-    if (resting(playing)) {
-      if (this.loaded(sector.field))
-        this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t, playing === 'actbreak' ? 0.6 : undefined);
-      return;
-    }
+    this.carded = null;
     if (playing !== sector.field) {
       if (t < this.rest) return;
       if (this.loaded(sector.field)) this.begin(sector.field, at, t);
@@ -411,6 +410,7 @@ export class Score {
     this.stinger?.stop(t, 0.08);
     this.wasBoss = this.cleared = false;
     this.cued = false;
+    this.carded = null;
     this.ended = null;
     this.rest = 0;
   }

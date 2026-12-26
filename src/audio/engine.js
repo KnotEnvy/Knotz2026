@@ -20,6 +20,7 @@ const STAMPS = {
   'grade-d': [1.15, -3],
 };
 const CLEARED = [1, 1, 0.94, 0.88, 0.97, 0.82, 1.08];
+const TAXI = 0.05;
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
@@ -207,6 +208,8 @@ export class AudioEngine {
     const s = (this.state = this.read(game, dt));
     if (fresh && dt > 0) this.still = s.live && s.time === this.time && game.tempo !== 0;
     s.still = this.still;
+    s.ringing = Math.max(0, this.score.rest - t);
+    s.falling = Boolean(this.sounds.falling?.parts.length);
     this.voices.heat = { calm: 0, engaged: 0.35, full: 1 }[this.score.level];
     this.mixer.setPaused(s.paused, t);
     this.voices.tick(t);
@@ -258,6 +261,7 @@ export class AudioEngine {
       time: Number(g.time) || 0,
       stage: Math.max(1, Math.floor(Number(g.stage) || 1)),
       stageTime: Number(g.stageTime) || 0,
+      card: live && !g.practiceStage && g.stageTime >= 0 && g.stageTime < TAXI,
       warning: bossWarningProgress(g),
       interlude: interludeProgress(g),
       interludeLength: interludeLength(g),
