@@ -46,13 +46,13 @@ Columns: 7
 122  74  38	mylar 1
 196 136  60	mylar 2
 244 212 138	mylar 3
- 38  28  84	curtain 0
- 56  48 132	curtain 1
- 44  92 150	curtain 2
- 38 142 134	curtain 3
- 62 196 146	curtain 4
-118 236 172	curtain 5
-206 255 228	curtain 6
+ 34  26  78	curtain 0
+ 48  42 118	curtain 1
+ 46  70 140	curtain 2
+ 40 104 140	curtain 3
+ 40 140 134	curtain 4
+ 56 178 140	curtain 5
+ 96 216 164	curtain 6
 120  60  84	daybreak 0
 176  84  84	daybreak 1
 224 128  88	daybreak 2
