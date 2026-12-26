@@ -490,7 +490,7 @@ def build():
     for name in ("vesper", "aurelia", "crown", "leviathan", "halcyon", "sovereign"):
         save(f"badge_{name}", [badge(name, 23), badge(name, 23, True)], states(["met", "locked"]))
     save("badge_focus", [badge_focus(False), badge_focus(True)], [("focus", 0, 1)], [("badge", [(0, 3, 3, 23, 23)], None, None)], durations=[420, 180])
-    words = ["CLEARED", "LOST", "FLAGSHIP", "NEW RECORD", "PAUSED"]
+    words = ["CLEARED", "LOST", "NEW RECORD", "PAUSED"]
     frames = [stamp(w) for w in words]
     cell = (max(f.shape[1] for f in frames), max(f.shape[0] for f in frames))
     padded = []
@@ -499,5 +499,6 @@ def build():
         a.blit(f, 0, 0)
         padded.append(a)
     save("stamp", padded, states([w.lower().replace(" ", "_") for w in words]))
+    save("stamp_flagship", [stamp("FLAGSHIP", font="label", pad=3)])
     save("stamp_grade", [grade_stamp(g) for g in "SABCD"], states([f"grade_{g.lower()}" for g in "SABCD"]))
     _parts.clear()

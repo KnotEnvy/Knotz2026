@@ -967,7 +967,7 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
         got[tag] != null && got[tag] <= (first[attack] ?? Infinity) - 2,
         `${ship} ${tag} collected at ${got[tag]?.toFixed(1)}, ${label} fires at ${first[attack]?.toFixed(1)}`,
       );
-    check('7.2:sidewinder', 'echo@14', 'the first echo pair');
+    check('5.0:sidewinder', 'echo@14', 'the first echo pair');
     check('15.5:shield', 'lance', 'the first satellite lance');
     check('29.0:power', 'curtain', 'the first shard curtain');
     check('38.0:signature', 'echo@48', 'the echo wing');

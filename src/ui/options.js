@@ -37,7 +37,10 @@ export class Options {
         toggle(shell, 'setting-autoFire', 'Continuous fire', { name: 'autoFire', note: 'The guns never stop.' }),
         toggle(shell, 'setting-hitbox', 'Show hitbox', { name: 'hitbox', note: 'Marks the point that shots must hit.' }),
       ],
-      display: [toggle(shell, 'setting-reducedEffects', 'Reduced effects', { name: 'reducedEffects', note: 'No shake, flashes or moving menus.' })],
+      display: [
+        toggle(shell, 'setting-reducedEffects', 'Reduced effects', { name: 'reducedEffects', note: 'No shake, flashes or moving menus.' }),
+        toggle(shell, 'setting-wholePixels', 'Whole pixels', { name: 'wholePixels', note: 'Every pixel the same size. The picture\nmay be smaller, in a chart border.' }),
+      ],
     };
     this.tabs = Object.keys(pages).map(name =>
       h(

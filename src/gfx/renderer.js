@@ -22,7 +22,7 @@ export const WIDTH = 270;
 const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
-const ORDER = ['wash', 'low', 'air', 'plate', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
+const ORDER = ['wash', 'low', 'air', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
 const STEP = 1 / 120;
 const SETTLED = 40;
 const CRAFT_LIGHT = 0.62;
@@ -227,6 +227,7 @@ export class Renderer {
     sector.draw(view);
     const boss = game.boss;
     if (boss && !boss.dead) actorFor('boss:' + boss.name)(boss, view);
+    for (const s of game.shades) if (s.age > 0) actorFor('shade')(s, view);
     for (const e of game.enemies) if (!e.dead && !e.hidden && e.type !== 'boss') actorFor(e.type)(e, view);
     if (game.mode !== 'gameover') actorFor('player')(game.player, view);
     actorFor('shots')(game.shots, view);

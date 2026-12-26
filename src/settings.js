@@ -1,4 +1,12 @@
-const DEFAULT_SETTINGS = Object.freeze({ music: 80, effects: 80, ambience: 60, autoFire: false, reducedEffects: false, hitbox: true });
+const DEFAULT_SETTINGS = Object.freeze({
+  music: 80,
+  effects: 80,
+  ambience: 60,
+  autoFire: false,
+  reducedEffects: false,
+  hitbox: true,
+  wholePixels: false,
+});
 export function readSettings(storage) {
   const defaults = { ...DEFAULT_SETTINGS };
   try {
@@ -9,7 +17,7 @@ export function readSettings(storage) {
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults;
     const settings = { ...defaults };
     for (const key of ['music', 'effects', 'ambience']) if (Number.isFinite(saved[key])) settings[key] = Math.max(0, Math.min(100, saved[key]));
-    for (const key of ['autoFire', 'reducedEffects', 'hitbox']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+    for (const key of ['autoFire', 'reducedEffects', 'hitbox', 'wholePixels']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
     return settings;
   } catch {
     return defaults;

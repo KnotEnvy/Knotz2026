@@ -133,7 +133,7 @@ test('sector 5 has no lane sweeps and authors 100 s of beats before HALCYON', ()
   );
   assert.deepEqual(
     events.filter(e => e.type === 'boxEnter').map(e => e.value),
-    ['climb', 'climb', 'climb', 'dive'],
+    ['climb', 'climb', 'climb', 'dive', 'climb', 'climb', 'climb'],
   );
   assert.equal(count(events, 'foundryDown'), 2, 'the reference kit downs both foundries');
   assert.ok(count(events, 'flakMark') >= 10 && count(events, 'flakBurst') === count(events, 'flakMark'));
@@ -881,7 +881,7 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
     }
     assert.ok(got['1.3:sidewinder'] <= 11.1 - 2, `${ship} sidewinder ${got['1.3:sidewinder']} before the first aces fire`);
     assert.ok(got['15.5:shield'] <= flak[0] - 2, `${ship} shield ${got['15.5:shield']} before the first flak burst ${flak[0]}`);
-    assert.ok(got['43.5:reflector'] <= 49.1 - 2, `${ship} reflector ${got['43.5:reflector']} collected before the ace wing`);
+    assert.ok(got['39.6:reflector'] <= 49.1 - 2, `${ship} reflector ${got['39.6:reflector']} collected before the ace wing`);
     assert.ok(got['34.0:signature'] <= 48.1 - 2, `${ship} foundry signature ${got['34.0:signature']} before the 45.5 s box gunners`);
   }
 });

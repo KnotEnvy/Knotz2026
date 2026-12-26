@@ -47,7 +47,7 @@ test('sea states share one shape', () => {
   const needed = Object.keys(first[1]);
   for (const [name, state] of rest) for (const key of needed) assert.ok(key in state, name + ' lacks ' + key);
   for (const [name, state] of Object.entries(states)) {
-    assert.ok(state.ramp.length <= 12, name);
+    assert.ok(state.ramp.length <= (state.drawn ? 24 : 12), name);
     assert.equal(state.swell.length, 4, name);
     assert.equal(state.foam.length, 3, name);
   }
@@ -75,7 +75,7 @@ test('gunboats keep to the clear water of the sector 1 stage', async () => {
     game.update(1 / 60, {});
     for (const e of game.enemies) {
       const row = e.y / 2;
-      if (e.type !== 'turret' || row < -40 || row > 490) continue;
+      if (e.type !== 'turret' || e.lee || row < -40 || row > 490) continue;
       seen.add(e.id);
       const at = (game.scroll * pace) / 137 + 450 - row, lane = lanes.find(l => at >= l.from && at < l.to);
       assert.ok(

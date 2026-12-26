@@ -78,7 +78,7 @@ const c = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
   'hit.chip': c(6, chip), 'hit.rail': c(5, rail), reflect: c(4, ricochet), intercept: c(4, airburst), 'hit.armour': c(6, armour), 'hit.core': c(6, core),
   'hit.missile': c(3, r => blast(r, { len: 0.45, low: 88, tau: 0.075, bright: 2600, lumps: 2, wet: 0.08 })),
-  'boom.small': c(5, r => blast(r, { len: 0.95, low: 74, tau: 0.13, bright: 3300, debris: 0.3, lumps: 5, wet: 0.2, sub: 0.85, floor: 52, earthy: true, front: 0.95, drive: 2.3 })),
+  'boom.small': c(5, r => blast(r, { len: 0.68, low: 74, tau: 0.09, bright: 4000, debris: 0.3, lumps: 4, wet: 0.2, sub: 0.85, floor: 52, earthy: true, front: 0.95, drive: 2.3 })),
   'boom.medium': c(4, r => blast(r, { len: 1.35, low: 60, tau: 0.22, bright: 3000, debris: 0.7, lumps: 6, wet: 0.18, sub: 0.95, floor: 40, earthy: true, front: 0.8, drive: 2.2 })),
   'boom.large': c(3, r => blast(r, { len: 1.8, low: 54, tau: 0.32, bright: 2500, debris: 1.6, stereo: true, lumps: 6, wet: 0.13, earthy: true }), 'wide'), 'boom.huge': c(2, r => blast(r, { len: 2.8, low: 45, tau: 0.52, bright: 2300, debris: 2.2, stereo: true, lumps: 8, wet: 0.16, earthy: true }), 'wide'), 'boom.boss': c(1, struck, 'boss'), 'boss.burst': c(3, burstOpen, 'boss'), 'boss.end': c(1, goesDown, 'boss'),
   'water.small': c(4, r => water(r, 0.7, false)), 'water.large': c(2, r => water(r, 1.7, true), 'wide'),

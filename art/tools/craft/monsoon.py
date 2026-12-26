@@ -1,11 +1,12 @@
 """Shared kit for the sector 4 fleet: the wet gunmetal ramp, hand stamps, deck anchors and the build jobs."""
 import importlib
+from functools import partial
 
 import numpy as np
 
 import forge
 import palette
-from craft import navy
+from craft import act1, navy
 
 SECTOR4 = palette.load("sector4")
 palette.RAMPS.update(SECTOR4)
@@ -179,6 +180,23 @@ def turning(craft, name, module, tags=(("dir", 0, 15),), layers=("hull", "canopy
     craft(module, "enemies", [80] * count, list(tags), list(layers), name=name)
 
 
+def interceptor(craft, name):
+    """The same dart in each later fleet's own paint."""
+    importlib.import_module("craft.interceptor").LIVERY = name
+    act1.turning(craft, name, "interceptor")
+
+
+def scavenger(craft):
+    """Open and clamped shut, each level and banked either way; the eye and the thrusters are carried round."""
+    mod = importlib.import_module("craft.scavenger")
+    sets = [(bank, lean + grip) for bank, lean in zip(navy.BANKS, ("", "left", "right")) for grip in ("", "closed")]
+    names = {"": "dir", "left": "left", "right": "right", "closed": "closed", "leftclosed": "closed_left", "rightclosed": "closed_right"}
+    tags = [(names[name], n * 16, n * 16 + 15) for n, (_, name) in enumerate(sets)]
+    slices = [(point, [(n * 16 + k, *navy.project(p, k * 22.5, mod.CENTRE, bank=bank)) for n, (bank, _) in enumerate(sets) for k in range(16)])
+              for point, p in mod.ANCHORS.items()]
+    craft("scavenger", "enemies", [80] * len(sets) * 16, tags, ["hull", "canopy", "guns", "markings", "glow"], pivots=slices)
+
+
 def hull(craft, name):
     """Twelve frames of roll with the radar turning, three burning, then the broken pieces."""
     mod = importlib.import_module(f"craft.{name}")
@@ -201,8 +219,8 @@ def jobs(craft):
            "cruiser": lambda: hull(craft, "cruiser"),
            "launch": lambda: launch(craft),
            "turret_launch": lambda: turning(craft, "turret_launch", "turrets", KIND="launch"),
-           "interceptor": lambda: turning(craft, "interceptor", "interceptor"),
-           "scavenger": lambda: turning(craft, "scavenger", "scavenger", tags=(("dir", 0, 15), ("closed", 16, 31))),
+           **{name: partial(interceptor, craft, name) for name in ("interceptor", "foundry_interceptor", "mirror_interceptor")},
+           "scavenger": lambda: scavenger(craft),
            "mine": lambda: craft("mine", "enemies", [220] * 8, [("level", 0, 3), ("armed", 4, 7)],
                                  ["waterline", "hull", "markings", "glow"]),
            "torpedo": lambda: turning(craft, "torpedo", "torpedo", layers=("hull", "markings", "glow")),

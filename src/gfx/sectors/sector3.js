@@ -1,9 +1,8 @@
 import { art, layout } from '../core/atlas.js';
-import { LIT, SILHOUETTE, rgba, color } from '../core/batch.js';
+import { LIT, color } from '../core/batch.js';
 import { particleRamp } from '../fx/effects.js';
 import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
-import { lightningAt } from '../../timeline.js';
 import { surge } from './place.js';
 import { along, drawStage } from './stage.js';
 
@@ -12,7 +11,7 @@ const FIRE = art('world/beacon_fire'), BRIDGE = art('world/crown_bridge');
 const HULLS = [art('world/wreck_bow'), art('world/wreck_stern')];
 const JELLIES = [art('world/jelly_small'), art('world/jelly'), art('world/jelly_large'), art('world/jelly_small'), art('world/jelly')];
 const STEAM = particleRamp('#8c8f94', '#5f6872', '#3d4754', '#242e3b');
-const NIGHT = rgba(4, 6, 12, 255), MOON = color('#9fb0c8');
+const MOON = color('#9fb0c8');
 const EMBERS = ['#fff2b0', '#ffc94a', '#fb8a1e'].map(hex => color(hex));
 const SLAG = ['#fb8a1e', '#de4a16', '#a01f18'].map(hex => color(hex));
 const TAU = Math.PI * 2;
@@ -106,11 +105,11 @@ function pour(view) {
   });
 }
 
-function span(view, dark) {
+function span(view) {
   const y = 450 + view.scroll - SPAN.y;
   if (y < -90 || y > 540) return;
   view.sea.shadow(BRIDGE, 0, SPAN.x, y + 14, SPAN.lift);
-  view.low.sprite(BRIDGE, 0, SPAN.x, y, dark ? SILHOUETTE : LIT, dark ? NIGHT : MOON);
+  view.low.sprite(BRIDGE, 0, SPAN.x, y, LIT, MOON);
 }
 
 const OWN = { swarm, eye: whirl, hold };
@@ -127,9 +126,7 @@ sector(3, {
       fires: STAGE.fires.map(([x, y, power]) => ({ x, y, power })),
     };
     eye.y = 2000;
-    const { reduced, scroll, time } = view, strike = reduced ? null : lightningAt(time, 3),
-      dark = strike && strike.age >= 0.12 && strike.age < 0.155;
-    const inside = hour(scroll);
+    const { scroll } = view, inside = hour(scroll);
     view.sea.daybreak(inside);
     MOONLIT.forEach((v, i) => {
       sea.land[i] = v + (INSIDE[i] - v) * inside;
@@ -155,10 +152,7 @@ sector(3, {
         view.sea.glow.rect(x - 1, y, 2, 1, EMBERS[0]);
       }
     }
-    span(view, dark);
-    for (const { item, y } of along(STAGE.pieces, STAGE.loop, scroll, half)) {
-      surge(view, item.sprite, item.x, y, 3);
-      if (dark) view.sea.surface.sprite(item.sprite, 0, item.x, y, SILHOUETTE, NIGHT);
-    }
+    span(view);
+    for (const { item, y } of along(STAGE.pieces, STAGE.loop, scroll, half)) surge(view, item.sprite, item.x, y, 3);
   },
 });

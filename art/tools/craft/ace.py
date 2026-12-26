@@ -54,4 +54,4 @@ def finish(r, k):
 
 
 def frames():
-    return navy.render_headings(model, SIZE, CENTRE, after=finish)
+    return navy.render_headings(model, SIZE, CENTRE, after=finish, banks=navy.BANKS)

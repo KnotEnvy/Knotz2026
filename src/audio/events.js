@@ -13,7 +13,7 @@ const SHOT = {
   violet: 'shot.heavy',
   void: 'shot.heavy',
 };
-const VOLLEY = 12;
+const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|shield\.(up|restore)|reflector\.up)/;
 
 export class Events {
   constructor(voices) {
@@ -30,6 +30,7 @@ export class Events {
     this.cries = new Set();
     this.shore = null;
     this.laneAt = -9;
+    this.landed = this.dealt = 0;
     this.tells = new Tells(this);
     this.batch = { types: new Set(), booms: 0, used: new Set() };
   }
@@ -50,6 +51,7 @@ export class Events {
     return now;
   }
   play(name, options) {
+    if (this.falling?.parts.length && BRIGHT.test(name)) options = { ...options, gain: (options?.gain ?? 0) - 11 };
     return this.voices.play(name, this.now, options);
   }
   dispatch(events, game, t) {
@@ -73,7 +75,8 @@ export class Events {
     const { x, parts } = this.falling, now = s.interlude * s.interludeLength;
     while (parts.length && parts[0][0] <= now) {
       const [, name, gain = 0, side, rate] = parts.shift();
-      this.play(name, { x: name === 'boss.end' ? 270 : x + (side ?? 220 * (this.random() - 0.5)), gain, rate });
+      const sweep = Array.isArray(side) ? side.map(d => d / 300) : null;
+      this.play(name, { x: name === 'boss.end' ? 270 : x + (sweep ? 0 : side ?? 220 * (this.random() - 0.5)), sweep, gain, rate });
     }
   }
   flocks(game, s) {
@@ -93,8 +96,15 @@ export class Events {
     this.shore ??= { from: t, cries: [1.6, 4.2] };
     if (t - this.shore.from >= this.shore.cries[0]) this.play('gull', { x: 60 + 420 * this.random(), gain: 1 - this.shore.cries.shift() / 4 });
   }
+  arrive(game, s) {
+    if (!s.card) this.dealt = 0;
+    else if (s.still && this.dealt !== s.stage && this.play('card.' + s.stage, { x: 270, delay: Math.max(0.1, s.ringing) })) this.dealt = s.stage;
+    if (s.practice || (game.stageTime || 0) > 0.5 || (s.screen !== 'play' && s.screen !== 'pause')) this.landed = 0;
+    else if (s.live && !s.card && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: 0.1 })) this.landed = s.stage;
+  }
   watch(game, dt, s, t) {
     this.now = t;
+    if (dt > 0) this.arrive(game, s);
     this.fall(s);
     this.ending(s, t);
     if (!s.live) {

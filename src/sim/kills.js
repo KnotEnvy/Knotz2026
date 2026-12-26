@@ -38,7 +38,13 @@ const ACT_ONE_SPOILS = [null, ['power', 'shield'], ['power', 'sidewinder'], ['po
 const BONUS_DROPS = { carrier: 1, mini: 2 };
 const FORMATION_TYPES = new Set(['scout', 'wing', 'interceptor', 'echo']);
 
+export const CHAIN_TIME = 4;
+const CHAIN_TOP = 8, CHAIN_HASTE = 0.8;
+
 export const kills = {
+  _chainDrain() {
+    return 1 + (CHAIN_HASTE * (this.combo - 1)) / (CHAIN_TOP - 1);
+  },
   _killEnemy(e, bomb = false, silent = false) {
     if (e.dead) return;
     e.dead = true;
@@ -101,8 +107,8 @@ export const kills = {
   _fall(e) {
     const actOne = this.stage < ACT_TWO_STAGE;
     this.stats.kills++;
-    this.combo = Math.min(8, this.combo + (e.type === 'mini' ? 0.45 : 0.13));
-    this._comboClock = 4;
+    this.combo = Math.min(CHAIN_TOP, this.combo + (e.type === 'mini' ? 0.45 : 0.13));
+    this._comboClock = CHAIN_TIME;
     this._awardScore(Math.round(e.value * this.combo));
     this._killStop(e);
     const drops = this._rollDrops(e, actOne);
@@ -112,6 +118,7 @@ export const kills = {
     this._dropFrom(e, [...drops, ...recovery]);
     if (wipe) Object.assign(this._event('squadronBonus', e.x, e.y), wipe);
     this._event('enemyDown', e.x, e.y, e.type);
+    if (e.quay) this._lightQuay(e);
     if (ACT_TWO_TYPES.has(e.type)) this._actTwoKill(e);
   },
   _rollDrops(e, actOne) {
@@ -119,7 +126,7 @@ export const kills = {
     const rescued = e.rescue && this.threat < this._rescueThreat();
     const formation = e.squad && FORMATION_TYPES.has(e.type);
     if (rescued && (actOne || !e.drop)) drops.push('power');
-    else if (!e.drop && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0.035)) {
+    else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0.035)) {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
       if (type) drops.push(type);
     }

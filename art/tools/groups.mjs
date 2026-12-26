@@ -15,16 +15,17 @@ export const UNITS = {
 
 const RULES = [
   [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'], [/^ui\/chart_route/, 'route'],
-  [/^ui\/chart_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
+  [/^ui\/(?:chart|place)_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
   [/^enemies\/(cruiser|destroyer|launch|scavenger)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber)$/, 'sector5'],
   [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
   [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
 ];
 const OWN = {
-  sector2: ['trolley'],
+  sector1: ['sea_marks', 'sea_net', 'sea_lace', 'sea_leaf', 'sea_wash'],
+  sector2: ['trolley', 'harbour_marks', 'harbour_leaf', 'harbour_lace'],
   sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
   sector4: ['sea_fire', 'sea_fire_small', 'pall'],
-  sector5: ['cloud_deck', 'storm_deck', 'far_sea', 'cloud_wisps', 'far_ship', 'slag', 'gas_flare'],
+  sector5: ['cloudscape', 'storm_deck', 'far_sea', 'far_ship', 'wisp', 'steam', 'thunder', 'slag', 'gas_flare'],
   sector6: ['night_earth', 'orbit_weather', 'debris_far', 'debris_mid', 'debris_near'],
 };
 

@@ -2,7 +2,11 @@
 import forge
 from forge import Model, SPINE, rect
 
+from craft import navy
+
 SIZE = (33, 33)
+CENTRE = (16.5, 17)
+ANCHORS = {"nose": (0, -11.4, 1.3), "nozzle": (0, 11.0, 1.6)}
 
 
 def model():
@@ -20,4 +24,4 @@ def model():
 
 
 def frames():
-    return [forge.render(model(), SIZE, forge.spin(heading=k * 22.5), centre=(16.5, 17)) for k in range(16)]
+    return navy.banked(navy.BANKS, lambda k, turn: forge.render(model(), SIZE, turn, centre=CENTRE))

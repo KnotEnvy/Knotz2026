@@ -5,7 +5,6 @@ import numpy as np
 
 import ase
 import cloud
-import forge
 import hero
 from draw import Art, outline, shift
 from palette import ART
@@ -17,7 +16,6 @@ YY, XX = np.mgrid[0:H, 0:W]
 XX = XX - PAD
 FLASH_AT = (668, 150)
 VANISH_L, VANISH_R, APEX = -490, 1500, 480
-LIGHT = (-.84, -.06, .5)
 
 
 def run(pieces):
@@ -105,57 +103,25 @@ def anvil(flash=None):
 ORDER = [(-14, .62), (9, .38), (22, .5), (-6, .3), (0, .56), (17, .44), (-20, .34), (5, .66), (-11, .42), (26, .28), (-3, .52)]
 
 
-def tower_lobes():
-    """The updraught as a leaning column, widest under the anvil. Big quiet masses first, plates of cloud wrapped
-    round its dark side, and cauliflower heads only where the column turns into the light."""
-    lobes = []
-
-    def seat(x, y, out=0):
-        axis = 468 + (216 - y) * .06
-        girth = np.interp(y, [70, 110, 150, 190, 216], [104, 94, 82, 76, 72])
-        return np.sqrt(max(0, 1 - ((x - axis) / girth) ** 2)) * girth * .8 + out
-
-    def add(x, y, rx, ry, out, hi, lo):
-        lobes.append((x, y, rx, ry, seat(x, y, out), hi, lo))
-
-    def head(x, y, r, out, hi, lo, toward=215, depth=2, squash=.9):
-        lobes.extend(cloud.turret(x, y, r, seat(x, y, out), hi, lo, ORDER, depth, toward, 100, squash))
-
-    add(456, 80, 64, 24, -10, 5, 2)
-    add(482, 122, 62, 44, 0, 7, 2)
-    add(464, 164, 56, 40, -2, 6, 2)
-    add(474, 200, 60, 20, 0, 6, 2)
-    n = 0
-    y = 84.0
-    while y < 208:
-        axis = 468 + (216 - y) * .06
-        turn, size = ORDER[n % 11]
-        edge = axis - np.interp(y, [70, 110, 150, 190, 216], [92, 88, 80, 70, 62]) + turn * .7
-        r = 6 + 9 * size
-        x = edge + r * .7
-        while x < axis + 6:
-            turn, size = ORDER[n % 11]
-            n += 1
-            lobes.append((x, y + turn * .3, r * (1.05 + size * .5), r * .86, seat(x, y, 2 + 8 * size - (x - edge) * .04), 7 if y < 170 else 6, 3 if x < axis - 30 else 2))
-            x += r * (.75 + size * .6)
-            r = min(30, r * (1.12 + size * .45))
-        y += 8 + 9 * ORDER[(n * 5) % 11][1]
-    head(408, 150, 23, 9, 7, 3, 205)
-    head(424, 102, 27, 6, 7, 3, 225)
-    head(416, 193, 19, 9, 6, 3, 195, 1)
-    head(452, 132, 16, 12, 7, 3, 235, 1)
-    return lobes
+def tower_heads():
+    """The updraught: a dark far column, a middle one, the lit near one and the heads along its sunward edge."""
+    out = []
+    for x, y, r, tone, depth, toward, squash in (
+            (600, 58, 60, 2, 0, 250, .42), (548, 50, 52, 3, 0, 250, .5),
+            (566, 108, 46, 3, 0, 240, 1), (572, 166, 44, 3, 0, 215, 1), (548, 200, 34, 3, 0, 200, .8),
+            (512, 82, 40, 4, 1, 250, .9), (520, 138, 44, 4, 1, 225, 1), (508, 188, 38, 4, 1, 205, .85),
+            (478, 58, 30, 5, 1, 255, .7), (462, 94, 40, 5, 2, 230, 1), (466, 146, 38, 5, 2, 212, 1), (470, 192, 32, 5, 2, 200, .85),
+            (432, 72, 18, 6, 2, 240, .9), (418, 104, 24, 6, 2, 218, 1), (420, 142, 20, 6, 2, 200, 1), (434, 174, 19, 6, 2, 195, 1), (440, 202, 14, 6, 1, 190, .9)):
+        out += cloud.heads(x, y, r, tone, ORDER, depth, toward, 120, squash, shade=.46)
+    return out
 
 
-def flank_lobes():
+def flank_heads():
     """Younger towers stepping away from the storm on its sunward side, each with the same flat base."""
-    lobes = []
-    lobes += cloud.turret(366, 199, 20, 30, 7, 3, ORDER, 2, 240, 110, .82)
-    lobes += cloud.turret(384, 208, 11, 26, 7, 3, ORDER, 1, 300, 100, .8)
-    lobes += cloud.turret(347, 209, 9, 22, 7, 3, ORDER, 1, 215, 100, .8)
-    lobes += cloud.turret(318, 216, 7, 20, 6, 3, ORDER, 1, 250, 100, .7)
-    lobes += cloud.turret(306, 219, 4, 18, 5, 3, ORDER, 0)
-    return lobes
+    out = []
+    for x, y, r, tone, depth, toward in ((372, 204, 20, 5, 2, 235), (386, 210, 11, 5, 1, 290), (350, 210, 12, 5, 2, 215), (322, 216, 7, 5, 1, 250), (308, 219, 4, 5, 0, 0)):
+        out += cloud.heads(x, y, r, tone, ORDER, depth, toward, 120, .82)
+    return out
 
 
 BASE = 216 + run([(366, 0, 0), (30, 2, 2), (44, 1, -1), (38, 3, 0), (60, 2, -2), (90, 2, 1), (300, 2, 0)])
@@ -165,25 +131,23 @@ TORN = [(402, 0, 9), (418, 1, 14), (411, 2, 6), (440, 0, 12), (447, 1, 19), (452
 
 
 def storm(flash=None):
-    """The whole storm as palette steps. With a flash, the same cloud is lit once more from inside: the rolls round
-    the stroke show their undersides and the dark side of the tower turns toward it."""
+    """The whole storm as palette steps. With a flash, the heads on the dark side of the tower are lit once more from
+    inside the storm, and the rolls round the stroke show their undersides."""
     step = anvil(flash)
-    lobes = [(x + PAD, *rest) for x, *rest in tower_lobes()]
-    front, zone = cloud.planes((H, W), lobes, LIGHT, soft=7, cuts=(.1, .3, .47, .62, .78))
-    hidden = ((zone == 0) & (XX > 470)) | ((zone <= 1) & (XX > 512))
+    front = cloud.billows((H, W), [(x + PAD, *rest) for x, *rest in tower_heads()])
     if flash:
-        back, turned = cloud.planes((H, W), [lobe[:5] + (5, 1) for lobe in lobes], (.86, .1, .42), soft=7, cuts=(.34, .52, .68, .82, .97))
-        answer = (turned >= 2) & (XX > 452) & (back > np.where(hidden, 0, front))
-        front[answer] = back[answer]
-        hidden &= ~answer
-    front[hidden] = -1
-    young, _ = cloud.planes((H, W), [(x + PAD, *rest) for x, *rest in flank_lobes()], LIGHT, soft=4, cuts=(.2, .45, .7))
+        near = lambda x, y: max(0, 1 - np.hypot(x - flash[0], (y - flash[1]) * 1.4) / 230)
+        lit = [(x + PAD, y, r, 2 * tone + 40, round(r * .5 * near(x, y)), squash) for x, y, r, tone, shade, squash in tower_heads() if x > 476 and tone < 6]
+        back = cloud.billows((H, W), lit, (-.92, -.3))
+        turned = (back >= 0) & (back % 2 == 1) & (front >= 0) & (XX > 470)
+        front[turned] = np.maximum(front, (back - 39) // 2 + 2)[turned]
+    young = cloud.billows((H, W), [(x + PAD, *rest) for x, *rest in flank_heads()])
     floor = BASE + np.clip((400 - XS) * .05, 0, 6)
     young[YY > floor[None, :]] = -1
     front[YY > BASE[None, :]] = -1
     for body, base, tone in ((young, floor, 4), (front, BASE, 3)):
         under = (body >= 0) & (YY > (base - UNDER)[None, :])
-        body[under] = np.where(XX[under] < 430, tone, np.where(XX[under] < 462, tone - 1, 1))
+        body[under] = np.where(XX[under] < 452, tone, np.where(XX[under] < 486, tone - 1, 1))
         step[body >= 0] = body[body >= 0]
     for x, row, length in TORN:
         y = int(BASE[x + PAD]) + 1 + row + (round((400 - x) * .05) if x < 400 else 0)
@@ -303,6 +267,7 @@ def sea(frame=0):
     lean = XX + 150 * depth + jitter * (50 + 120 * depth)
     side = np.clip(1.08 - (lean - 120) / 560, 0, 1)
     spread = lambda x, d: np.exp(-((x - SUN) / (22 + 78 * d)) ** 2)
+    path_of = lambda x, d: np.exp(-((x - SUN) / (20 + 26 * d)) ** 2) * np.clip((1.75 - d) / .5, 0, 1)
     value = 1.5 + 3.0 * side * (1 - .4 * np.minimum(depth, 1.3)) + 1.3 * spread(XX + jitter * 30, depth) * (1 - .3 * np.minimum(depth, 1.3))
     step = np.clip(np.round(value), 1, 6).astype(int)
     shape = np.zeros((H, W), int)
@@ -349,10 +314,11 @@ def sea(frame=0):
                 block[face] = -1
                 block[core] = -2
                 block[crest] = 1
-                sun = spread(cx, d)
+                sun = path_of(cx, d)
                 if sun > .3 and (d < .8 or n % 3 != j % 3):
                     reach = (.95 if d < .3 else .8) * shine * min(1, sun * 1.3)
                     lit = (np.abs(dx + .1) < reach) & (dy > -(line + (d > .3)) * np.sqrt(arch)) & (dy <= 0)
+                    lit &= np.abs(dx) * half < 34 + 14 * d
                     flake[y0:y1, x0:x1][lit] = 3 if sun > .8 and d < .45 else 2 if sun > .55 else 1
                     if d > .5:
                         flake[y0:y1, x0:x1][(np.abs(dx - .62) < .14 * shine) & (dy > -line - 2) & (dy <= -line)] = 1
@@ -402,7 +368,6 @@ NOZZLES = dict(kestrel=[(-4.6, 24.8, 4.9), (4.6, 24.8, 4.9)], manta=[(-3.4, 23, 
 TIPS = dict(kestrel=[(-23.5, 8, 2.2), (23.5, 8, 2.2)], manta=[(-26.4, 8, 2.2), (26.4, 8, 2.2)], wraith=[(-23.3, -8, 2.3), (23.3, -8, 2.3)])
 
 
-CANOPY = dict(kestrel=(-.9, -15.5, 10.0), manta=(-1.0, -11.6, 10.6), wraith=(-.8, -6.4, 10.4))
 LAMPS = dict(kestrel=[(-22.8, 8.4, 2.6), (22.8, 8.4, 2.6)], manta=[(-25.8, 8.6, 2.6), (25.8, 8.6, 2.6)], wraith=[(-22.8, -9.4, 2.6), (22.8, -9.4, 2.6)])
 PLATE = dict(wide=(2.8, (250, 200), (125, 108)), phone=(1.8, (164, 132), (82, 72)))
 
@@ -412,8 +377,7 @@ def rendered(name, k, size, centre, heading=None, bank=None):
     make = FLEET[name][0]
     heading, bank = FLEET[name][4] if heading is None else heading, FLEET[name][5] if bank is None else bank
     r = hero.view(make(), k, size, centre, heading, bank)
-    gx, gy = hero.point(CANOPY[name], k, centre, heading, bank)
-    forge.touch(r, ["YYw", ".Y."] if k > 2 else ["Yw"], (int(gx) - 1, int(gy)), {"Y": ("amber", 4), "w": ("fire", 6)}, layer="canopy")
+    hero.finish(name, r, k, centre, heading, bank)
     lamps = Art(*size)
     for (x, y, z), colour in zip(LAMPS[name], (c("fire", 3), c("jade", 3))):
         px, py = hero.point((x, y, z), k, centre, heading, bank)
@@ -445,20 +409,23 @@ def aircraft(name):
         g.a[hull[..., 3] > 0] = 0
         g.blit(lamps)
         flames.append(g.a)
-    trail = Art(size[0] + 140, size[1] + 110)
-    for p in TIPS[name]:
-        x, y = hero.point(p, k, centre, heading, bank)
-        length = int(11 * k)
-        for n in range(length):
-            q = np.array([x + 140, y]) + back * (2 + n) + side * (n / length) ** 2 * 2
-            t = n / length
-            if t > .72 and n % 4 > 1:
-                continue
-            colour = c("ivory", 5) if t < .22 else c("cloud", 7) if t < .55 else c("cloud", 6)
-            trail.px(int(q[0]), int(q[1]), colour)
-            if t < .3:
-                trail.px(int(q[0]), int(q[1]) + 1, c("cloud", 7) if t < .15 else c("cloud", 6))
-    return hull, flames, trail.a
+    trails = []
+    for state in range(3):
+        trail = Art(size[0] + 140, size[1] + 110)
+        for p in TIPS[name]:
+            x, y = hero.point(p, k, centre, heading, bank)
+            length = int(14 * k)
+            for n in range(length):
+                t = n / length
+                q = np.array([x + 140, y]) + back * (2 + n) + side * (t ** 2 * 2 + (t > .5) * ((n + state) % 6 < 3))
+                if t > .4 and (n - state) % 3 == 0 or t > .8 and (n - state) % 3 == 1:
+                    continue
+                colour = c("ivory", 5) if t < .22 else c("cloud", 7) if t < .55 else c("cloud", 6)
+                trail.px(int(q[0]), int(q[1]), colour)
+                if t < .3:
+                    trail.px(int(q[0]), int(q[1]) + 1, c("cloud", 7) if t < .15 else c("cloud", 6))
+        trails.append(trail.a)
+    return hull, flames, trails
 
 
 def plate(name, cut="wide"):
@@ -491,12 +458,15 @@ def build():
     for k in range(8):
         glow2.mask(faint & (flashed - 1 == k), c("cloud", k))
     ships, lamps = fleet()
+    dimmed = Art(W, H)
+    dimmed.blit(lamps)
+    dimmed.a[:, :SHIPS[2][0] + PAD] = 0
     seas = [sea(k).a for k in range(4)]
     veil = rain()
     frames = 8
     layers = [("sky", [sky().a] * frames), ("storm", [quiet.a] * frames), ("rain", [veil.a] * frames), ("fleet", [ships.a] * frames),
               ("sea", [seas[k % 4] for k in range(frames)]), ("scud", [scud().a] * frames),
-              ("glow", [lamps.a, lamps.a, lamps.a, lamps.a, lamps.a, glow1.a, glow2.a, lamps.a])]
+              ("glow", [lamps.a, lamps.a, dimmed.a, lamps.a, lamps.a, glow1.a, glow2.a, lamps.a])]
     ase.write(ART / "title/scene.aseprite", (W, H), layers, [220, 220, 220, 220, 900, 60, 110, 1400],
               [("sea", 0, 3), ("strike", 5, 6)],
               [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, SUN + PAD, HORIZON, 1, 1)], None, None),
@@ -507,7 +477,7 @@ def build():
         file = f"hero_{name}" if name == "kestrel" else f"slot_{name}"
         big = (size[0] + 140, size[1] + 110)
         lift = lambda im: np.pad(im, ((0, 110), (140, 0), (0, 0)))
-        ase.write(ART / f"title/{file}.aseprite", big, [("trail", [trail] * 3), ("hull", [lift(hull)] * 3), ("glow", [lift(f) for f in flames])], [70, 70, 70],
+        ase.write(ART / f"title/{file}.aseprite", big, [("trail", trail), ("hull", [lift(hull)] * 3), ("glow", [lift(f) for f in flames])], [70, 70, 70],
                   [("burn", 0, 2)], [("pivot", [(0, 140 + centre[0], centre[1], 1, 1)], None, None)], SWATCHES)
         frames = [plate(name, cut) for cut in PLATE]
         box = PLATE["wide"][1]

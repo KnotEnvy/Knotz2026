@@ -4,14 +4,15 @@ Up the route: moonlit teeth in open sea, the Gate through the south wall, the Bl
 the citadel climbing both shores to the north wall and its bridge, then open water where THE CROWN waits.
 """
 import numpy as np
+from scipy import ndimage
 
 import aseio
 import crown
 import palette
 import stage
 import structures
-from caldera import BANNER, LIT, PILLARS, PLATED, ROCK, Caldera
-from chart import EDGE, curve
+from caldera import BANNER, FLUTED, LIT, PILLARS, PLATED, ROCK, Caldera
+from chart import CODE, EDGE, curve
 from palette import ART
 
 COLOURS = [(f"{r} {i}", c) for r, cols in palette.SECTOR3.items() for i, c in enumerate(cols)]
@@ -55,6 +56,10 @@ def citadel_rock(c):
     c.massif([(300, 4740), (226, 4724), (186, 4670), (180, 4580), (184, 4380), (172, 4220), (180, 4080), (210, 4046), (300, 4040)], 16, 14, lip=.7, rough=6)
     c.massif([(-40, 4730), (50, 4722), (88, 4660), (90, 4560), (84, 4470), (-40, 4460)], 50, 16, lip=.7, rough=8)
     c.massif([(300, 4750), (226, 4730), (184, 4660), (182, 4570), (212, 4530), (300, 4520)], 50, 16, lip=.7, rough=8)
+    for shape in ([(60, 4140), (96, 4134), (99, 4090), (94, 4056), (60, 4040)], [(60, 4374), (88, 4362), (98, 4310), (92, 4266), (60, 4256)], [(60, 4500), (96, 4494), (99, 4450), (60, 4444)], [(60, 3690), (100, 3680), (106, 3650), (98, 3618), (60, 3610)]):
+        c.massif(shape, 12, 10, lip=.7, rough=5)
+    for shape in ([(230, 4150), (174, 4146), (167, 4104), (174, 4060), (230, 4050)], [(230, 4290), (174, 4284), (164, 4246), (174, 4212), (230, 4206)]):
+        c.massif(shape, 12, 10, lip=.7, rough=5)
     for x, y, r in ((62, 3850, 9), (218, 4010, 10), (232, 3826, 8)):
         c.massif([(x - r, y), (x, y + r), (x + r, y), (x, y - r)], 9, 7, rough=4)
 
@@ -65,25 +70,20 @@ def arena(c):
     c.massif([(38, 5060), (48, 5056), (46, 5042), (36, 5044)], 9, 7, rough=4)
 
 
-RACE = [(240, 3046), (246, 3020), (240, 2996), (222, 2982), (206, 2962), (208, 2938), (226, 2922), (242, 2904), (240, 2880), (222, 2866), (200, 2858), (184, 2840), (186, 2816), (200, 2796), (196, 2774), (178, 2756), (160, 2738)]
-FLUME = [(310, 3704), (262, 3706), (234, 3704), (219, 3692), (217, 3672), (228, 3654), (229, 3634), (216, 3616), (211, 3594), (222, 3572), (226, 3548), (217, 3526), (220, 3502), (236, 3484), (246, 3464), (238, 3442), (222, 3424), (220, 3400)]
-
-
-def cooling(c):
-    """Lava keeps its heat on the landward side and skins over as it nears the lane."""
-    return np.clip(.4 + (c.x - 198) / 54 * .6, .36, 1.02)
+RACE = [(238, 3050), (241, 3026), (222, 3008), (198, 2992), (192, 2966), (212, 2948), (242, 2936), (250, 2910), (230, 2888), (200, 2876), (184, 2850), (192, 2822), (210, 2800), (200, 2774), (176, 2756), (146, 2732)]
+STEPS = [(0, 48), (.17, 37), (.4, 25), (.65, 14), (.86, 5)]
+BRANCH = [(247, 2922), (256, 2892), (240, 2860), (252, 2828), (236, 2794), (246, 2760), (262, 2734), (250, 2700), (258, 2664), (246, 2624)]
+FLUME = [(256, 3634), (250, 3608), (232, 3600), (216, 3590), (208, 3572), (216, 3550), (222, 3530), (212, 3510), (208, 3490), (224, 3474), (240, 3462), (232, 3440), (212, 3426), (206, 3400)]
+SPILL = [(242, 3466), (258, 3446), (252, 3420), (264, 3396)]
 
 
 def lava(c):
-    crater, near, _ = c.carve([(238, 3044), (246, 3052), (242, 3062), (234, 3056)], 14, 38, 8)
-    c.pour(crater, near * .7, 1.1)
-    bed, near, _ = c.carve(RACE, 5, (38, 9), 5)
-    c.pour(bed, near * .8, cooling(c))
+    c.stream(RACE, 6.5, STEPS)
+    c.stream(BRANCH, 4.5, [(0, 25), (.22, 18), (.52, 11), (.85, 4)])
     with c.aside(500):
-        for x, y, rx, ry, z in ((240, 2894, 17, 19, 26), (241, 3010, 14, 13, 36), (193, 2806, 13, 11, 13)):
-            pond = np.hypot((c.x - x) / rx, (c.y - y) / ry) + (c.noise(12) - .5) * .5
-            c.rise = np.where((c.rise > 0) & (pond < 1.3), np.minimum(c.rise, z + np.clip((pond - 1) / .3, 0, 1) * 40), c.rise)
-            c.pour((pond < 1) & (c.rise > 0), pond * .5, cooling(c))
+        crater = np.hypot((c.x - 240) / 19, (c.y - 3056) / 14) + (c.noise(12) - .5) * .4
+        c.rise = np.where((c.rise > 0) & (crater < 1.35), np.minimum(c.rise, 48 + np.clip((crater - 1) / .35, 0, 1) * 30), c.rise)
+        c.pour((crater < 1) & (c.rise > 0), crater * .4, 1.1)
     for points in ([(-10, 3300), (20, 3280), (34, 3240), (60, 3220), (78, 3180)], [(34, 3240), (24, 3190), (44, 3150), (40, 3100), (58, 3070)], [(24, 3190), (-10, 3160)], [(44, 3150), (74, 3130)],
                    [(262, 3300), (240, 3240), (214, 3210), (200, 3150)], [(240, 3240), (262, 3190), (250, 3130)], [(262, 2990), (252, 2920), (262, 2860), (240, 2800)]):
         bed, near, _ = c.carve(points, 1.8, 5 if points[0][0] < 100 else 24, 3)
@@ -164,19 +164,46 @@ def house(c, x0, y0, x1, y1, floor, tall, skin=LIT, pitch=.55):
 
 
 def lanterns(c):
-    for x, y in ((50, 3475), (70, 3540), (80, 3600), (80, 3690), (68, 3760), (208, 3520), (196, 3660), (196, 3750), (242, 3800), (242, 3870), (242, 3940), (242, 4010), (84, 4090), (84, 4150),
-                 (70, 4210), (70, 4290), (70, 4368), (72, 4434), (186, 4090), (186, 4170), (186, 4250), (186, 4320), (200, 4400), (82, 4500), (82, 4570), (188, 4610), (78, 900), (78, 1030), (192, 900), (192, 1030)):
+    for x, y in ((50, 3475), (70, 3540), (80, 3600), (80, 3694), (68, 3760), (210, 3520), (196, 3750), (242, 3800), (242, 3870), (242, 3940), (242, 4010), (102, 4084), (102, 4112),
+                 (46, 4196), (92, 4324), (70, 4368), (72, 4434), (170, 4084), (200, 4200), (200, 4310), (216, 4384), (82, 4500), (82, 4570), (188, 4610), (78, 900), (78, 1030), (192, 900), (192, 1030)):
         c.lantern(x, y, c.level(x, y))
 
 
+def raise_(c, model, x, y, z=0, heading=0):
+    """Something open enough to see under, set on the chart whole."""
+    c.add(structures.show(model.moved(dz=z), (141, 141), heading=heading).image(), x, y, 0, False)
+
+
+def column(c, x, y, tall, r=5):
+    """A shaft snapped off, one shard of it still standing up at the back."""
+    c.drum(x, y, r, tall, tone=4, skin=FLUTED, kerb=False, wear=1)
+    d = np.hypot(c.x - x, c.y - y) < r
+    shard = (c.y - y) * .8 - (c.x - x) * .6 > 1.6
+    c.rise[d] = (tall + np.where(shard, 3, 0))[d]
+    c.top_coat.lay(d, "hewn", np.where(shard, 5, 3))
+
+
+def colonnade(c):
+    """The drowned forum's double row. Where two still face each other they carry their beam; the rest lies where the wave left it."""
+    row = lambda x, y: x - (y - 1330) // 7
+    for y, turn in ((1352, 82), (1424, 86), (1562, 80)):
+        raise_(c, crown.portico(29), row(219, y), y, 0, turn)
+    for x, y, tall in ((206, 1318, 15), (232, 1390, 24), (206, 1388, 9), (206, 1470, 25), (232, 1500, 12), (206, 1526, 16), (232, 1600, 20), (206, 1626, 8)):
+        column(c, row(x, y), y, tall)
+    c.fallen(184, 1446, 200, 1460, 5)
+    c.fallen(186, 1494, 214, 1484, 5)
+    c.fallen(194, 1596, 201, 1622, 5)
+    for x, y in ((206, 1500), (206, 1598)):
+        c.box(row(x, y) - 8, y - 6, row(x, y) + 8, y + 6, 5, tone=2)
+
+
 def shore(c):
-    tall = (30, 9, 28, 31, 14, 30, 5, 26, 29, 8, 22, 30, 12, 4, 24, 7, 10, 3)
-    for k, (y, x) in enumerate((y, x) for y in range(1330, 1640, 36) for x in (232, 206)):
-        c.drum(x - (y - 1330) // 7, y, 5, tall[k % 18], tone=4)
+    colonnade(c)
     c.deck([(246, 1310), (300, 1310), (300, 1440), (246, 1440)], 40, wall=3)
     house(c, 256, 1338, 304, 1404, 40, 24, PILLARS)
-    for x, y, h in ((44, 1440, 20), (58, 1476, 9), (40, 1500, 15)):
-        c.drum(x, y, 5, h, tone=4)
+    for x, y, h in ((44, 1440, 20), (40, 1500, 15)):
+        column(c, x, y, h)
+    c.fallen(48, 1462, 57, 1484, 5)
     wreck(c, crown.dreadnought("bow"), 52, 1690, 28, 9, -5, 8)
     wreck(c, crown.dreadnought("stern"), 224, 1800, 158, -16, 7, 9)
     wreck(c, crown.dreadnought("stern"), 26, 2356, 214, 14, 5, 9)
@@ -205,13 +232,33 @@ def west_shore(c):
     c.box(-24, 3614, 72, 3738, 42, tone=4)
     c.box(-20, 3622, 66, 3730, 46, tone=4)
     house(c, -14, 3630, 60, 3726, 46, 30, PILLARS, .4)
+    # the oracle's apse, out over the water
+    c.drum(83, 3650, 23, 38, wall=3)
+    c.drum(84, 3650, 13, 44, tone=4)
+    c.drum(84, 3650, 9, 47, tone=2)
+    for turn in np.radians((-80, -40, 0, 40, 80)):
+        c.drum(84 + np.cos(turn) * 18, 3650 + np.sin(turn) * 18, 2.5, 60, tone=4, skin=FLUTED, kerb=False)
+    c.brazier(84, 3650, 47, .5)
+    # a mole of tipped stone with its light
+    rng = np.random.default_rng(12)
+    for k in np.linspace(0, 1, 13):
+        x, y = 72 + k * 14, 3512 - k * 46
+        c.box(x - rng.uniform(4, 7), y - rng.uniform(4, 6), x + rng.uniform(4, 7), y + rng.uniform(4, 6), rng.integers(6, 13), tone=int(rng.integers(2, 4)))
     # processional stair, down into the harbour
     away = np.hypot(c.x + 6, (c.y - 3916) * 1.05)
     for k in range(9):
         c.deck((away < 100 - k * 7) & (c.x < 110) & (c.y > 3790) & (c.y < 4046), 2 + k * 4, tone=4 if k < 8 else 3, tile=(10, 10))
     c.drum(6, 3916, 22, 40, tone=4)
     # the great dome
-    c.deck([(-30, 4040), (82, 4040), (90, 4048), (90, 4170), (76, 4182), (76, 4358), (-30, 4358)], 54, wall=3)
+    c.deck([(-30, 4040), (92, 4040), (108, 4056), (108, 4118), (96, 4130), (52, 4130), (52, 4246), (76, 4254), (76, 4358), (-30, 4358)], 54, wall=3)
+    c.deck((np.hypot(c.x - 40, c.y - 4300) < 60) & (c.x > 40), 54, wall=3)
+    # the water gate: a dock let into the terrace, its stair, and a lighter alongside
+    c.flood([(54, 4136), (110, 4126), (114, 4250), (92, 4250), (54, 4244)])
+    c.deck([(52, 4130), (68, 4130), (68, 4246), (52, 4246)], 9, tone=3, wall=0)
+    c.stairs(54, 4206, 64, 4246, 9, 50)
+    for y in (4186, 4214):
+        c.box(68, y - 3, 73, y + 3, 11, "forged", 2)
+    wreck(c, crown.hulk("bow", 70, 18), 86, 4212, 3, 0, 0, 1)
     # the lighters' quay, down at the water between the terrace and the wall
     c.deck([(-30, 4358), (72, 4358), (78, 4364), (78, 4440), (-30, 4440)], 12, wall=0)
     c.stairs(34, 4336, 52, 4378, 12, 54)
@@ -224,52 +271,80 @@ def west_shore(c):
     c.drum(24, 4300, 40, 84, tone=2, skin=LIT)
     c.dome(24, 4300, 36, 86, "forged", .8, 12)
     c.pools.append((30, 4300, 70))
-    c.tower(76, 4066, 9, 88)
+    c.tower(94, 4064, 10, 92)
+    for x, y in ((60, 4100), (84, 4100)):
+        c.box(x - 6, y - 6, x + 6, y + 6, 58, tone=4)
+        c.obelisk(x, y, 3, 58, 26)
     for y, x in ((3480, 56), (3545, 78)):
         buttress(c, x, y, 20, 1)
-    for y, x in ((3620, 88), (3670, 88), (3744, 74)):
+    for y, x in ((3594, 88), (3744, 74)):
         buttress(c, x, y, 38, 1)
-    for y, x in ((4110, 90), (4230, 76), (4320, 76)):
+    for y, x in ((4342, 76),):
         buttress(c, x, y, 54, 1)
     lance(c, 4, 3916, 40, 84)
-    lance(c, 62, 4206, 54, 60)
+    lance(c, 82, 4284, 54, 60)
 
 
 def east_shore(c):
-    # foundry: the Forge's own river led through it and over the wall
-    c.deck([(212, 3500), (300, 3500), (300, 3780), (190, 3780), (190, 3640), (204, 3626), (204, 3508)], 24, wall=3)
-    with c.aside(520):
-        near, along = c.course(FLUME)
-        wide = 3.6 + c.noise(13) * 2.6 + 9 * np.exp(-((c.x - 248) ** 2 + (c.y - 3464) ** 2) / 160)
-        race = (near < wide) & (c.rise > 0)
-        curb = (near < wide + 2.6) & ~race & (c.y > 3500) & (c.rise == 24)
-        c.rise[race], c.skin[race] = np.where(c.y > 3498, 20, np.clip(5 + (c.y - 3410) * .13, 4, 17))[race], ROCK
-        c.pour(race, near / wide * .8, cooling(c) * .96)
-        c.top_coat.lay(curb & (c.noise(5) > .3), "crag", 1)
-    house(c, 232, 3530, 304, 3594, 24, 30)
-    c.box(236, 3612, 300, 3676, 40, "forged", 2, LIT, wall=2)
-    for x in (250, 274):
-        c.drum(x, 3644, 8, 74, "forged", 2, PLATED)
-        c.brazier(x, 3644, 70, .5)
+    # foundry: the lava leaves the crucible house by an arch, casts its pigs and is let down over the wall in two arms
+    c.deck([(226, 3500), (300, 3500), (300, 3780), (204, 3780), (190, 3766), (190, 3690), (190, 3640), (196, 3626), (196, 3540), (206, 3526), (206, 3508)], 24, wall=3)
+    c.deck([(228, 3596), (300, 3596), (300, 3700), (228, 3700)], 34, wall=2)
+    bed = c.stream(FLUME, 4.6, [(0, 34), (.12, 22), (.5, 16), (.62, 9), (.88, 4)], 1.5)
+    c.stream(SPILL, 3.6, [(0, 9), (.6, 4)], 1.4)
+    runner = c.plan([(222, 3604), (225, 3604), (225, 3652), (222, 3652)])
+    moulds = np.zeros(c.shape, bool)
+    for y in range(3612, 3652, 6):
+        moulds |= c.plan([(202, y), (222, y), (222, y + 3), (202, y + 3)])
+    c.box(199, 3608, 228, 3655, 25, "forged", 1, wear=1)
+    for m, hot in ((runner, 1), (moulds, .97)):
+        c.rise[m], c.skin[m] = 23, ROCK
+        c.heat[m] = (hot - np.floor((c.y - 3612) / 6).clip(0, 6) * .05)[m]
+        c.bare[m] = True
+    curb = ndimage.binary_dilation(bed, iterations=3) & ~bed & (c.y > 3503) & (c.y < 3600)
+    c.rise[curb], c.skin[curb], c.stuff[curb] = 27, PLATED, CODE["forged"]
+    c.top_coat.lay(curb, "forged", 3)
+    c.box(238, 3620, 300, 3676, 58, "forged", 2, LIT, wall=2)
+    c.top_coat.lay(c.plan([(238, 3620), (300, 3620), (300, 3676), (238, 3676)]) & (np.floor(c.y) % 7 == 0), "forged", 1)
+    for x, tall in ((248, 92), (270, 80)):
+        c.drum(x, 3656, 8, tall, "forged", 2, PLATED)
+        c.brazier(x, 3656, tall - 4, .5)
+    house(c, 238, 3512, 304, 3558, 24, 24)
     c.drum(250, 3742, 22, 44, "forged", 2, PLATED)
     c.dome(250, 3742, 19, 44)
+    # the loading pier and its crane
+    c.box(174, 3662, 194, 3690, 14, tone=2)
+    for x, y in ((180, 3684), (187, 3685), (181, 3667)):
+        c.box(x - 3, y - 3, x + 3, y + 3, 19, "forged", 2)
+    raise_(c, crown.crane(), 200, 3677, 24)
     # inner quay, low, behind the basin
     c.deck([(236, 3780), (300, 3780), (300, 4060), (236, 4060)], 14, wall=0)
     c.box(256, 3800, 300, 3850, 40, tone=2, skin=LIT, wall=2)
     house(c, 252, 3890, 304, 3960, 14, 26)
     c.stairs(262, 4020, 290, 4070, 14, 56)
     # the keep
-    c.deck([(182, 4060), (258, 4060), (258, 4070), (300, 4070), (300, 4440), (194, 4440), (194, 4350), (180, 4336), (180, 4062)], 56, wall=3)
+    c.deck([(174, 4060), (258, 4060), (258, 4070), (300, 4070), (300, 4440), (226, 4440), (219, 4420), (222, 4404), (208, 4392), (206, 4372), (194, 4358), (194, 4196), (206, 4186), (206, 4146), (174, 4146), (164, 4136), (164, 4070)], 56, wall=3)
+    # where a boat is met: a landing in the crook of the wall
+    c.flood([(158, 4152), (184, 4146), (204, 4150), (204, 4190), (184, 4206), (158, 4204)])
+    c.deck([(188, 4146), (206, 4146), (206, 4190), (188, 4190)], 8, tone=3, wall=0)
+    c.stairs(196, 4150, 206, 4186, 8, 50)
+    # the wall that slid into the lane
+    c.flood([(196, 4364), (224, 4408), (228, 4440), (180, 4440), (176, 4380)])
+    rng = np.random.default_rng(44)
+    for k in range(26):
+        t, off = rng.random(), rng.uniform(-13, 7)
+        x, y = 196 + t * 26 + off, 4366 + t * 66 - off * .5
+        w, d = rng.uniform(3, 8, 2)
+        c.box(x - w, y - d, x + w, y + d, 6 + (off + 13) * 1.5 + rng.uniform(0, 7), tone=int(rng.integers(1, 4)))
     c.box(200, 4120, 300, 4340, 100, tone=2, skin=BANNER, cut=8, wall=4)
     c.box(214, 4170, 300, 4330, 130, "forged", 2, LIT, cut=6, wall=4)
     c.box(232, 4224, 300, 4316, 154, "forged", 2, LIT, cut=6, wall=4)
-    c.drum(192, 4246, 27, 62, tone=3, wall=4)
-    c.drum(192, 4246, 17, 74, tone=2, skin=LIT, wall=3)
-    c.brazier(192, 4246, 74, .6)
-    c.tower(204, 4128, 9, 124)
-    for y, x, z in ((3560, 204, 24), (3700, 190, 24), (4110, 180, 56), (4310, 180, 56), (4400, 194, 56)):
+    c.drum(188, 4246, 30, 62, tone=3, wall=4)
+    c.drum(188, 4246, 19, 78, tone=2, skin=LIT, wall=3)
+    c.brazier(188, 4246, 78, .6)
+    c.tower(180, 4122, 11, 112)
+    for y, x, z in ((3580, 196, 24), (3730, 190, 24), (4310, 194, 56), (4342, 194, 56)):
         buttress(c, x, y, z, -1)
-    lance(c, 206, 4380, 56, 60)
+    lance(c, 208, 4336, 56, 60)
     wreck(c, crown.hulk("stern", 84, 26), 218, 3914, 184, 3, 0, 2)
 
 
@@ -277,6 +352,7 @@ def north_wall(c):
     """West of the span the wall still stands behind its great tower. East of it the sea has the upper hand."""
     c.deck([(-30, 4440), (90, 4440), (90, 4660), (-30, 4660)], 78, skin=BANNER, wall=4)
     c.inlay([(-30, 4544), (88, 4544), (88, 4552), (-30, 4552)], "hewn", 4)
+    c.deck([(84, 4442), (100, 4442), (107, 4449), (107, 4474), (100, 4482), (84, 4482)], 58, wall=3)
     c.tower(76, 4458, 15, 116)
     c.tower(76, 4640, 11, 100, fire=False)
     c.drum(20, 4608, 42, 104, tone=3, wall=5)
@@ -354,7 +430,7 @@ def tiles():
         pieces.append(dict(chunk=f"crown_{name}", x=int(x), y=int(y)))
     solid = c.land[c.top - LOOP[1]:, EDGE:-EDGE]
     stage.save(dict(sector=3, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, fires=[[round(v, 2) for v in f] for f in c.fires], falls=c.falls(), pools=c.pools, sparks=c.sparks,
-                    race=[[c.shift(x, y), int(y + 38 - 29 * k / (len(RACE) - 1))] for k, (x, y) in enumerate(RACE)], lanes=stage.agreed(solid, ART / "world/sector3.json")), ART / "world/sector3.json")
+                    race=[[c.shift(x, y), int(y + [z for at, z in STEPS if at <= k / (len(RACE) - 1)][-1])] for k, (x, y) in enumerate(RACE)], lanes=stage.agreed(solid, ART / "world/sector3.json")), ART / "world/sector3.json")
 
 
 def bridge():

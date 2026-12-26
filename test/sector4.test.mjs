@@ -794,7 +794,7 @@ test('the cruiser fires torpedo pairs every 3.2 s; mines fuse in 3.5-5.0 s', () 
   opening._laneIndex = 0;
   opening.player.invuln = 999;
   assert.equal(count(step(opening, 1.2), 'squadronEnter'), 0);
-  assert.equal(count(step(opening, 0.2), 'squadronEnter'), 1);
+  assert.equal(count(step(opening, 0.2), 'squadronEnter'), 2, 'two files cross');
 });
 
 test('a sector scatter calls two scavengers 0.6 s later: from the side edges for a kitted ship, from the top for a stripped one', () => {

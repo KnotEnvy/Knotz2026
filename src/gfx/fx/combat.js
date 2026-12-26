@@ -1,5 +1,6 @@
 import { art, arts } from '../core/atlas.js';
 import { LIT, rgba } from '../core/batch.js';
+import { wrap } from '../core/math.js';
 import { lastLook } from '../actors/common.js';
 import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, GOLD, SAND, CYAN } from './effects.js';
@@ -9,7 +10,8 @@ const SHELL = [art('fx/shell_small'), art('fx/shell_medium'), art('fx/shell_larg
 const PUFF = art('fx/smoke');
 const SPLASH = art('fx/splash'), PLUME = art('fx/plume'), COLUMN = art('fx/splash_large'), RING = art('fx/ripple_ring');
 const SPARKS = arts('fx/spark_', ['steel', 'hull', 'armour', 'core']);
-const EMBER = art('fx/ember'), MUZZLE = art('fx/enemy_muzzle');
+const EMBER = art('fx/ember'), GUN_FLASH = art('fx/enemy_muzzle'), MUZZLE = art('enemies/muzzle');
+const FLASHES = { red: '#ff7a50', amber: '#ffb070', rose: '#ff5aa0', cyan: '#c8f070', magenta: '#e070ff', void: '#9a6ae8', mirror: '#b8c8e8', shard: '#ff5aa0' };
 const FLEETS = [null, 'oxblood', 'harbour', 'crown', 'monsoon', 'forge', 'mirror'];
 const DEBRIS = arts('fx/debris_', [...FLEETS.slice(1), 'steel']);
 export const scrap = view => FLEETS[view.game.stage] || 'steel';
@@ -33,7 +35,7 @@ const SIZE = {
   foundry: 2,
   hull: 2,
 };
-const DULL = rgba(128, 158, 150), SUNK = rgba(70, 104, 124);
+const DULL = rgba(128, 158, 150), SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
@@ -178,7 +180,7 @@ function fling(view, look, x, y) {
       w.vy *= slow;
       w.turn += v.dt * 15 * side;
       const count = turns ? turns[1] - turns[0] + 1 : 1;
-      const index = turns ? turns[0] + ((((look.frame - turns[0] + Math.floor(w.turn)) % count) + count) % count) : look.frame;
+      const index = turns ? turns[0] + wrap(look.frame - turns[0] + Math.floor(w.turn), count) : look.frame;
       const f = sprite.frames[index], px = Math.round(w.x), py = Math.round(w.y);
       if (!f || f.page < 0) return false;
       if (w.age >= life) {
@@ -243,7 +245,7 @@ export function flotsam(view, x, y, count, reach) {
           splash(v, px, py, 0);
         }
         const going = w.age - life + 0.8;
-        if (going < 0) v.sea.surface.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px, py, 0, 0xffa89c94);
+        if (going < 0) v.sea.surface.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px, py, 0, SOAKED);
         else v.sea.under.sprite(FLOTSAM, FLOTSAM.at(w.age, tag), px + 1, py + 1 + Math.round(going * 4), 0, SUNK);
         return w.age < life;
       },
@@ -251,6 +253,7 @@ export function flotsam(view, x, y, count, reach) {
   }
 }
 
+const ROLLS = ['dir', 'right', 'dir', 'left'];
 function crash(view, type, x, y, vx, vy) {
   const { fx } = view, sprite = (GARRISONS[view.game.stage] || FALLING)[type];
   fx.wreck({
@@ -267,14 +270,14 @@ function crash(view, type, x, y, vx, vy) {
       w.y += w.vy * dt + v.slide * w.drop;
       w.turn += w.spin * dt;
       w.drop = Math.min(1, w.drop + dt / 0.85);
-      const lift = Math.round(12 * (1 - w.drop)), px = Math.round(w.x), py = Math.round(w.y),
-        frame = ((Math.floor(w.turn) % 16) + 16) % 16;
+      const lift = Math.round(12 * (1 - w.drop)), px = Math.round(w.x), py = Math.round(w.y), sunk = Math.round(w.drop * 3) / 3,
+        frame = sprite.tag(ROLLS[Math.floor(w.age * 7) % ROLLS.length])[0] + wrap(Math.floor(w.turn), 16);
       if (v.sector.sea) v.sea.shadow(sprite, frame, px, py, lift);
       if (v.sky) {
         v.sky.shadow(sprite, frame, px, py, lift);
         v.sky.sink(sprite, frame, px, py, w.drop * w.drop * 0.9);
       }
-      v.low.sprite(sprite, frame, px, py, 8, 0xff8890a0);
+      v.low.sprite(sprite, frame, px, py, LIT, rgba(236 - 44 * sunk, 224 - 62 * sunk, 218 - 66 * sunk));
       if (v.fx.random() < dt * 17) smoulder(v, px + v.fx.random(-4, 4), py + v.fx.random(-3, 3), v.fx.random() < 0.35);
       v.fx.particle(px, py, v.fx.random(-8, 8), v.fx.random(-20, 0), 0.3, FIRE, { size: 2 });
       if (w.drop < 1) return true;
@@ -296,15 +299,16 @@ function crash(view, type, x, y, vx, vy) {
   });
 }
 
-export function muzzle(view, x, y, vx, vy) {
-  const k = ((Math.round(Math.atan2(vx, -vy) / (Math.PI / 8)) % 16) + 16) % 16;
-  view.fx.play(MUZZLE, x, y, { tag: [k * 2, k * 2 + 1] });
-  view.light.flash(x, y, 30, '#ffb070', 0.08, 0.6);
+export function muzzle(view, x, y, vx, vy, kind) {
+  const flash = MUZZLE.tags[kind] ? MUZZLE : GUN_FLASH, [from, to] = flash.tag(flash === MUZZLE ? kind : 'dir'), aimed = to - from > 15;
+  const k = aimed ? wrap(Math.round(Math.atan2(vx, -vy) / (Math.PI / 8)), 16) * 2 : 0;
+  view.fx.play(flash, x, y, { tag: aimed ? [from + k, from + k + 1] : [from, to] });
+  view.light.flash(x, y, 30, FLASHES[kind] || FLASHES.amber, 0.08, 0.6);
 }
 
 effect('explode', (e, view, x, y) => {
   const type = e.value, { fx } = view;
-  if (type === 'boss' || (type === 'turret' && view.sector.sea)) return;
+  if (type === 'boss' || type === 'mini' || (type === 'turret' && view.sector.sea)) return;
   const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view), look = lastLook(x, y, view.time);
   const falls = (view.sector.sea || view.sky) && FALLING[type] && fx.random() < 0.38;
   if (!size && look && !view.sector.airless) pop(view, x, y, kind);

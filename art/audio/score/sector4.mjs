@@ -43,6 +43,6 @@ function haul(b) {
 }
 export default {
   ...SECTOR, bpm: 144, key: 'Em', loudness: -14.1,
-  sections: { watch: { bars: 4, play: sector(watch) }, shanty: { bars: 16, play: sector(shanty) }, lightship: { bars: 8, play: sector(lightship) }, haul: { bars: 16, play: sector(haul) } },
+  sections: { watch: { bars: 4, skip: 3, play: sector(watch) }, shanty: { bars: 16, play: sector(shanty) }, lightship: { bars: 8, play: sector(lightship) }, haul: { bars: 16, play: sector(haul) } },
   form: { order: ['watch', 'shanty', 'lightship', 'haul'], loop: 1 },
 };

@@ -24,6 +24,7 @@ function pose(sprite, p) {
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
 
+const ARC = rgba(238, 170, 255), CORE_ARC = rgba(255, 250, 230), BLINK = rgba(255, 255, 255, 150);
 const SPARK = rgba(146, 198, 255), GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
@@ -61,6 +62,19 @@ function afterimages(craft, frame, p, x, y, view) {
     fx.particle(x + (fx.random() < 0.5 ? -1 : 1) * fx.random(9, 15), y + fx.random(2, 9), 0, 46, 0.3, CYAN);
 }
 
+function arcs(layer, x, y, time, i) {
+  const beat = Math.floor(time * 14) + i * 5, flip = beat & 1 ? -1 : 1;
+  if (beat % 4 === 3) return;
+  let ax = x - 6 * flip, ay = y - 3 + (beat % 3);
+  for (const [dx, dy] of beat % 3 ? [[3, -2], [3, 3], [3, -2], [2, 2]] : [[2, 3], [4, -4], [3, 3]]) {
+    const w = Math.abs(dx);
+    layer.rect(flip > 0 ? ax : ax - w, ay, w, 1, ARC);
+    ax += dx * flip;
+    layer.rect(ax, Math.min(ay, ay + dy), 1, Math.abs(dy) + 1, beat % 2 ? CORE_ARC : ARC);
+    ay += dy;
+  }
+}
+
 function ring(sprite, left, held, { hero, time }, x, y) {
   if (left > 0 || held) hero.whole(sprite, sprite.at(time), x, y, 0, held ? 255 : 255 * Math.min(1, left / FADING));
 }
@@ -82,7 +96,8 @@ actor('player', (p, view) => {
     const ex = x + Math.round((slot.x - p.x) / 2), ey = y + Math.round((slot.y - p.y) / 2), lean = wingman.bank(p.bank || 0);
     if (sector.sea) sea.shadow(wingman, lean, ex, ey, 18);
     view.sky?.shadow(wingman, lean, ex, ey, 18);
-    hero.sprite(wingman, lean, ex, ey, LIT, p.empTime > 0 ? 0xff808080 : WHITE);
+    hero.sprite(wingman, lean, ex, ey, LIT, WHITE, blink ? BLINK : 0);
+    if (p.empTime > 0) arcs(hero, ex, ey, time, i);
     const [dx, dy] = wingman.point('nozzle', lean);
     if (!(p.empTime > 0)) hero.whole(SHIPS.kestrel.flame, SHIPS.kestrel.flame.at(time + i * 0.07), ex + dx, ey + dy);
   }
@@ -94,7 +109,7 @@ actor('player', (p, view) => {
     y + kick,
     LIT,
     WHITE,
-    p.roll > 0 ? rgba(156, 246, 236, 110) : roll.glint > 0 && !view.reduced ? rgba(230, 246, 255, 190) : blink ? rgba(255, 255, 255, 150) : 0,
+    p.roll > 0 ? rgba(156, 246, 236, 110) : roll.glint > 0 && !view.reduced ? rgba(230, 246, 255, 190) : blink ? BLINK : 0,
   );
   hero.frame(craft, craft.glow[frame], x, y + kick);
   if (p.firePulse > 0.4 && p.roll <= 0)

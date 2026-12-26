@@ -1,4 +1,5 @@
 export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
+const HOLED = [0.26, 0.2, 0.14, 0.09, 0.05];
 const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 1.5;
 
 const BOSSES = {
@@ -27,8 +28,11 @@ const BOSSES = {
       if (!b.turretsAlive && b.salvo % 2) w.aim(b.x);
     }
     if (b.phase === 2 && w.near('wallAt', 0.6)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
+    if (b.phase === 2 && w.near('torpedoAt', 0.72)) w.say('leviathan.ready', b.x, { rate: 1.4, gain: -2 });
     if (b.phase > 1 && w.near('voidAt', 0.5)) w.aim(b.x);
-    if (b.phase === 3 && b.age >= (w.beat ?? 0)) {
+    const holes = HOLED.filter(left => b.hp < b.maxHp * left).length;
+    if (w.once('holes', holes) && holes) w.sounds.play('boss.burst', { x: b.x, gain: -9 + holes });
+    if (b.phase === 3 && b.core >= 1 && b.age >= (w.beat ?? 0)) {
       w.beat = b.age + (b.guard ? 0.8 : 1.05);
       w.say('leviathan.beat', b.x);
     }

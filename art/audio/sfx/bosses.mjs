@@ -129,11 +129,6 @@ function levBeat(r) {
   const p = new Patch(0.95, r), arc = grain(r, 140, 0); for (const [at, g] of [[0.0001, 1], [0.21, 0.72]]) { p.tone(fall(104, 41, 0.04), pop(0.11, 0.006), { gain: g, at, wave: 2 }); p.hiss(pop(0.05, 0.006), [['hp', 90, 0.6], ['lp', 520, 0.6]], { gain: 0.9 * g, at, colour: 'pink', len: 0.4 }); }
   p.hiss(t => hump(0.1, 0.16)(t) * arc(t), [['hp', 1100, 0.6], ['lp', 3800, 0.6]], { gain: 0.35, at: 0.02 }); return p.drive(1.5).room('hall', 0.3).eq(['hp', 40, 0.7], ['lp', 3800, 0.6]).out(0.3);
 }
-function levSink(r) {
-  const p = new Patch(4.6, r), bubble = grain(r, 13, 0); for (const [at, from, to, len] of [[0.05, 235, 96, 2.1], [0.9, 164, 61, 2.6], [1.9, 118, 48, 2.3]]) groan(p, r, { at, len, from: from * j(r, 0.1), to, gain: 1.3 });
-  for (const m of [1, 1.51, 2.7]) p.tone(t => m * (74 - 9 * t + 5 * Math.sin(TAU * 0.6 * t)), t => ease(t / 0.7) * exp(Math.max(0, t - 1.6), 0.8), { gain: 0.34 / m, wave: 2 }); p.hiss(t => ease(t / 0.5) * exp(Math.max(0, t - 1.2), 1) * (0.6 + 0.4 * bubble(t)), [['hp', 80, 0.6], ['lp', 1500, 0.6]], { gain: 1.3, colour: 'pink' });
-  for (let i = 0; i < 40; i++) { const f = 170 + 480 * r(); p.tone(t => f * (1 + 7 * t), pop(0.03, 0.004), { gain: 0.16, at: 0.6 + 3 * r(), len: 0.14 }); } return p.drive(1.5).room('hall', 0.26).eq(['hp', 40, 0.7], ['lp', 3600, 0.6]).out(1.4);
-}
 
 function halTell(r) {
   const p = new Patch(0.64, r), len = 0.48, up = swell(len, 1.4, 0.03); for (const [n, g] of [['A4', 0.4], ['E5', 0.34], ['B5', 0.22]]) p.fm(glide(N(n) * 0.75, N(n), len, 0.7), 1.002, t => 0.3 + 0.8 * t / len, up, { gain: g });
@@ -233,7 +228,7 @@ export default {
   'boss.shot': c(4, r => { const [x] = deckGun(r); return [x, x.slice()]; }, 'vesper'), 'vesper.main': c(2, r => { const [x] = vesperMain(r); return [x, x.slice()]; }, 'vesper'), 'vesper.side': c(2, r => { const [x] = vesperSide(r); return [x, x.slice()]; }, 'vesper'), 'vesper.fail': c(1, vesperFail, 'vesper'),
   'aurelia.tell': c(2, stoke, 'aurelia'), 'aurelia.crane': c(1, crane, 'aurelia'), 'aurelia.doors': c(1, doors, 'aurelia'), 'aurelia.craze': c(1, craze, 'aurelia'), 'aurelia.cold': c(1, cold, 'aurelia'), 'aurelia.pool': c(1, pool, 'aurelia'),
   'crown.tell': c(2, crownTell, 'crown-wide'), 'crown.wake': c(1, crownWake, 'crown-wide'), 'crown.seek': c(1, crownSeek, 'crown-wide'), 'crown.lock': c(1, crownLock, 'crown-wide'), 'crown.lance': c(1, crownLance, 'crown-wide'), 'crown.sunder': c(1, crownSunder, 'crown-wide'), 'crown.fall': c(1, crownFall, 'crown-wide'),
-  'leviathan.ready': c(2, levReady, 'leviathan'), 'leviathan.tell': c(2, levTell, 'leviathan'), 'leviathan.open': c(1, levOpen, 'leviathan'), 'leviathan.beat': c(2, levBeat, 'leviathan'), 'leviathan.sink': c(1, levSink, 'leviathan'),
+  'leviathan.ready': c(2, levReady, 'leviathan'), 'leviathan.tell': c(2, levTell, 'leviathan'), 'leviathan.open': c(1, levOpen, 'leviathan'), 'leviathan.beat': c(2, levBeat, 'leviathan'),
   'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(2, halBeam, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'), 'halcyon.wing': c(1, halWing, 'halcyon'),
   'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'), 'sovereign.strain': c(1, sovStrain, 'sovereign'), 'sovereign.rain': c(1, sovRain, 'sovereign'),
   'grapnel.tell': c(2, grapnelTell, 'grapnel'), 'grapnel.fire': c(2, grapnelFire, 'grapnel'), 'grapnel.down': c(1, grapnelDown, 'grapnel'), 'dropforge.tell': c(2, forgeTell, 'dropforge'), 'dropforge.fire': c(2, forgeFire, 'dropforge'), 'dropforge.down': c(1, forgeDown, 'dropforge'), 'rod.tell': c(2, rodTell, 'rod'), 'rod.fire': c(2, rodFire, 'rod'), 'rod.down': c(1, rodDown, 'rod'),

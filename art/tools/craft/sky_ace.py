@@ -9,9 +9,11 @@ from craft import navy, skyforge as sky
 SIZE = (41, 41)
 CENTRE = (20.5, 20.5)
 NOZZLES = {"nozzle_l": (-2.4, 14.6, 1.6), "nozzle_r": (2.4, 14.6, 1.6)}
-ANCHORS = dict(NOZZLES)
+ANCHORS = {"gun_l": (-3.4, -9.0, 1.4), "gun_r": (3.4, -9.0, 1.4), **NOZZLES}
 BLADE = [(2.2, -1.4, 10.6, 1.8, 1.8), (7.6, -1.0, 9.4, 1.8, 1.4), (12.4, -5.4, 4.6, 1.9, 1.1), (16.6, -15.4, -9.0, 2.1, .4)]
 ROLL = (40, 72, 128, 180, 232, 288, 320)
+MIRROR = {"enamel": ("chrome", 1.0), "smoke": ("chrome", .75), "steel": ("chrome", .8), "fire": ("violet", .67)}
+SKIN = "sky_ace"
 
 
 def model():
@@ -60,5 +62,15 @@ def draw(heading, bank=0):
     return r
 
 
+def mirrored(r):
+    """The same airframe as sector 6 flies it: every paint turned to mirrored steel, every fire to violet."""
+    for ramp, (to, scale) in MIRROR.items():
+        on = r.ramp == ramp
+        r.level[on] = np.round(r.level[on] * scale).astype(int)
+        r.ramp[on] = to
+    return r
+
+
 def frames():
-    return [draw(k * 22.5) for k in range(16)] + [draw(180, b) for b in ROLL]
+    out = [draw(k * 22.5) for k in range(16)] + [draw(180, b) for b in ROLL] + [draw(k * 22.5, b) for b in navy.BANKS[1:] for k in range(16)]
+    return [mirrored(r) for r in out] if SKIN == "mirror_sky_ace" else out

@@ -19,7 +19,7 @@ AWAY = (-60, 262)
 SIGNAL = SUN[0]
 STATES = ("landfall", "signal")
 
-DAY_SKY = [c("slate", 2), c("slate", 3), c("chart", 0), c("slate", 4), c("chart", 2), c("chart", 3), c("dawn", 7)]
+DAY_SKY = [c("morning", k) for k in range(6)] + [c("dawn", 7)]
 NIGHT_SKY = [c("cloud", 0), c("cloud", 1), c("dawn", 0), c("slate", 2), c("slate", 3)]
 BEAM = [c("cloud", 1), c("dawn", 0), c("dawn", 1), c("dawn", 2), c("slate", 4)]
 NIGHT = {}
@@ -56,23 +56,44 @@ def line(points):
     return np.interp(XS, xs, ys)
 
 
+HAZE = [  # x, y, half length, thickness, band: thin haze lying along the sky where one band gives way to the next
+    (120, 46, 96, 2, 1), (392, 38, 70, 2, 1), (690, 22, 84, 2, 1), (560, 30, 40, 1, 1), (250, 62, 52, 1, 0), (806, 50, 46, 1, 0),
+    (60, 96, 70, 2, 2), (300, 88, 88, 2, 2), (520, 70, 62, 2, 2), (742, 80, 90, 2, 2), (180, 108, 44, 1, 1), (640, 100, 50, 1, 1), (430, 60, 30, 1, 2),
+    (150, 150, 84, 2, 3), (360, 136, 60, 2, 3), (600, 122, 58, 2, 3), (806, 138, 76, 2, 3), (38, 160, 36, 1, 2), (260, 162, 48, 1, 2), (700, 152, 44, 1, 2),
+    (90, 198, 72, 2, 4), (286, 190, 54, 2, 4), (640, 178, 50, 2, 4), (830, 192, 62, 2, 4), (190, 210, 40, 1, 3), (760, 206, 46, 1, 3),
+    (130, 238, 66, 2, 5), (330, 232, 44, 1, 5), (700, 226, 56, 2, 5), (846, 236, 40, 1, 5), (52, 246, 30, 1, 4), (250, 248, 34, 1, 4), (610, 240, 30, 1, 4),
+]
+NIGHT_HAZE = [(110, 60, 90, 2, 1), (420, 74, 70, 2, 1), (700, 92, 96, 2, 1), (250, 96, 44, 1, 0), (560, 110, 50, 1, 0), (60, 150, 80, 2, 2), (300, 162, 70, 2, 2),
+              (610, 176, 64, 2, 2), (820, 186, 60, 2, 2), (180, 180, 40, 1, 1), (470, 190, 44, 1, 1), (90, 214, 76, 2, 3), (330, 224, 60, 2, 3), (640, 232, 52, 1, 3),
+              (220, 236, 40, 1, 2), (800, 240, 44, 1, 2), (120, 250, 60, 1, 4), (400, 254, 46, 1, 4)]
+
+
+def hazed(band, bars):
+    """Lay the streaks of haze into the bands of sky."""
+    for x, y, half, thick, tone in bars:
+        lens = (np.abs(XX - x) < half) & (np.abs(YY - y) <= thick * np.sqrt(np.clip(1 - ((XX - x) / half) ** 2, 0, 1)) - .5)
+        band[lens & (np.abs(band - tone) <= 1)] = tone
+    return band
+
+
 def sky(state):
+    """Clear air after the storm: bands that lighten toward the horizon and lift toward the sun, the edge of each
+    broken by a few long streaks of haze. By night the same, with the last of the light low in the west."""
     a = Art(W, H)
     rise = HORIZON - YY
-    wave = 2 * np.sin(XX / 53) + 1.5 * np.sin(XX / 17 + 1.3)
-    wave = 2.5 * np.sin(XX / 90) + 1.2 * np.sin(XX / 37 + 1.3)
     if state == "landfall":
-        swell = 30 * np.exp(-((XX - SUN[0]) / 230) ** 2)
-        band = 6 - np.digitize(rise + wave - swell, (0, 34, 78, 134, 196, 262))
-        halo = np.hypot((XX - SUN[0]) / 1.25, YY - SUN[1])
-        band = np.where((band == 6) & (swell < 9), 5, band)
-        band = np.maximum(band, np.where(halo < 25, 6, np.where(halo < 52 + wave, 5, 0)))
+        near = np.exp(-((XX - SUN[0]) / 300) ** 2)
+        band = 5 - np.digitize(rise / (1 + .6 * near), (30, 64, 104, 150, 204))
+        band = hazed(band, HAZE)
+        low = rise < 11 * np.sqrt(np.clip(1 - ((XX - SUN[0]) / 340) ** 2, 0, 1))
+        band = np.where(low | (np.hypot(XX - SUN[0], YY - SUN[1]) < 19), 6, band)
         for k, colour in enumerate(DAY_SKY):
             a.mask(band == k, colour)
         a.disc(SUN[0] + .5, SUN[1] + .5, 9.5, c("fire", 6))
     else:
-        west = 1.28 - .5 * XX / W
-        band = np.clip(4 - np.digitize(np.maximum(rise, 1) / west + wave * np.clip(rise / 12, 0, 1), (0, 13, 36, 80, 146)), 0, 4)
+        west = 1 + .75 * np.exp(-((XX + 90) / 470) ** 2)
+        band = np.clip(4 - np.digitize(np.maximum(rise, 1) / west, (0, 11, 30, 64, 112)), 0, 4)
+        band = hazed(band, NIGHT_HAZE)
         for k, colour in enumerate(NIGHT_SKY):
             a.mask(band == k, colour)
         for x, y, big in STARS:
@@ -136,28 +157,23 @@ FAR_CLOUD = [c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 4), c("clou
 
 
 NIGHT_CLOUD = [c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 1), c("cloud", 1), c("dawn", 0)]
-ANVIL_TOP = line([(28, 224), (60, 219), (100, 214), (140, 210), (172, 206), (188, 203), (204, 204), (222, 208), (240, 212), (252, 216)])
-ANVIL_UNDER = line([(28, 225), (60, 224), (84, 225), (96, 228), (104, 226), (116, 230), (124, 229), (136, 234), (146, 233), (158, 239), (170, 242), (200, 236), (224, 226), (244, 220), (252, 217)])
+ANVIL = [(150, 237, 60, 6, 3), (126, 231, 88, 6, 4), (116, 225, 104, 5, 5), (138, 219, 80, 5, 5), (160, 214, 56, 4, 6), (182, 209, 30, 3, 6), (150, 216, 40, 1, 7),
+         (190, 205, 16, 2, 7)]
+REMNANT = [(150, 249, 14, 4, 1, 300), (170, 244, 24, 4, 1, 320), (188, 232, 20, 5, 2, 325), (196, 217, 13, 5, 2, 335), (206, 241, 15, 6, 2, 330), (222, 248, 10, 6, 1, 320),
+           (236, 252, 6, 6, 0, 0), (132, 251, 9, 4, 0, 0)]
 
 
 def remnant(state):
     """The storm of the title, a long way off and leaving: the same tower with its heads on the side the sun is now,
-    the anvil drawn out behind it the way it goes."""
-    slab = (YY >= ANVIL_TOP[None, :]) & (YY <= ANVIL_UNDER[None, :]) & (XX >= 28) & (XX <= 252)
+    the anvil drawn out behind it in sheets the way it goes."""
     step = np.full((H, W), -1)
-    step[slab] = 5
-    step[slab & (YY > ANVIL_UNDER[None, :] - 2.4 - np.clip((XS - 80) / 14, 0, 6)[None, :])] = 4
-    step[slab & (YY > ANVIL_UNDER[None, :] - 1.4) & (XX > 84)] = 3
-    step[slab & (YY < ANVIL_TOP[None, :] + 2.2)] = 6
-    step[slab & (YY < ANVIL_TOP[None, :] + 1.2) & (XX > 116)] = 7
+    for x, y, half, thick, tone in ANVIL:
+        step[(np.abs(XX - x) < half) & (np.abs(YY - y) <= thick * np.sqrt(np.clip(1 - ((XX - x) / half) ** 2, 0, 1)) - .5)] = tone
     step[(YY == 227) & (XX > 6) & (XX < 24) & (XX % 11 != 3)] = 5
-    lobes = [(166, 245, 30, 12, 14, 6, 3), (176, 232, 22, 14, 16, 7, 3), (183, 218, 16, 11, 16, 7, 3), (146, 247, 18, 8, 13, 5, 3), (131, 251, 12, 4, 12, 5, 3),
-             (191, 206, 12, 5, 18, 7, 4)]
-    lobes += cloud.turret(201, 240, 13, 22, 7, 3, ORDER, 2, 332, 110, .85)
-    lobes += cloud.turret(197, 225, 10, 22, 7, 3, ORDER, 1, 344, 100, .85)
-    lobes += cloud.turret(215, 248, 9, 20, 7, 3, ORDER, 1, 322, 100, .8)
-    lobes += [(227, 251, 6, 4, 16, 7, 4), (237, 253, 5, 3, 15, 6, 4)]
-    tower, _ = cloud.planes((H, W), lobes, (.86, -.12, .46), soft=4, cuts=(.14, .36, .56, .74, .88))
+    heads = []
+    for x, y, r, tone, depth, toward in REMNANT:
+        heads += cloud.heads(x, y, r, tone, ORDER, depth, toward, 120, .9, shade=.42)
+    tower = cloud.billows((H, W), heads, (.9, -.42))
     tower[YY > 254] = -1
     tower[(tower >= 0) & (YY > 252)] = 3
     step = np.where(tower >= 0, tower, step)
@@ -166,13 +182,10 @@ def remnant(state):
     for k in range(8):
         a.mask(step == k, (FAR_CLOUD if day else NIGHT_CLOUD)[k])
     lean = (XX - (YY - 254) * .5).astype(int)
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 124) & (lean < 178), c("slate", 4) if day else c("cloud", 1))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 138) & (lean < 160), c("chart", 0) if day else c("cloud", 0))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean == 168), c("chart", 0) if day else c("cloud", 0))
-    flash = Art(W, H)
-    flash.mask((step >= 0) & (step <= 5) & (np.hypot(XX - 158, (YY - 240) * 1.4) < 20), c("cloud", 7))
-    flash.mask((step >= 0) & (np.hypot(XX - 158, (YY - 241) * 1.4) < 8), c("dawn", 7))
-    return a, flash
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 124) & (lean < 178), c("morning", 3) if day else c("cloud", 1))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 138) & (lean < 160), c("morning", 2) if day else c("cloud", 0))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean == 168), c("morning", 2) if day else c("cloud", 0))
+    return a
 
 
 FAR_COAST = line([(286, 268), (310, 266), (334, 263), (352, 264), (380, 260), (398, 262), (430, 259), (452, 262), (486, 258), (520, 261), (560, 257), (600, 259), (640, 255)])
@@ -341,9 +354,12 @@ CLUMPS = [(716, 4), (724, 3), (738, 5), (748, 4), (760, 3), (776, 6), (826, 7), 
 PALMS = [(732, 9, -1), (768, 11, 1), (790, 8, 1), (844, 14, -1), (872, 12, 1)]
 
 
-def cape():
+FLUTTER = [(0, 0, 1, 1, 2, 2, 3), (0, 0, 0, 1, 1, 2, 2), (0, 1, 1, 1, 2, 2, 2), (0, 0, 1, 2, 2, 3, 3)]
+
+
+def cape(frame=0):
     """The home cape: chalk standing out of the sea in buttresses, each one a lit face and a face in shade, grass and
-    trees along the brow, the field's shed and windsock up top."""
+    trees along the brow, the field's shed and windsock up top. The sock streams the way the storm went, in four states."""
     a, lamps = Art(W, H), Art(W, H)
     tall = np.maximum(1, FOOT - BROW)[None, :]
     f = (YY - BROW[None, :]) / tall
@@ -408,7 +424,7 @@ def cape():
     my = int(BROW[mx] - lip[mx]) + 1
     a.rect(mx, my - 15, 1, 15, c("ivory", 3))
     for k, tone in enumerate((4, 4, 5, 5, 4, 4, 5)):
-        a.rect(mx + 1 + k, my - 15 + k // 2, 1, 3 - (k > 4), c("oxblood", tone) if k % 4 < 2 else c("ivory", 5))
+        a.rect(mx - 1 - k, my - 15 + FLUTTER[frame][k], 1, 3 - (k > 4), c("oxblood", tone) if k % 4 < 2 else c("ivory", 5))
     lamps.px(mx, my - 16, c("fire", 3))
     for x, r in CLUMPS:
         y = int(BROW[min(W - 1, x)] - lip[min(W - 1, x)]) - r // 2
@@ -439,14 +455,15 @@ def cumulus(state):
     """Fair-weather cloud, flat underneath, each lit from wherever the sun stands to it."""
     a = Art(W, H)
     for cx, base, r in CUMULUS:
+        side = -1 if cx > SUN[0] else 1
         toward = 215 if cx > SUN[0] else 325
-        lobes = cloud.turret(cx, base - r * .45, r, 20, 7, 4, ORDER, 2, toward, 150, .72)
-        lobes += cloud.turret(cx + r * 1.35, base - r * .28, r * .6, 17, 7, 4, ORDER, 1, 300, 120, .7)
-        lobes += cloud.turret(cx - r * 1.2, base - r * .22, r * .5, 16, 7, 4, ORDER, 1, 240, 120, .7)
-        lobes.append((cx + r * 2.3, base - r * .1, r * .5, r * .28, 15, 7, 4))
-        lobes.append((cx - r * 2.0, base - r * .08, r * .45, r * .22, 15, 7, 4))
-        step, _ = cloud.planes((H, W), lobes, (SUN[0] - cx, SUN[1] - base - 40, 110), soft=3, cuts=(.2, .45, .7, .88))
+        heads = cloud.heads(cx - side * r * 1.2, base - r * .22, r * .5, 5, ORDER, 1, 270 - side * 30, 120, .7, shade=.4)
+        heads += cloud.heads(cx + side * r * 1.35, base - r * .28, r * .6, 5, ORDER, 1, 270 + side * 30, 120, .7, shade=.4)
+        heads += cloud.heads(cx, base - r * .45, r, 5, ORDER, 2, toward, 150, .72, shade=.4)
+        heads += [(cx + r * 2.3, base - r * .1, r * .5, 5, 0, .56), (cx - r * 2.0, base - r * .08, r * .45, 5, 0, .5)]
+        step = cloud.billows((H, W), heads, (side * .9, -.45))
         step[YY > base] = -1
+        step[(step >= 0) & (YY > base - 1 - (r > 9))] = 4
         for k, colour in (FAIR if state == "landfall" else DARK).items():
             a.mask(step == k, colour)
     return a
@@ -477,6 +494,8 @@ def sea(frame, state, mirror):
     centre = SUN[0] if day else SIGNAL
     spread = lambda x, d: np.exp(-((x - centre) / ((20 if day else 9) + (74 if day else 30) * d)) ** 2)
     value = 5.2 - 2.6 * np.minimum(depth, 1.25) ** .7 + 1.2 * spread(XX + jitter * 30, depth) * (1 - .3 * np.minimum(depth, 1.3))
+    reach = ((90 + (band * 29) % 80)[:, None] * (.5 + depth)).astype(int)
+    value += .4 * jitter + np.where((XX + (band * 61 % 97)[:, None] * 3) % reach < reach * .45, .28, -.28) * np.clip(depth * 2, 0, 1)
     step = np.clip(np.round(value), 2, 6).astype(int)
     shape = np.zeros((H, W), int)
     flake = np.zeros((H, W), int)
@@ -506,7 +525,7 @@ def sea(frame, state, mirror):
                 block = shape[y0:y1, x0:x1]
                 block[face] = -1
                 block[crest] = 1
-                sun = spread(cx, d)
+                sun = spread(cx, d) * np.clip((1.5 - d) / .4, 0, 1)
                 if sun > .3 and (d < .8 or n % 3 != j % 3):
                     reach = (.95 if d < .3 else .8) * shine * min(1, sun * 1.3)
                     lit = (np.abs(dx + .1) < reach) & (dy > -(thick + (d > .3)) * np.sqrt(arch)) & (dy <= 0)
@@ -682,11 +701,16 @@ def layers(state):
     """Every layer of one state as four frames."""
     day = state == "landfall"
     heaven, band = sky(state)
-    far, flash = remnant(state)
-    land, lamps = Art(W, H), Art(W, H)
-    for art, lit in (town(), lighthouse(), cape()):
-        land.blit(art)
-        lamps.blit(lit)
+    far = remnant(state)
+    lands, lamps = [], Art(W, H)
+    for k in range(4):
+        shore = Art(W, H)
+        for art, lit in (town(), lighthouse(), cape(k)):
+            shore.blit(art)
+            if k == 0:
+                lamps.blit(lit)
+        lands.append(shore)
+    land = lands[0]
     hills = coast()
     solid = (land.a[..., 3] > 0) | (hills.a[..., 3] > 0)
     whole = Art(W, H)
@@ -698,8 +722,6 @@ def layers(state):
         water, cold = sea(k, state, mirror)
         g = Art(W, H)
         if day:
-            if k == 2:
-                g.blit(flash)
             if k % 2 == 0:
                 g.rect(LIGHT[0] - 1, LIGHT[1] - 44, 3, 5, c("fire", 5))
         else:
@@ -712,7 +734,7 @@ def layers(state):
         glows.append(g.a)
     still = lambda art: [(art if day else by_night(art)).a] * 4
     return [("sky", [heaven.a] * 4), ("cirrus", [cirrus(band, DAY_SKY, DAY_CIRRUS).a if day else cirrus(band, NIGHT_SKY, NIGHT_CIRRUS).a] * 4), ("storm", [far.a] * 4), ("cloud", [cumulus(state).a] * 4),
-            ("coast", still(hills)), ("sea", seas), ("shore", still(land)), ("glow", glows)]
+            ("coast", still(hills)), ("sea", seas), ("shore", [(shore if day else by_night(shore)).a for shore in lands]), ("glow", glows)]
 
 
 def build():

@@ -1,7 +1,6 @@
 import { ACT_TWO_STAGE, BOSS_WARNING_LEAD } from './constants.js';
 import { LOW_THREAT } from './threat.js';
 import { ACT_ONE_HP } from './act-one.js';
-import { MID_BOSS } from './mid-boss.js';
 import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
 import { SECTOR_FIVE_SPECS, FOUNDRY_CLASSES } from './sector5.js';
 import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
@@ -49,6 +48,7 @@ const HEAVY_FULL_THREAT = 0.84, HEAVY_EASE = 1.6;
 export const enemies = {
   _updateEnemies(h) {
     const p = this.player;
+    this._closeRanks(h);
     for (const e of this.enemies) {
       e.age += h;
       e.flash = Math.max(0, e.flash - h * 5);
@@ -78,7 +78,8 @@ export const enemies = {
       r,
       hp,
       maxHp: hp,
-      age: 0,
+      age: -(o.delay || 0),
+      delay: o.delay || 0,
       vy: o.vy ?? vy,
       vx: o.vx || 0,
       turnAt: o.turnAt || 999,
@@ -96,12 +97,7 @@ export const enemies = {
     };
     if (o.hold) Object.assign(e, { holdY: o.hold[0], holdFor: o.hold[1] });
     e.shapes = SHAPES[type];
-    if (type === 'mini') {
-      const m = MID_BOSS[this.stage] || MID_BOSS[1];
-      e.r = m.r;
-      e.shapes = m.shapes;
-      e.volley = 0;
-    }
+    if (type === 'mini') this._midBossSpawn(e);
     return this._enlist(e, o.squad);
   },
   _board(e, { parent, ox, oy }) {

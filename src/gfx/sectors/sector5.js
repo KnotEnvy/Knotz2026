@@ -6,29 +6,26 @@ import { Clouds, rising } from '../sky/clouds.js';
 import { along } from './stage.js';
 
 const STAGE = layout('world/sector5');
-const TILES = [art('world/cloud_deck'), art('world/storm_deck'), art('world/far_sea'), art('world/cloud_wisps')];
+const TILES = [art('world/cloudscape'), art('world/storm_deck'), art('world/far_sea')];
 const SHIP = art('world/far_ship');
 const SLAG = art('world/slag');
 const FLARE = art('world/gas_flare');
+const STEAM = art('world/steam'), THUNDER = art('world/thunder');
+const RAIN = [color('#4a5f86'), color('#7f93b4')];
 const FURNACE = '#e0642c', LANTERN = '#c8803c';
-const FLEET = [[60, 40], [78, 62], [52, 88], [190, 190], [206, 214], [96, 330], [120, 352], [104, 380], [232, 440], [30, 520], [48, 548], [170, 600]];
+const FLEET = [[70, 60], [112, 118], [58, 170], [206, 300], [176, 356], [90, 470], [132, 540], [214, 610]];
 const HOURS = [
-  { at: 0, light: [0.94, 0.9, 1], gaps: 0.3, storm: 0.42 },
-  { at: 700, light: [1, 0.97, 0.98], gaps: 0.16, storm: 0.36 },
-  { at: 1700, light: [1.02, 0.97, 0.94], gaps: 0.05, storm: 0.3 },
-  { at: 2500, light: [1, 0.93, 0.94], gaps: 0.08, storm: 0.5 },
-  { at: 2900, light: [0.93, 0.86, 0.97], gaps: 0.06, storm: 0.86 },
-  { at: 3500, light: [0.95, 0.85, 0.9], gaps: 0.06, storm: 0.4 },
-  { at: 4500, light: [0.84, 0.74, 0.86], gaps: 0.07, storm: 0.34 },
-  { at: 5500, light: [0.8, 0.67, 0.84], gaps: 0.05, storm: 0.4 },
+  { at: 0, light: [1, 0.96, 0.98] },
+  { at: 2500, light: [1, 0.95, 0.98] },
+  { at: 3900, light: [0.98, 0.94, 0.98] },
+  { at: 4500, light: [1, 0.95, 0.94] },
+  { at: 5500, light: [0.92, 0.92, 1] },
 ];
-const ambient = [1, 1, 1], now = { gaps: 0, storm: 0 };
+const ambient = [1, 1, 1];
 
 function hour(scroll) {
-  const { a, b, k } = between(HOURS, scroll), mix = (p, q) => p + (q - p) * k;
-  for (let i = 0; i < 3; i++) ambient[i] = mix(a.light[i], b.light[i]);
-  now.gaps = mix(a.gaps, b.gaps);
-  now.storm = mix(a.storm, b.storm);
+  const { a, b, k } = between(HOURS, scroll);
+  for (let i = 0; i < 3; i++) ambient[i] = a.light[i] + (b.light[i] - a.light[i]) * k;
 }
 
 const DEPTH = {
@@ -38,20 +35,15 @@ const DEPTH = {
 };
 
 const sky = new Clouds(TILES, {
-  pace: [1, 0.5, 0.16, 1.75],
+  pace: [0.5, 0.16],
   plan: STAGE,
-  cover: () => [now.gaps, 0.5, now.storm, 0.7],
   depth: e => DEPTH[e.type === 'boss' ? e.name : e.type]?.(e) || 0,
   wall: ['#5a3c6e', '#3a2a58', '#231c46'],
-  stormWall: ['#12142c', '#0b0f22'],
   fire: ['#a8443c', '#e2703a', '#ffb050', '#ffe9b0'],
   shade: '#7670aa',
   rim: '#a883a8',
-  gild: ['#7c4c76', '#a66272', '#d88c6c', '#f8c684'],
-  dim: '#0d0f24',
   bolt: '#cdbcff',
   haze: '#4a3560',
-  soot: '#4a3e4c',
 });
 
 function tone() {
@@ -67,7 +59,7 @@ function stand(view, e, x, y, tint) {
   const { low, light, time } = view;
   sky.shadow(e.sprite, 0, x, y, 30);
   sky.shadow(e.sprite, 0, x, y, 62);
-  low.sprite(e.sprite, 0, x, y, LIT, tint);
+  low.sprite(e.sprite, e.look, x, y, LIT, tint);
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y);
   if (!e.burn) return;
   low.frame(FLARE, FLARE.glow[FLARE.at(time + e.y * 0.13)], x - 6, y - 87);
@@ -81,8 +73,8 @@ function hang(view, e, x, y, tint) {
   low.sprite(e.sprite, 0, x, y + bob, LIT, tint);
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y + bob);
   if (e.lamps) for (const [dx, dy, size, power] of e.lamps) light.add(x + dx, y + bob + dy, size, LANTERN, power);
-  if (e.storm) flicker(view, e, x, y);
   if (e.torn) wound(view, e, x, y + bob);
+  if (e.steam) steam(view, e, x, y + bob, tint);
   if (!e.pour) return;
   light.add(x - 2, y - 20, 100, FURNACE, 0.36 + 0.08 * Math.sin(time * 7 + e.y));
   light.add(x - 46, y + 46, 60, FURNACE, 0.42 + 0.12 * Math.sin(time * 11 + e.y));
@@ -98,11 +90,41 @@ function wound(view, e, x, y) {
   light.add(x, y + 50, 80, FURNACE, 0.4 + 0.1 * Math.sin(time * 9));
 }
 
-function flicker({ light, time, reduced }, e, x, y) {
-  e.storm.forEach(([dx, dy], i) => {
-    const age = (time + i * 0.83) % (2.3 + i * 0.57);
-    if (age < 0.34) light.add(x + dx, y + dy, 84, '#cdbcff', (age < 0.06 ? 1 : age < 0.12 ? 0.2 : 1.1 - age * 3) * (reduced ? 0.25 : 0.8));
+const chance = n => {
+  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
+  return x - Math.floor(x);
+};
+const PULSE = [[0.07, 0, 0], [0.16, 1, 0.25], [0.21, -1, 0.1], [0.3, 1, 1], [0.38, 0, 0.8]];
+
+function thunder({ low, light, time, reduced }, { x, size, look }, y) {
+  const period = 3.4, at = time / period + look * 0.31, slot = Math.floor(at), age = (at - slot) * period - chance(slot + look) * 2.4;
+  if (age < 0 || age > 0.9) return;
+  const [, stage, power] = PULSE.find(([until]) => age < until) || [0, -1, 0.6 * (1 - (age - 0.38) / 0.52)];
+  if (stage >= 0 && !reduced) low.frame(THUNDER, THUNDER.glow[look + stage], x, y);
+  light.add(x + (chance(slot + 5) - 0.5) * 30 * size, y - 6 * size, 90 + 170 * size * power, '#cdbcff', power * (reduced ? 0.25 : 2));
+}
+
+function rain({ low, time }, { x, w, h, count }, y) {
+  for (let i = 0; i < count; i++) {
+    const fall = (time * (1.1 + chance(i) * 0.5) + chance(i + 50)) % 1;
+    if (fall > 0.82) continue;
+    const from = Math.round(x + chance(i + 100) * w + fall * 12), top = Math.round(y - h * 0.5 + chance(i + 150) * h + fall * 40), tint = RAIN[i % 3 ? 0 : 1];
+    low.rect(from, top, 1, 4, tint);
+    low.rect(from + 1, top + 4, 1, 4, tint);
+  }
+}
+
+function steam(view, e, x, y, tint) {
+  e.steam.forEach(([dx, dy], n) => {
+    for (let i = 0; i < 4; i++) {
+      const age = (view.time * 0.36 + i / 4 + n * 0.37 + e.y * 0.01) % 1, sway = Math.sin(view.time * 0.8 + i * 2 + n) * 2;
+      view.low.sprite(STEAM, Math.floor(age * 10) + 10 * ((i + n) % 3), Math.round(x + dx + age * 17 + sway * age), Math.round(y + dy - 4 - age * 36), LIT, tint);
+    }
   });
+}
+
+function wisp(view, e, x, y, tint) {
+  view.low.sprite(e.sprite, e.look * 6 + (Math.floor(view.time / 0.42 + e.y) % 6), x, y, LIT, tint);
 }
 
 function skein(view, e, x, y) {
@@ -117,7 +139,7 @@ function skein(view, e, x, y) {
   }
 }
 
-const WAYS = { stand, hang, flock: skein }, LAYERS = Object.keys(WAYS);
+const WAYS = { wisp, stand, hang, flock: skein }, LAYERS = Object.keys(WAYS);
 
 sector(5, {
   pace: 60,
@@ -140,6 +162,8 @@ sector(5, {
       const at = (y + Math.floor(view.scroll * 0.16 - view.time * 1.6)) % 700;
       sky.deep.sprite(SHIP, SHIP.at(view.time + i * 0.3), x, ((at + 700) % 700) - 60);
     });
+    for (const { item, y } of along(STAGE.storms, STAGE.loop, view.scroll, () => 110)) thunder(view, item, Math.round(y));
+    for (const { item, y } of along(STAGE.rain, STAGE.loop, view.scroll, () => 150)) rain(view, item, y);
     for (const layer of LAYERS)
       for (const { item, y } of along(STAGE.life, STAGE.loop, view.scroll, e => e.sprite.h + 130)) {
         if (item.layer !== layer) continue;

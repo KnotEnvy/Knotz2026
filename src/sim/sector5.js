@@ -3,37 +3,47 @@ import { LOW_THREAT } from './threat.js';
 
 export const SECTOR_FIVE_BEATS = [
   [1.3, 'loopL', { lead: 'sidewinder' }],
-  [4.2, 'loopR'],
+  [2.7, 'shoeR'],
+  [5, 'riseL'],
   [7.2, 'sweepL', { lead: 'signature' }],
   [10, 'acePair'],
   [14, 'boxClimb'],
   [15.5, 'sweepR', { lead: 'shield' }],
   [18.5, 'riseR'],
-  [21, 'acePair'],
-  [24, 'flakCorridor'],
+  [20.8, 'scissor'],
+  [23.4, 'flakCorridor'],
+  [26.4, 'route'],
+  [26.6, 'hush', { lasts: 2.6 }],
   [29.5, 'sweepR', { lead: 'power' }],
   [31, 'acePair'],
   [34, 'foundry1', { heavy: ['power', 'power'], bays: ['power', 'signature', 'power'] }],
-  [37, 'loopL'],
-  [40.5, 'riseL'],
+  [37, 'hookL'],
+  [39.6, 'loopR', { lead: 'reflector' }],
   [41, 'flakPair'],
-  [43.5, 'riseR', { lead: 'reflector' }],
+  [43.4, 'riseR'],
+  [45.2, 'hookL'],
   [45.5, 'boxClimb'],
   [48, 'aceWing', { rescue: 1 }],
   [54.5, 'sweepL', { lead: 'signature' }],
-  [56, 'riseR'],
-  [60, 'foundry2', { heavy: ['power', 'power'], bays: ['power', 'shield', 'power', 'sidewinder'] }],
-  [62, 'boxClimb4'],
+  [56.4, 'fork'],
+  [56.6, 'hush', { lasts: 2.4 }],
+  [58.6, 'foundry2', { heavy: ['power', 'power'], bays: ['power', 'shield', 'power', 'sidewinder'] }],
+  [60.8, 'boxClimb4'],
   [65.5, 'boxDive'],
-  [72, 'sweepR'],
+  [69.5, 'chase'],
+  [72, 'skimR'],
   [72.5, 'flakPair'],
-  [75, 'riseBoth', { lead: 'shield' }],
-  [82, 'pincerSweep'],
-  [83.5, 'flakGauntlet'],
-  [87.5, 'acePair'],
-  [89.5, 'pincerLoop'],
-  [92.5, 'riseBoth', { lead: 'power' }],
-  [95.5, 'flakPair'],
+  [75, 'braid', { lead: 'shield' }],
+  [77.6, 'hush', { lasts: 3 }],
+  [79.4, 'boxWest'],
+  [80.8, 'boxEast'],
+  [82.2, 'boxCore'],
+  [84, 'flakPair'],
+  [86.5, 'acePair'],
+  [89.4, 'scissor'],
+  [91, 'pincerSweep'],
+  [92.6, 'riseBoth', { lead: 'power' }],
+  [94.4, 'herald'],
 ];
 const BOX_BOMBER_HP = 1600, TAIL_GUNNER_HP = 420, SKY_ACE_HP = 1000, DRONE_HP = 30;
 export const SECTOR_FIVE_SPECS = {
@@ -78,6 +88,15 @@ export const sectorFive = {
         break;
       case 'boxClimb4':
         this._spawnBox(true, p.x, 4, lead);
+        break;
+      case 'boxWest':
+        this._spawnBox(true, 130, 3, lead);
+        break;
+      case 'boxEast':
+        this._spawnBox(true, 410, 3, lead);
+        break;
+      case 'boxCore':
+        this._spawnBox(true, 270, 4, lead);
         break;
       case 'boxDive':
         this._spawnBox(false, p.x, 3, lead);
@@ -265,13 +284,17 @@ export const sectorFive = {
     e.angle = leaving ? Math.PI + this._clamp(e.vx / 500, -0.5, 0.5) : this._clamp(-e.vx / 500, -0.6, 0.6);
     if (!leaving && e.dodge <= 0 && e.age >= e.fireAt && e.y < p.y - 150 && this._mayFire(e, p)) {
       this._load(e, 2 + Math.round(2 * this._volley()));
+      e.bursts = (e.bursts || 0) + 1;
       e.fireAt = e.age + e.fireRate * this._pace();
     }
     this._runBurst(e, h, 0.09, () => {
       const speed = this._vel(310), [tx, ty] = this._leadPlayer(e, speed),
-        round = e.burstLeft === 1 && this._voidAware() ? 'void' : 'cyan';
+        round = e.burstLeft === 1 && this._aceVoid(e) ? 'void' : 'cyan';
       this._spread(e.x, e.y + 12, tx, ty, this.threat > ACE_WIDE_THREAT ? 3 : 1, 0.07, speed, round, 4.4);
     });
+  },
+  _aceVoid(e) {
+    return this._voidAware() && (this.player.shipId !== 'wraith' || e.bursts % 3 === 2);
   },
   _updateFoundryBay(e, h) {
     const parent = this._aboard(e);

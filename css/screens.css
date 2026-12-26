@@ -164,6 +164,7 @@
 [data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - 50px);right:auto;top:calc(var(--fy) + 166px);width:50px}
 [data-sill=true] .triggers{left:calc(var(--fx) + 5px);right:auto;width:260px;--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,64px);bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);grid-template-columns:repeat(3,1fr);gap:7px}
 [data-sill=true] .touch{height:var(--pad)}
+[data-sill=true][data-deck=false] .triggers .touch{gap:2px}
 [data-sill=true] #touchPause{left:calc(var(--fx) + 268px - max(34px,var(--thumb)));right:auto;top:calc(var(--fy) + 26px);width:max(34px,var(--thumb));height:var(--thumb)}
 [data-sill=true][data-margin=true] #touchPause{left:calc(var(--fx) + 277px);top:calc(var(--fy) + 6px)}
 [data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}
@@ -209,11 +210,16 @@
 #optionsSheet .key,#manualDialog #manualDoneButton{justify-self:end;width:90px}
 .count{position:absolute;right:0;top:18px;color:var(--soft)}
 #manualDialog .folder{width:262px}
-#manualDialog .leaf{min-height:166px;gap:11px}
+#manualDialog .leaf{min-height:194px;gap:11px}
+#manualDialog.touch .leaf{min-height:216px}
 #manualDialog .paper{grid-template-columns:1fr auto}
 #manualDialog .paper>*{grid-column:1/-1}
 #manualDialog #manualNextButton{grid-column:1}
 #manualDialog #manualDoneButton{grid-column:2}
+.stores{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.stores li{display:grid;grid-template-columns:15px 1fr;column-gap:6px;align-items:center}
+.stores .art{grid-row:1/span 2}
+.stores .text{color:var(--soft)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:9px 8px;align-items:center}
 .keys dd{text-align:right;color:var(--soft)}
 .keys dt i{display:inline;margin-left:8px;color:var(--soft)}
@@ -222,6 +228,7 @@
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}
 #endScreen header p{color:var(--cream)}
+#endScreen:not([data-phase=""]) header p,.landing p{font:16px/6px "Atlas Label";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 [data-wide=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal;width:min(400px,var(--w) - 420px);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night)}
 #endHeading{letter-spacing:1px}
 .record{position:absolute;width:343px;padding:8px 7px 7px 10px;height:max-content}

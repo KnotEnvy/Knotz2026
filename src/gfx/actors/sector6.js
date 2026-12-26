@@ -1,10 +1,11 @@
 import { art, arts } from '../core/atlas.js';
-import { LIT, SILHOUETTE, color, struck } from '../core/batch.js';
+import { LIT, SILHOUETTE, color, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
 import { STEEL } from '../fx/effects.js';
 import { fly, hot, lost, mounted, put } from './common.js';
+import { charge, flame, flight } from './life.js';
 import { pickup } from './pickups.js';
 
 const ECHO = arts('enemies/echo_', SHIP_IDS);
@@ -27,7 +28,8 @@ actor('echo', (e, view) => {
   const sprite = ECHO[e.ship] || ECHO.kestrel, frame = sprite.dir(facing(e));
   if (!e.phasing) {
     exhaust(e, view, THRUST[e.ship] || THRUST.kestrel);
-    fly(sprite, frame, e, view);
+    const at = fly(sprite, frame, e, view);
+    charge(view, sprite, frame, e, at.x, at.y + 6, 'mirror');
     return;
   }
   const x = view.px(e.x), y = view.px(e.y), k = Math.min(1, e.age / 0.8),
@@ -43,13 +45,30 @@ actor('echo', (e, view) => {
   view.light.add(x, y, 30 - 18 * k, '#8a5ad8', 0.7);
 });
 
-function exhaust(e, view, reach) {
-  const angle = facing(e), fx = Math.sin(angle), fy = -Math.cos(angle), long = Math.floor(view.game.time * 18 + e.id) % 2;
-  for (const side of [-3, 3]) {
-    const x = view.px(e.x) - fx * reach - fy * side, y = view.px(e.y) - fy * reach + fx * side;
-    view.air.line(x, y, x - fx * (5 + long * 3), y - fy * (5 + long * 3), SHEATH, 3);
-    view.air.line(x, y, x - fx * (2 + long * 2), y - fy * (2 + long * 2), CORE, 1);
+const SLICE = 9, DRIFT = 26;
+
+actor('shade', (s, view) => {
+  const sprite = ECHO[s.ship] || ECHO.kestrel, lean = (Math.max(-1, Math.min(1, s.vx / 320)) * Math.PI) / 8;
+  const frame = sprite.dir(s.turn * Math.PI + lean * (1 - s.turn)), f = sprite.frames[frame], x = view.px(s.x), y = view.px(s.y);
+  if (s.whole) {
+    put(view.air, sprite, frame, x, y);
+    view.light.add(x, y, 34, '#8a5ad8', 0.8);
+    return;
   }
+  const slip = Math.floor(s.age * 11) % 3 - 1;
+  view.air.sprite(sprite, frame, x + slip, y + 1, SILHOUETTE, RIFT);
+  view.air.sprite(sprite, frame, x, y, SILHOUETTE, TEAR);
+  for (let top = Math.floor(s.age * DRIFT) % (SLICE * 2) - SLICE * 2; top < f.h; top += SLICE * 2) {
+    const slice = crop(f, f.ox, f.oy + top, f.w, SLICE);
+    if (slice) view.air.frame(sprite, slice, x, y, LIT);
+  }
+});
+
+function exhaust(e, view, reach) {
+  const angle = facing(e), fx = Math.sin(angle), fy = -Math.cos(angle), way = (Math.round(angle / (Math.PI / 8)) + 16) % 16;
+  const { power } = flight(e, view, angle);
+  for (const side of [-3, 3])
+    flame(view, Math.round(view.px(e.x) - fx * reach - fy * side), Math.round(view.px(e.y) - fy * reach + fx * side), way, power, e.id);
   view.light.add(view.px(e.x) - fx * (reach + 4), view.px(e.y) - fy * (reach + 4), 12, '#8a5ad8', 0.6);
 }
 

@@ -1,0 +1,33 @@
+const DOWN = Math.PI / 2;
+const leg = (time, turn = 0) => ({ time, turn });
+const flown = (x, y, heading, speed, ...legs) => ({ x, y, heading, speed, legs: [...legs, leg(Infinity)] });
+
+export const COURSES = {
+  skim: flown(-30, 120, 0.2, 260, leg(1.45), leg(1.1, 1.2)),
+  hook: flown(-30, 350, -0.1, 270, leg(1.2), leg(1.2, -2.6)),
+  shoe: flown(66, -30, DOWN, 330, leg(1.1), leg(1.9, -1.65)),
+  scissor: flown(-24, -30, 0.95, 300, leg(2.2, -0.25)),
+  flush: flown(-30, 0, 0.12, 230, leg(0.9), leg(0.7, -0.9), leg(0.7, 0.9)),
+  chase: flown(150, 940, -DOWN, 300, leg(1.5), leg(1.3, 1.1), leg(0.8, 1.1)),
+  unspool: flown(150, 0, 0, 291, leg(0.75), leg(0.9, 1.3)),
+};
+
+export function courseAt(course, side, age) {
+  let { x, y, heading } = course, left = Math.max(0, age);
+  const { speed } = course;
+  for (const { time, turn } of course.legs) {
+    const t = Math.min(left, time), to = heading + turn * t;
+    if (turn) {
+      const reach = speed / turn;
+      x += reach * (Math.sin(to) - Math.sin(heading));
+      y += reach * (Math.cos(heading) - Math.cos(to));
+    } else {
+      x += Math.cos(heading) * speed * t;
+      y += Math.sin(heading) * speed * t;
+    }
+    heading = to;
+    left -= t;
+    if (left <= 0) break;
+  }
+  return [side > 0 ? x : 540 - x, y, side * Math.cos(heading) * speed, Math.sin(heading) * speed];
+}
