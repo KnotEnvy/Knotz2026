@@ -206,6 +206,7 @@ export const kills = {
   _childLost(t) {
     const parent = this._enemyById(t.parentId), crew = CREWS[t.type] + 'Alive';
     if (parent?.[crew] > 0) parent[crew]--;
+    if (t.type === 'mirrorEscort' && parent && !parent.dead) this._sovereignToll(parent);
     if (t.type === 'hullTurret' && parent?.type === 'boss') this.flash = Math.max(this.flash, 0.25);
     return parent;
   },

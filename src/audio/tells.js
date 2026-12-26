@@ -42,7 +42,7 @@ const BOSSES = {
     if (b.phase > 1 && !(b.phase === 3 && b.guard) && w.near('aimAt', 0.5)) w.aim(b.x);
   },
   6: (w, b) => {
-    if (b.phase === 1 && (b.rank > 0 || !b.escortsAlive) && w.near('aimAt', 0.5)) w.aim(b.x);
+    if (b.phase === 1 && (b.memory || b.rank > 0 || !b.escortsAlive) && w.near('aimAt', 0.5)) w.aim(b.x);
     if (b.phase < 3 || !b.guard) {
       if (w.near('mirrorAt', 0.55)) {
         const next = b.phase === 2 ? ((b.volley2 || 0) + 1) % 3 : 1;

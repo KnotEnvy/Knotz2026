@@ -490,7 +490,7 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   const boss = game.boss;
   const hp = boss.hp;
   game._damageEnemy(boss, 400);
-  assert.equal(hp - boss.hp, 100, 'core x0.25 while an escort lives');
+  assert.equal(hp - boss.hp, 100, 'core x0.25 behind a full court');
   const escorts = game.enemies.filter(e => e.type === 'mirrorEscort');
   assert.equal(escorts.length, 6);
   assert.deepEqual(
@@ -517,9 +517,14 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
   assert.ok(e0.hp < ehp, 'the escort took the shot');
   game.events = [];
   game.pickups.length = 0;
+  const before = boss.hp;
   game._killEnemy(e0);
   assert.equal(count(game.events, 'mirrorEscortDown'), 1);
   assert.equal(boss.escortsAlive, 5);
+  assert.equal(before - boss.hp, boss.maxHp * 0.03, 'an escort lost is taken out of her bar');
+  const left = boss.hp;
+  game._damageEnemy(boss, 400);
+  assert.equal(left - boss.hp, 150, 'and leaves her easier to hurt');
   assert.ok(game.pickups.length >= 2 && game.pickups.some(i => i.type === 'power'), 'power plus a ladder item');
   game.bullets.length = 0;
   game._sovereignMirror(boss);
@@ -556,6 +561,42 @@ test('reflection: THE SOVEREIGN copies the weapon family and the escort count; m
     .sort((a, b) => a - b);
   assert.equal(rails.length, 4, 'Wraith: four mirror rails');
   for (let i = 1; i < rails.length; i++) assert.ok(rails[i] - rails[i - 1] - 12 >= 100, 'rail gaps ' + rails.join(','));
+});
+
+test('reflection: the more she is hurt the further the mirror shows the journey, each sector with its own volley', () => {
+  const game = new Game();
+  game.startDrill(6);
+  const boss = game.boss, shown = [], kinds = [];
+  boss.age = 5;
+  boss.hp = boss.maxHp * 0.67;
+  for (let f = 0; f < 60 * 18; f++) {
+    game.player.invuln = 99;
+    game.events = [];
+    boss.age += 1 / 60;
+    boss.mirrorAt = boss.echoAt = 999;
+    const was = boss.recalls;
+    game.bullets.length = 0;
+    game._sovereignFire(boss, 1 / 60);
+    for (const e of game.events) if (e.type === 'mirrorMemory') shown.push(e.value);
+    if (boss.recalls > was && was === 0) kinds.push(game.bullets[0].kind);
+  }
+  assert.deepEqual(shown, [1, 2, 3, 4, 5]);
+  assert.deepEqual(kinds, ['amber', 'cyan', 'magenta', 'rose', 'amber']);
+});
+
+test('heavy bolts plough through glass; light ones break on it', () => {
+  const left = level => {
+    const game = quiet6('kestrel', { ...REFERENCE6, level, escorts: 0, sidewinder: 0, signature: 0 });
+    game.shots.length = 0;
+    game._fire();
+    const [bolt] = game.shots;
+    game.shots = [bolt];
+    game._shard(bolt.x, bolt.y, Math.PI / 2, 0);
+    game._breakFragile();
+    assert.ok(game.bullets.every(b => b.dead));
+    return !bolt.dead;
+  };
+  assert.ok(left(25) && left(14) && !left(8));
 });
 
 const theftAt = (ship = 'kestrel') => {
@@ -685,24 +726,30 @@ test('the ballet: void rings, shard rows and the copied gun in phase 3, then the
   assert.ok(row.length > 10 && gaps >= 1 && game.bullets.every(b => b.kind === 'shard'), 'the desperation curtain: ' + gaps + ' gaps');
 });
 
-test('THE SOVEREIGN: the reference kit kills it in 80-95 s through all three phases', () => {
+test('THE SOVEREIGN: the reference kit kills it in 70-100 s, no phase much longer than another', () => {
   for (const ship of ['kestrel', 'wraith']) {
     const game = new Game();
     game.selectShip(ship);
     game.startDrill(6);
     const boss = game.boss, phases = [];
+    const starts = [0];
     let lastEscort = 0;
     for (let f = 0; f < 60 * 130 && game.mode === 'playing'; f++) {
       game.player.invuln = 99;
       game.update(1 / 60, tracker(game));
       for (const e of game.events) {
-        if (e.type === 'bossPhase') phases.push(e.value);
+        if (e.type === 'bossPhase') {
+          phases.push(e.value);
+          starts.push(boss.age);
+        }
         if (e.type === 'mirrorEscortDown') lastEscort = boss.age;
       }
     }
     assert.equal(game.mode, 'victory');
     assert.deepEqual(phases, [2, 3]);
-    assert.ok(boss.age >= 80 && boss.age <= 95, `${ship} reference kill 80-95 s: ${boss.age.toFixed(1)}`);
+    assert.ok(boss.age >= 70 && boss.age <= 100, `${ship} reference kill 70-100 s: ${boss.age.toFixed(1)}`);
+    const spans = [...starts.slice(1), boss.age].map((at, i) => at - starts[i]);
+    assert.ok(Math.max(...spans) - Math.min(...spans) < 12, `${ship} phases: ${spans.map(Math.round)}`);
     assert.ok(lastEscort >= 6 && lastEscort <= 20, `${ship} the escorts hold a while: ${lastEscort.toFixed(1)}`);
   }
 });
@@ -722,7 +769,7 @@ test('THE SOVEREIGN holds a bare ship about three times longer than the referenc
   assert.ok(game.time >= 210 && game.time <= 320, 'bare kill time ' + game.time.toFixed(1));
 });
 
-test('THE SOVEREIGN fades with a pilot stripped in the duel, recovers with the kit, and gives nothing in phase one', () => {
+test('THE SOVEREIGN fades with a pilot stripped in the duel, and recovers with the kit, from the first phase on', () => {
   const game = sortie('kestrel');
   game.stage = 6;
   game._beatIndex = 999;
@@ -745,14 +792,10 @@ test('THE SOVEREIGN fades with a pilot stripped in the duel, recovers with the k
   boss.age = 4;
   boss.escortsAlive = 0;
   kit(game, BARE);
-  settle(1);
-  assert.equal(boss.rank, 1);
-  assert.equal(boss.brittle, 1);
-  boss.phase = 2;
   const before = bite();
   settle(10);
   assert.equal(boss.rank, 0);
-  assert.ok(bite() > before * 1.55, 'the glass gives way to what is left of the kit');
+  assert.ok(bite() > before * 4, 'the glass gives way to what is left of the kit');
   kit(game, REFERENCE6);
   settle(10);
   assert.equal(boss.rank, 1);

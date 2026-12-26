@@ -10,7 +10,9 @@ export const SOVEREIGN_HP = 300000;
 const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_MERCY_FLOOR = 0.62, SOVEREIGN_MERCY_LOW = 30, SOVEREIGN_MERCY_FULL = 130;
 const SOVEREIGN_EASE_SPAWN = 0.2, SOVEREIGN_EASE_LIVE = 0.2;
-const SOVEREIGN_FADE = 0.12;
+const SOVEREIGN_FADE = 0.12, SOVEREIGN_GIVE = 0.4, SOVEREIGN_FRAIL = 6, SOVEREIGN_FRAIL_FULL = 30;
+const SOVEREIGN_TOLL = 0.03;
+const MEMORIES = 5, MEMORY_STAY = 2.8;
 const SOVEREIGN_ECHO_CYCLE = 10;
 const SOVEREIGN_RANK_FROM = 0.45, SOVEREIGN_RANK_FULL = 0.84;
 export const SOVEREIGN_RANK_HP = 0.3;
@@ -38,9 +40,10 @@ export const sovereign = {
     return SOVEREIGN_MERCY_FLOOR + (1 - SOVEREIGN_MERCY_FLOOR) * this._clamp(Number.isFinite(f) ? f : 0, 0, 1);
   },
   _sovereignFade(e, h) {
-    const step = SOVEREIGN_FADE * h, mercy = this._sovereignMercy();
+    const step = SOVEREIGN_FADE * h, give = SOVEREIGN_GIVE * h;
+    const stripped = this._clamp(1 - this.player.arsenal / e.arrived, 0, 1), frail = SOVEREIGN_FRAIL * Math.min(1, e.arrived / SOVEREIGN_FRAIL_FULL);
     e.rank += this._clamp(Math.min(e.fullRank, this._sovereignRank()) - e.rank, -step, step);
-    e.brittle += this._clamp(Math.max(1, e.mercy / mercy) - e.brittle, -step, step);
+    e.brittle += this._clamp(1 + frail * stripped ** 2 - e.brittle, -give, give);
   },
   _sovereignPace() {
     const ease = t => this._clamp((HALCYON_EASE_FROM - t) / HALCYON_EASE_SPAN, 0, 1);
@@ -63,9 +66,10 @@ export const sovereign = {
       ship: p.shipId,
       escorts: [],
       escortsAlive: 0,
+      escortCount: Math.max(1, n),
       rank: this._sovereignRank(),
       fullRank: this._sovereignRank(),
-      mercy: this._sovereignMercy(),
+      arrived: Math.max(1, p.arsenal),
       brittle: 1,
       voidFrom: SOVEREIGN_VOID_FROM[p.shipId] ?? 0.5,
       thirdFrom: SOVEREIGN_THIRD_FROM[p.shipId] ?? 0.75,
@@ -84,6 +88,10 @@ export const sovereign = {
       curtainAt: 0,
       curtainGap: 150,
       echoes: 0,
+      memory: 0,
+      memoryAt: 0,
+      recalls: 0,
+      rails: 0,
     });
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? 1 : -1, row = Math.floor(i / 2), ox = side * SOVEREIGN_COURT[row][0],
@@ -104,6 +112,37 @@ export const sovereign = {
         value: 3000,
       });
     }
+  },
+  _sovereignToll(e) {
+    this._woundBoss(e, e.maxHp * SOVEREIGN_TOLL);
+    e.flash = 1;
+  },
+  _sovereignRemember(e) {
+    const lost = (1 - e.hp / e.maxHp) / (1 - this._bossGate(1)), due = Math.min(MEMORIES, Math.floor(lost * (MEMORIES + 1)));
+    if (e.memory >= due || e.age < e.memoryAt + MEMORY_STAY) return;
+    e.memory++;
+    e.memoryAt = e.age;
+    e.aimAt = e.age + 0.9;
+    e.recalls = 0;
+    this._event('mirrorMemory', e.x, e.y, e.memory);
+  },
+  _sovereignRecall(e) {
+    const p = this.player, y = e.y + SOVEREIGN_EYE, full = 0.6 + 0.4 * e.rank, some = n => Math.round(n * full);
+    if (e.memory === 1) {
+      this._radial(e.x, y, some(13), this._vel(165), Math.sin(e.age) * 0.09, 'amber', 4.8, Math.PI * 0.15, Math.PI * 0.85);
+      this._spread(e.x, y, p.x, p.y, 3, 0.13, this._vel(225), 'red', 4.8);
+    } else if (e.memory === 2)
+      for (const side of [-1, 1]) this._radial(e.x + side * 40, y, some(9), this._vel(155), side * 0.2, 'cyan', 4.7, Math.PI * 0.2, Math.PI * 0.8);
+    else if (e.memory === 3) {
+      this._radial(e.x, y, some(17), this._vel(165), Math.sin(e.age * 0.5) * 0.13, 'magenta', 4.6, Math.PI * 0.1, Math.PI * 0.9);
+      this._radial(e.x, y, some(13), this._vel(125), 0.05, 'amber', 4.4, Math.PI * 0.12, Math.PI * 0.88);
+    } else if (e.memory === 4) {
+      const gap = this._clamp(p.x + this._range(-70, 70), 90, 450);
+      for (let x = 18; x <= 522; x += 24) if (Math.abs(x - gap) > 66) this._bullet(x, e.y + SOVEREIGN_SILL + 30, Math.PI / 2, this._vel(150), 'rose', 5);
+    } else
+      for (const side of [-1, 1])
+        for (let i = 0, n = some(9); i < n; i++)
+          this._bullet(e.x + side * (30 + i * 9), y - i * 7, Math.PI / 2 - side * (0.12 + i * 0.07), this._vel(150 + i * 7), 'amber', 4.6);
   },
   _sovereignMove(e) {
     const entrance = Math.min(1, e.age / 3.4);
@@ -143,7 +182,7 @@ export const sovereign = {
     if (e.phase === 3) e.ballet = Math.min(1, e.ballet + h / 1.5);
     if (!e.copied && e.age >= 3.4) this._sovereignCopy(e);
     if (e.age < 3.6) return;
-    if (e.phase > 1) this._sovereignFade(e, h);
+    this._sovereignFade(e, h);
     const desperate = e.phase === 3 && e.guard;
     if (!desperate && e.age >= e.echoAt) {
       const pair =
@@ -158,12 +197,14 @@ export const sovereign = {
       e.echoAt = e.age + SOVEREIGN_ECHO_CYCLE * rebuild * this._bossPace() * (e.phase === 3 ? 1.3 : 1);
     }
     if (e.phase === 1) {
+      this._sovereignRemember(e);
       if (e.age >= e.mirrorAt) {
         this._sovereignMirror(e);
         e.mirrorAt = e.age + this._mirrorCycle(e) * pace;
       }
-      if ((e.rank > 0 || !e.escortsAlive) && e.age >= e.aimAt) {
-        this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= (e.voidFrom ?? 0.5));
+      if ((e.memory || e.rank > 0 || !e.escortsAlive) && e.age >= e.aimAt) {
+        if (e.memory && e.recalls++ % 2 === 0) this._sovereignRecall(e);
+        else this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= (e.voidFrom ?? 0.5));
         e.aimAt = e.age + (e.escortsAlive ? 3.8 - 1.6 * e.rank : 2.6) * pace;
         this._event('bossShot', e.x, e.y);
       }
@@ -236,8 +277,8 @@ export const sovereign = {
         this._mirrorMissile(gx + side * (20 + rank * 14), gy + 10, Math.PI / 2 + side * (0.95 + rank * 0.25), this._vel(175), 2.6);
       }
     } else {
-      const n = [1, 2, 4][band], frame = ++this._hazardId, bars = [];
-      const xs = n === 1 ? [p.x] : n === 2 ? [p.x, p.x + (p.x < 270 ? 120 : -120)] : [p.x - 60, p.x + 60, p.x - 180, p.x + 180];
+      const frame = ++this._hazardId, bars = [], aimed = e.rails++ % 3 === 2, near = [0, 78, 78][band];
+      const xs = aimed || !near ? [p.x, ...(band > 1 ? [p.x - 150, p.x + 150] : [])] : band > 1 ? [p.x - 78, p.x + 78, p.x - 206, p.x + 206] : [p.x - 78, p.x + 78];
       for (const x of xs) bars.push(this._mirrorRail(x, e.y + SOVEREIGN_SILL + 34, 1, 0.22, e.id, frame));
       bars[0].lead = true;
       bars[0].count = bars.length;

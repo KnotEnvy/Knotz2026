@@ -201,6 +201,7 @@ export const HANDLERS = {
   },
   sovereignGrow: p('sovereign.grow'),
   mirrorCopy: p('mirror.copy'),
+  mirrorMemory: p('mirror.copy'),
   echoSpawn: p('shot.fast'),
   shardBreak: p('intercept'),
 };

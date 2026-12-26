@@ -12,7 +12,7 @@ const BOSS_LEARN_BY_STAGE = [
   [0, 9.5, 18.5, 30.5],
   [0, 24, 46, 68],
   [0, 24, 48, 74],
-  [0, 30, 60, 92],
+  [0, 24, 50, 78],
 ];
 const BOSS_PHASE_MIN = 0.55, VESPER_PHASE_MIN = [0, 0.5, 0.36, 0.33];
 const BOSS_GUARD_K = 2.6;
