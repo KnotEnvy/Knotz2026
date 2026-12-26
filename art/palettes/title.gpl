@@ -1,0 +1,20 @@
+GIMP Palette
+Name: Storm Atlas title painting: storm at first light
+Columns: 8
+#
+ 14  14  34	cloud 0
+ 24  26  54	cloud 1
+ 40  42  80	cloud 2
+ 66  62 104	cloud 3
+104  88 124	cloud 4
+158 118 136	cloud 5
+220 160 138	cloud 6
+250 212 160	cloud 7
+ 30  36  80	dawn 0
+ 52  60 112	dawn 1
+ 92  86 136	dawn 2
+146 106 142	dawn 3
+204 130 126	dawn 4
+240 170 110	dawn 5
+252 214 138	dawn 6
+255 244 200	dawn 7
