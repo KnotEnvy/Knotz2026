@@ -1,5 +1,5 @@
 """GLAIVE: a leaf-shaped spear head on a long neck, hooked canards and a delta whose trailing edge is cut into teeth. Sixteen headings."""
-from forge import Model, SPINE
+from forge import Model
 
 from craft import navy, squadron as sq
 

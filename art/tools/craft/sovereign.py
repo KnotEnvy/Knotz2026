@@ -890,9 +890,36 @@ def wreck():
     return out
 
 
+STARS = [((-24, -30), 0), ((21, 18), 1), ((-13, 34), 2), ((17, -46), 3), ((2, -4), 4)]
+
+
+def cracks():
+    """The glass gives a little more with every sector it has shown: one star of cracks each, and the old ones stay."""
+    out = []
+    for count in range(1, len(STARS) + 1):
+        s = Sheet((80, 148), (40, 92))
+        for (cx, cy), seed in STARS[:count]:
+            arms = 5 + seed % 3
+            for arm in range(arms):
+                angle = arm * math.tau / arms + noise(arm, seed, 5) * .7
+                x, y, long = cx, cy, 14 + noise(arm, seed, 8) * 24
+                for joint in range(4):
+                    bend = angle + (noise(arm * 7 + joint, seed, 3) - .5) * 1.1
+                    nx, ny = x + math.cos(bend) * long / 4, y + math.sin(bend) * long / 4
+                    s.line((x + 1, y + 1), (nx + 1, ny + 1), "1")
+                    s.line((x, y), (nx, ny), "Y" if joint < 2 else "k5")
+                    x, y = nx, ny
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):
+                s.put(cx + dx, cy + dy, "Y")
+        s.clear(~arch(s))
+        out.append(s)
+    return out
+
+
 SHEETS = {
     "sovereign": (hull, [100] * 3, [("intact", 0, 0), ("theft", 1, 1), ("ballet", 2, 2)], SIZE, PIVOT),
     "sovereign_glass": (glass, [100] + [170] * 6 + [110] * 5 + [100], [("glare", 0, 0), ("day", 1, 6), ("sheen", 7, 11), ("theft", 12, 12)], (80, 148), (40, 92)),
+    "sovereign_cracks": (cracks, [100] * len(STARS), [], (80, 148), (40, 92)),
     "sovereign_vault": (vault, [100], [], (80, 148), (40, 92)),
     "sovereign_eye": (eye, [900, 900] + [100] * 3, [("idle", 0, 1), ("crack", 2, 4)], (64, 64), (32, 32)),
     "sovereign_iris": (irises, [260] * 4 + [100] * 3, [("idle", 0, 3), ("charge", 4, 6)], (36, 36), (18, 18)),

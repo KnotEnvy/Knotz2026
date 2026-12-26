@@ -7,9 +7,29 @@ import forge
 import palette
 from blast import noise
 from forge import inside
-from terrain import capsule, paint, stamp
 
 SHADOW = .42
+
+
+def capsule(x, y, a, b, ra, rb):
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1)
+    return np.hypot(x - ax - t * dx, y - ay - t * dy) - (ra + (rb - ra) * t)
+
+
+def paint(image, mask, ramp, step):
+    image[mask] = (*palette.rgb(ramp, step), 255)
+
+
+def stamp(image, sprite, x, y):
+    """Drop a sprite with its foot at x, y."""
+    h, w = sprite.shape[:2]
+    x0, y0 = int(round(x)) - w // 2, int(round(y)) - h // 2
+    ys, xs = np.nonzero(sprite[..., 3])
+    H, W = image.shape[:2]
+    ok = (ys + y0 >= 0) & (ys + y0 < H) & (xs + x0 >= 0) & (xs + x0 < W)
+    image[ys[ok] + y0, xs[ok] + x0] = sprite[ys[ok], xs[ok]]
 
 
 class Yard:

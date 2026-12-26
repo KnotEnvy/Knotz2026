@@ -4,7 +4,7 @@ import numpy as np
 import palette
 from forge import Model, SPINE, ngon, rect
 from harbour import beam
-from terrain import paint
+from yard import paint
 
 
 def link(length=13):

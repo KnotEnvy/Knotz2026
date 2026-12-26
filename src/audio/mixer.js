@@ -5,53 +5,130 @@ const YIELD = { gun: { by: 5.5, from: -27, pace: 5 }, place: { by: 7, from: -26,
 
 export class Mixer {
   constructor(ctx, muted) {
-    this.ctx = ctx; this.groups = new Map(); this.levels = [1, 1, 0.6]; this.paused = false;
-    const gain = (value, to) => { const node = ctx.createGain(); node.gain.value = value; node.connect(to); return node; };
+    this.ctx = ctx;
+    this.groups = new Map();
+    this.levels = [1, 1, 0.6];
+    this.paused = false;
+    const gain = (value, to) => {
+      const node = ctx.createGain();
+      node.gain.value = value;
+      node.connect(to);
+      return node;
+    };
     const squeeze = (threshold, ratio, attack, release, to) => {
       const makeup = gain(amp(0.6 * threshold * (1 - 1 / ratio)), to), node = ctx.createDynamicsCompressor();
-      node.threshold.value = threshold; node.knee.value = 0; node.ratio.value = ratio; node.attack.value = attack; node.release.value = release;
-      node.connect(makeup); return node;
+      node.threshold.value = threshold;
+      node.knee.value = 0;
+      node.ratio.value = ratio;
+      node.attack.value = attack;
+      node.release.value = release;
+      node.connect(makeup);
+      return node;
     };
     this.master = gain(muted ? 0 : 1, ctx.destination);
     this.limiter = squeeze(-2.5, 20, 0.001, 0.08, this.master);
-    this.music = gain(0, this.limiter); this.ambience = gain(0, this.limiter); this.effects = gain(0, this.limiter); this.ui = gain(0, this.limiter);
-    this.filter = ctx.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 20000; this.filter.Q.value = 0.4; this.filter.connect(this.music);
-    this.gate = gain(1, this.effects); const pass = (type, to) => [0, 1].reduce(next => { const node = ctx.createBiquadFilter(); node.type = type; node.frequency.value = 150; node.Q.value = -3; node.connect(next); return node; }, to);
-    this.glue = gain(1, pass('lowpass', squeeze(-17, 12, 0.003, 0.16, this.gate))); this.glue.connect(pass('highpass', squeeze(-9, 3, 0.004, 0.12, this.gate)));
-    for (const [name, to] of [['music', this.filter], ['ambience', this.ambience], ['gun', this.gate], ['enemy', this.glue], ['combat', this.glue], ['player', this.gate], ['alert', this.gate]]) this.groups.set(name, { node: gain(1, to), holds: [], target: 0 });
-    const ambience = this.groups.get('ambience').node; this.groups.set('place', { node: gain(1, ambience), holds: [], target: 0 });
-    this.yield('gun', gain(1, this.gate)); this.yield('place', gain(1, ambience));
+    this.music = gain(0, this.limiter);
+    this.ambience = gain(0, this.limiter);
+    this.effects = gain(0, this.limiter);
+    this.ui = gain(0, this.limiter);
+    this.filter = ctx.createBiquadFilter();
+    this.filter.type = 'lowpass';
+    this.filter.frequency.value = 20000;
+    this.filter.Q.value = 0.4;
+    this.filter.connect(this.music);
+    this.gate = gain(1, this.effects);
+    const pass = (type, to) =>
+      [0, 1].reduce(next => {
+        const node = ctx.createBiquadFilter();
+        node.type = type;
+        node.frequency.value = 150;
+        node.Q.value = -3;
+        node.connect(next);
+        return node;
+      }, to);
+    this.glue = gain(1, pass('lowpass', squeeze(-17, 12, 0.003, 0.16, this.gate)));
+    this.glue.connect(pass('highpass', squeeze(-9, 3, 0.004, 0.12, this.gate)));
+    for (const [name, to] of [
+      ['music', this.filter], ['ambience', this.ambience], ['gun', this.gate], ['enemy', this.glue], ['combat', this.glue], ['player', this.gate],
+      ['alert', this.gate],
+    ])
+      this.groups.set(name, { node: gain(1, to), holds: [], target: 0 });
+    const ambience = this.groups.get('ambience').node;
+    this.groups.set('place', { node: gain(1, ambience), holds: [], target: 0 });
+    this.yield('gun', gain(1, this.gate));
+    this.yield('place', gain(1, ambience));
     this.groups.set('ui', { node: this.ui, holds: [], target: 0 });
   }
   yield(name, node) {
-    const { ctx } = this, { by, from, pace } = YIELD[name], source = this.groups.get(name).node, tap = ctx.createGain(), band = ctx.createBiquadFilter(), size = ctx.createWaveShaper(), smooth = ctx.createBiquadFilter(), bend = ctx.createWaveShaper();
-    tap.channelCount = 1; tap.channelCountMode = 'explicit'; tap.gain.value = 4; band.type = 'bandpass'; band.frequency.value = 900; band.Q.value = 0.5; smooth.type = 'lowpass'; smooth.frequency.value = pace; smooth.Q.value = -3;
-    size.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.abs(i / 512 - 1)); bend.curve = Float32Array.from({ length: 1025 }, (_, i) => amp(-Math.max(0, Math.min(by, 0.7 * (20 * Math.log10(Math.max(1e-4, i / 512 - 1)) - from)))) - 1);
-    source.disconnect(); source.connect(node); this.music.connect(tap); [tap, band, size, smooth, bend].reduce((a, b) => (a.connect(b), b)); bend.connect(node.gain);
+    const { ctx } = this, { by, from, pace } = YIELD[name], source = this.groups.get(name).node, tap = ctx.createGain(),
+      band = ctx.createBiquadFilter(), size = ctx.createWaveShaper(), smooth = ctx.createBiquadFilter(),
+      bend = ctx.createWaveShaper();
+    tap.channelCount = 1;
+    tap.channelCountMode = 'explicit';
+    tap.gain.value = 4;
+    band.type = 'bandpass';
+    band.frequency.value = 900;
+    band.Q.value = 0.5;
+    smooth.type = 'lowpass';
+    smooth.frequency.value = pace;
+    smooth.Q.value = -3;
+    size.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.abs(i / 512 - 1));
+    bend.curve = Float32Array.from(
+      { length: 1025 },
+      (_, i) => amp(-Math.max(0, Math.min(by, 0.7 * (20 * Math.log10(Math.max(1e-4, i / 512 - 1)) - from)))) - 1,
+    );
+    source.disconnect();
+    source.connect(node);
+    this.music.connect(tap);
+    [tap, band, size, smooth, bend].reduce((a, b) => (a.connect(b), b));
+    bend.connect(node.gain);
   }
-  bus(name) { return this.groups.get(name).node; }
-  set(param, value, t, tc) { param.setTargetAtTime(value, t, tc); }
+  bus(name) {
+    return this.groups.get(name).node;
+  }
+  set(param, value, t, tc) {
+    param.setTargetAtTime(value, t, tc);
+  }
   apply(t, now = false) {
     const [music, effects, ambience] = this.levels, tc = now ? 0.02 : 0.08;
-    this.set(this.music.gain, taper(music) * MUSIC * (this.paused ? 0.5 : 1), t, tc); this.set(this.effects.gain, taper(effects) * EFFECTS, t, tc);
-    this.set(this.ui.gain, taper(effects) * EFFECTS, t, tc); this.set(this.ambience.gain, taper(ambience) * AMBIENCE * (this.paused ? 0.35 : 1), t, tc);
-    this.set(this.gate.gain, this.paused ? 0 : 1, t, this.paused ? 0.012 : 0.05); this.set(this.filter.frequency, this.paused ? 620 : 20000, t, this.paused ? 0.07 : 0.16);
+    this.set(this.music.gain, taper(music) * MUSIC * (this.paused ? 0.5 : 1), t, tc);
+    this.set(this.effects.gain, taper(effects) * EFFECTS, t, tc);
+    this.set(this.ui.gain, taper(effects) * EFFECTS, t, tc);
+    this.set(this.ambience.gain, taper(ambience) * AMBIENCE * (this.paused ? 0.35 : 1), t, tc);
+    this.set(this.gate.gain, this.paused ? 0 : 1, t, this.paused ? 0.012 : 0.05);
+    this.set(this.filter.frequency, this.paused ? 620 : 20000, t, this.paused ? 0.07 : 0.16);
   }
-  setLevels(levels, t) { this.levels = levels; this.apply(t, true); }
-  setPaused(paused, t) { if (paused !== this.paused) { this.paused = paused; this.apply(t); } }
-  setMuted(muted, t) { this.set(this.master.gain, muted ? 0 : 1, t, 0.015); }
+  setLevels(levels, t) {
+    this.levels = levels;
+    this.apply(t, true);
+  }
+  setPaused(paused, t) {
+    if (paused !== this.paused) {
+      this.paused = paused;
+      this.apply(t);
+    }
+  }
+  setMuted(muted, t) {
+    this.set(this.master.gain, muted ? 0 : 1, t, 0.015);
+  }
   duck(spec, t) {
-    for (const [name, [db, hold, release = 0.35]] of Object.entries(spec)) { this.groups.get(name)?.holds.push({ db, until: t + hold, release }); }
+    for (const [name, [db, hold, release = 0.35]] of Object.entries(spec)) {
+      this.groups.get(name)?.holds.push({ db, until: t + hold, release });
+    }
     this.tick(t);
   }
   tick(t) {
     for (const [name, g] of this.groups) {
       if (name === 'ui' || (!g.holds.length && !g.target)) continue;
       let release = 0.3, target = 0;
-      for (const h of g.holds) { if (h.until > t) target = Math.min(target, h.db); else release = Math.max(release, h.release); }
+      for (const h of g.holds) {
+        if (h.until > t) target = Math.min(target, h.db);
+        else release = Math.max(release, h.release);
+      }
       g.holds = g.holds.filter(h => h.until > t);
       if (target === g.target) continue;
-      this.set(g.node.gain, amp(target), t, target < g.target ? 0.007 : release / 3); g.target = target;
+      this.set(g.node.gain, amp(target), t, target < g.target ? 0.007 : release / 3);
+      g.target = target;
     }
   }
 }

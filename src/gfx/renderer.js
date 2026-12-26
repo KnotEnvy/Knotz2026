@@ -12,23 +12,24 @@ import { drawSides, sidesKey } from './sides.js';
 import { actorFor, sectorFor, allSectors } from './registry.js';
 import { Quality } from './quality.js';
 import { lightningAt } from '../timeline.js';
+import { SCROLL_RATE } from '../sim/constants.js';
 import { Camera } from './camera.js';
 import './actors/index.js';
 import './fx/index.js';
 import './sectors/index.js';
 
 export const WIDTH = 270;
-export const HEIGHT = 450;
+const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
 const ORDER = ['wash', 'low', 'air', 'plate', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
 const STEP = 1 / 120;
 const SETTLED = 40;
-const CRAFT_LIGHT = .62;
-const SWING = .7;
-const HERO_LIGHT = .84;
+const CRAFT_LIGHT = 0.62;
+const SWING = 0.7;
+const HERO_LIGHT = 0.84;
 export const fieldArt = stage => ['base', 'play', 'sector' + stage];
-const HELD = .3;
+const HELD = 0.3;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
 export class Renderer {
@@ -48,7 +49,21 @@ export class Renderer {
     this.lost = false;
     this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
-    this.view = { layers: this.layers, sea: this.sea, light: this.lights, fx: this.fx, camera: this.camera, mounts: new Map(), px: v => Math.round(v / 2), scroll: 0, slide: 0, across: 0, drift: 0, time: 0, dt: 0 };
+    this.view = {
+      layers: this.layers,
+      sea: this.sea,
+      light: this.lights,
+      fx: this.fx,
+      camera: this.camera,
+      mounts: new Map(),
+      px: v => Math.round(v / 2),
+      scroll: 0,
+      slide: 0,
+      across: 0,
+      drift: 0,
+      time: 0,
+      dt: 0,
+    };
     Object.assign(this.view, this.layers);
     this.quality = new Quality();
     this.boxAge = 0;
@@ -56,7 +71,10 @@ export class Renderer {
     this.lastRun = 0;
     this.flow = { ahead: 0, across: 0, wantAhead: 0, wantAcross: 0, y: 0, x: 0 };
     this.view.flow = this.flow;
-    this.view.steer = (ahead, across) => { this.flow.wantAhead = ahead; this.flow.wantAcross = across; };
+    this.view.steer = (ahead, across) => {
+      this.flow.wantAhead = ahead;
+      this.flow.wantAcross = across;
+    };
   }
 
   async load(progress = () => {}) {
@@ -65,11 +83,22 @@ export class Renderer {
     this.sea.prepare(states);
     this.build();
     await this.atlas.landed;
-    const moved = () => { this.boxAge = 0; };
+    const moved = () => {
+      this.boxAge = 0;
+    };
     addEventListener('resize', moved);
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(moved).observe(this.canvas);
-    this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.lost = true; });
-    this.canvas.addEventListener('webglcontextrestored', () => { this.gpu.reset(); this.atlas.recover(); this.build(); this.lost = false; this.redraw?.(); });
+    this.canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      this.lost = true;
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.gpu.reset();
+      this.atlas.recover();
+      this.build();
+      this.lost = false;
+      this.redraw?.();
+    });
     return this;
   }
 
@@ -94,7 +123,7 @@ export class Renderer {
       this.sea.configure(state);
       this.sea.begin(0, 0);
       this.sea.splat(20, 20, 4, 4, { foam: 1 });
-      this.sea.update(.05);
+      this.sea.update(0.05);
       this.lights.clear();
       this.batch.upload([...this.sea.layers]);
       this.sea.render(this.scene, this.light, [1, 1, 1]);
@@ -110,14 +139,23 @@ export class Renderer {
     this.gpu.gl.readPixels(0, 0, 1, 1, this.gpu.gl.RGBA, this.gpu.gl.UNSIGNED_BYTE, pixel);
   }
 
-  fit() { this.screen.fit(this.box.getBoundingClientRect(), WIDTH, HEIGHT); this.boxAge = SETTLED; }
+  fit() {
+    this.screen.fit(this.box.getBoundingClientRect(), WIDTH, HEIGHT);
+    this.boxAge = SETTLED;
+  }
 
   toField(clientX, clientY) {
     const f = this.screen.css;
-    return { x: (clientX - f.x) / f.w * WIDTH * 2, y: (clientY - f.y) / f.h * HEIGHT * 2 };
+    return { x: ((clientX - f.x) / f.w) * WIDTH * 2, y: ((clientY - f.y) / f.h) * HEIGHT * 2 };
   }
 
-  reset() { this.held = 0; this.camera.reset(); this.fx.reset(); this.lights.reset(); this.stage = 0; }
+  reset() {
+    this.held = 0;
+    this.camera.reset();
+    this.fx.reset();
+    this.lights.reset();
+    this.stage = 0;
+  }
 
   enter(game) {
     this.stage = game.stage;
@@ -135,14 +173,16 @@ export class Renderer {
   }
 
   runOf(game) {
-    const units = 112 + game.stage * 25, ahead = Math.min(STEP, Math.max(0, game._acc || 0)) * units;
+    const units = SCROLL_RATE(game.stage), ahead = Math.min(STEP, Math.max(0, game._acc || 0)) * units;
     return Math.floor((game.scroll + ahead) * (this.sector.pace / units) + 1e-4);
   }
 
   travel(game) {
-    const { flow, view, sector } = this, run = this.runOf(game), beats = (run - this.lastRun) / sector.pace, ease = 1 - Math.exp(-beats / SWING);
+    const { flow, view, sector } = this, run = this.runOf(game), beats = (run - this.lastRun) / sector.pace,
+      ease = 1 - Math.exp(-beats / SWING);
     this.lastRun = run;
-    for (const [key, want] of [['ahead', flow.wantAhead], ['across', flow.wantAcross]]) flow[key] = Math.abs(want - flow[key]) < .3 ? want : flow[key] + (want - flow[key]) * ease;
+    for (const [key, want] of [['ahead', flow.wantAhead], ['across', flow.wantAcross]])
+      flow[key] = Math.abs(want - flow[key]) < 0.3 ? want : flow[key] + (want - flow[key]) * ease;
     flow.wantAhead = sector.pace;
     flow.wantAcross = 0;
     flow.y += flow.ahead * beats;
@@ -165,8 +205,8 @@ export class Renderer {
     if (!this.ready(fieldArt(game.stage))) return false;
     if (game.stage !== this.stage || game.scroll < (this.lastGameScroll || 0)) this.enter(game);
     this.lastGameScroll = game.scroll;
-    dt = Math.min(.05, dt);
-    this.glare = game.flash > (this.flashed || 0) ? game.flash : Math.max(0, (this.glare || 0) - dt * 9);
+    dt = Math.min(0.05, dt);
+    this.glare = this.glaring(game, dt);
     this.flashed = game.flash;
     this.camera.update(dt, this.reducedEffects);
     if (game.mode === 'playing') dt *= Math.max(HELD, game.tempo);
@@ -174,7 +214,7 @@ export class Renderer {
     const now = performance.now(), quality = this.quality.step(now - this.lastDraw);
     this.lastDraw = now;
     sea.half = quality > 0;
-    fx.thin = quality ? .5 : 1;
+    fx.thin = quality ? 0.5 : 1;
     this.travel(game);
     Object.assign(view, { game, dt, model, time: game.time, reduced: this.reducedEffects, showHitbox: this.showHitbox });
     for (const name of ORDER) layers[name].clear();
@@ -186,8 +226,8 @@ export class Renderer {
     view.sky?.begin(view);
     sector.draw(view);
     const boss = game.boss;
-    if (boss && !boss.dead) (actorFor('boss:' + boss.name) || actorFor('boss'))?.(boss, view);
-    for (const e of game.enemies) if (!e.dead && !e.hidden && e.type !== 'boss') (actorFor(e.type) || actorFor('unknown'))(e, view);
+    if (boss && !boss.dead) actorFor('boss:' + boss.name)(boss, view);
+    for (const e of game.enemies) if (!e.dead && !e.hidden && e.type !== 'boss') actorFor(e.type)(e, view);
     if (game.mode !== 'gameover') actorFor('player')(game.player, view);
     actorFor('shots')(game.shots, view);
     actorFor('bullets')(game.bullets, view);
@@ -201,13 +241,20 @@ export class Renderer {
     return true;
   }
 
+  glaring(game, dt) {
+    if (game.events.some(e => e.type === 'bossDown')) return 0;
+    if (game.flash > (this.flashed || 0)) return game.flash;
+    return Math.max(0, (this.glare || 0) - dt * 9);
+  }
+
   compose(game, dt) {
     const { gpu, batch, sea, sector, layers, lights, view } = this, usesSea = !!sector.sea;
     if (usesSea) sea.update(dt);
     this.batch.calls = 0;
     const all = [lights.layer, ...(usesSea ? sea.layers : []), ...(sector.layers || []), ...ORDER.map(n => layers[n])];
     batch.upload(all);
-    const strike = this.reducedEffects ? null : lightningAt(game.time, game.stage), blaze = strike && sector.lightning ? strike.flash : 0;
+    const strike = this.reducedEffects ? null : lightningAt(game.time, game.stage),
+      blaze = strike && sector.lightning ? strike.flash : 0;
     const base = (sector.lightning || [0, 0, 0]).map(v => v * blaze);
     gpu.into(this.light, [...base, 1]);
     batch.draw(lights.layer, this.light, { light: this.scene, blend: 'add' });
@@ -215,11 +262,20 @@ export class Renderer {
     if (reuse) gpu.copy(this.backdrop, this.scene, view.drift * (sector.still ? 0 : 1), view.slide * (sector.still ? 0 : 1));
     if (!usesSea) sector.render(this.scene, this.light, view, reuse);
     else if (!reuse) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
-    if (this.quality.level > 1 && !reuse) { gpu.copy(this.scene, this.backdrop); this.held = this.stage; }
+    if (this.quality.level > 1 && !reuse) {
+      gpu.copy(this.scene, this.backdrop);
+      this.held = this.stage;
+    }
     this.reused = reuse;
     gpu.into(this.scene);
     for (const name of ORDER) {
-      batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT), hard: sector.hard, gloss: name === 'air' ? sector.gloss : (sector.gloss || 0) * .35, mirror: sector.mirror?.() });
+      batch.draw(layers[name], this.scene, {
+        light: this.light,
+        ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT),
+        hard: sector.hard,
+        gloss: name === 'air' ? sector.gloss : (sector.gloss || 0) * 0.35,
+        mirror: sector.mirror?.(),
+      });
       if (name === 'air') sector.veil?.(this.scene, this.light, view);
     }
     this.stats.calls = batch.calls;
@@ -232,29 +288,42 @@ export class Renderer {
     const { screen, view } = this;
     if (--this.boxAge <= 0) this.fit();
     const { x, y } = this.camera;
-    const flash = this.reducedEffects ? 0 : Math.round(Math.max(0, this.glare - .3) * 6) / 6 * .5;
+    const flash = this.reducedEffects ? 0 : (Math.round(Math.max(0, this.glare - 0.3) * 6) / 6) * 0.5;
     this.gpu.into(null, [0, 0, 0, 1]);
     this.wide.clear();
     this.scenery(layer => drawSides(layer, view, screen.around));
-    screen.show(this.scene, screen.field, { x: MARGIN + x, y: MARGIN + y, w: WIDTH, h: HEIGHT }, [1, .96, .86, flash], view.model.tone === 'dusk' ? 1 : 0);
+    screen.show(
+      this.scene,
+      screen.field,
+      { x: MARGIN + x, y: MARGIN + y, w: WIDTH, h: HEIGHT },
+      [1, 0.96, 0.86, flash],
+      view.model.tone === 'dusk' ? 1 : 0,
+    );
+  }
+
+  sizeWide(w, h) {
+    if (this.wideTarget?.w === w && this.wideTarget.h === h) return;
+    this.gpu.free(this.wideTarget);
+    this.wideTarget = this.gpu.target(w, h, { linear: true });
+    this.wideKey = '';
+  }
+
+  paintWide() {
+    this.batch.upload([this.wide]);
+    this.gpu.into(this.wideTarget, [0, 0, 0, 1]);
+    this.batch.draw(this.wide, this.wideTarget, { light: this.light });
   }
 
   scenery(paint) {
-    const { screen, gpu, batch, wide } = this, { w, h, x, y } = screen.around;
+    const { screen, wide } = this, { w, h, x, y } = screen.around;
     if (w <= WIDTH + 2 && h <= HEIGHT + 2) return;
     const key = sidesKey(this.view, screen.around);
-    if (!this.wideTarget || this.wideTarget.w !== w || this.wideTarget.h !== h) {
-      gpu.free(this.wideTarget);
-      this.wideTarget = gpu.target(w, h, { linear: true });
-      this.wideKey = '';
-    }
+    this.sizeWide(w, h);
     if (this.wideKey !== key) {
       this.wideKey = key;
       wide.clear();
       paint(wide);
-      batch.upload([wide]);
-      gpu.into(this.wideTarget, [0, 0, 0, 1]);
-      batch.draw(wide, this.wideTarget, { light: this.light });
+      this.paintWide();
     }
     const s = screen.scale, field = screen.field;
     screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, 0, screen.beside());
@@ -262,21 +331,16 @@ export class Renderer {
 
   page(paint, names = ['base']) {
     if (!this.ready(names)) return false;
-    const { gpu, batch, wide, screen } = this;
+    const { wide, screen } = this;
     this.fit();
     const { w, h } = screen.around, s = screen.scale;
-    if (!this.wideTarget || this.wideTarget.w !== w || this.wideTarget.h !== h) {
-      gpu.free(this.wideTarget);
-      this.wideTarget = gpu.target(w, h, { linear: true });
-    }
+    this.sizeWide(w, h);
     this.wideKey = '';
     words.length = 0;
     wide.clear();
     paint(wide, w, h);
     this.words = words.slice();
-    batch.upload([wide]);
-    gpu.into(this.wideTarget, [0, 0, 0, 1]);
-    batch.draw(wide, this.wideTarget, { light: this.light });
+    this.paintWide();
     screen.show(this.wideTarget, { x: 0, y: 0, w: w * s, h: h * s }, { x: 0, y: 0, w, h });
     return true;
   }

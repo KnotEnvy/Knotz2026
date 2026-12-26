@@ -6,7 +6,10 @@ import { Readout } from '../src/readout.js';
 import { SECTORS, STAGES } from '../src/campaign.js';
 import { Game } from '../src/game.js';
 
-const windows = [[1920, 1080, 1], [1920, 950, 1], [1366, 768, 1], [1440, 900, 2], [1024, 768, 1], [2560, 1440, 1], [844, 390, 3, true], [390, 844, 3, true], [390, 664, 3, true], [320, 568, 2, true], [360, 740, 3, true], [768, 1024, 2, true], [844, 390, 1], [1280, 540, 1], [600, 340, 1]];
+const windows = [
+  [1920, 1080, 1], [1920, 950, 1], [1366, 768, 1], [1440, 900, 2], [1024, 768, 1], [2560, 1440, 1], [844, 390, 3, true], [390, 844, 3, true],
+  [390, 664, 3, true], [320, 568, 2, true], [360, 740, 3, true], [768, 1024, 2, true], [844, 390, 1], [1280, 540, 1], [600, 340, 1],
+];
 
 test('the whole field fits every window on one pixel grid', () => {
   for (const [width, height, ratio, coarse] of windows) {
@@ -22,7 +25,9 @@ test('common windows get whole pixels, or the scale that fills the height', () =
   assert.equal(compose({ width: 1920, height: 960 }).scale, 2);
   assert.equal(compose({ width: 390, height: 844, ratio: 3, coarse: true }).scale, 4);
   for (const [width, height] of [[1440, 1000], [1500, 1000]]) {
-    const box = compose({ width, height }); assert.ok(box.wide, `${width}x${height} keeps the desktop layout`); assert.ok(450 * box.scale >= height * .88);
+    const box = compose({ width, height });
+    assert.ok(box.wide, `${width}x${height} keeps the desktop layout`);
+    assert.ok(450 * box.scale >= height * 0.88);
   }
   assert.ok(450 * compose({ width: 1024, height: 768 }).scale > 750, 'a 4:3 window still fills its height');
   const laptop = compose({ width: 1366, height: 768 });
@@ -57,8 +62,23 @@ test('the readout follows one sector: name, tally, best score', () => {
 
 test('every sector names a flagship with three phases, and medals stay honest', () => {
   for (const n of STAGES) assert.ok(SECTORS[n].phases.length === 3 && SECTORS[n].advice && SECTORS[n].flagship);
-  const base = { outcome: 'victory', practiceStage: 0, stage: 6, hitsTaken: 2, livesLost: 1, grazes: 10, accuracy: .5, shotsFired: 900, conversions: 1, reactorsBroken: 0, kills: 100 };
-  assert.deepEqual(commendations(base).map(m => m.name), ['Fleet breaker']);
+  const base = {
+    outcome: 'victory',
+    practiceStage: 0,
+    stage: 6,
+    hitsTaken: 2,
+    livesLost: 1,
+    grazes: 10,
+    accuracy: 0.5,
+    shotsFired: 900,
+    conversions: 1,
+    reactorsBroken: 0,
+    kills: 100,
+  };
+  assert.deepEqual(
+    commendations(base).map(m => m.name),
+    ['Fleet breaker'],
+  );
   assert.equal(commendations({ ...base, hitsTaken: 0 })[0].name, 'Untouched');
   assert.deepEqual(commendations({ ...base, outcome: 'gameover', stage: 1 }), []);
 });

@@ -14,7 +14,7 @@ export function note(name) {
   return 12 * (Number(m[3]) + 1) + STEP[m[1]] + [...m[2]].reduce((s, c) => s + (c === '#' ? 1 : -1), 0);
 }
 const QUALITY = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], maj9: [0, 4, 7, 11, 14], add9: [0, 4, 7, 14], m9: [0, 3, 7, 14], sus4: [0, 5, 7], sus2: [0, 2, 7], 5: [0, 7], '7sus4': [0, 5, 7, 10], m7b5: [0, 3, 6, 10], 6: [0, 4, 7, 9] };
-export function chord(name) {
+function chord(name) {
   const m = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(name), root = note(m[1] + '0') % 12;
   return { root, tones: QUALITY[m[2]].map(t => (root + t) % 12), bass: m[3] ? note(m[3] + '0') % 12 : root };
 }
@@ -84,7 +84,7 @@ export class Band {
     this.each(notes, startBar, (n, t, d) => this.put(name, pluck({ f: hz(n.p), dur: d * (o.hold ?? 0.92), v: n.v, r: this.r, bright: o.bright ?? 0.6, decay: 3.2, pick: 0.21, mute: o.mute || 0, release: 0.035 }), Math.max(0, t + this.human(3)), n.v));
   }
   sub(name, startBar, notes, o = {}) { this.each(notes, startBar, (n, t, d) => this.put(name, bassSynth({ p: n.p, dur: d * (o.hold ?? 0.9), v: n.v, r: this.r, ...o }), t)); }
-  power(name, startBar, hits, { mute = 0.8, bright = 0.62, sides = 2, third = false } = {}) {
+  power(name, startBar, hits, { mute = 0.8, bright = 0.62, sides = 2 } = {}) {
     for (let side = 0; side < sides; side++) {
       const track = name + (side ? 'R' : 'L');
       for (const h of hits) {

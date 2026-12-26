@@ -180,41 +180,11 @@ def tower(seed, width, height, lean_x=0.0, crown=1.35, size=None, skirt=True):
     return heap
 
 
-def anvil(seed, rx, ry):
-    """The top of a dead-ripe thunderhead from above: one dome still boiling through a sheet combed out by the high wind."""
-    heap = Billows(seed)
-    rng = heap.rng
-    for _ in range(9):
-        a, d = rng.uniform(0, 2 * np.pi), rng.uniform(0, .5) * rx * .5
-        heap.swell(-rx * .2 + np.cos(a) * d, -ry * .2 + np.sin(a) * d * .8, 26 + rng.uniform(-6, 10), rx * rng.uniform(.16, .27), 3, 1)
-    return heap
-
-
 def fleece(x, y, seed, w, h):
     """Smooth value noise on a torus, 0 to 1, for coordinates already scaled to whole cells."""
     rng = np.random.default_rng(seed)
     grid = rng.random((h, w))
     return ndimage.map_coordinates(np.pad(grid, 3, "wrap"), [np.mod(y, h) + 3, np.mod(x, w) + 3], order=3)
-
-
-def spread(seed, rx, ry, size, at):
-    """The anvil itself: vapour combed outward from the dome, bright where it faces the sun, frayed to strands at its edge."""
-    w, h = size
-    y, x = np.mgrid[0:h, 0:w] + .5
-    dx, dy = (x - at[0]) / rx, (y - at[1]) / ry
-    r, a = np.hypot(dx, dy) + 1e-6, np.arctan2(dy, dx) / (2 * np.pi)
-    sway = a + .012 * np.sin(r * 5 + seed)
-    strand = fleece(sway * 90, r * 2.2, seed, 90, 9) * .5 + fleece(sway * 210, r * 3.4, seed + 1, 210, 13) * .5
-    round_ = fleece(a * 7, r * 0 + .5, seed + 2, 7, 4)
-    edge = .74 + .12 * round_ + .2 * np.clip(fleece(sway * 150, r * 0 + 1.5, seed + 3, 150, 4), 0, 1) ** 1.6
-    solid = (r < edge) & ~((r > edge - .22) & (strand < .36))
-    face = -(dx * .74 + dy * .52) / np.maximum(r, .25)
-    value = .43 + .13 * face * np.clip(r * 1.4, 0, 1) + (strand - .5) * .42 * np.clip(r * 1.5, .25, 1) + .12 * (r > edge - .09)
-    value -= .16 * np.clip(1 - np.hypot(dx - .16, dy - .14) / .42, 0, 1)
-    level = np.clip(np.floor(value * 9), 1, 7).astype(int)
-    for _ in range(2):
-        level = settle(level, solid, 9, False)
-    return level, solid
 
 
 def scud(w, h, seed):

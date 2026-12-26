@@ -17,13 +17,13 @@ Columns: 7
  60  85 128	vapour 3
 100 131 168	vapour 4
 164 188 207	vapour 5
-  6   7  17	chrome 0
- 14  19  35	chrome 1
- 28  39  63	chrome 2
- 58  77 107	chrome 3
-112 137 160	chrome 4
-178 197 208	chrome 5
-240 250 255	chrome 6
+  6   7  17	alloy 0
+ 14  19  35	alloy 1
+ 28  39  63	alloy 2
+ 58  77 107	alloy 3
+112 137 160	alloy 4
+178 197 208	alloy 5
+240 250 255	alloy 6
  62  34  30	mylar 0
 122  74  38	mylar 1
 196 136  60	mylar 2

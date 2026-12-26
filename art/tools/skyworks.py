@@ -20,11 +20,6 @@ def bag(m, x, y, z, length, r, ramp="rust", band="iron", base=2.0, patches=1):
         m.paint(rect(x - r * .5, y - h * .14, x + r * .1, y + h * .16), "ochre", name, shift=-1, layer="hull")
 
 
-def ropes(m, points, top, z0, z1):
-    for x, y in points:
-        beam(m, (x, y), (top[0] + (x - top[0]) * .3, top[1] + (y - top[1]) * .3), 1.6, z0, z1 - z0, "iron", "rope", base=1.4)
-
-
 def balloon():
     m = Model()
     bag(m, 0, 0, 46, 58, 17)

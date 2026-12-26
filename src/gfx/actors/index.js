@@ -14,9 +14,3 @@ import './bosses/crown.js';
 import './bosses/leviathan.js';
 import './bosses/halcyon.js';
 import './bosses/sovereign.js';
-import { actor } from '../registry.js';
-import { art } from '../core/atlas.js';
-import { fly } from './common.js';
-
-const UNKNOWN = art('dev/unknown', 16, 16);
-actor('unknown', (e, view) => fly(UNKNOWN, 0, e, view));

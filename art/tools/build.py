@@ -37,12 +37,10 @@ def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=N
     stacks = {n: [] for n in layers}
     for full, base in zip(lit, bare):
         whole = full.image()
-        used = np.zeros(whole.shape[:2], bool)
         for n in layers:
             if n in ("markings", "waterline"):
                 continue
             stacks[n].append(base.image(n))
-            used |= stacks[n][-1][..., 3] > 0
         if "markings" in stacks:
             under = np.zeros_like(whole)
             for n in layers:
@@ -84,11 +82,12 @@ def scout():
 FIRES = [(3, ["..2..", ".232.", ".343.", "24542", "1355.", ".243.", "..21."]), (2, [".2..", "243.", "3542", "1343", ".21."]), (2, ["..2.", ".343", "2454", ".321"])]
 
 
-def gunboat(name="gunboat", heading=180, module="gunboat", colours=FLEET):
+def gunboat(name="gunboat_north", module="gunboat", colours=FLEET):
+    """Bow up the screen, on her way south."""
     mod = importlib.import_module(f"craft.{module}")
     single, centre = mod.frames, (23.5, 40)
-    turns = mod.turns(heading)
-    mod.frames = lambda: single(heading)
+    turns = mod.turns(0)
+    mod.frames = lambda: single(0)
 
     def burn(lit, bare):
         for k in range(6, 9):
@@ -108,10 +107,6 @@ def gunboat(name="gunboat", heading=180, module="gunboat", colours=FLEET):
     mod.frames = single
 
 
-def gunboat_north():
-    gunboat("gunboat_north", 0)
-
-
 def deck_turret():
     craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
@@ -122,8 +117,7 @@ JOBS = {
     **{k: sculpted(k) for k in ("aurelia", "aurelia_parts")},
     **{k: sculpted(k) for k in ("crown", "crown_parts")},
     "scout": scout,
-    "gunboat": gunboat,
-    "gunboat_north": gunboat_north,
+    "gunboat_north": gunboat,
     "deck_turret": deck_turret,
     **build_world.JOBS,
     **shallows.JOBS,

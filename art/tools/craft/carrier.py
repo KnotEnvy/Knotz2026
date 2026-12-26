@@ -1,6 +1,6 @@
 """SEAHEN drone tender, nose down the screen: a fat flying wing whose bow splits into two horns round an open hangar well."""
 import forge
-from forge import Model, SPINE, rect
+from forge import Model, rect
 
 from craft import navy
 

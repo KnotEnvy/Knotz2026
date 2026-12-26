@@ -2,10 +2,10 @@
 import numpy as np
 
 import ase
-from draw import Art, nine, outline, rounded, shift
+from draw import Art, outline, rounded, shift
 from faces import write
 from palette import ART
-from tone import CLEAR, GRAPHITE, INK, INK_FAINT, INK_SOFT, NIGHT, PAPER, PAPER_EDGE, PAPER_HI, PAPER_LO, RED, RED_DEEP, SWATCHES, TABLE, c
+from tone import GRAPHITE, INK, NIGHT, PAPER, PAPER_EDGE, PAPER_HI, PAPER_LO, RED, RED_DEEP, SWATCHES, c
 
 KEY = {"k": c("table", 0), "K": c("table", 1), "n": c("slate", 1), "b": c("slate", 2), "B": c("slate", 3), "C": c("slate", 4),
        "w": c("ivory", 5), "i": c("ivory", 4), "t": c("ivory", 3), "g": c("ivory", 2), "u": c("ivory", 1), "v": c("ivory", 0),
@@ -117,7 +117,6 @@ def tag_card():
 
 
 BUTTON = dict(rest=("ivory", 4, 5, 2, 1), focus=("oxblood", 4, 5, 2, 1), pressed=("oxblood", 3, 3, 1, 0), disabled=("ivory", 2, 2, 1, 0))
-BUTTON_INK = dict(rest=INK, focus=c("ivory", 5), pressed=c("ivory", 4), disabled=c("ivory", 1))
 
 
 def button(state):
@@ -141,16 +140,6 @@ def button(state):
         a.mask(face, c(ramp, face_step), 1, top + 1)
         a.rect(3, top + 1, 18, 1, c(ramp, light))
     return a
-
-
-def draw_button(art, x, y, w, h, label, state="rest", font="label", icon=None):
-    src = part("button")
-    art.blit(nine(src.tagged(state), src.centre("body"), w, h), x, y)
-    sink = 2 if state in ("pressed", "disabled") else 0
-    face_h = h - 3 - (1 if sink else 3)
-    cap = 6 if font in ("label", "text") else 14
-    ty = y + 1 + sink + (face_h - cap) // 2 + (0 if sink else 0)
-    write(art, x + w // 2, ty, label, font, BUTTON_INK[state], align="centre")
 
 
 def slider_parts():
@@ -474,18 +463,7 @@ def clip():
 _parts = {}
 
 
-def part(name):
-    if name not in _parts:
-        _parts[name] = ase.Source(ART / f"ui/{name}.aseprite")
-    return _parts[name]
-
-
-def panel(name, w, h):
-    src = part(name)
-    return nine(src.frame(), src.centre("body"), w, h)
-
-
-def build(save_picture):
+def build():
     save("panel_paper", [paper_sheet()], slices=[("body", [(0, 0, 0, 27, 27)], (4, 4, 16, 16), None)])
     save("panel_chart", [chart_sheet()], slices=[("body", [(0, 0, 0, 43, 43)], (12, 12, 16, 16), None)])
     save("panel_board", [board()], slices=[("body", [(0, 0, 0, 27, 27)], (8, 8, 8, 8), None)])
@@ -523,53 +501,3 @@ def build(save_picture):
     save("stamp", padded, states([w.lower().replace(" ", "_") for w in words]))
     save("stamp_grade", [grade_stamp(g) for g in "SABCD"], states([f"grade_{g.lower()}" for g in "SABCD"]))
     _parts.clear()
-
-    sheet = Art(420, 250, TABLE)
-    sheet.blit(panel("panel_paper", 120, 70), 6, 6)
-    sheet.blit(panel("panel_chart", 130, 86), 134, 6)
-    sheet.blit(panel("panel_board", 120, 70), 276, 6)
-    sheet.blit(panel("panel_placard", 60, 13), 290, 20)
-    write(sheet, 320, 23, "WAKE", "label", c("ivory", 4), align="centre")
-    sheet.blit(panel("panel_tag", 100, 19), 286, 44)
-    write(sheet, 304, 50, "BEST 1,482,500", "text", INK)
-    write(sheet, 14, 14, "Flight record", "text", INK)
-    for k, n in enumerate(("pencil", "double", "scale", "route")):
-        tile = part("divider").tagged(n)
-        for x in range(0, 96, 16):
-            sheet.blit(tile, 14 + x, 26 + k * 9)
-    for k, state in enumerate(BUTTON):
-        draw_button(sheet, 6 + k * 84, 100, 78, 22, state.upper(), state)
-    draw_button(sheet, 6, 128, 120, 30, "LAUNCH", "focus", "display")
-    draw_button(sheet, 132, 128, 120, 30, "LAUNCH", "rest", "display")
-    sheet.blit(part("cursor").frame(0), 258, 138)
-    tr = part("slider_track")
-    sheet.blit(nine(tr.frame(), tr.centre("body"), 100, 7), 280, 136)
-    for x in range(282, 340, 16):
-        sheet.blit(part("slider_fill").frame()[:, :min(16, 340 - x)], x, 136)
-    sheet.blit(part("slider_knob").tagged("focus"), 335, 132)
-    for k, n in enumerate(("off", "on", "off_focus", "on_focus")):
-        sheet.blit(part("toggle").tagged(n), 280 + k * 30, 152)
-    tb = part("tab")
-    sheet.blit(panel("panel_paper", 200, 40), 6, 185)
-    for k, (label, n) in enumerate((("SOUND", "active"), ("CONTROLS", "idle"), ("DISPLAY", "idle"))):
-        sheet.blit(nine(tb.tagged(n), tb.centre("body"), 60, 16), 10 + k * 62, 170)
-        write(sheet, 40 + k * 62, 175 + (0 if n == "active" else 2), label, "label", INK if n == "active" else INK_SOFT, align="centre")
-    for k, n in enumerate(("kestrel", "manta", "wraith")):
-        sheet.blit(part(f"badge_{n}").frame(), 214 + k * 32, 168)
-    for k, n in enumerate(("vesper", "aurelia", "crown", "leviathan", "halcyon", "sovereign")):
-        sheet.blit(part(f"badge_{n}").tagged("locked" if k > 3 else "met"), 214 + k * 27, 200)
-    sheet.rect(0, 228, 420, 22, PAPER)
-    for k in range(5):
-        sheet.blit(part("pip").tagged("full" if k < 3 else "empty"), 316 + k * 7, 190)
-    out = Art(420, 340, TABLE)
-    out.blit(sheet, 0, 0)
-    out.rect(0, 228, 420, 112, PAPER)
-    x = 6
-    for k in range(5):
-        frame = part("stamp").frame(k)
-        out.blit(frame, x, 232)
-        x += int(np.nonzero(frame[..., 3].any(0))[0].max()) + 8
-    for k in range(5):
-        out.blit(part("stamp_grade").frame(k), 6 + k * 72, 266)
-    out.blit(part("clip").frame(), 368, 290)
-    save_picture(out, "menu-kit", (1, 3))
