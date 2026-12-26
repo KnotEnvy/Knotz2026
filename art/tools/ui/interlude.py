@@ -3,7 +3,6 @@ in line ahead. The Crown was only the gate."""
 import numpy as np
 
 import ase
-import cloud
 import hero
 import title
 from draw import Art, inside, shift
@@ -330,9 +329,82 @@ def fallen(a, foot, head, wide, tones, light):
     a.rect(x1 + 2, y1 - 3, wide - 4, 1, ROCK[min(7, cap + 1)])
 
 
-BACK = "24:-10 20:-10 14:14 18:6+ 12:22 16:10>14+,.5 10:30 14:18,.3 20:36- 12:28 9:48>52 15:40+,.6 11:58 17:34,.45 13:26+ 16:44- 10:62>66 12:54,.5 14:70 9:60+ 12:78 8:88 14:72-"
-SHOULDER = "28:150,.5 22:138+ 30:172-,.3 18:160 26:196>202,.6 20:184+ 32:210,.4 16:226- 24:202+,.7 22:236 28:250>256+,.35 18:228- 20:258,.5"
-CAUSEWAY = "34:300 26:318+ 30:292,.4 22:336- 28:324 24:352+ 30:340,.5 20:368 26:360- 18:384+ 22:376 16:396 20:388+ 14:404"
+TURNED = dict(a=(0, .62), b=(.26, .44), c=(.38, .62))
+REAR = "24:-10c 20:-10b,58 14:14a 18:6/12b,30 12:22c 16:10>14a,44 10:30b 14:18/26a,62 20:36b,24 12:28c 9:48>52a 15:40b,36 11:58/52b 17:34a,20,70 13:26c 16:44/50b 10:62>66a,30 12:54b 14:70/64c,22 9:60a 12:78b 8:88a 14:72b"
+SECOND = "30:92b,30 22:74/84a,52 26:104c 18:88b,18,66 24:120>126a 16:106b,40 28:132/140b,22 20:118c,58 14:146a 22:128b,34 18:156/150a 26:142c,26 12:166b 20:152a,44 16:178/170b 14:164c 18:186a,20 12:176b"
+SHOULDER = "28:150b,40 22:138/146a,24,70 30:172c,52 18:160b 26:196>202a,30 20:184/190b,58 32:210b,36 16:226c 24:202a,22,64 22:236/230b 28:250>256a,40 18:228b 20:258c,30 16:246a"
+STUBS = "36:270b 24:258/264a,26 30:282c 20:266b,34 28:296a 18:284b,22 26:310c 22:300/306a 30:326b 16:316a,24 24:344c 20:334b 26:362a 18:352b 22:378c 14:370a"
+CAUSEWAY = "34:300b 26:318a 30:292c,42 22:336b 28:324a 24:352c 30:340b,30 20:368a 26:360c 18:384b 22:376a 16:396c 20:388b 14:404a"
+STONE = dict(  # joint, face turned away, face toward us, face toward the gap, its wet edge, a broken head, wet on the head
+    rear=(c("abyss", 1), c("basalt", 1), c("basalt", 2), c("basalt", 3), c("basalt", 4), c("basalt", 4), c("basalt", 5)),
+    second=(c("abyss", 0), c("abyss", 1), c("basalt", 1), c("abyss", 3), c("basalt", 3), c("basalt", 3), c("basalt", 4)),
+    shoulder=(c("abyss", 0), c("abyss", 0), c("abyss", 1), c("abyss", 2), c("basalt", 3), c("basalt", 2), c("basalt", 4)),
+    stubs=(c("abyss", 0), c("abyss", 0), c("basalt", 0), c("basalt", 1), c("basalt", 3), c("basalt", 3), c("basalt", 5)),
+    causeway=(c("abyss", 0), c("abyss", 0), c("basalt", 0), c("abyss", 1), c("basalt", 4), c("basalt", 3), c("basalt", 5)))
+
+
+def prisms(text):
+    """Columns from left to right as width:top, a sheared head as top>top or one broken lower on the gap side as
+    top/top, then how the column is turned (a shows its gap face, c its far face, b both), then cross joints in
+    pixels below the head."""
+    out = []
+    for token in text.split():
+        body, *joints = token.split(",")
+        wide, top = body[:-1].split(":")
+        cut = ">" if ">" in top else "/" if "/" in top else ""
+        left, _, right = top.partition(cut) if cut else (top, "", top)
+        out.append((int(wide), int(left), int(right), cut, body[-1], [int(j) for j in joints]))
+    return out
+
+
+def rank(a, x0, feet, text, tones):
+    """One rank of the cliff, nearest column on the left. Each column shows the faces its turn allows: the one
+    toward the gap takes the dusk, the one away from it goes dark, and the arris between the lit face and the next
+    is wet. Heads above the eye are seen from below, heads under it show their broken tops."""
+    joint, away, face, gap, edge, head, wet = tones
+    x = x0
+    for k, (wide, t0, t1, cut, turn, joints) in enumerate(prisms(text)):
+        foot = int(feet[min(W - 1, x + wide // 2)] if hasattr(feet, "__len__") else feet)
+        far, near = TURNED[turn]
+        n_far = round(wide * far)
+        n_gap = wide - n_far - round(wide * near) if turn != "c" else 0
+        arris = x + wide - n_gap
+        seen = min(t0, t1) > HORIZON - 4
+        lip = min(7, max(3, wide // 4)) if seen else 0
+        tops = []
+        for dx in range(wide):
+            y = t0 + (t1 - t0) * dx / max(1, wide - 1) if cut == ">" else t1 if cut == "/" and x + dx >= (arris if n_gap else x + wide * 3 // 5) else t0
+            if seen:
+                rise = (n_far - dx) * (lip // 2 + 1) // max(1, n_far) if dx < n_far else (x + dx - arris + 1) * (lip // 2 + 1) // max(1, n_gap) if n_gap and x + dx >= arris else 0
+                tops.append(round(y) + lip - rise)
+            else:
+                tops.append(round(y) + (min(2, (x + dx - arris) // 3) if n_gap and x + dx >= arris else 0))
+            tone = away if dx < n_far else gap if n_gap and x + dx >= arris else face
+            a.rect(x + dx, tops[-1], 1, foot - tops[-1], tone)
+        if seen:
+            high, low, half = min(t0, t1), min(t0, t1) + lip, min(t0, t1) + lip - lip // 2 - 1
+            rim = [(x + wide * .3, high), (x + wide * .78, high), (x + wide, half), (arris if n_gap else x + wide, low), (x + n_far, low), (x, half)]
+            a.mask(inside(rim, W, H) & (YY < np.interp(XS, x + np.arange(wide), tops, left=H, right=H)[None, :]), head)
+            a.rect(x + round(wide * .3) + 1, high, round(wide * .48) - 2, 1, wet)
+        long = (foot - min(tops)) * (.12 + (k * 37 % 10) * .025)
+        ex = arris if n_gap else x + wide - 1
+        top = tops[ex - x]
+        for y in range(top, min(foot, int(top + (long * 1.6 if n_gap else 7)))):
+            if y - top < long or (y + k * 5) % 11 < 3:
+                a.px(ex, y, edge)
+        a.rect(ex, top, 1, 2 + k % 2, wet)
+        for at in joints:
+            y = min(tops) + at
+            if y < foot - 2:
+                a.rect(x + n_far, y, wide - n_far - n_gap, 1, away if away != face else joint)
+                a.rect(x + n_far + 1, y + 1, (wide - n_far - n_gap) // 2, 1, gap)
+                a.rect(x, y + 1, n_far, 1, joint)
+                if n_gap:
+                    a.rect(arris, y + 1, n_gap, 1, face)
+                    a.rect(arris, y + 2, 1, 2, wet)
+        x += wide
+
+
 REEFS = [  # start x, waterline, tones, light from, columns
     (566, 340, (1, 2, 4, 5, 6, 5), -1, "9:236 11:196>192,.5 8:214+ 13:158>152,.3,.7 10:150 9:172- 12:190,.6 8:216+ 9:244"),
     (574, 347, (0, 1, 2, 5, 6, 6), -1, "12:296 10:284+ 14:308 11:322- 9:300 13:330+ 10:318 8:336"),
@@ -549,12 +621,14 @@ def gate():
     for name, heat in (("far", False), ("near", True)):
         p = PIERS[name]
         if name == "near":
-            mass(a, 0, 430, BACK, (1, 2, 4, 4, 5, 5), 1)
-            mass(a, 0, 440, SHOULDER, (0, 1, 2, 4, 6, 5), 1)
+            rank(a, 0, 430, REAR, STONE["rear"])
+            rank(a, 0, 436, SECOND, STONE["second"])
+            rank(a, 0, 440, SHOULDER, STONE["shoulder"])
+            rank(a, 0, SHORE + 20, STUBS, STONE["stubs"])
         foot, course, lost = pier(a, p, heat)
         arch(a, p, course, lost)
         iron(a, p, foot)
-    mass(a, 0, SHORE + 24, CAUSEWAY, (0, 1, 2, 5, 6, 6), 1)
+    rank(a, 0, SHORE + 24, CAUSEWAY, STONE["causeway"])
     fallen(a, (236, 446), (262, 388), 13, (0, 1, 2, 5, 6, 6), 1)
     block(a, *RUBBLE[3], 0)
     return a
@@ -562,55 +636,52 @@ def gate():
 
 HULL = [(262, 440), (268, 432), (300, 428), (352, 421), (392, 411), (410, 404), (415, 408), (405, 425), (394, 440)]
 FLAMES = [(322, 425, 17), (341, 421, 11), (301, 429, 8), (371, 410, 5)]
-PLUME = [  # each strand of the smoke from where it starts: x, y, rx, ry, how much of the fire still reaches it
-    [(323, 414, 9, 9, 3), (335, 408, 8, 8, 3), (318, 402, 11, 10, 3), (329, 393, 12, 11, 3), (316, 384, 13, 12, 2), (325, 372, 14, 13, 2), (311, 362, 15, 13, 2),
-     (318, 348, 16, 14, 2), (304, 338, 17, 14, 1), (308, 322, 17, 14, 1), (292, 314, 18, 14, 1),
-     (290, 298, 18, 13, 1), (272, 292, 18, 12, 1), (254, 282, 17, 12, 0), (236, 284, 15, 9, 0), (218, 275, 15, 9, 0), (200, 278, 12, 6, 0), (184, 269, 10, 5, 0), (169, 272, 6, 3, 0),
-     (148, 265, 8, 3, 0), (137, 264, 4, 2, 0), (118, 260, 5, 2, 0)],
-    [(276, 318, 12, 8, 1), (261, 318, 10, 6, 0), (247, 316, 8, 4, 0), (236, 314, 5, 2, 0), (220, 311, 4, 2, 0)],
-    [(303, 281, 13, 11, 0), (289, 268, 11, 9, 0), (274, 260, 9, 6, 0), (260, 256, 6, 3, 0), (247, 254, 3, 2, 0)],
+PLUME = [  # each strand of the smoke from where it starts: x, y, rx, ry
+    [(323, 414, 9, 9), (335, 408, 8, 8), (318, 402, 11, 10), (329, 393, 12, 11), (316, 384, 13, 12), (325, 372, 14, 13), (311, 362, 15, 13),
+     (318, 348, 16, 14), (304, 338, 17, 14), (308, 322, 17, 14), (292, 314, 18, 14),
+     (290, 298, 18, 13), (272, 292, 18, 12), (254, 282, 17, 12), (236, 284, 15, 9), (218, 275, 15, 9), (200, 278, 12, 6), (184, 269, 10, 5), (169, 272, 6, 3),
+     (148, 265, 8, 3), (137, 264, 4, 2), (118, 260, 5, 2)],
+    [(276, 318, 12, 8), (261, 318, 10, 6), (247, 316, 8, 4), (236, 314, 5, 2), (220, 311, 4, 2)],
+    [(303, 281, 13, 11), (289, 268, 11, 9), (274, 260, 9, 6), (260, 256, 6, 3), (247, 254, 3, 2)],
 ]
-REEK = [(c("smoke", 0), c("smoke", 1), c("smoke", 2), c("smoke", 2)), (c("smoke", 0), c("smoke", 1), c("oxblood", 1), c("oxblood", 2)),
-        (c("smoke", 0), c("smoke", 1), c("oxblood", 2), c("oxblood", 3)), (c("smoke", 0), c("oxblood", 1), c("oxblood", 3), c("fire", 2))]
-
-
-TURNS = (2, 4, 6, 8, 10, 12, 14)
+GLOW = [(64, 4, c("oxblood", 1)), (46, 7, c("oxblood", 2)), (28, 10, c("oxblood", 3))]
+TURNS = (3, 7, 11)
 
 
 def plume(state=0):
-    """Smoke that begins in the fire, is red underneath for as long as the fire can reach it, and is pulled apart
-    downwind. One mass under one light: dark along the back it turns to us, lit along its underside by the fire
-    and, once clear of it, by what dusk comes through the gate, with a few billows turning over inside it. Four
-    states carry every billow on to the place of the next."""
+    """Smoke that begins in the fire and is pulled apart downwind. One mass under two lights: dark along the back it
+    turns to the cliff and lit underneath by what dusk comes through the gate. The fire lights only the underside
+    just over it, less with each step away, and by the second bend the smoke is grey. Four states carry every billow
+    on to the place of the next."""
     t = state / 4
-    mass, heat, girth = np.zeros((H, W), bool), np.zeros((H, W), int), np.zeros((H, W))
-    turns = np.zeros((H, W), bool)
+    mass, girth, turns = np.zeros((H, W), bool), np.zeros((H, W)), np.zeros((H, W), bool)
     for strand in PLUME:
         first, last, before = strand[0], strand[-1], strand[-2]
-        seed = (first[0], first[1] + 2, first[2] * .6, first[3] * .6, first[4])
-        gone = (2 * last[0] - before[0], 2 * last[1] - before[1], last[2] * .4, last[3] * .4, last[4])
+        seed = (first[0], first[1] + 2, first[2] * .6, first[3] * .6)
+        gone = (2 * last[0] - before[0], 2 * last[1] - before[1], last[2] * .4, last[3] * .4)
         run = [seed] + strand + [gone]
         for n, (here, there) in enumerate(zip(run, run[1:])):
             x, y, rx, ry = (here[k] + (there[k] - here[k]) * t for k in range(4))
             ball = lambda dx, dy: ((XX + .5 - x - dx) / rx) ** 2 + ((YY + .5 - y - dy) / ry) ** 2 <= 1
             body = ball(0, 0)
             mass |= body
-            heat[body] = (here if t < .5 else there)[4]
             girth[body] = min(rx, ry)
             turns &= ~body
             if strand is PLUME[0] and n in TURNS:
-                turns |= body & ~ball(-.45 * ry * .26, -.9 * ry * .26) & (XX > x + rx * .1)
+                turns |= body & ~ball(-.6 * ry * .3, -.8 * ry * .3) & (XX > x + rx * .1)
+    side = lambda dx, dy, reach: mass & ~shift(mass, -round(dx * reach), -round(dy * reach))
+    thick, slim = girth >= 9, (girth < 9) & (girth >= 4)
+    far = np.hypot(XX + .5 - FIRE[0], YY + .5 - FIRE[1] + 6)
     a = Art(W, H)
-    for level, (top, flat, low, hot) in enumerate(REEK):
-        lx, ly = (.45, .9) if level else (.95, .3)
-        here = mass & (heat == level)
-        a.mask(here, flat)
-        a.mask(here & turns, low)
-        for thick, back, under, rim in (((girth >= 9), 5, 7, 2 if level else 0), ((girth < 9) & (girth >= 4), 2, 2, 0)):
-            a.mask(here & thick & ~shift(mass, -round(lx * back), -round(ly * back)), top)
-            a.mask(here & thick & ~shift(mass, round(lx * under), round(ly * under)), low)
-            if rim:
-                a.mask(here & thick & ~shift(mass, round(lx * rim), round(ly * rim)), hot)
+    a.mask(mass, c("smoke", 1))
+    a.mask(turns & thick, c("smoke", 0))
+    a.mask(thick & side(-.8, -.6, 5), c("smoke", 0))
+    a.mask(slim & side(-.8, -.6, 2), c("smoke", 0))
+    a.mask((thick & side(.5, .86, 6)) | (slim & side(.5, .86, 2)), c("smoke", 2))
+    a.mask(mass & (far < 18) & ~side(-.8, -.6, 4), c("oxblood", 2))
+    for reach, deep, tone in GLOW:
+        a.mask(side(.5, .86, deep) & (far < reach), tone)
+    a.mask((far < 20) & side(.3, .95, 2), c("fire", 2))
     return a
 
 
