@@ -24,7 +24,7 @@ def squadron(craft, gunboat, suffix, livery):
             named("bomber"): partial(act1.states, inked, named("bomber"), named("bomber")),
             named("carrier"): partial(carrier, inked, named("carrier")),
             named("mini"): partial(act1.capital, inked, named("mini")),
-            named("gunboat"): partial(gunboat, named("gunboat"), 0, named("gunboat"), livery.colours),
+            named("gunboat"): partial(gunboat, named("gunboat"), named("gunboat"), livery.colours),
             named("deck_turret"): partial(inked, named("deck_turret"), "enemies", [80] * 16, [("dir", 0, 15)], act1.HEADINGS,
                                           pivots=[("pivot", [(0, 20, 22)])])}
 

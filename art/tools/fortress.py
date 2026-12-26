@@ -98,14 +98,6 @@ def buttress(c, x, y, height, side, reach=12, half=7):
     c.box(a, y - half + 2, b, y + half - 2, height + 5, tone=3)
 
 
-def prop(c, image, x, y, z=0, tall=0, wet=False):
-    """A modelled thing standing on the ground at z; tall: what it throws a shadow for."""
-    c.add(image, x, y + z, 0, False, wet=wet)
-    if tall:
-        col, row = (int(round(v)) for v in c.at(x, y))
-        c.thin[row - 2:row + 3, max(0, col - 2):col + 3] = z + tall
-
-
 def lance(c, x, y, z, height=70):
     c.obelisk(x, y, 5, z, height)
 
@@ -381,25 +373,3 @@ def bridge():
 
 
 JOBS = {"world/crown_land": tiles, "world/crown_bridge": bridge}
-
-
-def look(path, y0, y1, scale=2):
-    """A rough picture of a stretch without the game: python fortress.py out.png 700 1300"""
-    from PIL import Image
-    c = build()
-    image = c.image()
-    sea = np.zeros((*c.shape, 3), np.uint8) + np.array([9, 18, 32], np.uint8)
-    seen = image[..., 3] > 0
-    bed = c.floor()
-    sea[bed[..., 3] > 0] = bed[bed[..., 3] > 0][:, :3]
-    sea[seen] = image[seen][:, :3]
-    over = c.over[..., 3] > 0
-    sea[over] = c.over[over][:, :3]
-    for k, (a, b) in enumerate(zip(y0, y1)):
-        Image.fromarray(sea[c.top - b:c.top - a, EDGE:-EDGE]).resize((270 * scale, (b - a) * scale), 0).save(path.replace(".png", f"_{k}.png"))
-
-
-if __name__ == "__main__":
-    import sys
-    spots = [int(v) for v in sys.argv[2:]]
-    look(sys.argv[1], spots[::2], spots[1::2])

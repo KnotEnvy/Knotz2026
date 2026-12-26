@@ -715,7 +715,7 @@ def layers(state):
             ("coast", still(hills)), ("sea", seas), ("shore", still(land)), ("glow", glows)]
 
 
-def build(save_picture):
+def build():
     frames = [layers(state) for state in STATES]
     merged = [(name, a + b) for (name, a), (_, b) in zip(*frames)]
     ase.write(ART / "title/ending.aseprite", (W, H), merged, [220] * 4 + [600] * 4, [("landfall", 0, 3), ("signal", 4, 7)],
@@ -725,7 +725,3 @@ def build(save_picture):
     hull, glow = flight()
     ase.write(ART / "title/ending_flight.aseprite", (220, 130), [("hull", [hull] * 3), ("glow", glow)], [70, 70, 70], [("burn", 0, 2)],
               [("pivot", [(0, *WING["kestrel"][1], 1, 1)], None, None)], SWATCHES)
-    import stills
-    for name, make in (("ending", stills.ending), ("ending-signal", lambda w, h: stills.ending(w, h, "signal"))):
-        save_picture(make(800, 450), f"{name}-desktop", (1, 3))
-        save_picture(make(270, 480), f"{name}-phone", (1, 3))

@@ -6,18 +6,6 @@ from scipy.ndimage import gaussian_filter
 FAR = -1e6
 
 
-def crown(lobe, spots, inset=.45, lift=4):
-    """Small lobes seated on the rim of a big one: (angle, radius) with 180 pointing left and 270 up."""
-    x, y, rx, ry, z = lobe[:5]
-    out = []
-    for n, spot in enumerate(spots):
-        angle, r = spot[:2]
-        squash = spot[2] if len(spot) > 2 else 1
-        a = np.radians(angle)
-        out.append((x + (rx - r * inset) * np.cos(a), y + (ry - r * inset) * np.sin(a), r, r * squash, z + lift + (n % 3) * 2) + tuple(lobe[5:]))
-    return out
-
-
 def turret(x, y, r, z, hi, lo, order, depth=2, toward=225, spread=95, squash=.9):
     """A cauliflower head: a lobe carrying smaller lobes on the side it grows toward, and those carrying smaller
     ones again. `order` is a list of (turn, size) pairs read in sequence, so every head is placed by the same hand."""

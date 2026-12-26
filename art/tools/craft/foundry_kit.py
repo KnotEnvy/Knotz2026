@@ -2,7 +2,7 @@
 soot, rails, lamps and the gun mounts, in model geometry and hand pixels."""
 import numpy as np
 
-from forge import LEAN, ngon, rect
+from forge import LEAN, ngon
 
 from craft import navy, skyforge as sky
 

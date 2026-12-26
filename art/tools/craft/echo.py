@@ -3,8 +3,8 @@ canopy sealed over and cold light leaking from the seams. Echoes turn through si
 are smaller copies of the wingmen that face the player behind a curved deflector."""
 import numpy as np
 
-from craft import escort, kestrel, manta, wraith, zero
-from craft.zero import rgb
+from craft import escort, kestrel, manta, wraith
+from palette import rgb
 from sculpt import Palette, Pose, Sheet, develop, layers, rasterise
 
 ORDER = ("airframe", "canopy", "markings", "finish", "glow")

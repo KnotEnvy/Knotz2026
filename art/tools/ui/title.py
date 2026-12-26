@@ -478,7 +478,7 @@ def plate(name, cut="wide"):
     return shadow.a, a.a
 
 
-def build(save_picture):
+def build():
     quiet, base = storm()
     lit, flashed = storm(FLASH_AT)
     strike = bolt()
@@ -491,7 +491,6 @@ def build(save_picture):
     for k in range(8):
         glow2.mask(faint & (flashed - 1 == k), c("cloud", k))
     ships, lamps = fleet()
-    empty = np.zeros((H, W, 4), np.uint8)
     seas = [sea(k).a for k in range(4)]
     veil = rain()
     frames = 8
@@ -515,20 +514,3 @@ def build(save_picture):
         fit = lambda im: np.pad(im, ((0, box[1] - im.shape[0]), (0, box[0] - im.shape[1]), (0, 0)))
         ase.write(ART / f"title/plate_{name}.aseprite", box, [("shadow", [fit(f[0]) for f in frames]), ("hull", [fit(f[1]) for f in frames])], [100, 100],
                   [(cut, n, n) for n, cut in enumerate(PLATE)], [("pivot", [(n, *PLATE[cut][2], 1, 1) for n, cut in enumerate(PLATE)], None, None)], SWATCHES)
-    sheet = Art(3 * 250, 150 + 200 + 132, c("water", 2))
-    sheet.rect(0, 150, sheet.w, 332, c("ivory", 4))
-    for n, name in enumerate(FLEET):
-        hull, flames, trail = aircraft(name)
-        size = FLEET[name][2]
-        x, y = n * 250 + (250 - size[0]) // 2, (150 - size[1]) // 2
-        sheet.blit(trail, x - 140, y)
-        sheet.blit(hull, x, y)
-        sheet.blit(flames[0], x, y)
-        for cut, top in (("wide", 150), ("phone", 350)):
-            shadow, hull = plate(name, cut)
-            sheet.blit(shadow, n * 250 + (250 - shadow.shape[1]) // 2, top)
-            sheet.blit(hull, n * 250 + (250 - hull.shape[1]) // 2, top)
-    save_picture(sheet, "aircraft-sheet", (1, 3))
-    import stills
-    save_picture(stills.backdrop(800, 450), "title-scene-wide", (1,))
-    save_picture(stills.backdrop(270, 480), "title-scene-phone", (1, 3))

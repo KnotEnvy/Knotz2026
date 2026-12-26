@@ -3,39 +3,7 @@ import json
 
 import numpy as np
 
-HULL = 17
 ROOM = 6
-
-
-def lanes(solid, low=45, high=225, step=50):
-    """Widest x range in [low, high] where a gunboat hull has clear water, for each stretch of stage."""
-    height = solid.shape[0]
-    rows = []
-    for y in range(0, height, step):
-        band = solid[max(0, height - y - step):height - y]
-        shut = band.any(0)
-        free = [x for x in range(low, high + 1) if not shut[max(0, x - HULL):x + HULL + 1].any()]
-        runs, start = [], None
-        for x in [*free, None]:
-            if start is None:
-                start = last = x
-            elif x is None or x != last + 1:
-                runs.append((start, last))
-                start = last = x
-            else:
-                last = x
-        rows.append(max(runs, key=lambda r: r[1] - r[0]) if runs and runs[0][0] is not None else None)
-    out, first = [], None
-    for k, r in enumerate(rows):
-        y, r = k * step, list(r) if r else None
-        near = r == first or (r and first and [low, high] not in (r, first) and max(abs(a - b) for a, b in zip(r, first)) <= 12)
-        if out and near:
-            x = out[-1]["x"]
-            out[-1].update(to=y + step, x=[max(x[0], r[0]), min(x[1], r[1])] if r else None)
-        else:
-            first = r
-            out.append({"from": y, "to": y + step, "x": r})
-    return out
 
 
 def agreed(solid, path):

@@ -164,7 +164,6 @@ def smoke(a, x, y, u):
         a.rect(x - k, py - tall + 1, 1, tall, c("cloud", 0) if t < .35 else c("cloud", 1))
 
 
-
 def fleet():
     a, lamps = Art(W, H), Art(W, H)
     for x, y, length in PICKETS:
@@ -477,7 +476,6 @@ def arch(a, p, course, lost):
     for k, reach in enumerate(p["teeth"]):
         for dx in range(reach):
             x = arris + into * (dx + (into < 0))
-            col = min(max(x, f0), f1 - 1)
             y0 = head + (lost[f1 - 1 if into > 0 else f0] + k) * course
             for y in range(int(y0), int(y0 + course) + 1):
                 if y < over[x] and not a.a[y, x, 3]:
@@ -682,7 +680,7 @@ def bolt():
     return a
 
 
-def build(save_picture):
+def build():
     quiet, base = sky()
     lit, flashed = sky(STRIKE)
     changed = (flashed != base) & (flashed >= 0)
@@ -714,7 +712,3 @@ def build(save_picture):
     ase.write(ART / "title/interlude.aseprite", (W, H), layers, [220, 220, 220, 220, 60, 110], [("sea", 0, 3), ("strike", 4, 5)],
               [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("wide_view", [(0, 40, 0, 800, 450)], None, None), ("phone_view", [(0, 330, 0, 270, 480)], None, None)],
               SWATCHES)
-    import stills
-    for name, frame in (("interlude", 0), ("interlude-strike", 4)):
-        save_picture(stills.interlude(800, 450, frame), f"{name}-desktop", (1, 3))
-        save_picture(stills.interlude(270, 480, frame), f"{name}-phone", (1, 3))

@@ -724,26 +724,14 @@ def route_sheet(cut):
     return layers, boxes, (ax, ay, strip * 6, tall + 2)
 
 
-def build(save_picture):
-    from kit import panel
+def build():
     plates = [(name, *printed(k)) for k, (name, _) in enumerate(PLATES)]
-    page = Art(6 * 214 + 8, 276, c("table", 1))
-    for n, (name, art, route) in enumerate(plates):
+    for name, art, route in plates:
         pencil = plan(route)
         ase.write(ART / f"ui/chart_{name}.aseprite", (W, H), [("print", [art.a] * 17), ("route", [pencil.a] * 17), ("inked", [inked(route, k / 16).a for k in range(17)])],
                   [100] * 17, [("progress", 0, 16)], [("start", [(0, *route[0], 1, 1)], None, None), ("flagship", [(0, *route[-1], 1, 1)], None, None)], SWATCHES)
-        page.blit(panel("panel_chart", W + 27, H + 27), 6 + n * 214, 6)
-        for layer in (art, pencil, inked(route, .25 + n * .12)):
-            page.blit(layer.a, 18 + n * 214, 18)
-    save_picture(page, "atlas-plates", (1,))
-    for n in range(6):
-        save_picture(page.a[:, n * 214:n * 214 + 220], f"atlas-plate-{n + 1:02d}", (3,))
     for cut in CUTS:
         layers, boxes, whole = route_sheet(cut)
         name = "chart_route" if cut == "wide" else "chart_route_phone"
         ase.write(ART / f"ui/{name}.aseprite", CUTS[cut]["size"], layers, [100] * 6, [(f"sector{k + 1}", k, k) for k in range(6)],
                   [("lit", [(k, *boxes[k]) for k in range(6)], None, None), ("sheet", [(0, *whole)], None, None)], SWATCHES)
-        still = Art(*CUTS[cut]["size"], c("table", 1))
-        for name_, frames in layers:
-            still.blit(frames[3])
-        save_picture(still, f"route-chart-{cut}", (1, 3) if cut == "phone" else (1,))

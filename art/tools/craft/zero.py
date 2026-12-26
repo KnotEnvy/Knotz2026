@@ -6,13 +6,6 @@ import numpy as np
 import forge
 import palette
 from craft import navy
-from palette import rgb
-
-SECTOR6 = palette.load("sector6")
-palette.RAMPS.update(SECTOR6)
-palette.LOOKUP.update({c: (r, i) for r, cols in SECTOR6.items() for i, c in enumerate(cols)})
-INKS = [(f"{r} {i}", c) for r, cols in SECTOR6.items() for i, c in enumerate(cols)]
-
 
 KEY = {
     **{str(i): ("chrome", i) for i in range(6)},

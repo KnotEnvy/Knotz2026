@@ -2,7 +2,7 @@
 sixteen headings, then its torn stump."""
 import numpy as np
 
-from forge import Model, SPINE, ngon, rect
+from forge import Model, ngon, rect
 
 from craft import navy, skyforge as sky
 

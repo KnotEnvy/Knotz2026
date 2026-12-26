@@ -2,10 +2,10 @@
 import numpy as np
 
 import ase
-from draw import Art, inside, outline, rounded, shift
+from draw import Art, outline, rounded, shift
 from faces import face, write
 from palette import ART
-from tone import INK, NIGHT, PAPER, RED, SWATCHES, c
+from tone import SWATCHES, c
 
 CAP, THICK, THIN = 40, 13, 4
 
@@ -149,8 +149,8 @@ def engrave(mask, face_colour, line_colour, foot_colour, start=25):
     return out
 
 
-def raised(image, shadow, depth=3, rim=None):
-    """Hard shadow to the lower right, and an optional dark keyline so the letters hold on any ground."""
+def raised(image, shadow, rim, depth=3):
+    """Hard shadow to the lower right, and a dark keyline so the letters hold on any ground."""
     h, w = image.shape[:2]
     pad = depth + 2
     out = np.zeros((h + pad * 2, w + pad * 2, 4), np.uint8)
@@ -158,8 +158,7 @@ def raised(image, shadow, depth=3, rim=None):
     solid[pad:pad + h, pad:pad + w] = image[..., 3] > 0
     for k in range(depth, 0, -1):
         out[shift(solid, k, k)] = shadow
-    if rim:
-        out[outline(solid, True)] = rim
+    out[outline(solid, True)] = rim
     out[pad:pad + h, pad:pad + w][image[..., 3] > 0] = image[image[..., 3] > 0]
     return out, pad
 
@@ -188,54 +187,36 @@ def year_stamp(colour):
     return art.a
 
 
-def lockup(dark=True):
+def lockup():
     """Layers of the stacked mark, bottom first, all on one canvas."""
     storm, atlas = storm_word(), atlas_word()
-    if dark:
-        top = engrave(storm, c("ivory", 5), c("ivory", 3), c("ivory", 4))
-        low = engrave(atlas, c("oxblood", 4), c("oxblood", 2), c("oxblood", 3))
-        shade, rim = c("table", 0), c("table", 0)
-        bar = scale_bar(storm.shape[1] - 44, c("ivory", 4), c("table", 1), c("ivory", 4))
-        stamp = year_stamp(c("brass", 4))
-    else:
-        top = engrave(storm, INK, c("slate", 3), c("slate", 2))
-        low = engrave(atlas, RED, c("oxblood", 5), c("oxblood", 3))
-        shade, rim = None, None
-        bar = scale_bar(storm.shape[1] - 44, INK, PAPER, INK)
-        stamp = year_stamp(c("oxblood", 3))
+    edge = c("table", 0)
+    parts = {"scale": (scale_bar(storm.shape[1] - 44, c("ivory", 4), c("table", 1), c("ivory", 4)), 4, CAP + 8)}
+    for name, image, y in (("atlas", engrave(atlas, c("oxblood", 4), c("oxblood", 2), c("oxblood", 3)), CAP + 13), ("storm", engrave(storm, c("ivory", 5), c("ivory", 3), c("ivory", 4)), 0)):
+        lifted, pad = raised(image, edge, edge)
+        parts[name] = lifted, 4 - pad, y + 4 - pad
+    parts["year"] = year_stamp(c("brass", 4)), 4 + atlas.shape[1] + 9, CAP + 13 + 7
     w, h = 250, CAP * 2 + 28
-    layers = {}
-    for name, image, x, y in (("storm", top, 0, 0), ("atlas", low, 0, CAP + 13)):
+    layers = []
+    for name, placed in parts.items():
         art = Art(w, h)
-        if dark:
-            lifted, pad = raised(image, shade, 3, rim)
-            art.blit(lifted, x + 4 - pad, y + 4 - pad)
-        else:
-            art.blit(image, x + 4, y + 4)
-        layers[name] = art.a
-    art = Art(w, h)
-    art.blit(bar, 4, CAP + 8)
-    layers["scale"] = art.a
-    art = Art(w, h)
-    art.blit(stamp, 4 + atlas.shape[1] + 9, CAP + 13 + 7)
-    layers["year"] = art.a
-    return (w, h), [(n, [layers[n]]) for n in ("scale", "atlas", "storm", "year")]
+        art.blit(*placed)
+        layers.append((name, [art.a]))
+    return (w, h), layers
 
 
-def compact(dark=True):
+def compact():
     """One line for headers and the pause screen: display face, with the cyclone as its O."""
-    f = face("display")
     art = Art(150, 20)
-    a, b, shade = (c("ivory", 5), c("oxblood", 4), c("table", 0)) if dark else (INK, RED, None)
+    a, b, shade = c("ivory", 5), c("oxblood", 4), c("table", 0)
     x = write(art, 2, 2, "ST", "display", a, shade)
     body = cyclone(14, arms=False, lean=1.6, hole=(3.2, 5.2))
     cols = np.nonzero(body.any(0))[0]
     ring = np.pad(body[:, cols.min():cols.max() + 1], ((0, 0), (2, 2)))
     for px, py in ((14, 0), (15, 0), (16, 1), (17, 2), (17, 3)):
         ring[py, px] = ring[13 - py, 17 - px] = True
-    if shade:
-        for d in ((1, 1), (1, 0), (0, 1)):
-            art.mask(ring, shade, x + d[0], 2 + d[1])
+    for dx, dy in ((1, 1), (1, 0), (0, 1)):
+        art.mask(ring, shade, x + dx, 2 + dy)
     art.mask(ring, a, x, 2)
     x = write(art, x + ring.shape[1] + 2, 2, "RM", "display", a, shade)
     write(art, x + 7, 2, "ATLAS", "display", b, shade)
@@ -289,22 +270,9 @@ def icon16():
     return art.a
 
 
-def build(save):
-    for name, dark in (("logo", True), ("logo_print", False)):
-        size, layers = lockup(dark)
-        ase.write(ART / f"ui/{name}.aseprite", size, layers, [100], (), (), SWATCHES)
-    frames = [compact(True), compact(False)]
-    ase.write(ART / "ui/logo_compact.aseprite", (150, 20), [("mark", frames)], [100, 100], [("dark", 0, 0), ("print", 1, 1)], (), SWATCHES)
+def build():
+    size, layers = lockup()
+    ase.write(ART / "ui/logo.aseprite", size, layers, [100], (), (), SWATCHES)
+    ase.write(ART / "ui/logo_compact.aseprite", (150, 20), [("mark", [compact()])], [100], [("dark", 0, 0)], (), SWATCHES)
     ase.write(ART / "ui/icon.aseprite", (64, 64), [("mark", [icon()])], [100], (), (), SWATCHES)
     ase.write(ART / "ui/icon_small.aseprite", (16, 16), [("mark", [icon16()])], [100], (), (), SWATCHES)
-    sheet = Art(560, 180, c("cloud", 1))
-    sheet.rect(280, 0, 280, 180, PAPER)
-    for x, name in ((8, "logo"), (288, "logo_print")):
-        sheet.blit(ase.Source(ART / f"ui/{name}.aseprite").frame(), x, 6)
-    src = ase.Source(ART / "ui/logo_compact.aseprite")
-    sheet.blit(src.tagged("dark"), 8, 150)
-    sheet.blit(src.tagged("print"), 288, 150)
-    for x in (200, 480):
-        sheet.blit(ase.Source(ART / "ui/icon.aseprite").frame(), x, 112)
-        sheet.blit(ase.Source(ART / "ui/icon_small.aseprite").frame(), x - 22, 160)
-    save(sheet, "logo-sheet", (1, 3))
