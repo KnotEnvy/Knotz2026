@@ -106,14 +106,14 @@ export class Effects {
       r.age += dt;
       r.y += slide;
       const k = Math.min(1, r.age / r.life), radius = r.from + (r.to - r.from) * (1 - (1 - k) ** 2);
-      if (view.sector.sea) sea.splat(r.x, r.y, radius, radius * .86, { ring: r.width, foam: r.foam * (1 - k) * .5, up: r.up * (1 - k) });
+      if (view.sector.sea) sea.splat(r.x, r.y, radius, radius * .86, { ring: r.width, foam: r.foam * (1 - k) ** 2 * 12 * dt, air: r.foam * (1 - k) * 9 * dt, up: r.up * (1 - k) * 60 * dt });
       return k < 1;
     });
     this.breakers = this.breakers.filter(b => {
       b.age += dt;
       b.y += slide;
       if (b.age < .25) for (let i = 0; i < 3; i++) this.particle(b.x + this.random(-7, 7) * b.size, b.y, this.random(-14, 22), this.random(-62, -20) * b.size, this.random(.35, .75), FOAM, { size: this.random() < .4 ? 2 : 1, drag: 1, fall: 90, sea: true });
-      sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: .5 * Math.max(0, 1 - b.age * 2), up: .05 });
+      sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: 30 * dt * Math.max(0, 1 - b.age * 2), up: 3 * dt });
       return b.age < .5;
     });
     for (const a of this.anims) {

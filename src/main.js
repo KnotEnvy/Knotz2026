@@ -112,6 +112,7 @@ function composeInput(){
   if(settings.autoFire)input.fire=true;
 }
 function renderGameFrame(){hud.update(game,0);renderer.draw(game,0,hud);}
+canvas.addEventListener('webglcontextlost',()=>{pause();});
 renderer.redraw=()=>{if(screen==='play'||screen==='pause')renderGameFrame();};
 function focusForScreen(next){
   const focusTargets={title:$('enterHangarButton'),hangar:document.querySelector('.ship-card[data-ship="'+selectedShip+'"]'),play:canvas,pause:$('resumeButton'),end:$('skipCinemaButton')};

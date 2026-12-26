@@ -82,7 +82,7 @@ effect('shoot', (e, view, x, y) => {
   view.light.flash(x, y - 4, 26, '#ffd890', .07, .55);
   if (!view.sector.sea || view.fx.random() > .24) return;
   const sx = x + view.fx.random(-14, 14), sy = y - view.fx.random(90, 210);
-  view.fx.after(.18, v => { if (sy > 0 && !v.game.enemies.some(o => Math.abs(o.x / 2 - sx) < 26 && Math.abs(o.y / 2 - sy) < 40)) for (let i = 0; i < 3; i++) v.fx.after(i * .05, q => splash(q, sx, sy - i * 9)); });
+  view.fx.after(.18, v => { if (sy > 0 && !v.game.enemies.some(o => Math.abs(o.x / 2 - sx) < 26 && Math.abs(o.y / 2 - sy) < 40)) for (let i = 0; i < 3; i++) v.fx.after(i * .08, q => splash(q, sx + v.fx.random(-4, 4), sy - i * 15)); });
 });
 effect('bossShot', (e, view, x, y) => view.light.flash(x, y + 14, 70, '#ff7a50', .16, .8));
 effect('playerHit', (e, view, x, y) => { blast(view, x, y, 1); view.fx.burst(x, y, 20, 160, .7, GOLD, { size: 2 }); });
