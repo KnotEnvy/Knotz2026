@@ -339,11 +339,6 @@ export const sovereign = {
   },
   _updateTether(e, h) {
     const boss = this._enemyById(e.parentId);
-    if (!boss || boss.dead) {
-      this._cutTether(e, true);
-      e.dead = true;
-      return;
-    }
     e.progress = Math.min(1, e.progress + h / TETHER_TIME);
     const t = e.progress, tx = boss.x + e.ox, ty = boss.y + SOVEREIGN_EYE;
     const mx = (e.x0 + tx) / 2 + e.bow, my = (e.y0 + ty) / 2;
