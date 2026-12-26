@@ -32,6 +32,7 @@ const SHIPS = {
   },
   2: {
     hull: art('enemies/mini_harbour'),
+    mate: art('enemies/mate_harbour'),
     pose: hammer,
     fires: [[], ['fire_1', 'fire_2', 'fire_3'], ['fire_1', 'fire_2', 'fire_3', 'fire_4']],
     smoke: [],
