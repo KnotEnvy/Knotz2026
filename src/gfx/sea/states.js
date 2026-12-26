@@ -15,7 +15,7 @@ export const lagoon = {
   dawn: {
     ramp: ['#0f2042', '#112e52', '#154064', '#1d5670', '#2e6c79', '#4c8685', '#7da18e', '#bdb394'],
     foam: ['#b49aa8', '#e4beb6', '#ffead6'], spark: '#ffdcb0', shade: '#7a80b4', cool: '#9a9cd2',
-    light: '#e0948c', warmth: [.42, .1], gild: ['#e29a80', '#ffe2b4'], path: [22, 24, 240, 1.15, .35],
+    light: '#e0948c', warmth: [.42, .1], gild: ['#e29a80', '#ffe2b4'], path: [22, 24, 240, .72, .3],
   },
 };
 
@@ -51,7 +51,7 @@ export const maelstrom = {
   dawn: {
     ramp: ['#060b16', '#0a1424', '#102036', '#182f48', '#24465e', '#386478', '#5c8c9a', '#94bcc2'],
     foam: ['#5c7f94', '#9fbfca', '#e6f2f0'], spark: '#eef6ff', shade: '#5a6c98', cool: '#ffffff',
-    light: '#6f8fae', warmth: [.2, 0], gild: ['#7d9fb6', '#eaf4f8'], path: [34, 60, 300, 1.05, 0],
+    light: '#6f8fae', warmth: [.2, 0], gild: ['#7d9fb6', '#eaf4f8'], path: [34, 60, 300, .8, 0],
   },
   caps: [2.1, .1], fade: [.014, .013], cloud: { speed: .06, cover: 1.75, dark: .8 }, wash: 1.1,
   land: [.8, .84, .94],

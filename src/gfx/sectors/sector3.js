@@ -20,6 +20,7 @@ const SPAN = { x: 135, y: 4576, lift: 60 };
 const HOURS = [[0, 0], [560, 0], [980, 1], [4420, 1], [4800, .62]];
 const half = piece => (piece.sprite.h >> 1) + 60;
 const sea = states.maelstrom, { eye } = sea;
+const MOONLIT = [1.04, 1.1, 1.2], INSIDE = [...sea.land];
 let own = null;
 
 function hour(scroll) {
@@ -98,7 +99,9 @@ sector(3, {
     own ||= { ground: { ...STAGE, life: STAGE.life.filter(e => !OWN[e.layer]) }, life: STAGE.life.filter(e => OWN[e.layer]), fires: STAGE.fires.map(([x, y, power]) => ({ x, y, power })) };
     eye.y = 2000;
     const { reduced, scroll, time } = view, strike = reduced ? null : lightningAt(time, 3), dark = strike && strike.age >= .12 && strike.age < .155;
-    view.sea.daybreak(hour(scroll));
+    const inside = hour(scroll);
+    view.sea.daybreak(inside);
+    MOONLIT.forEach((v, i) => { sea.land[i] = v + (INSIDE[i] - v) * inside; });
     drawStage(own.ground, view);
     for (const { item, y } of along(own.life, STAGE.loop, scroll, e => (e.radius || 40) * 2 + 60)) {
       const seen = Math.max(0, y + 60) / 60;
