@@ -1,5 +1,5 @@
 import { art, arts } from '../core/atlas.js';
-import { LIT, WHITE, color, crop, struck } from '../core/batch.js';
+import { LIT, WHITE, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
@@ -16,7 +16,7 @@ const STATION = art('enemies/station');
 const TURRETS = arts('enemies/station_turret_', ['mix', 'shard', 'void']);
 const STUMP = art('enemies/station_stump');
 const TETHER = art('enemies/tether');
-const SHEATH = color('#6a3cc0'), CORE = color('#e4d8ff');
+const ARC = art('enemies/mirror_arc');
 const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
 const EMITTER = 7, RISES = 0.5;
 
@@ -96,16 +96,10 @@ actor('stationTurret', (e, view) => {
 
 actor('tether', (e, view) => {
   const x = view.px(e.x), y = view.px(e.y), dx = view.px(e.tx ?? e.x) - x, dy = view.px(e.ty ?? e.y) - y;
-  const length = Math.hypot(dx, dy), ux = dx / (length || 1), uy = dy / (length || 1), phase = Math.floor(view.game.time * 16);
-  let px = x + ux * 12, py = y + uy * 12;
-  for (let d = 20; d - 8 < length; d += 8) {
-    const k = Math.min(d, length), jitter = k < length ? (((d / 8) * 7 + phase * 3) % 5) - 2 : 0;
-    const nx = Math.round(x + ux * k - uy * jitter), ny = Math.round(y + uy * k + ux * jitter);
-    view.shots.line(px, py, nx, ny, SHEATH, 3);
-    view.shots.line(px, py, nx, ny, CORE, 1);
-    px = nx;
-    py = ny;
-  }
+  const length = Math.hypot(dx, dy), ux = dx / (length || 1), uy = dy / (length || 1), phase = Math.floor(view.game.time * 16),
+    turn = Math.round((((Math.atan2(uy, ux) % Math.PI) + Math.PI) % Math.PI) / (Math.PI / 8)) % 8;
+  for (let d = 18, n = 0; d < length - 5; d += 12, n++)
+    view.shots.sprite(ARC, turn * 2 + ((n + phase) & 1), Math.round(x + ux * d), Math.round(y + uy * d));
   const [link] = TETHER.tag('link');
   for (let d = 18 + ((view.game.time * 45) % 13); d < length - 4; d += 13)
     view.shots.sprite(TETHER, link + (Math.floor(d / 13) % 2), Math.round(x + ux * d), Math.round(y + uy * d));

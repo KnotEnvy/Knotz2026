@@ -960,7 +960,7 @@ def pose(k):
             r.part[py, px] = "side"
         if r.part[py, px] == "tear" and (px * 7 + py * 13) % 23 == 0:
             r.ramp[py, px], r.level[py, px], r.layer[py, px] = "fire", 2 + (px + py) % 2, "glow"
-    careen(r, turn, offset)
+    careen(r, turn, offset, k / (ROLLS * EACH - 1))
     r.level[(r.ramp == "oxblood") & (r.level > 3)] = 3
     r.level[(r.ramp == "oxblood") & (r.part == "belly") & (r.level > 2)] = 2
     return r
@@ -975,41 +975,60 @@ def struck(r):
     return out
 
 
-DOCKS = ((6, 26, 800, 838), (-56, -37, 852, 902), (10, 29, 930, 966), (-25, -4, 992, 1022))
+PAINT = ((-20, 842, 3.5, 44), (15, 905, 4.5, 58), (43, 856, 3, 36), (-46, 934, 3.5, 42), (-9, 986, 3, 32), (22, 1004, 2.6, 26), (-70, 880, 3, 40), (72, 930, 2.6, 34))
 CHESTS = ((16, 882, 5, 8), (-46, 816, 4, 7), (-14, 950, 4, 6), (44, 926, 4, 7))
+RUSTS = ((14, 874, 24), (-48, 809, 18), (-15, 944, 20), (42, 919, 22), (32, 846, 15), (-33, 968, 17), (-80, 800, 20), (81, 868, 16), (58, 990, 14))
 _growth = []
 
 
-def careen(r, turn, offset):
-    """Her bottom as the dockyard left it: plain red between a bar keel and two docking keels, a few plates newer than the rest, the sea chests, and weed where the paint gave up."""
+def careen(r, turn, offset, along=1.0):
+    """Her bottom as the dockyard left it: red lead between a bar keel and two docking keels, long streaks where older paint shows and rust has run aft from the sea chests, and weed in a ragged fringe under the waterline and off the bilge keels, hanging down the slope of the bottom and longer the further she lifts it out."""
     from blast import noise
     if not _growth:
-        _growth.append(noise(320, 17, 71))
+        _growth.append(noise(1100, 5, 71))
+    rough = _growth[0]
     under = ((r.part == "bilge") | (r.part == "belly")) & (r.ramp != "")
-    for ramp in ("ivory", "rust"):
-        r.ramp[under & (r.ramp == ramp)] = "oxblood"
+    stray = under & np.isin(r.ramp.astype(str), ("ivory", "rust", "weed"))
     red = under & (r.ramp == "oxblood")
     if not red.any():
         return
+    if stray.any():
+        near = ndimage.distance_transform_edt(~red, return_distances=False, return_indices=True)
+        r.level[stray] = r.level[near[0][stray], near[1][stray]]
+        r.ramp[stray] = "oxblood"
+        red = under & (r.ramp == "oxblood")
     plain = ndimage.median_filter(np.where(red, r.level, -1), size=5)
     r.level[red] = np.where(plain[red] >= 0, plain[red], r.level[red])
     ys, xs = np.nonzero(red)
     z = r.height[ys, xs]
     p = np.stack([xs - SINK_PIVOT[0], (ys - SINK_PIVOT[1] + z * SIN) / COS, z], 1) @ turn - offset
-    for py, px, x, s in zip(ys, xs, p[:, 0], -(p[:, 1] * COS - p[:, 2] * SIN)):
-        level = r.level[py, px]
+    run = -(p[:, 1] * COS - p[:, 2] * SIN)
+    wide = np.interp(run, [b[0] for b in BOW], [b[1] for b in BOW], left=BEAM)
+    high = 1 if np.cov(p[:, 0], z)[0, 1] >= 0 else -1
+    grown = .25 + .75 * along
+    for py, px, x, s, half in zip(ys, xs, p[:, 0], run, wide):
+        grain = rough[int(s) % 1100, int(x + 150) % 1100]
+        level = lit = r.level[py, px]
         off = abs(x)
         if 30 <= off < 35 and s < 992:
             level += 1 if off < 32 else -1
-        elif any(x0 <= x < x1 and s0 <= s < s1 for x0, x1, s0, s1 in DOCKS):
-            level += 1
+        for cx, cs, rx, rs in PAINT:
+            if ((x - cx) / rx) ** 2 + ((s - cs) / rs) ** 2 < .55 + grain * .9:
+                level += 1
         for cx, cs, rx, rs in CHESTS:
             d = ((x - cx) / rx) ** 2 + ((s - cs) / rs) ** 2
             if d < 1:
                 level = 0 if d < .55 or x < cx else level + 1
-        grown = _growth[0][int(s - 760) % 320, int(x + 130) % 320] + (.14 if off > 54 else 0) + (.16 if s < 796 else 0)
-        if grown > .8:
-            r.ramp[py, px], level = "weed", 0 if grown < .88 else 1
+        for x0, s0, length in RUSTS:
+            ran = (s0 - s) / length
+            if 0 <= ran < 1 and abs(x - x0 - (rough[int(s * 3) % 1100, int(x0 + 150)] - .5) * 3) < 1.7 * (1 - ran) + .45:
+                r.ramp[py, px], level = "rust", 3 if ran < .16 else 2 if ran < .6 else 1
+        up = x * high
+        for root, lane, most in ((half, 12, 15), (79, 47, 11), (-82, 83, 11)) if s < 930 else ((half, 12, 15),):
+            hang = root - up
+            reach = most * grown * max(0., min(1., (rough[int(s * 1.1) % 1100, lane] - .3) / .4)) ** 1.3 * (.6 + .8 * rough[int(s * 3.3) % 1100, lane + 5])
+            if 0 <= hang < reach + (1.2 if root == half else 0):
+                r.ramp[py, px], level = "weed", (2 if lit >= 2 else 1) - (1 if hang > reach * .55 else 0)
         r.level[py, px] = max(0, min(len(palette.RAMPS[r.ramp[py, px]]) - 1, level))
 
 
@@ -1040,79 +1059,135 @@ def sink(n):
     save(f"leviathan_sink_{n}", frames, [80] * len(frames), [("roll", 0, EACH - 1), ("flash", EACH, 2 * EACH - 1)], SINK_PIVOT)
 
 
-PLUNGE_SIZE, PLUNGE_PIVOT = (240, 160), (120, 138)
-PLUNGE_STEPS = [("water", 5), ("water", 6), ("water", 7), ("foam", 0), ("foam", 1), ("foam", 2)]
+PLUNGE_SIZE, PLUNGE_PIVOT = (240, 176), (116, 152)
+PLUNGE_TIMES = [50] * 6 + [70] * 4 + [60] * 9 + [70] * 5
+THIN, BODY, LIT, PALE, WHITE = ("gale", 5), ("gale", 6), ("gale", 7), ("spray", 2), ("foam", 2)
 
 
-def wall(reach=96, tall=122, frames=20, seed=61):
-    """A curtain of water thrown up along the line where she went: a few great heads standing shoulder to shoulder, lit on the left, that tear from the crown down and fall back into their own foam."""
+def wall(reach=94, tall=150, seed=61):
+    """Water thrown up along the line where she went: a white foot, fingers that break into gouts at their own heights, spray carried off by the wind, then streaks and curtains coming down from the ends inward and a low second splash where they land."""
     import spray
     from blast import noise
     rng = np.random.default_rng(seed)
     width, height = PLUNGE_SIZE
     scale = spray.SCALE
     big = max(width, height) * scale
-    lace = noise(big, 7.5 * scale, seed + 3)[:height * scale, :width * scale]
-    torn = noise(big, 13 * scale, seed + 5)[:height * scale, :width * scale]
-    fray = noise(big, 6.5 * scale, seed + 7)[:height * scale, :width * scale]
-    heads = []
-    grain = np.repeat(noise(big, 5 * scale, seed + 9)[:height * scale // 5 + 1], 5, axis=0)[:height * scale, :width * scale]
-    for row, count in ((0, 6), (1, 7), (2, 7), (3, 9)):
-        for k in range(count):
-            x = -reach + 2 * reach * (k + rng.uniform(.3, .7)) / count
-            edge = (1 - (abs(x) / reach) ** 3.2) ** .7
-            heads.append(dict(row=row, x=x, y=(row - 1) * 5.0, half=rng.uniform(.8, 1.0) * (21, 17, 13, 12)[row], up=(.3 + .7 * edge) * rng.uniform(.72, 1.0) * (1.0, .78, .5, .13)[row],
-                              tip=(rng.uniform(-.5, .5), rng.uniform(6, 15), rng.uniform(-2, 2)),
-                              lean=x / reach * rng.uniform(8, 22), slow=rng.uniform(0, .12) + (.3 if row == 3 else 0), wait=abs(x) / reach * .07 + rng.uniform(0, .03) + (0, .01, .03, .05)[row]))
-    heads.sort(key=lambda h: h["row"])
-    images = []
-    for f in range(frames):
-        t = (f + .6) / frames
+    lace = noise(big, 5 * scale, seed + 3)[:height * scale, :width * scale]
+    rent = noise(big, 8 * scale, seed + 17)[:height * scale, :width * scale]
+    lying = np.repeat(noise(big, 4 * scale, seed + 11)[:height * scale, :width * scale // 3 + 1], 3, axis=1)[:, :width * scale]
+    fray = noise(big, 2.2 * scale, seed + 7)[:height * scale, :width * scale]
+    slits = np.repeat(noise(big, 3.6 * scale, seed + 9)[:1, :width * scale], height * scale, axis=0) + (noise(big, 9 * scale, seed + 13)[:height * scale, :width * scale] - .5) * .3
+    hang = .5
+    pull = 2 * tall / hang ** 2
+    gouts = []
+    count = 10
+    for j in range(count):
+        x = -reach + 2 * reach * (j + rng.uniform(.15, .85)) / count
+        mid = 1 - (abs(x) / reach) ** 2
+        power = (.8 + .2 * mid) * rng.uniform(.88, 1.0) * (.74 if j % 3 == 1 else 1)
+        fat = rng.uniform(5.0, 8.0)
+        wait = rng.uniform(0, .05) + (1 - mid) * .03
+        lean = x / reach * rng.uniform(10, 34) + rng.uniform(-9, 9)
+        spell = rng.uniform(.2, .28)
+        for i in range(34):
+            k = (i * 3 // 34 + rng.uniform(0, .55)) / 3
+            q = (1 - .5 * k) * rng.uniform(.92, 1.0)
+            loose = k < .3
+            gouts.append(dict(x=x + rng.uniform(-1, 1) * fat * (.75 if loose else .3), d=rng.uniform(-3, 3), start=wait + k * spell, speed=pull * hang * power * q,
+                              size=fat * (rng.uniform(.4, .75) if loose else rng.uniform(.8, 1.1)), drift=lean * q + rng.uniform(-14, 14) * (1 if loose else .3), wind=rng.uniform(20, 60) if loose else rng.uniform(0, 14),
+                              kind="gout", top=k < .16 and power > .84))
+        for i in range(11):
+            q = rng.uniform(.9, 1.22)
+            gouts.append(dict(x=x + rng.uniform(-5, 5), d=rng.uniform(-3, 3), start=wait + rng.uniform(0, .08), speed=pull * hang * power * q, size=rng.uniform(.8, 1.5), drift=lean + rng.uniform(-26, 26),
+                              wind=rng.uniform(90, 190), kind="drop", top=True))
+        land = wait + 2 * hang * power * .7
+        for i in range(10):
+            gouts.append(dict(x=x + rng.uniform(-12, 12), d=rng.uniform(-4, 5), start=land + rng.uniform(-.04, .2), speed=pull * rng.uniform(.08, .2), size=rng.uniform(2.2, 4.6), drift=rng.uniform(-30, 30),
+                              wind=rng.uniform(0, 26), kind="gout", top=False))
+    for i in range(30):
+        x = -reach - 8 + (2 * reach + 16) * (i + rng.uniform(.2, .8)) / 30
+        gouts.append(dict(x=x, d=rng.uniform(-2, 4), start=rng.uniform(0, .05), speed=pull * rng.uniform(.04, .085), size=rng.uniform(5.5, 8), drift=rng.uniform(-6, 6), wind=0, kind="foot", top=False,
+                          again=rng.uniform(.2, .34)))
+    images, now = [], 0
+    for ms in PLUNGE_TIMES:
+        t = now + ms / 2000
+        now += ms / 1000
         p = spray.Plate(width, height, PLUNGE_PIVOT)
-        r = np.hypot(p.x / (reach + 18), p.y / (spray.TILT * 19))
-        rim = .5 + .6 * (1 - np.exp(-3.4 * t)) + (lace - .5) * .4
-        patch = (r < rim) & (r > max(0, t - .5) * 1.5 * rim) & (lace > np.clip((t - .5) * 1.5, 0, .84))
-        p.paint(patch, ("foam", 0))
-        p.paint(patch & (r > rim - .3 * (1 - t)) & (lace > .42 + t * .3), ("foam", 1))
-        for head in heads:
-            u = t - head["wait"]
-            if u <= 0:
+        shape = p.x.shape
+        r = np.hypot(p.x / (reach + 14), (p.y - 2) / (spray.TILT * 13))
+        rim = .55 + .5 * (1 - np.exp(-5 * t)) + (lace - .5) * .5
+        lies = lying * .55 + lace * .45
+        apron = (r < rim) & (lies > np.clip((t - .75) * .9, .3, .8))
+        p.paint(apron, BODY)
+        p.paint(apron & (lies > .58 + max(0, t - .9) * .4), LIT)
+        up, down, crown, foot = (np.zeros(shape) for _ in range(4))
+        for g in gouts:
+            age = t - g["start"]
+            if g["kind"] == "foot":
+                if t > .95:
+                    continue
+                age = age % g["again"]
+            if age <= 0:
                 continue
-            fall = np.clip((u - .32 - head["slow"]) / .5, 0, 1)
-            stand = 1 - (1 - u / .22) ** 2 if u < .22 else 1 - fall ** 1.6 * .9
-            full = tall * head["up"]
-            top = full * stand
-            if top < 2:
+            h = g["speed"] * age - .5 * pull * age * age
+            if h < -1:
                 continue
-            base = head["y"] * spray.TILT
-            h = base - p.y
-            q = np.clip(h / max(top, 1), 0, 1)
-            cx = head["x"] + head["lean"] * (h / tall) ** 2 * np.sign(np.maximum(h, 0) + 1)
-            cap = min(top, head["half"] * 1.5)
-            round_ = np.sqrt(np.clip(1 - (np.clip(h - (top - cap), 0, cap) / cap) ** 2, 0, 1))
-            half = (head["half"] * (.72 + .3 * np.sin(q * 2.7)) * (1 - .3 * fall) + np.clip(8 - h, 0, 8) * .7) * round_ + (fray - .5) * 8 * (.3 + .7 * q)
-            s = (p.x - cx) / np.maximum(half, .5)
-            body = (h > -3 + (fray - .5) * 5) & (h < top * (1 - (torn - .25) * (.1 + fall * .7))) & (np.abs(s) < 1)
-            low, mid, lit, white = PLUNGE_STEPS[head["row"]:head["row"] + 3] + [PLUNGE_STEPS[min(5, head["row"] + 3)]]
-            bend = s + (grain - .5) * 1.1 + (lace - .5) * .3 - q * .45
-            crest = body & (q > .68 + (lace - .5) * .5) if head["row"] < 3 else np.zeros_like(body)
-            p.paint(ndimage.shift(body & (h > 4), (1.3 * scale, 1.6 * scale), order=0) & ~body, ("water", 4))
-            p.paint(body, mid)
-            p.paint(body & (bend > .42), low)
-            p.paint(body & (bend < -.3), lit)
-            p.paint(crest & (bend <= .42), lit)
-            p.paint(crest & (bend < -.3), white)
-            p.paint(body & (h < 6 + (fray - .5) * 7) & (bend > -.1) & (fall < .5), low)
-            if head["row"] == 3:
+            rate = g["speed"] - pull * age
+            x = g["x"] + g["drift"] * age + g["wind"] * age * age
+            y = g["d"] * spray.TILT - h
+            size = g["size"] * (1 if g["kind"] != "gout" else min(1, .55 + age * 4))
+            falling = rate < -40 and g["kind"] != "foot"
+            if falling:
+                wide, long = max(1.4, size * 1.25), size * (1.1 + min(1.5, -rate / 260))
+                cx, cy = x, y - long * .5
+            else:
+                wide, long = size * (.8 if g["kind"] == "gout" else 1), size * (1 + min(2.0, max(0, rate) / 230))
+                cx, cy = x, y
+            reachx, reachy = wide * 2.4, long * 2.4
+            x0, x1 = int((cx - reachx + PLUNGE_PIVOT[0]) * scale), int((cx + reachx + PLUNGE_PIVOT[0]) * scale) + 1
+            y0, y1 = int((cy - reachy + PLUNGE_PIVOT[1]) * scale), int((cy + reachy + PLUNGE_PIVOT[1]) * scale) + 1
+            x0, y0, x1, y1 = max(0, x0), max(0, y0), min(shape[1], x1), min(shape[0], y1)
+            if x1 <= x0 or y1 <= y0:
                 continue
-            where, length, lean = head["tip"]
-            length *= (1 - fall * 2.2) * min(1, u / .16)
-            if length > 2 and top > cap:
-                x0 = head["x"] + head["lean"] * (top / tall) ** 2 + where * head["half"] * .5
-                p.line((x0, base - top + 5), (x0 + lean + head["lean"] * .3, base - top - length), 4.2, white if where < 0 else lit, 1.2)
-                p.dot(x0 + lean * 1.6 + head["lean"] * .45, base - top - length - 3.5 - u * 8, 1.5, lit)
+            box = (slice(y0, y1), slice(x0, x1))
+            dy = p.y[box] - cy
+            fall = np.exp(-(((p.x[box] - cx) / wide) ** 2 + (dy / (long if falling else np.where(dy < 0, size * .85, long * 1.5))) ** 2))
+            if g["kind"] == "foot":
+                foot[box] += fall
+            elif falling:
+                down[box] += fall
+            else:
+                up[box] += fall
+                if g["top"]:
+                    crown[box] += fall
+        high = np.clip(-p.y / 100, 0, 1)
+        torn = .62 + (fray - .5) * .85 + (lace - .5) * .35
+        rags = np.roll(rent, int((t - .5) * 150 * scale), axis=0)
+        rising = up > torn * (1 + high * .8 + high * (.5 + min(1, t / .5) * 1.6) * np.clip(.66 - rags, 0, 1) * 6)
+        curtain = (down > torn * 1.1) & (slits + (fray - .5) * .3 > .34) & (rags + (lace - .5) * .5 > .34) & ~rising
+        p.paint(curtain, THIN)
+        p.paint(curtain & (down > torn * 1.9) & (slits > .46), BODY)
+        p.paint(curtain & (down > torn * 3.4) & (slits > .6), LIT)
+        p.paint(rising, BODY)
+        lee = rising & ~np.roll(rising, -int(1.6 * scale), axis=1)
+        sunny = rising & (np.roll(up, (int(2.4 * scale), int(2.4 * scale)), axis=(0, 1)) < up * .62) & ~lee
+        p.paint(lee, THIN)
+        p.paint(sunny, LIT)
+        p.paint(rising & ~lee & (-p.y < 18 + (lace - .5) * 16), PALE)
+        p.paint(rising & (crown > torn * 1.2) & ~lee, PALE)
+        p.paint(rising & (crown > torn * 2.6) & ~lee & (fray > .4), WHITE)
+        low = np.clip(1 - (-p.y - 3) / 14, 0, 1)
+        churn = foot + up * low * .8 > torn * 1.05
+        p.paint(churn, PALE)
+        p.paint(churn & (foot + up * low * .6 > torn * 2.0) & (fray > .36), WHITE)
         images.append(p.image())
     return images
+
+
+def plunge():
+    frames = wall()
+    inks = COLOURS + [(f"{ramp} {i}", c) for ramp in ("gale", "spray") for i, c in enumerate(palette.RAMPS[ramp])]
+    aseio.write(ART / "bosses" / "leviathan_plunge.aseprite", PLUNGE_SIZE, [("art", frames)], PLUNGE_TIMES, [("wall", 0, len(frames) - 1)], [("pivot", [(0, *PLUNGE_PIVOT)])], inks)
 
 
 ADRIFT = {
@@ -1206,13 +1281,6 @@ def work():
         monsoon.stamp(r, ((WORK_SIZE[0] - len(lines[0])) // 2, (WORK_SIZE[1] - len(lines)) // 2), lines, "hull")
         frames.append(r)
     save("leviathan_work", frames, [100] * len(frames), [("lift", 0, 3), ("jam", 4, 4), ("gantry", 5, 5), ("bare", 6, 6), ("broken", 7, 7), ("scar", 8, 9)], (WORK_SIZE[0] // 2, WORK_SIZE[1] // 2))
-
-
-def plunge():
-    frames = wall()
-    inks = COLOURS + [(f"water {i}", c) for i, c in enumerate(palette.RAMPS["water"])]
-    aseio.write(ART / "bosses" / "leviathan_plunge.aseprite", PLUNGE_SIZE, [("art", frames)], [50] * 5 + [80] * 4 + [60] * (len(frames) - 9), [("wall", 0, len(frames) - 1)], [("pivot", [(0, *PLUNGE_PIVOT)])],
-                inks)
 
 
 LAYERS = ["hull", "deck", "super", "chain", "damage", "markings", "glow"]

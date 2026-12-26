@@ -1,6 +1,5 @@
 """Water thrown up, oil laid down, gun flashes and shields: shapes drawn oversize and voted down to flat palette pixels."""
 import numpy as np
-from scipy import ndimage
 
 import forge
 from blast import noise, vote
@@ -114,24 +113,6 @@ def ripple(size, frames, seed=2):
                 p.paint((along < .6) & (away < thick * .4), ("foam", 2))
         out.append(p.image())
     return out
-
-
-def slick(width, height, seed):
-    """Oil lies on the water as a film with nothing dark in it: it shows only where the light breaks on it, in thin bands of colour
-    that follow one another round the patch, and not all the way round."""
-    size = max(width, height)
-    warp, bands = noise(size * SCALE, 7 * SCALE, seed)[:height * SCALE, :width * SCALE], noise(size * SCALE, 11 * SCALE, seed + 1)[:height * SCALE, :width * SCALE]
-    p = Plate(width, height)
-    edge = np.hypot(p.x / (width * .46), p.y / (height * .46)) + (warp - .5) * .62 + .2
-    edge = np.maximum(edge, np.maximum(np.abs(p.x) / (width * .49), np.abs(p.y) / (height * .49)) ** 6)
-    wide = .034 * 34 / size + .012
-    for level, ink, least in ((.88, ("violet", 1), .38), (.7, ("aqua", 1), .46), (.52, ("violet", 2), .52), (.3, ("aqua", 2), .6)):
-        p.paint((np.abs(edge - level) < wide) & (bands > least) & (edge > .22), ink)
-    blobs, count = ndimage.label(p.cells >= 0)
-    for k in range(1, count + 1):
-        if (blobs == k).sum() < 5 * SCALE * SCALE:
-            p.clear(blobs == k)
-    return p.image()
 
 
 def puffs(size, reach, lobes, frames, seed):
