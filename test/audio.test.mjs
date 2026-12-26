@@ -14,6 +14,8 @@ const { HANDLERS, PRIORITY, QUIET } = await import('../src/audio/events.js');
 const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');
 const { SECTORS, filesFor, keysOf } = await import('../src/audio/score.js');
 const { findStart } = await import('../src/audio/bank.js');
+const { FLOCKS, criesAt } = await import('../src/audio/flocks.js');
+const listen = e => { const heard = [], play = e.audio.voices.play; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; }; return { heard, count: n => heard.filter(x => x === n).length }; };
 
 class Param {
   constructor(value) { this.value = value; this.calls = []; }
@@ -253,6 +255,43 @@ test('a mid-boss winds up once before each heavy blow, and dives are called as t
   const e = await engine({ stage: 2 }), mini = { type: 'mini', x: 270, y: 200, age: 4, fireAt: 6, volley: 0 }, game = field({ stage: 2, stageTime: 20, enemies: [mini], tells: [] }), heard = [], play = e.audio.voices.play, count = n => heard.filter(x => x === n).length; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; }; await e.run(game, 0.5); assert.equal(count('dropforge.tell'), 1, 'arrival');
   await e.run(game, 2); Object.assign(mini, { volley: 1, age: 5.4 }); e.step(game); e.step(game); assert.equal(count('dropforge.tell'), 2); mini.volley = 2; e.step(game); assert.equal(count('dropforge.fire'), 1);
   game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 }); e.step(game); e.step(game); assert.deepEqual([count('alert.climb'), count('alert.dive')], [1, 1]);
+});
+
+test('armour drains, cracks twice and breaks in its own voice', async () => {
+  for (const stage of [1, 2, 3]) {
+    const e = await engine({ stage }), plate = { hp: 100, span: 9, left: 1, cracks: 0 }, game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9, guard: true, plate } }), { count } = listen(e); await e.run(game, 0.5);
+    send(e, game, { type: 'bossGuard', x: 270, y: 150, value: 1 }); assert.equal(count(stage === 2 ? 'aurelia.doors' : 'boss.guard'), 1);
+    const pitch = left => { plate.left = left; send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' }); const { value } = e.audio.voices.live.filter(v => v.name === 'plate.hit').at(-1).source.playbackRate; e.step(game, 0.4); return value; };
+    assert.ok(pitch(0.1) > pitch(1) * 1.15, 'the steel rings higher as it goes'); assert.equal(count('hit.armour'), 0);
+    for (const value of [1, 2]) { send(e, game, { type: 'plateCrack', x: 270, y: 150, value }); e.step(game, 0.6); } assert.equal(count('plate.crack'), 2); assert.equal(count('aurelia.craze'), stage === 2 ? 2 : 0);
+    game.boss.plate = null; send(e, game, { type: 'plateBreak', x: 270, y: 150, value: 1 }, { type: 'bossGuardEnd', x: 270, y: 150, value: 1 }, { type: 'bossPhase', x: 270, y: 150, value: 2 }); assert.deepEqual([count('plate.break'), count('boss.phase')], [1, 1]);
+    send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' }); assert.equal(count('hit.armour'), 1);
+  }
+});
+
+test('late phases do not wind up aloud before every volley', async () => {
+  for (const stage of [2, 3]) {
+    const e = await engine({ stage }), game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9 } }), tell = SECTORS[stage].boss + '.tell'; await e.run(game, 0.5); const { count } = listen(e), said = {};
+    for (const phase of [1, 3]) { const before = [count(tell), count('alert.aim')]; game.boss.phase = phase; for (let i = 0; i < 12; i++) { game.boss.tell = stage === 2 ? 'lt' : 'es'; e.step(game, 0.35); game.boss.tell = null; e.step(game, 0.35); game.boss.age += 0.7; } said[phase] = [count(tell) - before[0], count('alert.aim') - before[1]]; }
+    assert.deepEqual(said, { 1: [12, 12], 3: [3, 4] });
+  }
+});
+
+test('only the heavy volleys have a signature, and not every one in a row', async () => {
+  const e = await engine(), game = field(), { count } = listen(e), fan = n => { game.bullets = Array.from({ length: n }, (_, i) => ({ x: 200 + i * 8, y: 100, age: 0, kind: 'amber' })); e.step(game); game.bullets = []; };
+  fan(7); assert.deepEqual([count('shot.fan'), count('shot.volley')], [1, 0]); fan(20); fan(20); assert.equal(count('shot.volley'), 1); e.step(game, 1.2); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 9 }; fan(20); assert.equal(count('shot.volley'), 2);
+});
+
+test('stamps land in the voice of what they stamp, and medals finish a route with their own call', async () => {
+  const e = await engine(), game = field(), rates = {}; for (const name of ['cleared', 'new-record', 'lost', 'grade-s', 'grade-a', 'grade-b', 'grade-c', 'grade-d']) { e.audio.stamped(name); rates[name] = e.audio.voices.live.at(-1).source.playbackRate.value; assert.equal(e.audio.voices.live.at(-1).name, 'stamp'); e.step(game, 0.6); }
+  assert.ok(rates['grade-s'] < rates['grade-b'] && rates['grade-b'] < rates['grade-d'] && rates.lost < rates.cleared); send(e, game, { type: 'routeBonus', x: 200, y: 300, value: 9 }); assert.ok(e.names().includes('route')); new AudioEngine().stamped('cleared');
+});
+
+test('gulls cry where the flocks are drawn, and over the ending with the sea', async () => {
+  const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json'))); for (const stage of [1, 2]) { const { loop, life } = layouts['world/sector' + stage]; assert.deepEqual(FLOCKS[stage], { loop, at: life.filter(l => l.sprite === 'gull').map(l => [l.x, l.y]) }); }
+  assert.deepEqual([criesAt(3, 0), criesAt(1, 0).length, criesAt(1, 1000).length], [[], 1, 0]);
+  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e); for (let i = 0; i < 360; i++) { game.scroll += 137 / 60; e.step(game); } assert.equal(count('gull'), 2);
+  const sea = () => e.audio.scape.loops.get('reef').db; game.mode = 'gameover'; game.summary = { outcome: 'gameover' }; e.audio.setScreen('end'); await e.run(game, 6); const far = sea(), before = count('gull'); game.mode = 'victory'; game.summary.outcome = 'victory'; await e.run(game, 14); assert.ok(sea() > far + 6); assert.equal(count('gull') - before, 4);
 });
 
 test('the two phase breaks are different sounds', async () => {
