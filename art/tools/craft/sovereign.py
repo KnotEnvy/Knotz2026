@@ -806,25 +806,50 @@ def tells():
 
 
 def seam():
-    """The night cracks from side to side a moment before the glass falls out of it."""
+    """The night cracks from side to side a moment before the glass falls out of it: a fracture that jumps and forks as it runs,
+    then gapes, with the teeth that are about to drop hanging from its lower lip."""
+    path, forks, y = {}, [], 0
+    for x in range(-136, 136):
+        if x % 5 == 0:
+            n = noise(x // 5, 1, 4)
+            jump = 3 if n > .88 else -3 if n < .12 else 1 if n > .56 else -1 if n < .44 else 0
+            y = max(-5, min(5, y + jump))
+            if abs(jump) == 3:
+                forks.append((x, y, -1 if jump > 0 else 1, 1 if noise(x, 3, 1) > .5 else -1))
+        path[x] = y
     out = []
     for stage, reach in enumerate((36, 84, 136, 136)):
-        s = Sheet((272, 11), (136, 5))
-        y = 0
+        s = Sheet((272, 25), (136, 9))
         for x in range(-136, 136):
-            if x % 7 == 0 and noise(x // 7, 1, 4) > .45:
-                y = max(-2, min(2, y + (1 if noise(x, 2, 9) > .5 else -1)))
-            if abs(x) > reach:
+            far, y = reach - abs(x), path[x]
+            if far < 0:
                 continue
-            tip = reach - abs(x) < 10 and stage < 3
-            s.put(x, y, "k3" if tip else "Y", "glow")
-            if not tip:
-                s.put(x, y + 1, "Y" if stage == 3 else "k4", "glow")
-                s.put(x, y - 1, "k2" if stage < 3 else "k4", "glow")
-            if stage == 3:
-                s.put(x, y + 2, "k2", "glow")
-                if noise(x // 2, 8, 3) > .72:
-                    s.put(x, y + 3, "k1", "glow")
+            if stage < 3:
+                if (far < 14 and noise(x // 3, 5, 2) > .45) or (stage < 2 and noise(x // 4, 6, 7) > .78):
+                    continue
+                s.put(x, y, "k3" if far < 6 else "Y", "glow")
+                if far >= 6:
+                    s.put(x, y + 1, "k2", "glow")
+                if stage and far > 20 and noise(x // 6, 3, 5) > .55:
+                    s.put(x, y - 1, "k4", "glow")
+                continue
+            gape = 1 + int(noise(x // 9, 4, 6) * 2.6)
+            s.put(x, y - 1, "k4", "glow")
+            for d in range(gape):
+                s.put(x, y + d, "Y", "glow")
+            s.put(x, y + gape, "k2", "glow")
+        for x, y, up, lean in forks:
+            if reach - abs(x) < 16 or not stage:
+                continue
+            for d in range(1, 4 + stage):
+                s.put(x + d * lean, y + up * (d + 1), "k3" if d < 3 else "k2", "glow")
+        if stage == 3:
+            for x in range(-127, 136, 12):
+                top = path[x] + 2
+                for d in range(7):
+                    half = (3 - d) // 1 if d < 3 else 1 if d < 5 else 0
+                    for dx in range(-max(half, 0), max(half, 0) + 1):
+                        s.put(x + dx, top + d, "Y" if dx == -max(half, 0) or d == 0 else "k2" if dx == max(half, 0) and half else "k4", "glow")
         out.append(s)
     return out
 
@@ -927,7 +952,7 @@ SHEETS = {
     "sovereign_shard": (shards, [80] * 12, [(n, i * 4, i * 4 + 3) for i, n in enumerate(SHARDS)], (11, 11), (5, 5)),
     "sovereign_gun": (guns, [100] * 12, [(k, i * 3, i * 3 + 2) for i, k in enumerate(KINDS)], (28, 46), (14, 2)),
     "sovereign_tell": (tells, [100] * 8, [("ripple", 0, 2), ("flare", 3, 5), ("port", 6, 7)], None, None),
-    "sovereign_seam": (seam, [100] * 4, [("crack", 0, 3)], (272, 11), (136, 5)),
+    "sovereign_seam": (seam, [100] * 4, [("crack", 0, 3)], (272, 25), (136, 9)),
     "sovereign_cloud": (cloud, [100] * 2, [], (20, 8), (10, 4)),
     "sovereign_sun": (sun, [100] * 7, [("rise", 0, 6)], (96, 44), (48, 40)),
     "sovereign_wreck": (wreck, [100] * 24, [(n, i * 4, i * 4 + 3) for i, n in enumerate(PARTS)], SIZE, PIVOT),

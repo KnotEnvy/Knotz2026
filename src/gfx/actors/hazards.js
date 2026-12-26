@@ -1,11 +1,12 @@
 import { art } from '../core/atlas.js';
 import { FLIP, color, crop } from '../core/batch.js';
+import { noise } from '../core/math.js';
 import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
 
-const WARN = color('#ff5548'), HOT = color('#ffffff'),
-  MIRROR = color('#8ce8ff'), FLAK = color('#ffb63c');
+const WARN = color('#ff5548'), HOT = color('#ffffff'), FLAK = color('#ffb63c');
+const EMP = art('bosses/halcyon_emp');
 
 const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, UNDER_HUD = 28, COMMIT = 0.26, BURST = 33, TICKS = 38,
   EMBER = color('#8c2f3c'), SOOT = color('#2a1030'), FLARE = color('#ffc0a0');
@@ -197,6 +198,17 @@ function lasers(list, view) {
   }
 }
 
+function crackle(h, view) {
+  const r = h.r / 2, x = view.px(h.x), y = view.px(h.y), pulse = h.state === 'pulse', slots = Math.round((Math.PI * 2 * r) / 12),
+    beat = Math.floor(view.time * 12), state = pulse ? 2 : h.charge > 0.6 ? 1 : 0;
+  for (let i = 0; i < slots; i++) {
+    if (!pulse && noise(i, beat) > 0.3 + h.charge * 0.55) continue;
+    const a = (i / slots) * Math.PI * 2, turn = Math.round(((a + Math.PI / 2) % Math.PI) / (Math.PI / 8)) % 8;
+    view.bullets.sprite(EMP, (state * 8 + turn) * 2 + ((i + beat) & 1), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r));
+  }
+  view.light.add(x, y, r + 20, '#62b8ff', h.charge);
+}
+
 actor('hazards', (list, view) => {
   tells(view);
   warmups(view);
@@ -208,13 +220,6 @@ actor('hazards', (list, view) => {
     }
     if (h.kind === 'flakBand') {
       if (h.state === 'mark') flak(h, view);
-    } else if (h.kind === 'emp') {
-      const r = (h.r / 2) * (h.state === 'pulse' ? 1 : h.charge), n = Math.round(r * 3), x = view.px(h.x), y = view.px(h.y);
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        view.bullets.rect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), h.state === 'pulse' ? 3 : 1, 1, MIRROR);
-      }
-      view.light.add(x, y, h.r / 2 + 20, '#62b8ff', h.charge);
-    }
+    } else if (h.kind === 'emp') crackle(h, view);
   }
 });

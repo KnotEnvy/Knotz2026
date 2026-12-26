@@ -35,7 +35,7 @@ const SIZE = {
   foundry: 2,
   hull: 2,
 };
-const DULL = rgba(128, 158, 150), SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
+const FILM = rgba(206, 216, 212), SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
@@ -218,7 +218,7 @@ export function slick(view, x, y, size = 2, life = 9) {
     sea: true,
     draw(w, v) {
       const step = Math.min(size, Math.floor(w.age / 0.9), Math.floor((life - w.age) / 0.7));
-      if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, DULL);
+      if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, FILM);
       return w.age < life;
     },
   });

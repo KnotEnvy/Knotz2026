@@ -38,6 +38,7 @@ TAGS = ("burst", "burst_b", "burst_c")
 def bursts(name, make, seeds, durations, low=0):
     with ProcessPoolExecutor(len(seeds)) as pool:
         images = list(pool.map(make, seeds))
+    images = [blast.flash(set, 40 + n) for n, set in enumerate(images)]
     h, w = images[0][0].shape[:2]
     variants(name, dict(zip(TAGS, images)), durations, pivots=[("pivot", w // 2, h // 2 + low)])
 

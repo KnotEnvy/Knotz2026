@@ -270,4 +270,28 @@ def mirror(seed=23):
     lights("enemies/mirror_light", MIRROR, seed)
 
 
-JOBS = {"beams/halcyon": lambda: lattice("halcyon_beam", ROSE), "beams/void": lambda: lattice("halcyon_void", VOID, seed=31), "beams/mirror": mirror}
+def arcs(seed=57):
+    """HALCYON's static: short lengths of lightning for every heading a ring can take, thin while it gathers, live when it is near, thick as it goes off."""
+    from spray import Plate
+    rng = np.random.default_rng(seed)
+    frames = []
+    for state in range(3):
+        for turn in range(8):
+            a = turn * np.pi / 8
+            ux, uy = np.cos(a), np.sin(a)
+            for look in range(2):
+                p = Plate(17, 17)
+                ends = np.linspace(-6.5, 6.5, 5 + state)
+                points = [(ux * s - uy * off, uy * s + ux * off) for s, off in zip(ends, rng.uniform(-1.7 - state * .3, 1.7 + state * .3, len(ends)))]
+                for wide, ink in (((.75, ("cobalt", 3)),), ((1.25, ("cobalt", 3)), (.55, ("aqua", 4))), ((2.1, ("cobalt", 3)), (1.3, ("aqua", 3)), (.6, ("aqua", 4))))[state]:
+                    for start, end in zip(points, points[1:]):
+                        p.line(start, end, wide, ink, wide * .8)
+                if state == 2:
+                    for start in points[1:-1:2]:
+                        off = rng.choice((-1, 1)) * rng.uniform(3, 5)
+                        p.line(start, (start[0] - uy * off + ux * 1.5, start[1] + ux * off + uy * 1.5), .7, ("aqua", 3), .3)
+                frames.append(p.image())
+    save("bosses/halcyon_emp", frames, [("gather", 0, 15), ("live", 16, 31), ("pulse", 32, 47)], [80] * 48, (8, 8))
+
+
+JOBS = {"beams/halcyon": lambda: lattice("halcyon_beam", ROSE), "beams/void": lambda: lattice("halcyon_void", VOID, seed=31), "beams/mirror": mirror, "beams/emp": arcs}
