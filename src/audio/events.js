@@ -19,8 +19,8 @@ function pickup(c, e) {
 }
 function shoot(c, e, g, t) {
   const player = g.player ?? {}, ship = c.ships.has(player.shipId) ? player.shipId : 'kestrel';
-  c.heat = t - c.lastShot > 0.45 ? 0 : Math.min(1, c.heat + 0.055); c.lastShot = t; c.wing = -c.wing;
-  c.play('gun.' + ship + ((player.level ?? 1) >= 8 ? '.hi' : ''), { x: e.x + c.wing * 26, gain: -2.5 * c.heat - 0.6 * c.random() });
+  c.heat = t - c.lastShot > 0.45 ? 0 : Math.min(1, c.heat + (t - c.lastShot) * 4); c.lastShot = t; c.wing = -c.wing;
+  c.play('gun.' + ship + ((player.level ?? 1) >= 8 ? '.hi' : ''), { x: e.x + c.wing * 26, gain: -3.5 * c.heat - 1.4 * c.random(), rate: 1 - 0.03 * c.heat });
 }
 
 export const HANDLERS = {
