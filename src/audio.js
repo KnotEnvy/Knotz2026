@@ -87,7 +87,7 @@ export class AudioEngine {
     if (!this.ready || !game) return;
     const t = this.now, batch = fresh && Array.isArray(game.events) && game.events !== this.events ? game.events : [];
     if (fresh) this.events = game.events;
-    const s = this.state = this.read(game, dt); if (fresh && dt > 0) this.still = s.live && s.time === this.time; s.still = this.still;
+    const s = this.state = this.read(game, dt); if (fresh && dt > 0) this.still = s.live && s.time === this.time && game.tempo !== 0; s.still = this.still;
     this.voices.heat = { calm: 0, engaged: 0.35, full: 1 }[this.score.level]; this.mixer.setPaused(s.paused, t); this.voices.tick(t);
     if (s.time < this.time - 0.001) { this.voices.silence(t); this.score.restart(t); }
     this.time = s.time;
