@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { LIT, WHITE, color, rgba } from '../core/batch.js';
+import { LIT, WHITE, color, rgba, struck } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { blast } from '../fx/combat.js';
 import { STEEL } from '../fx/effects.js';
@@ -60,7 +60,7 @@ actor('satellite', (e, view) => {
 actor('station', (e, view) => {
   const hurt = e.hp < e.maxHp * .5 || (e.turrets.length > 2 && e.turretsAlive <= 2);
   const frame = STATION.tags.level ? STATION.at(e.age, hurt ? 'damaged' : 'level') : 0, x = view.px(e.x), y = view.px(e.y);
-  const flash = e.flash > .04 ? rgba(255, 250, 232, Math.min(1, e.flash) * 60) : 0;
+  const flash = e.flash > .04 ? struck(e.flash * 2) : 0;
   view.air.sprite(STATION, frame, x, y, LIT, WHITE, flash);
   if (STATION.glow) view.air.frame(STATION, STATION.glow[frame], x, y);
   view.mounts.set(e.id, { x, y });

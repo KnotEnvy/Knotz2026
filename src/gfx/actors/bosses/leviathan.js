@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { rgba, color } from '../../core/batch.js';
+import { rgba, color, struck } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, FIRE as EMBERS } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris, flotsam, slick } from '../../fx/combat.js';
@@ -233,7 +233,7 @@ function tubes(b, at, view) {
 actor('boss:LEVIATHAN', (b, view) => {
   view.steer(0, STEAM);
   const m = recall(b, view), x = view.px(b.x), y = view.px(b.y), frame = HULL.tag(STATE[b.phase - 1])[0];
-  const flash = b.flash > .04 ? rgba(255, 250, 232, Math.min(1, b.flash) * 30) : 0;
+  const flash = b.flash > .04 ? struck(b.flash * 2) : 0;
   const bob = view.sea.vessel(HULL, frame, x, y + KEEL, { wake: 0, reach: .25, flash });
   const at = { x, y: y + bob.y };
   view.mounts.set(b.id, at);
@@ -278,7 +278,7 @@ effect('coreExposed', (e, view, x, y) => {
 effect('bossDown', (e, view, x, y) => {
   if (e.value !== 4) return;
   const cored = e.core > .5;
-  view.light.flash(x + HEART_AT[0], y + HEART_AT[1], 210, STORM, .9, 1.8);
+  view.light.flash(x + HEART_AT[0], y + HEART_AT[1], 96, STORM, .9, 1.3);
   view.fx.wreck({ x, y: y + KEEL, way: STEAM, blown: new Set(), draw(w, v) {
     const t = w.age, { sea, fx, light } = v, r = (a, b) => fx.random(a, b);
     w.way *= Math.exp(-v.dt / 1.6);
@@ -319,14 +319,14 @@ effect('bossDown', (e, view, x, y) => {
         sea.under.sprite(STORM_GLOW, 2, hx, hy);
         sea.vessel(HEART, HEART.at(t * 2.2, 'open'), hx, hy, { wake: 0, wash: .3, reach: .5 });
         for (let i = 0; i < 4; i++) if (fx.random() < .5) sea.glow.frame(ARC, ARC.glow[i * 2 + Math.floor(r(0, 2))], hx, hy);
-        light.add(hx, hy, 120, STORM, 1);
+        light.add(hx, hy, 84, STORM, 1);
       }
     } else if (!w.burst) {
       w.burst = true;
       blast(v, hx, hy, 2);
       splash(v, hx, hy, 2);
       fx.ring(hx, hy, { from: 10, to: 84, life: 1.4, foam: .3, up: .3, width: 5 });
-      light.flash(hx, hy, 240, STORM, 1.1, 2, true);
+      light.flash(hx, hy, 110, STORM, 1.1, 1.4, true);
     } else if (t < 2.6) {
       for (const [dx, dy, ax, ay] of INRUSH) {
         if (fx.random() > v.dt * 46) continue;

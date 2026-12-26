@@ -1,17 +1,20 @@
-import { rgba, LIT, WHITE } from '../core/batch.js';
+import { LIT, WHITE, struck, strikes } from '../core/batch.js';
 
 const pulses = new WeakMap();
-const FLASH = { small: { every: .16, lasts: .06, light: 150, heavy: 200 }, big: { every: .34, lasts: .025, light: 32, heavy: 120 } };
+const FLASH = { small: { every: .16, lasts: .06, light: .7, heavy: 1 }, big: { every: .34, lasts: .03, light: .8, heavy: 1 } };
 export const large = e => !!e.w || e.r >= 25;
 
 export function hot(e) {
-  if (e.phaseStart > 0 && e.age - e.phaseStart < .14) return rgba(255, 250, 232, 220);
-  if (!(e.flash > .04)) return 0;
   const kind = large(e) ? FLASH.big : FLASH.small, age = e.age || 0;
   let pulse = pulses.get(e);
-  if (!pulse) pulses.set(e, pulse = { at: -9 });
+  if (!pulse) pulses.set(e, pulse = { at: -9, turned: 0 });
+  if (e.phaseStart > 0 && age - e.phaseStart < .14) {
+    if (pulse.turned !== e.phaseStart) { pulse.turned = e.phaseStart; strikes.add(e.x / 2, e.y / 2, 64, .14); }
+    return struck(1);
+  }
+  if (!(e.flash > .04)) return 0;
   if (age < pulse.at || age - pulse.at >= kind.every) { pulse.at = age; pulse.power = e.flash > .85 ? kind.heavy : kind.light; }
-  return age - pulse.at < kind.lasts ? rgba(255, 250, 232, pulse.power) : 0;
+  return age - pulse.at < kind.lasts ? struck(pulse.power) : 0;
 }
 
 export function heading(e, game) {
