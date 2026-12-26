@@ -3,7 +3,7 @@ import { effect } from '../registry.js';
 import { CYAN, GOLD, VIOLET } from './effects.js';
 
 const GRAZE = art('fx/graze_spark'), LIFE = art('fx/pickup_life');
-const NAMES = { power: 'POWER', escort: 'ESCORTS', sidewinder: 'SIDEWINDER', signature: 'SIGNATURE', shield: 'SHIELD', reflector: 'REFLECTOR', bomb: 'BOMB' };
+const NAMES = { power: 'POWER', escort: 'ESCORTS', sidewinder: 'SIDEWINDER', signature: 'SIGNATURE', shield: 'SHIELD', reflector: 'REFLECTOR', bomb: 'SPECIAL' };
 const TINTS = { power: '#ffd23c', escort: '#92c6ff', sidewinder: '#ff8a3c', signature: '#fff08a', shield: '#4cd8ff', reflector: '#c08aff', bomb: '#ff5a5a' };
 const TIERS = new Set([7, 14, 25]), BELOW = 34, CLEAR = 60, FLOOR = 432;
 const met = new Set();

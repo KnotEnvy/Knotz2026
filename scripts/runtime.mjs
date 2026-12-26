@@ -30,7 +30,7 @@ function references(file, text) {
     for (const m of text.matchAll(/['"`](?:\.{1,2}\/)*(assets\/[\w./-]+\.\w+)['"`]/g)) found.push(m[1]);
   }
   if (file.endsWith('audio/manifest.js')) for (const name of Object.keys(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).files)) found.push('assets/audio/' + name + '.mp3');
-  if (file.endsWith('atlas.json')) for (const page of JSON.parse(text).pages) found.push(resolveRef(page, file));
+  if (file.endsWith('atlas.json')) for (const { pages, reliefs, coast } of Object.values(JSON.parse(text).groups)) for (const name of [...pages, ...Object.values(reliefs || {}), ...(coast ? [coast] : [])]) found.push(resolveRef(name, file));
   return found;
 }
 

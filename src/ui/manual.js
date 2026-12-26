@@ -15,7 +15,7 @@ const PAGES = [
     'Every special clears the shots around you: NOVA for KESTREL, BARRIER for MANTA, STORM for WRAITH.',
   ]],
   ['The arsenal', [
-    'Fallen aircraft leave power, escorts, sidewinders, signature shots, shields and reflectors. They stack for the whole sortie.',
+    'Fallen aircraft leave power, escorts, sidewinders, signatures, shields and reflectors. They stack for the whole sortie.',
     'A hit scatters part of the arsenal over the field. Fly through it to catch it again. From Act II, scavengers try to carry it off.',
     'Violet shots cannot be reflected. Every other colour can.',
   ]],

@@ -20,7 +20,8 @@ SIGNAL = SUN[0]
 STATES = ("landfall", "signal")
 
 DAY_SKY = [c("slate", 2), c("slate", 3), c("chart", 0), c("slate", 4), c("chart", 2), c("chart", 3), c("dawn", 7)]
-NIGHT_SKY = [c("cloud", 0), c("cloud", 1), c("dawn", 0), c("dawn", 1), c("dawn", 2)]
+NIGHT_SKY = [c("cloud", 0), c("cloud", 1), c("dawn", 0), c("slate", 2), c("slate", 3)]
+BEAM = [c("cloud", 1), c("dawn", 0), c("dawn", 1), c("dawn", 2), c("slate", 4)]
 NIGHT = {}
 
 
@@ -70,9 +71,8 @@ def sky(state):
             a.mask(band == k, colour)
         a.disc(SUN[0] + .5, SUN[1] + .5, 9.5, c("fire", 6))
     else:
-        swell = 46 * np.exp(-((XX - SIGNAL) / 120) ** 2)
-        band = 4 - np.digitize(rise + wave - swell, (0, 20, 58, 128, 214))
-        band = np.clip(band, 0, 4)
+        west = 1.28 - .5 * XX / W
+        band = np.clip(4 - np.digitize(np.maximum(rise, 1) / west + wave * np.clip(rise / 12, 0, 1), (0, 13, 36, 80, 146)), 0, 4)
         for k, colour in enumerate(NIGHT_SKY):
             a.mask(band == k, colour)
         for x, y, big in STARS:
@@ -84,31 +84,49 @@ def sky(state):
     return a, band
 
 
-STARS = [(64, 40, 1), (112, 96, 0), (150, 22, 0), (204, 68, 2), (246, 130, 0), (290, 34, 1), (332, 92, 0), (368, 160, 0), (402, 52, 0), (446, 112, 1), (478, 18, 0),
-         (520, 76, 0), (548, 142, 0), (590, 40, 2), (628, 104, 0), (664, 62, 1), (700, 26, 0), (742, 120, 0), (780, 78, 0), (816, 44, 1), (846, 150, 0), (34, 148, 0),
-         (88, 182, 0), (310, 196, 0), (430, 204, 0), (602, 176, 0), (700, 170, 0), (182, 152, 1), (260, 88, 0), (500, 150, 0), (140, 120, 0), (20, 76, 1)]
+STARS = [(92, 58, 1), (99, 52, 0), (104, 63, 0), (88, 70, 0), (516, 190, 0), (523, 183, 1), (531, 188, 0), (526, 196, 0), (792, 96, 0), (800, 102, 2), (809, 94, 0),
+         (813, 106, 0), (150, 22, 0), (246, 130, 0), (412, 110, 1), (470, 40, 0), (676, 26, 0), (700, 170, 0), (846, 150, 0), (34, 196, 0)]
 
-FIBRES = [(11, 300, 600, 4, 0, 12), (15, 170, 400, 3, 3, 10), (14, 640, 900, 5, 0, 14), (19, 250, 470, 3, 9, -8), (9, 700, 900, 3, 6, 9)]
+MARES = [  # head, length, thickness, hook, then each strand of the tail: where it ends up, from, to, width, where it is torn
+    (792, 146, 215, 15, 6, ((-.1, .44, 1.0, 5, ((.7, .74), (.88, .93))), (-.8, .4, .86, 4, ((.62, .66),)), (-1.5, .42, .7, 3, ((.56, .6),)), (.5, .4, .64, 3, ()))),
+    (456, 146, 190, 12, 5, ((-.1, .44, 1.0, 4, ((.72, .76), (.9, .95))), (-1.0, .4, .82, 3, ((.58, .62), (.72, .75))), (.5, .42, .62, 3, ()))),
+    (872, 36, 175, 13, 6, ((-.1, .44, 1.0, 4, ((.7, .75),)), (-1.1, .42, .78, 3, ((.58, .62),)))),
+    (690, 198, 92, 6, 2, ((-.2, .4, 1.0, 2, ((.74, .8),)), (-1.2, .4, .72, 2, ()))),
+]
+DAY_CIRRUS = ([1, 2, 3, 4, 5, 6, 6], [4, 4, 4, 5, 5, 6, 6], [6] * 7, [1, 2, 3, 4, 4, 5, 6])
+NIGHT_CIRRUS = ([1, 2, 3, 4, 4], [1, 2, 3, 4, 4], [1, 2, 3, 4, 4], [2, 3, 3, 4, 4])
 
 
-def cirrus(band):
-    """What is left of the anvil, combed out along the wind: a few long fibres, each with its hooked head, all
-    lying the way the storm went."""
+def cirrus(band, ramp, lifts):
+    """What is left of the anvil, high up and combed out along the wind: each a small body of cloud with its hooked
+    head to windward and its tail falling away behind in a few torn strands, all lying the way the storm went."""
     a = Art(W, H)
-    top = len(DAY_SKY) - 1
-    for angle, r0, r1, thick, phase, hook in FIBRES:
-        ux, uy = np.cos(np.radians(angle)), -np.sin(np.radians(angle))
-        along = (XX - AWAY[0]) * ux + (YY - AWAY[1]) * uy
-        across = (YY - AWAY[1]) * ux - (XX - AWAY[0]) * uy
-        t = np.clip((along - r0) / (r1 - r0), 0, 1)
-        bend = hook * t ** 3 + 1.2 * np.sin(along / 41 + phase)
-        swell = thick * np.clip(t * 3, 0, 1) ** .5 * np.clip((1 - t) * 6, 0, 1) ** .7
-        body = (along > r0) & (along < r1) & (np.abs(across + bend) < swell / 2)
-        body &= ~((t < .5) & ((along + phase * 13) % 53 < 16 - 22 * t))
-        tail = (along > r0 - 70) & (along <= r0 + 8) & (np.abs(across + bend) < .5) & ((along + phase * 7) % 23 < 12)
+    top = len(ramp) - 1
+    tail, flesh, crest, belly = lifts
+    for hx, hy, length, thick, hook, strands in MARES:
+        ux, uy = AWAY[0] - hx, AWAY[1] - hy
+        ux, uy = ux / np.hypot(ux, uy), uy / np.hypot(ux, uy)
+        along = (XX - hx) * ux + (YY - hy) * uy
+        t = along / length
+        up = (YY - hy) * ux - (XX - hx) * uy - hook * np.clip(1 - t / .16, 0, 1) ** 2 + 1.6 * np.sin(along / 37 + hx)
+        swell = thick * np.where(t < .08, np.clip(t / .08, 0, 1) ** .5, np.where(t < .3, 1 - .9 * (t - .08), .8 * np.clip(1 - (t - .3) / .42, 0, 1) ** 1.4))
+        heave = 1 + .3 * np.sin(along / 9 + hy) + .16 * np.sin(along / 4 + hx)
+        body = (t >= 0) & (t < .72) & (up < swell * .62 * heave) & (up > -swell * .38 * (1 + .2 * np.sin(along / 13 + hx))) & (swell > .8)
+        torn = np.zeros((H, W), bool)
+        for end, start, stop, wide, gaps in strands:
+            run = np.clip((t - start) / (stop - start), 0, 1)
+            strand = (t > start) & (t < stop) & (np.abs(up - end * thick * run ** 1.4) < wide * (1 - run) ** .6 / 2 + .5)
+            for g0, g1 in gaps:
+                strand &= ~((t > g0) & (t < g1))
+            torn |= strand
+        lit = body & (up > swell * .12) & shift(body, 0, 1)
+        under = body & (~shift(body, 0, -1) | ~shift(body, 0, -2)) & (swell > 5)
         for k in range(top + 1):
-            a.mask((body | tail) & (band == k), DAY_SKY[min(top, k + 1)])
-            a.mask(body & shift(body, 0, 1) & shift(body, 0, -1) & (band == k) & (t > .45), DAY_SKY[min(top, k + 2)])
+            sky = band == k
+            a.mask(torn & sky, ramp[tail[k]])
+            a.mask(body & sky, ramp[flesh[k]])
+            a.mask(lit & sky, ramp[crest[k]])
+            a.mask(under & sky, ramp[belly[k]])
     a.a[HORIZON:] = 0
     return a
 
@@ -117,33 +135,40 @@ ORDER = [(-14, .62), (9, .38), (22, .5), (-6, .3), (0, .56), (17, .44), (-20, .3
 FAR_CLOUD = [c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 5), c("cloud", 5), c("cloud", 6), c("cloud", 7)]
 
 
-ANVIL_TOP = line([(40, 221), (70, 218), (110, 214), (150, 211), (196, 209), (232, 210), (252, 213), (262, 216)])
-ANVIL_UNDER = line([(40, 222), (76, 224), (110, 226), (140, 228), (160, 230), (184, 229), (210, 225), (236, 221), (262, 217)])
+NIGHT_CLOUD = [c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 1), c("cloud", 1), c("dawn", 0)]
+ANVIL_TOP = line([(28, 224), (60, 219), (100, 214), (140, 210), (172, 206), (188, 203), (204, 204), (222, 208), (240, 212), (252, 216)])
+ANVIL_UNDER = line([(28, 225), (60, 224), (84, 225), (96, 228), (104, 226), (116, 230), (124, 229), (136, 234), (146, 233), (158, 239), (170, 242), (200, 236), (224, 226), (244, 220), (252, 217)])
 
 
-def remnant():
-    """The storm of the title, a long way off and leaving: the same anvil and tower, small, the sun now on its other side."""
+def remnant(state):
+    """The storm of the title, a long way off and leaving: the same tower with its heads on the side the sun is now,
+    the anvil drawn out behind it the way it goes."""
+    slab = (YY >= ANVIL_TOP[None, :]) & (YY <= ANVIL_UNDER[None, :]) & (XX >= 28) & (XX <= 252)
+    step = np.full((H, W), -1)
+    step[slab] = 5
+    step[slab & (YY > ANVIL_UNDER[None, :] - 2.4 - np.clip((XS - 80) / 14, 0, 6)[None, :])] = 4
+    step[slab & (YY > ANVIL_UNDER[None, :] - 1.4) & (XX > 84)] = 3
+    step[slab & (YY < ANVIL_TOP[None, :] + 2.2)] = 6
+    step[slab & (YY < ANVIL_TOP[None, :] + 1.2) & (XX > 116)] = 7
+    step[(YY == 227) & (XX > 6) & (XX < 24) & (XX % 11 != 3)] = 5
+    lobes = [(166, 245, 30, 12, 14, 6, 3), (176, 232, 22, 14, 16, 7, 3), (183, 218, 16, 11, 16, 7, 3), (146, 247, 18, 8, 13, 5, 3), (131, 251, 12, 4, 12, 5, 3),
+             (191, 206, 12, 5, 18, 7, 4)]
+    lobes += cloud.turret(201, 240, 13, 22, 7, 3, ORDER, 2, 332, 110, .85)
+    lobes += cloud.turret(197, 225, 10, 22, 7, 3, ORDER, 1, 344, 100, .85)
+    lobes += cloud.turret(215, 248, 9, 20, 7, 3, ORDER, 1, 322, 100, .8)
+    lobes += [(227, 251, 6, 4, 16, 7, 4), (237, 253, 5, 3, 15, 6, 4)]
+    tower, _ = cloud.planes((H, W), lobes, (.86, -.12, .46), soft=4, cuts=(.14, .36, .56, .74, .88))
+    tower[YY > 254] = -1
+    tower[(tower >= 0) & (YY > 252)] = 3
+    step = np.where(tower >= 0, tower, step)
     a = Art(W, H)
-    slab = (YY >= ANVIL_TOP[None, :]) & (YY <= ANVIL_UNDER[None, :]) & (XX >= 40) & (XX <= 262)
-    a.mask(slab, c("cloud", 5))
-    a.mask(slab & (YY > ANVIL_UNDER[None, :] - 2.4), c("cloud", 4))
-    a.mask(slab & (YY < ANVIL_TOP[None, :] + 1.2), c("cloud", 6))
-    a.mask(slab & (YY < ANVIL_TOP[None, :] + 1.2) & (XX > 116), c("cloud", 7))
-    a.mask(slab & (YY >= ANVIL_TOP[None, :] + 1.2) & (YY < ANVIL_TOP[None, :] + 2.4) & (XX > 176) & (XX % 13 < 8), c("cloud", 6))
-    lobes = [(172, 234, 20, 11, 16, 7, 4), (166, 246, 27, 10, 16, 7, 4), (150, 251, 26, 5, 14, 6, 4)]
-    lobes += cloud.turret(188, 237, 10, 22, 7, 4, ORDER, 1, 330, 100, .8)
-    lobes += cloud.turret(190, 247, 9, 20, 7, 4, ORDER, 1, 350, 100, .8)
-    lobes += cloud.turret(203, 250, 7, 18, 7, 4, ORDER, 1, 320, 100, .7)
-    lobes += [(213, 252, 6, 4, 16, 7, 4), (222, 253, 5, 3, 15, 6, 4)]
-    step, _ = cloud.planes((H, W), lobes, (.86, -.12, .46), soft=4, cuts=(.14, .4, .62, .8))
-    step[YY > 254] = -1
-    step[(step >= 0) & (YY > 252)] = 3
+    day = state == "landfall"
     for k in range(8):
-        a.mask(step == k, FAR_CLOUD[k])
+        a.mask(step == k, (FAR_CLOUD if day else NIGHT_CLOUD)[k])
     lean = (XX - (YY - 254) * .5).astype(int)
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 124) & (lean < 178), c("slate", 4))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 138) & (lean < 160), c("chart", 0))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean == 168), c("chart", 0))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 124) & (lean < 178), c("slate", 4) if day else c("cloud", 1))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 138) & (lean < 160), c("chart", 0) if day else c("cloud", 0))
+    a.mask((YY > 254) & (YY < HORIZON) & (lean == 168), c("chart", 0) if day else c("cloud", 0))
     flash = Art(W, H)
     flash.mask((step >= 0) & (step <= 5) & (np.hypot(XX - 158, (YY - 240) * 1.4) < 20), c("cloud", 7))
     flash.mask((step >= 0) & (np.hypot(XX - 158, (YY - 241) * 1.4) < 8), c("dawn", 7))
@@ -404,7 +429,7 @@ def cape():
 
 SHORE = line([(286, 269), (536, 269), (540, 274), (566, 274), (612, 275), (640, 275), (694, 280), (696, 287), (740, 296), (790, 310), (840, 328), (880, 346)])
 FAIR = {3: c("cloud", 5), 4: c("cloud", 5), 5: c("cloud", 6), 6: c("cloud", 7), 7: c("ivory", 5)}
-CUMULUS = [(704, 98, 22), (352, 176, 12), (296, 240, 6), (424, 250, 5), (60, 186, 10), (236, 124, 8)]
+CUMULUS = [(766, 104, 22), (326, 192, 11), (296, 240, 6), (424, 250, 5), (60, 186, 10), (236, 124, 8)]
 
 
 DARK = {3: c("cloud", 0), 4: c("cloud", 0), 5: c("cloud", 1), 6: c("cloud", 2), 7: c("cloud", 2)}
@@ -570,7 +595,7 @@ def beacon(turn, band, land):
     across = np.abs((YY - y) * ux - (XX - x) * uy)
     wedge = (along > 3) & (along < length) & (across < 1 + along * np.tan(np.radians(half))) & (YY < HORIZON) & ~land
     for k in range(len(NIGHT_SKY)):
-        a.mask(wedge & (band == k), NIGHT_SKY[k + 1] if k < 4 else c("cloud", 4))
+        a.mask(wedge & (band == k), BEAM[k])
     a.rect(x - 1, y - 3, 3, 5, c("fire", 5))
     a.rect(x, y - 2, 1, 3, c("fire", 6))
     if turn == 1:
@@ -601,6 +626,29 @@ def signal(turn):
 
 WING = dict(kestrel=(1.3, (112, 46)), manta=(1.05, (58, 80)), wraith=(.95, (160, 88)))
 HEADING, BANK = 52, -5
+INK = dict(k=("slate", 4), j=("slate", 3), h=("slate", 1), q=("oxblood", 5), p=("oxblood", 4), e=("ivory", 4), f=("ivory", 5), E=("amber", 4), Q=("fire", 6), d=("ivory", 3),
+           C=("amber", 2), i=("slate", 2), g=("slate", 0))
+TOUCHES = dict(kestrel=[(85, 37, "kkjjjjjjk"), (84, 38, "kkjhhhhhh"), (92, 39, "h"), (124, 28, "EQE"), (123, 29, "EEQ")],
+               manta=[(64, 65, "EQE"), (62, 66, "EEQ")], wraith=[(162, 77, "EQ"), (161, 78, "EEQ")])
+KEEL = [("ivory", 5, 2), ("ivory", 4, 2), ("ivory", 3, 1), ("ivory", 2, 1), ("slate", 4, 2), ("slate", 3, 1), ("slate", 2, 1), ("steel", 4, 1), ("steel", 3, 1), ("steel", 2, 0)]
+CREST = [("ivory", 3, 5), ("ivory", 4, 5), ("ivory", 2, 4)]
+
+
+def finish(image, name):
+    """The last pass at final size, by hand: the holes closed, the glass given its glint, a keel of shadow along
+    every under edge so the hull stands off the bright water, and the sun along the top of the pale parts."""
+    out = image.copy()
+    for x, y, row in TOUCHES[name]:
+        for n, ink in enumerate(row):
+            out[y, x + n] = c(*INK[ink])
+    solid = out[..., 3] > 0
+    under, over = solid & ~shift(solid, 0, -1), solid & ~shift(solid, 0, 1)
+    done = out.copy()
+    for ramp, tone, to in KEEL:
+        done[under & (out == c(ramp, tone)).all(-1)] = c(ramp, to)
+    for ramp, tone, to in CREST:
+        done[over & ~under & (out == c(ramp, tone)).all(-1)] = c(ramp, to)
+    return done
 
 
 def flight():
@@ -613,6 +661,7 @@ def flight():
     for name in ("wraith", "manta", "kestrel"):
         k, centre = WING[name]
         image, lamps = title.rendered(name, k, (220, 130), centre, HEADING, BANK)
+        image = finish(image, name)
         for state, (length, width) in enumerate(((1.0, 1.0), (1.25, .9), (.8, 1.1))):
             g = Art(220, 130)
             for p in title.NOZZLES[name]:
@@ -633,7 +682,7 @@ def layers(state):
     """Every layer of one state as four frames."""
     day = state == "landfall"
     heaven, band = sky(state)
-    far, flash = remnant()
+    far, flash = remnant(state)
     land, lamps = Art(W, H), Art(W, H)
     for art, lit in (town(), lighthouse(), cape()):
         land.blit(art)
@@ -661,9 +710,8 @@ def layers(state):
             g.blit(signal(k))
         seas.append(water.a)
         glows.append(g.a)
-    empty = np.zeros((H, W, 4), np.uint8)
     still = lambda art: [(art if day else by_night(art)).a] * 4
-    return [("sky", [heaven.a] * 4), ("cirrus", [cirrus(band).a if day else empty] * 4), ("storm", [far.a if day else empty] * 4), ("cloud", [cumulus(state).a] * 4),
+    return [("sky", [heaven.a] * 4), ("cirrus", [cirrus(band, DAY_SKY, DAY_CIRRUS).a if day else cirrus(band, NIGHT_SKY, NIGHT_CIRRUS).a] * 4), ("storm", [far.a] * 4), ("cloud", [cumulus(state).a] * 4),
             ("coast", still(hills)), ("sea", seas), ("shore", still(land)), ("glow", glows)]
 
 

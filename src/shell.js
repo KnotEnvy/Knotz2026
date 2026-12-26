@@ -1,3 +1,5 @@
+import { margin } from './gfx/backdrop.js';
+import { shore } from './gfx/ending.js';
 import { FramePacer } from './gfx/pacer.js';
 import { Controls, DIRECTIONS } from './controls.js';
 import { Flight } from './flight.js';
@@ -42,7 +44,9 @@ export class Shell {
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => this.audio.unlock(), { capture: true });
     this.renderer.canvas.addEventListener('webglcontextlost', () => this.pause());
     this.renderer.redraw = () => this.repaint();
-    this.layout.listeners.push(() => this.repaint());
+    const settle = ({ w }) => { for (const [name, inset] of [['title', margin(w)], ['shore', shore(w)]]) this.layout.stage.style.setProperty('--' + name + '-mount', inset + 'px'); };
+    settle(this.layout.box);
+    this.layout.listeners.push(settle, () => this.repaint());
     this.go('title');
     this.last = performance.now();
     requestAnimationFrame(now => this.frame(now));
@@ -60,8 +64,15 @@ export class Shell {
     this.surface.enter?.();
     this.audio.setScreen(name);
     this.audio.update(this.game, 0);
+    this.stock();
     this.repaint();
     this.focus(this.surface.home());
+  }
+
+  stock() {
+    const [now, soon, later] = this.screen === 'play' || this.screen === 'pause' ? this.flight.stock(this.screen === 'pause') : this.screens[this.screen].stock();
+    this.renderer.atlas.keep(['base', ...now], soon, later);
+    this.renderer.atlas.step();
   }
 
   sweep() { if (!this.settings.reducedEffects) restart(this.curtain, 'open'); }
@@ -93,13 +104,14 @@ export class Shell {
 
   repaint() {
     this.painted = 0;
-    if (this.screen === 'play' || this.screen === 'pause') { if (!this.flight.onPage || this.screen === 'pause') this.flight.still(this.screen === 'pause' ? 'dusk' : ''); }
+    this.stale = false;
+    if (this.screen === 'play' || this.screen === 'pause') { if (!this.flight.onPage || this.screen === 'pause') this.stale = !this.flight.still(this.screen === 'pause' ? 'dusk' : ''); }
     else this.surfacePaint(performance.now());
   }
 
   surfacePaint(now) {
     const screen = this.screens[this.screen];
-    if (screen.paint) this.renderer.page((layer, w, high) => screen.paint(layer, w, high, now / 1000));
+    this.stale = !this.renderer.page((layer, w, high) => screen.paint(layer, w, high, now / 1000), ['base', ...screen.stock()[0]]);
     this.painted = now;
   }
 
@@ -108,6 +120,8 @@ export class Shell {
     const elapsed = Math.min(.25, (now - this.last) / 1000), playing = this.screen === 'play' && !this.sheet, dt = this.pacer.step(now - this.last, playing);
     this.last = now;
     const pressed = this.controls.poll();
+    this.stock();
+    if (this.stale) this.repaint();
     if (playing) {
       if (pressed.includes('start')) this.pause();
       else this.flight.frame(dt, elapsed);
@@ -116,7 +130,7 @@ export class Shell {
     }
     for (const command of pressed) this.command(command);
     this.audio.update(this.game, dt);
-    if (this.screens[this.screen].alive && now - this.painted >= PAINT) this.surfacePaint(now);
+    if (this.screens[this.screen].alive && now - this.painted >= (this.screens[this.screen].pace ?? PAINT)) this.surfacePaint(now);
   }
 
   keydown(event) {
@@ -136,7 +150,8 @@ export class Shell {
     if (code !== 'Enter' && code !== 'Space') return;
     if (repeat || performance.now() < (this.surface.armed || 0)) { event.preventDefault(); return; }
     const active = document.activeElement;
-    if (this.surface.accept?.(active, code) || !this.surface.root.contains(active)) { event.preventDefault(); if (!this.surface.root.contains(active)) this.command('accept'); }
+    if (this.surface.accept?.(active, code)) event.preventDefault();
+    else if (!this.surface.root.contains(active)) { event.preventDefault(); this.command('accept'); }
     else if (code === 'Enter' && active.tagName === 'INPUT') { event.preventDefault(); active.click(); }
   }
 
@@ -146,8 +161,7 @@ export class Shell {
     if (name === 'accept' || name === 'start') {
       if (performance.now() < (surface.armed || 0)) return;
       if (name === 'start' && surface.start) surface.start();
-      else if (!active) surface.home()?.click();
-      else if (!surface.accept?.(active, 'Enter')) active.click();
+      else if (!surface.accept?.(active, 'Enter')) (active || surface.home())?.click();
       return;
     }
     if (!['up', 'down', 'left', 'right'].includes(name)) return;

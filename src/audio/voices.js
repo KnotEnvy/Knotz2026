@@ -14,7 +14,7 @@ export class Voices {
     if (previous >= 0 && next >= previous) next++;
     this.takes.set(name, next); return next;
   }
-  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0 } = {}) {
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null } = {}) {
     const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
     if (!cue || !entry) return null;
     const t = now + delay;
@@ -30,7 +30,7 @@ export class Voices {
     const same = this.live.filter(v => v.name === name && !v.stopped);
     if (same.length >= cue.max) this.stop(same[0], now, 0.012);
     if (this.live.length >= MAX_VOICES) { const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'ui'); if (!spare) return null; this.stop(spare, now, 0.012); }
-    const [at, seconds, trim] = data.takes[this.take(name, data.takes.length)], speed = rate * (1 + (this.random() * 2 - 1) * (cue.jitter ?? 0)); if (cue.vary) gain -= cue.vary * this.random();
+    const [at, seconds, trim] = data.takes[take ?? this.take(name, data.takes.length)], speed = rate * (1 + (this.random() * 2 - 1) * (cue.jitter ?? 0)); if (cue.vary) gain -= cue.vary * this.random();
     if (offset >= seconds) return null;
     const source = this.ctx.createBufferSource(), level = this.ctx.createGain(), pan = this.ctx.createStereoPanner();
     source.buffer = entry.buffer; source.playbackRate.value = speed; level.gain.value = amp(cue.level + trim + gain);

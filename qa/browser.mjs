@@ -88,7 +88,7 @@ async touch(){
     g.player.y=230;g.player.hp=1;g.player.shield=g.player.maxShield;g.player.invuln=0;
     g.score=99999999;g.combo=8;g.boss.age=3;g.boss.phase=3;g.boss.y=285;
     g.update=()=>{g.events=[]};
-   },ship);await device.waitForTimeout(100);
+   },ship);await device.waitForFunction(()=>__qaLayoutRenderer.atlas.has(['play','sector3']));const drawn=await device.evaluate(()=>__qaLayoutRenderer.stats.frames);await device.waitForFunction(n=>__qaLayoutRenderer.stats.frames>n+2,drawn);await device.waitForTimeout(100);
    const hud=await device.evaluate(()=>__qaLayoutRenderer.words.map(w=>({...w})));
    const radius=ship==='manta'?9:ship==='wraith'?7:8,top=hud.filter(w=>w.y<100),hudBottom=Math.max(...top.map(w=>w.y+9)),coreTop=(230-radius)/2;
    assert.ok(top.some(w=>w.text==='THE CROWN'),'boss name must be on the field');
@@ -147,7 +147,13 @@ async terminal(){
    else{g.player.hp=1;g.player.lives=1;g.player.invuln=0;g.bullets.push({x:g.player.x,y:g.player.y,vx:0,vy:0,r:5,kind:'red'});}
   },[outcome,CAMPAIGN_STAGES]);
   await terminal.waitForFunction(()=>__qaTerminalGame.summary);await terminal.waitForTimeout(650);await terminal.keyboard.press('Enter');
-  await terminal.locator('#endScreen').waitFor({state:'visible',timeout:1000});assert.ok(await terminal.locator('#retryButton').isVisible());
+  await terminal.locator('#endScreen').waitFor({state:'visible',timeout:1000});
+  if(outcome==='victory'){
+   assert.equal(await terminal.locator('#retryButton').isVisible(),false,'the landfall comes before the results');
+   await terminal.waitForTimeout(1300);await terminal.keyboard.press('Enter');
+   if(await terminal.locator('#endScreen').getAttribute('data-phase')!=='results'){assert.equal(await terminal.locator('#retryButton').isVisible(),false,'one press must not skip the ending');await terminal.keyboard.press('Enter');}
+  }
+  assert.ok(await terminal.locator('#retryButton').isVisible());
   if(terminalAudioReady)await terminal.waitForFunction(outcome=>__qaTerminalAudio.score.ended===outcome,outcome==='victory'?'victory':'gameover',{timeout:8000});
   const record=await terminal.evaluate(()=>({score:__qaTerminalGame.score,saved:Number(localStorage.getItem('2026-high-score')),mode:__qaTerminalGame.mode}));
   const cues=await terminal.evaluate(()=>({...__qaTerminalCues,music:__qaTerminalAudio.score?.ended}));
@@ -162,13 +168,13 @@ async rewards(){
  report.checks.rewardLabels=[];
  for(const position of [{x:62,y:250},{x:270,y:750},{x:478,y:750}]){
   await reward.evaluate(position=>{
-   __qaLayoutRenderer.reset();const g=__qaLayoutGame;g._start();Object.assign(g.player,position);g.score=2500;
-   for(let i=0;i<100;i++)g._bullet(50+i*4,100,Math.PI/2,100,'amber',5);
-   let frame=0;g.update=dt=>{g.events=[];if(!frame++){g.events.push({type:'stage',value:1,x:270,y:450});g._bomb();for(let k=0;k<2;k++)g.events.push({type:'pickup',value:'power',x:position.x,y:position.y});}else if(frame===4)g.events.push({type:'pickup',value:'power',x:position.x,y:position.y});g.time+=dt;};
-  },position);await reward.waitForTimeout(200);
-  const labels=await reward.evaluate(()=>__qaLayoutRenderer.words.filter(w=>/POWER|CONVERT/.test(w.text)).map(w=>({...w})));
-  assert.deepEqual(labels.map(w=>w.text),['POWER'],'a pickup is named once, the first time it is taken');
-  for(const label of labels)assert.ok(label.x>=0&&label.x+label.w<=270,'reward labels must stay inside the field');
+   __qaLayoutRenderer.reset();const g=__qaLayoutGame;g._start();Object.assign(g.player,position);
+   const opening=g.events,pick=value=>({type:'pickup',value,...position});let frame=0;
+   g.update=dt=>{g.events=[opening,[pick('escort')],[pick('escort')]][frame++]||[];g.time+=dt;};
+  },position);await reward.waitForTimeout(300);
+  const labels=await reward.evaluate(()=>__qaLayoutRenderer.words.filter(w=>w.text==='ESCORTS').map(w=>({...w})));
+  assert.equal(labels.length,1,'a pickup is named once, the first time');
+  for(const label of labels)assert.ok(label.x>=0&&label.x+label.w<=270&&label.y<450,'reward labels must stay inside the field');
   report.checks.rewardLabels.push({position,labels});
   await reward.locator('#game').screenshot({path:new URL(`rewards-${position.x}-${position.y}-staged.png`,out).pathname});
  }

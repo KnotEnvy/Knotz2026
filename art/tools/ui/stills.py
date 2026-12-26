@@ -6,6 +6,7 @@ import numpy as np
 import ase
 from draw import Art, nine
 from palette import ART
+from title import PAD as BLEED
 
 
 @lru_cache(None)
@@ -20,7 +21,7 @@ def craft(name):
 
 def view_x(w):
     """Left edge of the view in the painting: phones look at the wall of the storm, wide screens take in the dawn too."""
-    return round(330 - min(1, max(0, (w - 270) / 530)) * 290)
+    return BLEED + round(330 - min(1, max(0, (w - 270) / 530)) * 290)
 
 
 def flight(w, h):

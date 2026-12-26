@@ -1,7 +1,9 @@
 .page{position:absolute;left:calc((var(--w) - var(--page))/2);top:calc((var(--h) - 450px)/2);width:var(--page);height:450px;--page:min(var(--w),800px)}
 
 #titleScreen{color:var(--ivory)}
-#stage[data-wide=true]>#titleScreen,#stage[data-wide=true]>#endScreen{left:var(--left);right:var(--right);bottom:var(--bottom)}
+#titleScreen{--mount:var(--title-mount)}
+#endScreen{--mount:var(--shore-mount)}
+#stage[data-wide=true]>#titleScreen,#stage[data-wide=true]>#endScreen{left:max(var(--left),var(--mount));right:max(var(--right),var(--mount));bottom:var(--bottom)}
 .wordmark{position:absolute;left:34px;top:16px;width:250px;height:108px;background:url(../assets/ui/wordmark.png) 0 0/250px 108px}
 .motto{position:absolute;left:40px;top:128px;color:var(--cream);letter-spacing:1px}
 .motto,.act,.entry,#endScreen header,.coda{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
@@ -73,7 +75,7 @@
 .badge .art{position:absolute;left:20px;top:2px}
 .badge .label{position:absolute;left:-10px;right:-10px;top:31px;text-align:center}
 .badge:disabled{color:var(--faint);cursor:default}
-.badge:focus::before,.badge:enabled:hover::before{content:"";position:absolute;left:15px;top:-3px;width:35px;height:35px;background:url(../assets/ui/halo.png) 0 0/35px 35px}
+.badge:focus::before,.badge:enabled:hover::before{content:"";position:absolute;left:17px;top:-1px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
 .badge:focus{color:var(--ivory)}
 .deck{position:absolute;left:580px;top:328px;width:204px;display:grid;grid-template-columns:98px 98px;gap:6px 8px}
 #launchButton{grid-column:span 2;height:36px;font:16px/14px "Atlas Display"}
@@ -117,7 +119,7 @@
 [data-wide=false] #hangarScreen .badge{height:32px}
 [data-wide=false] #hangarScreen .badge .art{left:8px;top:3px}
 [data-wide=false] #hangarScreen .badge .label{display:none}
-[data-wide=false] #hangarScreen .badge:focus::before,[data-wide=false] #hangarScreen .badge:enabled:hover::before{left:3px;top:-2px}
+[data-wide=false] #hangarScreen .badge:focus::before,[data-wide=false] #hangarScreen .badge:enabled:hover::before{left:5px;top:0}
 [data-wide=false] #hangarScreen .best{left:6px;top:380px;width:261px}
 [data-wide=false] .deck{left:8px;top:auto;bottom:8px;width:254px;grid-template-columns:54px 192px;align-items:end}
 [data-wide=false] #hangarOptionsButton{display:none}
@@ -138,7 +140,7 @@
 [data-tall=true] #hangarScreen .badge{height:42px}
 [data-tall=true] #hangarScreen .badge .art{left:24px;top:3px}
 [data-tall=true] #hangarScreen .badge .label{display:block}
-[data-tall=true] #hangarScreen .badge:focus::before,[data-tall=true] #hangarScreen .badge:enabled:hover::before{left:19px}
+[data-tall=true] #hangarScreen .badge:focus::before,[data-tall=true] #hangarScreen .badge:enabled:hover::before{left:21px}
 [data-tall=true] #hangarScreen .best{top:509px}
 
 #playScreen[data-page]>*{visibility:hidden}
@@ -239,6 +241,20 @@
 [data-wide=false] .record dl{width:140px}
 [data-wide=false] #flightAdvice{display:none}
 [data-wide=false] .coda{display:none}
+.landing{position:absolute;display:grid;gap:8px;justify-items:center;text-align:center;color:var(--ink)}
+.landing h2{color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night);white-space:normal;font:16px/32px "Atlas Titling"}
+[data-wide=true] .landing{left:76px;width:348px;top:28px}
+[data-wide=false] .landing{left:calc(var(--w)/2 - 132px);width:264px;top:calc(var(--top) + 20px)}
+.skip{position:absolute;right:36px;bottom:16px;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+[data-wide=false] .skip{left:0;right:0;bottom:calc(var(--bottom) + 24px);text-align:center}
+#endScreen:not([data-phase=words]) .landing,#endScreen:is([data-phase=day],[data-phase=words]) :is(header,.record,.actions,.coda),#endScreen[data-phase=results] .coda,#endScreen[data-phase=signal] header{display:none}
+[data-wide=true] #endScreen:not([data-phase=""]) :is(.record,.actions){left:40px;right:auto}
+[data-wide=true] #endScreen:not([data-phase=""]) header{left:auto;right:36px;justify-items:end;text-align:right}
+[data-wide=true] #endScreen:not([data-phase=""]) #endHeading{width:min(330px,var(--w) - 430px)}
+[data-wide=true] #endScreen[data-phase=signal] .coda{left:auto;right:36px;top:36px;bottom:auto}
+[data-wide=false] #endScreen:not([data-phase=""]) .record{top:auto;bottom:calc(var(--bottom) + 48px)}
+[data-wide=false] #endScreen[data-phase=signal] .coda{display:block;left:0;right:0;top:calc(var(--top) + 26px);bottom:auto;text-align:center}
+[data-wide=false] #endScreen:not([data-phase=""]) .track-made,[data-wide=false][data-tall=false] #endScreen:not([data-phase=""]) .record :is(.medals,ul,.medals+*){display:none}
 .filed .record{animation:land .1s steps(1,end)}
 .filed #gradeLockup .art{animation:strike .5s steps(1,end)}
 .filed .record>[class*=stamp]{animation:strike .35s steps(1,end)}

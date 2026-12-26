@@ -1,4 +1,5 @@
 import { backdrop } from '../gfx/backdrop.js';
+import { ending, LIGHT } from '../gfx/ending.js';
 import { actAt, comma, sectorAt } from '../campaign.js';
 import { commendations } from '../commendations.js';
 import { drillClearTier, flightAdvice, flightTime } from '../progress.js';
@@ -9,6 +10,7 @@ import { route } from './route.js';
 const AIRCRAFT = { kestrel: 'hero_kestrel', manta: 'slot_manta', wraith: 'slot_wraith' };
 const DRILL = { flawless: ['Clean flight', 'No-hit clear'], controlled: ['Pattern learned', 'All lives kept'], survived: ['Flagship down', 'Clear secured'], null: ['One more approach', 'Flagship standing'] };
 const ROWS = [['Score', 'endScore'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'], ['Accuracy', 'endAccuracy'], ['Flight time', 'endFlightTime']];
+const WORDS = 2.8, RESULTS = 7, NIGHT = RESULTS + 8, GRACE = 1200, ASK = 2.5;
 
 export class FlightRecord {
   constructor(shell) {
@@ -27,18 +29,22 @@ export class FlightRecord {
     this.advice = h('p.text.lines', { id: 'flightAdvice' });
     this.again = key('retryButton', 'Fly again', () => shell.launch({ drill: shell.drill }));
     this.coda = h('p.coda.label', { id: 'endCoda' });
-    this.root = h('section', { id: 'endScreen', 'aria-label': 'Flight record', hidden: true },
+    this.landing = h('div.landing', {}, h('p.label', { text: 'Operation Long Meridian' }), h('h2.display', { text: 'Every storm has a shore' }), h('p.text', { text: 'Six sectors charted. The meridian is open.' }));
+    this.skip = h('p.skip.text', { role: 'status' });
+    this.root = h('section', { id: 'endScreen', 'aria-label': 'Flight record', hidden: true }, this.landing, this.skip,
       h('header', {}, this.heading, this.line),
       h('div.record.paper', {}, h('h3.label', { text: 'Flight record' }), this.who, line('double'), this.stamp, this.lockup,
         h('dl', {}, ROWS.map(([label, id]) => h('div', {}, h('dt.label', { text: label }), this.values[id]))), this.best, line('pencil'),
         h('h3.label.medals', { text: 'Commendations' }), this.medals, this.advice, line('pencil'), h('div.track-made', {}, h('h3.label', { text: 'Route' }), this.route.root)),
       h('div.actions', {}, this.again, key('changeShipButton', 'Hangar', () => shell.hangar())), this.coda);
+    addEventListener('pointerdown', () => { if (shell.screen === 'end') this.press(); });
   }
 
   show({ summary: s, best }) {
     const won = s.outcome === 'victory', drill = s.practiceStage, sector = sectorAt(s.stage), ship = SHIPS[s.shipId], record = this.shell.career.ships[s.shipId], tier = drill ? DRILL[drillClearTier(s)] : null;
     this.won = won;
     this.ship = s.shipId;
+    this.scene = won && !drill ? 'ending' : 'title';
     this.root.dataset.outcome = won ? 'victory' : 'defeat';
     setText(this.heading, drill ? tier[0] : won ? 'The storm breaks' : 'Sortie lost');
     setText(this.line, drill ? sector.flagship + ' drill. ' + tier[1] + '.' : won ? 'Six sectors charted. The meridian is open.' : 'Down over ' + sector.name + '. The page stays open.');
@@ -62,17 +68,64 @@ export class FlightRecord {
     setText(this.coda, won && !drill ? 'Beyond the meridian, the signal carries.' : '');
   }
 
+  stock() { return [[this.scene], ['play', 'route', 'sector' + (this.shell.drill || 1)], []]; }
+  get landed() { return this.scene !== 'ending' || this.clock >= RESULTS; }
+  get pace() { return this.scene === 'ending' ? 0 : 60; }
+
   enter() {
-    this.armed = performance.now() + 700;
+    this.clock = 0;
+    this.seen = performance.now() / 1000;
+    this.asked = -9;
     this.root.scrollTop = 0;
+    this.phase('');
+    if (this.landed) this.file();
+    else this.turn();
+  }
+
+  file() {
+    this.armed = performance.now() + 700;
     if (!this.shell.settings.reducedEffects) restart(this.root, 'filed');
   }
 
-  home() { return this.again; }
-  back() { if (performance.now() >= this.armed) this.shell.hangar(); }
+  phase(name) {
+    if (this.root.dataset.phase === name) return false;
+    this.root.dataset.phase = name;
+    return true;
+  }
+
+  turn() {
+    const { clock } = this, name = clock < WORDS ? 'day' : clock < RESULTS ? 'words' : clock < NIGHT + LIGHT ? 'results' : 'signal';
+    setText(this.skip, clock < RESULTS && clock - this.asked < ASK ? (this.shell.layout.box.coarse ? 'Tap' : 'Press') + ' again to skip' : '');
+    if (!this.phase(name)) return;
+    if (name === 'day') this.armed = performance.now() + GRACE;
+    if (name === 'results') { this.file(); this.shell.focus(this.again); }
+  }
+
+  press() {
+    if (this.landed || performance.now() < this.armed) return;
+    if (this.clock - this.asked < ASK) { this.clock = RESULTS; this.shell.sweep(); }
+    else this.asked = this.clock;
+    this.turn();
+  }
+
+  accept() {
+    if (this.landed) return false;
+    this.press();
+    return true;
+  }
+
+  home() { return this.landed ? this.again : null; }
+  back() { if (!this.landed) this.press(); else if (performance.now() >= this.armed) this.shell.hangar(); }
   paint(layer, w, high, time) {
-    const { settings, layout } = this.shell, { wide } = layout.box;
+    const { settings, layout } = this.shell, { wide } = layout.box, still = settings.reducedEffects;
+    if (this.scene === 'ending') {
+      this.clock += Math.max(0, Math.min(.25, time - this.seen));
+      this.seen = time;
+      this.turn();
+      ending(layer, w, high, this.clock, this.clock - NIGHT, { still });
+      return;
+    }
     const lone = { [AIRCRAFT[this.ship]]: wide ? [Math.min(w * .36 | 0, w - 480), (high >> 1) + 95] : [(w >> 1) + 5, high - 175] };
-    backdrop(layer, w, high, { time, still: settings.reducedEffects, strike: !this.won, away: this.won && (wide || high >= 560), lone });
+    backdrop(layer, w, high, { time, still, strike: !this.won, away: this.won && (wide || high >= 560), lone });
   }
 }

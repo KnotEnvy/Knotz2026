@@ -10,7 +10,7 @@ export class Cockpit {
       else node.addEventListener('click', () => shell.pause());
       return node;
     };
-    this.special = touch('touchBomb', 'bomb', 'Nova', 'bomb');
+    this.special = touch('touchBomb', 'bomb', 'Nova', 'nova');
     this.signal = h('p.unseen', { id: 'flightSignal', role: 'status' });
     this.keys = h('div.touch-controls', {}, touch('touchRoll', 'roll', 'Roll', 'roll'), touch('touchFocus', 'focus', 'Focus'), touch('touchPause', '', 'Pause', 'pause'), this.special);
     this.root = h('section', { id: 'playScreen', 'aria-label': 'Sortie', hidden: true }, this.keys, key('pauseButton', 'Pause', () => shell.pause(), { tabindex: '-1' }), this.signal);
@@ -22,7 +22,9 @@ export class Cockpit {
   update() {
     const { flight, game } = this.shell, page = flight.onPage;
     if (this.page !== page) { this.page = page; this.root.toggleAttribute('data-page', page); }
-    setText(this.special.lastChild, SHIPS[game.player.shipId].special);
+    const { special } = SHIPS[game.player.shipId];
+    setText(this.special.lastChild, special);
+    this.special.firstChild.className = 'art icon-' + special.toLowerCase();
     setText(this.signal, page ? '' : flight.readout.signal);
   }
 }

@@ -53,6 +53,8 @@ function drum(layer, digits, x, y, tint) {
   [...digits].forEach((ch, k) => { if (ch !== ' ') write(layer, ch, x + 8 + k * 11, y + 4, { ...BARE, align: .5, size: 'numeral', tint }); });
 }
 
+const chainLeft = game => game.combo < 1.05 ? 0 : Math.ceil(Math.max(0, Math.min(1, game._comboClock / 4)) * 13);
+
 function instruments(layer, x, y, wide, game) {
   const p = game.player, ready = p.wake >= .5, resting = p.rollCooldown > 0, chain = game.combo.toFixed(1).replace('.', '');
   panel(layer, 'board', x, y, wide, 115);
@@ -64,6 +66,8 @@ function instruments(layer, x, y, wide, game) {
   drum(layer, '×' + chain, x + 112, y + 44, amber[3]);
   layer.rect(x + 135, y + 55, 2, 2, ivory[5]);
   named(layer, 'CHAIN', x + 158, y + 47, 54);
+  layer.rect(x + 158, y + 63, 54, 4, NIGHT);
+  layer.rect(x + 159, y + 64, chainLeft(game) * 4, 2, amber[3]);
 }
 
 function controls(layer, x, y, wide, special) {
@@ -100,18 +104,21 @@ function dossier(layer, x, y, wide, game) {
     if (live) { layer.rect(right - 5, ty + 1, 5, 5, RED); layer.rect(end + 5, ty + 3, right - 11 - end, 1, INK_FAINT); }
   });
   rule(layer, 'pencil', x + 12, y + 126, across);
-  if (fallen) place(layer, STAMP, tagged(STAMP, 'cleared'), x + 118, y + 142);
+  if (fallen) place(layer, STAMP, tagged(STAMP, 'cleared'), x + wide - 114, y + 142);
   else paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
 }
 
 const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
+
+const topped = (game, model) => !game.practiceStage && model.record > 0 && game.score > model.record;
+const settle = age => age < .05 ? -4 : age < .1 ? -2 : 0;
 
 export function sidesKey({ game, model }, { x, y, w, h }) {
   const base = [w, h, x, y, model?.tone];
   if (w < WIDE || !game) return base.join();
   const p = game.player;
   return [...base, game.stage, Math.round(game.progress * 16), sighted(game), game.boss?.phase, game._transition > 0, p.shipId, p.level, p.escorts, p.sidewinder, p.signature, p.shield,
-    Math.ceil(26 * Math.min(1, (p.reflector || 0) / 6)), Math.round(p.wake * 32), p.wake >= .5, p.rollCooldown > 0, game.combo.toFixed(1), Math.floor(Math.max(model.best || 0, game.practiceStage ? 0 : game.score)), model.lesson, model.touch].join();
+    Math.ceil(26 * Math.min(1, (p.reflector || 0) / 6)), Math.round(p.wake * 32), p.wake >= .5, p.rollCooldown > 0, game.combo.toFixed(1), chainLeft(game), model.record, topped(game, model), model.lesson, settle(model.leafed), model.touch].join();
 }
 
 export function drawSides(layer, view, around) {
@@ -129,10 +136,10 @@ export function drawSides(layer, view, around) {
   place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
   instruments(layer, right, fy + 12, wide, game);
   panel(layer, 'tag', right, fy + 136, wide, 19);
-  const best = Math.floor(Math.max(model.best || 0, game.practiceStage ? 0 : game.score));
-  write(layer, best ? 'BEST ' + comma(best) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
+  if (topped(game, model)) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
+  else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
   if (model.touch) return;
   if (model.lesson && !sighted(game)) controls(layer, right, fy + 166, wide, SHIPS[game.player.shipId]?.special || 'NOVA');
-  else dossier(layer, right, fy + 166, wide, game);
+  else dossier(layer, right, fy + 166 + settle(model.leafed), wide, game);
 }

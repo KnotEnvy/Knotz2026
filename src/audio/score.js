@@ -37,7 +37,7 @@ class Deck {
   }
   begin(list, loop, at, offset = 0) { this.play({ list, loop, i: 0, c: 0 }, at, offset); return this; }
   part(t) { let found = this.parts[0]; for (const p of this.parts) if (p.from <= t + 1e-6) found = p; return found; }
-  boundary(t, beats) { const p = this.part(t), step = beats * this.beat; return p.start + Math.ceil((t + 0.012 - p.start) / step) * step; }
+  boundary(t, beats) { const p = this.part(t); if (!p) return t + 0.012; const step = beats * this.beat; return p.start + Math.ceil((t + 0.012 - p.start) / step) * step; }
   jump(list, t, beats) {
     const at = this.boundary(t, beats);
     for (const p of this.parts) if (p.from >= at - 1e-6) this.cut(p, p.from, 0.001); else if (p.end + 0.01 > at) { this.cut(p, at, 0.05); p.end = Math.min(p.end, at); }
@@ -131,11 +131,11 @@ export class Score {
     }
     if (!sector) { if (playing && !resting(playing)) this.to(null, t, { fade: 0.4 }); this.drift(at, t); return; }
     if (s.still && s.stage > 1) { if (!resting(playing) && playing !== sector.field && t >= this.rest - 1.3) this.loaded('interlude') && this.to('interlude', at, { fade: 0.3 }); return; }
-    if (resting(playing)) { if (this.loaded(sector.field)) this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t); return; }
+    if (resting(playing)) { if (this.loaded(sector.field)) this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t, playing === 'actbreak' ? 0.6 : undefined); return; }
     if (playing !== sector.field) { if (t < this.rest) return; if (this.loaded(sector.field)) this.begin(sector.field, at, t); else if (this.deck) this.to(null, t, { fade: 0.4 }); }
     else this.steer(s, t);
   }
-  begin(piece, at, t) { this.stinger?.stop(t, 0.25); this.level = 'engaged'; this.levelSince = this.quiet = at; this.to(piece, at, { fade: 0.25, mix: MIX[piece].engaged }); }
+  begin(piece, at, t, fade = 0.25) { this.stinger?.stop(t, 0.25); this.level = 'engaged'; this.levelSince = this.quiet = at; this.to(piece, at, { fade, mix: MIX[piece].engaged }); }
   restart(t) { if (this.deck && this.deck.piece !== 'title') this.to(null, t, { fade: 0.08 }); this.stinger?.stop(t, 0.08); this.wasBoss = this.cleared = false; this.cued = null; this.ended = null; this.rest = 0; }
   clock(t) {
     const deck = this.deck && !this.deck.over && this.deck.parts.length ? this.deck : null; if (!deck) return null;
