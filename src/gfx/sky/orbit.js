@@ -9,7 +9,6 @@ const SWAY = 0.02;
 const VEIL_TALL = 112;
 const BEATS = 6;
 const BEAT = 0.45;
-const GONE = 0.36;
 const WEST = 184;
 const SPAN = 304;
 const OVER = 16;
@@ -42,12 +41,12 @@ const VEIL =
 uniform float uTime;
 uniform sampler2D uVeil;
 uniform vec3 uCurtain[7];
-uniform int uVeilAt,uFade,uBeat;
+uniform int uVeilAt,uSet,uBeat;
 vec4 veil(int x,int up){
   int wide=textureSize(uVeil,0).x;
-  if(up<0||up>=${VEIL_TALL}) return vec4(0.);
-  int k=int(texelFetch(uVeil,ivec2(((x+uVeilAt)%wide+wide)%wide,(uBeat+1)*${VEIL_TALL}-1-up),0).a*8.+.5)-1;
-  return k<uFade?vec4(0.):vec4(uCurtain[k-uFade/2],1.);
+  if(up<0||up+uSet>=${VEIL_TALL}) return vec4(0.);
+  int k=int(texelFetch(uVeil,ivec2(((x+uVeilAt)%wide+wide)%wide,(uBeat+1)*${VEIL_TALL}-1-up-uSet),0).a*8.+.5)-1;
+  return k<0?vec4(0.):vec4(uCurtain[k],1.);
 }`;
 
 const FRAGMENT =
@@ -230,7 +229,7 @@ export class Orbit {
     gl.uniform3fv(u.uCurtain, k.curtain);
     gl.uniform1i(u.uMirror, mirror ? 1 : 0);
     gl.uniform1i(u.uVeilAt, this.options.veil - Math.floor(view.scroll * SWAY));
-    gl.uniform1i(u.uFade, mirror ? 0 : this.now.aurora < GONE ? 7 : Math.round((1 - this.now.aurora) * 7));
+    gl.uniform1i(u.uSet, mirror ? 0 : Math.round((1 - this.now.aurora) * VEIL_TALL));
     gl.uniform1i(u.uBeat, Math.floor(view.time / BEAT) % BEATS);
     if (mirror) return;
     const top = Math.round(this.now.top) - FOOT, west = this.options.middle + this.options.west;
