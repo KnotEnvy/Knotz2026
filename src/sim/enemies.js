@@ -38,8 +38,11 @@ const SHAPES = {
   interceptor: [oval(24, 24)],
   gunboat: [oval(24, 54)],
   boxBomber: [oval(60, 24), oval(22, 50)],
-  satellite: [oval(46, 22)],
-  skyAce: [oval(30, 28)],
+  satellite: [oval(46, 9), oval(15, 22, 0, -2)],
+  station: [
+    oval(166, 16, 0, 4), oval(47, 60, 0, 13), oval(20, 20, -72, 38), oval(20, 20, 72, 38), oval(24, 28, -126, 40), oval(24, 28, 126, 40),
+    oval(32, 28, -95, -40), oval(32, 28, 95, -40), oval(22, 20, -140, 4), oval(22, 20, 140, 4),
+  ],
   echo: [oval(30, 36)],
 };
 const POINT_BLANK = 150;

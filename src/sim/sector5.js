@@ -62,6 +62,7 @@ const BAY_OPEN = 0.45;
 const BOX_LEAD = 1.2;
 const BOMBER_CLIMB_SPEED = 170, BOMBER_DIVE_SPEED = 120;
 const ACE_DODGE_RANGE = 40, ACE_DODGE_TIME = 0.42, ACE_DODGE_SPEED = 360, ACE_DODGE_COOL = 1.2;
+const ACE_LEVEL = [[0, 0, 30, 28]], ACE_ROLLING = [[-2, 0, 14, 30]];
 const MAIN_GUN_SHOTS = new Set(['shot', 'lance', 'pierce']);
 const ACE_WIDE_THREAT = 0.7;
 export const VOID_BATTERY_WIDE_THREAT_S5 = 0.75;
@@ -276,6 +277,7 @@ export const sectorFive = {
       e.dodge = Math.max(0, e.dodge - h);
       e.lane = this._clamp(e.lane + e.dodgeDir * ACE_DODGE_SPEED * h, 50, 490);
     } else if (e.dodgeCool <= 0 && e.y > 30 && !leaving) this._aceLook(e);
+    e.shapes = e.dodge > 0 ? ACE_ROLLING : ACE_LEVEL;
     const ox = e.x, oy = e.y;
     e.y = leaving ? e.y - 300 * h : e.y + this._clamp(e.hoverY - e.y, -250 * h, 250 * h);
     e.x += (e.lane + e.amp * Math.sin(e.age * e.freq + e.phase) - e.x) * Math.min(1, h * (e.dodge > 0 ? 14 : 6));

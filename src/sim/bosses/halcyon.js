@@ -1,4 +1,5 @@
 import { LASER_WARN } from '../hazards.js';
+import { part, standing } from '../shapes.js';
 
 export const HALCYON_HP = 240000;
 const HALCYON_BAY_HP = 1800, HALCYON_SWAY = 24;
@@ -18,7 +19,10 @@ const EMP_LEAD = 0.6;
 const HALCYON_TAIL = 76;
 const HALCYON_BAYS = [[-123, 10], [0, 42], [123, 10]];
 const HALCYON_TIPS = [[240, 20], [232, 48], [216, 68], [198, 76], [178, 70]];
-const HALCYON_SHAPES = [[0, -4, 32, 128], [-124, -20, 120, 60], [124, -20, 120, 60], [-196, 12, 44, 60], [196, 12, 44, 60]];
+const HALCYON_PARTS = [
+  part(0, -4, 30, 128), part(-90, -36, 80, 44), part(90, -36, 80, 44), part(-148, -44, 34, 34), part(148, -44, 34, 34),
+  part(-90, 10, 58, 24, 3), part(90, 10, 58, 24, 3), part(-182, -28, 34, 38, 3), part(182, -28, 34, 38, 2), part(-198, 22, 40, 48, 3), part(198, 22, 40, 48, 2),
+];
 
 export const halcyon = {
   _halcyonMercy() {
@@ -30,7 +34,7 @@ export const halcyon = {
       1 + (HALCYON_BAY_RANK - 1) * this._clamp((this.threat - HALCYON_BAY_RANK_FROM) / (HALCYON_BAY_RANK_FULL - HALCYON_BAY_RANK_FROM), 0, 1);
     Object.assign(boss, {
       halcyon: true,
-      shapes: HALCYON_SHAPES,
+      shapes: standing(HALCYON_PARTS, 1),
       easeThreat: this.threat,
       bays: [],
       baysAlive: 0,
@@ -75,6 +79,7 @@ export const halcyon = {
   },
   _halcyonEnterPhase(e) {
     this._clearHazards();
+    e.shapes = standing(HALCYON_PARTS, e.phase);
     e.hangarAt = e.age + 2;
     if (e.phase === 2) {
       e.latticeAt = e.age + 1.6;

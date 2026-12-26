@@ -491,3 +491,22 @@ test("the Crown's final phase fires its amber counter-fan on alternate salvos (p
     [0, 16, 0, 16],
   );
 });
+
+test('a part shot off a mid-boss leaves nothing behind to hit or to fly into', () => {
+  const reach = [[1, -78, 26], [2, -63, -76], [3, -40, 20]];
+  for (const [stage, x, y] of reach) {
+    const g = quiet('kestrel', stage), e = g._enemy('mini', 270, 185, { hold: [185, 60] });
+    const touched = () => {
+      Object.assign(g.player, { x: e.x + x, y: e.y + y });
+      return [g._shotTouches(e, { x: e.x + x, y: e.y + y, r: 4 }), g._craftTouches(e)];
+    };
+    e.age = 3;
+    g._midBossStep(e, 0);
+    assert.deepEqual(touched(), [true, true], 'whole, sector ' + stage);
+    e.hp = e.maxHp * 0.6;
+    g._midBossStep(e, 0);
+    assert.equal(e.hurt, 1);
+    assert.deepEqual(touched(), [false, false], 'left part gone, sector ' + stage);
+    assert.ok(g._shotTouches(e, { x: e.x, y: e.y - 60, r: 4 }), 'the body still takes fire');
+  }
+});
