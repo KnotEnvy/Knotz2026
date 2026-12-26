@@ -24,7 +24,7 @@ export const arsenal = {
     for(let i=0;i<pairs;i++) {
       if(p.escorts<MAX_ESCORTS)p.escorts+=2;else converted++;
     }
-    this._syncEscortSlots(true);
+    this._syncEscortSlots();
     if(pairs>converted)this._event("escortJoin",p.x,p.y,p.escorts);
     if(converted)this._increasePower(converted);
     this._syncArsenal();
@@ -58,7 +58,7 @@ export const arsenal = {
     while(p.orbitals.length<count)p.orbitals.push({x:p.x,y:p.y,angle:0,cool:0,fire:0});
     p.orbitals.forEach((o,i)=>{o.angle=(p.orbitAngle||0)+i/count*Math.PI*2;});
   },
-  _syncEscortSlots(snapNew=false) {
+  _syncEscortSlots() {
     const p=this.player;
     while(p.escortSlots.length>p.escorts)p.escortSlots.pop();
     while(p.escortSlots.length<p.escorts) {
@@ -143,7 +143,6 @@ export const arsenal = {
   _fireEscorts() {
     const p=this.player;if(!p.escorts||p.empTime>0)return;
     const scale=1+(p.level-1)*.04;
-    this._escortVolley++;
     for(const slot of p.escortSlots) {
       const spread=p.focus?0:slot.side*(.035+slot.rank*.02);
       if(p.shipId==="kestrel") {

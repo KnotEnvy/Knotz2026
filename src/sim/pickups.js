@@ -114,7 +114,6 @@ export const pickups = {
     else if(item.type==="bomb") {
       if(p.bombs>=MAX_BOMBS){this._increasePower(1);reported="power";}else p.bombs++;
     }
-    else this._awardScore(Math.round(1500*this.combo));
     this._burst(item.x,item.y,22,"gold",140,"pickup");
     if(item.salvage){this.stats.salvageRecovered+=value;this.events.push({type:"salvageRecover",x:item.x,y:item.y,value:item.type,amount:value});}
     else this._event("pickup",item.x,item.y,reported);

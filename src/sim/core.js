@@ -27,7 +27,7 @@ export const core = {
     this.boss=null; this.events=[]; this._seed=20261942; this._acc=0;
     this._beatIndex=0; this._laneIndex=0; this._transition=0; this._transitionLength=INTERLUDE; this._fireClock=0; this._comboClock=0;
     this._id=0; this._heldBeat=null; this._last={}; this._hitAudioClock=0; this._missileClock=0; this._rollSerial=0;
-    this._sidewinderClock=0; this._signatureClock=0; this._escortVolley=0; this._bonusIndex=0;
+    this._sidewinderClock=0; this._signatureClock=0; this._bonusIndex=0;
     this._squads=new Map(); this._squadId=0;
     this._pickupId=0; this._scavengerCall=0; this._scavengerFlank=false; this.threat=0;
     this._hpScale=1;

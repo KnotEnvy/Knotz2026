@@ -76,7 +76,6 @@ export const sectorSix = {
     else if(pattern==="remixAces")this._spawnAces([150,390],lead);
     else if(pattern==="remixBox")this._spawnBox(true,p.x,3,lead);
     else if(pattern==="acePair"&&this.threat>=SECTOR_SIX_ELITE)this._spawnAces([80,175,270,365,460],lead,.3,rescue);
-    else if(pattern==="boxClimb"&&this.threat>=SECTOR_SIX_ELITE)this._spawnBox(true,p.x,4,lead);
     else return this._spawnSectorFiveBeat(pattern,drops);
     return true;
   },
@@ -89,8 +88,7 @@ export const sectorSix = {
   _initSectorSixEnemy(e,x,y,o) {
     if(e.type==="echo") {
       Object.assign(e,{style:o.style||this.player.weaponType,ship:o.ship||this.player.shipId,mirror:o.mirror??-1,ox:o.ox||0,oy:o.oy??ECHO_OFFSET,lag:o.lag??ECHO_DELAY,
-        trail:-1,leaveAt:o.leaveAt??ECHO_LIFE,x0:x,y0:y,hidden:true,phasing:true,fireAt:o.fireAt??ECHO_ENTER+.1,fireRate:o.fireRate??ECHO_FIRE,
-        laserId:0});
+        trail:-1,leaveAt:o.leaveAt??ECHO_LIFE,x0:x,y0:y,hidden:true,phasing:true,fireAt:o.fireAt??ECHO_ENTER+.1,fireRate:o.fireRate??ECHO_FIRE});
     } else if(e.type==="satellite") {
       Object.assign(e,{dir:o.dir||1,laserId:0,sweep:0,fireAt:o.fireAt??1.4,fireRate:o.fireRate??SAT_CYCLE,anchored:false});
     } else if(e.type==="station") {
@@ -128,9 +126,9 @@ export const sectorSix = {
   _spawnEchoes(specs,lead=null,rescue=false,stagger=.25,o={}) {
     const squad=o.bonus===false?0:this._newSquad(),style=this.player.weaponType,ship=this.player.shipId,out=[];
     specs.forEach(([mirror,ox,oy,lag],i)=>{
-      const [tx,ty]=this._echoTarget({mirror,ox,oy,lag});
+      const [tx]=this._echoTarget({mirror,ox,oy,lag});
       const e=this._enemy("echo",o.x0??tx,o.y0??-30,{style,ship,mirror,ox,oy,lag,squad,delay:i*stagger,
-        fireAt:ECHO_ENTER+.1+i*.15,rescue:(rescue||o.rescue)&&i===0});
+        fireAt:ECHO_ENTER+.1+i*.15,rescue:rescue&&i===0});
       if(i===0)this._tagDrop(e,lead);
       out.push(e);
     });
@@ -217,16 +215,14 @@ export const sectorSix = {
     const on=Math.max(.5,Math.abs(a1-a0)/rate),sweep=(a1-a0)/on;
     const bar={id:++this._hazardId,kind:"laser",rotating:true,orient:"r",pos:0,from:0,to:SAT_LASER_LEN,len:SAT_LASER_LEN,
       width:SAT_LASER_WIDTH,warn:SAT_WARN,on,age:0,state:"warn",void:false,frame:this._hazardId,
-      pivotX,pivotY,angle:a0,angle0:a0,angle1:a0+sweep*on,sweep,ownerId:e.id,lead:true,count:1,
-      span:[Math.min(startX,endX),Math.max(startX,endX)],spanY:p.y};
+      pivotX,pivotY,angle:a0,angle0:a0,angle1:a0+sweep*on,sweep,ownerId:e.id,lead:true,count:1};
     this.hazards.push(bar);e.laserId=bar.id;e.sweep=sweep;e.anchored=true;e.returnPass=true;
     this.events.push({type:"laserWarn",x:pivotX,y:pivotY,orient:"r",pos:a0,value:false,count:1,rotating:true,
       angle:a0,pivotX,pivotY,sweep,on,bars:[{orient:"r",pos:a0,from:0,to:SAT_LASER_LEN}]});
   },
   _satelliteReturn(e,last) {
     const a0=last.angle1,sweep=-last.sweep,on=last.on;
-    const bar={...last,id:++this._hazardId,frame:this._hazardId,age:0,state:"warn",angle:a0,angle0:a0,angle1:a0+sweep*on,sweep,
-      span:[...last.span],returnPass:true};
+    const bar={...last,id:++this._hazardId,frame:this._hazardId,age:0,state:"warn",angle:a0,angle0:a0,angle1:a0+sweep*on,sweep};
     this.hazards.push(bar);e.laserId=bar.id;e.sweep=sweep;e.anchored=true;e.returnPass=false;
     this.events.push({type:"laserWarn",x:bar.pivotX,y:bar.pivotY,orient:"r",pos:a0,value:false,count:1,rotating:true,
       angle:a0,pivotX:bar.pivotX,pivotY:bar.pivotY,sweep,on,returnPass:true,bars:[{orient:"r",pos:a0,from:0,to:SAT_LASER_LEN}]});

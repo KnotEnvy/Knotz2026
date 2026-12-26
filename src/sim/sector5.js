@@ -140,7 +140,7 @@ export const sectorFive = {
     } else if(e.type==="tailGunner"||e.type==="foundryBay") {
       Object.assign(e,{parentId:o.parent.id,ox:o.ox,oy:o.oy,x:o.parent.x+o.ox,y:o.parent.y+o.oy,angle:o.parent.angle||0});
       if(e.type==="tailGunner") {
-        Object.assign(e,{aim:o.parent.climb?Math.PI/2:Math.PI/2,burstLeft:0,burstClock:0,hidden:true});
+        Object.assign(e,{aim:Math.PI/2,burstLeft:0,burstClock:0,hidden:true});
         o.parent.gunners.push(e.id);o.parent.gunnersAlive++;
       } else {
         Object.assign(e,{launch:o.launch??2,open:0});

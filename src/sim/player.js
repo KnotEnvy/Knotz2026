@@ -51,10 +51,9 @@ export const player = {
     if(Math.hypot(p.x-oldX,p.y-oldY)>.01){p.headingX=p.x-oldX;p.headingY=p.y-oldY;}
     p.vx=(p.x-oldX)/h;p.vy=(p.y-oldY)/h;
     p.bank=(p.bank||0)+(this._clamp((p.x-oldX)/(h*360),-1,1)-(p.bank||0))*Math.min(1,h*10);
-    p.trail.push({x:p.x,y:p.y,life:.3,focus:p.focus});
+    p.trail.push({x:p.x,y:p.y,life:.3});
     if (p.trail.length>20) p.trail.shift();
     for (const q of p.trail) q.life-=h;
-    while (p.trail.length&&p.trail[0].life<=0) p.trail.shift();
     if (this._rand()<h*(p.focus?15:32))
       this._particle(p.x+this._range(-8,8),p.y+22,this._range(-12,12),this._range(60,150),.32,this._range(2,5),"cyan","engine");
   },

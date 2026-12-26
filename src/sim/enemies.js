@@ -71,13 +71,11 @@ export const enemies = {
     if(SECTOR_FIVE_TYPES.has(type))this._initSectorFiveEnemy(e,x,y,o);
     else if(SECTOR_SIX_TYPES.has(type))this._initSectorSixEnemy(e,x,y,o);
     else this._initSectorFourEnemy(e,x,y,o);
-    if(o.tag)e.tag=o.tag;
     if(o.squad){e.squad=o.squad;const squad=this._squads.get(o.squad);if(squad)squad.total++;}
     this.enemies.push(e);return e;
   },
   _actTwoScale(type) {
     const pop=POPCORN_HP_SCALE[this.stage],full=ACT_TWO_HP_SCALE[this.stage];
-    if(pop===undefined||full===undefined)return 1+Math.max(0,this.stage-ACT_TWO_STAGE)*.35;
     if(POPCORN_TYPES.has(type))return pop;
     return pop+(full-pop)*this._clamp((this.threat-LOW_THREAT)/(HEAVY_FULL_THREAT-LOW_THREAT),0,1)**HEAVY_EASE;
   },

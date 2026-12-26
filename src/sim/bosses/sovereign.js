@@ -61,14 +61,13 @@ export const sovereign = {
   },
   _theft() { const b=this.boss;return !!(b&&b.sovereign&&!b.dead&&b.phase===2); },
   _sovereignFire(e,h) {
-    const p=this.player,pace=this._sovereignPace();
+    const pace=this._sovereignPace();
     e.mirror=Math.min(1,e.mirror+h/1.4);
     if(e.phase===3)e.ballet=Math.min(1,e.ballet+h/1.5);
     if(!e.copied&&e.age>=3.4)this._sovereignCopy(e);
     if(e.age<3.6)return;
     const desperate=e.phase===3&&e.guard;
     if(!desperate&&e.age>=e.echoAt) {
-      e.echoes++;
       this._spawnEchoes([[1,0,300,.5],[-1,-40,400]],null,true,.3,{bonus:false,x0:e.x,y0:e.y+30});
       const rebuild=.4+.6*this._clamp(this.threat/RESCUE_THREAT_S6,0,1);
       e.echoAt=e.age+SOVEREIGN_ECHO_CYCLE*rebuild*this._bossPace()*(e.phase===3?1.3:1);

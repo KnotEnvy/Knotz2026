@@ -53,8 +53,7 @@ export const hazards = {
     near??=this._clamp(p.x+this._range(-150,150),60,480);
     const gaps=[near];
     if(gapCount>1)gaps.push(this._clamp(near+(near<270?1:-1)*this._range(170,260),60,480));
-    const band={id:++this._hazardId,kind:"flakBand",y,gaps,gapW:FLAK_GAP,warn,age:0,state:"mark",
-      spread:Math.round(FLAK_SPEED*FLAK_TTL)};
+    const band={id:++this._hazardId,kind:"flakBand",y,gaps,gapW:FLAK_GAP,warn,age:0,state:"mark"};
     this.hazards.push(band);
     this.events.push({type:"flakMark",x:270,y,value:gaps.length,gaps:[...gaps],gapW:FLAK_GAP,warn});
     return band;
