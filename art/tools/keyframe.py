@@ -37,7 +37,7 @@ class Scene:
         self.image = None
 
     def open_water(self, scroll=60):
-        bank = frames("world/water_shoal")[0][..., 0]
+        bank = np.vstack(frames("world/water_shoal"))[..., 0]
         self.depth = np.roll(bank, scroll, 0)[:H].copy()
 
     def chunk(self, name, x, y):
@@ -207,7 +207,7 @@ def compose(time=2.0):
     s.surface(time)
     s.shade[:] = 0
     s.put(boat, bx, by)
-    s.put(frames("enemies/deck_turret")[9], bx, by + 11)
+    s.put(frames("enemies/deck_turret")[9], bx, by + 10)
 
     s.shadow(bomber[1], 78 + 15, 92 + 21)
     s.shadow(player, px + 13, py + 18)

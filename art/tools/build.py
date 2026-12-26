@@ -97,14 +97,39 @@ def bomber():
     mod.frames = single
 
 
-def gunboat():
-    from craft.gunboat import MOUNT
-    x, y = project((*MOUNT, 6.4), forge.spin(180), (18.5, 40))
-    craft("gunboat", "enemies", [100], [("level", 0, 0)], ["waterline", "hull", "deck", "super", "glow"], pivots=[("pivot", [(0, 18, 40)]), ("turret", [(0, x, y)])])
+FIRES = [(3, ["..2..", ".232.", ".343.", "24542", "1355.", ".243.", "..21."]), (2, [".2..", "243.", "3542", "1343", ".21."]), (2, ["..2.", ".343", "2454", ".321"])]
+
+
+def gunboat(name="gunboat", heading=180):
+    mod = importlib.import_module("craft.gunboat")
+    single, centre = mod.frames, (23.5, 40)
+    turns = mod.turns(heading)
+    mod.frames = lambda: single(heading)
+
+    def burn(lit, bare):
+        for k in range(6, 9):
+            for n, wound in enumerate(mod.WOUNDS):
+                wide, rows = FIRES[n]
+                x, y = project(wound, turns[k], centre)
+                shift = (0, 1, -1)[(k + n) % 3]
+                rows = [r[::-1] for r in rows] if (k + n) % 2 else rows
+                hot = {c: ("fire", min(6, max(1, int(c) + shift))) for c in "12345"}
+                for r in (lit[k], bare[k]):
+                    keep = r.ramp.copy()
+                    forge.touch(r, rows, (x - wide + 1, y - len(rows) + 2), hot, layer="glow")
+                    r.ramp[keep == ""] = ""
+    seat = [(k, *project((*mod.MOUNT, 6.4), t, centre)) for k, t in enumerate(turns)]
+    craft("gunboat", "enemies", [260, 220, 260, 260, 220, 260, 90, 90, 90, 100], [("level", 0, 5), ("damaged", 6, 8), ("wreck", 9, 9)],
+          ["waterline", "hull", "deck", "super", "damage", "glow"], name=name, pivots=[("pivot", [(0, 23, 40)]), ("turret", seat)], finish=burn)
+    mod.frames = single
+
+
+def gunboat_north():
+    gunboat("gunboat_north", 0)
 
 
 def deck_turret():
-    craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 14, 16)])])
+    craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
 
 def effects():
@@ -123,7 +148,7 @@ def lettering_sheets():
                     [(f"u{ord(c):04x}", i, i) for i, c in enumerate(order)], (), FLEET)
 
 
-JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
 JOBS.update({**build_world.JOBS, **build_fx.JOBS})
 
 
