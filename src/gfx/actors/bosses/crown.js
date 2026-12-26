@@ -11,13 +11,14 @@ const HULL = art('bosses/crown'), HEAT = art('bosses/crown_glow'), LAMPS = art('
   CRACKS = art('bosses/crown_cracks');
 const TINE = art('bosses/crown_tine'), ORB = art('bosses/crown_eye'), LID = art('bosses/crown_lid'),
   JEWEL = art('bosses/crown_jewel'), BROW = art('bosses/crown_brow');
-const BEAM = art('bosses/crown_beam'), FLARE = art('bosses/crown_flare'), SCAR = art('bosses/crown_scar'),
-  MOTE = art('bosses/crown_mote'), SIGIL = art('bosses/crown_sigil'), VAPOUR = art('bosses/crown_vapour'),
-  EDGE = art('bosses/crown_lance'), ARC = art('bosses/crown_arc');
+const BEAM = art('bosses/crown_beam'), MOUTH = art('bosses/crown_mouth'), SCAR = art('bosses/crown_scar'),
+  MOTE = art('bosses/crown_mote'), VAPOUR = art('bosses/crown_vapour'), SPRAY = art('bosses/crown_spray'),
+  EDGE = art('bosses/crown_lance'), TRAIL = art('bosses/crown_trail'), ARC = art('bosses/crown_arc');
 const BURST = art('bosses/crown_burst'), SHARD = art('bosses/crown_shard');
 const PIECE = arts('bosses/crown_piece_', ['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s']);
 
 const LIFT = 30, ARRIVE = 2.8, WAKE = 2.1, HALF = 12, OPEN = 34, SHUT = 26, FLOOR = 450, SIDES = [-1, 1];
+const PRISMS = 14, FACET = [6, 10, 14], NECK = 40, TILE = 64;
 const MURK = [150, 140, 200], LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff', MOON = '#fff0dc';
 const BREAKUP = [
   { sprite: PIECE.iris, vx: 0, vy: 16, at: 0, fall: 0.7, burn: 0.5, sink: 1.2, size: 2 },
@@ -84,11 +85,26 @@ function feed(layer, eye, tines, look, beat) {
   }
 }
 
-function edges(layer, x, top, frame) {
-  for (let y = top; y < FLOOR; y += 32) {
-    layer.sprite(EDGE, frame, x - HALF, y);
-    layer.sprite(EDGE, frame, x + HALF, y, FLIP);
-  }
+function edges(layer, x, top, since, look, all, lit) {
+  const tall = FLOOR - top, run = 22 * since + 75 * since ** 3, speed = 22 + 225 * since * since,
+    [prism] = EDGE.tag(look), trail = TRAIL.tag(look)[0] + (speed < 60 ? 0 : speed < 250 ? 1 : speed < 375 ? 2 : 3),
+    pulse = top + ((since * 330) % (tall + 90));
+  for (const side of SIDES)
+    for (let i = 0; i < PRISMS; i++) {
+      if (!all && i % 3 === 2) continue;
+      const n = i + (side > 0 ? 40 : 0), size = Math.floor(noise(n, 7) * 3),
+        from = ((i + noise(n, 5) * 0.8) / PRISMS) * tall - run * (0.75 + size * 0.2 + noise(n, 9) * 0.15),
+        y = top + Math.floor(((from % tall) + tall) % tall), flags = side > 0 ? FLIP : 0;
+      layer.sprite(EDGE, prism + size * 2 + (lit || Math.abs(y - pulse) < 14 ? 1 : 0), x + side * HALF, y, flags);
+      layer.sprite(TRAIL, trail, x + side * HALF, y + FACET[size], flags);
+    }
+}
+
+function thrown(view, x, top, look, beat) {
+  for (const side of SIDES)
+    for (let y = top + 6, n = 0; y < FLOOR; y += 32, n++)
+      if (wet(view, x + side * (HALF + 4), y + 16))
+        view.low.sprite(SPRAY, SPRAY.tag(look + (noise(n, side) < 0.5 ? '_a' : '_b'))[0] + beat, x + side * HALF, y, side < 0 ? FLIP : 0);
 }
 
 function lane(s, b, view, eye) {
@@ -96,39 +112,43 @@ function lane(s, b, view, eye) {
   if (!l || l.cancelled || age < l.startsAt || age >= l.endsAt + 0.2) return;
   const x = view.px(l.x), top = view.px(l.y), tall = FLOOR - top, time = view.time;
   if (age >= l.endsAt) {
-    const [from] = BEAM.tag('fade'), frame = from + Math.min(2, Math.floor(((age - l.endsAt) / 0.2) * 3));
-    for (let y = top + 16; y < FLOOR + 16; y += 32) bullets.whole(BEAM, frame, x, y);
+    const frame = BEAM.tag('fade')[0] + Math.min(2, Math.floor(((age - l.endsAt) / 0.2) * 3));
+    for (let y = top; y < FLOOR; y += TILE) bullets.sprite(BEAM, frame, x, y);
+    thrown(view, x, top, 'fall', age - l.endsAt < 0.1 ? 0 : 1);
     return;
   }
   if (age >= l.firesAt) {
-    for (let y = top + 16, n = 0; y < FLOOR + 16; y += 32, n++) bullets.whole(BEAM, BEAM.at(time + n * 0.04, 'run'), x, y);
-    bullets.whole(FLARE, FLARE.at(time, 'burn'), x, top + 9);
+    const beat = Math.floor(time * 25) % 8, frame = age - l.firesAt < 0.05 ? BEAM.tag('snap')[0] + (beat & 1) : BEAM.tag('run')[0] + beat;
+    for (let y = top + NECK; y < FLOOR; y += TILE) bullets.sprite(BEAM, frame, x, y);
+    bullets.sprite(MOUTH, MOUTH.tag('burn')[0] + beat, x, top);
     for (let y = top + 50; y < FLOOR; y += 80) light.add(x, y, 100, PALE, 0.7);
     feed(bullets, eye, s.tines, 1, Math.floor(time * 16));
+    if (age - l.firesAt < 0.1) thrown(view, x, top, 'rise', age - l.firesAt < 0.05 ? 0 : 1);
+    else thrown(view, x, top, 'boil', Math.floor(time * 14) % 4);
     for (let i = 0; i < 2; i++) {
       const y = top + 24 + fx.random(tall - 24), side = fx.random() < 0.5 ? -1 : 1;
       if (!wet(view, x, y)) continue;
       sea.splat(x + side * fx.random(8, 13), y, 3, 5, { up: 0.32, foam: 0.55, air: 0.3 });
-      if (fx.random() < 0.55) breath(view, x + side * 13, y, side);
+      if (fx.random() < 0.12) breath(view, x + side * 15, y, side);
     }
     return;
   }
   const locked = age >= l.locksAt,
     k = locked ? (age - l.locksAt) / (l.firesAt - l.locksAt) : (age - l.startsAt) / (l.locksAt - l.startsAt);
-  const rate = locked ? 150 + k * 160 : 70, count = locked ? 12 : 8;
+  const rate = locked ? 150 + k * 160 : 70, count = locked ? 10 : 5;
   for (let i = 0; i < count; i++) {
     const y = FLOOR - ((time * rate * (0.7 + noise(i, 1) * 0.6) + noise(i, 2) * tall) % tall);
     const pull = locked ? 1 - ((FLOOR - y) / tall) * 0.2 : 1;
     low.whole(MOTE, MOTE.at(time + noise(i, 4), 'rise'), Math.round(x + (noise(i, 3) * 2 - 1) * (HALF - 3) * pull), Math.round(y));
   }
   if (!locked) {
-    edges(low, x, top, EDGE.tag('aim')[0] + (Math.floor(time * 8) % 4));
+    edges(low, x, top, age - l.startsAt, 'aim', false, age - l.startsAt < 0.07);
     for (let y = top + 50; y < FLOOR; y += 110) light.add(x, y, 70, LAMP, 0.22 + k * 0.14);
     return;
   }
   const late = k > 0.72;
-  edges(low, x, top, late ? EDGE.tag('late')[0] + (Math.floor(age * 16) % 2) : EDGE.tag('lock')[0] + (Math.floor(time * 16) % 4));
-  low.whole(SIGIL, age - l.locksAt < 0.14 ? SIGIL.at(age - l.locksAt, 'form', false) : SIGIL.at(age, 'held'), x, top + 8);
+  edges(low, x, top, age - l.startsAt, late ? 'late' : 'lock', true, age - l.locksAt < 0.07 || (late && Math.floor(age * 16) % 2 === 0));
+  low.sprite(MOUTH, MOUTH.tag('kindle')[0] + Math.min(4, Math.floor(k * 5)), x, top);
   feed(low, eye, s.tines, k > 0.5 ? 1 : 0, Math.floor(time * 12));
   for (let y = top + 50; y < FLOOR; y += 90) light.add(x, y, 90, ROSE, 0.28 + k * 0.32);
   if (fx.random() < view.dt * 14 * k) {
@@ -147,7 +167,7 @@ function scarred(view, x, top) {
       const k = w.age / 1.5, [from, to] = SCAR.tag('close');
       if (k >= 1) return false;
       const frame = from + Math.min(to - from, Math.floor(k * (to - from + 1))), px = Math.round(w.x);
-      for (let y = Math.round(w.y) + 30; y < FLOOR + 16; y += 32) if (wet(v, px, y)) v.sea.glow.frame(SCAR, SCAR.glow[frame], px, y);
+      for (let y = Math.round(w.y) + 6; y < FLOOR; y += 32) if (wet(v, px, y + 16)) v.sea.glow.frame(SCAR, SCAR.glow[frame], px, y);
       if (k < 0.5) for (let y = Math.round(w.y) + 40; y < FLOOR; y += 110) v.light.add(px, y, 80, LAMP, 0.6 * (1 - k * 2));
       return true;
     },
@@ -199,7 +219,7 @@ function lancers(s, b, view, x, y, lift, eye) {
           n * 0.03,
           (v, px, qy) => {
             v.sea.splat(px, qy, 9, 6, { up: 0.4, foam: 0.6, air: 0.4 });
-            for (const side of SIDES) breath(v, px + side * 12, qy, side);
+            breath(v, px + (qy & 1 ? 14 : -14), qy, qy & 1 ? 1 : -1);
           },
           s.gate[0],
           py,

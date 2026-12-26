@@ -187,86 +187,6 @@ def brow(pal):
     return s
 
 
-def beam(pal):
-    """The lance: a white core in violet sheaths, ribs of it running down the lane, and its edges torn like a saw."""
-    w, h = 29, 32
-    yy, xx = np.mgrid[0:h, 0:w]
-    c = w // 2
-    lamp, orchid = pal.ramp("lamp"), pal.ramp("orchid")
-    s = Sheet("bosses", "crown_beam", w, h, pal)
-    for k in range(4):
-        img = blank(w, h)
-        off = np.abs(xx - c)
-        run = (yy - k * 8) % 16
-        saw = np.where(run < 8, run, 16 - run) * .25
-        put(img, off <= 12 + saw - 1, lamp[1])
-        put(img, off <= 10 + saw * .5, lamp[2])
-        put(img, off <= 8, lamp[3])
-        put(img, off <= 6, orchid[4])
-        rib = ((yy - k * 8 - off * 1.4) % 16) < 2.4
-        put(img, rib & (off <= 6), lamp[3])
-        put(img, rib & (off > 6) & (off <= 9), lamp[2])
-        s.frame({"glow": img}, 40)
-    for k, (reach, tone) in enumerate(((11, 2), (8, 2), (5, 1))):
-        img = blank(w, h)
-        off = np.abs(xx - c)
-        wob = np.round(np.sin((yy + k * 5) * .55) * 1.2)
-        put(img, off + wob <= reach, lamp[tone - 1] if tone > 1 else lamp[0])
-        put(img, off + wob <= reach - 3, lamp[tone])
-        put(img, (off + wob <= reach - 6) & ((yy + k * 3) % 5 < 3), lamp[3] if k == 0 else lamp[2])
-        s.frame({"glow": img}, 60)
-    s.tag("run", 0, 3)
-    s.tag("fade", 4, 6)
-    return s
-
-
-def flare(pal):
-    """Where the lance leaves the gate: a hot fan spreading into the beam."""
-    w, h = 45, 27
-    yy, xx = np.mgrid[0:h, 0:w]
-    c = w // 2
-    lamp, orchid = pal.ramp("lamp"), pal.ramp("orchid")
-    s = Sheet("bosses", "crown_flare", w, h, pal)
-    for k in range(2):
-        img = blank(w, h)
-        d = np.hypot((xx - c) * .62, yy - 6)
-        spike = (np.abs(yy - 6) < 2 - np.abs(xx - c) * .09) & (np.abs(xx - c) < 22 - k * 3)
-        put(img, (d < 12 + k) | spike, lamp[2])
-        put(img, d < 9.5 + k, lamp[3])
-        put(img, (d < 7) | (spike & (np.abs(xx - c) < 12)), orchid[4])
-        put(img, (yy > 14) & (np.abs(xx - c) > 12 + (yy - 14) * .1), (0, 0, 0))
-        img[(yy > 14) & (np.abs(xx - c) > 12)] = 0
-        s.frame({"glow": img}, 50)
-    s.tag("burn", 0, 1)
-    return s
-
-
-SCAR = [(2, 3, 3), (7, 12, 4), (3, 22, 3), (8, 29, 2), (22, 5, 4), (25, 16, 3), (21, 26, 3), (26, 30, 2), (13, 8, 2), (15, 20, 2)]
-
-
-def scar(pal):
-    """What the lance leaves on the water: two torn lips of light with the dark between them, closing by pieces."""
-    w, h = 29, 32
-    yy, xx = np.mgrid[0:h, 0:w]
-    lamp, orchid, abyss = pal.ramp("lamp"), pal.ramp("orchid"), pal.ramp("abyss")
-    s = Sheet("bosses", "crown_scar", w, h, pal)
-    for k, (count, tone, lane) in enumerate(((10, 3, True), (8, 2, True), (6, 2, False), (3, 1, False))):
-        img = blank(w, h)
-        if lane:
-            trench = np.abs(xx - w // 2) < 9 - k * 3 + np.round(np.sin(yy * .7) * 1.2)
-            put(img, trench, abyss[0])
-        for x, y, r in SCAR[:count]:
-            dy = (yy - y + h // 2) % h - h // 2
-            lip = np.abs(xx - x) / (r * .8) + np.abs(dy) / (r * 1.8) < 1
-            put(img, lip, lamp[max(tone - 1, 0)])
-            put(img, lip & (np.abs(xx - x) < r * .4) & (np.abs(dy) < r), lamp[tone])
-            if k == 0:
-                put(img, lip & (xx == x) & (np.abs(dy) < r * .6), orchid[4])
-        s.frame({"glow": img}, 200)
-    s.tag("close", 0, 3)
-    return s
-
-
 def mote(pal):
     """Light drawn up the lane toward the gate before the lance fires: small splinters of it."""
     w, h = 7, 11
@@ -282,25 +202,6 @@ def mote(pal):
             put(img, body & (xx == 3) & (np.abs(yy - 5) < 3), orchid[4])
         s.frame({"glow": img}, 80)
     s.tag("rise", 0, 2)
-    return s
-
-
-def sigil(pal):
-    """The lock: a bar of light thrown between the two towers with a point hanging from it, aimed down the lane."""
-    w, h = 31, 17
-    yy, xx = np.mgrid[0:h, 0:w]
-    c = w // 2
-    lamp, orchid, danger = pal.ramp("lamp"), pal.ramp("orchid"), pal.ramp("danger")
-    s = Sheet("bosses", "crown_sigil", w, h, pal)
-    for k, (span, drop, hot) in enumerate(((6, 0, 0), (11, 3, 0), (15, 8, 1), (15, 8, 2))):
-        img = blank(w, h)
-        bar = (np.abs(xx - c) <= span) & (np.abs(yy - 3) <= 1)
-        point = (yy > 4) & (yy <= 4 + drop) & (np.abs(xx - c) <= (4 + drop - yy) * .7 + .5)
-        put(img, bar | point, danger[2] if hot else lamp[2])
-        put(img, (bar & (yy == 3)) | (point & (np.abs(xx - c) < 2)), danger[4] if hot > 1 else danger[3] if hot else lamp[3])
-        s.frame({"glow": img}, 70)
-    s.tag("form", 0, 1)
-    s.tag("held", 2, 3)
     return s
 
 
@@ -330,4 +231,4 @@ def vapour(pal):
 
 def build():
     pal = Palette(*PALETTE)
-    return [lancer(pal), orb(pal), lids(pal), jewel(pal), brow(pal), beam(pal), flare(pal), scar(pal), mote(pal), sigil(pal), vapour(pal)] + crown_end.build(Palette(*PALETTE))
+    return [lancer(pal), orb(pal), lids(pal), jewel(pal), brow(pal), mote(pal), vapour(pal)] + crown_end.build(Palette(*PALETTE))
