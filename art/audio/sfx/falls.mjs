@@ -1,5 +1,4 @@
 import { Patch, TAU, exp, fall, hump, pop } from './kit.mjs';
-import { smack, splash } from './impacts.mjs';
 import { anvil, clank, ease, glide, grain, swell } from './bosses.mjs';
 import { bubbles, lift } from './shape.mjs';
 
@@ -50,7 +49,7 @@ function fabric(r) {
     p.hiss(t => ease(t / 0.01) * (1 - ease((t - len * 0.7) / (len * 0.3))) * thread(t) ** 1.4, null, { gain, at, len, pan, wide: !pan, sweep: ['bp', glide(top, 1900, len), 0.4] });
   for (const [at, f, pan] of [[0.06, 2500, -0.4], [0.13, 1900, 0.5], [0.24, 2900, 0.2], [0.41, 1600, -0.6]])
     p.tone(t => f * (0.5 + 0.5 * exp(t, 0.05)) * (1 + 0.03 * Math.sin(TAU * 60 * t)), pop(0.06, 0.001), { gain: 0.5, at, len: 0.35, pan, wave: 2 });
-  for (const [at, pan] of [[0.05, -0.5], [0.12, 0.1], [0.19, 0.55], [0.3, -0.3], [0.38, 0.4]]) clank(p, r, at, 0.7 * j(r, 0.3), 780 * j(r, 0.25), 0.022);
+  for (const at of [0.05, 0.12, 0.19, 0.3, 0.38]) clank(p, r, at, 0.7 * j(r, 0.3), 780 * j(r, 0.25), 0.022);
   for (const [from, to, pan, at, len] of [[23, 9, -0.6, 0.12, 0.62], [19, 7, 0.6, 0.2, 0.72]]) {
     let turn = 0;
     p.hiss(t => { turn += (from + (to - from) * t / len) / 48000; return ease(t / 0.1) * (1 - ease((t - len + 0.08) / 0.08)) * (0.5 + 0.5 * Math.sin(TAU * turn)) ** 2; }, null, { gain: 1.3, at, len, pan, sweep: ['bp', glide(1900, 700, len), 0.4] });
