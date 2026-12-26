@@ -101,10 +101,7 @@ export const bossFrame = {
       if (e.leviathan) this._leviathanEnterPhase(e);
       else if (e.halcyon) this._halcyonEnterPhase(e);
       else if (e.sovereign) this._sovereignEnterPhase(e);
-      else if (this.stage < ACT_TWO_STAGE) {
-        const tokens = this._actOneRecovery(e, []);
-        if (tokens.length) this._dropMany(e.x, e.y + 40, tokens);
-      }
+      if (!e.leviathan) this._phaseGifts(e);
     }
     if (e.phase === 3 && e.guard && this._bossUnlocked(e)) this._dropGuard(e);
     if (this.stage <= 3 && !e.tell && e.age > 2.8 && e.age >= e.fireAt - BOSS_TELL) {
@@ -121,6 +118,11 @@ export const bossFrame = {
       if (e.tell) e.tell = null;
       e.fireAt = e.age + (FLAGSHIPS[this.stage].cadence[e.phase - 1] * ACT_ONE_BOSS_PACE_BASE) / (1 + ACT_ONE_BOSS_PACE_K * this.threat);
     }
+  },
+  _phaseGifts(e) {
+    const gifts = this.stage < ACT_TWO_STAGE ? this._actOneRecovery(e, []) : [];
+    if (!this.player.shield) gifts.unshift('shield');
+    if (gifts.length) this._dropMany(e.x, e.y + 40, gifts);
   },
   _bossFire(e) {
     const phase = e.phase, stage = this.stage;

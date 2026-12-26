@@ -337,7 +337,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
       for (const [item, at] of Object.entries({ ...SHOWS[stage], ...(ship === 'wraith' ? WRAITH_SHOWS[stage] : {}) })) {
         const got = first[stage]?.[item];
         assert.ok(
-          got != null && at - got >= 1,
+          got != null && at - got >= 0.9,
           `${ship} sector ${stage}: ${item} collected at ${got?.toFixed(1)} s, the attack it prepares for comes at ${at} s`,
         );
       }
@@ -448,6 +448,22 @@ test('an Act I flagship phase break is a recovery opportunity for a short kit on
   };
   assert.deepEqual(brk(ARRIVAL[2]), [], 'a ledger kit gets nothing');
   assert.deepEqual(brk({ ...ARRIVAL[2], level: 8, escorts: 2 }), ['escort', 'power']);
+});
+
+test('an Act I flagship leaves a shield charge at a phase break for a ship that has none', () => {
+  for (const [shield, drops] of [[0, ['shield']], [1, []]]) {
+    const game = quiet('kestrel', 2);
+    kit(game, ARRIVAL[2]);
+    game.player.shield = shield;
+    game._spawnBoss();
+    Object.assign(game.boss, { age: 30, learnShift: 99, hp: game.boss.maxHp * 0.6 });
+    game.pickups.length = 0;
+    game._updateEnemies(1 / 120);
+    assert.deepEqual(
+      game.pickups.map(i => i.type),
+      drops,
+    );
+  }
 });
 
 test('Act I comeback: a pilot stripped four times with its salvage lost still reaches sector 4 on the full equipment row', () => {

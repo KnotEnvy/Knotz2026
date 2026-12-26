@@ -1,3 +1,4 @@
+import { FIELD_TOP } from './constants.js';
 import { FLAK_WARN } from './hazards.js';
 import { LOW_THREAT } from './threat.js';
 
@@ -274,7 +275,7 @@ export const sectorFive = {
     e.open = e.launch < BAY_OPEN ? Math.min(1, 1 - e.launch / BAY_OPEN) : Math.max(0, e.open - h * 2.5);
     if (e.launch > 0) return;
     if (deck) this._halcyonLaunch(e, parent);
-    else if (e.y > 20 && e.y < 600) {
+    else if (e.y > FIELD_TOP && e.y < 600) {
       this._launchDrones(e, 2 + (this._volley() > 0.7 ? 1 : 0));
       e.launch = BAY_CYCLE * this._pace();
     } else e.launch = 0.25;

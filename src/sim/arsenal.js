@@ -4,7 +4,11 @@ import { SHIELD_CAP } from './player.js';
 const STREAM_CEILING = 8;
 const OVERPOWER_DAMAGE = 0.06;
 export const MAX_ESCORTS = 6;
-export const ESCORT_BERTH = { kestrel: 44, manta: 52, wraith: 42 };
+const ESCORT_BERTHS = {
+  kestrel: [[54, 20], [50, 54], [24, 66]],
+  manta: [[60, 18], [54, 52], [24, 62]],
+  wraith: [[54, 20], [50, 54], [24, 72]],
+};
 const ORBIT_RADIUS = 46;
 export const ORBITAL_COOL = 0.6,
   GHOST_REST = 2.6;
@@ -72,6 +76,10 @@ export const arsenal = {
     p.orbitals.forEach((o, i) => {
       o.angle = (p.orbitAngle || 0) + (i / count) * Math.PI * 2;
     });
+  },
+  _escortBerth({ side, rank }) {
+    const p = this.player, [ox, oy] = p.focus ? [20 + rank * 13, -8 - rank * 12] : ESCORT_BERTHS[p.shipId][rank];
+    return [p.x + side * ox, p.y + oy];
   },
   _syncEscortSlots() {
     const p = this.player;
@@ -338,9 +346,8 @@ export const arsenal = {
     }
     this._syncEscortSlots();
     for (const slot of p.escortSlots) {
-      const tx = p.focus ? p.x + slot.side * (20 + slot.rank * 13) : p.x + slot.side * (ESCORT_BERTH[p.shipId] + slot.rank * 22);
-      const ty = p.focus ? p.y - 8 - slot.rank * 12 : p.y + 12 + slot.rank * 26;
-      const k = Math.min(1, h * (10 - slot.rank * 2));
+      const [tx, ty] = this._escortBerth(slot);
+      const k = Math.min(1, h * (15 - slot.rank * 2));
       slot.x += (this._clamp(tx, 12, 528) - slot.x) * k;
       slot.y += (ty - slot.y) * k;
     }

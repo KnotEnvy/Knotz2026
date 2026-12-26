@@ -514,7 +514,7 @@ test('the authored sector plays every beat: hulls, squadrons, gunboats, minefiel
   );
   assert.ok(count(events, 'squadronEnter') >= 18);
   assert.ok(count(events, 'squadronBonus') >= 15, 'the reference kit melts the squadrons');
-  assert.equal(count(events, 'lane'), 5);
+  assert.equal(count(events, 'lane'), 10);
   assert.equal(count(events, 'hullDown'), 2, 'the reference kit sinks both hulls');
   assert.ok(count(events, 'flakEat') > 0, 'the Kestrel flak screen eats bullets');
   assert.ok(peak < ACT_TWO_BULLET_CAP);

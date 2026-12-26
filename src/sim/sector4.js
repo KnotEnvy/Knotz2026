@@ -1,3 +1,4 @@
+import { FIELD_TOP } from './constants.js';
 import { SECOND_BURST_THREAT } from './squadrons.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
@@ -155,7 +156,7 @@ export const sectorFour = {
     e.y += e.vy * h;
     e.x = e.baseX + e.amp * Math.sin(e.age * e.freq + e.phase);
     e.fuse -= h;
-    if (e.fuse > 0) return;
+    if (e.fuse > 0 || e.y < FIELD_TOP) return;
     this._radial(e.x, e.y, 12 + Math.round(6 * this._volley()), this._vel(145), e.seed * Math.PI * 2, 'magenta', 4.6);
     this._eventCoalesced('mineBurst', e.x, e.y);
     e.dead = true;

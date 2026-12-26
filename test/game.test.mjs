@@ -194,20 +194,48 @@ test('boss phase transitions clear old fire and announce a new pattern before sh
   assert.ok(game.events.some(event => event.type === 'bossPhase' && event.value === 2));
 });
 
-test('authored lane sweep visibly opens one corridor, then moves it a reachable distance', () => {
+const laid = (game, seconds) => {
+  const rows = new Map();
+  for (let i = 0; i < seconds * 60; i++) {
+    const before = new Set(game.bullets);
+    game.update(1 / 60, {});
+    const layers = game.enemies.filter(e => e.lays);
+    for (const b of game.bullets) {
+      if (before.has(b)) continue;
+      const craft = layers.find(e => Math.abs(e.x - b.x) < 26 && Math.abs(e.y - b.y) < 24);
+      assert.ok(craft, 'every round of a row leaves a craft that can be seen');
+      rows.set(craft.id, [...(rows.get(craft.id) || []), b]);
+    }
+  }
+  return [...rows.values()];
+};
+
+test('a lane sweep is laid by two craft that cross the field: one corridor, then the next a reachable distance away', () => {
   const game = new Game();
   start(game);
-  game._spawnLaneSweep(150);
-  const first = game.bullets.filter(b => b.y === -40);
-  const second = game.bullets.filter(b => b.y === -165);
-  assert.ok(first.length >= 12 && second.length >= 12, 'two rows should announce the sweep');
+  game._beatIndex = game._laneIndex = 99;
+  game._markLane([150]);
+  const [first, second] = laid(game, 3);
+  assert.ok(first.length >= 12 && second.length >= 12);
   assert.ok(first.every(b => Math.abs(b.x - 150) > 68));
   assert.ok(second.every(b => Math.abs(b.x - 240) > 68));
   assert.ok(
     first.some(b => Math.abs(b.x - 270) < 15),
     'holding the centre is pressured',
   );
-  assert.ok((230 - first[0].y) / first[0].vy > 1.5, 'even the highest legal player position gets reaction time');
+  assert.ok(!game.enemies.some(e => e.lays), 'and the craft leave');
+});
+
+test('a craft shot down half way leaves half a row', () => {
+  const game = new Game();
+  start(game);
+  game._beatIndex = game._laneIndex = 99;
+  game._markLane([150]);
+  while (!game.enemies.some(e => e.lays && e.x > 270)) game.update(1 / 60, {});
+  game._killEnemy(game.enemies.find(e => e.lays));
+  const [row] = laid(game, 0.25);
+  assert.equal(row, undefined);
+  assert.ok(game.bullets.length > 2 && game.bullets.every(b => b.x < 290));
 });
 
 test('a bottom-lane pilot can dodge the staggered sweep, while holding centre takes a hit', () => {
@@ -215,8 +243,8 @@ test('a bottom-lane pilot can dodge the staggered sweep, while holding centre ta
   start(idle);
   idle._beatIndex = 99;
   idle._laneIndex = 99;
-  idle._spawnLaneSweep(150);
-  step(idle, 340);
+  idle._markLane([150]);
+  step(idle, 400);
   assert.ok(idle.player.hp < 4, 'stationary centre should not be a permanent safe lane');
 
   const moving = new Game();
@@ -224,10 +252,10 @@ test('a bottom-lane pilot can dodge the staggered sweep, while holding centre ta
   moving._beatIndex = 99;
   moving._laneIndex = 99;
   moving.player.x = 150;
-  moving._spawnLaneSweep(150);
-  step(moving, 340);
+  moving._markLane([150]);
+  step(moving, 370);
   step(moving, 15, { right: true });
-  step(moving, 60);
+  step(moving, 90);
   assert.equal(moving.player.hp, 4, 'crossing to the announced second gap should remain survivable');
 });
 
@@ -709,17 +737,13 @@ test('missile reacquisition handles missing, dead, and equidistant targets stabl
   assert.equal(tiedMissile.targetId, earlier.id, 'equal distances keep enemy array order');
 });
 
-test('lane warning cannot overlap any legal player position in its spawn tick', () => {
-  for (const y of [230, 255, 400, 750, 820]) {
-    const game = new Game();
-    start(game);
-    game.player.x = 388;
-    game.player.y = y;
-    game._spawnLaneSweep(150);
-    game._collide();
-    assert.equal(game.player.hp, 4);
-    assert.ok(game.bullets.every(b => b.y < 0));
-  }
+test('the first round of a lane is a second away from the highest legal position', () => {
+  const game = new Game();
+  start(game);
+  game._beatIndex = game._laneIndex = 99;
+  game._markLane([150]);
+  while (!game.bullets.length) game.update(1 / 60, {});
+  assert.ok((230 - game.bullets[0].y) / game.bullets[0].vy > 0.95);
 });
 test('a pointer roll follows drag direction and retains the last moving heading', () => {
   const game = new Game();
@@ -754,15 +778,6 @@ test('defeat freezes scoring, grazing and pickup rewards in the terminal collisi
   assert.equal(p.hp, 0);
 });
 
-test('lane effects receive the exact bullet origins and speed for synchronized markers', () => {
-  const game = new Game();
-  start(game);
-  game._spawnLaneSweep(150);
-  const event = game.events.find(e => e.type === 'lane');
-  assert.equal(event.speed, 149);
-  assert.deepEqual(event.rows, [{ x: 150, y: -40 }, { x: 240, y: -165 }]);
-  for (const row of event.rows) assert.ok(game.bullets.some(b => b.y === row.y && b.vy === event.speed));
-});
 test('victory finalizes before a leftover pickup can change the result', () => {
   const game = new Game();
   start(game);

@@ -393,29 +393,34 @@ test('a shard breaks on any player shot (spent unless it pierces); void studs do
   assert.ok(s4.dead && count(game.events, 'flakEat') === 1);
 });
 
-test('shard curtains have no natural gap: every row is shards with void studs, and the ship carves its own lane', () => {
+test('shard curtains have no natural gap: a craft lays every row in shards with void studs, and the ship carves its own lane', () => {
   const game = quiet6('wraith', BARE);
   game.threat = 0;
   game.bullets.length = 0;
   game.events = [];
   game._spawnShardCurtain(5);
   assert.equal(game.events.find(e => e.type === 'shardCurtain').value, 5);
-  const rows = new Map();
-  for (const b of game.bullets) (rows.get(b.y) || rows.set(b.y, []).get(b.y)).push(b);
+  const p = game.player, rows = new Map();
+  p.y = 820;
+  for (let f = 0; f < 60 * 5; f++) {
+    p.invuln = 99;
+    const had = new Set(game.bullets);
+    game.update(1 / 60, {});
+    for (const b of game.bullets) {
+      if (had.has(b)) continue;
+      const craft = game.enemies.find(e => e.lays && Math.abs(e.x - b.x) < 26 && Math.abs(e.y - b.y) < 24);
+      if (craft) rows.set(craft.id, [...(rows.get(craft.id) || []), { x: b.x, kind: b.kind }]);
+    }
+  }
   assert.equal(rows.size, 5);
   for (const row of rows.values()) {
     row.sort((a, b) => a.x - b.x);
     for (let i = 1; i < row.length; i++) assert.ok(row[i].x - row[i - 1].x <= 27.01, 'no gap of its own');
     assert.ok(row.some(b => b.kind === 'void') && row.filter(b => b.kind === 'shard').length > row.length * 0.7);
   }
-  const p = game.player, row = [...rows.values()][0], target = row.find(b => b.kind === 'shard' && b.x > 100 && b.x < 440);
-  for (const b of game.bullets) {
-    b.y += 500;
-    b.vy = 0;
-  }
-  p.x = target.x;
+  game.bullets.length = 0;
+  const target = game._shard(p.x, 260, 0, 0);
   p.y = 760;
-  p.invuln = 99;
   step(game, 0.6, { fire: true });
   assert.ok(target.dead, 'carved');
 });

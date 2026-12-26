@@ -54,7 +54,7 @@ export const SECTOR_SIX_SPECS = {
   satellite: [6000, 22, 0, 2400],
   stationTurret: [STATION_CLASS.turretHp, 17, 0, 1600],
 };
-const SHARD_SPEED = 140;
+const SHARD_SPEED = 140, SHARD_ROWS = 70;
 
 const ECHO_PAIR = [[-1, 0, ECHO_OFFSET], [1, 0, ECHO_OFFSET + 60]];
 const ECHO_WING = [[-1, -70, 380], [-1, 70, 380], [1, -120, 470], [1, 120, 470]];
@@ -155,16 +155,12 @@ export const sectorSix = {
     }
   },
   _spawnShardCurtain(rows) {
-    const studs = [], speed = this._vel(SHARD_SPEED), every = this.threat >= ELITE_THREAT ? 4 : 5;
-    for (let r = 0; r < rows; r++) {
-      const y = -24 - r * 70, shift = r % 2 ? 13 : 0, stud = this._range(0, 5) | 0;
-      for (let x = 14 + shift, k = 0; x <= 526; x += 27, k++) {
-        if ((k + stud) % every === 0) {
-          this._bullet(x, y, Math.PI / 2, speed, 'void', 5);
-          studs.push(x);
-        } else this._shard(x, y, Math.PI / 2, speed);
-      }
-    }
+    const speed = this._vel(SHARD_SPEED), every = this.threat >= ELITE_THREAT ? 4 : 5;
+    const curtain = Array.from({ length: rows }, (_, r) => {
+      const from = r % 2 ? 27 : 14, stud = this._range(0, 5) | 0;
+      return { drops: Array.from({ length: Math.floor((526 - from) / 27) + 1 }, (_, k) => ({ x: from + k * 27, kind: (k + stud) % every ? 'shard' : 'void' })) };
+    });
+    this._callLayers(curtain, { beat: SHARD_ROWS / speed, side: this.player.x < 270 ? 1 : -1, speed });
     this.events.push({ type: 'shardCurtain', x: 270, y: 0, value: rows, speed });
   },
   _spawnStation(drops) {

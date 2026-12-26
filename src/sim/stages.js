@@ -1,5 +1,4 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, INTERLUDE, SCROLL_RATE } from './constants.js';
-import { ESCORT_BERTH } from './arsenal.js';
 import { SHIELD_CAP, MAX_BOMBS } from './player.js';
 import { BONUS_LADDER } from './pickups.js';
 import { ACT_ONE_BEATS, ACT_ONE_LANES } from './act-one.js';
@@ -36,10 +35,7 @@ export const stages = {
     const manta = p.shipId === 'manta';
     p.shield = p.maxShield = stage < ACT_TWO_STAGE && manta ? Math.min(SHIELD_CAP, kit.shield + 2) : kit.shield;
     this._syncEscortSlots();
-    for (const slot of p.escortSlots) {
-      slot.x = p.x + slot.side * (ESCORT_BERTH[p.shipId] + slot.rank * 22);
-      slot.y = p.y + 14;
-    }
+    for (const slot of p.escortSlots) [slot.x, slot.y] = this._escortBerth(slot);
     this._syncOrbitals();
     this._syncArsenal();
     p.invuln = 2;
