@@ -56,8 +56,6 @@ def sculpt():
     m.paint((Y > 1) & (Y < 2.6), "green", on=["fuselage"])
     m.paint((np.abs(X) < 1.3) & (Y > -12) & (Y < 8), "duct", on=["fuselage"], under=True)
 
-    m.line([(3.2, 9.4), (8.8, 8.6)], on="wing", mirror=True)
-    m.line([(6.4, -1.4), (6.4, 11.4)], on="wing", mirror=True)
     m.line([(-2.6, -12.4), (2.6, -12.4)], on="fuselage")
     m.line([(-2.8, 9), (2.8, 9)], on="fuselage")
     m.line([(-2.6, 18), (2.6, 18)], on="fuselage")

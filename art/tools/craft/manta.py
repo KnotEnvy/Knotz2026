@@ -60,8 +60,6 @@ def sculpt():
     m.paint((np.abs(X) < 2) & (Y > -14) & (Y < 2), "duct", on=["hull"], under=True)
     m.paint(m.rect(9.6, -13, 14.8, 1, mirror=True), "duct", on=["racks"], under=True)
 
-    m.line([(17, -8.4), (17, 11.4)], on="wing", mirror=True)
-    m.line([(6.9, 13.4), (11, 13.4), (15.6, 9)], on="wing", mirror=True)
     m.line([(2.8, 2), (6.4, 2)], on="hull", mirror=True)
     m.line([(-2.6, 2), (2.6, 2)], on="back")
     m.line([(3, 12), (6.4, 12)], on="hull", mirror=True)

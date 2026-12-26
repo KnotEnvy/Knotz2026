@@ -51,6 +51,11 @@ def cast(f, reach=7, drop=1, bias=0.7, floor=1):
             shade |= zq - f.z > dist * slope + bias
     shade &= f.alpha & ~f.glow
     f.tone[shade] = np.maximum(np.minimum(f.tone[shade], floor), f.tone[shade] - drop - 1)
+    for i, name in enumerate(f.names):
+        low = f.model.mat(name).get('lo')
+        if low:
+            here = shade & (f.mat == i)
+            f.tone[here] = np.maximum(f.tone[here], low - f.pose.deep)
     f.shadow = shade
     return f
 
@@ -120,7 +125,7 @@ def decals(f):
                     f.mat[y, x] = f.names.index(ln['mat'])
                     f.tone[y, x] = ln['tone'] if ln['tone'] >= 0 else max(f.tone[y, x] + ln['tone'], 0)
                 else:
-                    f.tone[y, x] = max(f.tone[y, x] + ln['tone'], 0) if ln['tone'] < 0 else min(f.tone[y, x] + ln['tone'], 5)
+                    f.tone[y, x] = max(f.tone[y, x] + ln['tone'], min(1, f.tone[y, x])) if ln['tone'] < 0 else min(f.tone[y, x] + ln['tone'], 5)
                 f.locked[y, x] = True
                 f.marked[y, x] = True
     for d in m.dots:
