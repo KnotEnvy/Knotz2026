@@ -1,7 +1,7 @@
 import { rgba, LIT, WHITE } from '../core/batch.js';
 
 const pulses = new WeakMap();
-const FLASH = { small: { every: .16, lasts: .06, light: 200, heavy: 220 }, big: { every: .34, lasts: .025, light: 32, heavy: 120 } };
+const FLASH = { small: { every: .16, lasts: .06, light: 150, heavy: 200 }, big: { every: .34, lasts: .025, light: 32, heavy: 120 } };
 export const large = e => !!e.w || e.r >= 25;
 
 export function hot(e) {
