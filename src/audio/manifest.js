@@ -56,7 +56,7 @@ export const MANIFEST = {
   "sfx-halcyon-wide": {"channels":2,"seconds":11.3,"rate":32000,"bytes":147636},
   "sfx-sovereign-wide": {"channels":2,"seconds":11.02,"rate":32000,"bytes":123732},
   "sfx-place": {"channels":1,"seconds":45.92,"rate":24000,"bytes":288672},
-  "amb-downpour": {"channels":2,"seconds":15.2,"rate":16000,"bytes":79992},
+  "amb-downpour": {"channels":2,"seconds":11.6,"rate":16000,"bytes":61128},
   "amb-maelstrom": {"channels":2,"seconds":16.8,"rate":16000,"bytes":111312},
   "amb-swell": {"channels":2,"seconds":18.8,"rate":16000,"bytes":125208},
   "amb-foundry": {"channels":2,"seconds":17.288,"rate":16000,"bytes":136224},
@@ -518,7 +518,7 @@ export const MANIFEST = {
   "leviathan.arrive": {"file":"sfx-place","takes":[[42.91,2.9,10.44]]}
  },
  "ambience": {
-  "downpour": {"file":"amb-downpour","at":0.5,"seconds":14.4,"level":12.54},
+  "downpour": {"file":"amb-downpour","at":0.5,"seconds":10.8,"level":13.05},
   "maelstrom": {"file":"amb-maelstrom","at":0.5,"seconds":16,"level":17.16},
   "swell": {"file":"amb-swell","at":0.5,"seconds":18,"level":19.43},
   "foundry": {"file":"amb-foundry","at":0.5,"seconds":16.488,"level":18.12},

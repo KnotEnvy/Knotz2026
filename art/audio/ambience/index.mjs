@@ -149,7 +149,7 @@ function orbit() {
   const wet = reverb(talk, 'plate', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += talk[c][i] + wet[c][i]; return settle(out, len, cross, ['hp', 36, 0.7], ['lp', 4000, 0.6]);
 }
 function downpour() {
-  const len = 14.4, cross = 2, r = rng('downpour'), n = secs(len + cross), out = two(n), gust = gusts(n, r, 0.3, 0.6), shared = noise(n, r);
+  const len = 10.8, cross = 2, r = rng('downpour'), n = secs(len + cross), out = two(n), gust = gusts(n, r, 0.3, 0.6), shared = noise(n, r);
   for (let c = 0; c < 2; c++) {
     const sheet = noise(n, r).map((v, i) => 0.75 * v + 0.65 * shared[i]), low = noise(n, r, 'pink'), side = gusts(n, r, 0.5, 0.6);
     eq(sheet, ['hp', 700, 0.5], ['pk', 1500, 0.5, 3], ['lp', 3600, 0.5]);
@@ -158,4 +158,4 @@ function downpour() {
   }
   return settle(out, len, cross, ['hp', 160, 0.7], ['hs', 4000, 0.7, -3]);
 }
-export default { downpour: { seconds: 14.4, rate: 16000, quality: 7, render: downpour }, maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 16000, quality: 5, render: swell }, foundry: { seconds: 16.488, rate: 16000, quality: 4, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
+export default { downpour: { seconds: 10.8, rate: 16000, quality: 7, render: downpour }, maelstrom: { seconds: 16, rate: 16000, render: maelstrom }, swell: { seconds: 18, rate: 16000, quality: 5, render: swell }, foundry: { seconds: 16.488, rate: 16000, quality: 4, render: foundry }, orbit: { seconds: 16, rate: 16000, render: orbit }, reef: { seconds: 23, rate: 16000, render: reef }, harbour: { seconds: 24, rate: 16000, render: harbour }, furnace: { seconds: 11, rate: 16000, render: furnace }, engine: { seconds: 6, rate: 16000, render: engine } };
