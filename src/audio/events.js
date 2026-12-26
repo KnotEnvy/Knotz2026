@@ -101,7 +101,7 @@ export const PRIORITY = new Set(['playerHit', 'lifeLost', 'bomb', 'shieldBreak',
 export const QUIET = new Set(['hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete', 'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter']);
 
 export class Events {
-  constructor(voices) { this.voices = voices; this.ships = new Set(['kestrel', 'manta', 'wraith']); this.trigger = new Trigger(this); this.wing = 1; this.chain = 0; this.chainAt = -9; this.siren = null; this.tired = new Map(); this.due = new Map(); this.falling = null; this.reel = null; this.cries = new Set(); this.shore = null; this.tells = new Tells(this); this.batch = { types: new Set(), booms: 0, used: new Set() }; }
+  constructor(voices) { this.voices = voices; this.ships = new Set(['kestrel', 'manta', 'wraith']); this.trigger = new Trigger(this); this.wing = 1; this.chain = 0; this.chainAt = -9; this.siren = null; this.tired = new Map(); this.due = new Map(); this.falling = null; this.reel = null; this.cries = new Set(); this.shore = null; this.laneAt = -9; this.tells = new Tells(this); this.batch = { types: new Set(), booms: 0, used: new Set() }; }
   random() { return this.voices.random(); }
   has(type) { return this.batch.types.has(type); }
   once(key) { if (this.batch.used.has(key)) return false; this.batch.used.add(key); return true; }
@@ -139,7 +139,8 @@ export class Events {
     this.tells.watch(game, s); this.flocks(game, s);
     const seen = {}, volley = { x: 0, n: 0 };
     for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) { const b = game.bullets[i]; if (b.age > dt + 0.004 || b.dead) continue; volley.x += b.x; volley.n++; const name = SHOT[b.kind]; if (name) { const k = seen[name] ||= { x: 0, n: 0 }; k.x += b.x; k.n++; } }
-    if (volley.n >= VOLLEY) this.play('shot.volley', { x: volley.x / volley.n, gain: Math.min(3, (volley.n - VOLLEY) / 6) - 4 * this.tire('volley', 0.3, 4) });
+    if (this.has('lane')) this.laneAt = t;
+    if (volley.n >= VOLLEY && t - this.laneAt > 1) this.play('shot.volley', { x: volley.x / volley.n, gain: Math.min(3, (volley.n - VOLLEY) / 6) - 4 * this.tire('volley', 0.3, 4) });
     if (s.boss || this.has('lane')) return;
     for (const [name, k] of Object.entries(seen)) this.play(name, { x: k.x / k.n });
   }

@@ -280,6 +280,7 @@ test('late phases do not wind up aloud before every volley', async () => {
 test('only the heavy volleys have a signature, and not every one in a row', async () => {
   const e = await engine(), game = field(), { count } = listen(e), fan = n => { game.bullets = Array.from({ length: n }, (_, i) => ({ x: 200 + i * 8, y: 100, age: 0, kind: 'amber' })); e.step(game); game.bullets = []; };
   fan(7); assert.deepEqual([count('shot.fan'), count('shot.volley')], [1, 0]); fan(20); fan(20); assert.equal(count('shot.volley'), 1); e.step(game, 1.2); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 9 }; fan(20); assert.equal(count('shot.volley'), 2);
+  e.step(game, 1.2); send(e, game, { type: 'lane', x: 270, y: 0, value: 0 }); fan(20); assert.equal(count('shot.volley'), 2, 'the lane warning has the floor');
 });
 
 test('stamps land in the voice of what they stamp, and medals finish a route with their own call', async () => {
