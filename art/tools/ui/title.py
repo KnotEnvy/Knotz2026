@@ -391,9 +391,10 @@ LAMPS = dict(kestrel=[(-22.8, 8.4, 2.6), (22.8, 8.4, 2.6)], manta=[(-25.8, 8.6, 
 PLATE = dict(wide=(2.8, (250, 200), (125, 108)), phone=(1.8, (164, 132), (82, 72)))
 
 
-def rendered(name, k, size, centre):
+def rendered(name, k, size, centre, heading=None, bank=None):
     """The airframe at one scale, with its finishing touches. Returns the picture and the lamps that stay unlit by the scene."""
-    make, _, _, _, heading, bank = FLEET[name]
+    make = FLEET[name][0]
+    heading, bank = FLEET[name][4] if heading is None else heading, FLEET[name][5] if bank is None else bank
     r = hero.view(make(), k, size, centre, heading, bank)
     gx, gy = hero.point(CANOPY[name], k, centre, heading, bank)
     forge.touch(r, ["YYw", ".Y."] if k > 2 else ["Yw"], (int(gx) - 1, int(gy)), {"Y": ("amber", 4), "w": ("fire", 6)}, layer="canopy")

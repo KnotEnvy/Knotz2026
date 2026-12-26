@@ -173,13 +173,16 @@ def plate(a, x, y, w, h, ship, number, radius):
     return ty + 50
 
 
-def drills(a, x, y, step, met=3, names=True):
+def drills(a, x, y, step, met=3, names=True, focus=None):
     for k, (key, name) in enumerate(FLAGSHIPS):
         col, row = (k % 3, k // 3) if names else (k, 0)
         bx, by = x + col * step, y + row * 50
         a.blit(part(f"badge_{key}").tagged("met" if k < met else "locked"), bx, by)
+        if k == focus:
+            a.blit(part("badge_focus").frame(0), bx - 3, by - 3)
         if names:
-            write(a, bx + 12, by + 29, name if k < met else "NOT MET", "label", c("ivory", 4) if k < met else FAINT, align="centre")
+            ink = IVORY if k == focus else c("ivory", 4) if k < met else FAINT
+            write(a, bx + 12, by + 30, name if k < met else "NOT MET", "label", ink, DROP if k == focus else None, align="centre")
 
 
 def hangar(w, h, ship="kestrel"):
@@ -206,7 +209,7 @@ def hangar(w, h, ship="kestrel"):
         write(a, 552, 358, "GRADE A   ALL SIX SECTORS", "text", INK_SOFT, align="right")
         write(a, 582, 30, "FLAGSHIP DRILLS", "label", IVORY, DROP)
         write(a, 582, 42, "Meet a flagship to practise against it.", "text", DIM)
-        drills(a, 600, 64, 66)
+        drills(a, 600, 64, 66, focus=1)
         draw_button(a, 580, h - 122, 204, 36, "LAUNCH", "focus", "display")
         draw_button(a, 580, h - 80, 98, 24, "BACK")
         draw_button(a, 686, h - 80, 98, 24, "OPTIONS")
@@ -224,7 +227,8 @@ def hangar(w, h, ship="kestrel"):
             if key == ship:
                 a.rect(bx + 6, y + 32, 15, 2, RED)
         write(a, 8, y + 44, "FLAGSHIP DRILLS", "label", IVORY, DROP)
-        drills(a, 10, y + 56, 43, names=False)
+        write(a, w - 8, y + 44, FLAGSHIPS[1][1], "label", c("ivory", 4), DROP, align="right")
+        drills(a, 10, y + 56, 43, names=False, focus=1)
         a.blit(panel("panel_tag", 258, 19), 6, y + 90)
         write(a, 24, y + 96, f"BEST {comma(STATE['best'])}   GRADE A", "text", INK)
         draw_button(a, 8, h - 46, 54, 34, "BACK")
@@ -434,6 +438,46 @@ def sector_card(w, h, sector=1):
         draw_button(a, 39, h - 44, 192, 34, "LAUNCH", "focus", "display")
         full.blit(a, (full.w - 270) // 2, 0)
         a = full
+    return a
+
+
+def ending(w, h, state="landfall"):
+    """The last scene: the painting, the flight going home across it, and the words. The second state is the hint."""
+    a = Art(w, h)
+    src = ase.Source(ART / "title/ending.aseprite")
+    frame = 0 if state == "landfall" else 4
+    ox = 40 if wide(w) else 440
+    for layer in ("sky", "cirrus", "storm", "cloud", "coast", "sea", "shore", "glow"):
+        a.blit(src.frame(frame, [layer])[:h, ox:ox + w])
+    mid = w // 2 if not wide(w) else 250
+    if state == "landfall":
+        ships = ase.Source(ART / "title/ending_flight.aseprite")
+        px, py, _, _ = ships.box("pivot")
+        x, y = (300, 338) if wide(w) else (100, 376)
+        for layer in ("hull", "glow"):
+            a.blit(ships.frame(0, [layer]), x - px, y - py)
+        write(a, mid, 30 if wide(w) else 22, "OPERATION LONG MERIDIAN", "label", c("slate", 1), None, "centre", track=1)
+        end = 46 if wide(w) else 38
+        for row in ("EVERY STORM", "HAS A SHORE") if wide(w) else ("EVERY", "STORM HAS", "A SHORE"):
+            end = headline(a, mid, end, row, 400, c("ivory", 5), "centre")
+        write(a, mid, end + 2, "Six sectors charted. The meridian is open.", "text", c("slate", 1), None, "centre")
+    else:
+        write(a, mid, 40 if wide(w) else 30, "ACT III", "titling", c("brass", 4), DROP, "centre", depth=2, track=3)
+        write(a, mid, 78 if wide(w) else 68, "Beyond the meridian, the signal carries.", "text", c("ivory", 4), DROP, "centre")
+    return a
+
+
+def interlude(w, h, frame=0):
+    """Between sector 3 and 4: the one picture, and the card over it."""
+    a = Art(w, h)
+    src = ase.Source(ART / "title/interlude.aseprite")
+    ox = 40 if wide(w) else 330
+    for layer in ("sky", "fleet", "sea", "wreck", "flight", "gate", "glow"):
+        a.blit(src.frame(frame, [layer])[:h, ox:ox + w])
+    mid = w // 2
+    write(a, mid, 26 if wide(w) else 18, "ACT II", "label", BRASS, DROP, "centre", track=2)
+    end = headline(a, mid, 40 if wide(w) else 32, "IRON MONSOON", 400 if wide(w) else 262, IVORY, "centre")
+    write(a, mid, end + 2, "The Crown was only the gate.", "text", c("ivory", 4), DROP, "centre")
     return a
 
 
