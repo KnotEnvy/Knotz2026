@@ -1,8 +1,8 @@
 import { ACT_TWO_STAGE } from './game.js';
-import { BOSS_WARNING_LEAD } from './sim/constants.js';
+import { BOSS_WARNING_LEAD, INTERLUDE, interludeAfter } from './sim/constants.js';
 
 export { BOSS_WARNING_LEAD };
-export const INTERLUDE_LENGTH = 3.5;
+export const INTERLUDE_LENGTH = INTERLUDE;
 export function interludeLength(game) {
   const length = Number(game?._transitionLength);
   return length > 0 ? length : INTERLUDE_LENGTH;
@@ -25,7 +25,7 @@ export function interludeProgress(game) {
 }
 
 export function actBreak(game) {
-  return !!game && !game.practiceStage && Number(game.stage) === ACT_TWO_STAGE - 1 && interludeLength(game) > INTERLUDE_LENGTH + .5 && interludeProgress(game) >= 0;
+  return !!game && !game.practiceStage && Number(game.stage) === ACT_TWO_STAGE - 1 && interludeLength(game) > interludeAfter(ACT_TWO_STAGE - 1) + .5 && interludeProgress(game) >= 0;
 }
 
 function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }

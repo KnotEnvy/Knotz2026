@@ -556,12 +556,86 @@ def lit(state):
     return _cache[state]
 
 
+SINKS = [((1, .12), 3, [(-124, -43), (-121, 0), (-146, 14), (-96, 12)]), ((.1, -1), 5, [(-36, -50), (-10, -52), (46, -52)]), ((.35, -1), 7, [(-52, 18)]),
+         ((-.35, -1), 9, [(34, 18)]), ((1, -.05), 11, [(104, -8), (84, -26), (74, 12), (114, -14)])]
+STAGES = 6
+
+
+def alight(r, fires, k):
+    """Fires on a broken deck and the plate they light: warm iron round each, a tongue of flame over it."""
+    for n, (sx, sy) in enumerate(fires):
+        cx, cy = P(sx, sy)
+        if not navy.solid(r, cx, cy):
+            continue
+        for dy in range(-4, 6):
+            for dx in range(-7, 8):
+                x, y, d = cx + dx, cy + dy, np.hypot(dx * .7, dy)
+                if d > 5 or not navy.solid(r, x, y) or r.layer[y, x] == "glow":
+                    continue
+                if d < 2.4 and (dx + dy) % 2 == 0:
+                    monsoon.paint(r, x, y, "o" if d < 1.5 else "k", "damage")
+                else:
+                    monsoon.shade(r, x, y, 2 if d < 3 else 1, 0)
+        monsoon.fire(r, (cx, cy), k + n, small=n % 2 == 1)
+
+
+def sinking(r, way, stage, seed, rise=False):
+    """A piece going down by one side: the sea climbs across it and the plate at the water's edge runs dark and wet."""
+    out = navy.clone(r)
+    if not stage:
+        return out
+    ys, xs = np.nonzero(out.ramp != "")
+    ux, uy = np.array(way) / np.hypot(*way)
+    along, across = xs * ux + ys * uy, ys * ux - xs * uy
+    reach = along.min() + (along.max() - along.min()) * stage / STAGES
+    edge = reach + 2.6 * np.sin(across * .31 + seed) + 1.4 * np.sin(across * .83 + seed * 1.7)
+    for x, y, a, e in zip(xs, ys, along, edge):
+        if a < e:
+            out.ramp[y, x] = out.layer[y, x] = out.part[y, x] = ""
+        elif a < e + 1.6:
+            out.ramp[y, x], out.level[y, x], out.layer[y, x], out.part[y, x] = "gunmetal", 0, "hull", "keel"
+        elif a < e + 4.5 and out.layer[y, x] != "glow":
+            monsoon.shade(out, x, y, -2 if a < e + 3 else -1, 0)
+            if out.part[y, x] == "keel":
+                out.part[y, x] = "deck"
+    if rise:
+        lift = (0, 1, 2, 3, 4, 5)[stage]
+        h, w = out.ramp.shape
+        for x in range(w):
+            col = [y for y in range(h) if out.ramp[y, x] != ""]
+            if not col or x < PIVOT[0] + 60:
+                continue
+            low = col[-1]
+            for n in range(1, min(lift, 4) + 1):
+                if low + n < h:
+                    out.ramp[low + n, x], out.level[low + n, x] = ("scarlet", 1 if n == 1 else 0) if n < min(lift, 4) else ("gunmetal", 0)
+                    out.layer[low + n, x], out.part[low + n, x] = "hull", "keel" if n == min(lift, 4) else "side"
+            out.part[low, x] = "side"
+        for field in (out.ramp, out.level, out.layer, out.height, out.part):
+            field[:-lift] = field[lift:].copy()
+            field[-lift:] = "" if field.dtype == object else 0
+    solid = out.ramp != ""
+    if (out.part == "keel").sum() > solid.sum() * .5:
+        out.part[(out.part == "keel") & (out.layer != "hull")] = "deck"
+    return out
+
+
 def frames():
-    out = [unlit(lit(state)) for state in STATES]
+    return [unlit(lit(state)) for state in STATES]
+
+
+def wreck_frames():
     battered = unlit(lit("ruin"))
     for n, (sx, sy) in enumerate([(-110, -30), (-40, 16), (36, -44), (84, 8), (-20, -40), (100, -30)]):
         monsoon.burst(battered, P(sx, sy), 8, 80 + n)
-    return out + [monsoon.piece(battered, polygon, 30 + n) for n, polygon in enumerate(PIECES)]
+    out = []
+    for n, (polygon, (way, seed, fires)) in enumerate(zip(PIECES, SINKS)):
+        whole = monsoon.piece(battered, polygon, 30 + n)
+        for stage in range(STAGES):
+            burning = navy.clone(whole)
+            alight(burning, fires, stage)
+            out.append(sinking(burning, way, stage, seed, rise=n == 4))
+    return out
 
 
 def light_frames():
@@ -576,14 +650,13 @@ def jobs(craft):
     parts = importlib.import_module("craft.leviathan_parts")
 
     def hull():
-        craft("leviathan", "bosses", [100] * (3 + len(PIECES)), [("intact", 0, 0), ("hurt", 1, 1), ("ruin", 2, 2), ("wreck", 3, 2 + len(PIECES))], LAYERS,
-              pivots=[("pivot", [(0, PIVOT[0], PIVOT[1] + int(KEEL))])])
+        craft("leviathan", "bosses", [100] * 3, [("intact", 0, 0), ("hurt", 1, 1), ("ruin", 2, 2)], LAYERS, pivots=[("pivot", [(0, PIVOT[0], PIVOT[1] + int(KEEL))])])
 
     out = {"leviathan": hull}
     for name, (size, pivot, durations, tags) in parts.SHEETS.items():
         def job(name=name, size=size, pivot=pivot, durations=durations, tags=tags):
             parts.PART, parts.SIZE = name, size
-            craft("leviathan_parts", "bosses", durations, tags, LAYERS[1:], name="leviathan_" + name,
+            craft("leviathan_parts", "bosses", durations, tags, LAYERS if name == "wreck" else LAYERS[1:], name="leviathan_" + name,
                   pivots=[("pivot", [(0, *pivot)])])
         out["leviathan_" + name] = job
     return out
