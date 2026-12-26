@@ -212,7 +212,7 @@ export class FlightRecord {
     else if (performance.now() >= this.armed) this.shell.hangar();
   }
   paint(layer, w, high, time) {
-    const { settings, layout } = this.shell, { wide } = layout.box, still = settings.reducedEffects;
+    const { settings, layout } = this.shell, { wide, low } = layout.box, still = settings.reducedEffects;
     if (this.scene === 'ending') {
       this.clock += Math.max(0, Math.min(0.25, time - this.seen));
       this.seen = time;
@@ -220,7 +220,7 @@ export class FlightRecord {
       ending(layer, w, high, this.clock, this.clock - NIGHT, { still });
       return;
     }
-    const lone = { [AIRCRAFT[this.ship]]: wide ? [Math.min((w * 0.36) | 0, w - 480), (high >> 1) + 95] : [(w >> 1) + 5, high - 175] };
-    backdrop(layer, w, high, { time, still, strike: !this.won, away: this.won && (wide || high >= 560), lone });
+    const lone = { [AIRCRAFT[this.ship]]: low ? [(w * 0.78) | 0, high - 100] : wide ? [Math.min((w * 0.36) | 0, w - 480), (high >> 1) + 95] : [(w >> 1) + 5, high - 175] };
+    backdrop(layer, w, high, { time, still, strike: !this.won, away: this.won && (wide || low || high >= 560), lone });
   }
 }

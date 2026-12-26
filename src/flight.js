@@ -48,9 +48,10 @@ export class Flight {
   }
 
   get model() {
-    const { readout } = this, { box } = this.shell.layout;
+    const { readout } = this, { field: box } = this.shell.layout;
     return Object.assign(readout, {
       wide: box.wide,
+      small: box.small,
       touch: box.coarse,
       sill: box.sill,
       deck: box.deck,
@@ -110,7 +111,9 @@ export class Flight {
       renderer.page((layer, w, h) =>
         sectorCard(layer, w, h, card.stage, card.age, {
           still: settings.reducedEffects,
-          touch: shell.layout.box.coarse,
+          touch: shell.layout.field.coarse,
+          left: shell.layout.leaf.left,
+          right: shell.layout.leaf.right,
           waiting: !ready && card.age > CARD_TIME,
         }),
       );
@@ -139,13 +142,13 @@ export class Flight {
       this.card = { stage: game.stage, age: 0 };
       this.lesson = null;
       this.shell.sweep();
-      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, {}), ['base', 'route']);
+      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, this.shell.layout.leaf), ['base', 'route']);
       return;
     }
     if (paged) {
       if (!this.paged) this.shell.sweep();
       renderer.page(
-        (layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.box.top }),
+        (layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.leaf.top }),
         ['base', 'act'],
       );
     } else renderer.draw(game, dt, this.model);

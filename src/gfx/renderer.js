@@ -33,9 +33,9 @@ const HELD = 0.3;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
 export class Renderer {
-  constructor(canvas, box = canvas) {
+  constructor(canvas, layout) {
     this.canvas = canvas;
-    this.box = box;
+    this.layout = layout;
     this.screen = new Screen(canvas);
     this.sea = new Sea();
     this.lights = new Lights(MARGIN);
@@ -139,14 +139,14 @@ export class Renderer {
     this.gpu.gl.readPixels(0, 0, 1, 1, this.gpu.gl.RGBA, this.gpu.gl.UNSIGNED_BYTE, pixel);
   }
 
-  fit() {
-    this.screen.fit(this.box.getBoundingClientRect(), WIDTH, HEIGHT);
+  fit(box = this.layout.field) {
+    this.screen.fit(box, WIDTH, HEIGHT);
     this.boxAge = SETTLED;
   }
 
   toField(clientX, clientY) {
-    const f = this.screen.css;
-    return { x: ((clientX - f.x) / f.w) * WIDTH * 2, y: ((clientY - f.y) / f.h) * HEIGHT * 2 };
+    const { x, y, css } = this.layout.field;
+    return { x: (clientX / css - x) * 2, y: (clientY / css - y) * 2 };
   }
 
   reset() {
@@ -334,7 +334,8 @@ export class Renderer {
   page(paint, names = ['base']) {
     if (!this.ready(names)) return false;
     const { wide, screen } = this;
-    this.fit();
+    this.fit(this.layout.leaf);
+    this.boxAge = 0;
     const { w, h } = screen.around, s = screen.scale;
     this.sizeWide(w, h);
     this.wideKey = '';
