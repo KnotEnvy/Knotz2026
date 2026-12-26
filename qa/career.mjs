@@ -57,7 +57,7 @@ try{
  await button(12);assert.equal(await page.evaluate(()=>document.activeElement.id),'pauseOptionsButton');
  await button(0);assert.ok(await page.locator('#optionsSheet').isVisible());await button(1);assert.ok(await page.locator('#optionsSheet').isHidden());
  await page.locator('#changeShipPauseButton').click();await takeOff();assert.equal(await page.evaluate(()=>__qaCareerGame.practiceStage),0);
- await page.evaluate(()=>{const g=__qaCareerGame;g.stage=2;g._spawnBoss();});await page.waitForTimeout(150);
+ await page.evaluate(()=>{const g=__qaCareerGame;g.stage=2;g._spawnBoss();});await page.waitForFunction(()=>localStorage.getItem('2026-career'));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('2026-career')).bossSeen),2);
  await page.evaluate(()=>{const g=__qaCareerGame;g._awardScore(60000);g.player.hp=1;g.player.lives=1;g.player.invuln=0;g._hurtPlayer(g.player.x,g.player.y);});
  await page.locator('#endScreen').waitFor({state:'visible'});
