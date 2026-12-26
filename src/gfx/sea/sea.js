@@ -39,6 +39,7 @@ export class Sea {
     this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks, this.froth, this.leaf];
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
+    this.pressed = [];
     this.splatCount = 0;
     this.lands = [];
     this.landCount = 0;
@@ -150,6 +151,7 @@ export class Sea {
     this.left = wrap(across, SIM_W);
     this.top = wrap(this.base[1], SIM_H);
     for (const layer of this.layers) layer.clear();
+    this.pressed.length = 0;
     this.wakeCount = this.landCount = 0;
     const { mountain, roll } = this.state, train = mountain || roll;
     if (train) this.climb = (time * train.speed) / train.length;
@@ -167,7 +169,7 @@ export class Sea {
         for (let x = -wrap(across - right, sprite.w) - sprite.w; x < FIELD_W + MARGIN; x += sprite.w) layer.sprite(sprite, frame, x, y);
     };
     tiled(this.froth, lace);
-    tiled(marks, net);
+    if (net) tiled(marks, net);
     const beat = Math.floor(time / sea.beat), turn = Math.floor(beat / leaf.frames.length);
     tiled(this.leaf, leaf, beat - turn * leaf.frames.length, wrap(turn * sea.creep[0], leaf.w), wrap(turn * sea.creep[1], leaf.h));
     const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
@@ -186,6 +188,11 @@ export class Sea {
         if (frame >= 0) marks.sprite(waves, frame, list[i] - across, FIELD_H + scroll + lap * span - list[i + 1]);
       }
     }
+    for (const [sprite, frame, x, y] of this.pressed) marks.sprite(sprite, frame, x, y);
+  }
+
+  press(sprite, x, y) {
+    this.pressed.push([sprite, sprite.at(this.time), x, y]);
   }
 
   at(x, y) {
@@ -457,6 +464,7 @@ export class Sea {
       cool: at('#ffffff', dawn?.cool),
       gild: list(2, i => rgb(dawn?.gild?.[i] || '#000000')),
       warm: list(3, i => rgb(dawn?.warm?.[i] || '#000000')),
+      sheen: list(3, i => rgb(state.drawn?.sheen?.[i] || '#000000')),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
     };
   }
@@ -559,7 +567,9 @@ export class Sea {
     gl.uniform3fv(u.uCool, k.cool);
     gl.uniform1f(u.uWash, state.wash);
     gl.uniform4fv(u.uPath, this.flash?.path || k.path);
-    gl.uniform3fv(u.uWarm, k.warm);
+    gl.uniform3fv(u.uWarm, this.flash ? [...this.flash.gild.slice(0, 3), ...this.flash.gild] : k.warm);
+    gl.uniform4f(u.uWater, state.drawn.floor || 0, state.drawn.chop || 1, state.drawn.quay || 0, 0);
+    gl.uniform3fv(u.uSheen, k.sheen);
     gl.uniform1fv(u.uSurf, SURF);
     this.flash = null;
     gpu.fill();

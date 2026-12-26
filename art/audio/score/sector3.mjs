@@ -41,6 +41,6 @@ function ring(b) {
 }
 export default {
   ...SECTOR, bpm: 120, key: 'C#m', loudness: -14.3,
-  sections: { gate: { bars: 4, play: sector(gate) }, oath: { bars: 8, play: sector(oath) }, blooms: { bars: 8, play: sector(blooms) }, whirl: { bars: 8, play: sector(whirl) }, ring: { bars: 12, play: sector(ring) } },
+  sections: { gate: { bars: 4, skip: 3, play: sector(gate) }, oath: { bars: 8, play: sector(oath) }, blooms: { bars: 8, play: sector(blooms) }, whirl: { bars: 8, play: sector(whirl) }, ring: { bars: 12, play: sector(ring) } },
   form: { order: ['gate', 'oath', 'blooms', 'whirl', 'ring'], loop: 1 },
 };

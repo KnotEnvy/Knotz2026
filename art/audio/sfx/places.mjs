@@ -1,7 +1,7 @@
 import { Patch, TAU, exp, fall, hump, pop } from './kit.mjs';
 import { smack, splash } from './impacts.mjs';
 import { anvil, clank, ease, glide, grain, swell } from './bosses.mjs';
-import { N, groan } from './player.mjs';
+import { N, groan, toll } from './player.mjs';
 
 const j = (r, k) => 1 + r.bi() * k;
 
@@ -60,6 +60,33 @@ function meridian(r) {
   for (let i = 0; i < 9; i++) p.ring([[2349 * [1, 1.5, 2][i % 3] * j(r, 0.004), 0.4, 0.09]], { gain: 0.13, at: 0.24 + 0.05 * i, len: 0.6 });
   return p.room('plate', 0.34).eq(['hp', 110, 0.7], ['lp', 8000, 0.6]).out(0.7);
 }
+const STRUCK = {
+  water: (p, r, f, at, gain) => {
+    p.ring([[f, 0.6, 0.16], [f * 3.93, 0.16, 0.05]], { gain: 1.2 * gain, at });
+    p.tone(t => 1.5 * f * (1 + 2.4 * t), pop(0.03, 0.003), { gain: 0.5 * gain, at: at + 0.04, len: 0.16 });
+  },
+  iron: (p, r, f, at, gain) => anvil(p, r, at, 1.2 * gain, f / 2, 0.24),
+  glass: (p, r, f, at, gain) => p.ring([[f, 0.6, 0.4], [f * 2.76, 0.26, 0.16], [f * 5.4, 0.1, 0.06], [f / 2, 0.3, 0.12]], { gain: 1.1 * gain, at }),
+  bell: (p, r, f, at, gain) => p.ring([[f / 2, 0.34, 0.6], [f, 0.5, 0.5], [f * 1.19, 0.3, 0.34], [f * 2, 0.3, 0.26], [f * 2.74, 0.16, 0.14]], { gain: 1.1 * gain, at }),
+  forge: (p, r, f, at, gain) => {
+    p.fm(f / 2, 1, t => 3.4 * exp(t, 0.12) + 0.8, t => (1 - exp(t, 0.012)) * exp(t, 0.2), { gain: 0.8 * gain, at });
+    clank(p, r, at, 0.8 * gain, f / 1.5, 0.05);
+  },
+  sine: (p, r, f, at, gain) => {
+    for (const k of [0.998, 1.002]) p.tone(f * k, t => (1 - exp(t, 0.02)) * exp(t, 0.42), { gain: 0.5 * gain, at });
+  },
+};
+const CARDS = [
+  ['water', ['D2', 'A2', 'D3'], 'A4', 'D5'], ['iron', ['G2', 'D3', 'G3'], 'G4', 'Bb4'], ['glass', ['C#2', 'G#2', 'C#3'], 'G#4', 'D5'],
+  ['bell', ['E2', 'B2', 'E3'], 'E4', 'B4'], ['forge', ['B1', 'F#2', 'B2'], 'F#4', 'D#5'], ['sine', ['D2', 'A2', 'D3'], 'E5', 'F5'],
+];
+const card = index => r => {
+  const [material, notes, first, second] = CARDS[index], p = new Patch(1.9, r), hit = STRUCK[material];
+  toll(p, r, { gain: 0.62, tau: 0.42, bright: 1.6, notes, crack: 0.6, metal: 0.12 });
+  hit(p, r, N(first), 0.26, 0.85);
+  hit(p, r, N(second), 0.52, 1);
+  return p.drive(1.3).room('hall', 0.28).eq(['hp', 55, 0.7], ['pk', 900, 0.6, 2], ['lp', 8000, 0.6]).out(0.6);
+};
 function wipe(r) {
   const p = new Patch(0.95, r), len = 0.46;
   p.hiss(t => swell(len, 0.6, 0.12)(t), null, { gain: 0.9, sweep: ['bp', glide(7600, 900, len), 0.62] });
@@ -83,6 +110,7 @@ function quench(r) {
 }
 const c = (n, make, bank = 'place') => ({ n, make, bank });
 export default {
+  ...Object.fromEntries(CARDS.map((_, i) => ['card.' + (i + 1), c(1, card(i))])),
   'place.1': c(1, tide), 'place.2': c(1, harbour), 'place.3': c(1, basalt), 'place.4': c(1, plate), 'place.5': c(1, iron), 'place.6': c(1, meridian),
   'mirror.wipe': c(1, wipe, 'sovereign'), 'hull.quench': c(1, quench, 'combat'),
 };

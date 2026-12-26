@@ -38,6 +38,6 @@ function heroic(b) {
 }
 export default {
   ...SECTOR, bpm: 160, key: 'B',
-  sections: { lift: { bars: 4, play: sector(lift) }, works: { bars: 16, play: sector(works) }, above: { bars: 8, play: sector(above) }, heroic: { bars: 16, play: sector(heroic) } },
+  sections: { lift: { bars: 4, skip: 3, play: sector(lift) }, works: { bars: 16, play: sector(works) }, above: { bars: 8, play: sector(above) }, heroic: { bars: 16, play: sector(heroic) } },
   form: { order: ['lift', 'works', 'above', 'heroic'], loop: 1 },
 };
