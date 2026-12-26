@@ -168,16 +168,13 @@ async rewards(){
  report.checks.rewardLabels=[];
  for(const position of [{x:62,y:250},{x:270,y:750},{x:478,y:750}]){
   await reward.evaluate(position=>{
-   __qaLayoutRenderer.reset();const g=__qaLayoutGame;g._start();Object.assign(g.player,position);g.score=2500;
-   for(let i=0;i<100;i++)g._bullet(50+i*4,100,Math.PI/2,100,'amber',5);
-   let first=true;g.update=dt=>{if(first){g._bomb();g._increasePower();g._increasePower();first=false;}else g.events=[];g.time+=dt;g._updateParticles(dt);};
-  },position);await reward.waitForTimeout(200);
-  const labels=await reward.evaluate(()=>__qaLayoutRenderer.words.filter(w=>/^POWER \d|^\+\d+ CONVERT$/.test(w.text)).map(w=>({...w})));
-  assert.equal(labels.length,2,'simultaneous upgrades must coalesce to one power label beside conversion');
-  assert.ok(labels.some(label=>label.text==='POWER 4'),'sortie power 2 plus two upgrades');
-  assert.ok(labels.some(label=>label.text==='+12000 CONVERT'));
-  assert.ok(Math.abs(labels[0].y-labels[1].y)>=10,'reward labels must have separate vertical lanes');
-  for(const label of labels)assert.ok(label.x>=0&&label.x+label.w<=270,'reward labels must stay inside the field');
+   __qaLayoutRenderer.reset();const g=__qaLayoutGame;g._start();Object.assign(g.player,position);
+   const opening=g.events,pick=value=>({type:'pickup',value,...position});let frame=0;
+   g.update=dt=>{g.events=[opening,[pick('escort')],[pick('escort')]][frame++]||[];g.time+=dt;};
+  },position);await reward.waitForTimeout(300);
+  const labels=await reward.evaluate(()=>__qaLayoutRenderer.words.filter(w=>w.text==='ESCORTS').map(w=>({...w})));
+  assert.equal(labels.length,1,'a pickup is named once, the first time');
+  for(const label of labels)assert.ok(label.x>=0&&label.x+label.w<=270&&label.y<450,'reward labels must stay inside the field');
   report.checks.rewardLabels.push({position,labels});
   await reward.locator('#game').screenshot({path:new URL(`rewards-${position.x}-${position.y}-staged.png`,out).pathname});
  }
