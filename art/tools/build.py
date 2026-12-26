@@ -19,7 +19,7 @@ import fortress
 import palette
 import sea
 import shallows
-from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, sovereign, tether, zero
+from craft import act1, act1_fleets, act5, halcyon, leviathan, monsoon, signs, sovereign, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -76,10 +76,6 @@ def sculpted(module):
     return job
 
 
-def scout():
-    craft("scout", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "canopy", "markings"])
-
-
 FIRES = [(3, ["..2..", ".232.", ".343.", "24542", "1355.", ".243.", "..21."]), (2, [".2..", "243.", "3542", "1343", ".21."]), (2, ["..2.", ".343", "2454", ".321"])]
 
 
@@ -117,7 +113,6 @@ JOBS = {
     **{k: sculpted(k) for k in SCULPTED},
     **{k: sculpted(k) for k in ("aurelia", "aurelia_parts")},
     **{k: sculpted(k) for k in ("crown", "crown_parts")},
-    "scout": scout,
     "gunboat_north": gunboat,
     "deck_turret": deck_turret,
     **build_world.JOBS,
@@ -139,6 +134,7 @@ JOBS = {
     **tether.jobs(plain),
     **bullets.jobs(plain),
     **arms.jobs(plain),
+    **signs.jobs(plain),
 }
 
 
