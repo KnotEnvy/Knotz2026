@@ -114,7 +114,9 @@ void main(){
     }
     vec3 light=texelFetch(uLight,here>>1,0).rgb;
     light=floor(light*5.+bayer(here)*.35+.2)/5.;
-    c.rgb=min(c.rgb*(uAmbient+light*1.15)+light*c.rgb*c.rgb*.35,1.);
+    vec3 near=min(light,.6),over=light-near;
+    vec3 lit=c.rgb*(uAmbient+near*1.15)+near*c.rgb*c.rgb*.35,more=1.+over*(1.15+c.rgb*.35)/(uAmbient+near*1.15);
+    c.rgb=min(lit*more/(1.+lit*(more-1.)),1.);
   }
   if(vFlash.a>0.){
     if(vFlash.rgb==vec3(0.)){
