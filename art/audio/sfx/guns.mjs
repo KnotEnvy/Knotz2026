@@ -3,7 +3,7 @@ import { reverb } from '../lib/space.mjs';
 import { Patch, hump } from './kit.mjs';
 
 const SHOT = 0.108;
-const LOOP_SHOTS = 40, LOOP = SHOT * LOOP_SHOTS;
+const LOOP_SHOTS = 20, LOOP = SHOT * LOOP_SHOTS, RUN_SHOTS = 64;
 const wander = (r, seconds, rate, depth) => { const count = Math.max(3, Math.round(seconds * rate)), k = Array.from({ length: count }, () => r.bi() * depth); return t => { const q = ((t / seconds) % 1 + 1) % 1 * count, i = Math.floor(q), u = 0.5 - 0.5 * Math.cos(Math.PI * (q - i)); return k[i] * (1 - u) + k[(i + 1) % count] * u; }; };
 const blankLoop = () => [new Float32Array(secs(LOOP)), new Float32Array(secs(LOOP))];
 function lay(out, sound, at, gain, pan = 0) {
@@ -25,9 +25,9 @@ function roar(r, level) {
 const add = (out, layers) => { for (const l of layers) for (let c = 0; c < 2; c++) for (let i = 0; i < out[c].length; i++) out[c][i] += l[c][i]; return out; };
 
 const SHIPS = {
-  kestrel: { tau: 0.012, lo: 260, bright: 3400, low: 118, lowGain: 0.7, tail: 0.2, glue: 2, eq: [['hp', 55, 0.7], ['pk', 2300, 0.7, 2], ['lp', 7600, 0.6]], twin: 0.55 },
-  manta: { tau: 0.015, lo: 190, bright: 3000, low: 96, lowGain: 0.95, tail: 0.11, glue: 2.1, eq: [['hp', 64, 0.7], ['pk', 1500, 0.7, 3], ['lp', 6600, 0.6]], twin: 0.3 },
-  wraith: { tau: 0.007, lo: 600, bright: 6200, low: 150, lowGain: 0.35, body: [{ lo: 120, hi: 700, gain: 0.2 }, { lo: 1200, hi: 6000, gain: 0.2, colour: 'white', wobble: 4, rate: 5 }], glue: 1.8, eq: [['hp', 80, 0.7], ['pk', 3300, 0.8, -1.5], ['lp', 9000, 0.6]], twin: 0.7, arc: true },
+  kestrel: { tau: 0.012, lo: 260, bright: 3400, low: 118, lowGain: 0.7, tail: 0.2, glue: 2, eq: [['hp', 55, 0.7], ['pk', 3200, 0.55, -5], ['lp', 7600, 0.6]], twin: 0.55, run: { lp: 1700, tau: 0.034, low: 1.7, warm: 235, groups: [3, 3, 2, 3, 3, 2, 4, 4, 2, 2, 3, 3, 2], soft: -5 } },
+  manta: { tau: 0.015, lo: 190, bright: 3000, low: 96, lowGain: 0.95, tail: 0.11, glue: 2.1, eq: [['hp', 64, 0.7], ['pk', 1500, 0.7, 2], ['pk', 3300, 0.6, -5], ['lp', 6600, 0.6]], twin: 0.3, run: { lp: 1250, tau: 0.05, low: 2.1, warm: 175, groups: [4, 4, 4, 3, 5, 4, 4], soft: -8 } },
+  wraith: { tau: 0.007, lo: 600, bright: 6200, low: 150, lowGain: 0.35, body: [{ lo: 120, hi: 700, gain: 0.2 }, { lo: 1200, hi: 6000, gain: 0.2, colour: 'white', wobble: 4, rate: 5 }], glue: 1.8, eq: [['hp', 80, 0.7], ['pk', 3300, 0.6, -6], ['lp', 9000, 0.6]], twin: 0.7, arc: true, run: { lp: 2200, tau: 0.022, low: 1.1, warm: 290, groups: [5, 3, 4, 5, 3, 4, 4], soft: -4, hum: true } },
 };
 function pulse(r, s, t, strong, hot) {
   const tau = s.tau * (0.7 + 0.7 * r()) * (strong ? 1.25 : 1), top = s.bright * (0.6 + 0.8 * r()) * hot, b = burst(r, tau * 7 + 0.004, q => (1 - exp(q, 0.0004)) * (0.72 * exp(q, tau) + 0.28 * exp(q, tau * 2.6)), [['hp', s.lo * (0.7 + 0.6 * r()), 0.5], ['lp', top, 0.6]], s.bright > 3000 ? 'white' : 'pink');
@@ -41,11 +41,25 @@ function reports(r, name, hi) {
   const s = SHIPS[name], p = new Patch(0.7, r, 2), k = 0.75 + 0.5 * r();
   for (let i = 0; i < (hi ? 3 : 2); i++) p.add(pulse(r, { ...s, tau: s.tau * 3 * k }, 0, true, 0.7 + 0.7 * r()), i ? 0.55 : 1, 0.0001 + i * (0.014 + 0.012 * r()), (i % 2 ? 1 : -1) * s.twin);
   p.hiss(t => (1 - exp(t, 0.003)) * (0.55 * exp(t, 0.07) + 0.45 * exp(t, s.tail)), null, { gain: 1.2, colour: 'pink', wide: true, sweep: ['lp', t => 260 + s.bright * 0.7 * k * exp(t, 0.07), 0.1] });
-  p.add(thump(r, s, 1.4), s.lowGain, 0.0001); return p.drive(s.glue).room('field', 0.4).eq(...s.eq).out(0.25);
+  p.add(thump(r, s, 1.4), s.lowGain, 0.0001); p.hiss(t => (1 - exp(t, 0.003)) * exp(t, 0.075), [['bp', s.run.warm, 0.8]], { gain: 1.1, colour: 'pink', wide: true }); return p.drive(s.glue).room('field', 0.4).eq(...s.eq, ['pk', s.run.warm * 1.2, 0.7, 3]).out(0.25);
+}
+function accents(groups, soft, count, r) {
+  const out = []; for (let k = 0; out.length < count; k++) for (let i = 0; i < groups[k % groups.length] && out.length < count; i++) out.push(i ? soft + r.bi() * 1.5 - (r() < 0.2 ? 3 : 0) : r.bi() * 0.8); return out;
+}
+function run(r, name) {
+  const s = SHIPS[name], { lp, tau, low, warm, groups, soft, hum } = s.run, swell = wander(r, SHOT * RUN_SHOTS, 0.9, 2.2), shade = wander(r, SHOT * RUN_SHOTS, 0.7, 0.45), n = secs(SHOT * RUN_SHOTS), out = [new Float32Array(n), new Float32Array(n)], beat = accents(groups, soft, RUN_SHOTS, r);
+  for (let i = 0; i < RUN_SHOTS; i++) {
+    const t = i * SHOT + r.bi() * 0.007, g = 10 ** ((beat[i] + swell(i * SHOT)) / 20), tint = 1 + shade(i * SHOT), strong = beat[i] > -2, side = (i % 2 ? 1 : -1) * s.twin * 0.7;
+    lay(out, burst(r, 0.3, q => (1 - exp(q, 0.0035)) * (0.7 * exp(q, tau) + 0.3 * exp(q, tau * 3)), [['hp', s.lo * 0.6, 0.5], ['lp', lp * tint * (0.8 + 0.4 * r()), 0.7]], 'pink'), t, g, side); lay(out, burst(r, 0.3, q => (1 - exp(q, 0.004)) * exp(q, strong ? 0.07 : 0.045), [['bp', warm * (0.85 + 0.3 * r()), 0.8]], 'pink'), t, 1.1 * g, side * 0.4);
+    lay(out, burst(r, 0.6, q => (1 - exp(q, 0.012)) * exp(q, strong ? 0.13 : 0.08), [['hp', 80, 0.6], ['lp', lp * 0.5, 0.6]], 'pink'), t, 0.8 * g, -side * 0.6); lay(out, thump(r, s, strong ? 1.7 : 1.1), t, low * s.lowGain * g, 0);
+    if (hum) { const f = 185 * (strong ? 1 : 1.12), b = new Float32Array(secs(0.2)); for (let k = 0; k < b.length; k++) { const q = k / SR; b[k] = Math.tanh(2.2 * Math.sin(2 * Math.PI * (f * q + 9 * exp(q, 0.02)))) * (1 - exp(q, 0.004)) * exp(q, 0.05); } lay(out, b, t, 0.3 * g, side); }
+  }
+  const settled = steady(out, x => { compress(x, { threshold: -12, ratio: 2, attack: 0.008, release: 0.12 }); normalise(x, 1); saturate(x, 1.3); const w = reverb(x, 'field', 0.45); for (let k = 0; k < 2; k++) for (let i = 0; i < x[k].length; i++) x[k][i] += w[k][i]; return eq(x, ['hp', 58, 0.7], ['pk', warm * 1.15, 0.7, 3.5], ['lp', lp * 1.25, 0.7], ['pk', 3200, 0.5, -8]); });
+  return settled;
 }
 function volley(r, name, hi) {
-  const out = blankLoop(), n = out[0].length;
-  for (let i = 0; i < LOOP_SHOTS; i++) { const shot = reports(r, name, hi), from = Math.round((i * SHOT + r.bi() * 0.006) * SR), g = 10 ** (r.gauss() * 1.1 / 20); for (let c = 0; c < 2; c++) for (let k = 0; k < shot[c].length; k++) out[c][((from + k) % n + n) % n] += shot[c][k] * g; }
+  const out = blankLoop(), n = out[0].length, beat = accents(SHIPS[name].run.groups, -3, LOOP_SHOTS, r);
+  for (let i = 0; i < LOOP_SHOTS; i++) { const shot = reports(r, name, hi), from = Math.round((i * SHOT + r.bi() * 0.006) * SR), g = 10 ** (beat[i] / 20); for (let c = 0; c < 2; c++) for (let k = 0; k < shot[c].length; k++) out[c][((from + k) % n + n) % n] += shot[c][k] * g; }
   return out;
 }
 function salvo(r, name, hi) {
@@ -62,7 +76,7 @@ function opening(r, name) {
   p.hiss(t => (1 - exp(t, 0.0002)) * exp(t, 0.0022), [['hp', 500, 0.6], ['lp', 9000, 0.6]], { gain: 1.1, len: 0.03, wide: true });
   for (let i = 0; i < 4; i++) p.add(pulse(r, { ...s, tau: s.tau * (i ? 1.4 : 2.6) }, 0, true, 1.2), i ? 0.5 : 1.3, 0.0001 + i * SHOT / 4 * (0.9 + 0.2 * r()), (i % 2 ? 1 : -1) * s.twin);
   p.hiss(t => (1 - exp(t, 0.002)) * (0.7 * exp(t, 0.05) + 0.3 * exp(t, 0.16)), null, { gain: 1.3, colour: 'pink', wide: true, sweep: ['lp', t => 240 + s.bright * exp(t, 0.05), 0.1] });
-  p.add(thump(r, s, 1.6), s.lowGain * 1.7, 0.0001); return p.drive(s.glue).room('field', 0.34).eq(...s.eq).out(0.2);
+  p.add(thump(r, s, 1.6), s.lowGain * 1.7, 0.0001); p.hiss(t => (1 - exp(t, 0.003)) * exp(t, 0.11), [['bp', s.run.warm, 0.8]], { gain: 1.4, colour: 'pink', wide: true }); return p.drive(s.glue).room('field', 0.34).eq(...s.eq, ['pk', s.run.warm * 1.2, 0.7, 3]).out(0.2);
 }
 function release(r, name) {
   const s = SHIPS[name], p = new Patch(0.9, r, 2);
@@ -73,5 +87,5 @@ function release(r, name) {
 const take = (n, name, make) => ({ n, make, bank: 'gun-' + name });
 export default Object.fromEntries(Object.keys(SHIPS).flatMap(name => [
   ['gun.' + name, take(4, name, r => opening(r, name))], ['gun.' + name + '.tail', take(3, name, r => release(r, name))],
-  ['gun.' + name + '.loop', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, false)), loop: true }], ['gun.' + name + '.loop.hi', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, true)), loop: true }],
+  ['gun.' + name + '.loop', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, false)), loop: true }], ['gun.' + name + '.loop.hi', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, true)), loop: true }], ['gun.' + name + '.run', { ...take(1, name, r => run(r, name)), loop: true }],
 ]));

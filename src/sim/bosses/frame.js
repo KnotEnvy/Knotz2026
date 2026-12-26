@@ -3,11 +3,12 @@ import { LEVIATHAN_HP } from './leviathan.js';
 import { HALCYON_HP } from './halcyon.js';
 import { SOVEREIGN_HP, SOVEREIGN_RANK_HP } from './sovereign.js';
 
-const BOSS_LEARN_AGES = { phase2: 10, phase3: 18, defeat: 22 };
+const BOSS_LEARN_AGES = { phase2: 8, phase3: 14.5, defeat: 23.5 };
+const BOSS_GATES = [null, [.72, .44], [.72, .44], [.72, .44], [.66, 1/3], [.66, 1/3], [.66, 1/3]];
 const BOSS_LEARN_BY_STAGE = [null,
   [0, BOSS_LEARN_AGES.phase2, BOSS_LEARN_AGES.phase3, BOSS_LEARN_AGES.defeat],
-  [0, 12, 21, 25],
-  [0, 13, 25, 30],
+  [0, 9, 16, 26.5],
+  [0, 9.5, 18.5, 30.5],
   [0, 24, 46, 68],
   [0, 24, 48, 74],
   [0, 30, 60, 92]];
@@ -15,7 +16,7 @@ const BOSS_PHASE_MIN = .55;
 const BOSS_GUARD_K = 2.6;
 const BOSS_GUARD_K_BY_STAGE = [0, BOSS_GUARD_K, 5.2, 5.2, 20, 20, 20];
 const BOSS_GUARD_PAR = [0, .19, .14, .15, .016, .017, .016];
-const BOSS_HP = [0, 3800, 9000, 10500, LEVIATHAN_HP, HALCYON_HP, SOVEREIGN_HP];
+const BOSS_HP = [0, 4400, 10800, 12600, LEVIATHAN_HP, HALCYON_HP, SOVEREIGN_HP];
 const BOSS_GUARD_SMOOTH = .4;
 const FRAY_FROM = 1.4, FRAY_RATE = 3;
 const BOSS_CADENCE = [null,[.9,.68,.6],[.78,.58,.5],[.8,.6,.52]];
@@ -60,8 +61,7 @@ export const bossFrame = {
     }
     this._updateBossGuard(e,h);
     const unlocked=this._bossUnlocked(e);
-    const phase=e.phase===1&&e.hp<e.maxHp*.66&&unlocked?2:
-      e.phase===2&&e.hp<e.maxHp/3&&unlocked?3:e.phase;
+    const phase=e.phase<3&&unlocked&&e.hp<e.maxHp*this._bossGate(e.phase)?e.phase+1:e.phase;
     if(phase>e.phase) {
       if(e.guard)this._event("bossGuardEnd",e.x,e.y,e.phase);
       e.guard=false;e.guardUntil=0;
@@ -108,6 +108,7 @@ export const bossFrame = {
     const par=this._bossLearn()[3]*FRAY_FROM;
     return 1+Math.max(0,e.age-par)/par*FRAY_RATE;
   },
+  _bossGate(phase) { return phase<1?1:phase<3?(BOSS_GATES[this.stage]??BOSS_GATES[BOSS_GATES.length-1])[phase-1]:0; },
   _bossLearnAge(e) { return e.age+(e.learnShift||0); },
   _bossLearn() { return BOSS_LEARN_BY_STAGE[this.stage]??BOSS_LEARN_BY_STAGE[BOSS_LEARN_BY_STAGE.length-1]; },
   _bossLearnEnd(e) { return this._bossLearn()[e.phase]; },

@@ -7,7 +7,7 @@ An original vertical arcade shooter from Hacktivate Nation Studios, playable in 
 - **Act I / Operation Long Meridian:** the Shallows, the Storm Wall and the Crown.
 - **Act II / Iron Monsoon:** LEVIATHAN in the typhoon, HALCYON above the clouds at SKYFORGE, and THE SOVEREIGN at the edge of space in ZERO MERIDIAN.
 
-Your arsenal builds as you collect power, escorts, missiles and shields. Taking a hit scatters it as salvage you can sweep back up. Graze bullets to charge WAKE, then roll to turn them into score.
+Your arsenal builds as you collect power, escorts, sidewinders and shields. Taking a hit scatters it as salvage you can sweep back up. Graze bullets to charge WAKE, then roll to turn them into score.
 
 ## Controls
 

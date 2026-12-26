@@ -1,16 +1,17 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, relative as within, resolve } from 'node:path';
 import { chooseSources, digest } from './tools/atlas.mjs';
+import { outline, relief, shores } from './tools/derive.mjs';
+import { grouping, UNITS } from './tools/groups.mjs';
+import { Packer } from './tools/pack.mjs';
 import { encodePng } from './tools/png.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const art = join(root, 'art');
 const out = join(root, 'assets/atlas');
-const PAGE = 1024;
 const SHORE_RANGE = 48;
 const aseprite = process.env.ASEPRITE || 'aseprite';
 
@@ -74,37 +75,6 @@ async function readSlices(path, info, scratch) {
   return points;
 }
 
-class Packer {
-  constructor() { this.pages = []; this.known = new Map(); }
-  add(image) {
-    const key = image.w + 'x' + image.h + createHash('sha1').update(image.data).digest('hex');
-    if (!this.known.has(key)) this.known.set(key, { image, page: 0, x: 0, y: 0 });
-    return this.known.get(key);
-  }
-  pack() {
-    const items = [...this.known.values()].sort((a, b) => b.image.h - a.image.h || b.image.w - a.image.w);
-    for (const item of items) {
-      const { w, h, data } = item.image;
-      if (w > PAGE || h > PAGE) throw new Error('Frame of ' + w + 'x' + h + ' does not fit a ' + PAGE + ' page');
-      let spot = null;
-      for (let p = 0; !spot; p++) {
-        const page = this.pages[p] ||= { shelves: [], top: 0, data: Buffer.alloc(PAGE * PAGE * 4) };
-        const shelf = page.shelves.find(s => h <= s.h && s.x + w <= PAGE && h > s.h * .6) ||
-          (page.top + h <= PAGE ? null : page.shelves.find(s => h <= s.h && s.x + w <= PAGE));
-        if (shelf) { spot = { p, x: shelf.x, y: shelf.y }; shelf.x += w; }
-        else if (page.top + h <= PAGE) {
-          page.shelves.push({ x: w, y: page.top, h });
-          spot = { p, x: 0, y: page.top };
-          page.top += h;
-        }
-      }
-      Object.assign(item, { page: spot.p, x: spot.x, y: spot.y });
-      for (let y = 0; y < h; y++) data.copy(this.pages[spot.p].data, ((spot.y + y) * PAGE + spot.x) * 4, y * w * 4, (y + 1) * w * 4);
-    }
-    return this.pages;
-  }
-}
-
 const { sources, layouts, idle, missing } = await chooseSources();
 if (missing.length) throw new Error('The code asks for art that has no source: ' + missing.join(', '));
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-export-'));
@@ -113,46 +83,63 @@ try {
   execFileSync(aseprite, ['--batch', '--script-param', 'job=' + join(scratch, 'job.json'), '--script', join(art, 'tools/dump.lua')], { stdio: 'inherit' });
   if (!existsSync(join(scratch, 'result.json'))) throw new Error('Aseprite wrote no result; run it by hand to see why');
   const results = JSON.parse(await readFile(join(scratch, 'result.json'), 'utf8'));
-  const packer = new Packer(), sprites = {}, problems = [];
+  const packers = new Map(), groupOf = grouping(layouts), coasts = {}, reliefs = {}, sprites = {}, problems = [];
   for (const [index, info] of results.entries()) {
     if (info.error) { problems.push(info.name + ': ' + info.error); continue; }
     const read = async (layer, frame) => ({ w: info.w, h: info.h, padX: 0, padY: 0,
       data: await readFile(join(scratch, index + '-' + layer + '-' + frame + '.raw')) });
     const extra = Object.values(info.layers || {}), points = info.sliced ? await readSlices(sources[index].path, info, scratch) : {}, frames = [], channels = {};
+    const group = groupOf(info.name), packer = packers.get(group) || packers.set(group, new Packer(group)).get(group), pivot = points.pivot?.[0] || [info.w >> 1, info.h >> 1];
+    let wake = null, first = null;
     const place = (list, frame, image) => {
       const cut = image && trim(image);
       list[frame] = cut ? { item: packer.add(cut), ox: cut.ox, oy: cut.oy } : null;
+      return cut;
     };
     for (let f = 0; f < info.durations.length; f++) {
       const color = await read('color', f);
+      if (extra.includes('height')) { if (!f) (reliefs[group] ||= []).push({ name: info.name, image: relief(color, await read('height', 0)) }); continue; }
       place(frames, f, color);
-      for (const layer of ['glow', 'waterline', 'height']) if (extra.includes(layer)) place(channels[layer] ||= [], f, await read(layer, f));
+      if (extra.includes('glow')) place(channels.glow ||= [], f, await read('glow', f));
       if (extra.includes('waterline')) {
-        const mask = await read('waterline', f);
+        const mask = await read('waterline', f), cut = place(channels.waterline ||= [], f, mask);
+        if (!f && cut) wake = outline(cut, pivot);
         let hull = 0, under = 0;
         for (let i = 3; i < mask.data.length; i += 4) { if (color.data[i]) hull++; if (mask.data[i]) under++; }
         if (under > hull * .7) problems.push(info.name + ': waterline covers most of the hull; it should be only the part at or under the sea');
       }
       if (extra.includes('seabed')) place(channels.bed ||= [], f, await read('seabed', f));
-      if (extra.includes('depth')) place(channels.terrain ||= [], f, terrain(color, await read('depth', f)));
+      if (extra.includes('depth')) { const cut = place(channels.terrain ||= [], f, terrain(color, await read('depth', f))); if (!f) first = cut; }
+      if (extra.includes('chart')) { const cut = place(channels.terrain ||= [], f, await read('chart', f)); if (!f) first = cut; }
     }
-    const pivot = points.pivot?.[0] || [info.w >> 1, info.h >> 1];
-    sprites[info.name] = { w: info.w, h: info.h, pivot, ms: info.durations, frames, ...channels };
+    const coast = first && shores(first, pivot);
+    if (coast) (coasts[group] ||= {})[info.name] = coast;
+    sprites[info.name] = { group, w: info.w, h: info.h, pivot, ms: info.durations, frames, ...channels, ...(wake && { outline: wake }) };
     const tags = Object.values(info.tags || {});
     if (tags.length) sprites[info.name].tags = Object.fromEntries(tags.map(t => [t.name, [t.from, t.to]]));
     delete points.pivot;
     if (Object.keys(points).length) sprites[info.name].points = points;
   }
   if (problems.length) throw new Error('Art problems:\n  ' + problems.join('\n  '));
-  const pages = packer.pack();
+  const groups = {}, files = [], keep = (name, body) => { files.push([name, body]); return name; }, line = [];
+  let number = 0, size = 0;
+  for (const [name, unit] of Object.entries(UNITS)) {
+    const packer = packers.get(name), { w, h, pages } = packer?.known.size ? packer.pack() : { w: 1, h: 1, pages: [] };
+    groups[name] = { unit, w, h, pages: pages.map(page => keep('page-' + number++ + '.png', encodePng(w, h, page))) };
+    if (reliefs[name]) groups[name].reliefs = Object.fromEntries(reliefs[name].map(({ name: sprite, image }) => [sprite, keep('relief-' + sprite.split('/')[1] + '.png', encodePng(image.w, image.h, image.data))]));
+    if (coasts[name]) groups[name].coast = keep('coast-' + name + '.json', JSON.stringify(coasts[name]) + '\n');
+    const area = (w * h * pages.length + (reliefs[name] || []).reduce((n, r) => n + r.image.w * r.image.h, 0)) * 4 / 1048576;
+    size += area;
+    line.push(name + ' ' + pages.length + ' x ' + h + ' (' + area.toFixed(1) + ' MB)');
+  }
   const flat = list => list.map(f => f ? [f.item.page, f.item.x, f.item.y, f.item.image.w, f.item.image.h, f.ox, f.oy] : 0);
-  for (const s of Object.values(sprites)) for (const key of ['frames', 'glow', 'waterline', 'terrain', 'bed', 'height']) if (s[key]) s[key] = flat(s[key]);
+  for (const s of Object.values(sprites)) for (const key of ['frames', 'glow', 'waterline', 'terrain', 'bed']) if (s[key]) s[key] = flat(s[key]);
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  for (const [i, page] of pages.entries()) await writeFile(join(out, 'page-' + i + '.png'), encodePng(PAGE, PAGE, page.data));
+  for (const [name, body] of files) await writeFile(join(out, name), body);
   const body = Object.entries(sprites).map(([name, s]) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(s)).join(',\n');
-  await writeFile(join(out, 'atlas.json'), '{\n"sources": ' + JSON.stringify(await digest({ sources, layouts })) + ',\n"layouts": ' + JSON.stringify(Object.fromEntries(layouts.map(l => [l.name, l.plan]))) + ',\n"size": ' + PAGE + ',\n"pages": ' + JSON.stringify(pages.map((_, i) => 'page-' + i + '.png')) + ',\n"sprites": {\n' + body + '\n}\n}\n');
-  console.log('Packed ' + Object.keys(sprites).length + ' sprites, ' + packer.known.size + ' unique frames, ' + pages.length + ' pages into ' + relative(root, out));
+  await writeFile(join(out, 'atlas.json'), '{\n"sources": ' + JSON.stringify(await digest({ sources, layouts })) + ',\n"layouts": ' + JSON.stringify(Object.fromEntries(layouts.map(l => [l.name, l.plan]))) + ',\n"groups": ' + JSON.stringify(groups) + ',\n"sprites": {\n' + body + '\n}\n}\n');
+  console.log('Packed ' + Object.keys(sprites).length + ' sprites into ' + files.length + ' files, ' + size.toFixed(1) + ' MB unpacked, in ' + within(root, out) + ':\n  ' + line.join(', '));
   if (idle.length) console.log('Drawn but not asked for by any module: ' + idle.map(s => s.name).join(', '));
 } finally {
   await rm(scratch, { recursive: true, force: true });

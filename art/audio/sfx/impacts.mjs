@@ -8,9 +8,9 @@ function sheet(p, r, { count = 60, lo, hi, tau, gain, at = 0, tilt = 0.3 }) {
 }
 const whine = (p, r, from, to, len, gain, at = 0) => p.hiss(t => Math.min(1, t / 0.004) * exp(t, len * 0.3), null, { gain, at, len, sweep: ['bp', t => (to + (from - to) * exp(t, len * 0.35)) * (1 + 0.02 * Math.sin(180 * t)), 0.93] });
 function chip(r) {
-  const p = new Patch(0.24, r), k = j(r, 0.2); smack(p, r, 0.0016, 900, 7000, 1); smack(p, r, 0.007, 160, 900 * k, 0.9);
-  sheet(p, r, { lo: 850 * k, hi: 7200, tau: 0.017, gain: 0.5 }); if (r() < 0.6) sheet(p, r, { count: 36, lo: 1500 * k, hi: 6500, tau: 0.009, gain: 0.22, at: 0.013 + r() * 0.02 });
-  return p.drive(1.5).room('field', 0.16).eq(['hp', 140, 0.7], ['lp', 7200, 0.6]).out(0.08);
+  const p = new Patch(0.6, r), k = j(r, 0.3), f = 330 * k; p.hiss(t => (1 - exp(t, 0.0012)) * exp(t, 0.008 + 0.008 * r()), [['hp', 260, 0.5], ['lp', 1500 * k, 0.6]], { gain: 1.1, colour: 'pink', len: 0.12 });
+  p.tone(fall(f * 1.5, f * 0.8, 0.012), pop(0.022 + 0.012 * r(), 0.0015), { gain: 0.7 }); if (r() < 0.5) p.ring([[f * 2.7, 0.2, 0.05, r() * 6], [f * 4.3, 0.12, 0.035, r() * 6]], { gain: 0.7 });
+  return p.drive(1.2).room('hall', 0.22).eq(['hp', 130, 0.7], ['lp', 3200, 0.7]).out(0.25);
 }
 function rail(r) {
   const p = new Patch(0.36, r), k = j(r, 0.16); smack(p, r, 0.0012, 1400, 9500, 1.1); smack(p, r, 0.011, 130, 700 * k, 0.9);
@@ -22,19 +22,18 @@ function ricochet(r) {
   whine(p, r, 5200 * k, 1500 * k, 0.42, 0.75, 0.005); whine(p, r, 3400 * k, 1050 * k, 0.36, 0.3, 0.009); return p.drive(1.3).room('field', 0.22).eq(['hp', 180, 0.7], ['lp', 8500, 0.6]).out(0.16);
 }
 function airburst(r) {
-  const p = new Patch(0.42, r), k = j(r, 0.2); smack(p, r, 0.0022, 700, 6500, 1); p.hiss(t => (1 - exp(t, 0.0012)) * (0.7 * exp(t, 0.022) + 0.3 * exp(t, 0.075)), null, { gain: 1.1, colour: 'pink', sweep: ['lp', t => 420 + 3200 * k * exp(t, 0.025), 0.1] });
-  smack(p, r, 0.016, 90, 420, 0.8); for (let i = 0; i < 3; i++) sheet(p, r, { count: 24, lo: 2200, hi: 7500, tau: 0.008, gain: 0.12, at: 0.02 + r() * 0.09 }); return p.drive(1.5).room('field', 0.24).eq(['hp', 80, 0.7], ['lp', 6500, 0.6]).out(0.14);
+  const p = new Patch(0.6, r), k = j(r, 0.25); p.hiss(t => (1 - exp(t, 0.003)) * (0.7 * exp(t, 0.03) + 0.3 * exp(t, 0.09)), null, { gain: 1.2, colour: 'pink', sweep: ['lp', t => 300 + 1700 * k * exp(t, 0.03), 0.1] }); smack(p, r, 0.018, 90, 420, 0.8);
+  return p.drive(1.3).room('hall', 0.24).eq(['hp', 80, 0.7], ['lp', 3000, 0.6]).out(0.25);
 }
 function armour(r) {
-  const p = new Patch(0.42, r), k = j(r, 0.12), top = 3300 * k, bend = t => 0.8 + 0.2 * exp(t, 0.07);
-  p.hiss(pop(0.004), [['hp', 900, 0.6], ['lp', 6500, 0.6]], { gain: 0.9, len: 0.03 }); p.hiss(pop(0.016), [['hp', 170, 0.6], ['lp', 820, 0.6]], { gain: 1.1, colour: 'pink', len: 0.1 });
-  for (const [m, g, tau] of [[1, 0.1, 0.075], [1.347, 0.08, 0.06], [1.791, 0.05, 0.045], [2.41, 0.03, 0.03]]) p.tone(t => top * m * bend(t), pop(tau, 0.0008), { gain: g });
-  p.metal(8, 1500 * k, 5200, 0.04, { gain: 0.22 }); return p.drive(1.2).room('field', 0.07).eq(['hp', 120, 0.7], ['lp', 9000, 0.6]).out(0.1);
+  const p = new Patch(0.9, r), k = j(r, 0.22), f = 262 * k; p.hiss(t => (1 - exp(t, 0.001)) * exp(t, 0.009), [['hp', 200, 0.5], ['lp', 2100, 0.6]], { gain: 0.8, colour: 'pink', len: 0.09 });
+  p.ring([[f, 0.4, 0.16], [f * 1.58, 0.36, 0.2], [f * 2.24, 0.26, 0.15], [f * 3.42, 0.2, 0.1], [f * 5.1, 0.12, 0.055]].map(([q, g, tau]) => [q * j(r, 0.03), g * (0.5 + 0.8 * r()), tau * (0.7 + 0.6 * r()), r() * 6.283])); p.tone(fall(150 * k, 88, 0.02), pop(0.04, 0.002), { gain: 0.5 });
+  return p.drive(1.1).room('hall', 0.32).eq(['hp', 110, 0.7], ['lp', 3600, 0.7]).out(0.35);
 }
 function core(r) {
-  const p = new Patch(0.34, r), k = j(r, 0.14), grain = Array.from({ length: 40 }, () => r() ** 2);
-  smack(p, r, 0.0013, 1700, 10500, 1.1); p.hiss(t => (1 - exp(t, 0.0006)) * exp(t, 0.045) * (0.25 + 0.75 * grain[Math.floor(t * 210) % 40]), [['hp', 1500 * k, 0.6], ['pk', 3900 * k, 0.8, 4], ['lp', 9500, 0.6]], { gain: 1.2 });
-  sheet(p, r, { count: 50, lo: 2600 * k, hi: 8800, tau: 0.045, gain: 0.3 }); smack(p, r, 0.012, 90, 260, 0.7); return p.drive(1.4).room('field', 0.16).eq(['hp', 90, 0.7], ['pk', 700, 0.8, -5]).out(0.1);
+  const p = new Patch(0.8, r), k = j(r, 0.16), grain = Array.from({ length: 48 }, () => 0.15 + 0.85 * r() ** 2);
+  p.hiss(t => (1 - exp(t, 0.004)) * exp(t, 0.13) * grain[Math.floor(t * 70) % 48], null, { gain: 1.3, sweep: ['bp', t => k * (900 + 2600 * (1 - exp(t, 0.07))), 0.4] }); p.tone(t => k * (190 + 260 * (1 - exp(t, 0.09))), pop(0.09, 0.004), { gain: 0.5, wave: 2 });
+  p.tone(fall(130, 62, 0.02), pop(0.07), { gain: 0.8 }); return p.drive(1.4).room('hall', 0.26).eq(['hp', 70, 0.7], ['lp', 5200, 0.6]).out(0.3);
 }
 function blast(r, o) {
   const { len, low, tau, bright, debris = 0, stereo = false, lumps = 3, water = 0, wet = 0.15, drive = 2.1, crack = 1, sub = 1, earthy = false, front = 0 } = o, p = new Patch(len, r, stereo ? 2 : 1), k = j(r, 0.07);
@@ -59,19 +58,29 @@ function splash(p, r, size, at = 0, dry = true) {
   for (let i = 0; i < 7 * size; i++) { const f = (300 + r() * 700) / Math.sqrt(size); p.tone(t => f * (1 + 1.6 * t / 0.05), pop(0.014, 0.003), { gain: 0.12, at: at + 0.05 + r() * 0.35 * size, len: 0.07, pan: r.bi() * 0.6 }); }
 }
 function water(r, size, stereo) { const p = new Patch(0.45 + 0.65 * size, r, stereo ? 2 : 1); splash(p, r, size, 0, false); p.tone(fall(190 / size, 70, 0.03), pop(0.05 * size), { gain: 0.6 }); return p.drive(1.3).eq(['hp', 60, 0.7], ['pk', 3600, 0.9, -3]).out(0.25 * size); }
-function finale(r) {
-  const p = new Patch(5.2, r, 2), hits = [[0, 1.5, 0.9], [0.24, 0.8, 0.5], [0.46, 0.9, 0.55], [0.74, 1, 0.6], [1.08, 2.4, 1.15]];
-  for (const [at, size, g] of hits) { const b = blast(r, { len: 1.3 + size * 0.9, low: 62 - size * 9, tau: 0.22 * size + 0.12, bright: 2600, debris: 1.5, stereo: true, lumps: 5, wet: 0.2 }); p.add(b, g, at + 0.0001); }
-  p.hiss(t => Math.min(1, t / 0.4) * exp(t, 1.1), [['lp', 420, 0.6]], { gain: 0.9, at: 1.2, colour: 'brown', wide: true }); splash(p, r, 2.6, 1.7); p.clicks(26, t => exp(t, 0.9), { gain: 0.1, at: 1.3, lo: 500, hi: 3200, tau: 0.007 });
-  return p.drive(1.6).room('sky', 0.12).eq(['hp', 28, 0.7], ['pk', 3200, 0.8, -2]).out(1.2);
+function deep(p, r, { at, from, to, tau, gain, wave = 2.2 }) { p.tone(fall(from, to, tau * 0.18), t => (1 - exp(t, 0.004)) * (0.6 * exp(t, tau * 0.5) + 0.4 * exp(t, tau)), { gain, at, wave }); }
+function struck(r) {
+  const p = new Patch(2, r, 2); p.add(blast(r, { len: 1.8, low: 52, tau: 0.3, bright: 3000, debris: 1.2, stereo: true, lumps: 5, wet: 0.18, front: 0.9, earthy: true }), 1, 0.0001); deep(p, r, { at: 0.0001, from: 170, to: 46, tau: 0.45, gain: 0.8 });
+  p.metal(26, 150, 1700, 0.22, { gain: 0.7, at: 0.01 }); return p.drive(1.5).room('sky', 0.12).eq(['hp', 34, 0.7], ['pk', 340, 0.6, 5], ['pk', 2000, 0.6, 5], ['lp', 7000, 0.6]).out(0.6);
+}
+function burstOpen(r) {
+  const p = new Patch(1.5, r, 2), k = j(r, 0.16); p.add(blast(r, { len: 1.35, low: 58 * k, tau: 0.24, bright: 2300 * k, debris: 0.9, stereo: true, lumps: 5, wet: 0.2, front: 0.4, earthy: true }), 1, 0.0001); deep(p, r, { at: 0.0001, from: 130 * k, to: 50 * k, tau: 0.3, gain: 0.6 });
+  return p.drive(1.5).room('sky', 0.12).eq(['hp', 40, 0.7], ['pk', 340, 0.6, 5], ['pk', 1900, 0.6, 5], ['lp', 6500, 0.6]).out(0.5);
+}
+function goesDown(r) {
+  const p = new Patch(5, r, 2), at = 0.16; p.hiss(t => (t / at) ** 2 * (t < at ? 1 : 0), null, { gain: 0.5, len: at, wide: true, colour: 'pink', sweep: ['bp', t => 240 + 1500 * (t / at) ** 2, 0.35] });
+  p.add(blast(r, { len: 3.6, low: 40, tau: 0.75, bright: 3000, debris: 2.4, stereo: true, lumps: 9, wet: 0.2, front: 1, earthy: true }), 1.2, at); p.add(blast(r, { len: 2.6, low: 34, tau: 0.6, bright: 1700, debris: 1.4, stereo: true, lumps: 6, wet: 0.2, earthy: true }), 1, at + 0.21);
+  deep(p, r, { at, from: 150, to: 33, tau: 1.3, gain: 1.1, wave: 3 }); deep(p, r, { at: at + 0.21, from: 96, to: 41, tau: 0.9, gain: 0.7 });
+  p.hiss(t => Math.min(1, t / 0.25) * exp(t, 0.95) * (0.7 + 0.3 * Math.sin(43 * t + 5 * Math.sin(7 * t))), [['hp', 38, 0.6], ['lp', 260, 0.6]], { gain: 1.5, at: at + 0.1, colour: 'brown', wide: true }); splash(p, r, 2.6, at + 0.7, false);
+  return p.drive(1.7).room('sky', 0.16).eq(['hp', 28, 0.7], ['pk', 300, 0.6, 6], ['pk', 1700, 0.6, 5], ['lp', 7000, 0.6]).out(1.8);
 }
 const c = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
-  'hit.chip': c(10, chip), 'hit.rail': c(8, rail), reflect: c(5, ricochet), intercept: c(7, airburst), 'hit.armour': c(9, armour), 'hit.core': c(9, core),
+  'hit.chip': c(8, chip), 'hit.rail': c(6, rail), reflect: c(5, ricochet), intercept: c(7, airburst), 'hit.armour': c(8, armour), 'hit.core': c(7, core),
   'hit.missile': c(4, r => blast(r, { len: 0.45, low: 88, tau: 0.075, bright: 2600, lumps: 2, wet: 0.08 })),
   'boom.small': c(7, r => blast(r, { len: 0.95, low: 74, tau: 0.13, bright: 3300, debris: 0.3, lumps: 5, wet: 0.2, sub: 0.85, floor: 52, earthy: true, front: 0.95, drive: 2.3 })),
   'boom.medium': c(5, r => blast(r, { len: 1.35, low: 60, tau: 0.22, bright: 3000, debris: 0.7, lumps: 6, wet: 0.18, sub: 0.95, floor: 40, earthy: true, front: 0.8, drive: 2.2 })),
-  'boom.large': c(4, r => blast(r, { len: 1.8, low: 54, tau: 0.32, bright: 2500, debris: 1.6, stereo: true, lumps: 6, wet: 0.13, earthy: true }), 'wide'), 'boom.huge': c(2, r => blast(r, { len: 2.8, low: 45, tau: 0.52, bright: 2300, debris: 2.2, stereo: true, lumps: 8, wet: 0.16, earthy: true }), 'wide'), 'boom.boss': c(1, finale, 'boss'),
+  'boom.large': c(4, r => blast(r, { len: 1.8, low: 54, tau: 0.32, bright: 2500, debris: 1.6, stereo: true, lumps: 6, wet: 0.13, earthy: true }), 'wide'), 'boom.huge': c(2, r => blast(r, { len: 2.8, low: 45, tau: 0.52, bright: 2300, debris: 2.2, stereo: true, lumps: 8, wet: 0.16, earthy: true }), 'wide'), 'boom.boss': c(1, struck, 'boss'), 'boss.burst': c(3, burstOpen, 'boss'), 'boss.end': c(1, goesDown, 'boss'),
   'water.small': c(5, r => water(r, 0.7, false)), 'water.large': c(3, r => water(r, 1.7, true), 'wide'),
 };
 export { blast, smack, splash };

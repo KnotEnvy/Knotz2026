@@ -7,7 +7,7 @@ const browser=await type.launch({headless:true,executablePath:process.env.BROWSE
 const report={origin,browser:type.name(),errors:[],method:'Assisted bossSeen3 access only for ordinary Manta Crown drill. Actual pointer/fire/Shift controls, normal timing/damage/resources/collision. Read-only telemetry guides lane escape; this is not human validation. Separate stopped-clock critical layout fixtures are labeled.',samples:[],checks:{}};
 async function open(options){
  const page=await browser.newPage(options);page.on('pageerror',e=>report.errors.push(e.message));
- await page.route('**/src/main.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:await response.text()+'\nwindow.lanceGame=game;'});});
+ await page.route('**/src/main.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:await response.text()+'\nwindow.lanceGame=game;window.lanceAtlas=renderer.atlas;'});});
  await page.addInitScript(()=>{localStorage.setItem('2026-career',JSON.stringify({bossSeen:3}));localStorage.setItem('2026-settings',JSON.stringify({music:0,effects:80,ambience:60}));});
  await page.goto(origin);await page.locator('#enterHangarButton').click();await page.locator('[data-ship="manta"]').click();await page.locator('[data-drill="3"]').click();
  return page;
@@ -40,6 +40,7 @@ async critical(){
  const page=await open({viewport:{width:320,height:568},hasTouch:true,...(type===chromium?{isMobile:true}:{})});
  for(const viewport of [{width:320,height:568},{width:844,height:390}]){
   await page.setViewportSize(viewport);await page.waitForFunction(({width,height})=>innerWidth===width&&innerHeight===height,viewport);await page.waitForTimeout(80);
+  await page.waitForFunction(()=>lanceAtlas.has(['play','sector3'])&&!document.getElementById('playScreen').hasAttribute('data-page'));
   await page.evaluate(()=>{const g=lanceGame;g.startDrill(3);const b=g.boss;b.phase=2;b.age=12;b.hp=b.maxHp*.5;b.fireAt=999;g._updateEnemies(0);b.age=b.lance.locksAt;g._updateBossLance(b);g.player.hp=1;g.player.invuln=999;g.update=()=>{g.events=[]};});
   await page.waitForTimeout(100);
   const layout=await page.evaluate(()=>({signal:document.getElementById('flightSignal').textContent,canvas:document.getElementById('gameFrame').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.touch-controls button')].map(b=>b.getBoundingClientRect().toJSON()),width:document.documentElement.scrollWidth}));

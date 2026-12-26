@@ -27,6 +27,7 @@ const SETTLED = 40;
 const CRAFT_LIGHT = .62;
 const SWING = .7;
 const HERO_LIGHT = .84;
+export const fieldArt = stage => ['base', 'play', 'sector' + stage];
 const HELD = .3;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
@@ -60,14 +61,15 @@ export class Renderer {
 
   async load(progress = () => {}) {
     this.gpu = new Gpu(this.canvas);
-    this.atlas = await new Atlas(new URL('../../assets/atlas/', import.meta.url)).load(progress);
+    this.atlas = await new Atlas(new URL('../../assets/atlas/', import.meta.url)).load(this.gpu, ['base', 'title'], progress);
     this.sea.prepare(states);
     this.build();
+    await this.atlas.landed;
     const moved = () => { this.boxAge = 0; };
     addEventListener('resize', moved);
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(moved).observe(this.canvas);
     this.canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.lost = true; });
-    this.canvas.addEventListener('webglcontextrestored', () => { this.gpu.reset(); this.build(); this.lost = false; this.redraw?.(); });
+    this.canvas.addEventListener('webglcontextrestored', () => { this.gpu.reset(); this.atlas.recover(); this.build(); this.lost = false; this.redraw?.(); });
     return this;
   }
 
@@ -83,7 +85,6 @@ export class Renderer {
     for (const entry of allSectors()) entry.build?.(gpu, this.batch, FULL_W, FULL_H);
     this.sea.build(gpu, this.batch, FULL_W, FULL_H);
     gpu.link();
-    this.atlas.upload(gpu);
     this.warm();
     this.stage = 0;
   }
@@ -153,8 +154,15 @@ export class Renderer {
     view.across = across;
   }
 
+  ready(names) {
+    if (this.lost || !this.gpu) return false;
+    if (this.atlas.has(names)) return true;
+    this.atlas.want(names);
+    return false;
+  }
+
   draw(game, dt = 0, model = {}) {
-    if (this.lost || !this.gpu) return;
+    if (!this.ready(fieldArt(game.stage))) return false;
     if (game.stage !== this.stage || game.scroll < (this.lastGameScroll || 0)) this.enter(game);
     this.lastGameScroll = game.scroll;
     dt = Math.min(.05, dt);
@@ -188,6 +196,7 @@ export class Renderer {
     drawHud(view);
     this.words = words.slice();
     this.compose(game, dt);
+    return true;
   }
 
   compose(game, dt) {
@@ -249,8 +258,8 @@ export class Renderer {
     screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, 0, screen.beside());
   }
 
-  page(paint) {
-    if (this.lost || !this.gpu) return;
+  page(paint, names = ['base']) {
+    if (!this.ready(names)) return false;
     const { gpu, batch, wide, screen } = this;
     this.fit();
     const { w, h } = screen.around, s = screen.scale;
@@ -267,5 +276,6 @@ export class Renderer {
     gpu.into(this.wideTarget, [0, 0, 0, 1]);
     batch.draw(wide, this.wideTarget, { light: this.light });
     screen.show(this.wideTarget, { x: 0, y: 0, w: w * s, h: h * s }, { x: 0, y: 0, w, h });
+    return true;
   }
 }

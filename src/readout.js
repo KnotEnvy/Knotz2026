@@ -22,7 +22,7 @@ function reactorCue(boss) {
   return reactor?.phase === 3 && reactor.broken ? 'RIGHT SPIRAL OFFLINE' : '';
 }
 
-const TALLY_TIME = 2.6;
+const TALLY_TIME = 3.1;
 
 export class Readout {
   constructor() {
@@ -31,6 +31,7 @@ export class Readout {
   }
 
   reset() {
+    this.record = this.best;
     Object.assign(this, { strip: null, slip: null, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, told: new Set() });
   }
 
@@ -54,7 +55,7 @@ export class Readout {
   update(game, dt) {
     const { strip, slip } = this, p = game.player;
     if (strip) { strip.age += dt; strip.left -= dt; if (strip.left <= 0) this.strip = null; }
-    if (slip) { if (game._transition <= TALLY_TIME) slip.age += dt; if (interludeProgress(game) < 0) this.slip = null; }
+    if (slip) { slip.rows[0] = this.account(game).rows[0]; if (game._transition <= TALLY_TIME) slip.age += dt; if (interludeProgress(game) < 0) this.slip = null; }
     if (game.events !== this.batch) { this.batch = game.events; for (const event of game.events) this.hear(event, game); }
     if (!this.since) this.open(game);
     this.watchHull(game, p, dt);

@@ -1,4 +1,4 @@
-import { ACT_TWO_STAGE } from './constants.js';
+import { ACT_TWO_STAGE, BOSS_WARNING_LEAD } from './constants.js';
 import { LOW_THREAT } from './threat.js';
 import { ACT_ONE_HP } from './act-one.js';
 import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
@@ -88,6 +88,8 @@ export const enemies = {
     return pop+(full-pop)*this._clamp((this.threat-LOW_THREAT)/(HEAVY_FULL_THREAT-LOW_THREAT),0,1)**HEAVY_EASE;
   },
   _inSight(e) { return e.y+(e.h||e.r)>14; },
+  _targets() { return this.enemies.some(e=>!e.dead&&!e.hidden&&this._inSight(e)); },
+  _heralding() { return !!this.boss||this.stageTime>=this.stageGoal[this.stage]-BOSS_WARNING_LEAD; },
   _mayFire(e,p) { return e.x>6&&e.x<534&&e.y>16&&Math.hypot(e.x-p.x,e.y-p.y)>=POINT_BLANK; },
   _enemyById(id) { for(const e of this.enemies)if(e.id===id)return e; return null; },
   _newSquad() { const id=++this._squadId;this._squads.set(id,{total:0,killed:0});return id; },

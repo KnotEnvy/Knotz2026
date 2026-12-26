@@ -1,5 +1,6 @@
 """The title painting: first light under the anvil of a storm, its tower lit on the sunward side, rain and the fleet beneath, the flight heading in.
-Layers are 880 wide (40 of bleed each side of the widest view) and 600 tall (the sea runs on below 450 for tall phones)."""
+Layers are 1000 wide (100 of bleed each side of the 800 view, enough for a 960 one) and 600 tall (the sea runs on
+below 450 for tall phones). Everything is placed in the coordinates of the first 880 painting, which begins PAD in."""
 import numpy as np
 
 import ase
@@ -10,8 +11,10 @@ from draw import Art, outline, shift
 from palette import ART
 from tone import INK, INK_SOFT, PAPER_LO, SWATCHES, c
 
-W, H, HORIZON, SUN = 880, 600, 268, 256
+PAD = 60
+W, H, HORIZON, SUN = 880 + 2 * PAD, 600, 268, 256
 YY, XX = np.mgrid[0:H, 0:W]
+XX = XX - PAD
 FLASH_AT = (668, 150)
 VANISH_L, VANISH_R, APEX = -490, 1500, 480
 LIGHT = (-.84, -.06, .5)
@@ -25,10 +28,11 @@ def run(pieces):
         t = (np.arange(length) + .5) / length * 2 - 1
         out.append(level + sag * (1 - t * t) ** .6)
     out = np.concatenate(out)
+    out = np.concatenate([out[PAD:0:-1], out])
     return np.pad(out, (0, max(0, W - len(out))), mode="edge")[:W]
 
 
-XS = np.arange(W)
+XS = np.arange(W) - PAD
 SCALE = np.where(XS < APEX, (XS - VANISH_L) / 700, (VANISH_R - XS) / 900)
 SUNWARD = np.clip((APEX - 8 - XS) / 40, 0, 1)
 BY_SUN = np.exp(-((XS - SUN) / 250) ** 2) * SUNWARD
@@ -164,7 +168,7 @@ def storm(flash=None):
     """The whole storm as palette steps. With a flash, the same cloud is lit once more from inside: the rolls round
     the stroke show their undersides and the dark side of the tower turns toward it."""
     step = anvil(flash)
-    lobes = tower_lobes()
+    lobes = [(x + PAD, *rest) for x, *rest in tower_lobes()]
     front, zone = cloud.planes((H, W), lobes, LIGHT, soft=7, cuts=(.1, .3, .47, .62, .78))
     hidden = ((zone == 0) & (XX > 470)) | ((zone <= 1) & (XX > 512))
     if flash:
@@ -173,7 +177,7 @@ def storm(flash=None):
         front[answer] = back[answer]
         hidden &= ~answer
     front[hidden] = -1
-    young, _ = cloud.planes((H, W), flank_lobes(), LIGHT, soft=4, cuts=(.2, .45, .7))
+    young, _ = cloud.planes((H, W), [(x + PAD, *rest) for x, *rest in flank_lobes()], LIGHT, soft=4, cuts=(.2, .45, .7))
     floor = BASE + np.clip((400 - XS) * .05, 0, 6)
     young[YY > floor[None, :]] = -1
     front[YY > BASE[None, :]] = -1
@@ -182,8 +186,8 @@ def storm(flash=None):
         body[under] = np.where(XX[under] < 430, tone, np.where(XX[under] < 462, tone - 1, 1))
         step[body >= 0] = body[body >= 0]
     for x, row, length in TORN:
-        y = int(BASE[x]) + 1 + row + (round((400 - x) * .05) if x < 400 else 0)
-        step[y, x:x + length] = 4 if x < 400 else 3 if x < 430 else 2 if x < 462 else 1
+        y = int(BASE[x + PAD]) + 1 + row + (round((400 - x) * .05) if x < 400 else 0)
+        step[y, x + PAD:x + PAD + length] = 4 if x < 400 else 3 if x < 430 else 2 if x < 462 else 1
     a = Art(W, H)
     for k in range(8):
         a.mask(step == k, c("cloud", k))
@@ -193,7 +197,7 @@ def storm(flash=None):
 
 LEAN = .42
 SHEETS_OF_RAIN = [(453, 3), (470, 2), (488, 1), (498, 2), (511, 1), (534, 0), (547, 1), (566, 2), (592, 1), (640, 2), (652, 1), (684, 0), (699, 1), (716, 2),
-                  (744, 1), (806, 0), (822, 1), (840, 2), (858, 1), (884, 0), (900, 1)]
+                  (744, 1), (806, 0), (822, 1), (840, 2), (858, 1), (884, 0), (900, 1), (921, 2), (934, 1), (962, 0), (979, 1)]
 THREADS = [(398, 6, 26, 4), (408, 12, 40, 4), (415, 3, 52, 5), (421, 9, 30, 4), (427, 0, 52, 4), (432, 6, 52, 5), (436, 2, 52, 4), (440, 10, 52, 4), (444, 0, 52, 4),
            (447, 4, 52, 4), (450, 0, 52, 4)]
 
@@ -205,14 +209,14 @@ def rain():
     lean = (XX + (YY - 216) * LEAN).astype(int)
     shelf = sheet_edge(SHEETS[0])
     roof = np.where(XS < 474, BASE + 1, shelf + 1)
-    below = (YY > roof[np.clip(lean, 0, W - 1)]) & (YY < HORIZON)
+    below = (YY > roof[np.clip(lean + PAD, 0, W - 1)]) & (YY < HORIZON)
     for n, (at, tone) in enumerate(SHEETS_OF_RAIN):
         until = SHEETS_OF_RAIN[n + 1][0] if n + 1 < len(SHEETS_OF_RAIN) else 2000
         a.mask(below & (lean >= at) & (lean < until), c("cloud", tone))
         if n:
             a.mask(below & (lean == at - 2) & ((YY + at) % 23 > 5), c("cloud", tone))
     for at, hang, fall, tone in THREADS:
-        a.mask(below & (lean == at) & (YY > roof[np.clip(lean, 0, W - 1)] + hang) & (YY <= roof[np.clip(lean, 0, W - 1)] + hang + fall), c("cloud", tone))
+        a.mask(below & (lean == at) & (YY > roof[np.clip(lean + PAD, 0, W - 1)] + hang) & (YY <= roof[np.clip(lean + PAD, 0, W - 1)] + hang + fall), c("cloud", tone))
     return a
 
 
@@ -224,9 +228,9 @@ def sky():
     bands = [(4, 7), (17, 6), (38, 5), (62, 4), (88, 3), (114, 2), (146, 1)]
     for top, step in reversed(bands):
         a.mask((rise < top * (.3 + .7 * glow) + wave * (top > 10)) & (rise > 0), c("dawn", step))
-    a.disc(SUN + .5, HORIZON + 1, 9.5, c("dawn", 7))
+    a.disc(SUN + PAD + .5, HORIZON + 1, 9.5, c("dawn", 7))
     bars = [(96, 242, 62, 3), (262, 232, 48, 3), (40, 214, 76, 4), (330, 252, 46, 2), (172, 196, 58, 4), (120, 176, 52, 3), (238, 170, 36, 2), (16, 252, 30, 2),
-            (210, 247, 30, 2), (70, 190, 30, 2), (300, 188, 26, 2)]
+            (210, 247, 30, 2), (70, 190, 30, 2), (300, 188, 26, 2), (-38, 229, 44, 3), (-22, 178, 34, 2), (-52, 258, 22, 2)]
     for x, y, half, thick in bars:
         lens = (np.abs(XX - x) < half) & (np.abs(YY - y) <= thick * np.sqrt(np.clip(1 - ((XX - x) / half) ** 2, 0, 1)) - .5)
         near = np.exp(-((x - SUN) / 300) ** 2)
@@ -236,14 +240,14 @@ def sky():
     return a
 
 
-SHIPS = [(566, 30, "carrier"), (628, 13, "picket"), (706, 22, "cruiser"), (760, 11, "picket"), (604, 9, "picket")]
+SHIPS = [(566, 30, "carrier"), (628, 13, "picket"), (706, 22, "cruiser"), (760, 11, "picket"), (604, 9, "picket"), (858, 16, "cruiser"), (902, 9, "picket")]
 
 
 def fleet():
     a = Art(W, H)
     glow = Art(W, H)
     for x, length, kind in SHIPS:
-        y = HORIZON - 1
+        x, y = x + PAD, HORIZON - 1
         a.rect(x, y - 1, length, 2, c("cloud", 0))
         a.rect(x + 1, y - 2, length - 3, 1, c("cloud", 0))
         if kind == "carrier":
@@ -262,8 +266,8 @@ def fleet():
 def bolt():
     """The stroke shows only below the base; inside the cloud it is the cloud that lights up."""
     a = Art(W, H)
-    main = [(668, 214), (663, 226), (669, 236), (658, 247), (662, 256), (654, 267)]
-    branch = [(658, 247), (647, 252), (643, 262)]
+    main = [(x + PAD, y) for x, y in ((668, 214), (663, 226), (669, 236), (658, 247), (662, 256), (654, 267))]
+    branch = [(x + PAD, y) for x, y in ((658, 247), (647, 252), (643, 262))]
     a.path(main, c("dawn", 6), t=3)
     a.path(branch, c("dawn", 6), t=2)
     a.path(main, c("fire", 6))
@@ -290,9 +294,9 @@ def sea(frame=0):
     """Open water toward the sun. Far off it is fine broken lines; toward us it gathers into long swells with flat
     water between them: a crest line that takes the sky and, under it, the face in its own shadow. The sun's path is
     whole at the horizon and comes apart into separate flakes on the nearer crests. Four frames heave each swell in
-    turn."""
+    turn. The swells of the first painting keep their places; those in the margins are drawn after them."""
     a = Art(W, H)
-    rng = np.random.RandomState(5)
+    rng, margin = np.random.RandomState(5), np.random.RandomState(6)
     depth = np.clip((YY - HORIZON) / 182, 0, 2.2)
     band = np.searchsorted(COMB, YY[:, 0])
     jitter = (((band * 37 + 11) % 17) / 16 - .5)[:, None]
@@ -309,16 +313,29 @@ def sea(frame=0):
         tall = min(13, .5 + 8 * d)
         line = 1 + (d > .35) + (d > .9)
         period = 10 + 170 * d
-        x = -period * rng.rand()
-        n = 0
-        while x < W + period:
+        x = first = -period * rng.rand()
+        n, placed = 0, []
+        while x < 880 + period:
+            placed.append((x, n, rng.rand(), rng.rand()))
+            x += period * (.8 + .7 * rng.rand())
+            n += 1
+        while x < 880 + PAD + period:
+            placed.append((x, n, margin.rand(), margin.rand()))
+            x += period * (.8 + .7 * margin.rand())
+            n += 1
+        x, n = first, 0
+        while x > -PAD - period:
+            x -= period * (.8 + .7 * margin.rand())
+            n -= 1
+            placed.append((x, n, margin.rand(), margin.rand()))
+        for x, n, wide, high in placed:
             state = (n + j + frame) % 4
             grow, lift, shine = HEAVE[state]
-            half = period * (.2 + .2 * rng.rand())
+            half = period * (.2 + .2 * wide)
             cx = x + (.35 * half * (1 - abs(state - 2) / 2) if d < .15 else 0)
-            cy = y + (rng.rand() - .5) * tall * .5 + lift * (d > .4)
+            cy = y + (high - .5) * tall * .5 + lift * (d > .4)
             down = tall * grow
-            x0, x1 = max(0, int(cx - half * 1.2)), min(W, int(cx + half * 1.2) + 1)
+            x0, x1 = max(0, int(cx - half * 1.2) + PAD), min(W, int(cx + half * 1.2) + 1 + PAD)
             y0, y1 = max(0, int(cy - line - 1)), min(H, int(cy + down + 2))
             if x1 > x0 and y1 > y0:
                 dx = (XX[y0:y1, x0:x1] + .5 - cx) / half
@@ -344,8 +361,6 @@ def sea(frame=0):
                 near = abs(cx - 428) / (26 + 60 * d)
                 if near < 1 and d < .5 and n % 2 == j % 2:
                     warm[y0:y1, x0:x1][crest & (np.abs(dx) < .7)] = 2 if d < .12 and near < .5 else 1
-            x += period * (.8 + .7 * rng.rand())
-            n += 1
     tone = np.clip(step + shape, 0, 7)
     for k in range(8):
         a.mask(tone == k, c("water", k))
@@ -357,7 +372,7 @@ def sea(frame=0):
     a.mask(flake == -1, c("dawn", 4))
     for k in (1, 2, 3):
         a.mask(flake == k, c("dawn", 4 + k))
-    a.rect(0, HORIZON, 436, 1, c("dawn", 6))
+    a.rect(0, HORIZON, 436 + PAD, 1, c("dawn", 6))
     a.mask((YY == HORIZON) & (np.abs(XX - SUN) < 120), c("dawn", 7))
     a.a[:HORIZON] = 0
     return a
@@ -367,13 +382,14 @@ def scud():
     """Small fair-weather cloud between us and the storm, flat underneath and lit from the sun's side and from
     below. It crosses faster than the storm."""
     a = Art(W, H)
-    for cx, base, r, toward in ((176, 226, 12, 285), (118, 204, 6, 290), (326, 238, 8, 245), (56, 236, 9, 300), (322, 168, 5, 230)):
+    for at, base, r, toward in ((176, 226, 12, 285), (118, 204, 6, 290), (326, 238, 8, 245), (56, 236, 9, 300), (322, 168, 5, 230), (-30, 214, 8, 295)):
+        cx = at + PAD
         lobes = cloud.turret(cx, base - r * .45, r, 20, 7, 5, ORDER, 2, toward, 150, .72)
         lobes += cloud.turret(cx + r * 1.35, base - r * .28, r * .6, 17, 7, 5, ORDER, 1, 300, 120, .7)
         lobes += cloud.turret(cx - r * 1.2, base - r * .22, r * .5, 16, 7, 5, ORDER, 1, 240, 120, .7)
         lobes.append((cx + r * 2.3, base - r * .1, r * .5, r * .28, 15, 7, 5))
         lobes.append((cx - r * 2.0, base - r * .08, r * .45, r * .22, 15, 7, 5))
-        step, _ = cloud.planes((H, W), lobes, (SUN - cx, HORIZON - base + 30, 70), soft=3, cuts=(.3, .55, .76))
+        step, _ = cloud.planes((H, W), lobes, (SUN - at, HORIZON - base + 30, 70), soft=3, cuts=(.3, .55, .76))
         step[YY > base] = -1
         for k in range(8):
             a.mask(step == k, c("cloud", k))
@@ -484,8 +500,8 @@ def build(save_picture):
               ("glow", [lamps.a, lamps.a, lamps.a, lamps.a, lamps.a, glow1.a, glow2.a, lamps.a])]
     ase.write(ART / "title/scene.aseprite", (W, H), layers, [220, 220, 220, 220, 900, 60, 110, 1400],
               [("sea", 0, 3), ("strike", 5, 6)],
-              [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, SUN, HORIZON, 1, 1)], None, None),
-               ("wide_view", [(0, 40, 0, 800, 450)], None, None), ("phone_view", [(0, 330, 0, 270, 480)], None, None)], SWATCHES)
+              [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, SUN + PAD, HORIZON, 1, 1)], None, None),
+               ("wide_view", [(0, 40 + PAD, 0, 800, 450)], None, None), ("phone_view", [(0, 330 + PAD, 0, 270, 480)], None, None)], SWATCHES)
     for name in FLEET:
         hull, flames, trail = aircraft(name)
         make, k, size, centre, heading, bank = FLEET[name]

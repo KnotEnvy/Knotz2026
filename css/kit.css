@@ -20,7 +20,8 @@
 .plate-wraith-wide{width:150px;height:124px;margin:-57px 0 0 -67px;background:url(../assets/ui/plate-wraith-wide.png) 0 0/150px 124px}
 .plate-wraith-phone{width:96px;height:80px;margin:-37px 0 0 -43px;background:url(../assets/ui/plate-wraith-phone.png) 0 0/96px 80px}
 .cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}@keyframes cursor{to{background-position-x:-16px}}
-.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 266px no-repeat}
+.badge-focus{width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus 0.6s steps(2) infinite}@keyframes badge-focus{to{background-position-x:-60px}}
+.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 278px no-repeat}
 .grade-s{width:68px;height:68px;background-position:0px 0px}
 .grade-a{width:68px;height:68px;background-position:-70px 0px}
 .grade-b{width:68px;height:68px;background-position:-140px 0px}
@@ -47,18 +48,21 @@
 .badge-sovereign-locked{width:25px;height:25px;background-position:-216px -203px}
 .logo-dark{width:150px;height:20px;background-position:0px -230px}
 .clip{width:44px;height:16px;background-position:-152px -230px}
-.knob-rest{width:11px;height:15px;background-position:-198px -230px}
-.knob-focus{width:11px;height:15px;background-position:-211px -230px}
-.switch-off{width:26px;height:14px;background-position:-224px -230px}
-.switch-on{width:26px;height:14px;background-position:0px -252px}
-.switch-off-focus{width:26px;height:14px;background-position:-28px -252px}
-.switch-on-focus{width:26px;height:14px;background-position:-56px -252px}
-.ribbon-gold{width:23px;height:10px;background-position:-84px -252px}
-.ribbon-teal{width:23px;height:10px;background-position:-109px -252px}
-.ribbon-paper{width:23px;height:10px;background-position:-134px -252px}
-.ribbon-hot{width:23px;height:10px;background-position:-159px -252px}
-.icon-roll{width:13px;height:9px;background-position:-184px -252px}
-.icon-bomb{width:13px;height:9px;background-position:-199px -252px}
-.icon-pause{width:13px;height:9px;background-position:-214px -252px}
-.pip-full{width:8px;height:7px;background-position:-229px -252px}
-.pip-empty{width:8px;height:7px;background-position:-239px -252px}
+.icon-focus{width:15px;height:15px;background-position:-198px -230px}
+.knob-rest{width:11px;height:15px;background-position:-215px -230px}
+.knob-focus{width:11px;height:15px;background-position:-228px -230px}
+.switch-off{width:26px;height:14px;background-position:0px -252px}
+.switch-on{width:26px;height:14px;background-position:-28px -252px}
+.switch-off-focus{width:26px;height:14px;background-position:-56px -252px}
+.switch-on-focus{width:26px;height:14px;background-position:-84px -252px}
+.icon-roll{width:18px;height:14px;background-position:-112px -252px}
+.icon-nova{width:18px;height:14px;background-position:-132px -252px}
+.icon-barrier{width:18px;height:14px;background-position:-152px -252px}
+.icon-storm{width:18px;height:14px;background-position:-172px -252px}
+.icon-pause{width:18px;height:14px;background-position:-192px -252px}
+.ribbon-gold{width:23px;height:10px;background-position:-212px -252px}
+.ribbon-teal{width:23px;height:10px;background-position:0px -268px}
+.ribbon-paper{width:23px;height:10px;background-position:-25px -268px}
+.ribbon-hot{width:23px;height:10px;background-position:-50px -268px}
+.pip-full{width:8px;height:7px;background-position:-75px -268px}
+.pip-empty{width:8px;height:7px;background-position:-85px -268px}

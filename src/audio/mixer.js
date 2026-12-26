@@ -1,6 +1,7 @@
 export const amp = db => Math.pow(10, db / 20);
 const taper = v => v * v;
 const MUSIC = 1.95, EFFECTS = 1.45, AMBIENCE = 2.6;
+const YIELD = { gun: { by: 7, from: -27, pace: 5 }, place: { by: 9, from: -26, pace: 1.2 } };
 
 export class Mixer {
   constructor(ctx, muted) {
@@ -18,7 +19,15 @@ export class Mixer {
     this.gate = gain(1, this.effects); const pass = (type, to) => [0, 1].reduce(next => { const node = ctx.createBiquadFilter(); node.type = type; node.frequency.value = 150; node.Q.value = -3; node.connect(next); return node; }, to);
     this.glue = gain(1, pass('lowpass', squeeze(-17, 12, 0.003, 0.16, this.gate))); this.glue.connect(pass('highpass', squeeze(-9, 3, 0.004, 0.12, this.gate)));
     for (const [name, to] of [['music', this.filter], ['ambience', this.ambience], ['gun', this.gate], ['enemy', this.glue], ['combat', this.glue], ['player', this.gate], ['alert', this.gate]]) this.groups.set(name, { node: gain(1, to), holds: [], target: 0 });
+    const ambience = this.groups.get('ambience').node; this.groups.set('place', { node: gain(1, ambience), holds: [], target: 0 });
+    this.yield('gun', gain(1, this.gate)); this.yield('place', gain(1, ambience));
     this.groups.set('ui', { node: this.ui, holds: [], target: 0 });
+  }
+  yield(name, node) {
+    const { ctx } = this, { by, from, pace } = YIELD[name], source = this.groups.get(name).node, tap = ctx.createGain(), band = ctx.createBiquadFilter(), size = ctx.createWaveShaper(), smooth = ctx.createBiquadFilter(), bend = ctx.createWaveShaper();
+    tap.channelCount = 1; tap.channelCountMode = 'explicit'; tap.gain.value = 4; band.type = 'bandpass'; band.frequency.value = 900; band.Q.value = 0.5; smooth.type = 'lowpass'; smooth.frequency.value = pace; smooth.Q.value = -3;
+    size.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.abs(i / 512 - 1)); bend.curve = Float32Array.from({ length: 1025 }, (_, i) => amp(-Math.max(0, Math.min(by, 0.7 * (20 * Math.log10(Math.max(1e-4, i / 512 - 1)) - from)))) - 1);
+    source.disconnect(); source.connect(node); this.music.connect(tap); [tap, band, size, smooth, bend].reduce((a, b) => (a.connect(b), b)); bend.connect(node.gain);
   }
   bus(name) { return this.groups.get(name).node; }
   set(param, value, t, tc) { param.setTargetAtTime(value, t, tc); }

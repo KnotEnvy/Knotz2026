@@ -45,6 +45,7 @@ i[class]{display:block;pointer-events:none}
 .paper,.chart{background:linear-gradient(var(--cream),var(--cream)) 0 0/calc(100% - 4px) calc(100% - 4px) no-repeat border-box}
 .touch{display:grid;place-content:center;justify-items:center;gap:5px;min-width:30px;color:var(--ivory);touch-action:none}
 .touch:active{color:var(--dim)}
+.touch .icon-focus{margin-bottom:-1px}
 .touch:active{border-width:10px 9px 9px 8px;border-image:url(../assets/ui/touch-down.png) 40 36 36 32 fill stretch}
 
 .setting{position:relative;display:flex;align-items:center;gap:8px;min-height:15px;pointer-events:auto;cursor:pointer}

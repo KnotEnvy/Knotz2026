@@ -3,7 +3,7 @@ import { actor } from '../registry.js';
 
 const WARN = color('#ff5548'), HOT = color('#ffffff'), BEAM = color('#ff5aa8'), VOID = color('#8a3cff'), MIRROR = color('#8ce8ff'), FLAK = color('#ffb63c');
 
-const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = .28, UNDER_HUD = 28;
+const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = .28, UNDER_HUD = 28, COMMIT = .26, ARROW = 16, EMBER = color('#8c2f3c');
 
 function chevron(layer, x, y, dx, dy, tint) {
   for (let k = -4; k <= 4; k++) {
@@ -42,10 +42,25 @@ function warmups(view) {
   }
 }
 
+function sweepMark(h, view) {
+  const x = h.pivotX / 2, y = h.pivotY / 2, reach = h.len / 2, dir = h.sweep < 0 ? 1 : -1, layer = view.bullets;
+  const across = (angle, down) => x + (down - y) * Math.cos(angle) / Math.sin(angle);
+  layer.line(x, y, x + Math.cos(h.angle1) * reach, y + Math.sin(h.angle1) * reach, EMBER, 1);
+  const run = Math.floor(h.age * 60) % ARROW;
+  for (let down = Math.round(y) + 60; down < 440; down += 44) {
+    const from = across(h.angle, down), to = across(h.angle1, down);
+    for (let d = 8 + run; d < Math.abs(to - from) - 3; d += ARROW) {
+      const at = Math.round(from + dir * d);
+      for (let k = -3; k <= 3; k++) layer.rect(at - dir * Math.abs(k), down + k, 2, 1, WARN);
+    }
+  }
+}
+
 function beam(view, x0, y0, x1, y1, bar) {
-  const tint = bar.void ? VOID : bar.mirror || bar.rotating ? MIRROR : BEAM, layer = view.bullets, thick = Math.max(3, Math.round(bar.width));
+  const tint = bar.void ? VOID : BEAM, layer = view.bullets, thick = Math.max(3, Math.round(bar.width));
   if (bar.state === 'warn') {
-    if (bar.age % .16 < .1) layer.line(x0, y0, x1, y1, WARN, 1);
+    const last = bar.warn - bar.age < COMMIT;
+    layer.line(x0, y0, x1, y1, last ? BEAM : bar.age % .16 < .1 ? WARN : EMBER, last ? 2 : 1);
     return;
   }
   if (bar.state !== 'fire') return;
@@ -71,7 +86,7 @@ actor('hazards', (list, view) => {
     } else if (h.rotating) {
       const x = h.pivotX / 2, y = h.pivotY / 2, reach = h.len / 2;
       beam(view, x, y, x + Math.cos(h.angle) * reach, y + Math.sin(h.angle) * reach, h);
-      if (h.state === 'warn') for (let d = 12; d < reach; d += 14) view.bullets.rect(Math.round(x + Math.cos(h.angle1) * d), Math.round(y + Math.sin(h.angle1) * d), 2, 2, WARN, 190);
+      if (h.state !== 'off') sweepMark(h, view);
     } else if (h.orient === 'v') beam(view, h.pos / 2, h.from / 2, h.pos / 2, h.to / 2, h);
     else beam(view, h.from / 2, h.pos / 2, h.to / 2, h.pos / 2, h);
   }

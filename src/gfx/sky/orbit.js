@@ -118,7 +118,6 @@ export class Orbit {
     this.gpu = gpu;
     this.batch = batch;
     this.program = gpu.program('orbit', FULLSCREEN, FRAGMENT, ['uEarth', 'uWeather', 'uLight']);
-    this.textures = this.tiles.map(({ relief }) => gpu.texture(relief.w, relief.h, { data: relief.data }));
     this.mirror = gpu.target(Math.ceil(w / MIRROR), Math.ceil(h / MIRROR));
     const o = this.options, flat = list => new Float32Array(list.flatMap(rgb));
     this.colors = { curtain: flat(o.curtain), air: flat(o.air), city: flat(o.city), sun: flat(o.sun), space: [...rgb(o.space), 1] };
@@ -169,7 +168,7 @@ export class Orbit {
 
   uniforms(view, mirror) {
     const { gpu, colors: k, tiles: [earth, weather] } = this, gl = gpu.gl, { pace } = this.options;
-    const u = gpu.use(this.program, ...this.textures, this.light);
+    const u = gpu.use(this.program, ...this.tiles.map(tile => tile.relief), this.light);
     gl.uniform1f(u.uTime, view.time);
     gl.uniform3fv(u.uCurtain, k.curtain);
     gl.uniform1i(u.uMirror, mirror ? 1 : 0);

@@ -14,7 +14,7 @@ const round = (v, k = 1e4) => Math.round(v * k) / k;
 
 const GLOSS = [['pk', 340, 0.7, -2.2], ['hs', 4200, 0.7, 4]];
 function finish(name, chans) {
-  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(crown|leviathan|halcyon|sovereign|mirror)\./.test(name)) eq(chans, ...GLOSS);
+  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(crown|leviathan|halcyon|sovereign|mirror)\.|^(alert\.boss|boss\.(phase|last|burst|end)|hit\..*|intercept|brush|medal|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
   let top = 0; for (const c of chans) for (const v of c) top = Math.max(top, Math.abs(v));
   if (top > 0.89) for (const c of chans) scale(c, 0.89 / top);
   return chans;
@@ -74,11 +74,12 @@ function takes() {
   }
   return banks;
 }
+const RATES = { weather: 24000, wide: 32000, combat: 32000, boss: 32000 };
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};
   items.forEach((x, k) => { const cue = entry[x.name] ||= { file, takes: [] }, chans = b.channels === 1 ? [x.data[0], x.data[0]].map(d => scale(Float32Array.from(d), Math.SQRT1_2)) : x.data; if (x.loop) cue.loop = true; cue.takes.push([round(places[k] + (x.loop ? LEAD : 0), 1e6), round(x.data[0].length / SR, 1e6), round(-punch(chans), 100)]); });
-  return { ...encode(file, out, b.channels === 1 ? 3 : 4, bank === 'weather' ? 24000 : undefined), entry };
+  return { ...encode(file, out, b.channels === 1 ? 3 : 4, RATES[bank]), entry };
 }
 function packLoop(name) {
   const x = readF32(join(cache, `amb.${name}.f32`)), n = x[0].length, pad = secs(0.3), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i - pad + n * 2) % n] * Math.min(1, i / 480); return o; });

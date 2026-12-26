@@ -27,11 +27,11 @@ for (const [name, p] of Object.entries(MANIFEST.music)) {
 }
 const reel = new Tape(), marks = []; let at = 0.5;
 for (const [name, cue] of Object.entries(CUES)) {
-  if (/\.(loop|loop\.hi|tail)$/.test(name)) continue;
+  if (/\.(loop|loop\.hi|run|tail)$/.test(name)) continue;
   const { file, takes } = MANIFEST.cues[name], gain = trim => amp(cue.level + trim - 3); marks.push(clock(at) + '  ' + name + (takes.length > 1 ? ` (${takes.length} takes)` : ''));
   if (name.startsWith('gun.')) {
     const part = (suffix, k = 0) => ({ level: CUES[name + suffix].level, take: MANIFEST.cues[name + suffix].takes[k] }), sound = ({ level, take: [from, seconds, trim] }, t, length = seconds, fade = 0) => reel.add(file, t, from, length, amp(level + trim - 3), fade);
-    for (const [k, loop] of ['.loop', '.loop.hi'].entries()) { sound(part('', k), at); sound(part(loop), at + 0.03, 3.6, 0.05); sound(part('.tail', k), at + 3.6); at += 5; }
+    for (const [k, loop] of ['.loop', '.loop.hi'].entries()) { sound(part('', k), at); sound(part(loop), at + 0.03, 1, 0.3); sound(part('.run'), at + 0.8, 3.2, 0.3); sound(part('.tail', k), at + 4); at += 5.4; }
     continue;
   }
   for (const [from, seconds, trim] of takes.slice(0, 3)) { reel.add(file, at, from, seconds, gain(trim)); at += Math.max(0.35, seconds * 0.85) + 0.1; } at += 0.35;

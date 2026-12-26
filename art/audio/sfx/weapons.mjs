@@ -15,21 +15,26 @@ function torpedo(r) {
   p.hiss(hump(0.09, 0.2), [['hp', 1400, 0.6], ['lp', 6000, 0.6]], { gain: 0.5 }); return p.drive(1.9).room('field', 0.3).eq(['hp', 46, 0.7], ['pk', 420, 0.8, -2], ['lp', 7600, 0.6]).out(0.35);
 }
 function dart(r) {
-  const p = new Patch(0.7, r), k = j(r, 0.12); smack(p, r, 0.0022, 1200, 9500, 1.1); smack(p, r, 0.014, 180, 900, 0.7);
-  p.hiss(t => (1 - exp(t, 0.004)) * (0.7 * exp(t, 0.07) + 0.3 * exp(t, 0.2)), [['hp', 500, 0.6]], { gain: 1.7, sweep: ['bp', t => k * (1500 + 2600 * (1 - exp(t, 0.12))), 0.35] }); return p.drive(1.6).room('field', 0.28).eq(['hp', 130, 0.7], ['lp', 8200, 0.6]).out(0.2);
+  const p = new Patch(0.7, r), k = j(r, 0.12); smack(p, r, 0.004, 500, 4200, 0.45); smack(p, r, 0.02, 120, 620, 0.9);
+  p.hiss(t => (1 - exp(t, 0.004)) * (0.7 * exp(t, 0.07) + 0.3 * exp(t, 0.2)), [['hp', 500, 0.6]], { gain: 1.7, sweep: ['bp', t => k * (700 + 1500 * (1 - exp(t, 0.12))), 0.35] }); return p.drive(1.4).room('hall', 0.24).eq(['hp', 100, 0.7], ['lp', 4200, 0.6]).out(0.25);
 }
+function voiced(p, r, { from, to, tau, gain = 1, at = 0, bend = 0.5, growl = 0 }) {
+  const f = fall(from, to, tau * bend), env = t => (1 - exp(t, 0.0045)) * exp(t, tau) * (1 + growl * Math.sin(2 * Math.PI * 34 * t));
+  return p.fm(f, 1, t => 1.5 * exp(t, tau) + 0.35, env, { gain: 0.8 * gain, at }).tone(t => f(t) * 0.5, env, { gain: 0.4 * gain, at }).tone(t => f(t) * 1.006, env, { gain: 0.3 * gain, at });
+}
+const SPEECH = { small: { from: 640, to: 330, tau: 0.05 }, fan: { from: 470, to: 215, tau: 0.065 }, fast: { from: 1050, to: 400, tau: 0.055 }, heavy: { from: 300, to: 98, tau: 0.14, growl: 0.35 } };
 function enemyShot(r, kind) {
-  const spec = { small: [430, 250, 0.028, 0.5], fan: [310, 170, 0.045, 0.85], fast: [760, 330, 0.026, 0.4], heavy: [205, 92, 0.075, 1.1] }[kind], [a, b, tau, w] = spec, k = j(r, 0.05), p = new Patch(tau * 5 + 0.1, r);
-  p.fm(fall(a * k * 1.6, b * k, tau * 0.6), 0.5, t => 1.6 * exp(t, tau), pop(tau, 0.0015), { gain: 0.8 }); p.hiss(pop(tau * 0.7), [['bp', b * 4.2, 0.9]], { gain: 2.4 * w, colour: 'pink' });
-  if (kind !== 'small') p.tone(fall(a * 0.7, b * 0.55, tau * 0.7), pop(tau * 1.2), { gain: 0.45 * w }); if (kind === 'fan') for (const at of [0.012, 0.025]) p.hiss(pop(0.006), [['bp', 1100, 0.8]], { gain: 1, at, len: 0.05 });
-  return p.drive(1.5).room('field', 0.1).eq(['lp', kind === 'fast' ? 5200 : 3400, 0.6], ['hp', 80, 0.7]).out(0.05);
+  const s = SPEECH[kind], k = j(r, 0.05), p = new Patch(s.tau * 5 + 0.14, r), one = { ...s, from: s.from * k, to: s.to * k };
+  if (kind === 'fan') [1, 0.94, 0.88].forEach((m, i) => voiced(p, r, { ...one, from: one.from * m, to: one.to * m, gain: 0.8, at: 0.0001 + i * 0.026 })); else voiced(p, r, one);
+  return p.drive(1.3).room('field', 0.2).eq(['hp', 90, 0.7], ['pk', kind === 'heavy' ? 420 : 780, 1.2, 4], ['lp', kind === 'fast' ? 3200 : 2300, 0.7]).out(0.06);
 }
 function bossShot(r) {
-  const p = new Patch(0.5, r), k = j(r, 0.05); p.tone(fall(230 * k, 64, 0.022), pop(0.06), { gain: 0.75, wave: 1.4 }); p.hiss(pop(0.006), [['bp', 1800, 0.6]], { gain: 1.5, len: 0.05 }); p.hiss(pop(0.045), null, { gain: 2.4, colour: 'pink', sweep: ['lp', t => 260 + 2600 * exp(t, 0.03), 0.15] }); p.metal(5, 340, 1500, 0.05, { gain: 0.2 });
-  return p.drive(1.9).room('field', 0.16).eq(['lp', 4600, 0.6], ['hp', 46, 0.7]).out(0.1);
+  const p = new Patch(0.75, r), k = j(r, 0.05); voiced(p, r, { from: 380 * k, to: 82 * k, tau: 0.15, gain: 1, growl: 0.3 }); p.tone(fall(170 * k, 52, 0.03), pop(0.09), { gain: 0.8, wave: 1.4 }); p.hiss(pop(0.05, 0.004), [['lp', 700, 0.6]], { gain: 0.9, colour: 'pink' });
+  return p.drive(1.7).room('field', 0.22).eq(['hp', 46, 0.7], ['pk', 520, 1, 3], ['lp', 2400, 0.7]).out(0.16);
 }
 const rr = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
   missile: rr(4, r => rocket(r, 1)), sidewinder: rr(4, dart), torpedo: rr(3, torpedo),
   'shot.small': rr(5, r => enemyShot(r, 'small')), 'shot.fan': rr(4, r => enemyShot(r, 'fan')), 'shot.fast': rr(4, r => enemyShot(r, 'fast')), 'shot.heavy': rr(4, r => enemyShot(r, 'heavy')), 'boss.shot': rr(6, bossShot),
 };
+export { voiced };
