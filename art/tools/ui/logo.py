@@ -87,6 +87,27 @@ def letter_l():
     return box(w, 0, 0, THICK, CAP) | box(w, 0, CAP - THIN, w, CAP) | box(w, w - THIN, CAP - 11, w, CAP)
 
 
+def letter_b():
+    w = 36
+    upper = (box(w, 0, 0, 22, 22) | ellipse(w, 22, 11, 10, 11)) & ~(box(w, 0, THIN, 22, 22 - THIN) | ellipse(w, 22, 11, 10 - THIN, 11 - THIN))
+    lower = (box(w, 0, 18, 23, CAP) | ellipse(w, 23, 29, 13, 11)) & ~(box(w, 0, 18 + THIN, 23, CAP - THIN) | ellipse(w, 23, 29, 13 - THIN, 11 - THIN))
+    return box(w, 0, 0, THICK, CAP) | upper | lower
+
+
+def letter_c():
+    w = 38
+    x, y = grid(w)
+    return ellipse(w, 20, 20, 20, 20) & ~ellipse(w, 24, 20, 11, 15) & ~((x > 26) & (np.abs(y - 20) < 7)) & (x < 37)
+
+
+def letter_d():
+    w = 38
+    return box(w, 0, 0, THICK, CAP) | ((box(w, 0, 0, 18, CAP) | ellipse(w, 18, 20, 20, 20)) & ~(box(w, 0, THIN, 18, CAP - THIN) | ellipse(w, 18, 20, 20 - THIN - 1, 20 - THIN)))
+
+
+GRADES = dict(S=letter_s, A=letter_a, B=letter_b, C=letter_c, D=letter_d)
+
+
 def word(letters, gap=5):
     width = sum(m.shape[1] for m in letters) + gap * (len(letters) - 1)
     out = np.zeros((CAP, width), bool)
