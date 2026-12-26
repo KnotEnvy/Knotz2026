@@ -9,6 +9,10 @@ export const COURSES = {
   scissor: flown(-24, -30, 0.95, 300, leg(2.2, -0.25)),
   flush: flown(-30, 0, 0.12, 230, leg(0.9), leg(0.7, -0.9), leg(0.7, 0.9)),
   chase: flown(150, 940, -DOWN, 300, leg(1.5), leg(1.3, 1.1), leg(0.8, 1.1)),
+  swoop: flown(118, -40, DOWN, 300, leg(1.05), leg(1.43, -2.2), leg(0.35), leg(1.2, -2.6), leg(0.9), leg(0.8, 2)),
+  gyreDown: flown(478, -40, DOWN, 330, leg(1), leg(1.25, 1.5), leg(0.5), leg(1, 0.9)),
+  gyreOver: flown(-40, 110, -0.05, 330, leg(0.7), leg(1.35, 1.6), leg(0.1), leg(0.8, 2)),
+  gyreUp: flown(62, 940, -DOWN, 330, leg(2.25), leg(1.35, 2.2), leg(0.35), leg(0.95, 2.1)),
   unspool: flown(150, 0, 0, 291, leg(0.75), leg(0.9, 1.3)),
 };
 

@@ -346,6 +346,24 @@ test("a craft felled by a rail that has gone through another before it builds th
   assert.equal(after('escort', [901]), after('pierce', []));
 });
 
+test("rounds stopped by KESTREL's flak and WRAITH's ghosts build the chain, MANTA's torpedoes fill the wake instead", () => {
+  const stop = (ship, setup) => {
+    const game = flying(ship);
+    Object.assign(game, { combo: 3, _comboClock: 1 });
+    game.player.wake = 0;
+    game._bullet(200, 400, 0, 0, 'red', 5);
+    setup(game);
+    game._flakScreen();
+    game._torpedoBow();
+    game._meetBullets();
+    assert.ok(game.bullets[0].dead, ship);
+    return [game.combo > 3, game.player.wake > 0];
+  };
+  assert.deepEqual(stop('kestrel', g => g._shot({ x: 200, y: 400, vx: 0, vy: 0, r: 3, kind: 'flak', eats: 2, age: 0 })), [true, false]);
+  assert.deepEqual(stop('wraith', g => (g.player.orbitals = [{ x: 200, y: 400, cool: 0 }])), [true, false]);
+  assert.deepEqual(stop('manta', g => g._shot({ x: 200, y: 400, vx: 0, vy: 0, r: 6, kind: 'torpedo', age: 0, hitIds: [] })), [false, true]);
+});
+
 test('a hit costs the same share of the chain on the shield and on the hull, a life all of it', () => {
   const game = new Game();
   game.update(0, { start: true });
