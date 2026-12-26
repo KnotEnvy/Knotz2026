@@ -24,7 +24,7 @@ const HOURS = [
   { at: 10500, top: 240, radius: 290, thin: 0.97, aurora: 0, dawn: 1, litter: 0.06 },
 ];
 const KEYS = Object.keys(HOURS[0]).slice(1);
-const LIGHT = [{ at: 4000 }, { at: 4700 }, { at: 6300, lift: [-4, 3] }, { at: 7700, lift: [4, 12] }, { at: 9300, lift: [13, 18] }, { at: 10500 }];
+const LIGHT = [{ at: 4000 }, { at: 4700 }, { at: 6300, lift: [-7, -3] }, { at: 7700, lift: [-3, 0] }, { at: 9300, lift: [0, 3] }, { at: 10500 }];
 const NIGHT = [0.86, 0.9, 1], DAY = [1, 0.95, 0.9], ambient = [...NIGHT];
 const SHADE = color('#c4cae0');
 
@@ -74,6 +74,7 @@ sector(6, {
   gloss: 0.8,
   build: (...rest) => orbit.build(...rest),
   mirror: () => orbit.mirror,
+  dawn: () => orbit.lit,
   warm(scene, light) {
     const view = { game: { player: { x: 270 } }, scroll: 0, time: 0, dt: 0 };
     orbit.draw(view);
