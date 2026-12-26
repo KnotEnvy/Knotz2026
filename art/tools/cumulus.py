@@ -127,8 +127,6 @@ SHAPES = {
     "hook": dict(north=[(20, 30, 3), (40, 12, 3), (70, 6, -2), (86, 10, 3), (112, 8, 3), (136, 18, 2)],
                  east=[(146, 32, 2), (134, 46, -2), (112, 44, 2), (90, 50, -3), (76, 66, 2), (72, 86, -3), (84, 104, 2), (106, 110, -2), (124, 108, 3), (142, 118, 2), (140, 134, 2)],
                  south=[(124, 146, 3), (98, 150, -2), (80, 144, 3), (52, 140, 3), (30, 126, 2)], west=[(14, 108, 3), (4, 84, -2), (8, 66, 3), (6, 46, 2)]),
-    "strip": dict(north=[(10, 22, 2), (30, 12, 3), (56, 16, -2), (70, 8, 3), (100, 10, 3), (128, 6, -2), (140, 10, 3), (164, 16, 2)], east=[(174, 26, 2), (172, 40, 2)],
-                  south=[(158, 48, 2), (130, 54, -2), (118, 48, 3), (90, 54, 2), (62, 50, -2), (48, 54, 2), (24, 50, 2)], west=[(10, 42, 2), (4, 32, 2)]),
 }
 COASTS = {
     "a": [(-64, 0, 0), (-30, -6, -3), (0, 2, -3), (36, -4, 2), (70, 4, -3), (104, -2, -3), (140, 5, 2), (176, 0, -3), (212, 5, -3), (246, -2, 2), (282, 4, -3), (320, -4, -3), (368, 2, 0)],
@@ -366,13 +364,11 @@ class Deck:
             self.edges(there, era, home, sea, lit=t.cap(1, on(line), (0, 1), ~sea, [3] * len(line)))
 
     def put(self, kind, x, row, role, marks="", era=NIGHT):
-        """Stand a heap on what is there. The heap behind keeps a seam along it, and a deep fold where asked ("f"); "l" stands it on a level foot;
+        """Stand a heap on what is there. The heap behind keeps a seam along it, and a deep fold where asked ("f");
         the lit top of a summit is a step lighter, and with "g" it takes the last light."""
         body, light, half, top, fold, swell = heap(kind)
         (dark, mid, lit), tall = era[role]
         foot = KIT[kind]["foot"]
-        if "l" in marks:
-            body = body & (np.arange(body.shape[0])[:, None] < foot)
         there, part = self.window(body, x, row)
         on, behind = body[part], self.flat[there] > SHELF
         seam = lifted(body, 2, 2)[part] & ~on & behind & ~self.kiln[there]
@@ -391,10 +387,6 @@ class Deck:
             self.plane[there][crest] = 3
         inside = on & fold[part]
         self.tone[there][inside], self.high[there][inside], self.plane[there][inside] = 0, FOLD, 0
-        if "l" in marks:
-            level = np.zeros_like(body)
-            level[foot - 2:] = body[foot - 2:]
-            self.tone[there][level[part]] = max(0, dark - 1)
         if self.tone.shape[0] == TALL and tall > 40:
             self.glow(body, part, there, x + body.shape[1] / 2 - 17, TALL - FOOT - row - body.shape[0] / 2)
 
