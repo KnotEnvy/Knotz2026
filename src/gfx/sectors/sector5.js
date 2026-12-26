@@ -6,7 +6,7 @@ import { Clouds, rising } from '../sky/clouds.js';
 import { along } from './stage.js';
 
 const STAGE = layout('world/sector5');
-const TILES = [art('world/cloudscape'), art('world/storm_deck'), art('world/far_sea')];
+const TILES = [art('world/cloudscape'), art('world/cloud_bank'), art('world/cloud_low'), art('world/far_sea')];
 const SHIP = art('world/far_ship');
 const SLAG = art('world/slag');
 const FLARE = art('world/gas_flare');
@@ -35,7 +35,7 @@ const DEPTH = {
 };
 
 const sky = new Clouds(TILES, {
-  pace: [0.5, 0.16],
+  pace: [0.55, 0.32, 0.16],
   plan: STAGE,
   depth: e => DEPTH[e.type === 'boss' ? e.name : e.type]?.(e) || 0,
   wall: ['#5a3c6e', '#3a2a58', '#231c46'],
@@ -43,7 +43,6 @@ const sky = new Clouds(TILES, {
   shade: '#7670aa',
   rim: '#a883a8',
   bolt: '#cdbcff',
-  haze: '#4a3560',
 });
 
 function tone() {

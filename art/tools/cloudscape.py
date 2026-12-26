@@ -3,6 +3,7 @@ import numpy as np
 from scipy import ndimage
 
 import brush
+import cumulus
 from brush import Mass, Sheet, curve, ragged
 
 WIDE, TALL, STRIPS, FOOT = 304, 7680, 8, 32
@@ -24,6 +25,7 @@ WELLS = [
     [(-40, 5360), (320, 5380), (320, 5560), (216, 5610), (196, 5760), (214, 5900), (196, 6060), (186, 6190), (206, 6320), (214, 6460), (190, 6560), (140, 6622), (92, 6560), (74, 6420), (60, 6290), (70, 6130), (84, 5980), (96, 5840), (72, 5700), (50, 5610), (-40, 5560)],
     [(84, 6680), (150, 6646), (206, 6750), (214, 6800), (220, 6940), (190, 7060), (196, 7180), (206, 7300), (184, 7400), (196, 7500), (320, 7540), (320, 7740), (-40, 7740), (-40, 7540), (56, 7490), (78, 7370), (66, 7230), (84, 7090), (58, 6960), (50, 6820)],
 ]
+CLEARED, GREAT = (6460, 7100), [(176, 6560)]
 FORGES = [(40, 4640, 120), (232, 4900, 120), (222, 4400, 46), (246, 4690, 46), (24, 5060, 46), (135, 5240, 70)]
 
 
@@ -346,8 +348,21 @@ def picture():
             boiling[at][put] = int(up == 1 and n == 1)
             out[at][put], dye[at][put], top[at][put] = a[of][put], b[of][put], c[of][put] + lift
     fray(out, dye, top)
+    stood(out, dye, top)
     keep = slice(MARGIN, MARGIN + WIDE)
     return out[:, keep], dye[:, keep], np.where(out >= 0, np.clip(.22 + .78 * (np.clip(top, 0, 110) / 110) ** .7, .22, 1), 0)[:, keep], np.where(boiling, out, -1)[:, keep]
+
+
+def stood(out, dye, top):
+    """The air cleared for the great masses drawn by hand, and each set on its foot; the last light on them takes the rose."""
+    out[TALL - FOOT - CLEARED[1]:TALL - FOOT - CLEARED[0]] = -1
+    tone, high = cumulus.mass()
+    for x, y in GREAT:
+        rows = slice(TALL - FOOT - y - cumulus.BASE, TALL - FOOT - y - cumulus.BASE + tone.shape[0])
+        cols = slice(MARGIN + x, min(SHEET.w, MARGIN + x + tone.shape[1]))
+        part = (slice(None), slice(0, cols.stop - cols.start))
+        on = tone[part] >= 0
+        out[rows, cols][on], dye[rows, cols][on], top[rows, cols][on] = tone[part][on], np.where(tone[part] >= 5, 1, 4)[on], high[part][on]
 
 
 def strips():
@@ -408,24 +423,6 @@ def steam(seed, frame, frames=10, size=(37, 37)):
         v, x = np.mgrid[-(h // 2):h // 2 + 1, -(w // 2):w // 2 + 1]
         solid &= np.hypot(x - 1, v - 1) > (u - .5) * 15 + 2 * np.sin(np.arctan2(v, x) * 3 + seed)
     return np.where(solid, np.clip(tone + 1, 2, 7), -1)
-
-
-def beneath():
-    """The storm underneath, a long way down: broad dark plates with the sea showing between them. Tone and height."""
-    m = Mass(Sheet(320, 960), 4)
-    s, rng = m.sheet, np.random.default_rng(4)
-    where, plates = s.drift(14, 3, 8), []
-    for y in np.arange(0, 960, 24):
-        for x in np.arange(0, 320, 40):
-            px, py = x + rng.uniform(-14, 14) + y // 24 % 2 * 20, y + rng.uniform(-8, 8)
-            if where[s.cell(np.array([px]), np.array([py]))][0] > .44:
-                plates.append((rng.uniform(5, 13), px, py, rng.uniform(17, 34)))
-    for h, px, py, r in sorted(plates):
-        m.dome(px, py, r, h, .62, 1.2, 7)
-    solid = brush.whole(m.high > .8, 40)
-    tone, _ = lighted(m.high, brush.shaded(np.where(solid, m.high, -9.0), .8, 24) > 3, solid)
-    tone, _, top = whole(*slanted(np.where(solid, m.high, -1), tone, tone * 0))
-    return np.where(tone < 0, -1, np.clip(tone - 1, 0, 4)), np.where(tone < 0, 0, .3 + .5 * np.clip(top / 14, 0, 1))
 
 
 def abyss():

@@ -23,10 +23,10 @@ const ease = v => {
 const FRAGMENT =
   BAYER +
   `
-uniform sampler2D uDeck,uStorm,uSea,uMask,uStir,uLight,uDeep;
-uniform ivec2 uStormAt,uSeaAt,uDeckOn;
+uniform sampler2D uDeck,uBank,uLow,uSea,uMask,uStir,uLight,uDeep;
+uniform ivec2 uBankAt,uLowAt,uSeaAt,uDeckOn;
 uniform ivec3 uTop;
-uniform vec3 uWall[3],uShade,uRim,uFire[4],uBolt,uAmbient,uHaze;
+uniform vec3 uWall[3],uShade,uRim,uFire[4],uBolt,uAmbient;
 uniform bool uVeil;
 out vec4 oColor;
 vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p+n)%n,0); }
@@ -50,15 +50,21 @@ float gap(ivec2 p,vec3 s){ return .02+max(0.,s.r-.3)*(.5+1.4*drift(p+uDeckOn,19.
 float crest(ivec2 p){ return deck(p).a; }
 
 vec3 below(ivec2 p,vec3 s){
-  vec4 c=tile(uStorm,p+uStormAt);
+  vec4 c=tile(uBank,p+uBankAt);
   vec3 col=c.rgb;
   float bolt=s.b;
   if(c.a<.02){
-    col=tile(uSea,p+uSeaAt).rgb;
-    if(tile(uStorm,p+uStormAt-ivec2(5,8)).a>.02) col*=uShade;
-    vec4 deep=texelFetch(uDeep,p,0);
-    if(deep.a>.5) col=deep.rgb;
-    bolt*=.4;
+    c=tile(uLow,p+uLowAt);
+    col=c.rgb;
+    bolt*=.7;
+    if(c.a<.02){
+      col=tile(uSea,p+uSeaAt).rgb;
+      if(tile(uLow,p+uLowAt-ivec2(3,5)).a>.02) col*=uShade;
+      vec4 deep=texelFetch(uDeep,p,0);
+      if(deep.a>.5) col=deep.rgb;
+      bolt*=.57;
+    }
+    if(tile(uBank,p+uBankAt-ivec2(8,13)).a>.02) col*=uShade;
   }
   float fold=dot(col,vec3(.3,.6,.1)),level=floor(bolt*clamp(fold*7.-.75,0.,1.3)*3.+.2)/3.;
   col=mix(col,uBolt*min(1.,fold*2.6+.1),min(level,1.));
@@ -99,7 +105,6 @@ void main(){
     else {
       col=below(p,s);
       for(int k=2;k<5;k++) if(crest(p-ivec2(7,11)*k/2)>cut){ col*=uShade; break; }
-      col=mix(col,uHaze,.08);
     }
   }
   vec3 lamp=lit(p);
@@ -127,13 +132,13 @@ export class Clouds {
     this.deep.shiftX = this.deep.shiftY = MARGIN;
     this.layers = [this.mask, this.stirs.layer, this.deep];
     this.trails = new Map();
-    this.offsets = new Int32Array(6);
+    this.offsets = new Int32Array(8);
   }
 
   build(gpu, batch, w, h) {
     this.gpu = gpu;
     this.batch = batch;
-    this.program = gpu.program('clouds', FULLSCREEN, FRAGMENT, ['uDeck', 'uStorm', 'uSea', 'uMask', 'uStir', 'uLight', 'uDeep']);
+    this.program = gpu.program('clouds', FULLSCREEN, FRAGMENT, ['uDeck', 'uBank', 'uLow', 'uSea', 'uMask', 'uStir', 'uLight', 'uDeep']);
     this.maskTarget = gpu.target(w, h);
     this.deepTarget = gpu.target(w, h);
     this.stirTarget = gpu.target(w >> 1, h >> 1);
@@ -144,7 +149,6 @@ export class Clouds {
       shade: rgb(o.shade),
       rim: rgb(o.rim),
       bolt: rgb(o.bolt),
-      haze: rgb(o.haze),
     };
   }
 
@@ -217,13 +221,13 @@ export class Clouds {
   }
 
   place({ scroll, across }) {
-    const o = this.offsets, { pace } = this.options, [, storm, sea] = this.tiles;
-    [[storm, pace[0]], [sea, pace[1]]].forEach(([tile, k], i) => {
-      o[i * 2] = wrap(Math.floor(across * k), tile.w);
-      o[i * 2 + 1] = wrap(-Math.floor(scroll * k), tile.h);
+    const o = this.offsets, { pace } = this.options;
+    this.tiles.slice(1).forEach((tile, i) => {
+      o[i * 2] = wrap(Math.floor(across * pace[i]), tile.w);
+      o[i * 2 + 1] = wrap(-Math.floor(scroll * pace[i]), tile.h);
     });
-    o[4] = 4096 + across;
-    o[5] = (1 << 20) - Math.floor(scroll);
+    o[6] = 4096 + across;
+    o[7] = (1 << 20) - Math.floor(scroll);
   }
 
   paint(scene, light, ambient, veil) {
@@ -231,14 +235,13 @@ export class Clouds {
     gpu.into(scene);
     gpu.blend('none');
     const u = gpu.use(this.program, ...this.tiles.map(tile => tile.relief), maskTarget, stirTarget, light, this.deepTarget);
-    ['uStormAt', 'uSeaAt', 'uDeckOn'].forEach((name, i) => gl.uniform2i(u[name], o[i * 2], o[i * 2 + 1]));
+    ['uBankAt', 'uLowAt', 'uSeaAt', 'uDeckOn'].forEach((name, i) => gl.uniform2i(u[name], o[i * 2], o[i * 2 + 1]));
     gl.uniform3i(u.uTop, Math.floor(this.view.scroll) + 450 + MARGIN, ...this.options.plan.loop);
     gl.uniform3fv(u.uWall, k.wall);
     gl.uniform3fv(u.uFire, k.fire);
     gl.uniform3fv(u.uShade, k.shade);
     gl.uniform3fv(u.uRim, k.rim);
     gl.uniform3fv(u.uBolt, k.bolt);
-    gl.uniform3fv(u.uHaze, k.haze);
     gl.uniform3fv(u.uAmbient, ambient);
     gl.uniform1i(u.uVeil, veil ? 1 : 0);
     gpu.fill();

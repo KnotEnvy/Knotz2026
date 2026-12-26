@@ -4,6 +4,7 @@ import numpy as np
 import aloft
 import cloud
 import cloudscape
+import cumulus
 import earth
 import forge
 import heavens
@@ -44,8 +45,9 @@ def vapours():
 
 
 def under():
-    tone, height = cloudscape.beneath()
-    tile("storm_deck", cloud.ink(tone, tone >= 0, "mist"), height)
+    for name, sheet in (("cloud_bank", cumulus.middle), ("cloud_low", cumulus.below)):
+        tone, solid = sheet()
+        tile(name, cloud.ink(tone, solid, cumulus.RAMP[sheet.__name__]), solid.astype(float))
     sea = cloudscape.abyss()
     tile("far_sea", cloud.ink(sea, sea >= 0, "deep"), np.ones(sea.shape))
 
