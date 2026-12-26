@@ -45,10 +45,26 @@ function crane(r) {
   const p = new Patch(1.35, r, 2); ratchet(p, r, { len: 0.86, first: 0.036, last: 0.075, base: 880, rise: 0.62, gain: 0.55 }); p.tone(t => 84 - 20 * ease(t / 0.9), t => ease(t / 0.08) * (1 - ease((t - 0.82) / 0.1)), { gain: 0.6, wave: 3 });
   anvil(p, r, 0.92, 0.9, 210, 0.16); p.tone(fall(150, 58, 0.03), pop(0.1), { gain: 0.8, at: 0.92, len: 0.4 }); return p.drive(1.6).room('field', 0.22).eq(['hp', 55, 0.7], ['lp', 5200, 0.6]).out(0.3);
 }
-function quench(r) {
-  const p = new Patch(4, r, 2), boil = grain(r, 23, 0.25); splash(p, r, 2, 0.02, false); steam(p, r, 0.06, 3.7, 1.5, 5200, 900); steam(p, r, 0.5, 2.8, 0.8, 3000, 700);
-  p.hiss(t => Math.min(1, t / 0.12) * exp(t, 1.2) * boil(t), [['hp', 60, 0.6], ['lp', 620, 0.6]], { gain: 1.7, colour: 'brown', wide: true }); p.clicks(34, t => exp(t, 1), { gain: 0.3, at: 0.1, lo: 900, hi: 3800 });
-  groan(p, r, { at: 0.8, len: 1.7, from: 240, to: 110, gain: 0.8, pan: -0.3 }); return p.drive(1.5).room('hall', 0.14).eq(['hp', 42, 0.7], ['lp', 6000, 0.6]).out(1.4);
+function doors(r) {
+  const p = new Patch(1.25, r, 2), shut = 0.33, grit = grain(r, 44, 0.2); p.hiss(t => ease(t / 0.05) * (1 - ease((t - shut + 0.02) / 0.03)) * grit(t), [['hp', 90, 0.6], ['pk', 520, 0.8, 5], ['lp', 2600, 0.6]], { gain: 1.2, colour: 'pink', wide: true });
+  for (const [at, gain, base, pan] of [[shut, 1, 118, -0.3], [shut + 0.045, 0.8, 137, 0.3]]) { smack(p, r, 0.012, 120, 3200, gain, at); p.metal(26, base, 1700, 0.16, { gain: 1.1 * gain, at, pan }); } p.tone(fall(170, 46, 0.03), pop(0.16), { gain: 1.4, at: shut, wave: 2 });
+  p.hiss(t => exp(t, 0.16), null, { gain: 1, at: shut, colour: 'pink', wide: true, sweep: ['lp', t => 160 + 1500 * exp(t, 0.09), 0.2] }); return p.drive(1.8).room('field', 0.2).eq(['hp', 42, 0.7], ['pk', 1200, 0.6, 5], ['hs', 2600, 0.7, 4], ['lp', 6500, 0.6]).out(0.35);
+}
+function craze(r) {
+  const p = new Patch(1.1, r, 2); for (let t = 0.0001, d = 0.016; t < 0.62; t += d * (0.6 + 0.8 * r()), d *= 1.24) { const f = 420 + 1500 * r(), g = 0.5 + 0.7 * r(); smack(p, r, 0.0018, 700, 7500, g, t); p.ring([[f, 0.5, 0.03], [f * 1.58, 0.35, 0.022], [f * 2.71, 0.2, 0.014]], { gain: g, at: t, len: 0.25, pan: r.bi() * 0.6 }); }
+  steam(p, r, 0.03, 0.9, 0.55, 5200, 1900); p.tone(fall(150, 64, 0.03), pop(0.09), { gain: 0.8, wave: 1.8 }); return p.drive(1.5).room('field', 0.2).eq(['hp', 80, 0.7], ['lp', 7000, 0.6]).out(0.3);
+}
+function cold(r) {
+  const p = new Patch(2.5, r, 2), sag = t => 1 / (1 + 2.6 * (t / 1.5) ** 1.6), env = t => ease(t / 0.04) * (1 - ease((t - 0.9) / 0.95)); let turn = 0;
+  for (const [m, g, pan] of [[1, 0.6, 0], [1.012, 0.45, -0.4], [2.03, 0.3, 0.4], [4.1, 0.14, 0]]) p.tone(t => 118 * m * sag(t), env, { gain: g, pan, wave: 3 }); p.hiss(t => { turn += 21 * sag(t) / SR; return env(t) * (0.5 + 0.5 * Math.sin(TAU * turn)); }, null, { gain: 1.1, colour: 'pink', sweep: ['bp', t => 1500 * sag(t) + 130, 0.45] });
+  for (let t = 0.7, d = 0.07; t < 2.1; t += d * (0.7 + 0.6 * r()), d *= 1.22) p.ring([[1900 + 1500 * r(), 0.4, 0.012], [760 + 400 * r(), 0.5, 0.03]], { gain: 0.5, at: t, len: 0.2, pan: r.bi() * 0.6 });
+  groan(p, r, { at: 0.75, len: 1.1, from: 260, to: 120, gain: 0.7 }); anvil(p, r, 1.62, 0.5, 92, 0.2); p.tone(fall(110, 48, 0.03), pop(0.12), { gain: 0.8, at: 1.62, len: 0.5 }); return p.drive(1.5).room('field', 0.2).eq(['hp', 44, 0.7], ['pk', 850, 0.6, 7], ['hs', 2400, 0.7, 5], ['lp', 5600, 0.6]).out(0.5);
+}
+function pool(r) {
+  const p = new Patch(4.3, r, 2), boil = grain(r, 16, 0.15), simmer = t => Math.min(1, t / 0.25) * exp(Math.max(0, t - 1.4), 0.75); p.tone(fall(120, 41, 0.06), pop(0.4), { gain: 1.2, wave: 2.2 }); splash(p, r, 2.2, 0.0001, false); steam(p, r, 0.05, 3.2, 1.2, 4800, 800);
+  p.hiss(t => simmer(t) * boil(t), [['hp', 60, 0.6], ['pk', 240, 0.8, 5], ['lp', 700, 0.6]], { gain: 1.9, colour: 'brown', wide: true }); for (let i = 0; i < 26; i++) { const f = 110 + 190 * r(); p.tone(t => f * (1 + 5 * t), pop(0.045, 0.006), { gain: 0.3, at: 0.2 + 2.2 * r(), len: 0.22, pan: r.bi() * 0.6 }); }
+  for (const [i, at] of [0.55, 0.8, 0.95, 1.1, 1.3].entries()) { steam(p, r, at, 0.9, 0.5, 6000, 2200); smack(p, r, 0.012, 120, 1500, 0.5, at); p.metal(8, 240 + 80 * i, 2200, 0.07, { gain: 0.3, at, len: 0.5, pan: (i % 2 ? 1 : -1) * 0.5 }); }
+  groan(p, r, { at: 1.5, len: 1.9, from: 230, to: 90, gain: 1, pan: -0.35 }); groan(p, r, { at: 2.1, len: 1.7, from: 170, to: 70, gain: 0.9, pan: 0.4 }); return p.drive(1.5).room('hall', 0.14).eq(['hp', 40, 0.7], ['lp', 6000, 0.6]).out(1.3);
 }
 
 function crownTell(r) {
@@ -62,19 +78,28 @@ function crownWake(r) {
   smack(p, r, 0.03, 60, 600, 1, 0.36); return p.drive(1.5).room('hall', 0.34).eq(['hp', 45, 0.7], ['lp', 5000, 0.6]).out(0.9);
 }
 function crownSeek(r) {
-  const p = new Patch(0.76, r, 2), len = 0.65, env = t => Math.min(1, t / 0.05) * (1 - ease((t - len) / 0.08)); let turn = 0;
-  const beat = t => 0.5 + 0.5 * Math.sin(TAU * (7 * t + 6 * t * t)); for (const [f, pan] of [[587, -0.6], [622, 0.6]]) p.tone(t => f * (1 + 0.012 * Math.sin(TAU * 9 * t + pan)), t => env(t) * beat(t), { gain: 0.5, pan, wave: 1.6 });
-  p.hiss(t => env(t) * beat(t), [['bp', 1700, 1.4]], { gain: 0.4, wide: true }); return p.drive(1.2).room('hall', 0.22).eq(['hp', 260, 0.7], ['lp', 4200, 0.6]).out(0.06);
+  const p = new Patch(0.8, r, 2), len = 0.66, drag = grain(r, 34, 0.12), env = t => ease(t / 0.03) * (1 - ease((t - len) / 0.09));
+  p.hiss(t => env(t) * drag(t), [['hp', 110, 0.6], ['pk', 430, 0.9, 6], ['lp', 2600, 0.6]], { gain: 1.4, colour: 'pink', wide: true });
+  for (const [n, pan] of [['D2', 0], ['Eb2', -0.5], ['A2', 0.5]]) p.fm(N(n), 1.5, 2.6, t => env(t) * (0.6 + 0.4 * Math.sin(TAU * 9 * t)), { gain: 0.34, pan });
+  for (const [at, gain, base] of [[0.0001, 0.9, 156], [0.33, 1, 146]]) { anvil(p, r, at, gain, base, 0.13); clank(p, r, at, 1.2 * gain, base * 4.1, 0.05); p.tone(fall(140, 46, 0.03), pop(0.1), { gain: 0.8 * gain, at, len: 0.4, wave: 1.8 }); }
+  return p.drive(1.8).room('hall', 0.26).eq(['hp', 56, 0.7], ['pk', 1300, 0.7, 6], ['hs', 2600, 0.7, 5], ['lp', 6500, 0.6]).out(0.08);
 }
 function crownLock(r) {
-  const p = new Patch(0.98, r, 2), len = 0.83; clank(p, r, 0.0001, 1.2, 430, 0.06); smack(p, r, 0.016, 120, 1100, 1); const steps = []; for (let t = 0.1, d = 0.13; t < len - 0.03; t += d, d = Math.max(0.045, d * 0.86)) steps.push(t);
-  steps.forEach((t, i) => { const f = 880 * 2 ** (i / steps.length); p.tone(f, pop(0.026, 0.002), { gain: 0.5, at: t, len: 0.12, wave: 2.4, pan: i % 2 ? 0.3 : -0.3 }); p.tone(f * 1.06, pop(0.02, 0.002), { gain: 0.3, at: t, len: 0.1, wave: 2 }); });
-  p.tone(glide(110, 440, len, 1.6), swell(len, 2), { gain: 0.5, wave: 3 }); p.hiss(swell(len, 2.2), null, { gain: 0.6, wide: true, sweep: ['bp', glide(600, 3600, len, 1.5), 0.6] }); return p.drive(1.6).room('hall', 0.2).eq(['hp', 100, 0.7], ['lp', 6000, 0.6]).out(0.06);
+  const p = new Patch(0.96, r, 2), len = 0.83, up = swell(len, 1.5), roar = grain(r, 55, 0.35);
+  anvil(p, r, 0.0001, 1.2, 98, 0.34); smack(p, r, 0.022, 70, 1000, 1.3); p.tone(fall(180, 44, 0.03), pop(0.17), { gain: 1.3, wave: 2 });
+  [0.27, 0.46, 0.6, 0.7, 0.77].forEach((at, i) => { anvil(p, r, at, 0.62 + 0.13 * i, 204 * 1.05 ** i, 0.09); clank(p, r, at, 0.9 + 0.16 * i, 745 * 1.05 ** i, 0.04); p.tone(fall(150, 58, 0.02), pop(0.05), { gain: 0.6 + 0.1 * i, at, len: 0.2, wave: 1.6 }); });
+  for (const [n, pan] of [['D2', 0], ['A2', -0.4], ['D3', 0.4], ['Eb3', 0]]) p.fm(N(n), 1.003, t => 0.4 + 4.2 * (t / len) ** 2, up, { gain: 0.34, pan });
+  p.hiss(t => up(t) * roar(t), null, { gain: 1.3, colour: 'pink', wide: true, sweep: ['lp', glide(240, 2400, len, 1.6), 0.2] });
+  return p.drive(1.9).room('hall', 0.18).eq(['hp', 50, 0.7], ['pk', 1400, 0.7, 6], ['hs', 2800, 0.7, 6], ['lp', 7000, 0.6]).out(0.05);
 }
 function crownLance(r) {
-  const p = new Patch(1.7, r, 2), hold = t => (1 - exp(t, 0.002)) * (t < 0.42 ? 1 : exp(t - 0.42, 0.12)), tear = grain(r, 210, 0.25); smack(p, r, 0.004, 300, 7000, 1.4); p.tone(fall(260, 44, 0.05), pop(0.3), { gain: 1.2, wave: 2 });
-  p.hiss(t => hold(t) * tear(t), [['hp', 500, 0.6], ['pk', 2300, 1, 5], ['lp', 8000, 0.6]], { gain: 1.3, wide: true }); for (const f of [73, 110, 147, 311]) p.fm(f, 1.99, 3.2, hold, { gain: 0.34, pan: f > 120 ? 0.3 : -0.3 });
-  p.hiss(t => ease((t - 0.3) / 0.15) * exp(Math.max(0, t - 0.45), 0.4), [['hp', 900, 0.6], ['lp', 4200, 0.6]], { gain: 0.5, wide: true }); return p.drive(1.9).room('hall', 0.22).eq(['hp', 38, 0.7], ['lp', 7600, 0.6]).out(0.7);
+  const p = new Patch(2, r, 2), hold = t => (1 - exp(t, 0.002)) * (t < 0.45 ? 1 : exp(t - 0.45, 0.16)), churn = grain(r, 62, 0.4), tear = grain(r, 190, 0.1);
+  smack(p, r, 0.005, 260, 6500, 1.3); p.tone(fall(230, 37, 0.07), pop(0.45), { gain: 1.5, wave: 2.4 });
+  for (const [f, pan] of [[36.7, 0], [55, -0.35], [55.4, 0.35], [73.4, 0], [110.4, -0.5], [116.5, 0.5]]) p.tone(t => f * (1 + 0.006 * Math.sin(TAU * 13 * t + f)), hold, { gain: 0.36, pan, wave: 6 });
+  p.hiss(t => hold(t) * churn(t), [['hp', 85, 0.6], ['pk', 420, 0.6, 5], ['lp', 2400, 0.6]], { gain: 2.4, colour: 'pink', wide: true });
+  p.hiss(t => hold(t) * tear(t), [['hp', 900, 0.6], ['lp', 5200, 0.6]], { gain: 1.3, wide: true });
+  p.hiss(t => ease((t - 0.35) / 0.15) * exp(Math.max(0, t - 0.5), 0.45) * churn(t), [['hp', 50, 0.6], ['lp', 480, 0.6]], { gain: 1.5, colour: 'brown', wide: true });
+  return p.drive(2.3).room('hall', 0.2).eq(['hp', 32, 0.7], ['pk', 900, 0.6, 6], ['hs', 2600, 0.7, 4], ['lp', 6500, 0.6]).out(0.8);
 }
 function crownSunder(r) {
   const p = new Patch(1.5, r, 2), len = 1.2, up = swell(len, 2, 0.03), shake = grain(r, 26, 0.45);
@@ -166,8 +191,9 @@ function sovRain(r) {
 }
 
 function grapnelTell(r) {
-  const p = new Patch(0.84, r), len = 0.68; ratchet(p, r, { len: 0.64, first: 0.1, last: 0.042, base: 520, rise: 1.45, gain: 0.8 }); for (const m of [1, 2.01, 3]) p.tone(glide(52 * m, 118 * m, len, 1.3), t => swell(len, 0.9)(t) * (0.7 + 0.3 * Math.sin(TAU * (14 * t + 9 * t * t))), { gain: 0.55 / m, wave: 3 });
-  return p.drive(1.7).room('field', 0.22).eq(['hp', 60, 0.7], ['lp', 4800, 0.6]).out(0.12);
+  const p = new Patch(0.86, r), len = 0.68; ratchet(p, r, { len: 0.64, first: 0.1, last: 0.04, base: 560, rise: 1.45, gain: 0.8 });
+  for (const [at, hold, f] of [[0.0001, 0.17, 196], [0.27, 0.36, 293.7]]) { const env = t => ease(t / 0.014) * (1 - ease((t - hold) / 0.05)) * (0.8 + 0.2 * Math.sin(TAU * 34 * t)); for (const [m, g] of [[1, 0.55], [1.006, 0.45], [1.5, 0.3], [0.5, 0.45]]) p.tone(f * m, env, { gain: g, at, len: hold + 0.06, wave: 7 }); smack(p, r, 0.004, 400, 4500, 0.8, at); }
+  p.tone(glide(52, 118, len, 1.3), swell(len, 0.9), { gain: 0.5, wave: 3 }); return p.drive(1.8).room('field', 0.24).eq(['hp', 62, 0.7], ['pk', 1350, 1, 4], ['lp', 5200, 0.6]).out(0.12);
 }
 function grapnelFire(r) {
   const p = new Patch(1.5, r); for (const [at, g, base] of [[0.0001, 1, 176], [0.3, 0.7, 208]]) { voiced(p, r, { from: 330, to: 76, tau: 0.13, gain: g, at }); anvil(p, r, at, 0.7 * g, base, 0.24); p.tone(fall(170, 50, 0.03), pop(0.12), { gain: g, at, len: 0.6, wave: 1.6 }); } return p.drive(1.8).room('field', 0.24).eq(['hp', 48, 0.7], ['lp', 5200, 0.6]).out(0.4);
@@ -177,8 +203,9 @@ function grapnelDown(r) {
   anvil(p, r, 0.95, 1, 132, 0.5); splash(p, r, 1.7, 1.02, false); return p.drive(1.7).room('field', 0.24).eq(['hp', 40, 0.7], ['lp', 5600, 0.6]).out(0.9);
 }
 function forgeTell(r) {
-  const p = new Patch(0.84, r), len = 0.68; steam(p, r, 0.0001, 0.5, 0.8, 2600, 900); for (let i = 0; i < 4; i++) clank(p, r, 0.02 + i * 0.16, 0.7, 300 * 1.13 ** i, 0.05); p.tone(glide(74, 148, len), swell(len, 1), { gain: 0.7, wave: 2.6 }); p.hiss(swell(len, 1.6), null, { gain: 0.7, colour: 'pink', sweep: ['bp', glide(260, 1500, len), 0.5] });
-  return p.drive(1.6).room('field', 0.22).eq(['hp', 58, 0.7], ['lp', 5000, 0.6]).out(0.12);
+  const p = new Patch(0.86, r), len = 0.68; for (const [at, gain, base] of [[0.0001, 0.9, 349], [0.22, 1, 440], [0.44, 1.15, 587]]) { anvil(p, r, at, gain, base, 0.16); p.tone(fall(190, 62, 0.025), pop(0.07), { gain: 0.9, at, len: 0.22, wave: 1.8 }); }
+  p.tone(glide(74, 148, len), swell(len, 1), { gain: 0.5, wave: 3 }); p.hiss(swell(len, 1.4), null, { gain: 1, colour: 'pink', sweep: ['bp', glide(300, 2600, len), 0.45] });
+  return p.drive(1.7).room('field', 0.22).eq(['hp', 60, 0.7], ['lp', 6200, 0.6]).out(0.14);
 }
 function forgeFire(r) {
   const p = new Patch(1.9, r); anvil(p, r, 0.0001, 1.2, 392, 0.42); p.tone(fall(200, 46, 0.025), pop(0.16), { gain: 1.3, wave: 2 }); smack(p, r, 0.024, 90, 1100, 1.2); p.clicks(90, t => exp(t, 0.12), { gain: 0.35, at: 0.01, len: 0.5, lo: 2200, hi: 6500 }); anvil(p, r, 0.3, 0.55, 466, 0.3); p.tone(fall(150, 52, 0.025), pop(0.1), { gain: 0.7, at: 0.3, len: 0.5 });
@@ -189,8 +216,9 @@ function forgeDown(r) {
   splash(p, r, 1.5, 1.05, false); steam(p, r, 1.08, 2.1, 1.3, 5000, 1000); return p.drive(1.6).room('hall', 0.2).eq(['hp', 42, 0.7], ['lp', 6000, 0.6]).out(1);
 }
 function rodTell(r) {
-  const p = new Patch(0.84, r), len = 0.68, up = swell(len, 1.2); for (const [n, g] of [['D3', 0.5], ['A3', 0.36], ['Eb4', 0.34], ['Bb4', 0.24]]) p.fm(glide(N(n) * 0.8, N(n), len), 2.003, t => 0.6 + 2.4 * t / len, t => up(t) * (0.55 + 0.45 * Math.sin(TAU * (5 * t + 12 * t * t))), { gain: g });
-  p.hiss(up, null, { gain: 0.35, sweep: ['bp', glide(1200, 4200, len), 0.8] }); return p.drive(1.4).room('hall', 0.28).eq(['hp', 110, 0.7], ['lp', 5600, 0.6]).out(0.12);
+  const p = new Patch(0.86, r), len = 0.68, up = swell(len, 1.1), arc = grain(r, 120, 0.1); for (const [at, gain, f] of [[0.0001, 0.9, 311], [0.24, 0.95, 311], [0.48, 1.15, 440]]) { smack(p, r, 0.003, 600, 6500, 0.9, at); p.ring([[1, 0.4, 0.2], [2, 0.5, 0.22], [2.99, 0.36, 0.17], [4.17, 0.26, 0.11], [5.42, 0.18, 0.07]].map(([m, g, tau]) => [f * m, g, tau, r() * TAU]), { gain, at }); }
+  for (const [n, g] of [['D3', 0.42], ['A3', 0.3], ['Eb4', 0.3]]) p.fm(N(n), 2.003, t => 0.6 + 2.6 * t / len, up, { gain: g }); p.hiss(t => up(t) * arc(t), [['hp', 1200, 0.6], ['lp', 6000, 0.6]], { gain: 0.7 });
+  return p.drive(1.6).room('hall', 0.24).eq(['hp', 100, 0.7], ['lp', 6200, 0.6]).out(0.14);
 }
 function rodFire(r) {
   const p = new Patch(1.7, r); for (const [at, g, k] of [[0.0001, 1, 1], [0.3, 0.7, 0.89]]) { for (const n of ['D3', 'G#3', 'D4', 'A4']) p.fm(N(n) * k, 1.41, t => 4 * exp(t, 0.09) + 0.3, pop(0.24, 0.002), { gain: 0.36 * g, at }); smack(p, r, 0.006, 300, 5000, 0.9 * g, at); p.tone(fall(190, 58, 0.03), pop(0.12), { gain: 0.9 * g, at, len: 0.5 }); }
@@ -203,11 +231,11 @@ function rodDown(r) {
 const c = (n, make, bank) => ({ n, make, bank });
 export default {
   'boss.shot': c(4, r => { const [x] = deckGun(r); return [x, x.slice()]; }, 'vesper'), 'vesper.main': c(2, r => { const [x] = vesperMain(r); return [x, x.slice()]; }, 'vesper'), 'vesper.side': c(2, r => { const [x] = vesperSide(r); return [x, x.slice()]; }, 'vesper'), 'vesper.fail': c(1, vesperFail, 'vesper'),
-  'aurelia.tell': c(2, stoke, 'aurelia'), 'aurelia.crane': c(1, crane, 'aurelia'), 'aurelia.quench': c(1, quench, 'aurelia'),
+  'aurelia.tell': c(2, stoke, 'aurelia'), 'aurelia.crane': c(1, crane, 'aurelia'), 'aurelia.doors': c(1, doors, 'aurelia'), 'aurelia.craze': c(1, craze, 'aurelia'), 'aurelia.cold': c(1, cold, 'aurelia'), 'aurelia.pool': c(1, pool, 'aurelia'),
   'crown.tell': c(2, crownTell, 'crown-wide'), 'crown.wake': c(1, crownWake, 'crown-wide'), 'crown.seek': c(1, crownSeek, 'crown-wide'), 'crown.lock': c(1, crownLock, 'crown-wide'), 'crown.lance': c(1, crownLance, 'crown-wide'), 'crown.sunder': c(1, crownSunder, 'crown-wide'), 'crown.fall': c(1, crownFall, 'crown-wide'),
-  'leviathan.ready': c(2, levReady, 'leviathan'), 'leviathan.tell': c(2, levTell, 'leviathan'), 'leviathan.open': c(1, levOpen, 'leviathan'), 'leviathan.beat': c(2, levBeat, 'leviathan'), 'leviathan.sink': c(2, levSink, 'leviathan'),
-  'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(2, halBeam, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'), 'halcyon.wing': c(2, halWing, 'halcyon'),
-  'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(3, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'), 'sovereign.strain': c(1, sovStrain, 'sovereign'), 'sovereign.rain': c(1, sovRain, 'sovereign'),
+  'leviathan.ready': c(2, levReady, 'leviathan'), 'leviathan.tell': c(2, levTell, 'leviathan'), 'leviathan.open': c(1, levOpen, 'leviathan'), 'leviathan.beat': c(2, levBeat, 'leviathan'), 'leviathan.sink': c(1, levSink, 'leviathan'),
+  'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(2, halBeam, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'), 'halcyon.wing': c(1, halWing, 'halcyon'),
+  'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'), 'sovereign.strain': c(1, sovStrain, 'sovereign'), 'sovereign.rain': c(1, sovRain, 'sovereign'),
   'grapnel.tell': c(2, grapnelTell, 'grapnel'), 'grapnel.fire': c(2, grapnelFire, 'grapnel'), 'grapnel.down': c(1, grapnelDown, 'grapnel'), 'dropforge.tell': c(2, forgeTell, 'dropforge'), 'dropforge.fire': c(2, forgeFire, 'dropforge'), 'dropforge.down': c(1, forgeDown, 'dropforge'), 'rod.tell': c(2, rodTell, 'rod'), 'rod.fire': c(2, rodFire, 'rod'), 'rod.down': c(1, rodDown, 'rod'),
 };
-export { clank, glide, swell };
+export { anvil, clank, ease, glide, grain, swell };

@@ -52,6 +52,6 @@ function shatter(r) {
 }
 const c = (n, make, bank) => ({ n, make, bank });
 export default {
-  'crown.shot': c(4, basalt, 'crown'), 'crown.gate': c(2, gate, 'crown'), 'leviathan.shot': c(4, gunnery, 'leviathan'), 'leviathan.broadside': c(2, broadside, 'leviathan'), 'leviathan.turret': c(2, turret, 'leviathan'),
-  'halcyon.shot': c(4, airgun, 'halcyon'), 'halcyon.bay': c(2, bay, 'halcyon'), 'halcyon.pulse': c(1, surge, 'halcyon'), 'sovereign.shot': c(4, mirrorShot, 'sovereign'), 'mirror.copy': c(2, copy, 'sovereign'), 'mirror.break': c(1, shatter, 'sovereign'),
+  'crown.shot': c(4, basalt, 'crown'), 'crown.gate': c(1, gate, 'crown'), 'leviathan.shot': c(4, gunnery, 'leviathan'), 'leviathan.broadside': c(2, broadside, 'leviathan'), 'leviathan.turret': c(1, turret, 'leviathan'),
+  'halcyon.shot': c(4, airgun, 'halcyon'), 'halcyon.bay': c(2, bay, 'halcyon'), 'halcyon.pulse': c(1, surge, 'halcyon'), 'sovereign.shot': c(4, mirrorShot, 'sovereign'), 'mirror.copy': c(1, copy, 'sovereign'), 'mirror.break': c(1, shatter, 'sovereign'),
 };

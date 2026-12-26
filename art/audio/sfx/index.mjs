@@ -7,8 +7,9 @@ import aurelia from './aurelia.mjs';
 import flagships from './flagships.mjs';
 import alarms from './alarms.mjs';
 import bosses from './bosses.mjs';
+import armour from './armour.mjs';
 import face from './interface.mjs';
 
-export const cues = { ...face, ...guns, ...weapons, ...impacts, ...player, ...aurelia, ...flagships, ...alarms, ...bosses };
+export const cues = { ...face, ...guns, ...weapons, ...impacts, ...player, ...aurelia, ...flagships, ...alarms, ...bosses, ...armour };
 export const cueNames = Object.keys(cues);
 export const renderCue = name => Array.from({ length: cues[name].n }, (_, i) => cues[name].make(rng(name + '#' + i), i));
