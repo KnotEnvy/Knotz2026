@@ -1,0 +1,47 @@
+import { MANIFEST } from './manifest.js';
+import { CUES } from './cues.js';
+import { amp } from './mixer.js';
+
+export const MAX_VOICES = 48;
+export const panOf = x => Math.max(-1, Math.min(1, ((Number.isFinite(x) ? x : 270) - 270) / 270)) * 0.62;
+
+export class Voices {
+  constructor(ctx, mixer, bank) { this.ctx = ctx; this.mixer = mixer; this.bank = bank; this.live = []; this.last = new Map(); this.takes = new Map(); this.seed = 2026; }
+  random() { this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0; return this.seed / 4294967296; }
+  take(name, count) {
+    if (count < 2) return 0;
+    const previous = this.takes.get(name) ?? -1; let next = Math.floor(this.random() * (count - (previous < 0 ? 0 : 1)));
+    if (previous >= 0 && next >= previous) next++;
+    this.takes.set(name, next); return next;
+  }
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null } = {}) {
+    const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
+    if (!cue || !entry) return null;
+    const t = now + delay;
+    if (t - (this.last.get(name) ?? -Infinity) < (cue.gap ?? 0)) return null;
+    this.last.set(name, t);
+    const same = this.live.filter(v => v.name === name && !v.stopped);
+    if (same.length >= cue.max) this.stop(same[0], now, 0.012);
+    if (this.live.length >= MAX_VOICES) { const spare = this.live.find(v => !v.stopped && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'ui'); if (!spare) return null; this.stop(spare, now, 0.012); }
+    const [at, seconds, trim] = data.takes[this.take(name, data.takes.length)], speed = rate * (1 + (this.random() * 2 - 1) * (cue.jitter ?? 0));
+    if (offset >= seconds) return null;
+    const source = this.ctx.createBufferSource(), level = this.ctx.createGain(), pan = this.ctx.createStereoPanner();
+    source.buffer = entry.buffer; source.playbackRate.value = speed; level.gain.value = amp(cue.level + trim + gain);
+    if (offset) { level.gain.value = 0; level.gain.setValueAtTime(0, t); level.gain.linearRampToValueAtTime(amp(cue.level + trim + gain), t + 0.02); }
+    if (sweep) { pan.pan.setValueAtTime(sweep[0], t); pan.pan.linearRampToValueAtTime(sweep[1], t + seconds / speed); } else pan.pan.value = panOf(x);
+    source.connect(level); level.connect(pan); pan.connect(this.mixer.bus(cue.bus));
+    source.start(t, entry.start + at + offset, seconds - offset);
+    const voice = { name, bus: cue.bus, source, level, start: t, end: t + (seconds - offset) / speed, stopped: false };
+    source.onended = () => { source.disconnect(); level.disconnect(); pan.disconnect(); };
+    this.live.push(voice);
+    if (cue.duck) this.mixer.duck(cue.duck, now);
+    return voice;
+  }
+  stop(voice, t, fade = 0.05) {
+    if (!voice || voice.stopped) return;
+    voice.stopped = true; voice.end = Math.min(voice.end, t + fade * 4);
+    voice.level.gain.setTargetAtTime(0, t, fade); voice.source.stop(t + fade * 5);
+  }
+  silence(t, keep = v => v.bus === 'ui') { for (const v of this.live) if (!keep(v)) this.stop(v, t, 0.03); }
+  tick(t) { this.live = this.live.filter(v => v.end > t); }
+}

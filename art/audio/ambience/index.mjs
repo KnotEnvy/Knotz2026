@@ -1,0 +1,35 @@
+import { SR, TAU, Drift, eq, exp, noise, normalise, rng, secs, sweepFilter } from '../lib/dsp.mjs';
+import { reverb } from '../lib/space.mjs';
+
+const wrap = (x, len, cross) => { const n = secs(len), c = secs(cross), out = x.slice(0, n); for (let i = 0; i < c; i++) { const k = i / c; out[i] = x[i] * Math.sin(k * Math.PI / 2) + x[n + i] * Math.cos(k * Math.PI / 2); } return out; };
+function wave(n, r, at, size, len) {
+  const b = noise(secs(len), r, 'pink'), rise = len * 0.38;
+  sweepFilter(b, 'lp', t => 260 + 2600 * size * (t < rise ? (t / rise) ** 2 : exp(t - rise, len * 0.22)), 0.08); eq(b, ['hp', 90, 0.6], ['pk', 480, 0.8, 3]);
+  for (let i = 0; i < b.length; i++) { const t = i / SR; b[i] *= size * (t < rise ? (t / rise) ** 2.4 : exp(t - rise, len * 0.2)) * Math.min(1, (len - t) / 0.4); }
+  return b;
+}
+function reef() {
+  const len = 24, cross = 3, total = len + cross, r = rng('reef'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))];
+  for (let c = 0; c < 2; c++) {
+    const far = noise(out[c].length, r, 'brown'), sway = new Drift(r, 0.12, 0.5); eq(far, ['hp', 70, 0.6], ['lp', 420, 0.6]); for (let i = 0; i < far.length; i++) out[c][i] += far[i] * 0.5 * (0.8 + sway.step());
+    const wind = noise(out[c].length, r, 'pink'), gust = new Drift(r, 0.22, 1), g2 = new Drift(r, 0.6, 0.4); const lv = new Float32Array(wind.length); for (let i = 0; i < wind.length; i++) lv[i] = Math.max(0.1, 0.55 + 0.45 * gust.step() + 0.2 * g2.step());
+    sweepFilter(wind, 'bp', t => 340 + 520 * lv[Math.min(lv.length - 1, Math.round(t * SR))], 0.35); for (let i = 0; i < wind.length; i++) out[c][i] += wind[i] * lv[i] * 0.55;
+  }
+  for (let t = 0; t < total - 5; t += 2.1 + r() * 1.6) { const b = wave(0, r, 0, 0.5 + 0.5 * r(), 3.4 + r() * 1.5), pan = r.bi() * 0.8, gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4), at = secs(t + 0.001); for (let i = 0; i < b.length && at + i < out[0].length; i++) { out[0][at + i] += b[i] * gl * 1.1; out[1][at + i] += b[i] * gr * 1.1; } }
+  const lap = [new Float32Array(out[0].length), new Float32Array(out[0].length)];
+  for (let t = 0.2; t < total - 0.3; t += -Math.log(1 - r()) / 5) { const f = 280 + r() * 650, at = secs(t), g = 0.05 + 0.08 * r(), c = r() < 0.5 ? 0 : 1; let p = 0; for (let i = 0; i < secs(0.09); i++) { const q = i / SR; p += f * (1 + 1.5 * q / 0.06) / SR; const s = Math.sin(TAU * p) * (1 - exp(q, 0.004)) * exp(q, 0.02) * g; lap[c][at + i] += s; lap[1 - c][at + i] += s * 0.35; } }
+  const wet = reverb(lap, 'field', 0.5); for (let c = 0; c < 2; c++) for (let i = 0; i < out[c].length; i++) out[c][i] += lap[c][i] + wet[c][i];
+  eq(out, ['hp', 60, 0.7], ['pk', 3300, 0.8, -3], ['lp', 7500, 0.6]);
+  return normalise(out.map(x => wrap(x, len, cross)), 0.7);
+}
+function engine() {
+  const len = 6, cross = 0.5, total = len + cross, r = rng('engine'), out = [new Float32Array(secs(total)), new Float32Array(secs(total))], base = 82;
+  for (let c = 0; c < 2; c++) {
+    let p = r(); const d = new Drift(r, 1.4, 0.004), n = out[c].length;
+    for (let i = 0; i < n; i++) { p += base * (1 + d.step()) * (c ? 1.0018 : 1) / SR; const q = p % 1; let s = 0; for (const [k, a] of [[1, 0.5], [2, 0.6], [3, 0.34], [4, 0.26], [6, 0.18], [8, 0.1]]) s += a * Math.sin(TAU * q * k + k * k); out[c][i] = Math.tanh(s * 0.9) * (0.86 + 0.14 * Math.sin(TAU * (p / 4))); }
+    const jet = noise(n, r, 'pink'); eq(jet, ['bp', 520, 0.5], ['lp', 2600, 0.6]); const hi = noise(n, r); eq(hi, ['bp', 1900, 1.4]); for (let i = 0; i < n; i++) out[c][i] = out[c][i] * 0.6 + jet[i] * 0.9 + hi[i] * 0.05;
+  }
+  eq(out, ['hp', 70, 0.7], ['pk', 250, 0.8, -2], ['lp', 3400, 0.6]);
+  return normalise(out.map(x => wrap(x, len, cross)), 0.7);
+}
+export default { reef: { seconds: 24, render: reef }, engine: { seconds: 6, render: engine } };
