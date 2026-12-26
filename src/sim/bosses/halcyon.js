@@ -152,7 +152,7 @@ export const halcyon = {
   _halcyonLaunch(bay, boss) {
     const side = bay.ox < 0 ? 1 : bay.ox > 0 ? -1 : boss.launches % 2 ? 1 : -1;
     boss.launches++;
-    this._spawnSquadron('loop', side, 3, { x0: bay.x, y0: bay.y + 8, loopY: bay.y + 230, loopR: 62, stagger: 0.24, bonus: false });
+    this._spawnSquadron('launch', side, 3, { x0: bay.x, y0: bay.y + 8, stagger: 0.24, bonus: false });
     bay.launch = HALCYON_LAUNCH * this._latePace(0.35, 0.08);
   },
   _halcyonLattice(e, isVoid) {

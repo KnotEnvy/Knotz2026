@@ -3,7 +3,7 @@ import { FLAK_WARN } from './hazards.js';
 import { LOW_THREAT } from './threat.js';
 
 export const SECTOR_FIVE_BEATS = [
-  [1.3, 'loopL', { lead: 'sidewinder' }],
+  [1.3, 'stoopL', { lead: 'sidewinder' }],
   [2.7, 'shoeR'],
   [5, 'riseL'],
   [7.2, 'sweepL', { lead: 'signature' }],
@@ -19,7 +19,7 @@ export const SECTOR_FIVE_BEATS = [
   [31, 'acePair'],
   [34, 'foundry1', { heavy: ['power', 'power'], bays: ['power', 'signature', 'power'] }],
   [37, 'hookL'],
-  [39.6, 'loopR', { lead: 'reflector' }],
+  [39.6, 'stoopR', { lead: 'reflector' }],
   [41, 'flakPair'],
   [43.4, 'riseR'],
   [45.2, 'hookL'],
