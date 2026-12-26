@@ -10,15 +10,17 @@ const report = { origin, errors: [], warnings: [] };
 const watch = page => { page.on('pageerror', e => report.errors.push(e.message)); page.on('console', m => { if (m.text().includes('[audio]')) report.warnings.push(m.text()); }); return page; };
 const blank = async () => { const page = watch(await browser.newPage()); await page.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>audio</title>' })); await page.goto(origin + 'blank'); return page; };
 
-async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, levels = [0.8, 0.8, 0.6], only = null, except = null, god = true, level = 0, ending = 0 }) {
+async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, levels = [0.8, 0.8, 0.6], only = null, except = null, god = true, level = 0, ending = 0, seed = 0, stage = 0, turn = 0, burst = null }) {
   const page = await blank();
   const result = await page.evaluate(async o => {
-    const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio.js');
+    const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio.js'), { MANIFEST } = await import('/src/audio/manifest.js');
+    if (o.turn) for (const p of ['sector1', 'sector2']) { const m = MANIFEST.music[p]; m.order = [...m.order.slice(o.turn), ...m.order.slice(m.loop, o.turn)]; m.loop = 0; }
     const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil((o.seconds + o.ending) * rate), rate), audio = new AudioEngine(), game = new Game(), log = [], plays = [], states = [];
-    audio.setLevels(...o.levels); audio.screen = 'play'; await audio.attach(ctx, { manualClock: true });
+    audio.setLevels(...o.levels); audio.screen = 'hangar'; await audio.attach(ctx, { manualClock: true }); audio.setScreen('play');
     const play = audio.voices.play.bind(audio.voices);
     audio.voices.play = (cue, now, options = {}) => { const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))), v = play(cue, now, mute ? { ...options, gain: -200 } : options); if (v) plays.push([+v.start.toFixed(3), cue]); return v; };
     game.shipId = o.ship; if (o.drill) game.startDrill(o.drill); else { game.update(0, {}); game.update(0, { start: true }); }
+    if (o.seed) game._seed = o.seed >>> 0; if (o.stage) { game.stage = o.stage; game.stageTime = 0; }
     if (o.level) { game.player.level = game.player.power = o.level; game._syncArsenal(); }
     let tx = 270, ty = 720, peak = 0;
     const bot = () => {
@@ -27,7 +29,7 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
       if (near === 300) { const e = game.boss || game.enemies.filter(q => q.y > 0 && q.y < 560).sort((a, b) => b.y - a.y)[0]; if (e) gx = e.x; }
       let push = 0; for (const b of game.bullets) { const dx = p.x - b.x, dy = p.y - b.y; if (Math.abs(dx) < 34 && dy > -10 && dy < 130) push += (dx >= 0 ? 1 : -1) * (150 - dy) * 0.35; }
       tx += (Math.max(50, Math.min(490, gx + push)) - tx) * 0.2; ty += (gy - ty) * 0.12;
-      return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty, roll: Math.floor(game.time * 60) % 660 === 600, bomb: game.boss && Math.floor(game.boss.age * 60) === 840 };
+      return { fire: !o.burst || game.time % (o.burst[0] + o.burst[1]) < o.burst[0], pointerActive: true, pointerX: tx, pointerY: ty, roll: Math.floor(game.time * 60) % 660 === 600, bomb: game.boss && Math.floor(game.boss.age * 60) === 840 };
     };
     const total = o.seconds + o.ending, chunk = 0.5; let left = Math.round(o.from * 60), done = 0;
     while (left-- > 0) { if (o.god) game.player.invuln = 1; game.update(1 / 60, bot()); }
@@ -39,12 +41,12 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
         if (done % 30 === 0) states.push([done / 60, audio.state.piece, audio.state.section, audio.state.music]);
       }
     };
-    let memory = 0; advance(chunk * 2); await audio.settle();
+    let memory = 0; advance(1 / 60); await audio.settle(); advance(chunk * 2); await audio.settle();
     for (let at = chunk; at < total - chunk; at += chunk) ctx.suspend(at).then(async () => { advance(Math.min(total, at + chunk * 2)); await audio.settle(); memory = Math.max(memory, audio.bank.bytes); return ctx.resume(); });
     const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1), pcm = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { pcm[2 * i] = l[i]; pcm[2 * i + 1] = r[i]; }
     const bytes = new Uint8Array(pcm.buffer), text = []; for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
     return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1048576).toFixed(1), mode: game.mode, time: game.time };
-  }, { seconds, ship, drill, from, levels, only, except, god, level, ending });
+  }, { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst });
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64'); delete result.pcm;
   const f32 = new URL(name + '.f32', output).pathname, wav = new URL(name + '.wav', output).pathname; await writeFile(f32, pcm);
@@ -55,6 +57,10 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
   return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
 }
 
+const LEGS = {
+  sector1: { seconds: 62, ending: 34, seed: 11 }, 'sector1-late-wraith': { from: 34, ship: 'wraith', seconds: 28, level: 9, seed: 402, turn: 4 }, 'vesper-manta': { drill: 1, ship: 'manta', level: 2, burst: [3, 3], seconds: 60, seed: 77 },
+  'sector2-manta': { stage: 2, ship: 'manta', level: 4, seconds: 73, ending: 30, seed: 31 }, 'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 }, 'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
+};
 const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
 function bandpass(x, lo, hi) {
   const f = Math.sqrt(lo * hi), w = 2 * Math.PI * f / 48000, al = Math.sin(w) / (2 * f / (hi - lo)), c = -2 * Math.cos(w), n = x.length / 2, out = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
@@ -100,12 +106,12 @@ function hierarchy(music, effects, from, to) {
 
 async function live() {
   const page = watch(await browser.newPage());
-  await page.goto(origin); await page.locator('#enterHangarButton').click(); await page.waitForFunction(() => window.__audio.ready); await page.evaluate(() => __audio.loaded);
+  await page.goto(origin); await page.waitForFunction(() => window.__audio); await page.locator('#enterHangarButton').dispatchEvent('click'); await page.waitForFunction(() => window.__audio.ready); await page.evaluate(() => __audio.loaded);
   const result = await page.evaluate(async () => {
     const a = __audio, ctx = a.ctx, wait = ms => new Promise(r => setTimeout(r, ms));
     const level = async (node, ms = 700) => { const m = ctx.createAnalyser(); m.fftSize = 32768; node.connect(m); await wait(ms); const d = new Float32Array(m.fftSize); m.getFloatTimeDomainData(d); node.disconnect(m); return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length); };
     const out = { state: ctx.state, hangar: await level(a.mixer.master) };
-    document.getElementById('launchButton').click(); await wait(1500);
+    document.getElementById('launchButton').click(); await wait(1500); for (let i = 0; i < 40 && (a.state?.piece !== 'sector1' || a.scape.loops.size < 2); i++) await wait(250);
     __game.player.invuln = 999; out.play = await level(a.mixer.master); out.piece = a.state.piece;
     a.setLevels(0, 0, 0); await wait(400); out.zero = await level(a.mixer.master); a.setLevels(0, 0, 1); await wait(500); out.ambience = await level(a.mixer.master); out.musicOff = await level(a.mixer.music); a.setLevels(0.8, 0.8, 0.6);
     a.toggleMute(); await wait(300); out.muted = await level(a.mixer.master); a.toggleMute();
@@ -118,28 +124,32 @@ async function live() {
 const db = v => +(20 * Math.log10(Math.max(1e-9, v))).toFixed(1), only = process.argv[2];
 try {
   if (!only || only === 'check') {
-    const [codec, engine] = await Promise.all([decoding(), live()]); report.codec = codec; report.engine = engine;
+    const [codec, result] = engine === 'webkit' ? [await decoding(), await live()] : await Promise.all([decoding(), live()]); report.codec = codec; report.engine = result;
     assert.deepEqual(codec.problems, []); for (const f of codec.out) { const twin = codec.out.find(o => o.file === f.file && o.rate !== f.rate); assert.ok(Math.abs(f.start) < 0.12 && Math.abs(f.start - twin.start) < 0.0001, 'sync pulse in ' + f.file + ': ' + f.start); }
     for (const s of codec.seams) assert.ok(s.jump < s.usual * 1.5 && s.error < -12, 'loop seam ' + JSON.stringify(s));
-    assert.equal(engine.state, 'running'); assert.ok(engine.hangar > 0.005 && engine.play > 0.02 && engine.piece === 'sector1'); assert.ok(engine.zero < 1e-4 && engine.muted < 1e-4, 'silence controls'); assert.ok(engine.ambience > 0.001 && engine.musicOff < 1e-4, 'ambience is separate'); assert.equal(engine.screen, 'pause'); assert.ok(engine.pausedEffects < 1e-4 && engine.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
+    assert.equal(result.state, 'running'); assert.ok(result.hangar > 0.005 && result.play > 0.02 && result.piece === 'sector1'); assert.ok(result.zero < 1e-4 && result.muted < 1e-4, 'silence controls'); assert.ok(result.ambience > 0.001 && result.musicOff < 1e-4, 'ambience is separate'); assert.equal(result.screen, 'pause'); assert.ok(result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
   }
   if (!only || only === 'record') {
-    const legs = { sector: { seconds: 62, ending: 58 }, 'boss-manta': { drill: 1, ship: 'manta', seconds: 60 }, 'late-wraith': { from: 26, ship: 'wraith', seconds: 32, level: 9 }, ordinary: { seconds: 60 } }, takes = Object.entries(legs);
-    const all = await Promise.all([...takes.map(([n, o]) => record(n, o)), record('sector-music', { ...legs.sector, levels: [0.8, 0, 0] }), record('sector-effects', { ...legs.sector, levels: [0, 0.8, 0] }), record('sector-ambience', { ...legs.sector, levels: [0, 0, 0.6] })]);
+    const takes = Object.entries(LEGS), first = LEGS.sector1;
+    const all = await Promise.all([...takes.map(([n, o]) => record(n, o)), record('sector-music', { ...first, levels: [0.8, 0, 0] }), record('sector-effects', { ...first, levels: [0, 0.8, 0] }), record('sector-ambience', { ...first, levels: [0, 0, 0.6] })]);
     report.mixes = Object.fromEntries([...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [n, { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, memory: all[i].memory, mode: all[i].mode }]));
-    report.hierarchy = hierarchy(all[4].samples, all[5].samples, 2, 58); assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play'); assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
-    for (const m of all.slice(0, 4)) { assert.ok(m.peak < 0, 'mix stays under full scale'); assert.ok(m.voices <= 48); assert.ok(m.memory < 90, 'decoded audio stays small: ' + m.memory); }
+    report.hierarchy = hierarchy(all[takes.length].samples, all[takes.length + 1].samples, 2, 58); assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play'); assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
+    for (const m of all.slice(0, takes.length)) { assert.ok(m.peak < 0, 'mix stays under full scale'); assert.ok(m.voices <= 48); assert.ok(m.memory <= 83, 'decoded audio stays small: ' + m.memory); }
+  }
+  if (only === 'take') {
+    const jobs = process.argv.slice(3).map(a => { const [name, options] = a.split(/=(.*)/s); return [name, JSON.parse(options)]; });
+    report.takes = Object.fromEntries(await Promise.all(jobs.map(async ([name, o]) => { const { lufs, range, peak, voices, memory, plays, states } = await record(name, o), counts = {}; for (const [, c] of plays) counts[c] = (counts[c] || 0) + 1; return [name, { lufs, range, peak, voices, memory, counts, sections: [...new Set(states.map(x => x[1] + '.' + x[2]))] }]; })));
   }
   if (!only || only === 'mask') {
-    const leg = { seconds: 62, ending: 20 }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], flank: ['alert.flank'] };
-    const pairs = await Promise.all(Object.entries(groups).map(async ([k, list]) => { const [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]))]; }));
+    const first = { seconds: 62, ending: 20 }, second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], flank: ['alert.flank'], furnace: ['aurelia.shot'], 'reactor open': ['reactor.open'], 'reactor break': ['reactor.break'] };
+    const chosen = process.argv[3]?.split(','), pairs = await Promise.all(Object.entries(groups).filter(([k]) => !chosen || chosen.includes(k)).map(async ([k, list]) => { const leg = /reactor|furnace/.test(k) ? second : first, [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, k === 'gun' ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27) : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]))]; }));
     report.prominence = Object.fromEntries(pairs);
-    const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9 };
+    const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9, furnace: -9 };
     for (const [k, v] of pairs) assert.ok(v.median > (floor[k] ?? 0), k + ' is masked: ' + JSON.stringify(v));
   }
   assert.deepEqual(report.errors, []); assert.deepEqual(report.warnings, []);
 } finally {
   await browser.close();
   if (report.engine) for (const k of Object.keys(report.engine)) if (typeof report.engine[k] === 'number') report.engine[k] = db(report.engine[k]);
-  await writeFile(new URL('report-' + engine + '-' + (only || 'all') + '.json', output), JSON.stringify(report, null, 2)); console.log(JSON.stringify({ ...report, codec: report.codec && { starts: [...new Set(report.codec.out.map(o => Math.round(o.start * 48000) + '@' + o.rate))].join(', '), count: report.codec.out.length, seams: report.codec.seams } }, null, 1));
+  await writeFile(new URL('report-' + engine + '-' + (only || 'all') + (process.argv[3] && only === 'mask' ? '-' + process.argv[3].replace(/\W+/g, '_') : '') + '.json', output), JSON.stringify(report, null, 2)); console.log(JSON.stringify({ ...report, codec: report.codec && { starts: [...new Set(report.codec.out.map(o => Math.round(o.start * 48000) + '@' + o.rate))].join(', '), count: report.codec.out.length, seams: report.codec.seams } }, null, 1));
 }
