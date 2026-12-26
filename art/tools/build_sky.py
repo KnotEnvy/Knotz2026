@@ -4,6 +4,7 @@ from functools import partial
 import numpy as np
 from scipy import ndimage
 
+import aloft
 import cloud
 import earth
 import forge
@@ -51,12 +52,10 @@ def standing(name):
 
 
 def thunderhead():
-    size, at = (289, 301), (142, 150)
-    sheet, wide = cloud.spread(7, 138, 142, size, at)
-    level, _, dome = cloud.shade(cloud.anvil(5, 138, 142), size, 0, shift=at, floor=.3, gain=.62, body=.45, reach=30)
-    image = cloud.ink(sheet, wide, "dusk")
-    image[dome] = cloud.ink(level, dome, "dusk")[dome]
-    write("anvil", [("art", [image])])
+    """The one great cloud of the crossing, its crown standing far above the deck."""
+    size, foot = (221, 277), (100, 208)
+    level, _, solid = cloud.shade(cloud.tower(41, 118, 170, 6, 1.9), size, cloud.LEAN, shift=foot, sun=cloud.SIDE, floor=.31, foot=(foot[1] - 8, 62), gain=.5, body=.5, reach=60)
+    write("thunderhead", [("art", [cloud.ink(level, solid, "dusk")])], pivots=[("pivot", [(0, *foot)])])
 
 
 def collar(image, foot, wide, seed):
@@ -88,7 +87,16 @@ def industry():
     raised("airship", works.airship(), (53, 113), (26, 66))
 
 
+def aloft_town():
+    raised("sky_town", aloft.town(), (177, 233), (92, 126), 7)
+
+
+def cranes():
+    write("crane", [("art", [aloft.crane(k) for k in range(6)])], [110] * 6, [("fly", 0, 5)])
+
+
 def lines():
+    raised("pipeline_severed", aloft.severed(), (289, 151), (144, 90), 68)
     raised("sky_pipeline", works.pipeline(), (289, 131), (144, 88), 68)
 
 
@@ -128,4 +136,4 @@ def tumbling():
         hard(name, turns("wing") + turns("tank") + turns("truss"), 90, [(t, i * frames, i * frames + frames - 1) for i, t in enumerate("abc")])
 
 
-JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/anvil": thunderhead, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}
+JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/thunderhead": thunderhead, "sky/town": aloft_town, "sky/cranes": cranes, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}
