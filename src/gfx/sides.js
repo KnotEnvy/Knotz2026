@@ -92,7 +92,7 @@ function dossier(layer, x, y, wide, game, model) {
   rule(layer, 'double', x + 12, y + 20, across);
   place(layer, badge, tagged(badge, 'met'), x + 12, y + 32);
   write(layer, title, x + 46, y + 32, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
-  write(layer, sector.hull, x + 46, y + 51, { ...BARE, tint: INK_SOFT });
+  write(layer, brief ? sector.hull[0] + sector.hull.slice(1).toLowerCase() : sector.hull, x + 46, y + (brief ? 49 : 51), { ...BARE, ...(brief && { size: 'text' }), tint: INK_SOFT });
   rule(layer, 'pencil', x + 12, y + 65, across);
   sector.phases.forEach((name, k) => {
     const ty = y + 78 + k * 17, live = phase === k + 1, done = phase > k + 1;
