@@ -7,12 +7,15 @@ from PIL import Image, ImageDraw
 
 import aseio
 import palette
+from chart import EDGE
 
 ART = Path(__file__).resolve().parent.parent
 COLOURS = [(f"{r} {i}", c) for r in ("crag", "kelp", "hewn", "forged", "iron", "scorch") for i, c in enumerate(palette.SECTOR3[r])]
 
 
 LIGHT = (-.74, -.67)
+# what a sheet's hidden layer of marks says: a beacon fire, a lantern's flame with its pool, a pool of window light
+MARKS = {"fire": (255, 0, 0, 255), "lamp": (255, 255, 0, 255), "pool": (255, 128, 0, 255)}
 
 
 def scatter(a, b=0):
@@ -52,6 +55,7 @@ class Sheet:
         self.glow = np.zeros((h, w, 4), np.uint8)
         self.shade = np.zeros((h, w), bool)
         self.only = None
+        self.marks = np.zeros((h, w, 4), np.uint8)
 
     def ink(self, ink):
         return (*palette.rgb(*ink), 255)
@@ -222,6 +226,322 @@ class Sheet:
         if lip:
             self.line([(x + 1, y), (x + w - 3, y)], lip)
             self.dots(lip, (x, y + 1))
+
+
+    def darken(self, mask, by=1):
+        """What lies in shade: every colour a step down its own ramp."""
+        mask = mask & self.on
+        for rgb in {tuple(c) for c in self.image[mask][:, :3]}:
+            ramp, step = palette.LOOKUP[rgb]
+            self.image[mask & (self.image[..., :3] == rgb).all(-1)] = self.ink((ramp, max(0, step - by)))
+
+    def raised(self, top, tall):
+        """Everything of a thing we see: its top and what stands under the top's southern edges."""
+        body = top.copy()
+        for k in range(1, tall + 1):
+            body[k:] |= top[:-k]
+        return body
+
+    def box(self, x0, y0, x1, y1):
+        m = np.zeros((self.h, self.w), bool)
+        m[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = True
+        return m
+
+    def cast(self, top, tall, reach=.5):
+        """The shade of something standing so high, its top as we see it: it lies on the ground from the thing's foot away
+        from the moon; the ground there goes a step darker, the water takes it as shade."""
+        body, foot = self.raised(top, tall), np.zeros_like(top)
+        foot[tall:] = top[:self.h - tall]
+        far = np.zeros_like(top)
+        for k in range(1, max(2, int(tall * reach)) + 1):
+            dx, dy = int(round(k * .8)), int(round(k * .55))
+            far[dy:, dx:] |= foot[:self.h - dy, :self.w - dx]
+        far &= ~body
+        self.shade |= far & ~self.on
+        self.darken(far)
+        return far
+
+    def crag(self, points, tall, top, salt, deep=1.2, run=4.0, wet=0, lip=5, shade=.5, ribs=1.0, ramp="crag", face=1):
+        """A mass of rock standing so high above what is round it: its top inside the points, and under the top's southern
+        edges its cliff: lighter where it turns to the moon, darker where it turns away, ribbed, black where the sea keeps
+        it wet. Returns where its top is."""
+        if isinstance(top, tuple):
+            ramp, top = top
+        t = self.area(broken(points, salt, deep, run, True))
+        if shade:
+            self.cast(t, tall, shade)
+        body = self.raised(t, tall)
+        if self.only is not None:
+            t, body = t & self.only, body & self.only
+        cliff = body & ~t
+        rim, last = np.full((self.h, self.w), -1), np.full(self.w, -1)
+        for y in range(self.h):
+            last = np.where(t[y], y, last)
+            rim[y] = last
+        east, west = np.roll(rim, -2, 1), np.roll(rim, 2, 1)
+        turn = np.sign(np.where(east < 0, rim, east) - np.where(west < 0, rim, west))
+        turn = np.where(np.abs(np.where(east < 0, rim, east) - np.where(west < 0, rim, west)) < 2, 0, turn)
+        yy, xx = np.mgrid[0:self.h, 0:self.w]
+        step = np.clip(face + turn, 0, 6)
+        self.image[t] = self.ink((ramp, top))
+        for v in range(7):
+            self.image[cliff & (step == v)] = self.ink((ramp, v))
+        hold = self.only
+        self.only = cliff
+        x = int(np.nonzero(cliff.any(0))[0].min()) if cliff.any() else 0
+        n = 0
+        while cliff.any() and x <= np.nonzero(cliff.any(0))[0].max():
+            rows = np.nonzero(cliff[:, x])[0]
+            if len(rows) and scatter(n, salt + 5) < ribs:
+                high = len(rows)
+                long = max(3, int(high * (.45 + .5 * scatter(n, salt + 9))))
+                v = int(step[rows[0], x])
+                self.rib(x, rows[0], long, 2 + (scatter(n, salt + 11) > .55), (ramp, min(6, v + 1)), (ramp, max(0, v - 1)), salt + n)
+            x += 4 + int(scatter(n, salt + 13) * 4)
+            n += 1
+        self.only = hold
+        below = np.zeros_like(body)
+        below[:-1] = body[1:]
+        foot = body & ~below
+        self.image[foot & cliff & (scatter(xx // 3, salt + 1) < .8)] = self.ink((ramp, 0))
+        if wet:
+            low = np.zeros_like(body)
+            for k in range(1, wet + 1):
+                low[:-k] |= foot[k:]
+            self.image[(low | foot) & cliff] = self.ink((ramp, 0))
+        under = np.zeros_like(t)
+        under[:-1] = cliff[1:]
+        self.image[t & under & (scatter(xx // 3, salt + 2) < .78)] = self.ink((ramp, lip))
+        return t
+
+    def mark(self, x, y, kind):
+        self.marks[y, x] = MARKS[kind]
+
+    # what people built
+    def tones(self, x0, y0, x1, y1, ramp, steps):
+        """A patch of one ramp, a step for every pixel."""
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(self.w, x1), min(self.h, y1)
+        m = np.zeros((self.h, self.w), bool)
+        m[y0:y1, x0:x1] = True
+        if self.only is not None:
+            m &= self.only
+        cols = np.array([(*c, 255) for c in palette.RAMPS[ramp]], np.uint8)
+        full = np.zeros((self.h, self.w), int)
+        full[y0:y1, x0:x1] = np.clip(steps, 0, len(cols) - 1)[:y1 - y0, :x1 - x0]
+        self.image[m] = cols[full[m]]
+
+    def courses(self, x0, y0, x1, y1, ink=("hewn", 2), tall=5, long=9, salt=0):
+        """A wall face in courses. The bed joints run with gaps, an upright joint stands only here and there, and the
+        face is darker under its coping and at its foot."""
+        ramp, step = ink
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        up = y1 - 1 - yy
+        k = up // tall
+        along = xx + (k % 2) * (long // 2)
+        bed = (up % tall == tall - 1) & (scatter((xx + k * 5) // 7, k + salt) < .76)
+        joint = (along % long == 0) & (scatter(along // long, k * 3 + salt) < .38) & ~bed
+        pale = (scatter(along // long, k * 7 + salt + 1) > .93) & (up % tall < tall - 1)
+        self.tones(x0, y0, x1, y1, ramp, step - (bed | joint) + pale - (yy < y0 + 1) - (up < 2))
+
+    def paving(self, x0, y0, x1, y1, ink=("hewn", 3), flag=13, salt=0):
+        """A paved level: big flags whose joints show only in stretches, one sunk a little here and there."""
+        ramp, step = ink
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        row = yy // flag
+        along = xx + (row % 2) * (flag // 2)
+        bed = (yy % flag == 0) & (scatter(xx // 8, row + salt) < .5)
+        joint = (along % flag == 0) & (scatter(along // flag, row * 5 + salt) < .45)
+        sunk = scatter(along // flag, row * 9 + salt + 2) > .94
+        self.tones(x0, y0, x1, y1, ramp, step - (bed | joint) - sunk)
+
+    def coping(self, x0, y0, x1, y1, ink=("hewn", 4), cut=0, salt=0):
+        """The top of a parapet from above: a band of stone with its joints, lighter along the edge toward the moon; cut is
+        the spacing of its crenels, if it has them."""
+        ramp, step = ink
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        flat = x1 - x0 >= y1 - y0
+        along = xx if flat else yy
+        joint = (along + salt) % 8 == 0
+        edge = (yy == y0) if flat else (xx == x0)
+        crenel = ((along + salt * 3) % cut < 3) if cut else np.zeros_like(joint)
+        self.tones(x0, y0, x1, y1, ramp, np.where(crenel, step - 2, step - joint + (edge & (scatter(along // 3, salt) < .7))))
+
+    def terrace(self, x0, y0, x1, y1, wall=0, sides="nesw", cut=10, ink=("hewn", 3), thick=3, salt=0):
+        """A paved level behind its parapet, and the wall that holds its south side up."""
+        ramp, step = ink
+        if wall:
+            self.cast(self.box(x0, y0, x1, y1), wall, .4)
+        self.paving(x0, y0, x1, y1, ink, salt=salt)
+        if wall:
+            self.courses(x0, y1, x1, y1 + wall, (ramp, step - 1), salt=salt)
+            self.tones(x0, y1, x1, y1 + 1, ramp, np.full((1, x1 - x0), step - 2))
+        if "w" in sides:
+            self.tones(x0 + thick, y0, x0 + thick + 2, y1, ramp, np.full((y1 - y0, 2), step - 1))
+            self.coping(x0, y0, x0 + thick, y1, (ramp, step + 1), cut, salt)
+        if "n" in sides:
+            self.tones(x0, y0 + thick, x1, y0 + thick + 2, ramp, np.full((2, x1 - x0), step - 2))
+            self.coping(x0, y0, x1, y0 + thick, (ramp, step + 1), cut, salt + 1)
+        if "e" in sides:
+            self.coping(x1 - thick, y0, x1, y1, (ramp, step + 1), cut, salt + 2)
+        if "s" in sides:
+            self.coping(x0, y1 - thick, x1, y1, (ramp, step + 1), cut, salt + 3)
+
+    def buttress(self, x, y0, y1, wide=5, ink=("hewn", 2)):
+        """A pier against a wall that faces south: its sloped cap, the edge of it toward the moon, its shade on the wall."""
+        ramp, step = ink
+        self.tones(x + wide, y0 + 2, x + wide + 2, y1, ramp, np.full((y1 - y0 - 2, 2), step - 1))
+        self.tones(x, y0, x + wide, y1, ramp, np.full((y1 - y0, wide), step))
+        self.tones(x, y0, x + 1, y1, ramp, np.full((y1 - y0, 1), step + 1))
+        self.tones(x, y0, x + wide, y0 + 2, ramp, np.array([[step + 2] * wide, [step + 1] * wide]))
+        self.tones(x, y1 - 2, x + wide, y1, ramp, np.full((2, wide), step - 1))
+
+    def stair(self, x0, y0, x1, y1, ink=("hewn", 3)):
+        """A flight climbing north: every step its lit tread and the riser under it."""
+        ramp, step = ink
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        self.tones(x0, y0, x1, y1, ramp, np.where((yy - y0) % 3 == 2, step - 2, step + ((yy - y0) % 3 == 0)) - (xx == x1 - 1))
+
+    def window(self, x, y, tall=4, wide=2, frame=("hewn", 3)):
+        """A lit window in a wall that faces south: the light on the glow layer, its sill and jambs on the wall."""
+        for k in range(tall):
+            for j in range(wide):
+                self.glow[y + k, x + j] = (*palette.rgb("fire", 3 if k == 0 or j == wide - 1 else 4), 255)
+        self.rows(x - 1, y + tall, frame, (0, wide + 2))
+        self.rows(x - 1, y - 1, ("hewn", 0), (0, wide + 2))
+
+    def slit(self, x, y, tall=5):
+        for k in range(tall):
+            self.glow[y + k, x] = (*palette.rgb("fire", 3 if k in (0, tall - 1) else 4), 255)
+        self.dots(("scorch", 2), (x - 1, y + 1), (x + 1, y + 1), (x - 1, y + 3), (x + 1, y + 3))
+
+    def door(self, x, y, wide=5, tall=8):
+        """An arched doorway in a wall that faces south."""
+        self.rows(x, y, ("hewn", 0), (1, wide - 2), *[(0, wide)] * (tall - 1))
+        self.rows(x - 1, y, ("hewn", 3), (1, 1))
+        self.dots(("hewn", 3), (x + wide - 1, y), (x - 1, y + 2), (x + wide, y + 2))
+        self.rows(x - 1, y + tall, ("hewn", 4), (0, wide + 2))
+
+    def lamp(self, x, y):
+        """A lantern on its post. The flame is the sector's own, and so is its light on the ground at the post's foot."""
+        self.rows(x - 1, y + 2, ("forged", 1), (0, 2), (0, 1), (0, 1), (0, 1), (-1, 3))
+        self.dots(("forged", 4), (x - 1, y + 2))
+        self.mark(x, y, "lamp")
+
+    def tower(self, x0, x1, top, tall, bowl=True, ink=("hewn", 2), band=("forged", 1), salt=0, shade=.45):
+        """A square tower: its face in courses bound with iron, battered at the foot; the head stands out over the face
+        on corbels, crenellated, with the fire's bowl in the middle of its floor."""
+        ramp, step = ink
+        w = x1 - x0
+        y0, y1 = top + w, top + w + tall
+        self.cast(self.box(x0 - 2, top - 2, x1 + 2, y0), tall, shade)
+        for k, wide in enumerate((1, 2)):
+            self.tones(x0 - wide, y1 - 9 * (2 - k), x1 + wide, y1, ramp, np.full((9 * (2 - k), w + 2 * wide), step - 1))
+        self.courses(x0, y0, x1, y1, ink, 6, 10, salt)
+        self.tones(x0, y0, x0 + 1, y1, ramp, np.full((tall, 1), step + 1))
+        self.tones(x1 - 1, y0, x1, y1, ramp, np.full((tall, 1), step - 1))
+        for y in (y0 + tall // 3, y0 + 2 * tall // 3):
+            self.rows(x0, y, band, (0, w))
+            self.dots(("forged", 3), *[(x, y) for x in range(x0 + 2, x1, 5)])
+        self.slit(x0 + w // 3, y0 + tall // 3 + 5)
+        self.slit(x1 - w // 3, y0 + 2 * tall // 3 + 5)
+        self.tones(x0, y0, x1, y0 + 3, ramp, np.array([[step - 2] * w, [step - 2] * w, [step - 1] * w]))
+        a, b = x0 - 2, x1 + 2
+        self.tones(a, top - 2, b, y0, ramp, np.full((w + 2, w + 4), step - 1))
+        self.tones(a, y0, b, y0 + 2, ramp, np.array([[step] * (w + 4), [step - 2] * (w + 4)]))
+        for x in range(a + 1, b - 1, 4):
+            self.dots((ramp, step - 2), (x, y0), (x + 1, y0))
+        self.coping(a, top - 2, b, top + 1, (ramp, step + 2), 7, salt)
+        self.tones(a + 3, top + 1, b - 3, top + 3, ramp, np.full((2, w - 2), step - 2))
+        self.coping(a, y0 - 3, b, y0, (ramp, step + 2), 7, salt + 1)
+        self.coping(a, top - 2, a + 3, y0, (ramp, step + 2), 7, salt + 2)
+        self.coping(b - 3, top - 2, b, y0, (ramp, step + 2), 7, salt + 3)
+        if bowl:
+            cx, cy = (x0 + x1) // 2, top + w // 2 - 1
+            yy, xx = np.mgrid[0:self.h, 0:self.w]
+            d = np.hypot(xx - cx + .5, (yy - cy + .5) * 1.15)
+            inside = (xx > a + 2) & (xx < b - 3) & (yy > top + 2) & (yy < y0 - 3)
+            self.put(inside & (d < 9.5), ("scorch", 1))
+            self.put(inside & (d < 7.5), ("scorch", 2))
+            self.put(d < 5.2, ("forged", 2))
+            self.put(d < 3.6, ("scorch", 3))
+            self.put((d < 5.2) & (d >= 3.6) & (xx < cx) & (yy < cy), ("forged", 4))
+            self.mark(cx, cy, "fire")
+
+    def roof(self, x0, y0, x1, y1, ridge=None, east=0, west=0, rolls=10, salt=0, ramp="forged"):
+        """A lead roof whose ridge runs east and west: the north slope takes the moon, the south slope lies in shade and
+        shows more of itself; hipped at an end by so many pixels. Rolls run down both slopes, with their drips staggered."""
+        ridge = y0 + int((y1 - y0) * .36) if ridge is None else ridge
+        F_ = lambda step: (ramp, step)
+        self.put(self.area([(x0, ridge + 1), (x1, ridge + 1), (x1, y1), (x0, y1)]), F_(3))
+        self.put(self.area([(x0, y0), (x1, y0), (x1, ridge), (x0, ridge)]), F_(4))
+        for k, x in enumerate(range(x0 + (salt * 3) % rolls + 2, x1, rolls)):
+            self.line([(x + rolls // 2, y0 + 1), (x + rolls // 2, ridge - 1)], F_(3))
+            self.line([(x, ridge + 2), (x, y1 - 1)], F_(4))
+            drip = ridge + 6 + (k * 7 + salt * 5) % max(4, y1 - ridge - 12)
+            self.line([(x + 1, drip), (x + rolls - 1, drip)], F_(4))
+            self.line([(x + 1, drip + 1), (x + rolls - 1, drip + 1)], F_(2))
+        if east:
+            self.put(self.area([(x1, y0), (x1, y1), (x1 - east, ridge)]), F_(2))
+            self.line([(x1 - east, ridge), (x1, y0)], F_(5))
+            self.line([(x1 - east, ridge + 1), (x1, y1)], F_(4))
+        if west:
+            self.put(self.area([(x0, y0), (x0, y1), (x0 + west, ridge)]), F_(5))
+            self.line([(x0 + west, ridge + 1), (x0, y1)], F_(3))
+        self.line([(x0 + west, ridge), (x1 - east, ridge)], F_(5))
+        self.line([(x0 + west, ridge + 1), (x1 - east, ridge + 1)], F_(1))
+        self.line([(x0, y1), (x1, y1)], F_(0))
+
+    def dome(self, cx, cy, r, drum=10, ribs=8, salt=0):
+        """A lead dome on its drum, seen from the south and above: the drum's wall under it, the cornice round its foot, the
+        dome's crown standing north of its middle; the side toward the moon takes the light and the far side loses it."""
+        yy, xx = np.mgrid[0:self.h, 0:self.w]
+        disc = np.hypot(xx - cx, yy - cy) <= r
+        body = self.raised(disc, drum)
+        self.cast(disc, drum + r // 2, .6)
+        wall = body & ~disc
+        side = np.clip((xx - cx) / r, -1, 1)
+        up = np.where(wall, yy - cy - np.sqrt(np.clip(r * r - (xx - cx) ** 2, 0, None)), 0)
+        joint = (up.astype(int) % 5 == 4) & (scatter(xx // 6, up.astype(int) // 5 + salt) < .7)
+        step = np.where(side < -.45, 3, np.where(side < .35, 2, 1)) - joint
+        for v in range(4):
+            self.image[wall & (step == v)] = self.ink(("hewn", v))
+        ring = np.hypot(xx - cx, yy - cy)
+        toward = (-(xx - cx) * .74 - (yy - cy) * .67) / r
+        self.image[disc] = self.ink(("hewn", 2))
+        self.image[disc & (ring > r - 2.2)] = self.ink(("hewn", 3))
+        self.image[disc & (ring > r - 2.2) & (toward > .2)] = self.ink(("hewn", 5))
+        self.image[disc & (ring > r - 2.2) & (toward < -.55)] = self.ink(("hewn", 2))
+        self.image[disc & (ring <= r - 2.2) & (ring > r - 3.4)] = self.ink(("forged", 0))
+        ay = cy - r * .22
+        lead = np.hypot(xx - cx, (yy - ay) * 1.12) <= r - 3.4
+        lead &= disc
+        far = np.hypot(xx - cx, (yy - ay) * 1.12) / (r - 3.4)
+        lit = (-(xx - cx) * .74 - (yy - ay) * .67) / (r - 3.4)
+        step = np.where(lit > .52, 4, np.where(lit > .05, 3, np.where(lit > -.5, 2, 1)))
+        step = np.where((far > .86) & (lit < .1), step - 1, step)
+        for v in range(6):
+            self.image[lead & (step == v)] = self.ink(("forged", v))
+        hold, self.only = self.only, lead
+        for k in range(ribs):
+            a = (k + .5) * 2 * np.pi / ribs
+            ex, ey = cx + np.cos(a) * (r - 3.4), ay + np.sin(a) * (r - 3.4) / 1.12
+            brighter = -(np.cos(a) * .74 + np.sin(a) * .67) > 0
+            self.line([(cx, int(round(ay))), (int(round(ex)), int(round(ey)))], ("forged", 5 if brighter else 0), gaps=((0, .12), (.55, .62)))
+        self.only = hold
+        hx, hy = int(round(cx - r * .3)), int(round(ay - r * .32))
+        self.rows(hx, hy, ("forged", 5), (0, 3), (-1, 4), (0, 2))
+        top = int(round(ay))
+        self.rows(cx - 1, top - 1, ("forged", 1), (0, 3), (0, 3), (0, 3))
+        self.dots(("forged", 5), (cx - 1, top - 1), (cx, top - 1), (cx - 1, top))
+        self.dots(("crag", 6), (cx, top - 3), (cx, top - 2))
+
+    def chimney(self, x, y, lit=False):
+        """A stack through a south slope: its cap, its face, its shade on the lead."""
+        self.rows(x + 4, y + 2, ("forged", 1), (0, 2), (0, 3), (1, 3), (2, 2))
+        self.rows(x, y, ("hewn", 4), (0, 4), (0, 4))
+        self.rows(x, y + 2, ("hewn", 2), (0, 4), (0, 4), (0, 4), (0, 4))
+        self.dots(("hewn", 0), (x + 1, y), (x + 2, y))
+        self.dots(("hewn", 5), (x, y))
 
 
 C = lambda step: ("crag", step)
@@ -603,9 +923,177 @@ def hall():
     return s
 
 
+def house(s, x0, y0, x1, y1, wall=16, east=12, windows=(), door=None, salt=0, stack=None):
+    """A house under a lead roof, its south wall below the eaves with its lit windows; their light lies on the paving."""
+    s.cast(s.box(x0, y0, x1, y1), wall + 6, .6)
+    s.roof(x0, y0, x1, y1, east=east, salt=salt)
+    s.courses(x0, y1 + 1, x1, y1 + wall, H(2), 5, 9, salt)
+    s.tones(x0, y1 + 1, x1, y1 + 3, "hewn", np.array([[0] * (x1 - x0), [1] * (x1 - x0)]))
+    s.tones(x1 - 1, y1 + 1, x1, y1 + wall, "hewn", np.full((wall, 1), 1))
+    for x in windows:
+        s.window(x, y1 + 6)
+        s.mark(x, y1 + wall + 5, "pool")
+    if door is not None:
+        s.door(door, y1 + wall - 9)
+    if stack is not None:
+        s.chimney(*stack)
+
+
+def gate_west():
+    """The west side of the gate. A crag of its own, cut off from the shore north of it by a gut of water; on the crag a
+    terrace with two guardhouses, held up on the south by a buttressed wall; behind its north edge and before its south
+    wall the two towers that carry the gate's fires, the south one standing its whole height out of the rock with a gun
+    platform at its side. The rock climbs west in steps on the north cape and falls to the sea in a ribbed cliff on the south."""
+    s = Sheet(116, 580)
+    s.crag([(0, 18), (14, 15), (28, 17), (40, 22), (50, 30), (56, 42), (59, 58), (61, 76), (59, 92), (61, 104), (66, 113), (74, 117), (90, 118), (97, 126), (100, 142), (98, 170),
+            (102, 200), (100, 240), (103, 280), (101, 330), (104, 372), (102, 410), (106, 440), (105, 480), (100, 512), (90, 530), (78, 540), (64, 540), (50, 543), (36, 548), (20, 554),
+            (8, 557), (0, 559)], 5, C(2), 61, wet=5, shade=0, lip=3, deep=1.8)
+    # the north cape: it climbs to the north-west in three steps, their cliffs looking south-east
+    s.keep()
+    s.crag([(0, 196), (58, 196), (58, 112), (52, 104), (55, 92), (49, 84), (52, 72), (46, 62), (47, 50), (40, 42), (36, 32), (26, 28), (14, 24), (0, 26)], 8, C(3), 62)
+    s.crag([(0, 150), (7, 149), (11, 141), (19, 140), (23, 131), (30, 129), (33, 119), (40, 116), (42, 105), (48, 101), (49, 90), (54, 84), (53, 72), (56, 64), (54, 54), (56, 20), (0, 20)],
+           16, C(4), 63, deep=1.0)
+    s.crag([(0, 96), (6, 95), (10, 88), (17, 87), (20, 78), (27, 76), (29, 66), (35, 63), (36, 52), (41, 46), (40, 36), (43, 30), (43, 14), (0, 14)], 16, C(4), 64, lip=6, deep=1.0)
+    s.riser([(0, 50), (8, 52), (13, 45), (21, 46), (25, 38), (33, 36)], C(3), C(5), gaps=((.2, .3), (.62, .72)))
+    s.riser([(0, 74), (6, 75), (10, 68), (15, 68)], C(3), C(5), gaps=((.4, .55),))
+    s.riser([(0, 128), (8, 129), (12, 122), (20, 121), (24, 113)], C(3), C(5), gaps=((.15, .25), (.6, .7)))
+    s.riser([(35, 99), (39, 93), (45, 89), (46, 81)], C(3), C(5), gaps=((.35, .5),))
+    s.riser([(4, 183), (14, 181), (20, 175), (30, 174), (36, 168)], C(2), C(4), gaps=((.25, .38), (.7, .8)))
+    s.riser([(40, 150), (47, 146), (50, 138), (56, 136)], C(2), C(4), gaps=((.4, .55),))
+    for line in ([(6, 28), (9, 38), (8, 44)], [(18, 30), (20, 40)], [(30, 44), (31, 54)], [(4, 104), (8, 112)], [(28, 92), (30, 102)], [(48, 66), (50, 76)], [(12, 164), (16, 172)], [(46, 160), (48, 172)]):
+        s.line(line, C(3), skip=(4, 5))
+    for x, y, w, ink in ((3, 114, 3, 4), (9, 108, 2, 3), (15, 105, 4, 4), (22, 96, 2, 3), (27, 88, 3, 4), (32, 82, 2, 3), (38, 70, 3, 3), (5, 168, 3, 3), (13, 162, 2, 4), (25, 152, 4, 3),
+                         (35, 140, 2, 3), (43, 126, 3, 4), (51, 112, 2, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.block(20, 160, 6, 3, 2, C(4), C(1), C(5))
+    s.plane([(3, 58), (10, 56), (13, 62), (7, 66), (2, 64)], K(1), salt=68, deep=.7, run=3)
+    s.rows(4, 59, K(2), (0, 4), (1, 4))
+    s.plane([(30, 108), (35, 104), (38, 110), (34, 114)], K(1), salt=69, deep=.7, run=3)
+    s.dots(K(2), (32, 108), (34, 110))
+    s.rows(38, 32, C(6), (0, 2), (0, 3), (1, 2))
+    s.line([(39, 35), (39, 44)], C(6), skip=(2, 3, 6))
+    s.dots(C(6), (22, 60), (30, 50), (52, 60))
+    s.free()
+    # the south cape: a sea cliff under the wall, the tower on its brow
+    s.keep(s.on & (np.mgrid[0:580, 0:116][0] > 400))
+    s.crag([(0, 520), (8, 522), (13, 514), (22, 515), (27, 506), (36, 507), (41, 498), (50, 499), (55, 494), (64, 497), (70, 505), (78, 503), (84, 494), (90, 491), (93, 480), (97, 470),
+            (95, 458), (99, 446), (96, 432), (98, 418), (96, 404), (0, 404)], 30, C(3), 65, deep=1.0)
+    s.crag([(0, 478), (7, 479), (11, 471), (19, 472), (23, 463), (30, 462), (33, 452), (31, 440), (35, 430), (33, 418), (30, 406), (0, 406)], 14, C(4), 66, deep=1.0)
+    s.free()
+    s.keep(s.on & (np.mgrid[0:580, 0:116][0] > 406))
+    s.riser([(0, 440), (8, 442), (13, 436), (22, 437), (26, 430)], C(3), C(5), gaps=((.2, .3), (.62, .72)))
+    s.riser([(40, 476), (48, 478), (52, 472), (58, 472)], C(2), C(4), gaps=((.4, .52),))
+    s.riser([(52, 460), (58, 458), (66, 462)], C(2), C(4), gaps=((.3, .45),))
+    s.riser([(88, 440), (92, 446), (90, 456)], C(2), C(4))
+    for line in ([(6, 414), (9, 424), (8, 430)], [(18, 446), (21, 456)], [(46, 484), (48, 494)], [(72, 488), (74, 498)], [(90, 412), (92, 424)]):
+        s.line(line, C(2), skip=(4, 5))
+    for x, y, w, ink in ((3, 496, 3, 4), (10, 490, 2, 3), (16, 488, 4, 4), (23, 482, 2, 3), (30, 470, 3, 4), (36, 458, 2, 3), (38, 446, 3, 3), (50, 486, 3, 3), (90, 470, 3, 3), (94, 428, 2, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(4, 452), (11, 450), (15, 456), (9, 460), (3, 458)], K(1), salt=70, deep=.7, run=3)
+    s.rows(5, 453, K(2), (0, 4), (1, 4))
+    s.dots(C(6), (12, 474), (24, 466), (60, 496), (80, 500))
+    s.free()
+    # the terrace, its south wall, what stands on it
+    s.terrace(0, 200, 84, 370, wall=36, sides="nes", salt=3)
+    s.paving(63, 204, 70, 366, H(4), 7, 5)
+    s.paving(4, 280, 80, 286, H(4), 7, 6)
+    for x in (10, 32, 52):
+        s.buttress(x, 372, 406)
+    s.door(42, 397)
+    house(s, 0, 206, 42, 246, windows=(14, 30), door=21, salt=1, stack=(26, 228))
+    house(s, 0, 294, 36, 338, windows=(12, 26), salt=2)
+    s.lamp(75, 226)
+    s.lamp(75, 346)
+    s.tower(61, 87, 113, 61, salt=1)
+    s.stair(42, 406, 48, 430, H(2))
+    s.terrace(40, 430, 61, 446, wall=14, sides="sw", cut=7, salt=7)
+    s.tower(61, 87, 399, 60, salt=2)
+    # where the parapet has gone over the edge, and what lies on the shelf under the east wall
+    s.paving(81, 300, 84, 315, H(3), 13, 3)
+    s.dots(H(1), (81, 299), (82, 299), (83, 299), (81, 315), (82, 315))
+    s.dots(H(5), (82, 316), (83, 298))
+    for x, y, w, ink in ((87, 306, 4, 3), (93, 311, 3, 2), (89, 318, 2, 3), (96, 322, 3, 2), (86, 326, 3, 3), (91, 250, 3, 2), (95, 214, 2, 2), (88, 380, 3, 2), (94, 396, 4, 3), (97, 160, 2, 3),
+                         (92, 136, 3, 2)):
+        s.stone(x, y, w, H(ink) if 300 < y < 330 else C(ink), C(0))
+    for x, y, w in ((2, 562, 5), (16, 558, 6), (30, 553, 5), (44, 548, 6), (58, 544, 5), (72, 545, 6), (86, 536, 5), (97, 518, 5), (103, 486, 4), (103, 446, 4), (100, 350, 4), (101, 262, 4),
+                    (99, 176, 4), (95, 128, 5), (60, 96, 4), (58, 52, 4), (46, 28, 5), (22, 18, 6), (101, 552, 5)):
+        s.tuft(x, y, w)
+    # the rock that stands off the cape
+    s.crag([(98, 534), (103, 530), (109, 532), (112, 538), (110, 546), (104, 549), (99, 545)], 9, C(3), 67, wet=3, deep=.8, run=3)
+    return s
+
+
+def gate_east():
+    """The east side of the gate, on a crag of its own that climbs to the north-east, so that its cliffs look south-west
+    and take what light there is. The terrace carries the magazine under its great lead dome and a lesser dome beside it;
+    the two towers stand toward the channel as their twins do, the south one with its gun platform."""
+    s = Sheet(110, 610)
+    row = np.mgrid[0:610, 0:110][0]
+    s.crag([(110, 14), (92, 13), (78, 16), (68, 22), (62, 34), (60, 50), (54, 63), (47, 71), (45, 86), (45, 104), (41, 113), (22, 116), (14, 120), (9, 132), (8, 160), (10, 200), (7, 240),
+            (9, 290), (6, 340), (8, 380), (6, 420), (9, 450), (7, 480), (12, 504), (16, 520), (24, 534), (36, 544), (58, 548), (68, 556), (74, 566), (84, 574), (96, 580), (110, 584)],
+           5, C(2), 71, wet=5, shade=0, lip=3, deep=1.5)
+    s.keep()
+    s.crag([(50, 196), (52, 150), (49, 120), (52, 104), (49, 90), (53, 76), (59, 66), (63, 52), (65, 38), (71, 26), (82, 20), (110, 18), (110, 196)], 8, C(3), 72)
+    s.crag([(52, 96), (57, 100), (60, 110), (67, 113), (71, 124), (79, 127), (83, 138), (91, 141), (95, 152), (103, 155), (110, 164), (110, 14), (58, 14)], 16, C(4), 73, deep=1.0)
+    s.crag([(64, 30), (69, 34), (71, 44), (77, 47), (80, 58), (87, 60), (91, 72), (99, 75), (103, 88), (110, 92), (110, 14), (66, 14)], 16, C(4), 74, lip=6, deep=1.0)
+    s.riser([(76, 30), (84, 28), (90, 34), (98, 33), (104, 40)], C(3), C(5), gaps=((.2, .3), (.62, .72)))
+    s.riser([(92, 52), (98, 56), (104, 55), (110, 60)], C(3), C(5), gaps=((.4, .55),))
+    s.riser([(66, 84), (72, 90), (80, 89), (86, 96), (94, 98)], C(3), C(5), gaps=((.15, .25), (.6, .7)))
+    s.riser([(100, 112), (106, 118), (110, 117)], C(3), C(5))
+    s.riser([(58, 150), (64, 158), (74, 157), (80, 164), (90, 166)], C(2), C(4), gaps=((.25, .38), (.7, .8)))
+    s.riser([(96, 178), (102, 184), (110, 183)], C(2), C(4))
+    for line in ([(74, 22), (76, 30)], [(88, 40), (90, 50)], [(104, 62), (106, 72)], [(74, 98), (77, 106)], [(98, 122), (100, 132)], [(60, 124), (62, 134)], [(70, 172), (73, 182)]):
+        s.line(line, C(3), skip=(4, 5))
+    for x, y, w, ink in ((66, 52, 3, 4), (73, 66, 2, 3), (82, 79, 4, 4), (93, 93, 2, 3), (104, 108, 3, 4), (54, 116, 3, 3), (62, 130, 2, 4), (73, 144, 4, 3), (85, 158, 2, 3), (97, 172, 3, 4),
+                         (105, 178, 2, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.block(88, 176, 6, 3, 2, C(4), C(1), C(5))
+    s.plane([(96, 24), (103, 22), (106, 28), (100, 32), (95, 30)], K(1), salt=75, deep=.7, run=3)
+    s.rows(97, 25, K(2), (0, 4), (1, 4))
+    s.plane([(60, 162), (65, 158), (68, 164), (64, 168)], K(1), salt=76, deep=.7, run=3)
+    s.dots(K(2), (62, 162), (64, 164))
+    s.rows(66, 32, C(6), (0, 2), (0, 3), (1, 2))
+    s.line([(67, 35), (67, 44)], C(6), skip=(2, 3, 6))
+    s.dots(C(6), (84, 70), (100, 96), (58, 108))
+    s.free()
+    s.keep(s.on & (row > 400))
+    s.crag([(10, 404), (12, 420), (9, 434), (13, 448), (11, 462), (16, 474), (20, 486), (30, 492), (38, 500), (50, 503), (58, 512), (70, 515), (78, 524), (90, 527), (98, 536), (110, 538),
+            (110, 404)], 30, C(3), 77, deep=1.0)
+    s.crag([(60, 406), (64, 418), (62, 430), (68, 440), (72, 452), (80, 455), (86, 466), (96, 469), (102, 480), (110, 482), (110, 406)], 14, C(4), 78, deep=1.0)
+    s.free()
+    s.keep(s.on & (row > 406))
+    s.riser([(74, 426), (82, 430), (90, 428), (96, 434), (104, 433)], C(3), C(5), gaps=((.2, .3), (.62, .72)))
+    s.riser([(24, 470), (30, 476), (40, 476), (46, 482)], C(2), C(4), gaps=((.4, .52),))
+    s.riser([(78, 500), (86, 506), (94, 505), (100, 512)], C(2), C(4), gaps=((.3, .45),))
+    for line in ([(92, 412), (95, 422)], [(16, 440), (18, 452)], [(52, 486), (54, 496)], [(100, 498), (103, 508)]):
+        s.line(line, C(2), skip=(4, 5))
+    for x, y, w, ink in ((62, 446, 3, 4), (69, 458, 2, 3), (76, 471, 4, 4), (88, 482, 2, 3), (100, 494, 3, 4), (16, 458, 3, 3), (56, 494, 2, 3), (20, 420, 3, 3)):
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(92, 440), (99, 438), (103, 444), (97, 448), (91, 446)], K(1), salt=79, deep=.7, run=3)
+    s.rows(93, 441, K(2), (0, 4), (1, 4))
+    s.dots(C(6), (84, 440), (40, 490), (66, 506))
+    s.free()
+    s.terrace(28, 200, 110, 370, wall=36, sides="nws", salt=4)
+    s.paving(42, 204, 49, 366, H(4), 7, 8)
+    s.paving(32, 302, 106, 308, H(4), 7, 9)
+    for x in (56, 78, 100):
+        s.buttress(x, 372, 406)
+    s.dome(82, 250, 24, 12)
+    s.dome(80, 338, 11, 8, 6, salt=3)
+    s.lamp(37, 226)
+    s.lamp(37, 346)
+    s.tower(23, 49, 113, 61, salt=3)
+    s.terrace(49, 430, 71, 446, wall=14, sides="se", cut=7, salt=8)
+    s.tower(23, 49, 399, 60, salt=4)
+    for x, y, w in ((14, 124, 5), (8, 168, 4), (8, 250, 4), (6, 330, 4), (6, 400, 4), (8, 470, 4), (14, 522, 5), (28, 540, 6), (46, 550, 5), (62, 556, 5), (76, 572, 6), (92, 582, 5),
+                    (62, 30, 4), (56, 62, 4), (46, 92, 4), (84, 16, 6)):
+        s.tuft(x, y, w)
+    return s
+
+
 # name: drawing, left edge, how far north of the sector's start its top row lies, and whether it takes the place of
 # everything inside its sheet or only lies over what is there
-PIECES = {"crag_headland": (headland, 196, 634, True), "crag_bluff": (bluff, 0, 365, True), "hall_roof": (hall, 0, 3816, False)}
+PIECES = {"crag_headland": (headland, 196, 634, True), "crag_bluff": (bluff, 0, 365, True), "gate_west": (gate_west, 0, 1310, True), "gate_east": (gate_east, 176, 1310, True), "hall_roof": (hall, 0, 3816, False)}
 
 
 def write():
@@ -613,21 +1101,37 @@ def write():
         s = draw()
         shade = np.zeros((s.h, s.w, 4), np.uint8)
         shade[s.shade & ~s.on] = (0, 0, 0, 255)
-        aseio.write(ART / f"ground/{name}.aseprite", (s.w, s.h), [("shade", [shade]), ("ground", [s.image]), ("glow", [s.glow])], [100], (), (), COLOURS, hidden=("shade",))
+        aseio.write(ART / f"ground/{name}.aseprite", (s.w, s.h), [("shade", [shade]), ("ground", [s.image]), ("glow", [s.glow]), ("marks", [s.marks])], [100], (), (), COLOURS,
+                    hidden=("shade", "marks"))
 
 
 def lay(c):
-    """The hand-drawn pieces in place of what the chart had inside their sheets: the picture, what glows, where the land is
-    and where its shade lies on the water."""
+    """The hand-drawn pieces in place of what the chart had inside their sheets: the picture, what glows, where the land is,
+    where its shade lies on the water, and the fires and lamps that burn there."""
     c.picture = c.ground.image()
     for name, (_, x, north, whole) in PIECES.items():
-        ground, glow, shade = (aseio.read(ART / f"ground/{name}.aseprite", layer)[0] for layer in ("ground", "glow", "shade"))
+        ground, glow, shade, marks = (aseio.read(ART / f"ground/{name}.aseprite", layer)[0] for layer in ("ground", "glow", "shade", "marks"))
         h, w = ground.shape[:2]
         at = (slice(c.top - north, c.top - north + h), slice(x, x + w))
         if whole:
+            inside = lambda px, py: x <= px + EDGE < x + w and north - h < py <= north
+            standing = c.over[at].copy()
             c.picture[at], c.glowing[at], c.over[at] = ground, glow, 0
+            c.over[at][ground[..., 3] == 0] = standing[ground[..., 3] == 0]
             c.land[at], c.solid[at] = ground[..., 3] > 0, False
             c.cast[at] = np.where(shade[..., 3] > 0, 9, 0)
+            c.fires = [f for f in c.fires if not inside(f[0], f[1])]
+            c.pools = [p for p in c.pools if not inside(p[0], p[1])]
+            c.sparks = [p for p in c.sparks if not inside(p[0], p[1])]
+            for kind, rgba in MARKS.items():
+                for row, col in zip(*np.nonzero((marks == rgba).all(-1))):
+                    px, py = int(x + col - EDGE), int(north - row)
+                    if kind == "fire":
+                        c.fires.append((px, py, 1.0))
+                    else:
+                        c.pools.append((px, py + (0 if kind == "pool" else -7), 34 if kind == "pool" else 40))
+                        if kind == "lamp":
+                            c.sparks.append((px, py))
         else:
             on = (ground[..., 3] > 0) & c.land[at]
             c.picture[at][on], c.glowing[at][on] = ground[on], glow[on]
