@@ -14,7 +14,7 @@ import forge
 import lettering
 import palette
 import pixels
-from craft import act1, act5, monsoon
+from craft import act1, act1_fleets, act5, monsoon
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -80,8 +80,8 @@ def scout():
 FIRES = [(3, ["..2..", ".232.", ".343.", "24542", "1355.", ".243.", "..21."]), (2, [".2..", "243.", "3542", "1343", ".21."]), (2, ["..2.", ".343", "2454", ".321"])]
 
 
-def gunboat(name="gunboat", heading=180):
-    mod = importlib.import_module("craft.gunboat")
+def gunboat(name="gunboat", heading=180, module="gunboat", colours=FLEET):
+    mod = importlib.import_module(f"craft.{module}")
     single, centre = mod.frames, (23.5, 40)
     turns = mod.turns(heading)
     mod.frames = lambda: single(heading)
@@ -99,8 +99,8 @@ def gunboat(name="gunboat", heading=180):
                     forge.touch(r, rows, (x - wide + 1, y - len(rows) + 2), hot, layer="glow")
                     r.ramp[keep == ""] = ""
     seat = [(k, *project((*mod.MOUNT, 6.4), t, centre)) for k, t in enumerate(turns)]
-    craft("gunboat", "enemies", [260, 220, 260, 260, 220, 260, 90, 90, 90, 100], [("level", 0, 5), ("damaged", 6, 8), ("wreck", 9, 9)],
-          ["waterline", "hull", "deck", "super", "damage", "glow"], name=name, pivots=[("pivot", [(0, 23, 40)]), ("turret", seat)], finish=burn)
+    craft(module, "enemies", [260, 220, 260, 260, 220, 260, 90, 90, 90, 100], [("level", 0, 5), ("damaged", 6, 8), ("wreck", 9, 9)],
+          ["waterline", "hull", "deck", "super", "damage", "glow"], name=name, pivots=[("pivot", [(0, 23, 40)]), ("turret", seat)], finish=burn, colours=colours)
     mod.frames = single
 
 
@@ -127,7 +127,7 @@ def lettering_sheets():
 
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
 JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
-JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft)})
+JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft), **act1_fleets.jobs(craft, gunboat)})
 
 
 def run(job):

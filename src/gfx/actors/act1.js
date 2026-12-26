@@ -4,25 +4,31 @@ import { actor } from '../registry.js';
 import { fly, heading, hot } from './common.js';
 import { gunboat } from './gunboat.js';
 
-const SCOUT = art('enemies/scout');
-const WING = art('enemies/wing');
-const ACE = art('enemies/ace');
-const BOMBER = art('enemies/bomber');
-const CARRIER = art('enemies/carrier');
-const GUNSHIP = art('enemies/mini');
-const GUNSHIP_TURRET = art('enemies/mini_turret');
+const squadron = suffix => Object.fromEntries(['scout', 'wing', 'ace', 'bomber', 'carrier', 'mini', 'mini_turret']
+  .map(name => [name, art(`enemies/${name}${suffix}`)]));
+const RED = squadron('');
+const FLEETS = { 2: squadron('_harbour') };
+const of = view => FLEETS[view.game.stage] || RED;
 
-const turning = (sprite, lift) => (e, view) => fly(sprite, sprite.dir(heading(e, view.game)), e, view, { lift });
-const worn = (sprite, e) => e.hp < e.maxHp * .5 ? sprite.at(e.age, 'damaged') : 0;
+const turning = (type, lift) => (e, view) => {
+  const sprite = of(view)[type];
+  return fly(sprite, sprite.dir(heading(e, view.game)), e, view, { lift });
+};
+const state = (sprite, e) => sprite.at(e.age, e.hp < e.maxHp * .5 ? 'damaged' : 'level');
+const heavy = type => (e, view) => {
+  const sprite = of(view)[type];
+  return fly(sprite, state(sprite, e), e, view, { lift: 18 });
+};
 
-actor('scout', turning(SCOUT, 12));
-actor('wing', turning(WING, 14));
-actor('ace', turning(ACE, 15));
-actor('bomber', (e, view) => fly(BOMBER, worn(BOMBER, e), e, view, { lift: 18 }));
-actor('carrier', (e, view) => fly(CARRIER, worn(CARRIER, e), e, view, { lift: 18 }));
+actor('scout', turning('scout', 12));
+actor('wing', turning('wing', 14));
+actor('ace', turning('ace', 15));
+actor('bomber', heavy('bomber'));
+actor('carrier', heavy('carrier'));
 actor('turret', gunboat);
 actor('mini', (e, view) => {
-  const frame = worn(GUNSHIP, e), at = fly(GUNSHIP, frame, e, view, { lift: 20 }), [mx, my] = GUNSHIP.point('turret', frame);
-  const p = view.game.player, aim = Math.atan2(p.x - e.x, e.y - p.y), turn = GUNSHIP_TURRET.dir(aim);
-  view.air.sprite(GUNSHIP_TURRET, turn, at.x + mx, at.y + my, LIT, WHITE, hot(e));
+  const { mini, mini_turret: gun } = of(view);
+  const frame = state(mini, e), at = fly(mini, frame, e, view, { lift: 20 }), [mx, my] = mini.point('turret', frame);
+  const p = view.game.player, aim = Math.atan2(p.x - e.x, e.y - p.y);
+  view.air.sprite(gun, gun.dir(aim), at.x + mx, at.y + my, LIT, WHITE, hot(e));
 });

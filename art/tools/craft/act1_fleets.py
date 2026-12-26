@@ -1,0 +1,33 @@
+"""Build jobs for the later sectors' squadrons: sector 1's tags, layers and slices under a suffix, in each squadron's own inks."""
+import importlib
+from functools import partial
+
+from craft import act1, squadron as sq
+
+SQUADRONS = {"harbour": sq.HARBOUR}
+
+
+def carrier(craft, name):
+    """The flying crane's rotors turn while it is whole, so level is a short loop."""
+    mod = importlib.import_module(f"craft.{name}")
+    count = mod.LEVELS + 3
+    slices = [(n, [(k, *p) for k in range(count)]) for n, p in mod.SLICES.items()]
+    craft(name, "enemies", [70] * mod.LEVELS + act1.FLICKER[1:], [("level", 0, mod.LEVELS - 1), ("damaged", mod.LEVELS, count - 1)],
+          act1.STATES, pivots=slices)
+
+
+def squadron(craft, gunboat, suffix, livery):
+    inked = partial(craft, colours=livery.colours)
+    named = lambda base: f"{base}_{suffix}"
+    turning = {named(n): partial(act1.turning, inked, named(n), named(n)) for n in ("scout", "wing", "ace", "mini_turret")}
+    return {**turning,
+            named("bomber"): partial(act1.states, inked, named("bomber"), named("bomber")),
+            named("carrier"): partial(carrier, inked, named("carrier")),
+            named("mini"): partial(act1.gunship, inked, named("mini")),
+            named("gunboat"): partial(gunboat, named("gunboat"), 0, named("gunboat"), livery.colours),
+            named("deck_turret"): partial(inked, named("deck_turret"), "enemies", [80] * 16, [("dir", 0, 15)], act1.HEADINGS,
+                                          pivots=[("pivot", [(0, 20, 22)])])}
+
+
+def jobs(craft, gunboat):
+    return {name: job for suffix, livery in SQUADRONS.items() for name, job in squadron(craft, gunboat, suffix, livery).items()}
