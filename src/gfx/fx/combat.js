@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { WHITE } from '../core/batch.js';
+import { WHITE, rgba } from '../core/batch.js';
 import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, STEEL, GOLD, SAND } from './effects.js';
 
@@ -13,6 +13,7 @@ const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];
 const FALLING = { scout: art('enemies/scout'), wing: art('enemies/wing'), ace: art('enemies/ace') };
 
 const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
+const DULL = rgba(128, 158, 150);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
@@ -67,7 +68,7 @@ const fading = (age, life, tail) => age > life - tail ? Math.max(0, (life - age)
 export function slick(view, x, y, size = 2, life = 9) {
   view.fx.wreck({ x, y, sea: true, draw(w, v) {
     const step = Math.min(size, Math.floor(w.age / .9));
-    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, WHITE, 0, fading(w.age, life, 2));
+    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, DULL, 0, fading(w.age, life, 2));
     return w.age < life;
   } });
 }
