@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { LIT, WHITE } from '../core/batch.js';
+import { LIT, WHITE, rgba } from '../core/batch.js';
 import { blast } from '../fx/combat.js';
 import { actor, actorFor, effect } from '../registry.js';
 import { fly, hot, mounted } from './common.js';
@@ -12,7 +12,7 @@ const FOUNDRY = { small: art('enemies/foundry_small'), large: art('enemies/found
 const BAY = art('enemies/foundry_bay');
 const BATTERY = art('enemies/foundry_turret');
 const PUFF = art('fx/smoke', 'dev/smoke');
-const ACE_ROLL = .42;
+const ACE_ROLL = .42, LIFT = 28, DUSK = [48, 40, 84], FALLS = 2.8;
 
 function put(view, sprite, frame, x, y, flash = 0) {
   view.air.sprite(sprite, frame, x, y, LIT, WHITE, flash);
@@ -90,15 +90,22 @@ actor('hullTurret', (e, view) => {
 function founder(view, sprite, frame, x, y) {
   const cut = sprite.frames[frame], out = cut.ox + cut.w / 2 - sprite.px, down = cut.oy + cut.h / 2 - sprite.py;
   view.fx.wreck({ x, y, vx: out * .3 + view.fx.random(-6, 6), vy: 6 + down * .3, draw(w, v) {
-    const alpha = 255 * Math.min(1, (2.8 - w.age) / 1.4);
-    if (alpha <= 0) return false;
+    if (w.age >= FALLS) return false;
+    const fall = w.age / FALLS, lift = LIFT * (1 - fall * fall), sunk = Math.max(0, (w.age - 1.3) / (FALLS - 1.3)), dim = Math.min(1, Math.round(sunk * 6) / 5);
     w.vy += 22 * v.dt;
     w.x += w.vx * v.dt;
     w.y += w.vy * v.dt;
-    const px = Math.round(w.x), py = Math.round(w.y);
-    v.low.sprite(sprite, frame, px, py, LIT, WHITE, 0, alpha);
-    if (sprite.glow) v.low.frame(sprite, sprite.glow[frame], px, py, 0, WHITE, 0, alpha);
-    if (w.age < 2 && v.fx.random() < v.dt * 7) smoke(v, px + out + v.fx.random(-8, 8), py + down + v.fx.random(-6, 6));
+    const px = Math.round(w.x + (LIFT - lift) * .62), py = Math.round(w.y + LIFT - lift);
+    const tint = rgba(...DUSK.map(c => 255 - (255 - c) * dim), 255);
+    if (v.sky && sunk > .4) v.sky.deep.sprite(sprite, frame, px, py, 0, tint);
+    else {
+      v.sky?.shadow(sprite, frame, px, py, lift);
+      v.sky?.sink(sprite, frame, px, py, sunk);
+      v.low.sprite(sprite, frame, px, py, LIT, tint);
+      if (sprite.glow) v.low.frame(sprite, sprite.glow[frame], px, py);
+    }
+    if (sunk < .5 && v.fx.random() < v.dt * 7) smoke(v, px + out + v.fx.random(-8, 8), py + down + v.fx.random(-6, 6));
+    if (!w.struck && sunk > .3) { w.struck = true; v.sky?.burst(px + out, py + down, 1); }
     return true;
   } });
 }

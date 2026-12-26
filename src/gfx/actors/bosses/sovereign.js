@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { GRID, LIT, WHITE, color, rgba } from '../../core/batch.js';
+import { GRID, LIT, SILHOUETTE, WHITE, color } from '../../core/batch.js';
 import { SPARK, STEEL, VIOLET } from '../../fx/effects.js';
 import { actor, effect } from '../../registry.js';
 import { hot } from '../common.js';
@@ -22,7 +22,7 @@ const HALF = 36, SPRING = -40, SILL = 52, ARC = 16, REACH = 52, TOP = -92;
 const EYE = 15, PORTS = [[-55, 2], [56, 2]], ENGINES = [[-118, 77], [117, 89]], MAST = [-55, -101];
 const KINDS = ['power', 'escort', 'sidewinder', 'signature'];
 const DAY = '#cfe6e2', DUSK = '#8a5ad8', DAWN = '#ffe6bc', ALARM = '#ff5a8c', JET = color('#8fd4ff');
-const GHOST = rgba(138, 90, 216, 230), MIRRORED = color('#8e96cc'), DEPTH = color('#28386c'), BEYOND = color('#6e7cae'), CORE = [-66, 77];
+const GHOST = ['#4a2a9a', '#8a5ad8', '#e4d8ff'].map(c => color(c)), SHADE = color('#44548e'), MIRRORED = color('#8e96cc'), BEYOND = color('#6e7cae'), CORE = [-66, 77];
 const FOUND = 3.4, SCAN = .9;
 const DANCERS = 5, SHAPES = 'abcac', RING = [100, 34], PACE = .26, TILT = -16;
 const DRIFT = [[0, 7, -52], [1, 2.2, -72]];
@@ -68,12 +68,9 @@ function reflection(b, view, x, y, bottom) {
   const { air, game } = view, p = game.player, [gx, gy] = game._sovereignGlass(b), rx = view.px(gx), ry = view.px(gy);
   const sprite = ECHO[b.ship] || ECHO.kestrel, lean = Math.max(-1, Math.min(1, (p.vx || 0) / 320)) * Math.PI / 8;
   const frame = sprite.tags.dir ? sprite.dir(Math.PI - lean) : 0, found = clamp((b.age - FOUND - SCAN) / .4);
-  const look = { tint: MIRRORED, bottom, flash: found < 1 ? rgba(255, 255, 255, 200 * (1 - found)) : 0 };
-  if (p.roll > 0) for (const dx of [-4, 4]) within(air, sprite, frame, rx + dx, ry, x, y, { ...look, alpha: 120 });
-  else {
-    within(air, sprite, frame, rx + 2, ry + 2, x, y, { tint: DEPTH, bottom, alpha: 110 });
-    within(air, sprite, frame, rx, ry, x, y, look);
-  }
+  const look = found < .5 ? { flags: SILHOUETTE, tint: WHITE, bottom } : { tint: MIRRORED, bottom }, split = p.roll > 0 ? 4 : 0;
+  within(air, sprite, frame, rx + 2 - split * 1.5, ry + (split ? 0 : 2), x, y, { flags: SILHOUETTE, tint: SHADE, bottom });
+  within(air, sprite, frame, rx + split, ry, x, y, look);
   return { x: rx, y: ry };
 }
 
@@ -147,7 +144,7 @@ function body(b, view, x, y, state, flash = 0) {
 
 function ghosts(b, view, x, y) {
   const echo = b.echoAt - b.age;
-  if (echo < .7 && echo > 0) for (const side of [-1, 1]) within(view.air, ECHO[b.ship] || ECHO.kestrel, 0, x + side * Math.round(8 + echo * 16), y + EYE, x, y, { flash: GHOST, alpha: 170 * clamp(1.1 - echo / .7) });
+  if (echo < .7 && echo > 0) for (const side of [-1, 1]) within(view.air, ECHO[b.ship] || ECHO.kestrel, 0, x + side * Math.round(8 + echo * 16), y + EYE, x, y, { flags: SILHOUETTE, tint: GHOST[echo > .45 ? 0 : echo > .2 ? 1 : 2] });
 }
 
 function morning(view, k, sx, sy) {
