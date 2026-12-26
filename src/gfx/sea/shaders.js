@@ -686,8 +686,8 @@ void main(){
     int row=int(floor(wave.x/uMount.x/uMountDir.y+.5));
     if(row<=0&&row>-int(a*2.6)&&a>.36&&(a>=.56||mod(wave.z+wave.w*3.,13.)<8.)) color=ramp(a>.6&&row>-2?15:a>.45?13:11);
     if(over>0.){
-      float spill=.2+.9*texelFetch(uLace,ivec2(int(floor(wave.z/13.))&127,int(wave.w)*7&127),0).g,fall=(9.+40.*a)*min(over,.6)*1.6*spill,reach=float(row+2)/(fall+2.);
-      if(row>=-7&&reach<1.){
+      float spill=.2+.9*texelFetch(uLace,ivec2(int(floor(wave.z/13.))&127,int(wave.w)*7&127),0).g,stretch=clamp(.2+1.2*sin(wave.z*.021+wave.w*5.1+uTime*.17),0.,1.),fall=(9.+40.*a)*min(over,.6)*1.7*spill*stretch,reach=float(row+2)/(fall+2.);
+      if(row>=-7&&reach<1.&&fall>1.5){
         vec4 heap=texelFetch(uFroth,ivec2((here.x+int(wave.w)*23+6400)%64+64,(here.y+int(wave.w)*37-int(mod(uMount.z/(uMount.x*uMountDir.y)+uTime*7.,64.))+6400)%64+64),0);
         int lit=int(heap.g*4.2+.5);
         float under=reach+(heap.b-.5)*.36;
