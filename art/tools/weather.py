@@ -5,7 +5,7 @@ import brush
 from brush import curve, melt
 from earth import SHEET
 
-STORMS = [(92, 246, 30), (30, 190, 26), (226, 430, 60), (160, 400, 40), (120, 1300, 40)]
+STORMS = [(92, 246, 30), (30, 190, 26), (226, 430, 60), (160, 400, 40)]
 
 
 class Mass:

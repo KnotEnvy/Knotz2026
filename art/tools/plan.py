@@ -102,11 +102,9 @@ def five():
 def six():
     """The night side. Chapters: open ocean, the capitals, the great wheel, thunder from above, ice under the aurora and the line of dead satellites, the station's ribs, the Atlas, the black where THE SOVEREIGN waits. Heights are where a thing passes mid screen."""
     dead = lambda name, x, y, pace=1, **more: dict(sprite=name, x=x, y=y, pace=pace, layer="dead", **more)
-    kinds = ["whole", "plated", "whole", "short", "whole", "plated", "short", "whole", "whole", "plated", "whole", "short"]
-    ribs = [dead(f"rib_{kinds[(k * 5 + turn) % 12]}_{side}", x + (k * 7 + turn) % 9 - 4, 4560 + 69 * k, .9) for side, x, turn, lost in (("west", 46, 0, (4, 9)), ("east", 228, 7, (2, 7, 11))) for k in range(12) if k not in lost]
     life = [
         dead("dead_satellite", 214, 2150, .7), *[dead("dead_satellite", 34 + 34 * k, 2720 + 108 * k, .8, roll=k) for k in range(7)],
-        dead("station_hub", 200, 3900, .85), dead("station_gate", 136, 4330, .95), *ribs, dead("atlas", 148, 5760, .42),
+        dead("station_hub", 200, 3900, .85), dead("station_gate", 136, 4330, .95), dead("dead_quay", 219, 4760, .9), dead("dead_ferry", 107, 4742, .9), dead("dead_hull", 66, 5150, .85), dead("atlas", 148, 5760, .42),
         dead("dead_satellite", 40, 6560, .7), dead("station_hub", 254, 7350, .6), dead("dead_satellite", 226, 7900, .8, roll=5), dead("station_gate", -34, 8500, .7),
     ]
     storms = [list(s) for s in weather.STORMS]

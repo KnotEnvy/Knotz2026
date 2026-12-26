@@ -60,7 +60,7 @@ void main(){
     return;
   }
   vec2 from=vec2(p)+.5-uGlobe.xy;
-  float away=length(from)-uGlobe.z,sun=clamp(1.-abs(float(p.x)-uDisc.x)/(30.+uDawn*250.),0.,1.)*min(1.,uDawn*1.6);
+  float away=length(from)-uGlobe.z,sun=clamp(1.-abs(float(p.x)-uDisc.x)/(30.+uDawn*250.),0.,1.)*min(1.,uDawn*2.6);
   vec2 ray=vec2(p)+.5-uDisc.xy;
   float far=length(ray),shine=uDisc.z;
   if(away>=0.){
@@ -71,6 +71,8 @@ void main(){
     else if(away<3.5*thick){ air=uAir[1]; cover=1.; }
     else if(away<7.*thick){ air=uAir[2]; cover=1.; }
     else if(away<12.*thick){ air=uAir[3]; cover=(away-7.*thick)/(5.*thick)<bayer(p)*1.2?1.:.0; }
+    float red=sun*1.5+(bayer(p)-.5)*.35-away/(26.*thick);
+    if(cover>.5&&away>=3.5*thick&&red>.3) air=uSun[red>.95?2:red>.62?1:0];
     if(cover<.5&&away<17.*thick&&away>7.){ air=uAir[4]; cover=1.-(away-11.*thick)/(6.*thick)>bayer(p)?1.:cover; }
     vec4 a=curtain(from.x,away-3.,0.,p,104.);
     vec4 b=curtain(from.x*1.15+240.,away-9.,1.,p,76.);
@@ -105,7 +107,7 @@ void main(){
   float dawn=sun*exp(-deep/(12.+uDawn*30.))*1.5+(cloudy?sky.a-.4:0.)*sun*exp(-deep/(24.+uDawn*110.))*1.5;
   int lit=int(floor(dawn*3.4+bayer(p)*.7));
   if(lit>0) col=mix(col,uSun[min(lit,3)-1],cloudy?.75:.5);
-  float green=floor(exp(-deep/62.)*uAurora*3.4+bayer(p)*.9)/3.;
+  float green=floor(exp(-deep/62.)*uAurora*3.4-.3+bayer(p)*.9)/3.;
   col=mix(col,(col+vec3(.0,.02,.01))*vec3(.62,1.42,1.12),green*.8*(1.-sun*.6));
   float haze=floor(exp(-deep/24.)*4.+bayer(p)*.8)/4.;
   col=mix(col,uAir[2],haze*.62);

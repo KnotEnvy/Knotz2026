@@ -11,12 +11,12 @@ Columns: 7
  18  21  33	soil 1
  32  37  53	soil 2
  54  61  80	soil 3
- 14  26  48	floe 0
- 26  45  72	floe 1
- 38  62  92	floe 2
- 54  82 112	floe 3
- 80 112 138	floe 4
-118 148 166	floe 5
+ 13  24  45	floe 0
+ 23  40  65	floe 1
+ 33  54  82	floe 2
+ 46  70  98	floe 3
+ 70  98 123	floe 4
+102 131 150	floe 5
  20  28  56	vapour 0
  31  44  82	vapour 1
  48  68 112	vapour 2

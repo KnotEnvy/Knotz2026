@@ -132,9 +132,9 @@ def struck(model, size, turn, centre=None):
 def ruins():
     hard("station_gate", [struck(orbital.gate(), (277, 247), (8, 20, 14))])
     hard("station_hub", [struck(orbital.hub(), (171, 201), (24, 14, 6))])
-    for name, kind, seed in (("rib_whole", "whole", 1), ("rib_plated", "plated", 2), ("rib_short", "short", 3)):
-        for side, turn, x in (("west", 0, 50), ("east", 180, 60)):
-            hard(f"{name}_{side}", [struck(orbital.rib(kind, seed), (111, 85), (turn,), (x, 46))])
+    hard("dead_ferry", [struck(orbital.ferry(), (151, 217), (12, 10, 6), (78, 112))])
+    hard("dead_quay", [struck(orbital.quay(), (125, 341), (-5, -6, 2), (76, 172))])
+    hard("dead_hull", [struck(orbital.skeleton(), (117, 273), (-8, 8, 4), (57, 140))])
 
 
 def instrument():

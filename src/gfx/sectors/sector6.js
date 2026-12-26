@@ -16,9 +16,9 @@ const HOURS = [
   { at: 1300, top: -300, radius: 420, air: 1.25, thin: 0, aurora: 0, dawn: 0, litter: 0 },
   { at: 2100, top: -30, radius: 410, air: 1.2, thin: 0, aurora: 0.6, dawn: 0, litter: 0.1 },
   { at: 2800, top: 62, radius: 396, air: 1.1, thin: 0, aurora: 1, dawn: 0, litter: 0.3 },
-  { at: 3700, top: 108, radius: 380, air: 1, thin: 0, aurora: 1, dawn: 0.04, litter: 0.8 },
-  { at: 4700, top: 142, radius: 356, air: 0.9, thin: 0.2, aurora: 0.6, dawn: 0.3, litter: 1 },
-  { at: 5400, top: 176, radius: 332, air: 0.75, thin: 0.45, aurora: 0.3, dawn: 0.4, litter: 0.5 },
+  { at: 3700, top: 108, radius: 380, air: 1, thin: 0, aurora: 1, dawn: 0.05, litter: 0.8 },
+  { at: 4700, top: 142, radius: 356, air: 0.9, thin: 0.2, aurora: 0.6, dawn: 0.36, litter: 1 },
+  { at: 5400, top: 176, radius: 332, air: 0.75, thin: 0.45, aurora: 0.3, dawn: 0.42, litter: 0.5 },
   { at: 6300, top: 232, radius: 300, air: 0.6, thin: 0.97, aurora: 0.1, dawn: 0.46, litter: 0.2 },
   { at: 10500, top: 240, radius: 290, air: 0.55, thin: 0.97, aurora: 0.05, dawn: 1, litter: 0.2 },
 ];
