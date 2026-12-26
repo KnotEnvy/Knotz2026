@@ -147,6 +147,8 @@
 [data-tall=true] #hangarScreen .best{top:509px}
 
 #playScreen[data-page]>*{visibility:hidden}
+#playScreen[inert]{visibility:hidden}
+[data-sill=true] #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
 #pauseButton{position:absolute;left:calc(var(--fx) + 270px + var(--gap));top:calc(var(--fy) + 412px);width:var(--panel);height:26px}
 .touch-controls{display:none}
 [data-wide=false] #pauseButton{left:calc(var(--fx) + 276px);top:calc(var(--fy) + 8px);width:min(52px,var(--w) - var(--fx) - 280px)}
@@ -167,8 +169,8 @@
 [data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}
 [data-deck=true] #touchPause{left:calc(var(--fx) + 228px);top:calc(var(--fy) - var(--head) + 1px);width:40px;height:calc(var(--head) - 7px)}
 .touch[data-lit] .label{color:var(--brass)}
-.touch[data-spent]{color:var(--faint)}
-.touch[data-spent] .art{opacity:.35}
+.touch[data-spent],[inert] .touch,[inert] .touch[data-lit] .label{color:var(--faint)}
+.touch[data-spent] .art,[inert] .touch .art{opacity:.35}
 
 .pause-board{position:absolute;left:calc(var(--fx) + 28px);top:max(var(--fy) + 10px,var(--fy) + 32px)}
 .pause-board .paper{position:relative;width:217px;padding:10px 8px 10px;display:grid;gap:4px}

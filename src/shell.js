@@ -58,7 +58,8 @@ export class Shell {
     this.sheet?.root.setAttribute('hidden', '');
     this.sheet = null;
     this.screen = this.root.dataset.screen = name;
-    for (const [key, { root }] of Object.entries(this.screens)) root.hidden = key !== name;
+    for (const [key, { root }] of Object.entries(this.screens)) root.hidden = key !== name && !(key === 'play' && name === 'pause');
+    this.screens.play.root.inert = name !== 'play';
     this.controls.clear();
     this.last = performance.now();
     this.surface.enter?.();
