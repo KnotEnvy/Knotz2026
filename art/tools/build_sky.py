@@ -111,20 +111,11 @@ def over_the_limb():
     tile("orbit_limb", image, np.where(behind, .75, step >= 0))
 
 
-def hard(name, frames, times=100, tags=()):
-    write(name, [("art", [r.image() for r in frames])], [times] * len(frames), tags)
-
-
-def struck(model, size, turn, centre=None):
-    return forge.render(model, size, forge.spin(*turn), centre=centre, relief=1.6, cast=2)
-
-
 def ruins():
-    write("station_gate", [("art", [inked(*wreckage.gate(), wreckage.RAMPS)])])
-    write("station_hub", [("art", [inked(*wreckage.hub(), wreckage.RAMPS)])])
-    hard("dead_ferry", [struck(orbital.ferry(), (151, 217), (12, 10, 6), (78, 112))])
-    hard("dead_quay", [struck(orbital.quay(), (125, 341), (-5, -6, 2), (76, 172))])
-    hard("dead_hull", [struck(orbital.skeleton(), (117, 273), (-8, 8, 4), (57, 140))])
+    for name in ("gate", "hub"):
+        write("station_" + name, [("art", [inked(*getattr(wreckage, name)(), wreckage.RAMPS)])])
+    for name, draw in (("dead_ferry", wreckage.ferry), ("dead_quay", wreckage.quay), ("dead_hull", wreckage.hull)):
+        write(name, [("art", [inked(*draw(), wreckage.RAMPS)])])
 
 
 def instrument():
@@ -133,10 +124,10 @@ def instrument():
 
 
 def tumbling():
-    hard("dead_satellite", [struck(orbital.satellite(), (67, 67), (34 + 8 * np.sin(k / 16 * 2 * np.pi), k * 22.5, 18)) for k in range(16)], 260, [("roll", 0, 15)])
-    for name, size, k, frames in (("debris_far", 13, .32, 8), ("debris_mid", 25, .66, 8), ("debris_near", 41, 1.12, 12)):
-        turns = lambda kind: [struck(orbital.scrap(kind, k), (size, size), (30 + 360 * f / frames, 360 * f / frames, 24)) for f in range(frames)]
-        hard(name, turns("wing") + turns("tank") + turns("truss"), 90, [(t, i * frames, i * frames + frames - 1) for i, t in enumerate("abc")])
+    write("dead_satellite", [("art", [inked(*wreckage.satellite(k), wreckage.RAMPS) for k in range(16)])], [260] * 16, [("roll", 0, 15)])
+    for name, size, turns in (("debris_far", 13, 8), ("debris_mid", 25, 8), ("debris_near", 41, 16)):
+        frames = [inked(*wreckage.scrap(kind, size, k * 16 // turns), wreckage.RAMPS) for kind in ("wing", "tank", "truss") for k in range(turns)]
+        write(name, [("art", frames)], [90] * len(frames), [(t, i * turns, i * turns + turns - 1) for i, t in enumerate("abc")])
 
 
 JOBS = {"orbit/earth": night_side, "orbit/heavens": over_the_limb, "orbit/ruins": ruins, "orbit/atlas": instrument, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/cloudscape": sky, "sky/under": under, "sky/vapours": vapours, "sky/town": aloft_town, "sky/cranes": cranes}

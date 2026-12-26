@@ -122,13 +122,14 @@ STREETS = [
     ([(224, 16, 0), (230, 15, 1), (240, 15, 0), (244, 17, 0)], 18),
     ([(258, 21, 0), (266, 19, 1), (280, 18, 2), (290, 21, 0)], 23),
     ([(138, 31, 0), (146, 28, 2), (158, 29, 1), (172, 32, 0)], 33),
-    ([(196, 33, 0), (204, 31, 1), (216, 32, 0), (226, 31, 1), (236, 34, 0)], 35),
+    ([(194, 33, 0), (199, 31, 1), (206, 33, 0)], 35),
+    ([(214, 33, 0), (219, 29, 2), (228, 30, 1), (234, 32, -1), (240, 34, 0)], [(240, 35, 0), (228, 36, 0), (214, 35, 0)]),
     ([(254, 36, 0), (264, 33, 2), (278, 32, 2), (292, 36, 0)], 38),
     ([(42, 9, 0), (48, 7, 1), (56, 8, 0), (60, 9, 0)], 10),
     ([(22, 18, 0), (30, 16, 1), (42, 15, 2), (50, 18, 0)], 19),
-    ([(100, 48, 0), (110, 45, 2), (126, 46, 1), (140, 49, 0)], 51),
-    ([(170, 52, 0), (184, 49, 2), (204, 50, 1), (220, 53, 0)], 55),
-    ([(232, 60, 0), (248, 57, 2), (270, 58, 1), (286, 62, 0)], 64),
+    ([(100, 48, 0), (105, 42, 3), (114, 44, 1), (121, 48, 0), (134, 49, 0), (144, 50, 0)], [(144, 51, 0), (130, 52, -1), (116, 51, 0), (100, 51, 0)]),
+    ([(170, 53, 0), (180, 51, 1), (196, 47, 2), (210, 48, 2), (220, 52, 0)], [(220, 55, 0), (206, 56, 1), (190, 54, 0), (170, 54, 0)]),
+    ([(232, 60, 0), (246, 56, 2), (257, 60, -1), (267, 57, 2), (286, 62, 0)], [(286, 64, 0), (270, 65, 0), (260, 62, -2), (250, 65, 0), (232, 64, 0)]),
     ([(118, 68, 0), (134, 65, 2), (156, 66, 1), (172, 70, 0)], 72),
 ]
 LIT = [[], [], [(44, D1), (74, D0), (104, E3)], [(30, D3), (60, D2), (100, D1), (140, E4), (180, E3)], [(36, D4), (76, D3), (120, D2), (170, D1), (220, E4)], [(44, D5), (90, D4), (140, D3), (190, D2), (250, D1)]]
@@ -183,25 +184,27 @@ def limb(stage):
     lit = g.step >= 0
     foot = np.array(at(SUN, 0))
     shown = []
-    for top, base in STREETS:
+    for top, under in STREETS:
         a, b = top[0][0], top[-1][0]
+        under = under if isinstance(under, list) else [(b, under, 0), (a, under, 0)]
+        base = max(deep for _, deep, _ in under)
         far = np.hypot((a + b) / 2 - SUN, base * 2.2)
         rim = tone_at(stage, far)
         if rim is None:
             continue
-        shown.append((top, base, far, rim))
+        shown.append((top, under, base, far, rim))
         if SHADOWS[stage]:
             left, right = np.array(at(a + 1, base)), np.array(at(b - 1, base))
             away = (left + right) / 2 - foot
             away = away / np.hypot(*away) * (b - a) * SHADOWS[stage]
             g.fill(-1, [left, right, right + away, left + away * .8], lit)
-    for top, base, far, rim in shown:
+    for top, under, base, far, rim in shown:
         a, b, thick = top[0][0], top[-1][0], base - min(deep for _, deep, _ in top)
         outline = [(*at(x, deep), swell) for x, deep, swell in top]
         body = E1 if stage < 3 else E2 if stage < 5 else E4 if far < 70 else E3
-        whole = g.mass(body, outline + [(*at(b, base), 0), (*at(a, base), 0)])
+        whole = g.mass(body, outline + [(*at(x, deep), swell) for x, deep, swell in under])
         if stage > 2:
-            g.cap(body - 1, [(*at(x, base), 0) for x in (a, (a + b) / 2, b)], (0, -1), whole, [1, 1, 1])
+            g.cap(body - 1, [(*at(x, deep), 0) for x, deep, _ in under[::-1]] if len(under) > 2 else [(*at(x, base), 0) for x in (a, (a + b) / 2, b)], (0, -1), whole, [1] * max(3, len(under)))
         if thick > 2 and stage > 2:
             g.cap(max(E3, rim - 2) if rim > D0 else E3, outline, (0, 1), whole, [2] * len(top))
         g.cap(rim, outline, (0, 1), whole, [1] * len(top))
