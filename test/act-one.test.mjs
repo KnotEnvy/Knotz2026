@@ -77,7 +77,7 @@ test('threat runs in Act I on the Act II curve, resets on each new sector, and d
   assert.ok(Math.abs(game.threat - target) < 1e-9, 'settles on the kit rank');
   game.stageTime = game.stageGoal[1]; game.update(1/60, {});
   game._killEnemy(game.boss);
-  for (let i = 0; i < 230 && game.stage === 1; i++) { game.player.invuln = 99; game.update(1/60, {}); }
+  for (let i = 0; i < 360 && game.stage === 1; i++) { game.player.invuln = 99; game.update(1/60, {}); }
   assert.equal(game.stage, 2);
   assert.ok(game.threat < .02, 'a new sector opens on a short power trip: ' + game.threat);
   for (const stage of [1, 2, 3, 4]) {

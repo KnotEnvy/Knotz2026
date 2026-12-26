@@ -5,6 +5,7 @@ import { deepen, look, mount, show } from './picture.js';
 const LAYERS = ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scud'];
 const SCENE = Object.fromEntries(LAYERS.map(name => [name, art('title/scene#' + name)]));
 const FLIGHT = ['slot_wraith', 'slot_manta', 'hero_kestrel'].map(name => ({ name, layers: ['trail', 'hull', 'glow'].map(layer => art('title/' + name + '#' + layer)) }));
+const CLEAR = 44;
 const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
 
 export const margin = w => look(SCENE.sky, w).x;
@@ -18,6 +19,7 @@ function flight(w, h) {
 export function backdrop(layer, w, h, { time = 0, still = false, strike = false, away = true, lone } = {}) {
   layer.rect(0, 0, w, h, NIGHT);
   const view = look(SCENE.sky, w), clock = still ? 0 : time;
+  if (w >= 700) view.ox = Math.max(0, view.ox - CLEAR);
   const swell = SCENE.sea.tag('sea'), flash = SCENE.glow.tag('strike'), cycle = clock % (strike ? 8.2 : 9.5);
   const lit = strike && still ? flash[0] : cycle > 7 && cycle < 7.09 ? flash[0] : cycle > 7.16 && cycle < 7.34 ? flash[1] : -1;
   const wave = swell[0] + Math.floor(clock / .22) % (swell[1] - swell[0] + 1);

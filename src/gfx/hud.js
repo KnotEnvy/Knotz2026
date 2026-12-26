@@ -8,8 +8,9 @@ const DROP = slate[0], BRIGHT = ivory[5], DIM = ivory[3];
 const ICONS = art('ui/hud_icons'), LIFE = art('ui/hud_life'), BOMB = art('ui/hud_bomb'), MARKER = art('ui/hud_marker'), HULL = art('ui/hud_hull');
 const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_hazard'), STAMP = art('ui/stamp');
 const VANES = 16, CELL = 38, BAND = 150;
-const LOADOUT = [['power', 'level'], ['escort', 'escorts'], ['sidewinder', 'sidewinder'], ['signature', 'signature'], ['shield', 'shield']];
+const LOADOUT = [['power', 'level'], ['escort', 'escorts'], ['sidewinder', 'sidewinder'], ['signature', 'signature'], ['shield', 'shield'], ['reflector', 'reflector']];
 const TONES = { plain: [slate[2], ivory[4]], alert: [oxblood[4], ivory[5]], gain: [glass[2], glass[3]], prize: [brass[3], brass[5]] };
+const SHADE = [192, 184, 168, 132, 76, 36];
 const step = (value, count) => Math.round(value * count);
 const tagged = (sprite, name) => sprite.tag(name)[0];
 
@@ -19,18 +20,19 @@ function marker(hud, name, x, y) {
   place(hud, MARKER, index, x, y);
 }
 
-function score(hud, game, wide) {
-  write(hud, String(Math.floor(game.score)).padStart(8, '0'), 5, 4, { size: 'numeral' });
-  if (wide || game.combo < 1.05) return;
-  const x = write(hud, '×' + game.combo.toFixed(1), 5, 16, { size: 'numeral', tint: amber[3] });
-  write(hud, 'CHAIN', x + 4, 16, { tint: DIM });
-  hud.rect(x + 4, 24, 27, 2, DROP);
-  hud.rect(x + 3, 23, step(Math.max(0, Math.min(1, game._comboClock / 4)), 27), 2, amber[3]);
+export function points(hud, game, x, y) { write(hud, String(Math.floor(game.score)).padStart(8, '0'), x, y, { size: 'numeral' }); }
+
+export function chain(hud, game, left, y) {
+  if (game.combo < 1.05) return;
+  const x = write(hud, '×' + game.combo.toFixed(1), left, y, { size: 'numeral', tint: amber[3] });
+  write(hud, 'CHAIN', x + 4, y, { tint: DIM });
+  hud.rect(x + 4, y + 8, 27, 2, DROP);
+  hud.rect(x + 3, y + 7, step(Math.max(0, Math.min(1, game._comboClock / 4)), 27), 2, amber[3]);
 }
 
-function stock(hud, p) {
-  for (let k = 0; k < p.lives; k++) place(hud, LIFE, 0, 253 - k * 13, 3);
-  for (let k = 0; k < p.bombs; k++) place(hud, BOMB, 0, 259 - k * 8, 16);
+export function stock(hud, p, x, y, drop) {
+  for (let k = 0; k < p.lives; k++) place(hud, LIFE, 0, x - k * 13, y);
+  for (let k = 0; k < p.bombs; k++) place(hud, BOMB, 0, x + 6 - k * 8, y + drop);
 }
 
 function flagship(hud, boss, time, game) {
@@ -57,28 +59,29 @@ function rail(hud, game) {
   marker(hud, 'craft', 94 + done, 6);
 }
 
-function loadout(hud, p, y) {
-  let x = 84;
+export function arsenal(hud, p, x, y, pitch, size = 'label') {
   for (const [icon, key] of LOADOUT) {
-    const value = p[key] || 0;
+    const value = Math.ceil(p[key] || 0);
     place(hud, ICONS, tagged(ICONS, icon), x, y);
-    x = write(hud, String(value), x + 9, y + 1, { tint: value ? BRIGHT : slate[3] }) + 5;
+    write(hud, String(value), x + 10, y + (size === 'label' ? 1 : 0), { size, tint: value ? BRIGHT : slate[3] });
+    x += pitch;
   }
-  place(hud, ICONS, tagged(ICONS, 'reflector'), x, y);
-  hud.rect(x + 10, y + 3, 13, 3, DROP);
-  hud.rect(x + 9, y + 2, 13, 3, slate[1]);
-  hud.rect(x + 9, y + 2, Math.ceil(13 * Math.min(1, (p.reflector || 0) / 6)), 3, glass[3]);
 }
 
-function vitals(hud, p, time, hurt, wide) {
-  const y = 438, low = p.hp <= 1 && time % .5 < .25;
-  let x = write(hud, 'HULL', 5, y, { tint: low ? oxblood[5] : DIM }) + 4;
+export function hullBar(hud, p, time, hurt, left, y) {
+  const low = p.hp <= 1 && time % .5 < .25, x = write(hud, 'HULL', left, y, { tint: low ? oxblood[5] : DIM }) + 4;
   for (let k = 0; k < p.maxHp; k++) place(hud, HULL, tagged(HULL, k < p.hp ? low ? 'hit' : 'full' : k < p.hp + hurt ? 'hit' : 'empty'), x + k * 8, y);
-  if (wide) return;
-  const charged = p.wake >= .5, lit = step(p.wake, VANES), left = 264 - VANES * 5;
+}
+
+export function wakeBar(hud, p, right, y) {
+  const charged = p.wake >= .5, lit = step(p.wake, VANES), left = right - VANES * 5 - 1;
   write(hud, 'WAKE', left - 5, y, { align: 1, tint: DIM });
   for (let k = 0; k < VANES; k++) place(hud, VANE, tagged(VANE, k < lit ? charged ? 'charged' : 'fill' : 'empty'), left + k * 5 + (k >= VANES / 2 ? 2 : 0), y);
   hud.rect(left + VANES / 2 * 5, y - 2, 1, 9, charged ? brass[4] : DIM);
+}
+
+function shade(layer, y, rows, fall) {
+  for (let k = 0; k < SHADE.length; k++) layer.rect(0, fall > 0 ? y + k * rows : y - (k + 1) * rows, 270, rows, NIGHT, SHADE[k]);
 }
 
 function warning(layer, game, progress, reduced) {
@@ -105,7 +108,7 @@ function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduce
 }
 
 function tally(hud, game, slip, reduced) {
-  const age = slip.age, rows = slip.rows, drop = reduced || age > .7 ? 0 : age > .65 ? 2 : age > .6 ? -40 : -200, x = 36, y = 96 + drop, h = 60 + rows.length * 13;
+  const age = slip.age, rows = slip.rows, drop = reduced || age > .7 ? 0 : age > .65 ? 2 : age > .6 ? -40 : -200, x = 36, y = 96 + drop, h = 70 + rows.length * 13;
   panel(hud, 'paper', x, y, 201, h);
   write(hud, 'SECTOR ' + String(game.stage).padStart(2, '0'), x + 12, y + 12, { tint: INK_SOFT, shade: null });
   write(hud, sectorAt(game.stage).name, x + 186, y + 12, { tint: INK, shade: null, align: 1 });
@@ -116,20 +119,26 @@ function tally(hud, game, slip, reduced) {
     write(hud, typeof value === 'number' ? comma(value) : value, x + 186, y + 32 + k * 13, { tint: INK, shade: null, align: 1, size: 'numeral' });
   });
   const struck = age - 1.15 - rows.length * .14;
-  if (struck > 0 || reduced) place(hud, STAMP, tagged(STAMP, 'cleared'), x + 94, y + h - 26 - (struck < .05 && !reduced ? 2 : 0));
+  if (struck > 0 || reduced) place(hud, STAMP, tagged(STAMP, 'cleared'), x + 92, y + h - 38 - (struck < .05 && !reduced ? 2 : 0));
 }
 
 export function drawHud(view) {
   const { game, hud, model, time, reduced } = view, p = game.player, act = bossWarningProgress(game);
   if (game.mode === 'playing' || game.mode === 'paused') {
-    score(hud, game, model.wide);
-    stock(hud, p);
+    shade(hud, 0, model.deck ? 3 : 5, 1);
+    if (!model.deck) { points(hud, game, 5, 4); stock(hud, p, 253, 3, 13); }
     if (game.boss) flagship(hud, game.boss, time, game);
     else if (!game.practiceStage) rail(hud, game);
-    if (!model.wide) loadout(hud, p, game.boss ? 20 : 17);
-    vitals(hud, p, time, model.hurt || 0, model.wide);
+    if (model.wide) hullBar(hud, p, time, model.hurt || 0, 5, 17);
+    else if (!model.deck) {
+      shade(view.wash, 450, 6, -1);
+      chain(hud, game, 5, 16);
+      arsenal(hud, p, 5, 425, 30);
+      hullBar(hud, p, time, model.hurt || 0, 5, 438);
+      wakeBar(hud, p, 265, 438);
+    }
   }
   if (act >= 0) warning(view.wash, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
-  else if (model.strip) strip(hud, model.strip, model.wide ? 25 : 32, reduced);
+  else if (model.strip) strip(hud, model.strip, 28, reduced);
 }

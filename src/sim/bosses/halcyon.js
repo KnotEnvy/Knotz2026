@@ -14,6 +14,10 @@ const EMP_CHARGE = 1.2, EMP_RADIUS = 120;
 const EMP_RADIUS_FULL = 170, EMP_RANK_FROM = .6, EMP_RANK_FULL = .84;
 const EMP_LEAD = .6;
 
+const HALCYON_TAIL = 76;
+const HALCYON_BAYS = [[-123,10],[0,42],[123,10]];
+const HALCYON_SHAPES = [[0,-4,32,128],[-124,-20,120,60],[124,-20,120,60],[-196,12,44,60],[196,12,44,60]];
+
 export const halcyon = {
   _halcyonMercy() {
     const f=(this.player.arsenal-HALCYON_MERCY_LOW)/(HALCYON_MERCY_FULL-HALCYON_MERCY_LOW);
@@ -21,9 +25,9 @@ export const halcyon = {
   },
   _rigHalcyon(boss) {
     const rank=1+(HALCYON_BAY_RANK-1)*this._clamp((this.threat-HALCYON_BAY_RANK_FROM)/(HALCYON_BAY_RANK_FULL-HALCYON_BAY_RANK_FROM),0,1);
-    Object.assign(boss,{halcyon:true,easeThreat:this.threat,bays:[],baysAlive:0,lattice:0,eclipse:0,latticeAt:0,latticeKind:0,
+    Object.assign(boss,{halcyon:true,shapes:HALCYON_SHAPES,easeThreat:this.threat,bays:[],baysAlive:0,lattice:0,eclipse:0,latticeAt:0,latticeKind:0,
       aimAt:0,rowAt:0,empAt:0,hangarAt:0,curtainAt:0,curtainGap:150,frame:0,launches:0});
-    [[-150,24],[0,42],[150,24]].forEach(([ox,oy],i)=>this._enemy("foundryBay",boss.x+ox,boss.y+oy,
+    HALCYON_BAYS.forEach(([ox,oy],i)=>this._enemy("foundryBay",boss.x+ox,boss.y+oy,
       {parent:boss,ox,oy,hp:HALCYON_BAY_HP*rank,launch:1.2+i*1.8,drop:"power",bonusDrops:1,value:3000}));
   },
   _halcyonMove(e) {
@@ -53,7 +57,7 @@ export const halcyon = {
         const fan=5+Math.round(2*this._volley());
         for(const side of [-1,1])
           this._radial(e.x+side*196,e.y+10,fan,this._vel(175),side*.2+Math.sin(e.age*.8)*.1,"amber",4.6,Math.PI*.22,Math.PI*.78);
-        if(bare||salvo%2===0)this._spread(e.x,e.y+50,p.x,p.y,3,.11,this._vel(255),"red",4.8);
+        if(bare||salvo%2===0)this._spread(e.x,e.y+HALCYON_TAIL,p.x,p.y,3,.11,this._vel(255),"red",4.8);
         e.fireAt=e.age+(bare?1.3:1.7)*pace;this._event("bossShot",e.x,e.y);
       }
     } else if(e.phase===2) {
@@ -65,7 +69,7 @@ export const halcyon = {
       }
       if(e.age>=e.latticeAt){this._halcyonLattice(e,false);e.latticeAt=e.age+HALCYON_LATTICE_CYCLE*pace;}
       if(e.age>=e.aimAt) {
-        this._spread(e.x,e.y+50,p.x,p.y,3,.12,this._vel(250),this._voidVolley(),4.8);
+        this._spread(e.x,e.y+HALCYON_TAIL,p.x,p.y,3,.12,this._vel(250),this._voidVolley(),4.8);
         e.aimAt=e.age+2.3*pace;this._event("bossShot",e.x,e.y);
       }
     } else {
@@ -75,7 +79,7 @@ export const halcyon = {
       if(e.age>=e.rowAt){this._halcyonVoidRow(e);e.rowAt=e.age+(desperate?3.6:3)*pace;}
       if(e.age>=e.empAt){this._halcyonEmp(e);e.empAt=e.age+(desperate?6:5.2)*pace;}
       if(!desperate&&e.age>=e.aimAt) {
-        this._spread(e.x,e.y+44,p.x,p.y,3,.16,this._vel(215),"void",5.6);
+        this._spread(e.x,e.y+HALCYON_TAIL,p.x,p.y,3,.16,this._vel(215),"void",5.6);
         e.aimAt=e.age+3.2*pace;this._event("bossShot",e.x,e.y);
       }
       if(desperate&&e.age>=e.curtainAt) {

@@ -69,7 +69,7 @@ test('defeating a boss advances sector and replenishes resources', () => {
   game.player.hp = 1;
   game.player.bombs = 0;
   game._killEnemy(game.boss);
-  step(game, 240);
+  step(game, 360);
   assert.equal(game.stage, 2);
   assert.equal(game.player.hp, game.player.maxHp, 'an Act I sector clear repairs the hull (round 2)');
   assert.equal(game.player.bombs, 1);
@@ -366,7 +366,7 @@ test('a three-sector clear keeps growing power through collected flagship spoils
     game.boss.y = 285;
     game._killEnemy(game.boss);
     if (stage < 3) {
-      step(game, 230);
+      step(game, 360);
       assert.equal(game.stage, stage + 1);
       assert.equal(game.pickups.length, 0, 'the interlude collects every flagship spoil');
     }

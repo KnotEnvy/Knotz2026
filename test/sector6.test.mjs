@@ -60,15 +60,15 @@ const engaged = game => {
 };
 
 
-test('HALCYON hands over to sector 6 on an ordinary interlude with a full repair; THE SOVEREIGN ends Act II', () => {
+test('HALCYON hands over to sector 6 once it has gone down, with a full repair; THE SOVEREIGN ends Act II', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
   const game = sortie('wraith'); game.player.invuln = 999;
   game.stage = 5; game._spawnBoss(); game.boss.y = 200;
   game.player.hp = 1; const bombs = game.player.bombs = 1;
   game.events = []; game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0, 'no act card between sectors 5 and 6');
-  assert.equal(game._transition, 3.5); assert.equal(game._transitionLength, 3.5);
-  const climb = step(game, 3.7);
+  assert.equal(game._transition, 6); assert.equal(game._transitionLength, 6);
+  const climb = step(game, 6.2);
   assert.equal(game.stage, 6); assert.equal(game.mode, 'playing');
   assert.ok(climb.some(e => e.type === 'stage' && e.value === 6));
   assert.equal(game.player.hp, game.player.maxHp, 'clearing HALCYON repairs the hull'); assert.equal(game.player.bombs, bombs + 1);
