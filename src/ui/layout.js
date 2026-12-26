@@ -2,6 +2,7 @@ export const FIELD = { w: 270, h: 450 };
 export const WIDE = 720;
 const TOUCH_SILL = 44;
 const SNUG = .92;
+const GAUGES = 38;
 
 export function flank(x) {
   const room = x - 3, panel = Math.min(232, room - 10);
@@ -16,8 +17,9 @@ export function compose({ width, height, ratio = 1, coarse = false, inset = { to
   const scale = whole >= 2 && (flanked || snug >= (coarse ? .8 : SNUG)) || whole === 1 && room <= 1.15 ? whole : Math.max(.25, room);
   const cells = v => Math.ceil(v / scale - .45), pad = side => Math.ceil(inset[side] * ratio / scale), w = cells(across), h = cells(tall), top = pad('top'), bottom = pad('bottom');
   const spare = h - top - bottom - FIELD.h, sill = upright && spare >= 32, left = pad('left'), right = pad('right');
-  const x = left + (w - left - right - FIELD.w >> 1), y = sill ? top + Math.max(0, spare - 190) : top + (Math.max(0, spare) >> 1);
-  return { scale, ratio, w, h, x, y, top, bottom, left, right, coarse, sill, wide: w >= WIDE, below: h - y - FIELD.h, css: scale / ratio, getBoundingClientRect() { return this; } };
+  const thumb = Math.ceil(44 * ratio / scale), strip = Math.max(36, thumb + 3), deck = sill && spare >= strip + GAUGES + thumb + 6, head = deck ? strip : 0;
+  const x = left + (w - left - right - FIELD.w >> 1), y = sill ? top + head + Math.max(0, spare - head - 160) : top + (Math.max(0, spare) >> 1);
+  return { scale, ratio, w, h, x, y, top, bottom, left, right, coarse, sill, deck, head, wide: w >= WIDE, below: h - y - FIELD.h, css: scale / ratio, getBoundingClientRect() { return this; } };
 }
 
 export class Layout {
@@ -41,12 +43,13 @@ export class Layout {
     Object.assign(this.box, next);
     const { style, dataset } = this.stage, b = this.box;
     style.transform = `scale(${b.css})`;
-    for (const [name, value] of Object.entries({ w: b.w, h: b.h, fx: b.x, fy: b.y, top: b.top, bottom: b.bottom, right: b.right, left: b.left, below: b.below, ...flank(b.x) })) style.setProperty('--' + name, value + 'px');
+    for (const [name, value] of Object.entries({ w: b.w, h: b.h, fx: b.x, fy: b.y, top: b.top, bottom: b.bottom, right: b.right, left: b.left, below: b.below, head: b.head, ...flank(b.x) })) style.setProperty('--' + name, value + 'px');
     dataset.wide = b.wide;
     dataset.snug = b.wide && b.w < 792;
     dataset.margin = b.x >= 50;
     dataset.touch = b.coarse;
     dataset.sill = b.sill;
+    dataset.deck = b.deck;
     dataset.tall = !b.wide && b.h - b.top - b.bottom >= 600;
     style.setProperty('--thumb', Math.ceil(44 / b.css) + 'px');
     for (const listen of this.listeners) listen(b);

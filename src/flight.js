@@ -47,7 +47,7 @@ export class Flight {
 
   get model() {
     const { readout } = this, { box } = this.shell.layout;
-    return Object.assign(readout, { wide: box.wide, touch: box.coarse, sill: box.sill, lesson: !!this.lesson, leafed: this.shell.settings.reducedEffects ? 9 : this.leafed });
+    return Object.assign(readout, { wide: box.wide, touch: box.coarse, sill: box.sill, deck: box.deck, head: box.head, lesson: !!this.lesson, leafed: this.shell.settings.reducedEffects ? 9 : this.leafed });
   }
 
   setPaused(paused) {

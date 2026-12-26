@@ -5,6 +5,7 @@ import { bossWarningProgress } from '../timeline.js';
 import { comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
 import { flank, WIDE } from '../ui/layout.js';
+import { deckKey, drawDeck } from './deck.js';
 
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'), NEEDLE = art('ui/panel_wake_dial#needle');
 const LOGO = art('ui/logo_compact'), STAMP = art('ui/stamp');
@@ -27,18 +28,13 @@ function chartPlate(layer, stage, x, y, progress) {
 
 function stores(layer, x, y, wide, p) {
   const tight = (232 - wide) / 20, pad = 12 - Math.round(6 * tight), pitch = 108 - Math.round(8 * tight);
-  const cells = [['POWER', p.level], ['ESCORTS', p.escorts], ['SIDEWINDER', p.sidewinder], ['SIGNATURE', p.signature], ['SHIELD', p.shield]];
+  const cells = [['POWER', p.level], ['ESCORTS', p.escorts], ['SIDEWINDER', p.sidewinder], ['SIGNATURE', p.signature], ['SHIELD', p.shield], ['REFLECTOR', Math.ceil(p.reflector || 0)]];
   panel(layer, 'board', x, y, wide, 115);
   cells.forEach(([label, value], k) => {
     const cx = x + pad + k % 2 * pitch, cy = y + 12 + (k >> 1) * 31;
     named(layer, label, cx, cy + 3, 66);
     drum(layer, String(value || 0).padStart(2), cx + 70, cy, value ? ivory[5] : slate[3]);
   });
-  const cx = x + pad + pitch, cy = y + 74, left = Math.ceil(26 * Math.min(1, (p.reflector || 0) / 6));
-  named(layer, 'REFLECTOR', cx, cy + 3, 66);
-  layer.rect(cx + 70, cy + 4, 30, 11, NIGHT);
-  layer.rect(cx + 72, cy + 6, left, 7, glass[3]);
-  layer.rect(cx + 72, cy + 6, left, 1, ivory[5]);
 }
 
 function named(layer, label, x, y, w) {
@@ -61,8 +57,8 @@ function instruments(layer, x, y, wide, game) {
   x -= Math.round((232 - wide) * .3);
   place(layer, FACE, 0, x + 10, y + 10);
   place(layer, NEEDLE, Math.round(Math.min(1, p.wake) * 32), x + 10, y + 10);
-  place(layer, LAMP, tagged(LAMP, ready ? 'on' : 'off'), x + 112, y + 14);
-  write(layer, ready ? 'ROLL CHARGED' : resting ? 'ROLL' : 'ROLL READY', x + 132, y + 19, { tint: ready ? ivory[5] : resting ? slate[3] : ivory[3] });
+  place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 14);
+  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 19, { tint: resting ? slate[3] : ready ? amber[3] : ivory[4] });
   drum(layer, '×' + chain, x + 112, y + 44, amber[3]);
   layer.rect(x + 135, y + 55, 2, 2, ivory[5]);
   named(layer, 'CHAIN', x + 158, y + 47, 54);
@@ -113,12 +109,14 @@ const sighted = game => game.boss || game._transition > 0 || bossWarningProgress
 const topped = (game, model) => !game.practiceStage && model.record > 0 && game.score > model.record;
 const settle = age => age < .05 ? -4 : age < .1 ? -2 : 0;
 
-export function sidesKey({ game, model }, { x, y, w, h }) {
+export function sidesKey(view, { x, y, w, h }) {
+  const { game, model } = view;
   const base = [w, h, x, y, model?.tone];
+  if (model?.deck && game) return base.join() + deckKey(view);
   if (w < WIDE || !game) return base.join();
   const p = game.player;
   return [...base, game.stage, Math.round(game.progress * 16), sighted(game), game.boss?.phase, game._transition > 0, p.shipId, p.level, p.escorts, p.sidewinder, p.signature, p.shield,
-    Math.ceil(26 * Math.min(1, (p.reflector || 0) / 6)), Math.round(p.wake * 32), p.wake >= .5, p.rollCooldown > 0, game.combo.toFixed(1), chainLeft(game), model.record, topped(game, model), model.lesson, settle(model.leafed), model.touch].join();
+    Math.ceil(p.reflector || 0), Math.round(p.wake * 32), p.wake >= .5, p.rollCooldown > 0, game.combo.toFixed(1), chainLeft(game), model.record, topped(game, model), model.lesson, settle(model.leafed), model.touch].join();
 }
 
 export function drawSides(layer, view, around) {
@@ -126,6 +124,7 @@ export function drawSides(layer, view, around) {
   graticule(layer, fx - 265, fy, w, h);
   layer.rect(fx - 3, fy - 3, 276, 456, NIGHT);
   layer.outline(fx - 2, fy - 2, 274, 454, brass[2]);
+  if (model?.deck && game) { drawDeck(layer, view, around); return; }
   if (model?.sill) panel(layer, 'board', fx - 3, fy + 453, 279, h - fy - 450);
   if (w < WIDE || !game) return;
   const { gap, panel: wide } = flank(fx), left = fx - gap - wide - 1, right = fx + 270 + gap;

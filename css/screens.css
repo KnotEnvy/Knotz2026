@@ -70,12 +70,15 @@
 .drills{position:absolute;left:582px;top:30px;width:204px;color:var(--dim)}
 .drills h3{color:var(--ivory)}
 #drillNote{position:absolute;top:12px;white-space:pre}
-.range{position:absolute;left:0;top:32px;display:grid;grid-template-columns:repeat(3,66px);gap:8px 2px}
+.range{position:absolute;left:0;right:0;top:31px;display:grid;grid-template-columns:1fr}
 .badge{position:relative;height:42px;color:var(--cream)}
-.badge .art{position:absolute;left:20px;top:2px}
-.badge .label{position:absolute;left:-10px;right:-10px;top:31px;text-align:center}
+.badge::after{content:"";position:absolute;left:44px;right:0;bottom:5px;height:1px;background:#1a223e}
+.badge .art{position:absolute;left:7px;top:4px}
+.badge .label{position:absolute;left:44px;top:8px}
+.badge .text{position:absolute;left:44px;top:20px;color:var(--dim)}
+.badge:disabled .label{top:14px}
 .badge:disabled{color:var(--faint);cursor:default}
-.badge:focus::before,.badge:enabled:hover::before{content:"";position:absolute;left:17px;top:-1px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
+.badge:focus::before,.badge:enabled:hover::before{content:"";position:absolute;left:4px;top:1px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
 .badge:focus{color:var(--ivory)}
 .deck{position:absolute;left:580px;top:328px;width:204px;display:grid;grid-template-columns:98px 98px;gap:6px 8px}
 #launchButton{grid-column:span 2;height:36px;font:16px/14px "Atlas Display"}
@@ -118,7 +121,7 @@
 [data-wide=false] #hangarScreen .range{top:11px;grid-template-columns:repeat(6,42px);gap:0}
 [data-wide=false] #hangarScreen .badge{height:32px}
 [data-wide=false] #hangarScreen .badge .art{left:8px;top:3px}
-[data-wide=false] #hangarScreen .badge .label{display:none}
+[data-wide=false] #hangarScreen .badge :is(.label,.text),[data-wide=false] #hangarScreen .badge::after{display:none}
 [data-wide=false] #hangarScreen .badge:focus::before,[data-wide=false] #hangarScreen .badge:enabled:hover::before{left:5px;top:0}
 [data-wide=false] #hangarScreen .best{left:6px;top:380px;width:261px}
 [data-wide=false] .deck{left:8px;top:auto;bottom:8px;width:254px;grid-template-columns:54px 192px;align-items:end}
@@ -139,7 +142,7 @@
 [data-tall=true] #hangarScreen .range{top:16px;left:18px;grid-template-columns:repeat(3,73px);gap:6px 0}
 [data-tall=true] #hangarScreen .badge{height:42px}
 [data-tall=true] #hangarScreen .badge .art{left:24px;top:3px}
-[data-tall=true] #hangarScreen .badge .label{display:block}
+[data-tall=true] #hangarScreen .badge .label{display:block;left:-10px;right:-10px;top:31px;text-align:center}
 [data-tall=true] #hangarScreen .badge:focus::before,[data-tall=true] #hangarScreen .badge:enabled:hover::before{left:21px}
 [data-tall=true] #hangarScreen .best{top:509px}
 
@@ -149,13 +152,22 @@
 [data-wide=false] #pauseButton{left:calc(var(--fx) + 276px);top:calc(var(--fy) + 8px);width:min(52px,var(--w) - var(--fx) - 280px)}
 [data-margin=false] #pauseButton{left:calc(var(--fx) + 218px);top:calc(var(--fy) + 457px);width:52px}
 [data-touch=true] #pauseButton{display:none}
-[data-touch=true] .touch-controls{display:grid;position:absolute;right:max(8px,var(--right));bottom:calc(var(--bottom) + 8px);width:min(232px,var(--w) - var(--fx) - 286px);grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
+[data-touch=true] .touch-controls{display:contents}
+[data-touch=true] .triggers{position:absolute;display:grid;gap:6px;right:max(8px,var(--right));bottom:calc(var(--bottom) + 8px);width:min(112px,var(--w) - var(--fx) - 286px)}
 [data-touch=true] .touch{height:max(60px,var(--thumb))}
-[data-touch=true][data-wide=true] .touch-controls{left:calc(var(--fx) + 270px + var(--gap));right:auto;width:var(--panel);grid-template-columns:1fr 1fr}
-[data-touch=true] #touchRoll,[data-touch=true] #touchBomb{order:1}
-[data-sill=true] .touch-controls{left:calc(var(--fx) + 5px);right:auto;width:260px;bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,60px);grid-template-columns:78px 1fr 1fr 78px;gap:4px}
+[data-touch=true] #touchPause{position:absolute;right:max(8px,var(--right));top:calc(var(--top) + 8px);width:max(44px,var(--thumb));height:var(--thumb)}
+[data-touch=true] #touchPause .label{display:none}
+[data-touch=true][data-wide=true] .triggers{left:calc(var(--fx) + 270px + var(--gap));right:auto;width:var(--panel);grid-template-columns:1fr 1fr}
+[data-touch=true][data-wide=true] .triggers #touchFocus{grid-column:span 2;order:1}
+[data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - 50px);right:auto;top:calc(var(--fy) + 166px);width:50px}
+[data-sill=true] .triggers{left:calc(var(--fx) + 5px);right:auto;width:260px;--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,64px);bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);grid-template-columns:repeat(3,1fr);gap:7px}
 [data-sill=true] .touch{height:var(--pad)}
-[data-sill=true] #touchRoll{order:-1}
+[data-sill=true] #touchPause{left:calc(var(--fx) + 268px - max(34px,var(--thumb)));right:auto;top:calc(var(--fy) + 26px);width:max(34px,var(--thumb));height:var(--thumb)}
+[data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}
+[data-deck=true] #touchPause{left:calc(var(--fx) + 228px);top:calc(var(--fy) - var(--head));width:42px;height:calc(var(--head) - 3px)}
+.touch[data-lit] .label{color:var(--brass)}
+.touch[data-spent]{color:var(--faint)}
+.touch[data-spent] .art{opacity:.35}
 
 .pause-board{position:absolute;left:calc(var(--fx) + 28px);top:max(var(--fy) + 10px,var(--fy) + 32px)}
 .pause-board .paper{position:relative;width:217px;padding:10px 8px 10px;display:grid;gap:4px}
