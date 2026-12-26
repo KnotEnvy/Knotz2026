@@ -54,6 +54,12 @@ def shells():
     plain("shell_large", images, LARGE, [("burst", 0, len(images) - 1)])
 
 
+def specials():
+    for kind in ("nova", "barrier", "storm"):
+        images = blast.special(kind).images()
+        plain(f"special_{kind}", images, [33, 40, 50, 60, 60, 70, 80, 90, 100], [("burst", 0, len(images) - 1)])
+
+
 def smoke():
     variants("smoke", {"puff": spray.puffs(21, 5.6, 6, 9, 3), "puff_b": spray.puffs(21, 5, 5, 9, 11), "wisp": spray.puffs(21, 3.2, 4, 7, 7)}, 80)
 
@@ -95,9 +101,9 @@ def sparks():
 
 def shields():
     hits = [(d, k * 5, k * 5 + 4) for k, d in enumerate(spray.EIGHT)]
-    for name, inks in (("shield", SKIN), ("reflector", MIRROR)):
-        plain(f"{name}_hit", spray.shield_hit(75, 32, inks), [33, 40, 50, 60, 70] * 8, hits)
-        plain(f"{name}_idle", spray.shield_idle(69, 32, inks), 70, [("idle", 0, 7)])
+    for name, inks, facets, radius in (("shield", SKIN, 0, 32), ("reflector", MIRROR, 8, 37)):
+        plain(f"{name}_hit", spray.shield_hit(radius * 2 + 11, radius, inks, facets), [33, 40, 50, 60, 70] * 8, hits)
+        plain(f"{name}_idle", spray.shield_idle(radius * 2 + 5, radius, inks, facets=facets), 70, [("idle", 0, 7)])
 
 
 def capsules():
@@ -105,5 +111,5 @@ def capsules():
         plain(f"pickup_{kind}", pickups.frames(kind), [260] + [60] * 6 + [160], [("idle", 0, 7)])
 
 
-JOBS = {"fx/small": small, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
+JOBS = {"fx/small": small, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
         "fx/shields": shields, "fx/pickups": capsules}

@@ -40,8 +40,8 @@ class Blast:
     airless: nothing slows the pieces and nothing is left to smoke; they fly straight, redden and go out.
     """
 
-    def __init__(self, size, lobes, frames, flash, flecks=(), rim=(1.0, 1.9), drift=1.0, wind=WIND, deep=8, airless=False):
-        self.deep, self.airless = deep, airless
+    def __init__(self, size, lobes, frames, flash, flecks=(), rim=(1.0, 1.9), drift=1.0, wind=WIND, deep=8, airless=False, ramp=None):
+        self.deep, self.airless, self.ramp = deep, airless, ramp
         self.size, self.lobes, self.frames, self.flash, self.flecks = size, lobes, frames, flash, flecks
         self.rim, self.drift, self.wind = rim, drift, np.array(wind)
         self.shape = size if isinstance(size, tuple) else (size, size)
@@ -85,7 +85,7 @@ class Blast:
         lit, crown = np.zeros(xx.shape, bool), np.zeros(xx.shape, bool)
         creases = []
         for p, (c, r, heat, smoke) in live:
-            if heat >= COOLED:
+            if heat >= COOLED or self.airless:
                 continue
             away = np.hypot(xx - c[0], yy - c[1])
             on = away < r
@@ -103,7 +103,7 @@ class Blast:
         colour[cloud] = (SMOKE + tone + lit + crown)[cloud]
         for crease, level in creases:
             colour[crease] = level
-        self._burn(colour, xx, yy, [l for l in live if not l[0]["heart"] and l[1][2] >= COOLED])
+        self._burn(colour, xx, yy, [l for l in live if not l[0]["heart"] and (l[1][2] >= COOLED or self.airless)])
         return self._crumbs(self._settle(colour), t)
 
     def _burn(self, colour, xx, yy, live):
@@ -150,7 +150,7 @@ class Blast:
         return [self.frame(t) for t in range(self.frames)]
 
     def images(self):
-        return finished([colourise(g) for g in self.grids()])
+        return finished([colourise(g, self.ramp) for g in self.grids()])
 
 
 def vote(colour, width, height, scale=SS):
@@ -203,17 +203,18 @@ def _absorb(grid):
     return out
 
 
-def colourise(grid):
+def colourise(grid, ramp=None):
+    """ramp: the (ramp, step) each fire level takes instead, for bursts that are not fire."""
     out = np.zeros((*grid.shape, 4), np.uint8)
     for v in np.unique(grid):
         if v >= 0:
-            out[grid == v] = (*palette.rgb("smoke" if v >= SMOKE else "fire", v % SMOKE), 255)
+            out[grid == v] = (*palette.rgb(*(("smoke", v - SMOKE) if v >= SMOKE else ramp[v] if ramp else ("fire", v))), 255)
     return out
 
 
 def ring(count, turn, far, radius, born, heat, cool, gone=11, uneven=(1.0, .9, 1.06, .86, 1.0, .94, 1.1, .9), **more):
     """Lobes round the centre, none quite the same size or as far out as its neighbour."""
-    return [lobe(turn + k * 360 / count + (7, -9, 4, -5, 8, -6, 3)[k % 7], far * (1.04, .95, 1.0, 1.07, .93, 1.02, .97)[k % 7], radius * uneven[k % 8],
+    return [lobe(turn + k * 360 / count + (7, -9, 4, -5, 8, -6, 3)[k % 7], far * (1.04, .95, 1.0, 1.07, .93, 1.02, .97)[k % 7], radius * uneven[k % len(uneven)],
                  born + (k * 3 % 2) * .5 * (born > 0), heat - (k % 3) * .15, cool * (1.0, 1.08, .94, 1.04)[k % 4], gone - (k * 5 % 4), **more) for k in range(count)]
 
 
@@ -288,3 +289,23 @@ def shell(size, variant=0):
         + ring(7, 35, 58, 7, 0, 7.2, .45, 13, uneven=(.8, 1.2, .7, 1.0, .85, 1.1, .75)) + ring(5, 60, 20, 6, 2, 7, .6, 12, uneven=(.8, 1.0, .7, 1.1, .9))
     flecks = [(a, 84, 0, 12) for a in (8, 52, 118, 141, 196, 249, 283, 331)]
     return Blast(176, lobes, 14, large().flash, flecks, rim=(1.2, 2.6), deep=14, airless=True)
+
+
+GOLD = [("fire", k) for k in (3, 3, 3, 4, 4, 5, 6)]
+tinted = lambda name: [(name, k) for k in (1, 1, 2, 2, 3, 3, 4)]
+
+
+def special(kind):
+    """The player's own bursts: a ring of lobes thrown outward and nothing left behind. Gold for the nova, a wall of aqua for the barrier, a
+    scatter of violet for the storm."""
+    if kind == "nova":
+        lobes = ring(22, 0, 54, 10, 0, 7.6, .66, uneven=(1.1, .85, 1.0, .9, 1.15, .8, 1.0, .9))
+        flecks = [(a, 66, 0, 8) for a in (10, 55, 100, 150, 190, 235, 280, 325)]
+        return Blast(144, lobes, 9, [(0, 0, 11), (-8, -5, 7), (7, -8, 6), (9, 5, 7), (-4, 9, 6.5)], flecks, rim=(1.2, 2.4), deep=7, airless=True, ramp=GOLD)
+    if kind == "barrier":
+        lobes = ring(12, 15, 50, 17, 0, 7.4, .62, uneven=(1.0, .92, 1.05, .95, 1.0, .9))
+        return Blast(144, lobes, 9, [(0, 0, 12), (-9, 0, 8), (9, 0, 8), (0, -9, 7), (0, 9, 7)], [(a, 66, 0, 8) for a in (0, 60, 120, 180, 240, 300)], rim=(1.2, 2.4), deep=10,
+                     airless=True, ramp=tinted("aqua"))
+    lobes = ring(26, 0, 56, 7, 0, 7.6, .7, uneven=(1.25, .7, 1.0, .8, 1.2, .65, .95, 1.1)) + ring(9, 15, 38, 4.5, 1, 7.2, .85, uneven=(.8, 1.2, .7, 1.0, .9, 1.1, .75))
+    flecks = [(a, 60 + (k % 3) * 4, k % 2, 8) for k, a in enumerate((5, 32, 61, 98, 127, 160, 189, 222, 251, 284, 313, 342))]
+    return Blast(144, lobes, 9, [(0, 0, 9), (-7, -6, 6), (8, -5, 5.5), (5, 8, 6), (-8, 5, 5), (0, -11, 4)], flecks, rim=(1.2, 2.4), deep=7, airless=True, ramp=tinted("violet"))

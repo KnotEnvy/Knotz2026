@@ -3,6 +3,7 @@ import { effect } from '../registry.js';
 import { CYAN, GOLD, VIOLET } from './effects.js';
 
 const GRAZE = art('fx/spark_graze'), LIFE = art('fx/pickup_life');
+const SPECIAL = { nova: art('fx/special_nova'), barrier: art('fx/special_barrier'), storm: art('fx/special_storm') };
 const NAMES = { power: 'POWER', escort: 'ESCORTS', sidewinder: 'SIDEWINDER', signature: 'SIGNATURE', shield: 'SHIELD', reflector: 'REFLECTOR', bomb: 'SPECIAL' };
 const TINTS = { power: '#ffd23c', escort: '#92c6ff', sidewinder: '#ff8a3c', signature: '#fff08a', shield: '#4cd8ff', reflector: '#c08aff', bomb: '#ff5a5a' };
 const TIERS = new Set([7, 14, 25]), BELOW = 34, CLEAR = 60, FLOOR = 432;
@@ -27,7 +28,8 @@ effect('powerUp', (e, view, x, y) => {
 effect(['bomb'], (e, view, x, y) => {
   const { fx, light } = view, tint = e.value === 'barrier' ? '#62e0ff' : e.value === 'storm' ? '#e070ff' : '#ffd070';
   light.flash(x, y, 320, tint, .9, 2);
-  fx.burst(x, y, 60, 260, .9, e.value === 'storm' ? VIOLET : e.value === 'barrier' ? CYAN : GOLD, { size: 2, drag: 1 });
+  if (SPECIAL[e.value]) fx.play(SPECIAL[e.value], x, y, { tag: 'burst', layer: 'low' });
+  fx.burst(x, y, 24, 260, .9, e.value === 'storm' ? VIOLET : e.value === 'barrier' ? CYAN : GOLD, { size: 2, drag: 1 });
   for (let i = 0; i < 3; i++) fx.after(i * .12, v => v.fx.ring(x, y, { from: 10, to: 210 - i * 40, life: 1.1, foam: .8, up: .22, width: 6 }));
 });
 effect(['roll', 'wakeRoll'], (e, view, x, y) => {

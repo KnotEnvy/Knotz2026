@@ -183,47 +183,66 @@ def gun_flash(size=25):
 EIGHT = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
 
 
-def shell(p, radius, lit, inks, wide=1.0):
-    """The rim of a bubble. lit is 0..1 over the canvas: brighter and thicker where it is high."""
+def shell(p, radius, lit, inks, wide=1.0, facets=0):
+    """The rim of a bubble, or of a ring of flat mirrors. lit is 0..1 over the canvas: brighter and thicker where it is high."""
     r = np.hypot(p.x, p.y)
+    if facets:
+        off = (np.arctan2(p.y, p.x) + np.pi / facets) % (2 * np.pi / facets) - np.pi / facets
+        r = r * np.cos(off) / np.cos(np.pi / facets)
+        lit = lit * (np.abs(off) < np.pi / facets * .8)
     p.paint((np.abs(r - radius) < wide * (.55 + .5 * lit)) & (lit > .12), inks[0])
     p.paint((np.abs(r - radius) < wide * (.35 + .6 * lit)) & (lit > .42), inks[1])
     p.paint((np.abs(r - radius) < wide * (.2 + .7 * lit)) & (lit > .74), inks[2])
 
 
-def shield_idle(size, radius, inks, frames=8):
+def facing(p, toward, facets):
+    """How squarely each point's part of the rim faces a direction, 1 to -1; with facets, one value per mirror."""
+    a = np.arctan2(p.y, p.x)
+    if facets:
+        a = np.round(a / (2 * np.pi / facets)) * (2 * np.pi / facets)
+    return np.cos(a - toward)
+
+
+UPPER_LEFT = np.radians(-135)
+
+
+def shield_idle(size, radius, inks, frames=8, facets=0):
+    """A bubble sits in the same light as the craft inside it: bright on the upper left, a thread elsewhere, and one glint going round."""
     out = []
     for f in range(frames):
         p = Plate(size, size)
-        a = np.arctan2(p.y, p.x)
-        turn = f * 2 * np.pi / 3 / frames
-        lit = np.clip(.5 + .5 * np.cos(3 * (a - turn)), 0, 1) ** 1.6
-        shell(p, radius, lit, inks, .8)
+        glint = np.clip(facing(p, UPPER_LEFT + f * 2 * np.pi / frames, facets) * 6 - 5, 0, 1)
+        lit = .2 + .62 * np.clip(facing(p, UPPER_LEFT, facets), 0, 1) ** 1.5 + .5 * glint
+        shell(p, radius, np.clip(lit, 0, 1), inks, 1.0 if facets else .9, facets)
         out.append(p.image())
     return out
 
 
-def shield_hit(size, radius, inks):
-    """Eight headings of five frames: the rim flares where it is struck and a ring runs across the bubble's skin."""
+def shield_hit(size, radius, inks, facets=0):
+    """Eight headings of five frames. A bubble flares where it is struck and a ring runs across its skin; a mirror lights the plate that
+    took the shot and the plates beside it."""
     out = []
     for k in range(8):
         a = k * np.pi / 4
         ux, uy = np.sin(a), -np.cos(a)
         for f in range(5):
             p = Plate(size, size)
-            angle = np.arccos(np.clip((p.x * ux + p.y * uy) / (np.hypot(p.x, p.y) + 1e-6), -1, 1))
-            spread = .55 + f * .42
-            lit = np.clip(1.25 - angle / spread, 0, 1) * (1 - f * .17)
-            inside = np.hypot(p.x, p.y) < radius - .5
-            away = np.hypot(p.x - ux * radius, p.y - uy * radius)
-            ring = 3 + f * 6.2
-            if f < 4:
-                cells = np.abs(np.sin(p.x * .9 + p.y * .52)) + np.abs(np.sin(p.y * 1.04)) > .55 + f * .28
-                p.paint(inside & (np.abs(away - ring) < 1.5 - f * .22) & cells, inks[0] if f > 1 else inks[1])
-            shell(p, radius, lit, inks, 1.35 - f * .1)
+            if facets:
+                square = facing(p, np.arctan2(uy, ux), facets)
+                lit = np.where(square > .95, 1 - f * .12, np.where(square > .6, .7 - f * .15, .3 - f * .07))
+            else:
+                angle = np.arccos(np.clip((p.x * ux + p.y * uy) / (np.hypot(p.x, p.y) + 1e-6), -1, 1))
+                lit = np.clip(1.25 - angle / (.55 + f * .42), 0, 1) * (1 - f * .17)
+                inside = np.hypot(p.x, p.y) < radius - .5
+                away = np.hypot(p.x - ux * radius, p.y - uy * radius)
+                if f < 4:
+                    cells = np.abs(np.sin(p.x * .9 + p.y * .52)) + np.abs(np.sin(p.y * 1.04)) > .55 + f * .28
+                    p.paint(inside & (np.abs(away - 3 - f * 6.2) < 1.5 - f * .22) & cells, inks[0] if f > 1 else inks[1])
+            shell(p, radius, lit, inks, 1.35 - f * .1, facets)
             if f < 2:
-                p.dot(ux * radius, uy * radius, 3.4 - f * 1.4, inks[1])
-                p.dot(ux * radius, uy * radius, 2.3 - f * 1.2, inks[2])
+                near = radius * (np.cos(np.pi / 8) if facets else 1)
+                p.dot(ux * near, uy * near, 3.4 - f * 1.4, inks[1])
+                p.dot(ux * near, uy * near, 2.3 - f * 1.2, inks[2])
             out.append(p.image())
     return out
 
