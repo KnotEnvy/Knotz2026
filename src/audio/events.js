@@ -17,7 +17,6 @@ function explode(c, e, g) {
 }
 function pickup(c, e) {
   c.play(PICKUP[e.value] ?? 'pick.score', { x: e.x });
-  if (e.value === 'sidewinder' || e.value === 'signature') c.play('boss.open', { x: e.x, gain: -9, delay: 0.1, rate: 1.4 });
 }
 const LET_GO = 0.17, SETTLE = 4;
 class Trigger {
@@ -51,12 +50,12 @@ export const HANDLERS = {
   graze: p('graze'), wakeReady: p('wake.ready'), roll: (c, e) => c.has('wakeRoll') || c.play('roll', { x: e.x }), wakeRoll: p('roll.wake'), wakeConvert: (c, e) => c.play('convert', { x: e.x, rate: step(c.chain++) }),
   bomb: (c, e) => c.play('bomb.' + (e.value === 'barrier' || e.value === 'storm' ? e.value : 'nova'), { x: 270 }),
   wave: (c, e) => { const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = c.wing = -c.wing; c.play(name, { delay: 0.35, sweep: [-0.7 * side, 0.6 * side] }); c.play('flyby.light', { delay: heavy ? 1 : 0.75, sweep: [0.7 * side, -0.5 * side], gain: -2, rate: 1.12 }); },
-  flank: (c, e) => { c.play('alert.flank', { x: 270 }); for (const side of [-1, 1]) c.play('flyby.light', { sweep: [0.85 * side, 0], delay: side > 0 ? 0.3 : 0.06, gain: 3 }); void e; },
-  lane: p('alert.lane', { x: 270 }), lanceLock: p('alert.lock'), laserWarn: p('alert.charge'), empCharge: p('alert.charge'), flakMark: p('alert.lane', { x: 270 }), lanceFire: p('beam.fire'), laserFire: p('beam.fire'), lanceCancel: p('boss.open'),
+  flank: c => { for (const side of [-1, 1]) c.play('flyby.light', { sweep: [0.85 * side, 0], delay: side > 0 ? 0.3 : 0.06, gain: 3 }); },
+  lane: p('alert.lane', { x: 270 }), lanceLock: p('alert.charge'), laserWarn: p('alert.charge'), empCharge: p('alert.charge'), flakMark: p('alert.lane', { x: 270 }), lanceFire: p('beam.fire'), laserFire: p('beam.fire'), lanceCancel: p('boss.open'),
   bossEnter: p('boss.enter', { x: 270 }), bossPhase: p('boss.phase'), bossGuard: p('boss.guard'), bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }), bossShot: (c, e, g) => c.play(g.stage === 2 ? 'aurelia.shot' : 'boss.shot', { x: e.x }), bossDown: p('boom.boss', { x: 270 }),
   reactorOpen: p('reactor.open'), coreExposed: p('boss.open'), reactorBreak: p('reactor.break'), broadside: p('boss.shot', { gain: 3 }), gunnerFire: p('shot.fan'), echoFire: p('shot.fast'), flakBurst: p('boom.small'), mineBurst: p('boom.medium'), empPulse: p('boss.phase', { gain: -3 }),
   hullEnter: p('flyby.heavy'), foundryEnter: p('flyby.heavy'), stationEnter: p('flyby.heavy'), satelliteEnter: p('flyby.heavy'), boxEnter: p('flyby.heavy'), squadronEnter: p('flyby.light'), skyAceDodge: p('flyby.light', { rate: 1.3 }), droneLaunch: p('sidewinder', { gain: -3 }),
-  hullDown: p('boom.huge'), foundryDown: p('boom.huge'), stationDown: p('boom.huge'), wingBreak: p('boom.huge', { delay: 0.5 }), mirrorShatter: p('shield.break', { delay: 0.3 }), scavengerSteal: p('salvage.lost'), scavengerEscape: p('salvage.lost'), scavengerDrop: p('drop'), tetherLaunch: p('alert.flank'), tetherCut: p('salvage.get'), tetherLost: p('salvage.lost'), sovereignGrow: p('boss.guard'), mirrorCopy: p('shot.fast'), echoSpawn: p('shot.fast'), shardBreak: p('intercept'),
+  hullDown: p('boom.huge'), foundryDown: p('boom.huge'), stationDown: p('boom.huge'), wingBreak: p('boom.huge', { delay: 0.5 }), mirrorShatter: p('shield.break', { delay: 0.3 }), scavengerSteal: p('salvage.lost'), scavengerEscape: p('salvage.lost'), scavengerDrop: p('drop'), tetherLaunch: p('flyby.light', { rate: 0.8 }), tetherCut: p('salvage.get'), tetherLost: p('salvage.lost'), sovereignGrow: p('boss.guard'), mirrorCopy: p('shot.fast'), echoSpawn: p('shot.fast'), shardBreak: p('intercept'),
 };
 export const PRIORITY = new Set(['playerHit', 'lifeLost', 'bomb', 'shieldBreak', 'shieldHit', 'lane', 'flank', 'lanceLock', 'lanceFire', 'laserWarn', 'empCharge', 'flakMark', 'bossEnter', 'bossPhase', 'bossDown', 'pickup', 'powerUp', 'extend', 'squadronBonus', 'roll', 'wakeRoll', 'arsenalScatter', 'shoot']);
 export const QUIET = new Set(['hit', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete', 'turretDown', 'bayDown', 'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain']);
@@ -77,7 +76,7 @@ export class Events {
     if (!s.live) { this.voices.stop(this.siren, t, 0.02); this.siren = null; this.trigger.release(t, true); return; }
     this.trigger.follow(game.player, t);
     if (s.warning >= 0 && s.warning < 0.95) { if (!this.siren) this.siren = this.play('alert.boss', { x: 270, offset: s.warning > 0.02 ? s.warning * 3.2 : 0 }); } else this.siren = null;
-    if (s.critical) this.play('critical', { x: 270 });
+    if (s.critical && !this.wasCritical) this.play('critical', { x: 270, delay: 0.35 }); this.wasCritical = s.critical;
     const strike = lightningAt(s.time, s.stage); if (!strike) this.strike = null; else if (strike.id !== this.strike) { this.strike = strike.id; this.play('thunder', { x: strike.x * 540, delay: 0.15 + strike.distance * 1.5, gain: -7 * strike.distance }); }
     if (s.boss || !(dt > 0)) return;
     const seen = {};

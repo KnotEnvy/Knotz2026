@@ -1,12 +1,12 @@
 import { MANIFEST } from './manifest.js';
-import { CUES } from './cues.js';
+import { CUES, GROUPS, groupOf } from './cues.js';
 import { amp } from './mixer.js';
 
 export const MAX_VOICES = 48;
 export const panOf = x => Math.max(-1, Math.min(1, ((Number.isFinite(x) ? x : 270) - 270) / 270)) * 0.62;
 
 export class Voices {
-  constructor(ctx, mixer, bank) { this.ctx = ctx; this.mixer = mixer; this.bank = bank; this.live = []; this.last = new Map(); this.takes = new Map(); this.seed = 2026; }
+  constructor(ctx, mixer, bank) { this.ctx = ctx; this.mixer = mixer; this.bank = bank; this.live = []; this.last = new Map(); this.takes = new Map(); this.seed = 2026; this.heat = 0; }
   random() { this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0; return this.seed / 4294967296; }
   take(name, count) {
     if (count < 2) return 0;
@@ -20,6 +20,13 @@ export class Voices {
     const t = now + delay;
     if (t - (this.last.get(name) ?? -Infinity) < (cue.gap ?? 0)) return null;
     this.last.set(name, t);
+    const kind = groupOf(name), rule = GROUPS[kind];
+    if (rule) {
+      const others = this.live.filter(v => v.kind === kind && !v.stopped);
+      if (rule.most && others.length >= rule.most) this.stop(others[0], now, 0.03);
+      if (rule.hush) gain -= rule.hush * this.heat;
+      if (rule.shorten) for (const v of others) if (t - v.start > rule.shorten && CUES[v.name].level <= cue.level + 4) this.stop(v, t, 0.14);
+    }
     const same = this.live.filter(v => v.name === name && !v.stopped);
     if (same.length >= cue.max) this.stop(same[0], now, 0.012);
     if (this.live.length >= MAX_VOICES) { const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'ui'); if (!spare) return null; this.stop(spare, now, 0.012); }
@@ -33,7 +40,7 @@ export class Voices {
     const from = entry.start + at;
     if (data.loop) { source.loop = true; source.loopStart = from; source.loopEnd = from + seconds; level.gain.value = 0; level.gain.setTargetAtTime(amp(cue.level + trim + gain), t, hold || 0.02); source.start(t, from + this.random() * seconds); }
     else source.start(t, from + offset, seconds - offset);
-    const voice = { name, bus: cue.bus, source, level, pan, base: cue.level + trim, held: Boolean(data.loop), start: t, end: data.loop ? Infinity : t + (seconds - offset) / speed, stopped: false };
+    const voice = { name, kind, bus: cue.bus, source, level, pan, base: cue.level + trim, held: Boolean(data.loop), start: t, end: data.loop ? Infinity : t + (seconds - offset) / speed, stopped: false };
     source.onended = () => { source.disconnect(); level.disconnect(); pan.disconnect(); };
     this.live.push(voice);
     if (cue.duck) this.mixer.duck(cue.duck, now);
