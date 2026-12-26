@@ -93,11 +93,11 @@ const settle = (out, len, cross, ...bands) => { eq(out, ...bands); return normal
 function maelstrom() {
   const len = 16, cross = 4, r = rng('maelstrom'), n = secs(len + cross), out = two(n), turn = 8, gale = gusts(n, r, 0.12, 0.3);
   const race = noise(n, r, 'pink'), deep = noise(n, r, 'brown'); eq(race, ['hp', 120, 0.6], ['lp', 1500, 0.6]); eq(deep, ['hp', 45, 0.6], ['lp', 260, 0.6]);
-  for (let i = 0; i < n; i++) { const a = TAU * i / SR / turn, near = 0.55 + 0.45 * Math.sin(a), pan = Math.cos(a) * 0.8, g = pans(pan); for (let c = 0; c < 2; c++) out[c][i] += race[i] * near ** 1.5 * g[c] * 0.26 + deep[i] * (0.4 + 0.2 * near); }
+  for (let i = 0; i < n; i++) { const a = TAU * i / SR / turn, near = 0.55 + 0.45 * Math.sin(a), pan = Math.cos(a) * 0.8, g = pans(pan); for (let c = 0; c < 2; c++) out[c][i] += race[i] * near ** 1.5 * g[c] * 0.26 + deep[i] * (0.13 + 0.07 * near); }
   for (let c = 0; c < 2; c++) { const wind = noise(n, r); sweepFilter(wind, 'bp', t => 330 + 240 * gale[Math.min(n - 1, Math.round(t * SR))], 0.85); for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] ** 2 * 0.045; }
-  for (let c = 0; c < 2; c++) { const pipe = hollow(n, r, [[98, 1.3, 14], [146, 1, 16], [233, 0.7, 18], [294, 0.45, 20]], gusts(n, r, 0.3, 0.15), 3.4); for (let i = 0; i < n; i++) out[c][i] += pipe[i]; }
+  for (let c = 0; c < 2; c++) { const pipe = hollow(n, r, [[98, 0.6, 14], [146, 0.9, 16], [233, 0.9, 18], [294, 0.6, 20]], gusts(n, r, 0.3, 0.15), 3.4); for (let i = 0; i < n; i++) out[c][i] += pipe[i]; }
   const drip = two(n); for (let t = 0.4; t < len + cross - 0.3; t += 0.5 + r() * 1.7) { const f = 700 + 900 * r(), b = new Float32Array(secs(0.12)); let p = 0; for (let i = 0; i < b.length; i++) { const q = i / SR; p += f * (1 + 2 * q) / SR; b[i] = Math.sin(TAU * p) * (1 - exp(q, 0.002)) * exp(q, 0.03) * 0.42; } for (const [k, side] of [0, 1, 2, 3].map(k => [k, r.bi() * 0.9])) drop(drip, b, t + 0.31 * k, 0.55 ** k, side); }
-  const wet = reverb(drip, 'hall', 1); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += drip[c][i] * 0.4 + wet[c][i]; return settle(out, len, cross, ['hp', 60, 0.7], ['pk', 1300, 0.7, 3], ['lp', 5200, 0.6]);
+  const wet = reverb(drip, 'hall', 1); for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c][i] += drip[c][i] * 0.4 + wet[c][i]; return settle(out, len, cross, ['hp', 85, 0.7], ['pk', 1300, 0.7, 3], ['lp', 5200, 0.6]);
 }
 function swell() {
   const len = 18, cross = 4, total = len + cross, r = rng('swell'), n = secs(total), out = two(n), gale = gusts(n, r, 0.28, 0.2), at = t => Math.min(n - 1, Math.round(t * SR));
@@ -106,17 +106,18 @@ function swell() {
     sweepFilter(wind, 'lp', t => 260 + 620 * gale[at(t)], 0.25);
     sweepFilter(howl, 'bp', t => 330 + 420 * gale[at(t)] ** 1.4 + 25 * Math.sin(TAU * 0.6 * t + c), 0.94);
     sweepFilter(whistle, 'bp', t => 780 + 760 * gale[at(t)] ** 1.4, 0.95);
-    eq(rain, ['hp', 1500, 0.6], ['pk', 3600, 0.7, 4]);
+    eq(rain, ['hp', 900, 0.6], ['pk', 1800, 0.7, 3], ['lp', 3800, 0.6]);
     for (let i = 0; i < n; i++) out[c][i] += wind[i] * gale[i] * 0.4 + howl[i] * gale[i] ** 2 * 1.9 + whistle[i] * gale[i] ** 3 * 0.8 + rain[i] * sheet[i] * 0.2;
   }
   for (let t = 0.02; t < total - 0.1; t += -Math.log(1 - r()) / 55) {
-    const b = noise(secs(0.02), r), g = 0.1 + 0.4 * r() ** 3;
-    for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.0018) * g;
+    const b = noise(secs(0.03), r), g = 0.1 + 0.4 * r() ** 3;
+    eq(b, ['lp', 3200, 0.6]);
+    for (let i = 0; i < b.length; i++) b[i] *= exp(i / SR, 0.004) * g;
     drop(out, b, t, 1, r.bi());
   }
   for (let t = 1.2; t < total - 3.4; t += 3.8 + r() * 2) drop(out, breaker(r, 1 + 0.4 * r()), t, 1.5, r.bi() * 0.75);
   for (const [t, g, pan] of [[0.6, 1.5, -0.6], [8.2, 1.1, 0.7], [13.4, 1.6, 0.2]]) drop(out, thunder(r)[0], t, g * 0.6, pan);
-  return settle(out, len, cross, ['hp', 48, 0.7], ['lp', 6000, 0.6]);
+  return settle(out, len, cross, ['hp', 48, 0.7], ['lp', 5200, 0.6]);
 }
 function burner(r) {
   const len = 1.9, b = noise(secs(len), r, 'pink'), lick = gusts(b.length, r, 9, 0.35);
