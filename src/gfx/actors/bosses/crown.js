@@ -344,7 +344,7 @@ function shock(v, x, y, t, wide) {
 
 effect('bossDown', (e, view) => {
   if (e.value !== 3 || !king) return;
-  const s = king, { fx } = view, still = { age: 99, phase: 3, flash: 0, guard: false, lance: null, tell: null }, HOLD = 1.5;
+  const s = king, { fx } = view, still = { age: 99, phase: 3, flash: 0, guard: false, lance: null, tell: null }, HOLD = 1.3;
   const [ex, ey] = HULL.point('eye'), parts = BREAKUP.map(p => ({ ...p, x: s.x, y: s.y, age: 0, orb: p.sprite === PIECE.iris ? [ex, ey] : null }));
   const feet = [180, 144, 216, 108, 252, 72, 288, 0].map(deg => 'tip_' + deg);
   king = null;
