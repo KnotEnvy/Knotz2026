@@ -12,7 +12,12 @@ SIZE = (244, 140)
 PIVOT = (122, 72)
 W, H = SIZE
 YY, XX = np.mgrid[0:H, 0:W]
-RX, RY = XX + .5 - PIVOT[0], YY + .5 - PIVOT[1]
+REST = (XX + .5 - PIVOT[0], YY + .5 - PIVOT[1])
+RX, RY = REST
+POSE = None
+POSES = (-1, 0, 1)
+WRIST, REACH, SWEEP, SQUEEZE = 70.0, 50.0, 4.5, .05
+CACHE = {}
 STATES = ("intact", "hurt", "ruin")
 LAYERS = ["hull", "damage", "canopy", "guns", "markings", "glow"]
 
@@ -30,10 +35,9 @@ TONE = {"hand": {-1: 5, 1: 3}, "arm": {-1: 4, 1: 5}, "rear": {-1: 3, 1: 4}, "ban
 
 HOLES = {
     "hurt": [
-        [(-44, 40), (-44, -6), (-40, -9), (-37, -5), (-33, -12), (-30, -18), (-26, -11), (-23, -13), (-23, 40)],
-        [(73, -30), (80, -33), (87, -32), (93, -25), (90, -17), (84, -11), (77, -13), (71, -20)],
-        [(-8, -13), (-3, -17), (3, -14), (9, -16), (10, -4), (6, 5), (-1, 3), (-7, 7), (-11, -2)],
-        [(29, -35), (38, -38), (46, -39), (50, -33), (45, -29), (37, -30), (32, -28)],
+        [(-51, 40), (-51, -7), (-46, -13), (-41, -9), (-35, -21), (-29, -15), (-22, -19), (-16, -9), (-16, 40)],
+        [(65, -33), (72, -38), (84, -38), (97, -30), (95, -12), (77, -1), (66, -9), (63, -22)],
+        [(-11, -22), (-4, -28), (2, -22), (5, -12), (12, -9), (13, -2), (11, 6), (3, 9), (-4, 6), (-10, 8), (-13, -6)],
     ],
     "ruin": [
         [(-51, 40), (-51, -14), (-45, -22), (-38, -19), (-30, -24), (-22, -20), (-16, -22), (-16, 40)],
@@ -48,7 +52,7 @@ HOLES = {
     ],
 }
 SNAPPED = {
-    "hurt": {("east", 1): .55, ("east", 3): .3, ("west", 2): .7, ("tail", 3): .5},
+    "hurt": {("east", 1): .34, ("east", 2): .2, ("east", 3): 0, ("east", 4): 0, ("tail", 3): .45, ("tail", 4): 0},
     "ruin": {("east", 0): .62, ("east", 1): .2, ("east", 2): .5, ("east", 3): 0, ("east", 4): 0, ("west", 1): .4, ("west", 2): .45, ("west", 3): 0,
              ("west", 4): .25, ("tail", 0): .3, ("tail", 3): .2, ("tail", 4): 0},
 }
@@ -56,6 +60,48 @@ SNAPPED = {
 
 def model():
     return Model()
+
+
+def pose(forward=None, back=None, key=None):
+    """Draw everything after this in another attitude: forward takes a point of the resting bird to where it now is,
+    back takes the whole pixel grid to where it came from."""
+    global RX, RY, POSE
+    POSE = (forward, key) if forward else None
+    RX, RY = back(*REST) if back else REST
+
+
+def flex(k):
+    """The hands of a gliding bird are never still: k = -1 carries the primaries forward, 1 sweeps them back and in."""
+    scale = 1 - SQUEEZE * max(k, 0)
+
+    def forward(x, y):
+        ax = abs(x)
+        if ax <= WRIST or not k:
+            return x, y
+        return np.sign(x) * (WRIST + (ax - WRIST) * scale), y + k * SWEEP * ((ax - WRIST) / REACH) ** 1.5
+
+    def back(x, y):
+        ax = np.abs(x)
+        rest = WRIST + (ax - WRIST) / scale
+        out = ax > WRIST
+        return np.where(out, np.sign(x) * rest, x), np.where(out, y - k * SWEEP * (np.clip(rest - WRIST, 0, None) / REACH) ** 1.5, y)
+    pose(forward, back, ("flex", k)) if k else pose()
+
+
+def turn(side, degrees, narrow, pitch=1.0):
+    """A wing torn off and falling: swung back about its root and seen more and more edge on."""
+    a = np.radians(degrees) * side
+    c, sn = np.cos(a), np.sin(a)
+    rx, ry = 14 * side, -10
+
+    def forward(x, y):
+        dx, dy = (x - rx) * narrow, (y - ry) * pitch
+        return rx + dx * c - dy * sn, ry + dx * sn + dy * c
+
+    def back(x, y):
+        dx, dy = x - rx, y - ry
+        return rx + (dx * c + dy * sn) / narrow, ry + (-dx * sn + dy * c) / pitch
+    pose(forward, back, ("turn", side, degrees, narrow, pitch))
 
 
 def mask(points):
@@ -67,6 +113,8 @@ def flip(points, side):
 
 
 def at(x, y):
+    if POSE:
+        x, y = POSE[0](x, y)
     return int(np.floor(PIVOT[0] + x)), int(np.floor(PIVOT[1] + y))
 
 
@@ -160,6 +208,13 @@ def well(name):
 
 def skin(state="intact"):
     """The enamel still on the frame: big quiet planes, each folded a different way to the light, seams only where plates end."""
+    key = ("skin", state, POSE and POSE[1])
+    if key not in CACHE:
+        CACHE[key] = paint_skin(state)
+    return CACHE[key].copy()
+
+
+def paint_skin(state):
     lv = np.full((H, W), -1)
     snapped = SNAPPED.get(state, {})
     for name, plate, tone in plan():
@@ -232,6 +287,13 @@ def put(iron, a, b, key, only=None):
 def truss():
     """What the enamel hides: ribs and spars in soot iron, and the channels the metal runs in. Returns the iron and,
     for every channel pixel, how far the metal has come from the spine."""
+    key = ("truss", POSE and POSE[1])
+    if key not in CACHE:
+        CACHE[key] = build_truss()
+    return CACHE[key][0].copy(), CACHE[key][1].copy()
+
+
+def build_truss():
     iron = np.full((H, W), "", object)
     run = np.full((H, W), -1.0)
     whole = skin() != -1
@@ -248,9 +310,10 @@ def truss():
             d = np.array([tip[0] - base[0], tip[1] - base[1]], float)
             d /= np.linalg.norm(d)
             u = (x - base[0]) * d[0] + (RY - base[1]) * d[1]
-            reach = np.hypot(tip[0] - base[0], tip[1] - base[1])
-            vane = mask(quill(base, tip, half - 1.6, side)) & inner & (np.floor(u + n) % 4 < 2) & (noise(np.floor(u), n, side) > (u / reach - .45))
-            iron[vane] = "a"
+            burnt = (.96, .7, .86, .52, .74)[n] if side > 0 else (.9, .8, .58, .95, .66)[n]
+            blade = mask(quill(base, tip, half - 1.7, side, cut=burnt)) & inner
+            iron[blade] = "a"
+            iron[blade & ~ndimage.binary_erosion(blade) & (u > 8)] = "b"
 
         def p(x, y):
             return (x * side - (.5 if side < 0 else 0), y)
@@ -264,7 +327,11 @@ def truss():
                 a, b = (mid, fold) if k % 2 else (fold, mid)
                 put(iron, p(x, a), p(x + 6, b), "h", wing)
         for x in range(FIRST, LAST, FEATHER):
-            put(iron, p(x + 3.5, along(FOLD, x + 3.5)), p(x + 3.5, feather_end(x + 3.5) - 1), "i", inner)
+            put(iron, p(x + 4.5, along(FOLD, x + 3.5)), p(x + 4.5, feather_end(x + 3.5) - 1), "h", inner)
+            for px, py in navy.line(at(*p(x + 3.5, along(FOLD, x + 3.5) + 2)), at(*p(x + 3.5, feather_end(x + 3.5) - 2))):
+                if inner[py, px]:
+                    iron[py, px] = "run"
+                    run[py, px] = x + (py - PIVOT[1] + 30)
         for (x0, y0), (x1, y1) in zip(FOLD, FOLD[1:]):
             put(iron, p(x0, y0), p(x1, y1), "i", wing)
             put(iron, p(x0, y0 + 1), p(x1, y1 + 1), "g", wing)
@@ -292,18 +359,20 @@ def truss():
                     run[y, x] = HUB[0] + np.hypot(x - PIVOT[0] - HUB[0] * side, y - PIVOT[1] - HUB[1])
     floor = spine & inner & (RY > -34)
     iron[floor] = "a"
-    iron[floor & (YY % 4 == 0)] = "b"
+    iron[floor & (np.floor(RY) % 4 == 0)] = "b"
     iron[floor & (np.abs(RX) > 2.5) & (np.abs(RX) < 3.5)] = "i"
     for n, (base, tip, half) in enumerate(TAIL):
         d = np.array([tip[0] - base[0], tip[1] - base[1]], float)
         d /= np.linalg.norm(d)
         u = (RX - base[0]) * d[0] + (RY - base[1]) * d[1]
-        iron[mask(quill(base, tip, half - 1.6)) & inner & (np.floor(u + n) % 4 < 2) & (u < 16 + n % 2 * 5)] = "a"
+        blade = mask(quill(base, tip, half - 1.7, cut=(.8, .55, .9, .62, .75)[n])) & inner
+        iron[blade] = "a"
+        iron[blade & ~ndimage.binary_erosion(blade)] = "b"
         put(iron, (0, 33), (tip[0], tip[1] - 2), "i", inner)
     trough = floor & (np.abs(RX) < 2.5) & (RY > -30) & (RY < 33)
     iron[trough] = "run"
     run[trough] = (RY[trough] + 30) * .8
-    tie = trough & (YY % 6 == 1)
+    tie = trough & (np.floor(RY) % 6 == 1)
     iron[tie] = "i"
     run[tie] = -1
     return iron, run
@@ -325,33 +394,40 @@ def exposed(state):
         lv[gone] = -1
     bare = whole & (lv == -1)
     near = ndimage.binary_dilation(bare, iterations=3) & (lv >= 0)
-    lv[near & (noise(XX, YY, 3) > .6) & (lv > 3)] -= 1
+    grain = (np.floor(RX), np.floor(RY))
+    lv[near & (noise(*grain, 3) > .6) & (lv > 3)] -= 1
     near = ndimage.binary_dilation(bare, iterations=1) & (lv >= 0)
-    lv[near & (noise(XX, YY, 5) > .5)] = 2
+    lv[near & (noise(*grain, 5) > .5)] = 2
     rims(lv)
     for name in BAYS:
         lv[well(name) & whole] = -2
     return lv, bare
 
 
+def lit(state):
+    """One state in the present pose."""
+    iron, run = truss()
+    r = sky.blank(W, H)
+    lv, bare = exposed(state)
+    for y, x in zip(*np.nonzero(lv >= 0)):
+        sky.paint(r, x, y, str(int(lv[y, x])))
+    for y, x in zip(*np.nonzero(bare & (iron != ""))):
+        if iron[y, x] == "run":
+            mid = abs(RX[y, x])
+            sky.paint(r, x, y, "P" if mid > 2.5 else "O" if mid > 1.5 else "Q" if (y // 2) % 3 else "P", "glow")
+        else:
+            sky.paint(r, x, y, iron[y, x], "damage")
+    fittings(r, lv)
+    return r
+
+
 def frames():
     out = []
-    iron, run = truss()
     for state in STATES:
-        r = sky.blank(W, H)
-        lv, bare = exposed(state)
-        for y, x in zip(*np.nonzero(lv >= 0)):
-            sky.paint(r, x, y, str(int(lv[y, x])))
-        for y, x in zip(*np.nonzero(lv == -2)):
-            sky.paint(r, x, y, "a")
-        for y, x in zip(*np.nonzero(bare & (iron != ""))):
-            if iron[y, x] == "run":
-                mid = abs(x + .5 - PIVOT[0])
-                sky.paint(r, x, y, "P" if mid > 2.5 else "O" if mid > 1.5 else "Q" if (y // 2) % 3 else "P", "glow")
-            else:
-                sky.paint(r, x, y, iron[y, x], "damage")
-        fittings(r, lv)
-        out.append(r)
+        for k in POSES:
+            flex(k)
+            out.append(lit(state))
+    pose()
     return out
 
 
@@ -372,7 +448,7 @@ def jobs(craft):
     parts = importlib.import_module("craft.halcyon_parts")
 
     def hull():
-        craft("halcyon", "bosses", [100] * 3, [(n, k, k) for k, n in enumerate(STATES)], LAYERS, pivots=[("pivot", [(0, *PIVOT)])], colours=sky.COLOURS)
+        craft("halcyon", "bosses", [100] * 9, [(n, k * 3, k * 3 + 2) for k, n in enumerate(STATES)], LAYERS, pivots=[("pivot", [(0, *PIVOT)])], colours=sky.COLOURS)
 
     out = {"halcyon": hull}
     for name, (size, pivot, durations, tags) in parts.SHEETS.items():
