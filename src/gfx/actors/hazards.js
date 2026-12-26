@@ -1,53 +1,31 @@
 import { art } from '../core/atlas.js';
-import { FLIP, color, crop } from '../core/batch.js';
+import { FLIP, crop } from '../core/batch.js';
 import { noise } from '../core/math.js';
 import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
 
-const WARN = color('#ff5548'), HOT = color('#ffffff');
-const EMP = art('bosses/halcyon_emp');
-
-const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, COMMIT = 0.26, BURST = 33, TICKS = 38,
-  EMBER = color('#8c2f3c'), SOOT = color('#2a1030'), FLARE = color('#ffc0a0');
-
-function chevron(layer, x, y, dx, dy, tint) {
-  for (let k = -4; k <= 4; k++) {
-    const back = Math.abs(k);
-    layer.rect(x + (dx ? -dx * back : k), y + (dy ? -dy * back : k), 2, 2, tint);
-  }
-}
+const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint');
+const WARMUP = 0.28, COMMIT = 0.26, CHASE = [2, 1, 0, 0];
 
 function tells(view) {
   for (const t of view.game.tells) {
-    const beat = Math.floor(t.age / 0.09), x = view.px(t.x), y = view.px(t.y);
-    for (let k = 0; k < 3; k++) if ((beat - k + 6) % 4 < 2) chevron(view.over, x + t.dx * k * 6, y + t.dy * k * 6, t.dx, t.dy, WARN);
-    if (t.spread)
-      for (let k = t.spread / 2; k > 12; k -= 9) for (const side of [-1, 1]) view.over.rect(x + side * k, y, 4, 2, WARN, beat % 2 ? 255 : 120);
+    const beat = Math.floor(t.age / 0.09), x = view.px(t.x), y = view.px(t.y), flags = t.dx < 0 ? FLIP : 0,
+      [first] = TELL.tag(t.dx ? 'side' : t.dy > 0 ? 'down' : 'up'), half = (t.spread || 0) / 2;
+    for (let k = 0; k < 3; k++) view.over.sprite(TELL, first + CHASE[(((beat - k) % 4) + 4) % 4], x + t.dx * k * 7, y + t.dy * k * 7, flags);
+    if (half > 12)
+      for (const side of [-1, 1]) view.over.sprite(TELL, first + CHASE[(((beat - 2) % 4) + 4) % 4], x + side * half * Math.abs(t.dy) + t.dx * 14, y + side * half * Math.abs(t.dx) + t.dy * 14, flags);
   }
 }
 
 function flak(h, view) {
-  const { low } = view, y = view.px(h.y), near = Math.min(1, h.age / h.warn), last = h.warn - h.age < COMMIT;
-  const off = Math.round(4 + (BURST - 4) * (1 - near)), dash = 4 + Math.round(near * 4), tint = last ? FLARE : WARN;
-  let from = 0;
-  for (const gap of [...h.gaps, 0].sort((a, b) => (a || 1e4) - (b || 1e4))) {
-    const to = gap ? view.px(gap - h.gapW / 2) : 270;
-    for (let x = from; x < to; x += 10) {
-      const wide = Math.min(dash, to - x);
-      low.rect(x, y + 1, wide, 1, SOOT);
-      low.rect(x, y, wide, 1, tint);
-    }
-    for (let x = from + 9; x < to - 6; x += 38) for (const side of [-1, 1]) low.rect(x, y + side * BURST, 5, 1, EMBER);
-    const count = Math.max(1, Math.round((to - from) / TICKS));
-    for (let i = 0; i < count && to - from > 8; i++) {
-      const x = Math.round(from + ((i + 0.5) * (to - from)) / count);
-      for (const side of [-1, 1])
-        for (let k = -2; k <= 2; k++) low.rect(x + k, y + side * (off + Math.abs(k)) - (side < 0 ? 1 : 0), 1, 2, tint);
-    }
-    if (from) low.rect(from, y - 2, 1, 5, HOT);
-    if (gap) low.rect(to - 1, y - 2, 1, 5, HOT);
-    from = view.px(gap + h.gapW / 2);
+  const { low, light, time } = view, y = view.px(h.y), last = h.warn - h.age < COMMIT, beat = Math.floor(time * 11),
+    [first] = FUSE.tag(last ? 'last' : h.age > h.warn * 0.45 ? 'near' : 'far');
+  for (let at = 12, k = 0; at <= 528; at += 26, k++) {
+    const reach = Math.min(...h.gaps.map(gap => Math.abs(at - gap))) - h.gapW / 2;
+    if (reach < 0 || h.age < reach / 1400) continue;
+    low.sprite(FUSE, first + (noise(k, beat) < 0.5 ? 0 : 1), view.px(at), y);
+    if (last && k % 3 === 0) light.add(view.px(at), y, 34, '#ffb842', 0.45);
   }
 }
 
@@ -57,10 +35,8 @@ function warmups(view) {
     if (e.dead || e.hidden || !(e.fireAt < 90) || telling(e, view.time)) continue;
     const left = e.fireAt - e.age;
     if (left < 0 || left > WARMUP || !game._mayFire(e, p)) continue;
-    const at = view.mounts.get(e.id), step = Math.min(2, Math.floor((1 - left / WARMUP) * 3)), x = at?.x ?? view.px(e.x),
-      y = (at?.y ?? view.px(e.y)) + 3;
-    view.over.rect(x - step, y, step * 2 + 1, 1, GLINT[step]);
-    view.over.rect(x, y - step, 1, step * 2 + 1, GLINT[step]);
+    const at = view.mounts.get(e.id), step = Math.min(2, Math.floor((1 - left / WARMUP) * 3));
+    view.over.sprite(GLINT, step, at?.x ?? view.px(e.x), (at?.y ?? view.px(e.y)) + 3, e.id & 1 ? FLIP : 0);
   }
 }
 
@@ -158,15 +134,14 @@ function strikes(view, g) {
 
 function sweeping(h, view, g) {
   const kind = KINDS.sweep, layer = view.bullets, across = (angle, down) => g.x + ((down - g.y) * Math.cos(angle)) / Math.sin(angle);
-  leaning(layer, kind.lean, 'far', 0, { ...g, angle: h.angle1 });
   if (!kind.light.length) return;
-  const [mote] = kind.light.tag('mote');
-  for (let down = Math.round(g.y) + 60, row = 0; down < 440; down += 44, row++) {
+  const [spark] = kind.light.tag('spark');
+  for (let down = Math.round(g.y) + 46, row = 0; down < 440; down += 30, row++) {
     const from = across(h.angle, down), to = across(h.angle1, down);
     if (Math.abs(to - from) < 14) continue;
-    for (let k = 0; k < 3; k++) {
-      const u = (h.age * 0.9 + row * 0.37 + k / 3) % 1;
-      layer.sprite(kind.light, mote + (u < 0.25 ? 0 : u < 0.8 ? 1 : 2), Math.round(from + (to - from) * u), down + ((row + k) % 3) - 1);
+    for (let k = 0; k < 2; k++) {
+      const u = (h.age * 0.8 + noise(row, 3) + k / 2) % 1, run = Math.min(1, u / 0.62);
+      layer.sprite(kind.light, spark + (u < 0.12 ? 0 : run < 1 ? 1 : 2), Math.round(from + (to - from) * run), down + Math.round(noise(row, k + 5) * 12) - 6, to < from ? FLIP : 0);
     }
   }
 }

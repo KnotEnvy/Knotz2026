@@ -189,11 +189,18 @@ def flare(style, frame, seed, size=25):
     return p.image()
 
 
+MOTES = (((2, 2, "warm"), (1, 1, "deep"), (2, 3, "deep")),
+         ((2, 2, "hot"), (1, 1, "body"), (1, 2, "deep"), (3, 2, "body"), (2, 3, "body"), (3, 4, "deep")),
+         ((2, 2, "body"), (1, 1, "deep"), (3, 3, "deep")),
+         ((1, 2, "deep"), (2, 2, "body")),
+         ((0, 2, "deep"), (1, 2, "body"), (2, 2, "warm"), (3, 2, "hot"), (1, 3, "deep")),
+         ((2, 1, "body"), (2, 2, "hot"), (2, 3, "warm"), (3, 2, "deep"), (2, 4, "deep")))
+
+
 def mote(style, frame):
+    """A glint at a beam's source (three frames), then a spark that crosses the sweep: born, running, landed."""
     img = np.zeros((5, 5, 4), np.uint8)
-    for (x, y), ink in {0: {(2, 2): "warm", (1, 2): "deep", (3, 2): "deep", (2, 1): "deep", (2, 3): "deep"},
-                        1: {(2, 2): "hot", (2, 1): "body", (2, 3): "body", (1, 2): "body", (3, 2): "body", (2, 0): "deep", (2, 4): "deep"},
-                        2: {(2, 2): "body", (1, 1): "deep", (3, 3): "deep"}}[frame].items():
+    for x, y, ink in MOTES[frame]:
         img[y, x] = (*rgb(*style[ink]), 255)
     return img
 
@@ -402,9 +409,9 @@ def lattice(name, style, wide=9, seed=11):
 
 
 def lights(path, style, seed):
-    frames = pad([flare(style, f, seed + f) for f in range(3)] + [mote(style, f) for f in range(3)])
+    frames = pad([flare(style, f, seed + f) for f in range(3)] + [mote(style, f) for f in range(6)])
     side = frames[0].shape[0]
-    save(path, frames, [("flare", 0, 2), ("mote", 3, 5)], [60] * 6, (side // 2, side // 2))
+    save(path, frames, [("flare", 0, 2), ("mote", 3, 5), ("spark", 6, 8)], [60] * 9, (side // 2, side // 2))
 
 
 def mirror(seed=23):

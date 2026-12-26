@@ -11,6 +11,7 @@ import spray
 import blast
 import fronts
 import lightning
+import marks
 from palette import ART
 
 INKS = [(f"{r} {i}", c) for ramps in (palette.FLEET, palette.EFFECTS, {k: palette.SECTOR1[k] for k in ("water", "foam")})
@@ -121,4 +122,4 @@ def capsules():
 
 
 JOBS = {"fx/small": small, "fx/pop": pop, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
-        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS}
+        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS, **marks.JOBS}
