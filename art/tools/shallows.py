@@ -424,7 +424,7 @@ def finish(c):
 
 
 def coded(c, tone, net):
-    """What the sea needs to know, packed for the shader: the step of the water ramp and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs up a beach and how hard the swell strikes a rock."""
+    """What the sea needs to know, packed for the shader: the step of the water ramp and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs up a beach, how hard the swell strikes a rock and how hard it breaks on a reef."""
     surf = ndimage.maximum_filter(c.beach, 7) & ~c.land & (c.shore < 11)
     face, *_ = c.facing(ndimage.distance_transform_edt(~c.land) - ndimage.distance_transform_edt(c.land), 3)
     # foam gathers at living rock, and round the foot of a stack but not round its spire
@@ -437,12 +437,14 @@ def coded(c, tone, net):
     rocks = ~c.land & ~surf & ~c.creek & (near < 7) & (c.shore < 7)
     collar = np.where(rocks, np.clip(np.round(3 + face * 4.5), 1, 7), 0).astype(int)
     collar = np.where(rocks & foot, np.maximum(collar, 5), collar)
-    # and on the weather face of the reef, where the distance kept is to the coral
-    swell, coral = ndimage.gaussian_filter(c.surf, 2), ndimage.distance_transform_edt(~c.spur)
-    reef = ~c.land & ~rocks & ~surf & ~c.creek & (coral > 0) & (coral < 5) & (swell > .3) & (c.shore > 8)
-    collar = np.where(reef, np.clip(np.round(swell * 6.5), 1, 6), collar).astype(int)
-    marks = c.wet * 128 + surf * 64 + collar * 8
-    return np.dstack([np.where(c.land, 0, 255 - tone * 8 - net * 4), np.round(np.where(reef, coral, c.shore) / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
+    # and on the weather face of the reef the swell breaks in one line and drains across the coral to its lee: there the
+    # distance kept is the way the wave has come, from five pixels off the coral taken as one mass
+    swell, mass = ndimage.gaussian_filter(c.surf, 2), ndimage.gaussian_filter(c.spur.astype(float), 4) > .22
+    come = 5 + ndimage.distance_transform_edt(mass) - ndimage.distance_transform_edt(~mass)
+    reef = ~c.land & ~rocks & ~surf & ~c.creek & (c.shore > 8) & (come > 0) & (come <= 12.5) & (ndimage.distance_transform_edt(swell <= .3) <= 3)
+    hard = np.where(reef, np.clip(np.round(ndimage.maximum_filter(swell, 15) * 6.5), 1, 7), 0).astype(int)
+    marks = c.wet * 128 + surf * 64 + collar * 8 + hard
+    return np.dstack([np.where(c.land, 0, 255 - tone * 8 - net * 4), np.clip(np.round(np.where(reef, come, c.shore) / 48 * 255), reef, 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
 
 
 def build(props=True):

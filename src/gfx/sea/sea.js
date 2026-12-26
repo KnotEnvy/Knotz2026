@@ -39,6 +39,7 @@ export class Sea {
     this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks, this.froth, this.leaf];
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
+    this.pressed = [];
     this.splatCount = 0;
     this.lands = [];
     this.landCount = 0;
@@ -150,6 +151,7 @@ export class Sea {
     this.left = wrap(across, SIM_W);
     this.top = wrap(this.base[1], SIM_H);
     for (const layer of this.layers) layer.clear();
+    this.pressed.length = 0;
     this.wakeCount = this.landCount = 0;
     const { mountain, roll } = this.state, train = mountain || roll;
     if (train) this.climb = (time * train.speed) / train.length;
@@ -186,6 +188,11 @@ export class Sea {
         if (frame >= 0) marks.sprite(waves, frame, list[i] - across, FIELD_H + scroll + lap * span - list[i + 1]);
       }
     }
+    for (const [sprite, frame, x, y] of this.pressed) marks.sprite(sprite, frame, x, y);
+  }
+
+  press(sprite, x, y) {
+    this.pressed.push([sprite, sprite.at(this.time), x, y]);
   }
 
   at(x, y) {

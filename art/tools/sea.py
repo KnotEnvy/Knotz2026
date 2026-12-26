@@ -5,7 +5,8 @@ slanted lattice that closes over a tile; the game lays it down the whole sea and
 under that pattern: channels and shoals set down by hand along the sector, in half steps of the water ramp, their edges broken
 by the leaves themselves. On it stand a few sets of heavy swells, each a long soft shape a tone lighter above its crest and a
 tone darker below. The shelf keeps its flat steps, pools of sand, a net of light and beds of weed and coral; the dawn lights
-the leaves that face it; and foam is a threshold map of round clumps that the game thins out as it drains.
+the leaves that face it; and foam is a threshold map of round clumps that the game thins out as it drains. Under VESPER lies
+the water her engines press flat.
 """
 
 import numpy as np
@@ -17,17 +18,9 @@ from palette import ART
 CUTS = (20, 90, 150, 186, 204, 228, 244)
 DEEP = 2
 STEPS = 20     # of the water ramp: step 2t + 1 is tone t, the steps between are half tones, step 0 lies under the darkest
-CODES = {".": 0, "x": 1, "o": 2, "O": 3, "*": 4, "w": 5, "W": 6, "X": 7}
-INK = np.array([(k * 30, 0, 0, 255 * (k > 0)) for k in range(8)], np.uint8)
-
-
-def drawing(rows):
-    return np.array([[CODES[c] for c in row] for row in rows])
-
-
-def strip(*frames):
-    wide = max(len(r) for f in frames for r in f)
-    return [drawing([r.ljust(wide, ".") for r in f]) for f in frames]
+# what a mark tells the game of a pixel: 1 a tone darker, 7 half a tone darker, 2 lighter, 3 a lip of light, 4 to 6 foam,
+# 8 pressed flat and a tone darker
+INK = np.array([(k * 30, 0, 0, 255 * (k > 0)) for k in range(9)], np.uint8)
 
 
 WIND = (.35, .94)       # down the wind, one for the sector: crests lie across it, rising to the right
@@ -89,7 +82,6 @@ def swell(half, light, dark, lips):
 
 HEAVY_MS = [300, 300, 640, 640, 640, 420, 360, 300]
 SWELL_MS = [240, 240, 520, 520, 520, 340, 280, 240]
-BREAK_MS = [200, 170, 150, 170, 220, 300, 340, 300]
 
 MARKS = {
     # the heavy swells and the lesser ones that stand with them
@@ -99,41 +91,12 @@ MARKS = {
     "m0": (swell(20, 4, 5, ((-6, 6),)), SWELL_MS),
     "m1": (swell(16, 3, 4, ()), SWELL_MS),
     "m2": (swell(13, 3, 4, ()), SWELL_MS),
-    # breakers on the weather face of a reef: the swell gathers, bursts into round clumps of white and drains in pieces
-    "b0": (strip(
-        ["", "...oooooooo.....", "..xxxxxxxxxx...."],
-        ["", "..ooooOOOOoo....", ".xxxxxxxxxxxx...", "...xxxxxxxx....."],
-        ["....*ww*........", "..o*wWWw*woo....", ".xxxwwwwwwxxx...", "...xxxxxxxx....."],
-        ["...*www*..*w*...", "..wWWWWWw*wWWw..", ".*WWWWWWWWWWWW*.", "..wWWWWWwwWWWw..", "...*ww*x.*ww*...", ".....xxxxxx....."],
-        ["...*ww*....w*...", "..wWWWw*..wWWw..", ".*WWWw*.*wWWWW*.", "..wWWw*..*wWWw..", "...*w*.....w*..."],
-        ["...ww......*....", "..wWWw*..*wWw...", "..*WW*.ww.*W*...", "...**.wWWw......", "......*ww*......"],
-        ["", "...ww.....*w....", "..*Ww*..w..*....", "......*Ww*......"],
-        ["", "...*.......*....", ".......w*......."]), BREAK_MS),
-    "b1": (strip(
-        ["", "..oooo...", ".xxxxxx.."],
-        ["", ".ooOOoo..", "xxxxxxxx.", "..xxxx..."],
-        ["...ww....", ".*wWWw*..", "xxwwwwxx.", "..xxxx..."],
-        ["..*ww*...", ".wWWWWw..", "*WWWWWW*.", ".wWWWWw*.", "..*ww*x..", "...xx...."],
-        ["..*ww*...", ".wWWWw*..", "*WWWWw*..", ".wWWw*.w.", "..*w*...."],
-        ["..ww.....", ".wWWw.*w.", ".*ww*.wW*", "...*..*w.", "..ww....."],
-        ["", "..ww...*.", ".*Ww..ww.", "..*......"],
-        ["", "..*....*.", "...w....."]), BREAK_MS),
-    "b2": (strip(
-        ["", "....oooooooooooooo........", "..xxxxxxxxxxxxxxxxxx......"],
-        ["", "...ooooooOOOOOOOoooo......", ".xxxxxxxxxxxxxxxxxxxxx....", "....xxxxxxxxxxxxxx........"],
-        ["....*ww*.....*ww*.........", "..oo*WWw*www*wWWw*oo......", ".xxxxwwwwwwwwwwwwxxxxx....", "....xxxxxxxxxxxxxx........"],
-        ["...*www*...*www*..*w*.....", "..wWWWWWw*wWWWWWw*WWw*....", ".*WWWWWWWWWWWWWWWWWWWW*...", "..wWWWWWWwWWWWWWwwWWWw....", "...*www*x.*www*xx*ww*.....",
-         ".....xxxxxxxxxxxxxx......."],
-        ["...*ww*.....*ww*...w*.....", "..wWWWw*..*wWWWw*.wWWw....", ".*WWWw*..*wWWWWw*.wWW*....", "..wWWw*.w..wWWw*..*w*.....", "...*w*......*w*..........."],
-        ["...ww........ww....*......", "..wWWw*.....wWWw*.wWw.....", "..*WW*.*ww*.*WW*..*W*.....", "...**..wWWw..**...........", ".......*ww*..............."],
-        ["", "...ww........*w...........", "..*Ww*..ww...wW*...w......", ".......*Ww*..............."],
-        ["", "...*..........*...........", "........w*................"]), BREAK_MS),
     # foam carried off from the foot of a stack
     "w0": (wake(34), [125] * 16),
     "w1": (wake(20), [125] * 16),
 }
 KINDS = list(MARKS)
-PERIOD = {"h": 4.4, "m": 4.4, "b": 2.5, "w": 2.0}
+PERIOD = {"h": 4.4, "m": 4.4, "w": 2.0}
 SIZE = (88, 50)
 
 
@@ -355,6 +318,50 @@ def leaf_inks(count=16):
 
 def write_leaf():
     aseio.write(ART / "world/sea_leaf.aseprite", LEAF, [("leaf", leaf_inks())], [LEAF_MS] * 16, [("leaf", 0, 15)], [("pivot", [(0, 0, 0)])])
+
+
+# the water under VESPER: pressed flat and a tone darker, torn at its rim along the leaves, with streaks of standing water
+# that run out from the middle, foam only on the rim behind her and in two trails that stream from the engines
+WASH = (208, 236)
+WASH_AT = (104, 150)
+WASH_MS = 150
+
+
+def wash_frames(count=6):
+    (w, h), (cx, cy) = WASH, WASH_AT
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    dx, dy = x - cx, y - cy - 6
+    turn = np.arctan2(dy, dx)
+    r = np.hypot(dx / 94, dy / np.where(dy > 0, 74, 62))
+    piece = np.floor(turn * 14 / np.pi).astype(int)
+    frames = []
+    for f in range(count):
+        rim = 1 + .05 * np.sin(turn * 5 + 1.3) + .035 * np.sin(turn * 11 + f * 2 * np.pi / count) + .03 * np.sin(turn * 17 - 2.1)
+        image = np.where(r < rim, 8, 0)
+        for k in range(30):
+            a, far = k * 2.39996 + .5, .26 + .66 * ((k * 7) % 13) / 13
+            out = (f + k * 5) % count
+            px, py = cx + np.cos(a) * (94 * far + out * 1.6), cy + 6 + np.sin(a) * (66 * far + out * 1.1)
+            long, thick = 9 + (k * 3) % 9, (2.3 + (k % 3) * .8) * np.sin(np.pi * (out + .5) / count)
+            u, v = (x - px) * .936 - (y - py) * .351, (x - px) * .351 + (y - py) * .936
+            image[((u / long) ** 2 + (v / thick) ** 2 < 1) & (image == 8)] = 7
+        lie = np.floor((x * .351 + y * .936) / 2).astype(int)
+        behind = (dy < -4) & (r > rim - .04) & (r < rim + .07)
+        image[behind & ((piece * 5 + (f // 2) * 3) % 7 < 3) & ((lie * 7 + piece) % 3 == 0)] = 4
+        for side in (-1, 1):
+            t = np.clip((cy - 58 - y) / 92, 0, 1)
+            off = x - (cx + side * (26 + t * 10)) - np.sin(y / 9 + f * 2 * np.pi / count) * 1.5
+            lane = np.floor(off / 2).astype(int)
+            torn = (y + 2 * f + (lane * lane * 5 + lane * 3) % 12) % 12
+            band = (y < cy - 58) & (y > cy - 150) & (np.abs(off) < 4 + 6 * t)
+            image[band & (torn < 2 + (lane * 7 + 1) % 5 - 3 * t) & ((lane + (y + 2 * f) // 12) % 3 > 0)] = 4
+            image[band & (torn < 2) & (t < .3) & (np.abs(off) < 3)] = 5
+        frames.append(image)
+    return frames
+
+
+def write_wash():
+    aseio.write(ART / "world/sea_wash.aseprite", WASH, [("wash", [INK[f] for f in wash_frames()])], [WASH_MS] * 6, [("wash", 0, 5)], [("pivot", [(0, *WASH_AT)])])
 
 
 def stamps(*drawings, inks):
@@ -708,11 +715,6 @@ def set_down(c, tone):
     # every stack drags a wake from its lee foot
     for x, y, r, *_ in c.stacks:
         place("w0" if r > 14 else "w1", int(x + r * .1), int(y - r * .25), rng.random(), free=True)
-    # breakers stand where the swell strikes living reef
-    surf = ndimage.gaussian_filter(c.surf, 2)
-    for y in range(10, hi - 4, 9):
-        for col in np.nonzero(surf[c.top - y] > .34)[0][(y // 9) % 3::11]:
-            place("b" + str((col + y) % 3), int(col) - 8 - (12 if (col + y) % 3 == 2 else 7), y + 2, (col * WIND[0] - y * WIND[1]) / 70 + rng.random() * .3, free=True)
     # the sets stand wherever open water of middling depth has room for one, a clear stretch of calm from the next. A set
     # rolls through down the wind, and no two sets keep time
     stood, turn = [], 0
@@ -754,6 +756,7 @@ def write():
     write_net()
     write_lace()
     write_leaf()
+    write_wash()
 
 
 JOBS = {"world/sea": write}
