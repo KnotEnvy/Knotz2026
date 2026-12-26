@@ -569,8 +569,8 @@ function closing(view, state, x, y, c) {
     light.flash(cx, cy - 30, 250, COLD, 0.9, 1.3);
     slick(view, cx - 4, cy + 8, 2, 9);
   }
-  const after = c - 0.7, fall = Math.max(0, 1 - Math.abs(after - 1.3) / 0.8), boil = Math.max(0, 1 - after / 3.2) ** 2;
-  for (let i = 0; i < 4 && after < 1.5; i++)
+  const after = c - 0.7, fall = Math.max(0, 1 - Math.abs(after - 0.9) / 0.5), boil = Math.max(0, 1 - after / 3.2) ** 2;
+  for (let i = 0; i < 4 && after < 1.1; i++)
     sea.splat(cx + fx.random(-94, 94), cy + 12 + fx.random(-5, 8), fx.random(8, 16), fx.random(4, 8), { foam: 0.9 * n, up: 0.3 * n, air: 0.7 * n });
   for (let i = 0; i < 3 && fall > 0; i++) {
     const px = cx + fx.random(-100, 100), py = cy + fx.random(-4, 22);

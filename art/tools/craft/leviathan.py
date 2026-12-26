@@ -1211,7 +1211,7 @@ def work():
 def plunge():
     frames = wall()
     inks = COLOURS + [(f"water {i}", c) for i, c in enumerate(palette.RAMPS["water"])]
-    aseio.write(ART / "bosses" / "leviathan_plunge.aseprite", PLUNGE_SIZE, [("art", frames)], [70] * 5 + [100] * (len(frames) - 5), [("wall", 0, len(frames) - 1)], [("pivot", [(0, *PLUNGE_PIVOT)])],
+    aseio.write(ART / "bosses" / "leviathan_plunge.aseprite", PLUNGE_SIZE, [("art", frames)], [50] * 5 + [80] * 4 + [60] * (len(frames) - 9), [("wall", 0, len(frames) - 1)], [("pivot", [(0, *PLUNGE_PIVOT)])],
                 inks)
 
 
