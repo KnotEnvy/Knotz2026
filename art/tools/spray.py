@@ -219,8 +219,8 @@ def shield_idle(size, radius, inks, frames=8, facets=0):
 
 
 def shield_hit(size, radius, inks, facets=0):
-    """Eight headings of five frames. A bubble flares where it is struck and a ring runs across its skin; a mirror lights the plate that
-    took the shot and the plates beside it."""
+    """Eight headings of five frames. A bubble flares in a crescent where it is struck and one ring runs across its skin; a mirror lights the
+    plate that took the shot and the plates beside it."""
     out = []
     for k in range(8):
         a = k * np.pi / 4
@@ -235,10 +235,14 @@ def shield_hit(size, radius, inks, facets=0):
                 lit = np.clip(1.25 - angle / (.55 + f * .42), 0, 1) * (1 - f * .17)
                 inside = np.hypot(p.x, p.y) < radius - .5
                 away = np.hypot(p.x - ux * radius, p.y - uy * radius)
-                if f < 4:
-                    cells = np.abs(np.sin(p.x * .9 + p.y * .52)) + np.abs(np.sin(p.y * 1.04)) > .55 + f * .28
-                    p.paint(inside & (np.abs(away - 3 - f * 6.2) < 1.5 - f * .22) & cells, inks[0] if f > 1 else inks[1])
-            shell(p, radius, lit, inks, 1.35 - f * .1, facets)
+                if 0 < f < 4:
+                    p.paint(inside & (np.abs(away - 2 - f * 7) < .8) & (away < radius * 1.1), inks[0])
+                deep = 5.5 - f * 1.2
+                flare = lambda k: inside & (np.hypot(p.x + ux * deep * k, p.y + uy * deep * k) > radius - .5)
+                p.paint(flare(1), inks[min(1, 3 - f)] if f > 1 else inks[1])
+                if f < 2:
+                    p.paint(flare(.5), inks[2])
+            shell(p, radius, lit, inks, 1.5 - f * .1, facets)
             if f < 2:
                 near = radius * (np.cos(np.pi / 8) if facets else 1)
                 p.dot(ux * near, uy * near, 3.4 - f * 1.4, inks[1])

@@ -68,6 +68,37 @@ def sliver(x0, y0, x1, y1, bend, wide):
     return made[0] if made else []
 
 
+def slab(x0, y0, x1, y1, wide):
+    """A straight length of wall, square at both ends."""
+    a, b = np.array((x0, y0), float), np.array((x1, y1), float)
+    long = np.hypot(*(b - a))
+    if wide < .5 or long < .5:
+        return []
+    side = np.array((a[1] - b[1], b[0] - a[0])) / long * wide / 2
+    return [np.array((a + side, b + side, b - side, a - side))]
+
+
+JAGS = ((0, .9, -.7, .5, -1, .4, 0), (0, -.8, .6, -1, .3, -.5, 0), (0, .5, -1, .7, -.4, .8, 0), (0, -1, .4, -.6, .9, -.3, 0))
+STEPS = (0, .16, .3, .5, .66, .84, 1)
+
+
+def crooked(x0, y0, x1, y1, jag, way):
+    a, b = np.array((x0, y0), float), np.array((x1, y1), float)
+    side = np.array((a[1] - b[1], b[0] - a[0])) / max(1e-6, np.hypot(*(b - a)))
+    return np.array([a + (b - a) * at + side * jag * off for at, off in zip(STEPS, JAGS[int(round(way)) % len(JAGS)])])
+
+
+def fork(x0, y0, x1, y1, wide, jag, way=0):
+    """A stroke of lightning: a crooked line, thick where it starts and drawn out to a point."""
+    if wide < .5:
+        return []
+    points = crooked(x0, y0, x1, y1, jag, way)
+    heading = np.gradient(points, axis=0)
+    normal = np.stack([-heading[:, 1], heading[:, 0]], 1) / np.maximum(1e-6, np.hypot(heading[:, 0], heading[:, 1]))[:, None]
+    half = (wide / 2 * np.maximum(.14, (1 - np.array(STEPS)) ** .7))[:, None]
+    return [np.concatenate([points + normal * half, (points - normal * half)[::-1]])]
+
+
 def shape(role, kind, *keys):
     """One drawn shape and where it is at each key frame: (frame, *what the kind takes). It is there from its first key to its last."""
     return role, kind, np.array(keys, float)
@@ -335,6 +366,18 @@ def ship():
     return paint((104, 144), 24, acts, relief=(13, 6))
 
 
+def billow(reach, frames):
+    """A puff of smoke on its own: it swells, pales, and is pulled out into shreds that thin and go."""
+    k, n = reach / 5.5, frames / 9
+    at = lambda f, *values: (1 + f * n, *(v * k for v in values))
+    shapes = [smoke(puff, at(0, 0, 0, 3) + (0,), at(2, 0, -.5, 5.5) + (30,), at(5, 1, -1.5, 5) + (70,), at(8, 2, -3, 2.8) + (110,)),
+              smoke(sliver, at(3, -3, 2, 3, -4, 1.5, 4), at(8, 0, -2, 5, -7, 1.5, 3.2)),
+              smoke(sliver, at(5, 1, -2, 6, -6, -1, 3), at(8, 3, -5, 7, -8, -1, 2.4)),
+              rift(sliver, at(4, -2, 1, 3, -3, 1, 0), at(8, -2, 0, 4, -5, 1, 2))]
+    tone = [(1, 1), (1 + 2 * n, 1), (1 + 4 * n, 2), (1 + 8 * n, 3)]
+    return Blast(21, frames + 1, shapes, [], [(1, 1, 1, 1)], tone, relief=(4 * k, 2 * k))
+
+
 SPIKES = [[(20, 80, 26, 1), (95, 52, 18, -1), (150, 70, 22, 1), (215, 84, 28, -1), (290, 58, 20, 1)],
           [(12, 84, 22, 1), (64, 50, 13, -1), (104, 70, 18, 1), (160, 46, 12, 1), (198, 86, 24, -1), (246, 60, 15, 1), (294, 76, 20, -1)],
           [(6, 80, 19, 1), (40, 50, 11, -1), (72, 72, 16, 1), (112, 44, 10, -1), (140, 66, 15, 1), (190, 88, 24, -1), (226, 56, 13, 1), (256, 82, 20, -1), (300, 48, 11, 1),
@@ -362,3 +405,82 @@ def shell(size):
     heat = [(1, 4.4, 6.9, 1 + 1.6 * k), (n * .3, 3.6, 6, 1 + 2 * k), (n * .6, 2.6, 4.6, 1 + 1.6 * k), (n, 1.2, 2.6, 1 + k)]
     flecks = [(angle + 19, reach * k * 1.08, 0, n - (j % 2)) for j, (angle, reach, wide, curl) in enumerate(SPIKES[size])]
     return Blast(canvas, frames, shapes, FLASH[size], heat, flecks=flecks, rim=((.7, 1.5), (1.0, 1.9), (1.2, 2.6))[size], straight=True)
+
+
+GOLD = [("fire", k) for k in (3, 3, 3, 4, 4, 5, 6)]
+tinted = lambda name: [(name, k) for k in (1, 1, 2, 2, 3, 3, 4)]
+around = lambda angle, far: (np.sin(np.radians(angle)) * far, -np.cos(np.radians(angle)) * far)
+
+
+def nova():
+    """The kestrel's special: a front of fire that rolls out from the aircraft, splits into arcs and tears as it thins. The middle is clear by the
+    third frame so the aircraft and the bullets round it stay in sight."""
+    front = [(2, 50, 38, 46), (3, 80, 42, 54), (4, 103, 38, 52), (5, 119, 28, 43), (6, 128, 17, 31), (7, 134, 9, 18)]
+    shapes = [fire(disc, (1, 0, 0, 38), (2, 0, 0, 44)), tear(disc, (2, 0, 0, 30), (2, 0, 0, 30))]
+    shapes += [fire(disc, (1, *around(a, 30), r), (2, *around(a, 38), r)) for a, r in ((20, 17), (95, 14), (160, 18), (230, 13), (300, 17))]
+    for angle, long, thick, lead in ((8, 1.3, 1.15, 4), (58, .78, .8, -6), (104, 1.1, 1.0, 6), (158, .72, .85, -4), (203, 1.25, 1.2, 3), (262, .86, .8, -7), (312, 1.05, 1.0, 5)):
+        arc, bites, tongues = [], [[], []], [[], []]
+        for f, radius, wide, half in front:
+            radius += lead * (f - 1) / 3
+            span = np.degrees(half * long / radius)
+            arc.append((f, *around(angle - span, radius), *around(angle + span, radius), -2 * radius * (1 - np.cos(np.radians(span))), wide * thick))
+            for j, off in enumerate((-.42, .36)):
+                bites[j].append((f, *around(angle + span * off, radius - wide * thick * (.66 - .1 * j)), wide * thick * (.3 + .08 * j) * min(1, f / 3, (8 - f) / 3)))
+                root, tip = around(angle + span * off, radius + wide * thick * .2), around(angle + span * off + 8, radius + wide * thick * (.95 - .2 * j))
+                tongues[j].append((f, *root, *tip, 3, wide * thick * (.5 - .1 * j) * min(1, (7 - f) / 3)))
+        shapes += [fire(sliver, *arc), tear(disc, *bites[0]), tear(disc, *bites[1]), fire(lick, *tongues[0]), fire(lick, *tongues[1])]
+    heat = [(1, 4.4, 6.9, 5), (2, 3.6, 6.9, 5), (3, 3, 5.9, 5), (4, 2.6, 5.2, 5), (5, 2.3, 4.6, 4), (6, 2, 4, 3), (7, 2, 3, 2)]
+    flash = [(0, 0, 13), (-10, -6, 8), (8, -10, 7), (11, 6, 8), (-5, 11, 7.5)]
+    flecks = [(a, 132, 1, 7) for a in (33, 81, 131, 180, 232, 287, 338)]
+    return Blast(272, 8, shapes, flash, heat, flecks=flecks, rim=(1.2, 2.4), straight=True, ramp=GOLD)
+
+
+def barrier():
+    """The manta's special: a wall thrown up round the aircraft, two courses of slabs with their joints staggered, which opens at the joints as it
+    goes out and comes apart slab by slab."""
+    course = [(1, 22, 20, 1.0), (2, 50, 24, .95), (3, 80, 22, .92), (4, 104, 19, .84), (5, 120, 15, .64), (6, 129, 11, .42), (7, 134, 7, .22)]
+    shapes = [fire(disc, (1, 0, 0, 26), (1, 0, 0, 26))]
+    for k in range(8):
+        for inner in (0, 1):
+            angle = k * 45 + 22.5 * inner
+            keys = []
+            for f, radius, wide, long in course[:7 - 2 * inner]:
+                if inner:
+                    radius, wide = radius - wide * .5 - 3 - wide * .22, wide * .44
+                long = long * (1, .8)[inner] - .1 * ((k * 3 + inner) % 4 == 0) * (f > 3)
+                half = radius * np.tan(np.radians(22.5)) * max(.05, long)
+                (cx, cy), (tx, ty) = around(angle, radius), around(angle + 90, half)
+                keys.append((f, cx - tx, cy - ty, cx + tx, cy + ty, wide))
+            shapes.append(fire(slab, *keys))
+    heat = [(1, 3, 6.9, 2), (2, 1, 6.9, 1.7), (4, 1, 6.9, 1.6), (5, 1, 6, 1.4), (7, 1.6, 4.5, 1.2)]
+    flash = [(0, 0, 12), (-9, 0, 8), (9, 0, 8), (0, -9, 7), (0, 9, 7)]
+    return Blast(272, 8, shapes, flash, heat, flecks=[(a, 132, 1, 7) for a in (0, 45, 90, 135, 180, 225, 270, 315)], rim=(1.2, 2.4), straight=True, ramp=tinted("aqua"))
+
+
+def storm():
+    """The wraith's special: lightning out of the aircraft, forked and crooked, which strikes twice along different paths and is gone, leaving its
+    far ends hanging for a frame."""
+    first = ((14, 130), (88, 104), (150, 124), (222, 132), (296, 110))
+    second = ((50, 110), (118, 128), (186, 104), (258, 122), (332, 126))
+    shapes = [fire(disc, (1, 0, 0, 12), (2, 0, 0, 15), (3, 0, 0, 12), (4, 0, 0, 7))]
+
+    def strike(frame, bolts, wide, begin=0, reach=1.0, twigs=True, turn=0):
+        for k, (angle, far) in enumerate(bolts):
+            a, b = np.array(around(angle, far * begin + 4)), np.array(around(angle, far * reach))
+            jag = far * .085 * reach
+            shapes.append(fire(fork, (frame, *a, *b, wide, jag, k + turn)))
+            if twigs:
+                joint = 2 + k % 2
+                start = crooked(*a, *b, jag, k + turn)[joint]
+                shapes.append(fire(fork, (frame, *start, *(start + np.array(around(angle + (36 if k % 2 else -40), far * .4 * reach))), wide * .6, jag * .6, k + joint + turn)))
+
+    strike(1, first, 14, reach=.5, twigs=False)
+    strike(2, first, 17)
+    strike(3, second, 15, turn=1)
+    strike(4, first, 13, begin=.22, twigs=False)
+    strike(5, second, 11, begin=.5, turn=1, twigs=False)
+    strike(6, first, 8, begin=.74, twigs=False, turn=2)
+    heat = [(1, 2.6, 6.9, .8), (3, 2.6, 6.9, .8), (4, 2.4, 6, .8), (6, 2, 4.5, .8)]
+    flash = [(0, 0, 9), (-7, -6, 6), (8, -5, 5.5), (5, 8, 6), (-8, 5, 5), (0, -11, 4)]
+    flecks = [(a, 120 + (k % 3) * 6, 1 + k % 2, 6) for k, a in enumerate((25, 55, 84, 110, 142, 175, 206, 236, 266, 296, 325, 355))]
+    return Blast(272, 7, shapes, flash, heat, flecks=flecks, rim=(1.2, 2.4), straight=True, ramp=tinted("violet"))

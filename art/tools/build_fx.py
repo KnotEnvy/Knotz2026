@@ -55,13 +55,13 @@ def shells():
 
 
 def specials():
-    for kind in ("nova", "barrier", "storm"):
-        images = blast.special(kind).images()
-        plain(f"special_{kind}", images, [33, 40, 50, 60, 60, 70, 80, 90, 100], [("burst", 0, len(images) - 1)])
+    for make in (blast.nova, blast.barrier, blast.storm):
+        images = make().images()
+        plain(f"special_{make.__name__}", images, [33, 40, 45, 50, 55, 60, 70, 80], [("burst", 0, len(images) - 1)])
 
 
 def smoke():
-    variants("smoke", {"puff": spray.puffs(21, 5.6, 6, 9, 3), "puff_b": spray.puffs(21, 5, 5, 9, 11), "wisp": spray.puffs(21, 3.2, 4, 7, 7)}, 80)
+    variants("smoke", {"puff": blast.billow(5.6, 9).images()[1:], "puff_b": blast.billow(5, 9).images(True)[1:], "wisp": blast.billow(3.2, 7).images()[1:]}, 80)
 
 
 def water():
