@@ -55,7 +55,7 @@ export class Scape {
     const flying = s.screen === 'play' || s.screen === 'pause',
       fresh = s.card || (flying && s.stageTime < 6 && !s.practice),
       calm = !s.boss && s.warning < 0 && (s.interlude >= 0 || (s.enemies < 3 && s.bullets < 6)),
-      air = s.falling ? -29 : s.stage === 4 && s.interlude >= 0 ? -21 : s.card ? (s.ringing > 0.3 ? -22 : CARD[PLACES[s.stage]]) : fresh ? -20 : calm ? -17 : -20,
+      air = s.falling ? (s.stage === 2 ? -19 : -29) : s.stage === 4 && s.interlude >= 0 ? -21 : s.card ? (s.ringing > 0.3 ? -22 : CARD[PLACES[s.stage]]) : fresh ? -20 : calm ? -17 : -20,
       place = flying ? PLACES[s.stage] : 'reef', away = s.outcome === 'victory' && s.screen === 'end' ? -16 : -26;
     for (const name of new Set(Object.values(PLACES)))
       this.loop(name, t, name === place ? (flying ? air + (TRIM[name] ?? 0) : away) : -60, s.card || s.falling ? 0.2 : fresh ? 0.25 : calm ? 0.9 : 0.45);

@@ -210,8 +210,6 @@ function pop(view, x, y, kind) {
   view.sky?.burst(x, y, 0);
 }
 
-export function slick() {}
-
 export function flotsam(view, x, y, count, reach) {
   const { fx } = view;
   for (let i = 0; i < count; i++) {
@@ -276,7 +274,6 @@ function crash(view, type, x, y, vx, vy) {
       if (!v.sector.sea) return false;
       if (wet(v, px, py)) {
         splash(v, px, py, 1);
-        slick(v, px, py + 2, 0, 6);
         flotsam(v, px, py, 2, 9);
       } else {
         v.fx.play(BLAST[0], px, py, { sea: true, tag: 'burst_b' });

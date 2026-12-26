@@ -797,6 +797,30 @@ test('bosses say what they are about to fire, and an aimed volley says so in eve
     }
 });
 
+test('a flagship fails slowly, then faster, and what was failing stops when it breaks', async () => {
+  for (const [stage, name, blows] of [[1, 'vesper', 6], [2, 'aurelia', 0], [3, 'crown', 5], [5, 'halcyon', 5], [6, 'sovereign', 4]]) {
+    const e = await engine(), game = field({ stage }), struck = [], play = e.audio.voices.play;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (cue, now, options) {
+      if (cue === name + '.blow') struck.push(now);
+      return play.call(this, cue, now, options);
+    };
+    game.boss = null;
+    game._transitionLength = game._transition = 6;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: stage });
+    await e.audio.settle();
+    let bed = null;
+    for (let i = 0; i < 100; i++) {
+      game._transition -= 0.02;
+      e.step(game, 0.02);
+      bed ??= e.audio.voices.live.find(v => v.name === name + '.fail');
+    }
+    assert.equal(struck.length, blows, name);
+    if (blows) assert.ok(struck[1] - struck[0] <= struck.at(-1) - struck[1]);
+    assert.ok(bed?.stopped, name + ' keeps failing after it broke');
+  }
+});
+
 test('what is gathered while a boss comes apart is held until its last blow', async () => {
   const e = await engine(), game = field(), heard = [], play = e.audio.voices.play;
   e.audio.voices.play = function (name, now, options) {
