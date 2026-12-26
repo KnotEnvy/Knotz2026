@@ -57,6 +57,17 @@ class Plate:
         xs, ys = zip(*knots)
         return self.x >= np.round(np.interp(self.y // 2 * 2, ys, xs)) + np.take(STEPS, self.y // 2 % len(STEPS))
 
+    def column(self, left, right):
+        """A standing shape between two edges that run down the picture, and how far each pixel is in from either edge."""
+        a = np.round(np.interp(self.y, *zip(*left)))
+        b = np.round(np.interp(self.y, *zip(*right)))
+        return (self.x >= a) & (self.x <= b), self.x - a, b - self.x
+
+    def lift(self, mask, steps):
+        """Thin water over dark: every colour named is replaced by the lighter one beside it."""
+        for dark, light in steps:
+            self.paint(mask & (self.ink == dark), light)
+
     def bands(self, mask, levels, wave=None):
         """Flat bands from the top down, each ending on its own row, their edges rising and falling together."""
         level = self.y + (wave(self.x) if wave else 0)
@@ -106,9 +117,6 @@ class Plate:
         """A beam of light through the air: everything of one ramp in its way is a step lighter."""
         for step in range(most, -1, -1):
             self.paint(mask & (self.ink == f"{ramp}{step}"), f"{ramp}{step + 1}")
-
-    def raise_by(self, rows, key):
-        self.ink = np.vstack([self.ink[rows:], np.full((rows, W), key)])
 
     def image(self):
         out = np.zeros((H, W, 4), np.uint8)
@@ -189,8 +197,14 @@ def harbour():
     wall = (p.y >= 58) & (p.y + roll(p.x) < 100)
     p.paint(wall, "m2")
     p.paint(wall & (p.y + roll(p.x) * 2 >= 82), "m1")
-    p.mass(((4, 51, 10, 9, 2), (18, 44, 12, 11, 3), (34, 48, 11, 10, 2), (49, 41, 13, 12, 3), (65, 46, 12, 10, 2), (78, 51, 9, 8, 1),
-            (10, 61, 14, 9, 5), (30, 62, 15, 9, 5), (52, 59, 16, 10, 5), (72, 61, 13, 9, 5)), ("m4", "m3", "m2", "m1"), (.74, .42, -.6))
+    heap = p.under((0, 53), (8, 47), (16, 42), (24, 41), (30, 46), (36, 45), (44, 37), (54, 34), (63, 37), (69, 44), (74, 45), (79, 50)) & (p.y < 62)
+    for cx, cy, rx, ry in ((12, 45, 4, 3), (49, 35, 5, 3), (66, 40, 4, 3), (33, 46, 3, 2)):
+        heap |= p.oval(cx, cy, rx, ry)
+    p.paint(heap, "m2")
+    p.paint(heap & ~moved(heap, 4, 1), "m3")
+    for cx, cy, rx, ry, wide in ((22, 61, 19, 13, 4), (58, 57, 21, 15, 5)):
+        fold = p.oval(cx, cy, rx, ry)
+        p.paint((heap | wall) & fold & ~moved(fold, -wide, -wide) & (p.y < 80), "m1")
     p.paint((p.y >= 96) & (p.y < 132) & p.beyond((56, 96), (66, 132)) & (p.y + roll(p.x) >= 100), "m3")
     p.paint((p.y >= 96) & (p.y < 132) & p.beyond((68, 96), (75, 132)) & (p.y + roll(p.x) >= 100), "m2")
     p.paint(p.poly((0, 129), (14, 128), (30, 130), (30, 133), (0, 133)), "m3")
@@ -269,13 +283,13 @@ def crown():
                    ((0, 16), (26, 13), (44, 16), (20, 19), (0, 20))):
         p.paint(p.poly(*points), "g0" if points[0][1] > 30 else "m0")
 
-    inside = p.box(29, 101, 52, 133)
-    p.bands(inside, [(108, "g2"), (134, "g3")])
-    keep = p.oval(40.5, 128, 8, 9) | p.box(33, 128, 48, 134) | p.box(40, 110, 41, 120) | p.box(31, 122, 32, 134) | p.box(49, 124, 50, 134)
+    inside = p.box(29, 89, 52, 133)
+    p.bands(inside, [(97, "g2"), (134, "g3")])
+    keep = p.oval(40.5, 128, 8, 9) | p.box(33, 128, 48, 134) | p.box(40, 101, 41, 120) | p.box(31, 122, 32, 134) | p.box(49, 124, 50, 134)
     p.paint(keep & inside, "g0")
     p.paint(lit(keep) & inside, "g1")
 
-    for x0, top, tall, tones in ((5, 62, (0, 6, 4, 8, 5, 3, 7, 1), "43323211"), (53, 70, (1, 7, 4, 8, 3, 6, 0), "4332211")):
+    for x0, top, tall, tones in ((5, 55, (0, 6, 4, 8, 5, 3, 7, 1), "43323211"), (53, 62, (1, 7, 4, 8, 3, 6, 0), "4332211")):
         for n, (dip, tone) in enumerate(zip(tall, tones)):
             x, tone = x0 + n * 3, int(tone)
             p.dash(x, top + dip, 3, f"m{tone}", 141 - top - dip)
@@ -286,15 +300,15 @@ def crown():
         wide = len(tall) * 3
         p.dash(x0 - 1, 140, wide + 2, "b3")
         p.dash(x0 - 2, 141, wide + 4, "b2")
-    p.dash(29, 90, 24, "m2", 11)
-    p.dash(29, 90, 24, "m3")
-    p.dash(29, 96, 24, "m1", 5)
+    p.dash(29, 78, 24, "m2", 11)
+    p.dash(29, 78, 24, "m3")
+    p.dash(29, 84, 24, "m1", 5)
     for x in (30, 36, 42, 48):
-        p.dash(x, 87, 3, "m2", 3)
-        p.dash(x, 87, 3, "m3")
-    p.dash(29, 101, 24, "m0")
-    for y in range(102, 118):
-        gap = max(0, round(np.sqrt(17 ** 2 - (117 - y) ** 2) - 5.5))
+        p.dash(x, 75, 3, "m2", 3)
+        p.dash(x, 75, 3, "m3")
+    p.dash(29, 89, 24, "m0")
+    for y in range(90, 106):
+        gap = max(0, round(np.sqrt(17 ** 2 - (105 - y) ** 2) - 5.5))
         p.dash(29, y, 12 - gap, "m1")
         p.dash(41 + gap, y, 12 - gap, "m0")
     for x in range(29, 53):
@@ -319,87 +333,110 @@ def crown():
 
 
 def monsoon():
-    """IRON MONSOON: the liner carried up a mountain of green-black water, her forefoot out in the air."""
+    """IRON MONSOON: the liner lifted on the crest of a towering sea, her searchlight up into the rain."""
     p = Plate("m1")
     lean = lambda x: np.round(np.sin((x + 20) / 12) * 2 + np.sin(x / 5) * .8 - x * .2)
-    p.bands(p.y < 160, [(40, "m0"), (78, "m1"), (100, "m2"), (160, "m3")], lean)
-    p.paint(p.poly((0, 104), (22, 102), (36, 105), (28, 108), (8, 110), (0, 111)), "m4")
-    p.paint(p.poly((0, 106), (17, 105), (11, 107), (0, 108)), "m5")
-    p.paint((p.y < 150) & p.beyond((62, 0), (72, 150)), "m1")
-    p.paint((p.y < 150) & p.beyond((72, 0), (78, 150)), "m0")
-    p.tint((p.y < 122) & p.poly((43, 117), (45, 117), (79, 52), (79, 30), (64, 30)), most=3)
-    far = p.under((0, 122), (12, 118), (26, 124), (40, 127), (79, 124))
+    p.bands(p.y < 110, [(14, "m0"), (44, "m1"), (70, "m2"), (110, "m3")], lean)
+    p.paint(p.poly((0, 28), (20, 25), (36, 29), (26, 33), (8, 35), (0, 36)), "m2")
+    p.paint(p.poly((0, 30), (17, 29), (11, 31), (0, 32)), "m3")
+    p.paint((p.y < 110) & p.beyond((60, 0), (70, 110)), "m1")
+    p.paint((p.y < 110) & p.beyond((71, 0), (77, 110)), "m0")
+    p.tint((p.y < 64) & p.poly((45, 63), (48, 63), (66, 0), (50, 0)), most=3)
+    p.tint((p.y < 64) & p.poly((46, 63), (47, 63), (61, 0), (55, 0)), most=3)
+    far = p.under((0, 95), (10, 91), (22, 96), (34, 99), (79, 99))
     p.paint(far, "l0")
-    p.paint(lit(far, 2) & (p.x < 22), "l1")
-    p.dashes("m4", (5, 119, 8))
+    p.paint(lit(far, 2) & (p.x < 20), "l1")
 
-    crest = ((0, 152), (6, 147), (30, 138), (46, 132), (52, 131), (58, 134), (66, 142), (74, 152), (79, 158))
+    crest = ((0, 104), (7, 100), (32, 90), (47, 84), (54, 82), (62, 84), (70, 88), (79, 90))
     wave = p.under(*crest)
-    p.paint(wave, "l1")
-    p.paint(p.under((0, 168), (16, 158), (34, 153), (50, 144), (56, 132)) | (wave & (p.x > 55)), "l0")
-    p.paint(p.under((0, 184), (22, 178), (44, 164), (62, 158), (79, 170)), "b0")
-    p.paint(wave & ~p.under(*crest, drop=5) & (p.x < 50), "l2")
-    for cx, cy, rx, ry, key in ((15, 158, 9, 1.7, "m3"), (38, 149, 7, 1.4, "m3"), (27, 166, 6, 1.2, "l1"), (47, 158, 5, 1.1, "l1"), (8, 172, 7, 1.3, "l1")):
-        p.paint(p.oval(cx, cy, rx, ry, 1 / 3) & wave, key)
+    p.paint(wave, "l0")
+    p.paint(wave & ~p.under(*crest, drop=11) & (p.x < 64), "l1")
+    p.paint(wave & ~p.under(*crest, drop=5) & (p.x < 60), "b1")
+    p.paint(wave & (p.y >= 96) & p.beyond((70, 96), (58, 124), (36, 146), (0, 158)), "b0")
+    p.paint(p.under((0, 168), (24, 171), (50, 166), (79, 160)), "b1")
+    for x0, y0, long, bend, wide in ((19, 99, 56, 12, 3), (32, 96, 26, 4, 2), (43, 91, 72, 17, 4), (59, 88, 46, 8, 2)):
+        for n in range(long):
+            now = max(1, round(wide * (1 - n / long) + .4))
+            x = x0 - round(bend * (n / long) ** 2)
+            p.paint(wave & p.box(x, y0 + n, x + now - 1, y0 + n), "m4" if n < long * .25 else "m3" if n < long * .6 else "b1")
 
     def ship(x, y, long, key, tall=1, air=False):
         for n in range(long):
-            px, py = 6 + x + n, 146 - (x + n) // 3 + y
+            px, py = 7 + x + n, 100 - (x + n) * 2 // 5 + y
             for row in range(py, py + tall):
                 if not (air and wave[row, px]):
                     p.ink[row, px] = key
-    for row in range(-8, 6):
-        start, end = round((row + 8) * .45), 56 - round((row + 8) * .5)
+    smoke = p.poly((40, 59), (35, 60), (28, 62), (22, 58), (10, 53), (0, 51), (0, 40), (12, 44), (24, 48), (32, 52), (38, 55))
+    p.paint(smoke, "m0")
+    p.paint(lit(smoke, 2), "m1")
+    for row in range(-9, 7):
+        start, end = round((row + 9) * .45), 58 - round((row + 9) * .5)
         ship(start, row, end - start, "f1" if row < -1 else "f0", air=row >= 0)
-    ship(0, -8, 56, "f2")
-    ship(40, 0, 13, "f1", air=True)
-    for x0, x1, y0, tall in ((8, 46, -12, 4), (13, 41, -15, 3), (33, 41, -18, 3)):
+    ship(0, -9, 58, "f2")
+    ship(42, 0, 12, "f1", air=True)
+    for x0, x1, y0, tall in ((8, 48, -14, 5), (14, 42, -18, 4), (35, 43, -22, 4)):
         ship(x0, y0, x1 - x0, "m5", tall)
         ship(x0, y0, x1 - x0, "m6")
         ship(x1 - 2, y0, 2, "m4", tall)
-    ship(10, -10, 33, "m3")
-    ship(15, -14, 23, "m3")
-    ship(35, -17, 5, "m2")
-    for x0 in (17, 26):
-        ship(x0, -24, 5, "f1", 9)
-        ship(x0, -24, 5, "m1", 2)
-        ship(x0, -22, 1, "f2", 7)
-        ship(x0 + 4, -22, 1, "f0", 7)
-    ship(4, -17, 1, "m2", 9)
-    ship(49, -16, 1, "m2", 8)
-    smoke = p.poly((33, 112), (27, 110), (14, 104), (0, 101), (0, 92), (10, 96), (22, 100), (31, 106), (36, 109))
-    p.paint(smoke, "m1")
-    p.paint(lit(smoke, 2), "m2")
-    p.paint(dim(smoke), "m0")
+    ship(10, -12, 36, "m3")
+    ship(16, -16, 24, "m3")
+    ship(37, -20, 5, "m2")
+    for x0 in (17, 27):
+        ship(x0, -30, 6, "f1", 12)
+        ship(x0, -30, 6, "m1", 2)
+        ship(x0, -28, 1, "f2", 10)
+        ship(x0 + 5, -28, 1, "f0", 10)
+    ship(4, -22, 1, "m2", 13)
+    ship(52, -20, 1, "m2", 11)
 
-    p.paint(p.poly((56, 131), (61, 131), (69, 139), (77, 149), (79, 153), (79, 157), (73, 151), (65, 143), (57, 136)), "m3")
-    p.paint(p.poly((56, 131), (61, 131), (67, 137), (62, 134)), "m4")
-    p.mass([(2 + n * 5, 147 - n * 5 // 3 + (n % 3 == 1), 3.5 + (n % 2), 2.2 + (n % 3) * .4, n % 2) for n in range(10)] +
-           [(52, 130, 5, 4, 3), (58, 132, 4, 3, 2), (47, 133, 3, 2, 1)], ("m6", "m5", "m4"), (.7, -.1))
+    p.mass(((1, 103, 4, 2.5), (7, 100, 3, 2), (15, 98, 5, 3, 1), (20, 95, 3, 2), (26, 93, 4, 2.5), (35, 90, 5, 3.5, 1), (41, 87, 3, 2),
+            (46, 85, 5, 4, 2), (52, 82, 6, 5, 3), (57, 80, 4, 4, 2), (61, 84, 4, 3), (50, 77, 3, 2.5), (55, 75, 2.5, 2),
+            (67, 87, 4, 2.5), (73, 89, 5, 3, 1), (79, 90, 3, 2), (13, 102, 2, 3), (36, 95, 2.5, 4), (48, 90, 3, 4), (24, 97, 2, 2.5), (70, 91, 2, 3)),
+           ("m6", "m5", "m4"), (.7, -.1))
 
-    near = p.under((0, 180), (14, 174), (30, 172), (46, 176), (62, 184), (79, 188))
-    p.paint(near, "m0")
-    p.paint(lit(near, 2) & (p.x < 46), "b0")
-    p.mass(((5, 178, 5, 2), (13, 175, 6, 2.5, 1), (23, 172, 8, 3, 2), (34, 172, 6, 2.5, 1), (43, 174, 5, 2), (51, 178, 4, 1.5)),
-           ("m5", "m4", "m3"), (.6, 0), clip=near | moved(near, 0, -3))
-    p.raise_by(14, "m0")
+    wash = p.under((0, 180), (12, 176), (26, 178), (40, 174), (56, 177), (70, 173), (79, 176))
+    p.paint(wash, "m3")
+    p.paint(lit(wash, 2), "m4")
+    for cx, cy, rx, ry in ((16, 184, 7, 2), (44, 182, 9, 2.5), (66, 186, 6, 2), (30, 189, 8, 1.5)):
+        p.paint(p.oval(cx, cy, rx, ry), "b1")
+    p.dashes("m4", (4, 181, 6), (24, 185, 9), (54, 187, 7), (70, 180, 6))
     return p
 
 
 def skyforge():
-    """SKYFORGE: one thunderhead standing out of the cloud deck into the last of the sun."""
+    """SKYFORGE: one thunderhead standing out of the cloud deck into the last of the sun, its anvil spreading from its head."""
     p = Plate("g0")
     roll = lambda x: np.round(np.sin((x + 10) / 14) * 1.6 + np.sin(x / 6) * .6)
     p.bands(p.y < 160, [(22, "g0"), (58, "g1"), (96, "g2"), (132, "g3"), (160, "f3")], roll)
     p.paint(p.oval(58, 12, 20, 1.5), "g1")
 
-    cloud, cuts = ("f4", "f3", "g3", "g2", "g1"), (.9, .5, .06, -.66)
-    p.mass(((50, 45, 48, 7, 4), (30, 41, 17, 6, 5), (62, 39, 22, 6, 5), (42, 35, 11, 5, 6), (8, 47, 9, 4, 3)), cloud, cuts, .004)
-    p.mass(((41, 60, 15, 10, 8), (54, 63, 9, 8, 5), (29, 66, 7, 6, 5),
-            (33, 80, 16, 13, 10), (51, 82, 12, 11, 7), (60, 76, 6, 5, 3), (20, 87, 7, 6, 6),
-            (44, 100, 17, 14, 9), (25, 104, 15, 13, 11), (60, 100, 8, 8, 4), (12, 110, 6, 5, 5),
-            (34, 124, 19, 15, 12), (54, 122, 13, 12, 7), (16, 128, 12, 10, 9), (66, 130, 7, 6, 3),
-            (24, 144, 20, 12, 11), (48, 144, 18, 12, 9), (66, 146, 10, 8, 5), (5, 146, 9, 7, 6)), cloud, cuts, .014)
+    left = ((36, 10), (40, 3), (44, 2), (48, 7), (52, 13), (56, 19), (62, 25), (74, 22), (90, 18), (104, 20), (114, 14), (128, 10), (140, 7), (152, 2), (162, 0))
+    right = ((36, 99), (50, 99), (54, 74), (58, 62), (64, 56), (72, 55), (80, 58), (92, 62), (104, 60), (116, 66), (130, 70), (144, 74), (162, 79))
+    top = np.round(np.interp(p.x, (0, 6, 16, 30, 44, 60, 79), (47, 41, 37, 34, 33, 35, 38)))
+    tower, sunward, lee = p.column(left, right)
+    tower &= (p.y >= top) & (p.y < 162)
+    for lump in ((24, 74, 5, 4), (17, 90, 5, 4.5), (21, 100, 3, 2.5), (13, 113, 4, 4), (9, 131, 6, 5), (5, 146, 5, 4),
+                 (60, 76, 5, 4), (65, 95, 5, 4), (62, 86, 3, 2.5), (69, 121, 5, 4.5), (73, 138, 5, 4), (58, 65, 4, 3)):
+        tower |= p.oval(*lump)
+    for bite in ((19, 106, 3, 2), (63, 109, 3, 2.5), (15, 122, 2, 2)):
+        tower &= ~p.oval(*bite)
+    across = np.clip(sunward / np.maximum(sunward + lee, 1), 0, 1)
+    plain = .9 - 2.1 * across + np.sin(p.y / 9) * .1 + np.sin(p.y / 4) * .04 - np.clip(68 - p.y, 0, 8) * .06
+    light = plain.copy()
+    for cx, cy, rx, ry in ((36, 82, 15, 13), (53, 108, 14, 13), (26, 128, 18, 15), (56, 144, 14, 10)):
+        u, v = (p.x - cx) / rx, (p.y - cy) / ry
+        here = u * u + v * v <= 1
+        round = plain[cy, cx] - u * .6 - v * .5 + np.sqrt(np.clip(1 - u * u - v * v, 0, 1)) * .3 - .1
+        light[here] = (np.minimum(round, -.11) if plain[cy, cx] < -.3 else round)[here]
+    head = p.y < 60
+    light[head] = (.25 - .012 * (p.x - 20) - (p.y - top) * .03)[head]
+    light[head & (p.y - top < 3) & (p.x < 58)] = .6
+    light[head & (sunward < 5)] = .6
+    light[head & (p.y >= 52) & (p.x > 98 - p.y)] -= .45
+    p.paint(tower, "g1")
+    for cut, key in ((-.75, "g2"), (-.1, "g3"), (.5, "f3")):
+        p.paint(tower & (light > cut), key)
+    p.paint(tower & ~moved(tower, 2, 1) & (light > .5), "f4")
 
     for lumps, tones, floor in ((((2, 156, 18, 4), (26, 153, 22, 5, 1), (52, 156, 16, 4), (72, 153, 20, 5, 1)), ("f3", "g3", "g2"), 157),
                                 (((14, 170, 24, 5, 1), (44, 168, 18, 5), (70, 171, 22, 5, 1)), ("g3", "g2", "g1"), 172),
