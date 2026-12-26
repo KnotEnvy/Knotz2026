@@ -131,7 +131,7 @@ export class Score {
     }
     if (!sector) { if (playing && !resting(playing)) this.to(null, t, { fade: 0.4 }); this.drift(at, t); return; }
     if (s.still && s.stage > 1) { if (!resting(playing) && playing !== sector.field && t >= this.rest - 1.3) this.loaded('interlude') && this.to('interlude', at, { fade: 0.3 }); return; }
-    if (resting(playing) && this.loaded(sector.field)) { this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t); return; }
+    if (resting(playing)) { if (this.loaded(sector.field)) this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t); return; }
     if (playing !== sector.field) { if (t < this.rest) return; if (this.loaded(sector.field)) this.begin(sector.field, at, t); else if (this.deck) this.to(null, t, { fade: 0.4 }); }
     else this.steer(s, t);
   }

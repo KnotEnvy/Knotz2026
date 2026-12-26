@@ -60,6 +60,7 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
 
 const LEGS = {
   'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 }, 'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
+  'actbreak-kestrel': { stage: 3, at: 76, from: 34, level: 6, seconds: 40, seed: 305, wear: [[7, 0.65], [14, 0.32], [22, 0]] },
   'sector4-manta': { stage: 4, ship: 'manta', level: 6, seconds: 80, seed: 212 }, 'leviathan-wraith': { drill: 4, ship: 'wraith', level: 4, burst: [3, 2], seconds: 66, seed: 38, wear: [[21, 0.65], [39, 0.32]] },
   'sector5-kestrel': { stage: 5, level: 7, seconds: 76, seed: 1207 }, 'halcyon-manta': { drill: 5, ship: 'manta', level: 3, burst: [3.5, 2.5], seconds: 62, seed: 64, wear: [[19, 0.65], [36, 0.32]] },
   'sector6-wraith': { stage: 6, ship: 'wraith', level: 8, seconds: 96, seed: 733 }, 'sovereign-kestrel': { drill: 6, level: 4, burst: [4, 3], seconds: 94, seed: 19, wear: [[27, 0.65], [41, 0.32]] }, 'ending-manta': { stage: 6, at: 99, from: 72, ship: 'manta', level: 9, seconds: 36, ending: 78, seed: 27, wear: [[7, 0.65], [14, 0.32], [24, 0]] },
@@ -136,7 +137,8 @@ try {
   }
   if (!only || only === 'record') {
     const takes = Object.entries(LEGS), first = LEGS.sector1;
-    const all = await Promise.all([...takes.map(([n, o]) => record(n, o)), record('sector-music', { ...first, levels: [0.8, 0, 0] }), record('sector-effects', { ...first, levels: [0, 0.8, 0] }), record('sector-ambience', { ...first, levels: [0, 0, 0.6] })]);
+    const queue = [...takes, ['sector-music', { ...first, levels: [0.8, 0, 0] }], ['sector-effects', { ...first, levels: [0, 0.8, 0] }], ['sector-ambience', { ...first, levels: [0, 0, 0.6] }]], all = [];
+    await Promise.all(Array.from({ length: 5 }, async (_, k) => { for (let i = k; i < queue.length; i += 5) all[i] = await record(...queue[i]); }));
     report.mixes = Object.fromEntries([...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [n, { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, memory: all[i].memory, mode: all[i].mode }]));
     report.hierarchy = hierarchy(all[takes.length].samples, all[takes.length + 1].samples, 2, 58); assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play'); assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
     for (const m of all.slice(0, takes.length)) { assert.ok(m.peak < 0, 'mix stays under full scale'); assert.ok(m.voices <= 48); assert.ok(m.memory <= 83, 'decoded audio stays small: ' + m.memory); }
@@ -146,10 +148,10 @@ try {
     report.takes = Object.fromEntries(await Promise.all(jobs.map(async ([name, o]) => { const { lufs, range, peak, voices, memory, plays, states } = await record(name, o), counts = {}; for (const [, c] of plays) counts[c] = (counts[c] || 0) + 1; return [name, { lufs, range, peak, voices, memory, counts, sections: [...new Set(states.map(x => x[1] + '.' + x[2]))] }]; })));
   }
   if (!only || only === 'mask') {
-    const first = { seconds: 62, ending: 20 }, second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], charge: ['alert.charge'], furnace: ['aurelia.shot'], 'reactor open': ['reactor.open'], 'reactor break': ['reactor.break'] };
-    const chosen = process.argv[3]?.split(','), pairs = await Promise.all(Object.entries(groups).filter(([k]) => !chosen || chosen.includes(k)).map(async ([k, list]) => { const leg = /reactor|furnace/.test(k) ? second : first, [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, k === 'gun' ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27) : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]))]; }));
+    const first = { seconds: 62, ending: 20 }, second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' }, groups = { gun: ['gun.'], hits: ['hit.'], 'boom.small': ['boom.small'], 'boom.medium': ['boom.medium'], 'boom.large': ['boom.large', 'boom.huge'], pickups: ['pick.', 'power.up'], squadron: ['squadron'], lane: ['alert.lane'], siren: ['alert.boss'], 'enemy fire': ['shot.', 'boss.shot'], charge: ['alert.charge'], furnace: ['aurelia.shot'], 'reactor open': ['reactor.open'], 'reactor break': ['reactor.break'], crown: ['crown.'], leviathan: ['leviathan.'], halcyon: ['halcyon.'], sovereign: ['sovereign.', 'mirror.'] };
+    const chosen = process.argv[3]?.split(','), pairs = await Promise.all(Object.entries(groups).filter(([k]) => !chosen || chosen.includes(k)).map(async ([k, list]) => { const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')), leg = k === 'charge' ? LEGS['sector6-wraith'] : boss ? LEGS[boss] : /reactor|furnace/.test(k) ? second : first, [solo, rest] = await Promise.all([record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }), record('rest-' + k.replace(' ', '-'), { ...leg, except: list })]); return [k, prominence(solo.samples, rest.samples, k === 'gun' ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27) : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]))]; }));
     report.prominence = Object.fromEntries(pairs);
-    const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9, furnace: -9 };
+    const floor = { gun: -14, hits: -12, 'boom.small': -7, 'boom.medium': -5, 'enemy fire': -9, furnace: -9, crown: -9, leviathan: -9, halcyon: -9, sovereign: -9 };
     for (const [k, v] of pairs) assert.ok(v.median > (floor[k] ?? 0), k + ' is masked: ' + JSON.stringify(v));
   }
   assert.deepEqual(report.errors, []); assert.deepEqual(report.warnings, []);

@@ -196,8 +196,9 @@ test('the interlude opens on the route chart and hands over on a downbeat', asyn
 test('Act I closes with its own interlude', async () => {
   const e = await engine({ stage: 3 }), length = 6.5, game = field({ stage: 3, time: 58, stageTime: 58, _transitionLength: length }), seen = []; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); game.boss = null;
   for (let left = length; left > 0; left -= 0.25) { game._transition = left; await e.run(game, 0.25); seen.push(e.audio.state.piece); }
-  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 }); for (let i = 0; i < 24; i++) { await e.run(game, 0.25); seen.push(e.audio.state.piece); }
-  assert.deepEqual([...new Set(seen)], [null, 'actbreak', 'sector4']);
+  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 }); e.step(game); seen.push(e.audio.state.piece);
+  for (let i = 0; i < 144; i++) { e.ctx.currentTime += 1 / 60; e.audio.update(game, 1 / 60); if (i % 15 === 0) await e.audio.settle(); seen.push(e.audio.state.piece); } for (let i = 0; i < 24; i++) { await e.run(game, 0.25); seen.push(e.audio.state.piece); }
+  assert.deepEqual(seen.filter((x, i) => x !== seen[i - 1]), [null, 'actbreak', 'sector4']);
 });
 
 test('beating the last boss leads from the fanfare into the ending, which resolves and stops; practice does not', async () => {
