@@ -27,6 +27,12 @@ export function color(hex, a = 255) {
   const n = parseInt(hex.slice(1), 16);
   return rgba(n >> 16, (n >> 8) & 255, n & 255, a);
 }
+export function crop(frame, left, top, w, h) {
+  if (!frame) return null;
+  const x = Math.max(left, frame.ox), y = Math.max(top, frame.oy);
+  const wide = Math.min(left + w, frame.ox + frame.w) - x, high = Math.min(top + h, frame.oy + frame.h) - y;
+  return wide > 0 && high > 0 ? { page: frame.page, u: frame.u + x - frame.ox, v: frame.v + y - frame.oy, w: wide, h: high, ox: x, oy: y } : null;
+}
 const SHEETS = Array.from({ length: 7 }, (_, i) => 'uSheet' + i);
 
 const VERTEX = `

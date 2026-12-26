@@ -1,4 +1,4 @@
-import { LIT } from '../core/batch.js';
+import { LIT, crop } from '../core/batch.js';
 
 const FLOCK = [[0, 0], [-13, 9], [12, 13], [-24, 21], [22, 27], [-3, 24]];
 const BOTTOM = 450;
@@ -39,7 +39,16 @@ const LIFE = {
   },
 };
 
+export function coverWithLand(view, x, y, w, h) {
+  const { pieces, loop } = view.plan;
+  for (const { item, y: at } of along(pieces, loop, view.scroll, tall)) {
+    const { sprite } = item, px = item.x - view.across, part = crop(sprite.frames[0], x - px + sprite.px, y - at + sprite.py, w, h);
+    view.sea.surface.frame(sprite, part, px, at);
+  }
+}
+
 export function drawStage(plan, view) {
+  view.plan = plan;
   for (const { item, y } of along(plan.pieces, plan.loop, view.scroll, tall)) view.sea.ground(item.sprite, 0, item.x - view.across, y);
   for (const { item, y } of along(plan.life, plan.loop, view.scroll, roaming)) {
     const seen = Math.max(0, y + 40) / view.sector.pace;
