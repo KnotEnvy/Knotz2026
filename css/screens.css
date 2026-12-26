@@ -200,6 +200,11 @@
 #pauseScreen .stores{display:none}
 [data-deck=true] #pauseScreen .stores{display:grid;position:absolute;left:calc(var(--fx) + 14px);width:246px;top:calc(var(--fy) + 490px + (var(--below) - var(--bottom) - 42px - 70px)/2);gap:5px 12px;color:var(--ivory)}
 [data-deck=true] #pauseScreen .stores .text{color:var(--dim)}
+#pauseScreen .stores li{grid-template-columns:15px 1fr auto}
+#pauseScreen .stores .num{grid-column:3;grid-row:1/span 2}
+.kit{display:flex;justify-content:space-between;margin-top:3px;padding:0 1px}
+.kit li{display:flex;align-items:center;gap:3px}
+[data-wide=true] .kit,[data-deck=true] .kit{display:none}
 .route-head{display:flex;justify-content:space-between;margin:2px 0 4px}
 .pause-board .act{position:static;text-shadow:none}
 .pause-board .lines{margin:2px 0 0}
