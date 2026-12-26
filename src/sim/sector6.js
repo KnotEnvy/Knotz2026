@@ -155,22 +155,6 @@ export const sectorSix = {
         this._initSovereignEnemy(e, x, y, o);
     }
   },
-  _updateSectorSixEnemy(e, h, p) {
-    switch (e.type) {
-      case 'echo':
-        return this._updateEcho(e, h, p);
-      case 'satellite':
-        return this._updateSatellite(e, h, p);
-      case 'station':
-        return this._updateStation(e, h);
-      case 'stationTurret':
-        return this._updateStationTurret(e, h, p);
-      case 'mirrorEscort':
-        return this._updateMirrorEscort(e, p);
-      case 'tether':
-        return this._updateTether(e, h);
-    }
-  },
   _spawnShardCurtain(rows) {
     const studs = [], speed = this._vel(SHARD_SPEED), every = this.threat >= ELITE_THREAT ? 4 : 5;
     for (let r = 0; r < rows; r++) {

@@ -228,22 +228,8 @@ export const sectorFive = {
         Object.assign(e, { dive: !!o.dive, drift: !!o.drift, fireAt: o.fireAt ?? 0.75, fired: false });
     }
   },
-  _updateSectorFiveEnemy(e, h, p) {
-    switch (e.type) {
-      case 'boxBomber':
-        return this._updateBoxBomber(e, h);
-      case 'tailGunner':
-        return this._updateTailGunner(e, h, p);
-      case 'skyAce':
-        return this._updateAce(e, h, p);
-      case 'foundry':
-        e.y += e.vy * h;
-        return;
-      case 'foundryBay':
-        return this._updateFoundryBay(e, h);
-      case 'drone':
-        return this._updateDrone(e, h, p);
-    }
+  _updateFoundry(e, h) {
+    e.y += e.vy * h;
   },
   _updateBoxBomber(e, h) {
     if (e.age < 0) return;

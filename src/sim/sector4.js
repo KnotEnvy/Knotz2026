@@ -119,24 +119,6 @@ export const sectorFour = {
         e.angle = e.heading - Math.PI / 2;
     }
   },
-  _updateSectorFourEnemy(e, h, p) {
-    switch (e.type) {
-      case 'interceptor':
-        return this._updateInterceptor(e, h, p);
-      case 'gunboat':
-        return this._updateGunboat(e, h, p);
-      case 'hull':
-        return this._updateHull(e, h);
-      case 'hullTurret':
-        return this._updateHullTurret(e, h, p);
-      case 'scavenger':
-        return this._updateScavenger(e, h, p);
-      case 'mine':
-        return this._updateMine(e, h);
-      case 'torpedoEnemy':
-        return this._updateTorpedo(e, h, p);
-    }
-  },
   _updateGunboat(e, h, p) {
     e.y += e.vy * h;
     e.x = e.baseX + e.vx * e.age + e.amp * Math.sin(e.age * e.freq + e.phase);

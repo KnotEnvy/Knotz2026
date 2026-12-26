@@ -604,8 +604,8 @@ test('a tail gunner emits one gunnerFire per burst, with value = the rounds it f
   game.player.x = 270;
   game.player.y = 800;
   let cur = null;
-  const upd = game._updateSectorFiveEnemy.bind(game), spread = game._spread.bind(game), ev = game._event.bind(game);
-  game._updateSectorFiveEnemy = (e, h, p) => {
+  const upd = game._updateTailGunner.bind(game), spread = game._spread.bind(game), ev = game._event.bind(game);
+  game._updateTailGunner = (e, h, p) => {
     cur = e;
     upd(e, h, p);
     cur = null;

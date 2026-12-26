@@ -325,7 +325,7 @@ export const sovereign = {
       Object.assign(e, { parentId: o.parent.id, carrying: o.carrying, progress: 0, x0: x, y0: y, bow: o.bow || 0, ox: o.ox || 0 });
     }
   },
-  _updateMirrorEscort(e, p) {
+  _updateMirrorEscort(e, h, p) {
     const parent = this._aboard(e);
     if (!parent) return;
     e.x += Math.sin(e.age * 1.7 + e.slot) * 6;
