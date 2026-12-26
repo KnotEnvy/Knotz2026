@@ -270,10 +270,17 @@ def drum(cells=3):
     return a
 
 
+def roll_mark():
+    """The roll key's sign cut from amber, for the moment the roll is charged; ivory on the flash."""
+    amber = dict(a=c("amber", 4), y=c("amber", 4), w=c("amber", 3), r=c("amber", 3), t=c("amber", 2))
+    return [dropped(grid(ROLL, key)) for key in (amber, dict.fromkeys(amber, c("ivory", 5)))]
+
+
 def build():
     save("hud_life", [dropped(grid(LIFE))])
     save("hud_bomb", [dropped(grid(BOMB))])
     save("hud_shield", [dropped(grid(SHIELD))])
+    save("hud_roll", roll_mark(), states(["mark", "flash"]))
     save("hud_marker", [grid(MARKER), np.pad(grid(FLAG), ((0, 0), (1, 1), (0, 0)))], states(["craft", "flag"]))
     save("hud_hull", hull_pips(), states(["full", "empty", "hit"]))
     save("hud_wake", wake_vanes(), states(["empty", "fill", "charged"]))
