@@ -402,7 +402,7 @@ export class Events {
       this.shore = null;
       return;
     }
-    this.shore ??= { from: t, cries: [1.6, 4.2, 8.5, 12.4] };
+    this.shore ??= { from: t, cries: [1.6, 4.2] };
     if (t - this.shore.from >= this.shore.cries[0]) this.play('gull', { x: 60 + 420 * this.random(), gain: 1 - this.shore.cries.shift() / 4 });
   }
   watch(game, dt, s, t) {

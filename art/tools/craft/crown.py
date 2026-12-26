@@ -1,6 +1,7 @@
 """THE CROWN, the ring fortress over the maelstrom: an iron band carrying bone towers that grow toward the player, and inside it a second ring set low, an eye that looks down."""
 import numpy as np
 
+from craft import cracks
 from sculpt import Model, Palette, Pose, Sheet, colour, develop, layers, rasterise, retouch
 from sculpt.canvas import blank
 
@@ -587,4 +588,4 @@ def build():
     for i, name in enumerate(("phase1", "phase2", "phase3")):
         s.tag(name, i, i)
     whole = develop(rasterise(sculpt(2, True), Pose()), reach=16)
-    return [s, glow(pal, lit), lights(pal, lit), *breakup(pal, whole)]
+    return [s, glow(pal, lit), lights(pal, lit), *breakup(pal, whole), cracks.sheet(pal, "crown_cracks", lit, pixel, cracks.CROWN)]

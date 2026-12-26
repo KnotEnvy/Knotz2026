@@ -892,7 +892,7 @@ test('gulls cry where the flocks are drawn, and over the ending with the sea', a
   game.summary.outcome = 'victory';
   await e.run(game, 14);
   assert.ok(sea() > far + 6);
-  assert.equal(count('gull') - before, 4);
+  assert.equal(count('gull') - before, 2);
 });
 
 test('the two phase breaks are different sounds', async () => {

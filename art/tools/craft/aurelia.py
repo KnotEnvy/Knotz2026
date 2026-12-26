@@ -1,5 +1,6 @@
 """AURELIA, the foundry over STORM WALL: two reactor hulls flown side by side, the long boiler hull to port and the short coolant hull to starboard, and a blast furnace slung between them over the water."""
 import numpy as np
+from scipy import ndimage
 
 from sculpt import Model, Palette, Pose, Sheet, colour, develop, layers, rasterise
 from sculpt.canvas import blank
@@ -23,6 +24,9 @@ GRATE = (0, -123)
 TOWER = (1, -84)
 BOILER = [(-3, -47), (1, -50), (5, -46), (4, -40), (7, -35), (3, -29), (-2, -31), (-1, -38)]
 SPLIT = [(-3, -52), (0, -50), (2, -45), (1, -40), (3, -35), (0, -31), (-2, -36), (-1, -42), (-3, -46)]
+RIFT = [(8, 0), (5, -4), (6, -8), (2, -12), (4, -18), (1, -27), (3, -27), (6, -18), (5, -12), (8, -8), (7, -4), (10, 0)]
+GASH = [(8, 9), (12, 3), (17, 6), (20, 1), (26, 0), (26, 21), (21, 25), (18, 20), (13, 22), (10, 18)]
+SHARD = [(20, 21), (27, 18), (31, 23), (28, 31), (22, 30)]
 BREACH = [(4, 26), (9, 14), (15, 12), (21, 4), (26, 12), (24, 24), (15, 30), (9, 33)]
 TRUSS = [(49, 4.5), (45, 3.5), (40.5, 5), (39, 9), (40.5, 15), (45, 16), (49, 14.5)]
 PIPE = [(-44, -9.6), (-40.5, -10.6), (-36.5, -9), (-35.5, -5), (-37.5, -2), (-42, -1.4), (-44.5, -4.5)]
@@ -275,14 +279,25 @@ def hull(side, state=0):
     if state >= 2:
         wreck(yd, dict(
             burnt=[("pan deck", S([(1, 31), (5, 13), (12, 7), (20, -2), (24, 4), (23, 24), (14, 35), (6, 36)])), ("ram", S([(8, 28), (23, 20), (14, 34)]))],
-            torn=[("pan", S(BREACH)), ("ram belt deck", S([(24, 14), (18, 17), (20, 21), (16, 24), (18, 28), (14, 33), (25, 34)]))],
+            torn=[("pan", S(BREACH)), ("pan ram belt deck", S(GASH))],
             holes=[("deck belt", S(BREACH), 1.6)],
-            ribs=[S([(8, 28), (13, 16)]), S([(12, 30), (18, 14)]), S([(17, 28), (21, 13)])],
-            wires=[S([(10, 22), (14, 24), (20, 21)])]))
+            ribs=[S([(7, 29), (12, 21)]), S([(12, 31), (17, 24)]), S([(17, 29), (21, 24)]), S([(9, 5), (13, 0)])],
+            wires=[S([(10, 26), (14, 27), (19, 25)])]))
         yd.paint(yd.disc(cx, cy, 13.2), "dull", on=["pan"])
         yd.paint(well, "pit", on=["pan"])
         yd.paint(deck & (inset < 3.6), "sooty", on=["deck"])
         yd.paint(ram, "dull", on=["ram"])
+        for k, (u, y) in enumerate(((2, 10), (5, 17), (-3, 16))):
+            yd.line(S([(u - 6, y - 3), (u + 4, y + 2)]), "pan", mat="rib", tone=2 - k % 2)
+        shard = yd.poly(S(SHARD))
+        yd.add("shard", shard, 4.4 + .6 * (U - 19), 3.0, mat="house", layer="hull")
+        yd.paint(shard & (U + (Y - 22) * .4 < 22.6), "dull", on=["shard"])
+        yd.line(S([(21.5, 30), (20, 25), (22, 21)]), "shard", tone=-1)
+        for k, (plate, lean) in enumerate(((S([(-15, -23), (0, -26), (1, -9), (-14, -7)]), -1), (S([(4, -25), (17, -21), (16, -8), (5, -11)]), 1))):
+            lifted = yd.poly(plate)
+            yd.add(f"buckle{k}", lifted, 6.2 + .42 * lean * (U - 2), 3.0, mat="house", layer="hull")
+            yd.line(plate + plate[:1], f"buckle{k}", tone=-1)
+        yd.paint(yd.poly(S(RIFT)), "void", on=["deck", "pan", "belt", "buckle0", "buckle1"])
     return yd
 
 
@@ -398,11 +413,27 @@ def shoot(yd, reach=14):
     return f
 
 
+def sheen(f, pal, side, state):
+    """The wet sky on the outer plating: one cool pixel down a hull's outboard edge, brighter to port where the light comes from."""
+    xx, yy = f.yard.grid()
+    beyond = np.zeros_like(f.alpha)
+    if side < 0:
+        beyond[:, 1:] = f.alpha[:, :-1]
+    else:
+        beyond[:, :-1] = f.alpha[:, 1:]
+    edge = f.alpha & ~beyond & (side * xx > BEAM + 6) & (yy < 22)
+    tone = (4 if side < 0 else 3) - (state > 1)
+    for y, x in zip(*np.nonzero(edge)):
+        f.touch[(x, y)] = pal[f"slate{tone - ((x + y) % 7 == 0)}"]
+    return f
+
+
 def frames(only=None):
     """The furnace in its three phases and each hull fresh, hurt and dead."""
     pal = Palette(*PALETTE)
     pick = lambda n: (0, 1, 2) if only is None else (only,)
-    return pal, [shoot(furnace(p)) for p in pick(3)], [shoot(hull(-1, s)) for s in pick(3)], [shoot(hull(1, s)) for s in pick(3)]
+    return (pal, [shoot(furnace(p)) for p in pick(3)], [sheen(shoot(hull(-1, s)), pal, -1, s) for s in pick(3)],
+            [sheen(shoot(hull(1, s)), pal, 1, s) for s in pick(3)])
 
 
 def gutted(f, shape):
@@ -415,6 +446,7 @@ def glow(pal, lit):
     from craft.aurelia_parts import melt
     yd = lit[0].yard
     s = Sheet("bosses", "aurelia_glow", yd.w, yd.h, pal)
+    s.point("pivot", *yd.pixel(0, 0))
     fire = pal.ramp("fire")
     xx, yy = yd.grid()
     for phase, f in enumerate(lit):
@@ -450,18 +482,30 @@ def glow(pal, lit):
 
 
 def embers(pal, name, lit, side):
-    """A hull's own fires: burners seen through the grate, embers down the funnels, the boiler tubes where the casing is open. A dead hull has none."""
+    """A hull's own fires: burners seen through the grate, embers down the funnels, the boiler tubes where the casing is open. A dead hull keeps a last red in its crack and under the torn collar."""
     yd = lit[0].yard
     s = Sheet("bosses", name, yd.w, yd.h, pal)
+    s.point("pivot", *yd.pixel(side * BEAM, SEAT))
     fire = pal.ramp("fire")
     xx, yy = yd.grid()
     u = side * xx - BEAM
     S = lambda pts: [(side * (BEAM + a), b) for a, b in pts]
-    for state, f in enumerate(lit[:2]):
+    for state, f in enumerate(lit):
         first = len(s.frames)
         for k in range(4):
             img = blank(yd.w, yd.h)
-            if side < 0:
+            if state == 2:
+                crack = f.alpha & yd.area(S(RIFT))
+                beat = (yy + k * 7) % 28
+                img[crack] = (*fire[1], 255)
+                img[crack & (beat < 9)] = (*fire[2], 255)
+                img[crack & (beat < 3)] = (*fire[4], 255)
+                hearth = gutted(f, S(BREACH)) & (yy > 21 - u * .2)
+                img[hearth & ((u + yy) % 5 == 0)] = (*fire[1 + (k == 2)], 255)
+                for a, b in ((8, 27), (13, 29), (18, 26), (10, 3)):
+                    px, py = yd.pixel(side * (BEAM + a), b)
+                    img[py, px] = (*fire[3 + (k + a) % 2], 255)
+            elif side < 0:
                 pit = (np.abs(u - GRATE[0]) <= 7) & (yy >= GRATE[1] - 5) & (yy <= GRATE[1] + 5) & f.alpha & ((u + 7) % 4 != 2)
                 img[pit] = (*fire[3], 255)
                 img[pit & ((yy + k + u // 4) % 3 == 0)] = (*fire[5], 255)
@@ -477,7 +521,7 @@ def embers(pal, name, lit, side):
                 split = gutted(f, S(SPLIT))
                 img[split & ((yy + k) % 4 == 0)] = (*pal["ivory4"], 255)
             s.frame({"glow": img}, 110)
-        s.tag(("fresh", "hurt")[state], first, first + 3)
+        s.tag(("fresh", "hurt", "dead")[state], first, first + 3)
     return s
 
 
@@ -504,6 +548,7 @@ def lights(pal, lit):
     """Unlit lamps over the furnace: sodium work lights, red stack beacons, and the warnings that flash before a gun group fires."""
     yd = lit[0].yard
     s = Sheet("bosses", "aurelia_lights", yd.w, yd.h, pal)
+    s.point("pivot", *yd.pixel(0, 0))
     for phase, f in enumerate(lit):
         for tag, lamps in LAMPS.items():
             first = len(s.frames)
@@ -520,6 +565,7 @@ def beacons(pal, name, lit, side):
     """A living hull's lamps, by state."""
     yd = lit[0].yard
     s = Sheet("bosses", name, yd.w, yd.h, pal)
+    s.point("pivot", *yd.pixel(side * BEAM, SEAT))
     for state, f in enumerate(lit[:2]):
         first = len(s.frames)
         for bright in (True, False):
@@ -539,11 +585,13 @@ def edge(cut, whole):
     return cut & torn
 
 
-def piece(pal, name, f, cut, pivot):
-    """A lump of the ship as it falls: its lit faces as they were, and the torn edge still hot."""
+def piece(pal, name, f, cut, pivot, hearth=False):
+    """A lump of the ship as it falls: its lit faces as they were, the torn edge still hot, and the furnace's halves with their firebars still red."""
     yd = f.yard
     final = colour(f, pal)
     s = Sheet("bosses", name, yd.w, yd.h, pal)
+    lumps, count = ndimage.label(cut)
+    cut = cut & np.isin(lumps, [n for n in range(1, count + 1) if (lumps == n).sum() >= 24])
     torn = edge(cut, f.alpha)
     deep = edge(cut & ~torn, cut)
     body = final * (cut & ~f.glow)[..., None]
@@ -553,6 +601,11 @@ def piece(pal, name, f, cut, pivot):
     hot[torn] = (*pal["fire3"], 255)
     hot[torn & ((xx + yy) % 3 == 0)] = (*pal["fire5"], 255)
     hot[torn & ((xx * 2 + yy) % 7 == 0)] = (*pal["fire2"], 255)
+    x, y = yd.grid()
+    hearth = cut & ~torn & (np.abs(x - THROAT[0]) < HEARTH[0] - 1) & (np.abs(y - THROAT[1]) < HEARTH[1] - 1) if hearth else np.zeros_like(cut)
+    hot[hearth] = (*pal["fire1"], 255)
+    hot[hearth & ((y - THROAT[1]) % 9 == 4)] = (*pal["fire3"], 255)
+    hot[hearth & ((y - THROAT[1]) % 9 == 5)] = (*pal["fire2"], 255)
     s.frame({"hull": body, "glow": hot}, 100)
     ys, xs = np.nonzero(cut)
     s.point("mass", int(xs.mean()), int(ys.mean()))
@@ -560,12 +613,14 @@ def piece(pal, name, f, cut, pivot):
     return s
 
 
-CUTS = {"stern": lambda x, y, z: y < -45 + z(x), "bow": lambda x, y, z: (np.abs(x) <= 17) & (y > 13 + z(x)), "left": lambda x, y, z: x < 2 + z(y)}
+CUTS = {"stern": lambda x, y, z: y < -45 + z(x), "bow": lambda x, y, z: (np.abs(x) <= 17) & (y > 13 + z(x)), "yoke_l": lambda x, y, z: x < -29 + z(y) * .4, "yoke_r": lambda x, y, z: x > 29 + z(y + 5) * .4,
+        "left": lambda x, y, z: x + (y + 10) * .62 < z((y - x) * .6)}
 
 
 def breakup(pal, mid, port, star):
-    """How she comes apart: the stack house and girder, the bow, the furnace split down its crack, and each hull with its back broken."""
-    zig = lambda v: np.round(2.4 * np.sin(v * .83 + 1.3) + 1.7 * np.sin(v * 2.17) + 1.1 * np.sin(v * 4.9 + .7))
+    """How she comes apart: the stack house and girder, the bow, the bridges torn off either side, the furnace split corner to corner across its hearth, and each hull with its back broken."""
+    tooth = lambda v: np.floor(v / 3) * 3
+    zig = lambda v: np.round(3.2 * np.sin(tooth(v) * .83 + 1.3) + 2.2 * np.sin(tooth(v) * 2.17) + 1.3 * np.sin(tooth(v) * 4.9 + .7))
     out = []
     f = mid[2]
     x, y = f.yard.grid()
@@ -573,8 +628,8 @@ def breakup(pal, mid, port, star):
     for name, cut in CUTS.items():
         part = f.alpha & cut(x, y, zig) & ~taken
         taken |= part
-        out.append(piece(pal, f"aurelia_piece_{name}", f, part, f.yard.pixel(0, 0)))
-    out.append(piece(pal, "aurelia_piece_right", f, f.alpha & ~taken, f.yard.pixel(0, 0)))
+        out.append(piece(pal, f"aurelia_piece_{name}", f, part, f.yard.pixel(0, 0), name == "left"))
+    out.append(piece(pal, "aurelia_piece_right", f, f.alpha & ~taken, f.yard.pixel(0, 0), True))
     for name, f, side in (("port", port[2], -1), ("star", star[2], 1)):
         x, y = f.yard.grid()
         fore = f.alpha & (y > -28 + zig(x))

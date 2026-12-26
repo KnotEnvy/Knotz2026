@@ -4,7 +4,7 @@ import { actor, effect } from '../../registry.js';
 import { blast, debris, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
 import { SMOKE, SPARK, VIOLET } from '../../fx/effects.js';
 
-const HULL = art('bosses/crown'), HEAT = art('bosses/crown_glow'), LAMPS = art('bosses/crown_lights');
+const HULL = art('bosses/crown'), HEAT = art('bosses/crown_glow'), LAMPS = art('bosses/crown_lights'), CRACKS = art('bosses/crown_cracks');
 const TINE = art('bosses/crown_tine'), ORB = art('bosses/crown_eye'), LID = art('bosses/crown_lid'), JEWEL = art('bosses/crown_jewel'), BROW = art('bosses/crown_brow');
 const BEAM = art('bosses/crown_beam'), FLARE = art('bosses/crown_flare'), SCAR = art('bosses/crown_scar'), MOTE = art('bosses/crown_mote'), SIGIL = art('bosses/crown_sigil'), VAPOUR = art('bosses/crown_vapour');
 const PIECE = Object.fromEntries(['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s'].map(name => [name, art('bosses/crown_piece_' + name)]));
@@ -222,6 +222,8 @@ function hull(s, b, view, x, y, frame, lift, flash, lamps = true) {
   light.add(x + Math.round(lift * .62), y + lift + 10, 230, LAMP, lamps ? .08 : .05);
   light.add(x, y, 120, MOON, lamps ? .26 : .12);
   air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
+  const cracks = b.plate?.cracks || 0;
+  if (cracks) air.whole(CRACKS, frame * 3 + (cracks > 1 ? 2 : (1 + b.phase) % 2), x, y, LIT);
   air.whole(HEAT, HEAT.at(view.time, 'glow_' + (frame + 1)), x, y);
   if (lamps) air.whole(LAMPS, LAMPS.at(view.time, 'idle_' + (frame + 1)), x, y);
 }
