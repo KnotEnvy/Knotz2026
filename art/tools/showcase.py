@@ -77,7 +77,7 @@ def scene(phase):
         flame = fire[n % 4]
         s.put_at(flame, bx + point[0] - 4, by + point[1] - 12)
     if cast["fire"]:
-        ball = frames("fx/shot_round")
+        ball = frames("fx/bullet_amber")
         for ring, reach in enumerate((30, 62, 94, 126)):
             for k in range(7):
                 a = np.radians(90 + (k - 3) * 15 + ring * 5)

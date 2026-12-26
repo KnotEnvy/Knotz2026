@@ -14,7 +14,6 @@ import build_yards
 import forge
 import lettering
 import palette
-import pixels
 from craft import act1, act5, monsoon, tether, zero
 from palette import ART
 
@@ -113,12 +112,6 @@ def deck_turret():
     craft("deck_turret", "enemies", [80] * 16, [("dir", 0, 15)], ["hull", "guns", "markings"], pivots=[("pivot", [(0, 20, 22)])])
 
 
-def effects():
-    g = pixels.grid
-    plain("fx/shot_round", [g(t) for t in pixels.ROUND], [90, 90], [("fly", 0, 1)], "glow")
-    plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
-
-
 def lettering_sheets():
     for font in ("small", "large"):
         order, frames = lettering.sheet(font)
@@ -127,7 +120,7 @@ def lettering_sheets():
 
 
 SCULPTED = ("kestrel", "manta", "wraith", "escort", "player_fx", "vesper", "vesper_parts")
-JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
+JOBS = dict({k: sculpted(k) for k in SCULPTED}, scout=scout, gunboat=gunboat, gunboat_north=gunboat_north, deck_turret=deck_turret, lettering=lettering_sheets)
 JOBS.update({**build_world.JOBS, **build_fx.JOBS, **build_yards.JOBS, **act1.jobs(craft), **monsoon.jobs(craft), **act5.jobs(craft), **bullets.jobs(plain), **zero.jobs(craft), **tether.jobs(plain)})
 
 
