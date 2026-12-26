@@ -33,6 +33,7 @@ export class Effects {
     this.breakers = [];
     this.seed = 99;
     this.thin = 1;
+    this.glinted = -1;
     this.reset();
   }
 

@@ -136,12 +136,18 @@ effect('bossDown', (e, view, x, y) => {
   for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
   view.fx.after(1.5, v => blast(v, x, y, 2));
 });
-effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.light.flash(x, y - 3, 30, '#fff0d0', .09, .85));
+function glint(view, x, y, radius, tint, power) {
+  const { fx, time } = view;
+  if (time >= fx.glinted && time - fx.glinted < .075) return;
+  fx.glinted = time;
+  view.light.flash(x, y, radius, tint, .09, power);
+}
+effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => glint(view, x, y - 3, 30, '#ffe6c0', .6));
 effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.fx.play(HIT, x + Math.round(view.fx.random(-3, 3)), y + Math.round(view.fx.random(-3, 3)), { tag: pick(view.fx, 'hit', 'hit_b') }));
 effect(['bossCoreHit', 'missileHit'], (e, view, x, y) => {
   view.fx.play(HIT, x, y, { tag: pick(view.fx, 'hit', 'hit_b') });
   view.fx.burst(x, y, 4, 80, .3, SPARK);
-  view.light.flash(x, y, 34, '#ffb060', .12, .7);
+  glint(view, x, y, 34, '#ffb060', .7);
   if (e.type === 'missileHit') view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: pick(view.fx, 'burst', 'burst_b') });
 });
 effect('bossArmorHit', (e, view, x, y) => view.fx.burst(x, y, 4, 70, .2, STEEL));
