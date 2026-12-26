@@ -7,18 +7,21 @@ import { FIRE, GOLD, SMOKE, SPARK } from '../../fx/effects.js';
 const HULL = art('bosses/aurelia'), HEAT = art('bosses/aurelia_glow'), LAMPS = art('bosses/aurelia_lights');
 const POT = art('bosses/aurelia_crucible'), CROWN = art('bosses/aurelia_crown'), TAP = art('bosses/aurelia_tap');
 const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'), CURTAIN = art('bosses/aurelia_curtain'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
-const PIECE = Object.fromEntries(['yoke_l', 'yoke_r', 'stern', 'bow', 'drum_l', 'drum_r'].map(name => [name, art('bosses/aurelia_piece_' + name)]));
+const FLANK = ['port', 'star'].map(name => ({ hull: art('bosses/aurelia_' + name), heat: art('bosses/aurelia_' + name + '_glow'), lamps: art('bosses/aurelia_' + name + '_lights') }));
+const PIECE = Object.fromEntries(['stern', 'bow', 'left', 'right', 'port_fore', 'port_aft', 'star_fore', 'star_aft'].map(name => [name, art('bosses/aurelia_piece_' + name)]));
 
-const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = .5, TAU = Math.PI * 2, SIDES = [-1, 1];
+const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = .5, TAU = Math.PI * 2, SIDES = [-1, 1], BEAM = 63, SEAT = 12, LIST = 1.8;
 const GOLDEN = '#ffb84a', MOLTEN = '#ffd060', WHITE_HOT = '#fff0c0';
-const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'), FIRELIT = color('#f0d8b8');
+const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'), FIRELIT = color('#f0d8b8'), COLD = color('#959bb4'), RAIN = color('#ffd9a0'), GLINT = ['#fff0a6', '#ffc242', '#f67e22', '#a8482c'].map(hex => color(hex));
 const BREAKUP = [
-  { sprite: PIECE.yoke_l, vx: -52, vy: 12, fall: 1, burn: 1.2, sink: 1.4 },
-  { sprite: PIECE.yoke_r, vx: 52, vy: 15, fall: 1.1, burn: 1, sink: 1.4 },
-  { sprite: PIECE.stern, vx: 6, vy: -58, fall: 1.15, burn: .8, sink: 1.2 },
-  { sprite: PIECE.bow, vx: -4, vy: 66, fall: .8, burn: 1.1, sink: 1.2 },
-  { sprite: PIECE.drum_l, vx: -24, vy: -5, fall: .9, burn: 1.4, sink: 1.5 },
-  { sprite: PIECE.drum_r, vx: 26, vy: 8, fall: .95, burn: 1.3, sink: 1.5 },
+  { sprite: PIECE.port_aft, dx: -BEAM, dy: SEAT, vx: -26, vy: -34, fall: 1.3, burn: 1, sink: 1.8 },
+  { sprite: PIECE.star_aft, dx: BEAM, dy: SEAT, vx: 34, vy: -24, fall: 1.2, burn: .9, sink: 1.6 },
+  { sprite: PIECE.port_fore, dx: -BEAM, dy: SEAT, vx: -46, vy: 26, fall: 1.05, burn: 1.2, sink: 1.6 },
+  { sprite: PIECE.star_fore, dx: BEAM, dy: SEAT, vx: 46, vy: 30, fall: 1.1, burn: 1.1, sink: 1.6 },
+  { sprite: PIECE.stern, dx: 0, dy: 0, vx: 6, vy: -50, fall: 1.15, burn: .8, sink: 1.2 },
+  { sprite: PIECE.bow, dx: 0, dy: 0, vx: -4, vy: 66, fall: .8, burn: 1.1, sink: 1.2 },
+  { sprite: PIECE.left, dx: 0, dy: 0, vx: -22, vy: -5, fall: .9, burn: 1.4, sink: 1.5 },
+  { sprite: PIECE.right, dx: 0, dy: 0, vx: 24, vy: 8, fall: .95, burn: 1.3, sink: 1.5 },
 ];
 
 let ship = null;
@@ -31,14 +34,14 @@ const mix = (n, m) => { const v = Math.sin(n * 127.1 + m * 311.7) * 43758.5453; 
 const under = (x, y, lift) => [x + Math.round(lift * .62), y + lift];
 
 function crew(b) {
-  if (ship?.id !== b.id) ship = { id: b.id, phase: 1, turned: -9, salvo: b.salvo || 0, shot: -9, fired: '', told: '', aim: Math.PI, door: 1, lit: false, x: 0, y: 0, reactor: null,
+  if (ship?.id !== b.id) ship = { id: b.id, phase: 1, turned: -9, salvo: b.salvo || 0, shot: -9, fired: '', told: '', aim: Math.PI, door: 1, lit: false, x: 0, y: 0, reactor: null, sag: [0, 0],
     pots: SIDES.map(side => ({ side, state: 'home', x: 0, y: 0, at: 0, hp: 0, struck: -9, from: null })) };
   return ship;
 }
 
-function seat(x, y, side) {
-  const [px, py] = HULL.point(side < 0 ? 'pan_l' : 'pan_r');
-  return [x + px, y + py];
+function seat(s, x, y, side) {
+  const k = ease(s.sag[side < 0 ? 0 : 1]);
+  return [x + side * BEAM + Math.round(side * k), y + SEAT + Math.round(k * 4)];
 }
 
 function jib(layer, x0, y0, x1, y1) {
@@ -65,7 +68,7 @@ function hiss(view, x, y, rate, reach = 6) {
 }
 
 function carry(s, b, view, x, y, pot) {
-  const r = b.reactor?.side === pot.side ? b.reactor : null, [hx, hy] = seat(x, y, pot.side), cover = b.cover?.side === pot.side && b.age < b.cover.until ? b.cover : null;
+  const r = b.reactor?.side === pot.side ? b.reactor : null, [hx, hy] = seat(s, x, y, pot.side), cover = b.cover?.side === pot.side && b.age < b.cover.until ? b.cover : null;
   if (r && !r.broken) {
     if (pot.state !== 'out') { pot.state = 'out'; pot.hp = r.hp; pot.open = false; }
     if (r.hp < pot.hp) pot.struck = b.age;
@@ -166,17 +169,17 @@ function sink(view, sprite, frame, x, y, k) {
 }
 
 function vessels(s, b, view, x, y, frame) {
-  const { air, low, sea, light, fx, time } = view;
+  const { air, sea, light, fx, time } = view;
   for (const pot of s.pots) {
-    const [hx, hy] = seat(x, y, pot.side), [cx, cy] = HULL.point(pot.side < 0 ? 'crane_l' : 'crane_r'), away = pot.state !== 'home';
-    if (away) {
+    const [hx, hy] = seat(s, x, y, pot.side), [cx, cy] = FLANK[pot.side < 0 ? 0 : 1].hull.point('crane'), away = pot.state !== 'home', cold = pot.state === 'pour' || pot.state === 'gone';
+    if (away && !cold) {
       air.whole(WELL, WELL.at(time, 'embers'), hx, hy);
       light.add(hx, hy, 30, '#ff7a30', .25);
     }
-    jib(pot.low > .5 ? low : air, x + cx, y + cy, pot.x, pot.y - 2);
-    air.sprite(CRANE, 0, x + cx, y + cy, LIT, WHITE, flare(b, .2));
+    jib(air, hx + cx, hy + cy, pot.x, pot.y - 2);
+    air.sprite(CRANE, 0, hx + cx, hy + cy, LIT, cold ? COLD : WHITE, flare(b, .2));
     if (pot.state === 'gone') continue;
-    const layer = pot.low > .5 ? low : air, lift = Math.round(LIFT - (LIFT - HANG) * pot.low), [gx, gy] = under(pot.x, pot.y, lift);
+    const layer = air, lift = Math.round(LIFT - (LIFT - HANG) * pot.low), [gx, gy] = under(pot.x, pot.y, lift);
     const pouring = pot.state === 'pour', hurt = pot.state === 'out' && pot.hp < b.reactor.maxHp * .55;
     const cell = POT.at(time + pot.side, pouring ? 'pour' : hurt ? 'hurt' : 'full');
     if (away && view.sector.sea) sea.shadow(POT, cell, pot.x, pot.y, lift);
@@ -285,7 +288,7 @@ function volley(s, b, view, x, y) {
 function furnace(s, b, view, x, y, frame, rage = 0) {
   const { air, light, fx, time, dt } = view, [tx, ty] = HULL.point('throat'), want = b.guard || !s.lit ? 1 : 0;
   s.door = clamp(s.door + (want ? 1 : -1) * dt / .34);
-  const [closing] = THROAT.tag('closing'), cell = s.door >= 1 ? THROAT.at(time * .8, 'shut') : s.door > 0 ? closing + (s.door > .5 ? 1 : 0) : THROAT.at(time * (1 + rage), 'fire');
+  const [closing] = THROAT.tag('closing'), cracks = b.plate?.cracks || 0, cell = s.door >= 1 ? THROAT.at(time * .8, cracks > 1 ? 'crack_2' : cracks ? 'crack_1' : 'shut') : s.door > 0 ? closing + (s.door > .5 ? 1 : 0) : THROAT.at(time * (1 + rage), 'fire');
   air.sprite(THROAT, cell, x + tx, y + ty, LIT, WHITE, flare(b, .5));
   if (THROAT.glow && (s.lit || s.door < 1)) air.frame(THROAT, THROAT.glow[cell], x + tx, y + ty);
   const open = 1 - s.door, banked = .45 + .55 * open, [gx, gy] = under(x + tx, y + ty, LIFT);
@@ -318,13 +321,32 @@ function furnace(s, b, view, x, y, frame, rage = 0) {
     for (let i = 0; i < 2; i++) fx.particle(x + fx0, y + fy0, fx.random(-70, -36) * jet, fx.random(-52, -24) * jet, fx.random(.12, .26), FIRE, { drag: 1 });
     light.add(x + fx0 - 5, y + fy0 - 4, 44, '#ff9a48', .5 * jet);
   }
-  hiss(view, x + fx.random(-60, 60), y + fx.random(-30, 20), 2.5, 2);
+  hiss(view, x + fx.random(-80, 80), y + fx.random(-90, 30), 4, 2);
+  if (s.lit) firelight(view, x, y, banked + rage);
+}
+
+function firelight(view, x, y, k) {
+  const { air, sea, fx, time } = view, [gx, gy] = under(x, y + 44, LIFT);
+  for (let i = 0; i < 9; i++) {
+    const a = fx.random(TAU), d = Math.sqrt(fx.random()) * 74, px = Math.round(x + Math.cos(a) * d), py = Math.round(y - 6 + Math.sin(a) * d * .8);
+    air.line(px, py, px - 1, py + 3, RAIN, 1, 0, 190 * k * (1 - d / 74));
+  }
+  for (let i = 0; i < 12; i++) {
+    const sway = Math.sin(time * 2.3 + i * 1.9), long = Math.round((12 - i) * .6 + sway * 2);
+    if (long < 1 || Math.sin(time * 1.7 + i * 4.3) < -.5) continue;
+    sea.glow.rect(Math.round(gx - long / 2 + (i % 3 - 1) * (2 + i * .6) + sway), gy + i * 3, long, 1, GLINT[Math.min(3, i >> 2)], 255 * k);
+  }
 }
 
 function turned(s, b, view, x, y) {
   const { fx } = view, at = (name, f) => { const [px, py] = HULL.point(name, f); return [x + px, y + py]; };
   s.phase++;
   s.turned = b.age;
+  const n = s.phase === 2 ? 0 : 1, pot = s.pots[n];
+  if (pot.state !== 'pour' && pot.state !== 'gone') {
+    const [hx, hy] = seat(s, x, y, pot.side), [wx, wy] = FLANK[n].hull.point('wound');
+    fx.after(.32, (v, px, py) => { blast(v, px, py, 1); debris(v, px, py, 8, 120); }, hx + wx, hy + wy);
+  }
   if (s.phase === 2) {
     blast(view, ...at('smoke_1', 1), 1);
     debris(view, ...at('smoke_1', 1), 7, 110);
@@ -339,8 +361,67 @@ function turned(s, b, view, x, y) {
   }
 }
 
+function gutter(s, view, x, y, side) {
+  const { fx, light } = view, [hx, hy] = seat(s, x, y, side), [bx, by] = FLANK[side < 0 ? 0 : 1].hull.point('breach');
+  blast(view, hx + bx, hy + by, 1);
+  debris(view, hx + bx, hy + by, 9, 130);
+  light.flash(hx + bx, hy + by, 120, MOLTEN, .5, 1.2);
+  fx.burst(hx + bx, hy + by, 18, 140, .6, GOLD, { drag: 1.8, fall: 150 });
+  for (let i = 1; i < 5; i++) fx.after(.16 + i * .2, (v, px, py) => { blast(v, px + v.fx.random(-7, 7), py, 0); v.fx.burst(px, py, 6, 60, .8, SMOKE, { drag: 1.4 }); }, hx, hy + 12 - i * 24);
+}
+
+function flanks(s, b, view, x, y, frame, lift, flash) {
+  const { sea, air, light, fx, time, dt } = view;
+  for (const side of SIDES) {
+    const n = side < 0 ? 0 : 1, { hull, heat, lamps } = FLANK[n], pot = s.pots[n], dead = pot.state === 'pour' || pot.state === 'gone' || b.failed > n;
+    if (dead && !pot.cold) {
+      pot.cold = true;
+      gutter(s, view, x, y, side);
+    }
+    if (dead) s.sag[n] = Math.min(1, s.sag[n] + dt / LIST);
+    const state = dead ? 2 : frame >= (side < 0 ? 1 : 2) ? 1 : 0, [hx, hy] = seat(s, x, y, side), low = lift - Math.round(ease(s.sag[n]) * 3);
+    if (view.sector.sea) sea.shadow(hull, state, hx, hy, low);
+    view.sky?.pass(hull, state, b, hx, hy, low, LIT);
+    air.sprite(hull, state, hx, hy, LIT, dead ? COLD : WHITE, flash);
+    if (dead) {
+      const [bx, by] = hull.point('breach');
+      if (fx.random() < dt * 2.2) smoulder(view, hx + bx + fx.random(-5, 5), hy + by + fx.random(-5, 5), fx.random() < .6);
+      continue;
+    }
+    const tag = state ? 'hurt' : 'fresh', [ux, uy] = under(hx, hy - 24, low);
+    air.whole(heat, heat.at(time + n * .3, tag), hx, hy);
+    air.whole(lamps, lamps.at(time + n * .25, tag), hx, hy);
+    light.add(ux, uy, 56, '#ff9a48', .16 + .04 * Math.sin(time * 11 + n * 2));
+    if (state) {
+      const [wx, wy] = hull.point('wound');
+      if (side < 0) {
+        light.add(hx + wx, hy + wy, 30, '#ff8a3c', .3 + .1 * Math.sin(time * 17));
+        if (fx.random() < dt * 2.4) smoulder(view, hx + wx + fx.random(-3, 3), hy + wy + fx.random(-3, 2), fx.random() < .5);
+        if (fx.random() < dt * .5) embers(view, hx + wx, hy + wy, 1, 4);
+      } else {
+        const [vx, vy] = hull.point('vent');
+        hiss(view, hx + wx, hy + wy, 6, 4);
+        hiss(view, hx + vx, hy + vy, 8, 3);
+      }
+    }
+    if (side < 0) {
+      for (const name of ['funnel_1', 'funnel_2']) {
+        const [px, py] = hull.point(name);
+        if (fx.random() < dt * 3.4) smoulder(view, hx + px + fx.random(-1, 1), hy + py - 2, fx.random() < .3);
+      }
+      const [gx, gy] = hull.point('grate'), [wx, wy] = under(hx + gx, hy + gy, low);
+      light.add(hx + gx, hy + gy, 34, '#ff8a3c', .42 + .1 * Math.sin(time * 13));
+      light.add(wx, wy, 60, GOLDEN, .2 + .04 * Math.sin(time * 9));
+    } else {
+      const [tx, ty] = hull.point('tower');
+      if (fx.random() < dt * (state ? 9 : 5)) fx.play(STEAM, hx + tx + fx.random(-7, 7), hy + ty + fx.random(-7, 7), { tag: 'rise', vx: fx.random(4, 12), vy: fx.random(-20, -8), speed: fx.random(.7, 1.1), flags: LIT });
+    }
+  }
+}
+
 function hull(s, b, view, x, y, frame, lift, flash) {
   const { sea, air } = view;
+  flanks(s, b, view, x, y, frame, lift, flash);
   if (view.sector.sea) sea.shadow(HULL, frame, x, y, lift);
   view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
   air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
@@ -459,27 +540,28 @@ function tumble(p, v) {
 effect('bossDown', (e, view) => {
   if (e.value !== 2 || !ship) return;
   const s = ship, { fx } = view, still = { age: 99, phase: 3, flash: 0, fireAt: 0, guard: false, reactor: s.reactor }, HOLD = 1.5;
-  const parts = BREAKUP.map(p => ({ ...p, x: s.x, y: s.y, age: 0 }));
+  const parts = BREAKUP.map(p => ({ ...p, x: s.x + p.dx, y: s.y + p.dy, age: 0 }));
   ship = null;
   s.told = s.fired = '';
   s.lit = true;
   fx.wreck({ x: s.x, y: s.y, draw(w, v) {
     if (w.age < HOLD) {
       const k = w.age / HOLD, x = s.x + (Math.sin(w.age * 67) > .3 ? 1 : 0), y = s.y + Math.round(k * 6), lift = Math.round(LIFT - k * 8);
+      still.failed = w.age > .8 ? 2 : w.age > .3 ? 1 : 0;
       hull(s, still, v, x, y, 2, lift, rgba(255, 236, 190, k * k * k * 190));
       still.flash = k;
       furnace(s, still, v, x, y, 2, k * k);
       crowns(s, still, v, x, y);
       tap(s, still, v, x, y, false);
-      for (const pot of s.pots) if (pot.state === 'home') [pot.x, pot.y] = seat(x, y, pot.side);
+      for (const pot of s.pots) if (pot.state === 'home') [pot.x, pot.y] = seat(s, x, y, pot.side);
       vessels(s, still, v, x, y, 2);
       for (const [name, f] of [['smoke_4', 2], ['throat', 2]]) if (v.fx.random() < v.dt * 26 * k) { const [px, py] = HULL.point(name, f); v.fx.particle(x + px, y + py, v.fx.random(-90, 90), v.fx.random(-120, 20), v.fx.random(.4, .8), GOLD, { fall: 180, drag: .8 }); }
-      for (const p of parts) { p.x = x; p.y = y; }
+      for (const p of parts) { p.x = x + p.dx; p.y = y + p.dy; }
       return true;
     }
     if (!w.broke) {
       w.broke = true;
-      const [tx, ty] = HULL.point('throat'), x = parts[0].x, y = parts[0].y;
+      const [tx, ty] = HULL.point('throat'), x = parts[0].x - parts[0].dx, y = parts[0].y - parts[0].dy;
       v.light.flash(x, y, 300, WHITE_HOT, .8, 2);
       v.fx.burst(x + tx, y + ty, 60, 230, 1.1, GOLD, { drag: 1.2, fall: 170 });
       v.fx.burst(x + tx, y + ty, 24, 150, .8, FIRE, { drag: 1.6, fall: 90 });
