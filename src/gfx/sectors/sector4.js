@@ -8,7 +8,7 @@ const STACK = art('world/stack', 'dev/stack');
 const PIECES = [{ sprite: MOUNTAIN, x: -6, y: 200 }, { sprite: STACK, x: 214, y: 330 }, { sprite: MOUNTAIN, x: 286, y: 760 }, { sprite: STACK, x: 40, y: 940 }];
 
 sector(4, {
-  sea: states.typhoon, pace: 60, ambient: [.66, .76, .8], air: [.78, .86, .9], lightning: [.6, .7, .72],
+  sea: states.typhoon, pace: 60, ambient: [.66, .76, .8], lightning: [.6, .7, .72],
   draw(view) {
     for (const { piece, y } of placed(PIECES, 1160, view.scroll)) {
       view.sea.ground(piece.sprite, 0, piece.x, y);

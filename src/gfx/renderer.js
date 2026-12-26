@@ -20,8 +20,11 @@ export const WIDTH = 270;
 export const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
-const ORDER = ['low', 'air', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
+const ORDER = ['low', 'air', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
 const STEP = 1 / 120;
+const CRAFT_LIGHT = .62;
+const HERO_LIGHT = .84;
+const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
 export class Renderer {
   constructor(canvas, box = canvas) {
@@ -159,10 +162,10 @@ export class Renderer {
     const base = (sector.lightning || [0, 0, 0]).map(v => v * blaze);
     gpu.into(this.light, [...base, 1]);
     batch.draw(lights.layer, this.light, { light: this.scene, blend: 'add' });
-    if (usesSea) sea.render(this.scene, this.light, sector.ambient);
+    if (usesSea) sea.render(this.scene, this.light, sector.ambient, raise(sector.ambient, CRAFT_LIGHT));
     else sector.render(this.scene, this.light, view);
     gpu.into(this.scene);
-    for (const name of ORDER) batch.draw(layers[name], this.scene, { light: this.light, ambient: sector.air || sector.ambient });
+    for (const name of ORDER) batch.draw(layers[name], this.scene, { light: this.light, ambient: raise(sector.ambient, name === 'hero' ? HERO_LIGHT : CRAFT_LIGHT) });
     this.stats.calls = batch.calls;
     this.stats.sprites = all.reduce((n, l) => n + l.count, 0);
     this.stats.frames++;

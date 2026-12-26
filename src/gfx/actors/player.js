@@ -20,7 +20,7 @@ function ring(layer, x, y, r, tint, gap, turn) {
 }
 
 actor('player', (p, view) => {
-  const { air, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), sprite = CRAFT[p.shipId];
+  const { hero: air, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), sprite = CRAFT[p.shipId];
   const blink = p.invuln > 0 && p.roll <= 0 && Math.floor(time * 15) % 2 === 0;
   const lean = p.roll > 0 ? Math.sin(p.roll / (p.rollCharged ? .34 : .25) * Math.PI * 2) : p.bank || 0, frame = sprite.missing ? 0 : sprite.bank(lean);
   if (sector.sea) sea.shadow(sprite, frame, x, y, 20);

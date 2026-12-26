@@ -135,6 +135,7 @@ uniform vec2 uGlint;
 uniform vec4 uShore;
 uniform vec4 uCloud;
 uniform vec3 uAmbient;
+uniform vec3 uHull;
 uniform vec3 uShade;
 uniform vec2 uCaustic;
 uniform vec4 uBloom;
@@ -152,6 +153,17 @@ float height(ivec2 p){ p.x=clamp(p.x,0,${SIM_W - 1}); vec4 t=texelFetch(uRipple,
 vec3 ramp(float level){ return uRamp[int(clamp(floor(level),0.,uSteps-1.))]; }
 
 float midWave(vec4 a,vec4 b){ return (a.r+b.r)*2.; }
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+bool drop(vec2 p,float size,float salt,float wet){
+  vec2 grid=floor(p/size);
+  float own=hash(grid+salt),clock=uTime*uRain.y*(.6+own*.9)+own*17.,beat=fract(clock);
+  vec2 turn=grid+floor(clock)*vec2(3.7,9.1)+salt;
+  if(hash(turn)>wet||beat>.6) return false;
+  float reach=1.+hash(turn+5.)*3.2;
+  vec2 d=(p-grid*size-reach-1.-vec2(hash(turn+1.),hash(turn+2.))*max(0.,size-reach*2.-2.))*vec2(1.,1.3);
+  float ring=length(d)-reach*beat/.6;
+  return beat<.12?length(d)<.8:abs(ring)<.42&&hash(floor(p)+turn)>beat*.7;
+}
 void main(){
   ivec2 here=ivec2(gl_FragCoord.xy);
   vec2 world=vec2(float(here.x),uBase+float(here.y));
@@ -230,7 +242,7 @@ void main(){
   vec2 fall=vec2(texelFetch(uLight,(here>>1)+ivec2(1,0),0).g-texelFetch(uLight,(here>>1)-ivec2(1,0),0).g,
     texelFetch(uLight,(here>>1)+ivec2(0,1),0).g-texelFetch(uLight,(here>>1)-ivec2(0,1),0).g);
   float bright=max(light.r,max(light.g,light.b));
-  float band=floor(clamp(bright+midUp*.12+smallUp*.06,0.,1.)*step(.06,bright)*4.+.35)/4.;
+  float band=floor(min(1.,bright*max(0.,1.+midUp*1.5+smallUp*1.3+(dither-.5)*.45))*4.+.35)/4.;
 
   ivec2 wob=ivec2(round(clamp((mid+small+big.yz*.4)*1.7,-2.,2.)));
   float shadow=texelFetch(uMask,clamp(here+wob,ivec2(0),textureSize(uMask,0)-1),0).r;
@@ -302,22 +314,22 @@ void main(){
     if(fract(slick*5.+midUp*1.2+lace.b*.4)>.86&&slick<.7) result=mix(result,vec3(.55,.42,.6),.35);
   }
   if(uBloom.x>0.){
-    float live=froth.r*.9+air*.6+abs(raised)*2.2+max(0.,surf)*.5;
+    float live=froth.r*.9+(air*.6+min(.5,abs(raised)*1.4))*(.25+lace.b*1.1)+max(0.,surf)*.5;
     live+=smoothstep(uBloom.y,uBloom.y+.35,midUp+smallUp*.6+gust*.12)*.55*uBloom.z;
     live*=uBloom.x;
     if(live>churn*.85+.12) result=mix(result,uBloomColor[live>churn*.7+.52?1:0],foam>1.?.35:.85);
   }
   if(uRain.x>0.){
-    vec2 grid=floor(world/11.); float at=fract(sin(dot(grid,vec2(127.1,311.7)))*43758.5453);
-    float beat=fract(uTime*uRain.y+at); vec2 spot=grid*11.+2.+floor(fract(vec2(at*71.3,at*33.7)+floor(uTime*uRain.y+at)*vec2(.37,.71))*6.);
-    float ring=length((world-spot)*vec2(1.,1.25));
-    if(at<uRain.x&&beat<.5&&abs(ring-beat*4.4)<.5) result=ramp(level+2.);
+    float squall=sin(world.x*.031+world.y*.022-uTime*1.9)+sin(world.y*.047-world.x*.019-uTime*1.3+2.)+.7*sin(world.x*.083+world.y*.061-uTime*2.7);
+    float wet=clamp(.34+squall*.3,.04,1.)*uRain.x;
+    if(drop(world,9.,3.1,wet)||drop(world*mat2(.8,.6,-.6,.8),15.,7.7,wet*1.3)) result=ramp(level+2.);
   }
 
   if(keep>.5){
     vec3 lamp=floor(light*6.+dither*.45+.2)/6.;
     float under_=texelFetch(uMask,here,0).r;
-    vec3 day=uAmbient*mix(vec3(1.),uShade,step(.5,under_)*.8)*(1.-gloom*uCloud.z*.13);
+    bool hull=mask.g>.99;
+    vec3 day=(hull?uHull:uAmbient*(1.-gloom*uCloud.z*.13))*mix(vec3(1.),uShade,step(.5,under_)*(hull?.45:.8));
     result=min(surface.rgb/surface.a*(day+lamp*1.1)+lamp*surface.rgb*surface.rgb*.3,1.);
   }
   oColor=vec4(result,1.);

@@ -294,7 +294,7 @@ export class Sea {
     while (this.pending >= TICK) { this.pending -= TICK; this.tick(); }
   }
 
-  render(scene, light, ambient) {
+  render(scene, light, ambient, hull = ambient) {
     const { gpu, batch, targets: t, state } = this, gl = gpu.gl;
     gpu.into(t.terrain, [1, 1, 1, 1]);
     batch.draw(this.terrain, t.terrain, { light, blend: 'min' });
@@ -316,6 +316,7 @@ export class Sea {
     gl.uniform4f(u.uStroke, state.chop.cover, state.rollers.cover, state.shoal[0], state.shoal[1]);
     gl.uniform2iv(u.uMid, this.moved);
     gl.uniform3fv(u.uAmbient, ambient);
+    gl.uniform3fv(u.uHull, hull);
     gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
     const eye = state.eye;
     if (eye) gl.uniform4f(u.uEye, eye.x + MARGIN, eye.y - this.scroll, eye.radius, eye.power ?? 1);

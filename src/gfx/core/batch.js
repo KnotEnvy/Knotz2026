@@ -79,7 +79,7 @@ void main(){
   if((flags&${LIT}u)!=0u){
     ivec2 here=ivec2(gl_FragCoord.xy);
     vec3 light=texelFetch(uLight,here>>1,0).rgb;
-    light=floor(light*5.+bayer(here)*.75)/5.;
+    light=floor(light*5.+bayer(here)*.35+.2)/5.;
     c.rgb=min(c.rgb*(uAmbient+light*1.15)+light*c.rgb*c.rgb*.35,1.);
   }
   c.rgb=mix(c.rgb,vFlash.rgb,vFlash.a);

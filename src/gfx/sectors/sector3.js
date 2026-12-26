@@ -9,7 +9,7 @@ const PIECES = [{ sprite: SPIRE, x: 36, y: 300 }, { sprite: SPIRE, x: 240, y: 52
 const EYES = [{ x: 150, y: 60 }];
 
 sector(3, {
-  sea: states.maelstrom, pace: 60, ambient: [.46, .44, .72], air: [.6, .58, .84], lightning: [.7, .68, .95],
+  sea: states.maelstrom, pace: 60, ambient: [.46, .44, .72], lightning: [.7, .68, .95],
   draw(view) {
     const eye = states.maelstrom.eye;
     eye.y = 2000;
