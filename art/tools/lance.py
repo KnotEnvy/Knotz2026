@@ -73,7 +73,6 @@ class Stream:
 
     def __init__(self, seed=23):
         rng = self.rng = np.random.default_rng(seed)
-        r = np.arange(LONG)
         lump = np.zeros(LONG)
         for head, length, high in ((21, 15, 2.4), (52, 11, 2.0), (37, 6, 1.2)):
             lump[(head + 1) % LONG] = max(lump[(head + 1) % LONG], high * .5)

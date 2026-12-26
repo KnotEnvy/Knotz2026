@@ -576,10 +576,8 @@ def build():
     for name, where in {**JEWELS, "eye": EYE, "brow": BROW}.items():
         s.point(name, *pixel(*where))
     for deg, (length, _) in TOWERS.items():
-        if deg not in LANCERS:
-            s.point(f"tip_{deg % 360}", *pixel(*at(deg, FOOT + length - 1)))
-    for deg in (*LANCERS, 144):
         s.point(f"foot_{deg % 360}", *pixel(*at(deg, FOOT)))
+        s.point(f"tip_{deg % 360}", *pixel(*at(deg, FOOT + length - 1)))
     for vents in SMOKE.values():
         for name, where in vents.items():
             s.point(name, *pixel(*where))
