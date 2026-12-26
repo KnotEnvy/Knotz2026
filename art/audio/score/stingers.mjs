@@ -1,16 +1,11 @@
-import { noise, secs, sweepFilter, shape, eq } from '../lib/dsp.mjs';
 import { line } from '../lib/band.mjs';
 import { riser } from './sector1.mjs';
 import { rig } from './rig.mjs';
 
 const one = play => b => { rig(b, { base: 'full', drive: 'full', lead: 'full' }); play(b); };
 function warning(b) {
-  b.roll('kit', '4', 0, 7.4, 0.35, 1, 4); b.roll('perc', 'P', 0, 8, 0.4, 1, 1); b.play('timp', 'timp', 0, Array.from({ length: 28 }, (_, i) => ({ b: i / 4, d: 0.5, p: i > 15 ? 39 : 38, v: 0.35 + i * 0.022 })), { loose: 4 });
-  b.play('brass', 'bones', 0, line('D2:4 Eb2:4 D2:4 Eb2:3'), { kind: 'trombones', swell: 0.9 }); b.play('brass', 'horns', 0, line('A3:4 Bb3:4 D4:4 Eb4:3'), { kind: 'horns', swell: 0.9 });
-  b.play('brass', 'trpts', 4, line('Eb5:4 A5:3'), { kind: 'trumpets', swell: 0.95 });
-  b.play('strings', 'vlns', 0, line('A4:4 Bb4:4 D5:4 Eb5:3'), { trem: 0.6, vel: 1.1 }); b.play('strings', 'celli', 0, line('D2:4 Eb2:4 D2:4 Eb2:3'), { kind: 'celli', trem: 0.4 });
-  riser(b, 'fx', 7.7, 2.8, 0.6);
-  const n = secs(3.05), w = noise(n, b.r, 'pink'); shape(w, t => (t / 3.05) ** 2.2); sweepFilter(w, 'bp', t => 260 * Math.pow(16, t / 3.05), 0.35); b.put('fx', w, 0, 0.8);
+  b.roll('perc', 'P', 0, 8, 0.4, 1, 1); b.play('timp', 'timp', 0, [0, 0.5, 2, 2.5, 4, 4.5, 6, 6.5, 7, 7.5].map((q, i) => ({ b: q, d: 0.5, p: 38, v: (i % 2 ? 0.4 : 0.6) + q * 0.05 })), { loose: 4 });
+  b.play('strings', 'celli', 0, line('D2:15'), { kind: 'celli', trem: 0.4, vel: 0.7, attack: 0.4 }); b.sub('sub', 0, line('D2:15'));
 }
 function clear(b) {
   b.drums('kit', 0, { k: 'X..X..X.....X...', C: 'X...........X...', c: '......X.....X...', s: '...X..X..XxXX...', 1: '.........x......', 3: '...........x....' });
