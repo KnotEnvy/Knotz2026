@@ -424,6 +424,7 @@ def build():
         c.sink(sunk, x, y)
     c.stand()
     c.land |= c.solid
+    ground3.lay(c)
     c.soundings()
     return c
 
@@ -451,9 +452,9 @@ LIFE = [
 
 
 def tiles():
-    c = build()
     ground3.write()
-    maps, bed, ground, glow, pieces = coded(c), c.floor(), ground3.lay(c.ground.image(), c.top), c.glowing, []
+    c = build()
+    maps, bed, ground, glow, pieces = coded(c), c.floor(), c.picture, c.glowing, []
     for name, x, y, at in c.cells(LOOP[1]):
         h, w = maps[at].shape[:2]
         layers = [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [c.over[at]])] + ([("glow", [glow[at]])] if glow[at].any() else [])

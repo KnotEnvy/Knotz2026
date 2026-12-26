@@ -12,173 +12,382 @@ ART = Path(__file__).resolve().parent.parent
 COLOURS = [(f"{r} {i}", c) for r in ("crag", "kelp", "hewn", "forged", "iron", "scorch") for i, c in enumerate(palette.SECTOR3[r])]
 
 
+LIGHT = (-.74, -.67)
+
+
+def scatter(a, b=0):
+    """0..1 from whole numbers, the same every time."""
+    v = np.sin(np.asarray(a, float) * 127.1 + np.asarray(b, float) * 311.7) * 43758.5453
+    return v - np.floor(v)
+
+
+def broken(points, salt, deep=1.2, run=5.0, closed=False):
+    """An edge as rock has it: straight runs of uneven length, each end knocked out of the line, and the runs broken once more by less."""
+    p = [np.asarray(q, float) for q in points]
+    if closed:
+        p.append(p[0])
+    for turn, (deep, run) in enumerate(((deep, run * 1.6), (deep * .6, run * .6))):
+        out = []
+        for k, (a, b) in enumerate(zip(p, p[1:])):
+            far = b - a
+            long = np.hypot(*far)
+            out.append(a)
+            at, n = 0.0, 0
+            while long > 0:
+                at += run * (.55 + scatter(k * 31 + n, salt + turn * 3) * .9)
+                if at > long - run * .5:
+                    break
+                off = (scatter(k * 17 + n, salt + 7 + turn * 3) - .5) * 2 * deep
+                out.append(a + far * at / long + np.array([-far[1], far[0]]) / long * off)
+                n += 1
+        out.append(p[-1])
+        p = out
+    return [tuple(q) for q in (p[:-1] if closed else p)]
+
+
 class Sheet:
     def __init__(self, w, h):
         self.w, self.h = w, h
         self.image = np.zeros((h, w, 4), np.uint8)
+        self.glow = np.zeros((h, w, 4), np.uint8)
+        self.shade = np.zeros((h, w), bool)
+        self.only = None
 
     def ink(self, ink):
         return (*palette.rgb(*ink), 255)
 
-    def plane(self, points, ink):
-        mask = Image.new("1", (self.w, self.h))
-        ImageDraw.Draw(mask).polygon([(x, y) for x, y in points], fill=1, outline=1)
-        self.image[np.asarray(mask)] = self.ink(ink)
+    @property
+    def on(self):
+        return self.image[..., 3] > 0
 
-    def line(self, points, ink, skip=()):
-        """A one-pixel line through the points; skip lists the steps along it left unpainted."""
-        n = 0
+    def keep(self, mask=None):
+        """From here on, paint only where something is painted already (or inside the mask)."""
+        self.only = self.on if mask is None else mask
+
+    def free(self):
+        self.only = None
+
+    def area(self, points):
+        mask = Image.new("1", (self.w, self.h))
+        ImageDraw.Draw(mask).polygon([(float(x), float(y)) for x, y in points], fill=1, outline=1)
+        return np.asarray(mask)
+
+    def put(self, mask, ink):
+        if self.only is not None:
+            mask = mask & self.only
+        self.image[mask] = self.ink(ink)
+        return mask
+
+    def plane(self, points, ink, salt=None, deep=1.2, run=5.0):
+        return self.put(self.area(broken(points, salt, deep, run, True) if salt is not None else points), ink)
+
+    def line(self, points, ink, skip=(), gaps=()):
+        """A one-pixel line through the points; skip lists the steps along it left unpainted, gaps the stretches (from, to) as shares of its length."""
+        cells = []
         for (x0, y0), (x1, y1) in zip(points, points[1:]):
-            steps = max(abs(x1 - x0), abs(y1 - y0))
+            steps = int(max(abs(x1 - x0), abs(y1 - y0)))
             for k in range(steps + (points[-1] == (x1, y1))):
-                x, y = round(x0 + (x1 - x0) * k / max(steps, 1)), round(y0 + (y1 - y0) * k / max(steps, 1))
-                if n not in skip and 0 <= x < self.w and 0 <= y < self.h:
-                    self.image[y, x] = self.ink(ink)
-                n += 1
+                cells.append((round(x0 + (x1 - x0) * k / max(steps, 1)), round(y0 + (y1 - y0) * k / max(steps, 1))))
+        for n, (x, y) in enumerate(cells):
+            if n in skip or any(a <= n / max(len(cells) - 1, 1) <= b for a, b in gaps):
+                continue
+            if 0 <= x < self.w and 0 <= y < self.h and (self.only is None or self.only[y, x]):
+                self.image[y, x] = self.ink(ink)
 
     def dots(self, ink, *points):
         for x, y in points:
-            if 0 <= x < self.w and 0 <= y < self.h:
+            if 0 <= x < self.w and 0 <= y < self.h and (self.only is None or self.only[y, x]):
                 self.image[y, x] = self.ink(ink)
 
     def rows(self, x, y, ink, *runs):
         """Runs of pixels one under the other: (shift, length) for each row from y down."""
         for k, (shift, long) in enumerate(runs):
-            self.image[y + k, max(0, x + shift):x + shift + long] = self.ink(ink)
+            mask = np.zeros((self.h, self.w), bool)
+            mask[y + k, max(0, x + shift):max(0, x + shift + long)] = True
+            self.put(mask, ink)
+
+    def slab(self, points, ink, salt, lip=None, drop=None, deep=1.0, whole=.72):
+        """A slab standing a step above what is round it: its edges toward the moon take the light, with gaps, and the
+        ground under its far edges lies in its shade."""
+        m = self.area(broken(points, salt, deep, 5.0, True))
+        if self.only is not None:
+            m = m & self.only
+        yy, xx = np.mgrid[0:self.h, 0:self.w]
+        if drop is not None:
+            cast = np.zeros_like(m)
+            cast[1:, 1:] = m[:-1, :-1]
+            cast[1:, :] |= m[:-1, :]
+            under = cast & ~m & self.on
+            self.image[under] = self.ink(drop)
+        self.image[m] = self.ink(ink)
+        if lip is not None:
+            out = np.ones_like(m)
+            out[1:, :] &= m[:-1, :]
+            edge = m & ~out
+            left = np.ones_like(m)
+            left[:, 1:] = m[:, :-1]
+            edge |= m & ~left
+            edge &= scatter((xx + 2 * yy) // 4, salt) < whole
+            self.image[edge] = self.ink(lip)
+        return m
+
+    def ledge(self, points, ink, shade, skip=(), bare=(), gaps=(), hollow=()):
+        """A bed's edge: the tread that takes the light and the hollow under it; bare and hollow say where nothing overhangs."""
+        self.line(points, ink, skip, gaps)
+        self.line([(x, y + 1) for x, y in points], shade, tuple(skip) + tuple(bare), tuple(gaps) + tuple(hollow))
+
+    def cliff(self, rim, foot, cut, jog=(), turn=0, beds=(), wet=0, dull=(), ramp="crag"):
+        """A face from its rim down to its foot, standing in upright bosses. cut: their widths from the west end. jog: how far
+        each one's head stands below the rim line (or above it, if negative); one that stands four or more below is a column
+        broken short, with its own lit top and the wall behind it in its shade. turn: 0 a face looking south, 1 one turned to
+        the moon. beds: (depth under the head, bosses that lack it) for every joint that crosses. wet: how many rows above
+        the foot the sea keeps dark. dull: bosses whose head takes no light."""
+        rx, ry = zip(*rim)
+        fx, fy = zip(*foot)
+        base, x0 = 1 + turn, int(rx[0])
+        ink = lambda step: (ramp, max(0, min(6, step)))
+        for i, w in enumerate(cut):
+            a, b = x0, x0 + w
+            x0 = b
+            shift = jog[i] if i < len(jog) else 0
+            short = shift >= 4
+            for x in range(a, min(b, self.w)):
+                edge, low = int(round(np.interp(x, rx, ry))), int(round(np.interp(x, fx, fy)))
+                head = edge + shift
+                first, last = x == a, x == b - 1
+                for y in range(max(0, min(head, edge)), min(self.h, low + 1)):
+                    if self.only is not None and not self.only[y, x]:
+                        continue
+                    if y < head:
+                        step = base + 2 + turn if y == edge and i not in dull else base - 1
+                    elif short and y < head + 2:
+                        step = base + 2 + turn - (y - head) - (1 if last else 0)
+                    else:
+                        step = base + (1 if first and y < head + (low - head) * .7 else 0) - (1 if last and y > head + 1 else 0)
+                        if y == head:
+                            step = base + 1 if i in dull else base + 2 + turn + (1 if first else 0)
+                        for depth, lacking in beds:
+                            at = head + depth + (x - int(rx[0])) // 9 + (i * 5) % 7 - 3
+                            if i not in lacking and not last and at > head + 2:
+                                step = base + 1 + (1 if first else 0) if y == at else base - 1 if y == at + 1 and not first else step
+                    if y > low - wet + (i % 3 == 1) - (shift > 0) and y >= head:
+                        step = 1 if first and y < low - 1 else 0
+                    if y == low:
+                        step = 0
+                    self.image[y, x] = self.ink(ink(step))
+
+    def face(self, rim, foot, ink):
+        """The face between a rim and its foot, both drawn west to east."""
+        return self.put(self.area(list(rim) + list(foot)[::-1]), ink)
+
+    def rib(self, x, y, long, wide, lit, dark, salt=0, lean=0.0):
+        """A rib of rock running down a face: its flank toward the moon, the flank away from it, both thinning to nothing."""
+        cx = float(x)
+        for k in range(long):
+            if k and k % 4 == 0:
+                cx += np.round(scatter(k // 4, salt) * 2.4 - 1.2) * .5 + lean * 4
+            w = wide * (1 - k / long) ** .55
+            a, b = max(1, int(round(w))), max(1, int(round(w * .8)))
+            row = y + k
+            if 0 <= row < self.h:
+                m = np.zeros((self.h, self.w), bool)
+                m[row, max(0, int(round(cx))):max(0, int(round(cx)) + a)] = True
+                self.put(m, lit)
+                m = np.zeros((self.h, self.w), bool)
+                m[row, max(0, int(round(cx)) + a):max(0, int(round(cx)) + a + b)] = True
+                self.put(m, dark)
+
+    def riser(self, points, ink, lip=None, tall=1, gaps=(), dark=()):
+        """A low step across a top, seen from its low side: the lit lip of the upper slab and the face under it."""
+        for k in range(tall):
+            self.line([(x, y + k) for x, y in points], ink, gaps=dark)
+        if lip:
+            self.line([(x, y - 1) for x, y in points], lip, gaps=gaps)
+
+    def tuft(self, x, y, w, ramp="kelp"):
+        """Turf or weed: a low clump, lighter where it stands up."""
+        self.rows(x, y, (ramp, 1), (1, w - 2), (0, w))
+        self.dots((ramp, 2), (x + 1, y), (x + w - 2, y))
+        self.dots((ramp, 0), (x + w // 2, y + 1))
+
+    def stone(self, x, y, w, top, side=("crag", 0), tall=1):
+        """A fallen stone: its top, and the side of it we see."""
+        self.rows(x, y, top, *[(0 if k else 1, w - (0 if k else 1)) for k in range(max(1, w // 3))])
+        self.rows(x, y + max(1, w // 3), side, *[(0, w)] * tall)
+
+    def block(self, x, y, w, d, tall, top, face, lip=None):
+        """A block standing clear: top d deep, face tall high."""
+        self.put(self.area([(x + 1, y), (x + w - 2, y), (x + w - 1, y + d - 1), (x, y + d - 1)]), top)
+        self.put(self.area([(x, y + d), (x + w - 1, y + d), (x + w - 1, y + d + tall - 1), (x, y + d + tall - 1)]), face)
+        if lip:
+            self.line([(x + 1, y), (x + w - 3, y)], lip)
+            self.dots(lip, (x, y + 1))
 
 
 C = lambda step: ("crag", step)
 K = lambda step: ("kelp", step)
 
 
-def ledge(s, points, ink, shade, skip=(), bare=()):
-    """A bed's edge: the tread that takes the light and the hollow under it; bare lists the steps where nothing overhangs."""
-    s.line(points, ink, skip)
-    s.line([(x, y + 1) for x, y in points], shade, tuple(skip) + tuple(bare))
-
-
 def headland():
-    """The crag on the east shore at the sector's start. One fault runs through it from the summit to the sea: west of it the
-    summit stands a step higher and takes the moon, in three blocks parted by the joints at which its edge steps back; east of it
-    the rock lies in the scarp's shade. A cliff drops to a terrace, lit on its west lobe and shaded under the summit; the sea
-    cliff under that turns one face west. The beds dip east and lie lower east of the fault; the sea has cut a slot where the
-    fault meets it. A stack off the west, a boulder at the foot."""
+    """The crag on the east shore at the sector's start. One fault runs through it from the summit to the sea, the east side
+    thrown down: west of it the summit stands a step higher and takes the moon, east of it the rock lies in the scarp's shade,
+    and the terrace under the summit's cliff steps down eastward across the same line. The sea cliff turns one face west;
+    the sea has cut a slot where the fault meets it. A stack stands off the west side, joined to the terrace by an arch;
+    birds keep the stack white. A boulder and two blocks lie off the foot."""
     s = Sheet(90, 274)
-    s.plane([(0, 0), (89, 0), (89, 273), (0, 273)], K(1))
-    rim = [(40, 103), (46, 100), (52, 101), (57, 98), (61, 97), (66, 94), (72, 90), (80, 90), (89, 85)]
-    foot = [(40, 108), (44, 115), (50, 120), (58, 123), (66, 126), (76, 125), (89, 127)]
-    brow = [(24, 157), (31, 160), (40, 164), (50, 168), (56, 166), (64, 169), (76, 170), (89, 172)]
-    tide = [(24, 178), (27, 184), (28, 192), (32, 199), (40, 203), (50, 202), (58, 205), (66, 208), (74, 213), (82, 216), (89, 220)]
-    fault = [(71, 22), (70, 30), (68, 36), (69, 44), (67, 52), (66, 62), (64, 68), (65, 76), (63, 84), (62, 90), (61, 96)]
-    # summit
-    s.plane([(0, 0), (89, 0)] + rim[::-1] + [(0, 101)], C(3))
-    s.plane([(0, 0), (72, 0)] + fault + rim[3::-1] + [(0, 101)], C(4))
+    rim = [(37, 103), (42, 101), (46, 99), (52, 101), (57, 98), (61, 97), (66, 94), (72, 90), (80, 90), (89, 85)]
+    foot = [(37, 108), (44, 115), (50, 120), (58, 123), (66, 126), (76, 125), (89, 127)]
+    fault = [(71, 20), (70, 30), (68, 36), (69, 44), (67, 52), (66, 62), (64, 68), (65, 76), (63, 84), (62, 90), (61, 96)]
+    slip = [(57, 124), (56, 136), (54, 150), (53, 168)]
+    brow = [(27, 159), (33, 161), (40, 164), (50, 167), (53, 168), (54, 170), (60, 169), (68, 172), (69, 175), (76, 174), (89, 177)]
+    tide = [(26, 180), (28, 190), (31, 197), (38, 203), (46, 206), (52, 204), (58, 208), (66, 211), (73, 216), (80, 218), (89, 223)]
+    body = s.plane([(89, 10), (84, 13), (80, 13), (77, 19), (72, 19), (70, 24), (65, 24), (63, 29), (64, 33), (59, 35), (57, 40), (58, 46), (54, 48), (55, 53), (50, 55), (47, 61), (50, 66), (48, 71),
+                    (44, 73), (45, 79), (41, 82), (42, 90), (39, 93), (40, 98), (36, 101), (36, 108), (33, 112), (32, 120), (34, 124), (33, 130), (35, 138), (33, 146), (34, 152), (30, 160), (27, 170)]
+                   + tide, C(1), salt=1, deep=1.0, run=4)
+    s.keep(body)
+    # the terrace: three slabs, each a step lower than the one west of it, the summit's shade lying across them
+    s.plane([(33, 128), (32, 120), (33, 112), (36, 106), (38, 108)] + foot[1:4] + slip + [(50, 167), (40, 164), (33, 161), (27, 159), (33, 152), (34, 140)], C(3))
+    s.plane(slip[::-1] + [(66, 127), (69, 128), (70, 140), (68, 156), (68, 172), (60, 169), (54, 170)], C(2))
+    s.plane([(69, 129), (76, 126), (89, 128), (89, 177), (76, 174), (68, 175), (68, 156), (70, 140)], C(2))
+    s.plane([(55, 132), (61, 139), (65, 147), (68, 151), (68, 172), (60, 169), (54, 170), (54, 150)], C(3), salt=3, deep=.9, run=4)
+    s.plane([(69, 157), (74, 162), (79, 169), (84, 176), (76, 174), (68, 175)], C(3), salt=4, deep=.9, run=4)
+    s.plane([(46, 117), (50, 121), (57, 124), (56, 130), (51, 127), (47, 122)], C(2), salt=5, deep=.8)
+    s.line(slip, C(1), gaps=((.3, .36),))
+    s.line([(x + 1, y) for x, y in slip], C(1), gaps=((0, .12), (.3, .4), (.7, .78)))
+    s.line([(69, 129), (70, 140), (68, 156), (68, 174)], C(1), gaps=((.42, .5),))
+    s.line([(70, 131), (71, 140), (69, 156)], C(1), gaps=((0, .2), (.5, .7)))
+    s.plane([(35, 124), (37, 113), (39, 110), (41, 110), (45, 117), (50, 122), (52, 130), (47, 134), (45, 144), (39, 146), (36, 140), (35, 132)], C(4), salt=6, deep=.9, run=4)
+    s.riser([(36, 147), (42, 149), (49, 147), (53, 150)], C(2), C(5), gaps=((.2, .32), (.7, .8)))
+    s.line([(39, 118), (41, 130), (40, 140)], C(3), gaps=((.4, .55),))
+    s.line([(45, 126), (47, 131)], C(3))
+    s.line([(60, 152), (62, 160), (61, 166)], C(2), gaps=((.4, .55),))
+    s.line([(82, 136), (84, 146), (83, 156)], C(1), gaps=((.4, .6),))
+    s.line([(74, 132), (75, 142)], C(1), gaps=((.4, .6),))
+    s.line([(40, 153), (44, 157), (43, 162)], C(2), gaps=((.5, .6),))
+    # the summit
+    s.plane([(0, 0), (89, 0)] + rim[::-1] + [(0, 103)], C(3))
     s.plane([(x + 1, y) for x, y in fault] + [(65, 95), (66, 88), (68, 78), (68, 68), (70, 60), (71, 50), (72, 42), (72, 34), (73, 26)], C(2))
-    s.line([(x + 1, y) for x, y in fault], C(1))
-    s.line([(55, 53), (60, 55), (67, 54)], C(3), skip=(5, 6))
-    s.line([(49, 71), (56, 73), (64, 72)], C(3), skip=(9, 10, 11))
-    s.line([(67, 26), (65, 29), (62, 33), (62, 36), (59, 38), (56, 42), (55, 46)], C(5), skip=(7, 8))
-    s.line([(55, 54), (49, 54), (49, 62)], C(5))
-    s.line([(48, 72), (45, 76), (42, 80), (42, 87)], C(5), skip=(4,))
-    s.line([(84, 16), (83, 21), (76, 22), (75, 24)], C(4))
-    s.plane([(42, 91), (47, 90), (50, 93), (52, 101), (46, 100), (42, 102)], C(3))
-    s.line([(70, 63), (76, 65), (82, 64), (89, 67)], C(2), skip=(9, 10))
-    s.line([(70, 64), (76, 66), (82, 65), (89, 68)], C(1), skip=(0, 1, 8, 9, 10, 11))
-    s.line([(78, 36), (77, 44), (79, 50)], C(2), skip=(6, 7, 8))
-    s.line([(58, 60), (57, 66)], C(3))
-    s.line([(60, 40), (61, 47)], C(3))
-    s.line([(56, 80), (55, 86)], C(3))
-    # the step down to the terrace: a thick cap bed, two thinner under it
+    s.riser([(73, 58), (79, 60), (85, 58), (89, 60)], C(2), C(4), gaps=((.3, .45),), dark=((.9, 1),))
+    s.riser([(70, 78), (76, 80), (83, 79), (89, 76)], C(2), C(4), gaps=((0, .1), (.5, .62)))
+    s.plane([(0, 0), (72, 0)] + fault + rim[4::-1] + [(0, 103)], C(4))
+    s.line([(x + 1, y) for x, y in fault], C(1), gaps=((.52, .56),))
+    s.plane([(40, 86), (48, 84), (56, 87), (61, 90), (61, 96), (57, 98), (52, 101), (46, 99), (42, 101), (37, 103), (38, 96)], C(3))
+    s.riser([(40, 86), (48, 84), (56, 87), (61, 90)], C(1), C(5), gaps=((.1, .2), (.44, .62), (.9, 1)), dark=((.44, .5),))
+    s.riser([(50, 60), (56, 62), (61, 60), (66, 62)], C(3), C(5), gaps=((0, .15), (.55, .7)))
+    s.line([(55, 53), (60, 54), (67, 53)], C(3), skip=(5, 6))
+    s.line([(46, 75), (52, 77), (58, 76), (64, 77)], C(3), skip=(9, 10, 11))
+    s.line([(66, 26), (63, 28), (61, 34), (57, 38), (56, 44)], C(5), skip=(5, 6))
+    s.line([(54, 51), (50, 54), (49, 60)], C(5), skip=(4,))
+    s.line([(48, 70), (45, 75), (43, 80), (43, 87)], C(5), skip=(5, 12))
+    s.line([(84, 14), (80, 14), (77, 20), (71, 22)], C(4), skip=(6, 7))
+    s.line([(78, 22), (77, 30), (79, 35)], C(2), skip=(6, 7))
+    s.line([(53, 79), (52, 84)], C(3))
+    s.line([(61, 38), (62, 47)], C(3), skip=(4,))
+    s.line([(58, 64), (57, 70)], C(3))
+    s.line([(82, 40), (83, 50)], C(2), skip=(4, 5))
+    for x, y, w, ink in ((66, 79, 3, 4), (64, 85, 4, 3), (67, 89, 3, 3), (63, 91, 3, 4), (68, 71, 2, 3), (70, 61, 2, 3), (69, 83, 2, 4)):    # rubble under the scarp
+        s.stone(x, y, w, C(ink), C(1))
+    s.plane([(43, 89), (49, 88), (53, 91), (51, 95), (45, 95), (42, 93)], K(1), salt=21, deep=.8, run=3)    # lichen on the low step
+    s.rows(45, 90, K(2), (0, 3), (1, 4))
+    s.dots(K(0), (48, 94), (44, 93), (51, 93))
+    s.rows(55, 92, K(1), (0, 4), (1, 2))
+    s.plane([(50, 62), (54, 63), (55, 67), (51, 68)], K(1), salt=22, deep=.6, run=3)
+    s.dots(K(2), (51, 63), (52, 65))
+    s.dots(C(6), (62, 34), (60, 37), (58, 41), (51, 55), (46, 74))
+    s.dots(C(5), (59, 39), (63, 31), (50, 58), (52, 54), (44, 78))
+    # the summit's cliff; the corner by its west end has come away and lies on the terrace
     s.plane(rim + foot[::-1], C(1))
-    s.plane([(40, 103), (46, 100), (52, 101), (53, 121), (50, 120), (44, 115), (40, 108)], C(2))
-    s.plane([(40, 103), (46, 100), (52, 101), (53, 107), (47, 105), (41, 106)], C(3))
-    s.line(rim[:5], C(5), skip=(3, 4, 12))
-    s.line(rim[4:], C(4), skip=(9, 10, 22, 23))
-    ledge(s, [(41, 107), (47, 106), (53, 108)], C(4), C(1), skip=(4,), bare=(0, 1, 9, 10, 11))
-    ledge(s, [(45, 113), (53, 115)], C(3), C(1), bare=(0, 1))
-    ledge(s, [(54, 109), (58, 109)], C(2), C(0))
-    ledge(s, [(54, 116), (57, 117)], C(2), C(0), bare=(0,))
-    ledge(s, [(60, 105), (66, 105), (72, 106), (78, 107), (84, 107), (89, 108)], C(2), C(0), skip=(15, 16, 17), bare=(0, 1, 2, 9, 10, 22, 23, 24))
-    s.rows(67, 105, C(3), (0, 7))
-    s.rows(80, 106, C(3), (0, 4))
-    ledge(s, [(60, 114), (68, 115), (76, 116), (83, 117), (89, 118)], C(2), C(0), skip=(5, 6, 7, 8, 20, 21), bare=(0, 1, 14, 15, 16, 26, 27, 28))
-    s.rows(72, 115, C(3), (0, 5))
-    ledge(s, [(70, 121), (78, 122)], C(2), C(0), skip=(4,))
+    s.plane([(37, 103), (42, 101), (46, 99), (52, 101), (53, 121), (50, 120), (44, 115), (37, 108)], C(2))
+    s.plane([(37, 103), (42, 101), (46, 99), (52, 101), (53, 106), (47, 105), (40, 107)], C(3), salt=31, deep=.7, run=3)
+    for x, y, long, wide in ((39, 104, 5, 2), (44, 101, 13, 3), (49, 101, 18, 3)):
+        s.rib(x, y, long, wide, C(4), C(1), x)
+    for x, y, long, wide in ((55, 100, 21, 3), (61, 98, 11, 2), (65, 96, 28, 4), (72, 91, 17, 3), (77, 91, 33, 4), (84, 89, 20, 3)):
+        s.rib(x, y, long, wide, C(2), C(0), x)
+    s.ledge([(57, 110), (62, 111)], C(2), C(0))
+    s.ledge([(68, 112), (75, 113)], C(3), C(0), bare=(0, 1))
+    s.ledge([(80, 108), (87, 109)], C(2), C(0), skip=(3,))
+    s.ledge([(82, 119), (89, 119)], C(2), C(0))
+    s.ledge([(60, 118), (66, 119)], C(2), C(0), bare=(0,))
+    s.line(rim[2:6], C(5), skip=(3, 4, 12))
+    s.line(rim[5:], C(4), gaps=((.3, .4), (.72, .8)))
     s.line([(59, 99), (58, 110), (57, 122)], C(0))
-    s.line([(77, 91), (77, 96), (78, 106)], C(0), skip=(7, 8))
-    s.line(foot[2:], C(0), skip=(10, 11, 12, 25, 26, 27, 28))
-    # the terrace
-    s.plane([(28, 122), (35, 104), (36, 101), (41, 101)] + foot + brow[::-1] + [(24, 132), (28, 126)], C(3))
-    s.plane([(46, 117), (50, 121), (58, 124), (66, 127), (76, 126), (89, 128), (89, 172), (80, 171), (78, 167), (73, 160), (71, 153), (66, 147), (63, 139), (57, 133), (54, 126)], C(2))
-    s.plane([(30, 124), (35, 112), (37, 106), (40, 106), (41, 110), (45, 117), (50, 122), (52, 130), (46, 134), (44, 144), (36, 146), (33, 140), (27, 138)], C(4))
-    s.line([(35, 112), (37, 106), (40, 106)], C(5))
-    s.line([(31, 152), (38, 154), (46, 152), (52, 155), (60, 153)], C(2), skip=(8, 9, 20, 21, 22))
-    s.line([(57, 125), (56, 136), (54, 150), (53, 162), (53, 167)], C(1), skip=(13, 14, 15, 28, 29))
-    s.line([(70, 134), (72, 144), (71, 152)], C(1), skip=(7, 8, 9))
-    s.line([(82, 140), (84, 150), (83, 158)], C(1), skip=(6, 7, 8, 9))
-    s.line([(37, 118), (39, 128), (38, 136)], C(3), skip=(8, 9, 10))
-    for x, y, w, ink in ((61, 126, 4, 3), (67, 129, 3, 3), (73, 127, 5, 3), (52, 123, 3, 5), (79, 130, 2, 3)):    # fallen blocks under the step
-        s.rows(x, y, C(ink), (0, w), (0, w))
-        s.rows(x, y + 2, C(0), (1, w))
+    s.line(foot[2:], C(0), gaps=((.2, .3), (.6, .72)))
+    s.plane([(37, 97), (41, 96), (44, 99), (44, 104), (38, 106), (36, 103)], C(2), salt=11, deep=.8)
+    s.line([(37, 97), (41, 96), (44, 99)], C(4))
+    s.block(33, 109, 6, 3, 2, C(4), C(1), C(5))
+    for x, y, w, ink in ((61, 127, 4, 3), (67, 129, 3, 3), (73, 127, 5, 3), (52, 123, 3, 5), (79, 130, 2, 3), (40, 113, 2, 5), (58, 128, 2, 3), (56, 141, 3, 3), (55, 147, 2, 4)):
+        s.stone(x, y, w, C(ink), C(0))
+    s.tuft(46, 119, 5)
+    s.tuft(42, 116, 3)
     # the sea cliff
-    s.plane(brow + tide[::-1], C(1))
-    s.plane([(24, 157), (31, 160), (40, 164), (41, 176), (40, 188), (41, 203), (32, 199), (28, 192), (27, 184), (24, 178)], C(2))
-    s.plane([(24, 157), (31, 160), (40, 164), (41, 168), (32, 166), (24, 165)], C(3))
-    s.line(brow[:4], C(5), skip=(5, 6, 7, 17, 18))
-    s.line([(56, 166), (64, 169)], C(3))
-    s.line([(74, 170), (76, 170), (89, 172)], C(3), skip=(8, 9, 10))
-    s.rows(66, 175, C(3), (0, 8), (1, 6))
-    ledge(s, [(24, 166), (32, 167), (41, 169)], C(4), C(1), skip=(6, 7), bare=(0, 1, 2, 14, 15, 16, 17))
-    ledge(s, [(25, 175), (33, 177), (41, 178)], C(3), C(1), skip=(10, 11, 12), bare=(0, 1, 2, 3))
-    s.rows(27, 174, C(4), (0, 5))
-    ledge(s, [(28, 187), (34, 188), (41, 189)], C(3), C(1), skip=(3, 4), bare=(9, 10, 11, 12, 13))
-    ledge(s, [(33, 195), (41, 196)], C(3), C(0), skip=(4, 5))
-    ledge(s, [(42, 178), (50, 179)], C(2), C(0), bare=(6, 7, 8))
-    ledge(s, [(42, 189), (50, 190)], C(2), C(0), skip=(3, 4), bare=(0, 1))
-    s.rows(44, 188, C(3), (0, 4))
-    ledge(s, [(42, 196), (49, 197)], C(2), C(0), skip=(0, 1, 2))
-    ledge(s, [(56, 181), (64, 182), (72, 182), (80, 184), (89, 185)], C(2), C(0), skip=(19, 20, 21), bare=(0, 1, 2, 10, 11, 12, 13, 27, 28, 29))
-    s.rows(58, 180, C(3), (0, 6))
-    s.rows(79, 183, C(3), (0, 6))
-    ledge(s, [(56, 191), (66, 192), (76, 194), (89, 195)], C(2), C(0), skip=(6, 7, 8, 9, 24, 25), bare=(0, 1, 15, 16, 17, 18))
-    s.rows(68, 192, C(3), (0, 5))
-    ledge(s, [(60, 200), (70, 202), (80, 204), (89, 205)], C(2), C(0), skip=(0, 1, 2, 12, 13, 14, 15), bare=(8, 9, 22, 23, 24))
-    s.line([(83, 186), (84, 194)], C(0))
-    s.line([(63, 170), (63, 181)], C(0), skip=(4, 5))
-    s.plane([(52, 169), (54, 168), (55, 190), (56, 204), (49, 203), (51, 190)], C(0))
-    # wet rock at the tide, rocks fallen into it
-    s.plane([(24, 176), (27, 181), (28, 190), (32, 197), (40, 201), (44, 199), (50, 200), (58, 202), (62, 206), (66, 205), (74, 210), (78, 214), (82, 213), (89, 217)] + tide[::-1], C(0))
-    for x, y, w in ((35, 199, 4), (44, 201, 3), (63, 205, 5), (77, 213, 4), (86, 216, 3)):
-        s.rows(x, y, C(2), (0, w))
-        s.rows(x, y + 1, C(1), (0, w + 1))
-    # the stack off the west side
-    s.plane([(24, 128), (29, 124), (29, 150), (24, 152)], C(1))
-    s.plane([(25, 130), (28, 127), (28, 136), (25, 138)], C(2))
-    s.plane([(5, 136), (11, 139), (20, 138), (25, 134), (25, 150), (22, 155), (17, 158), (10, 154), (5, 148)], C(1))
-    s.plane([(5, 136), (11, 139), (12, 155), (10, 154), (5, 148)], C(2))
-    s.plane([(5, 133), (9, 128), (13, 124), (19, 124), (23, 127), (25, 134), (20, 138), (11, 139), (5, 136)], C(4))
-    s.plane([(15, 131), (23, 129), (25, 134), (20, 138), (14, 138)], C(3))
-    s.line([(5, 133), (9, 128), (13, 124), (18, 124)], C(5))
-    s.line([(5, 136), (11, 139)], C(5), skip=(3,))
-    ledge(s, [(5, 143), (11, 145)], C(3), C(1))
-    ledge(s, [(13, 146), (20, 145), (24, 143)], C(2), C(0), skip=(4, 5))
-    s.line([(16, 139), (16, 145)], C(0))
-    s.line([(5, 148), (10, 154), (17, 158), (22, 155), (25, 150)], C(0))
-    # the boulder at the foot, on the shelf the sea washes over
-    s.plane([(32, 227), (40, 225), (56, 226), (68, 226), (66, 231), (58, 233), (50, 236), (38, 235), (34, 231)], C(1))
-    s.plane([(34, 227), (40, 226), (56, 227), (66, 227), (63, 230), (50, 232), (39, 231)], C(2))
+    s.plane(brow + tide[::-1] + [(27, 170)], C(1))
+    s.plane([(27, 159), (33, 161), (40, 164), (41, 176), (40, 188), (41, 204), (31, 197), (28, 190), (26, 180), (27, 170)], C(2))
+    s.plane([(27, 159), (33, 161), (40, 164), (41, 169), (33, 167), (27, 167)], C(3), salt=32, deep=.7, run=3)
+    for x, y, long, wide in ((28, 161, 15, 2), (32, 162, 25, 3), (37, 164, 31, 3)):
+        s.rib(x, y, long, wide, C(4), C(1), x)
+    for x, y, long, wide in ((43, 166, 28, 3), (48, 167, 19, 3), (57, 171, 30, 4), (62, 171, 16, 2), (66, 173, 33, 4), (72, 176, 21, 3), (77, 175, 36, 4), (83, 177, 23, 3), (87, 178, 30, 3)):
+        s.rib(x, y, long, wide, C(2), C(0), x)
+    s.ledge([(42, 180), (47, 181)], C(2), C(0))
+    s.ledge([(58, 186), (64, 187)], C(3), C(0), bare=(0,))
+    s.ledge([(70, 190), (76, 191)], C(2), C(0))
+    s.ledge([(80, 196), (87, 197)], C(2), C(0), skip=(3,))
+    s.ledge([(44, 193), (50, 194)], C(2), C(0), bare=(0, 1))
+    s.ledge([(29, 180), (34, 181)], C(4), C(1))
+    s.line(brow[:5], C(5), skip=(5, 6, 7, 17, 18))
+    s.line(brow[5:8], C(4), skip=(8, 9))
+    s.line(brow[8:], C(4), gaps=((.2, .3), (.6, 1)))
+    s.plane([(26, 175), (27, 182), (29, 190), (32, 195), (37, 199), (44, 203), (50, 200), (57, 203), (62, 207), (66, 206), (73, 211), (78, 215), (83, 215), (89, 219), (89, 230), (20, 230)], C(0), salt=33, deep=1.2, run=3)
+    s.plane([(52, 171), (54, 170), (55, 190), (57, 207), (50, 206), (51, 190)], C(0))
+    s.line([(36, 181), (36, 189), (35, 196)], C(1), skip=(5,))    # a seep down the west face
+    s.dots(C(4), (36, 184), (35, 193))
+    for x, y, w in ((35, 201, 4), (44, 204, 3), (63, 208, 5), (77, 215, 4), (86, 220, 3), (52, 199, 3), (53, 203, 2)):
+        s.stone(x, y, w, C(2), C(1))
+    s.free()
+    # the stack, and the arch that still joins it to the terrace
+    stack = s.plane([(2, 130), (6, 123), (11, 119), (16, 120), (19, 125), (20, 132), (20, 152), (17, 158), (12, 161), (6, 158), (2, 150), (1, 140)], C(1), salt=13, deep=.8, run=4)
+    s.keep(stack)
+    s.plane([(2, 130), (6, 123), (11, 119), (16, 120), (19, 125), (20, 132), (15, 137), (8, 139), (2, 135)], C(4))
+    s.plane([(11, 129), (17, 126), (20, 132), (15, 137), (10, 136)], C(3), salt=14, deep=.6)
+    s.plane([(1, 135), (8, 139), (9, 159), (5, 156), (1, 147)], C(2))
+    s.rib(2, 136, 12, 2, C(4), C(1), 2)
+    s.rib(6, 139, 15, 2, C(3), C(1), 6)
+    s.rib(11, 139, 16, 3, C(2), C(0), 11)
+    s.rib(16, 137, 12, 2, C(2), C(0), 16)
+    s.ledge([(10, 148), (15, 148)], C(2), C(0))
+    s.plane([(0, 151), (6, 155), (12, 158), (20, 152), (20, 165), (0, 165)], C(0), salt=34, deep=.8, run=3)
+    s.line([(2, 130), (6, 123), (11, 119), (15, 120)], C(5), skip=(6,))
+    s.rows(5, 125, C(6), (1, 3), (0, 3), (0, 2))
+    s.rows(9, 121, C(6), (0, 3), (1, 3))
+    s.dots(C(5), (8, 126), (12, 122), (7, 128), (4, 130))
+    s.line([(3, 137), (3, 146)], C(6), skip=(3, 7))
+    s.line([(4, 138), (4, 142)], C(5))
+    s.line([(6, 140), (6, 148)], C(5), skip=(2, 3, 6))
+    s.free()
+    span = s.plane([(18, 124), (24, 121), (32, 119), (34, 127), (33, 137), (31, 134), (28, 132), (24, 132), (21, 134), (20, 139), (19, 131)], C(1))
+    s.keep(span | body | stack)
+    s.plane([(18, 124), (24, 121), (32, 119), (34, 122), (33, 127), (26, 129), (19, 130)], C(4))
+    s.line([(18, 124), (24, 121), (32, 119)], C(5), skip=(4, 5, 10))
+    s.line([(20, 131), (26, 130), (33, 128)], C(2), skip=(6,))
+    s.line([(20, 138), (21, 135), (24, 133), (28, 133), (31, 135), (33, 138)], C(0))
+    s.free()
+    # off the foot: a boulder on the shelf the sea washes over, two blocks that came down with it
+    s.plane([(33, 227), (40, 225), (56, 226), (68, 226), (66, 231), (58, 233), (50, 236), (39, 235), (35, 231)], C(1), salt=15, deep=.8)
+    s.plane([(35, 227), (40, 226), (56, 227), (66, 227), (63, 230), (50, 232), (40, 231)], C(2))
     s.plane([(38, 220), (44, 226), (57, 225), (60, 219), (60, 222), (57, 228), (44, 229), (38, 224)], C(1))
     s.plane([(38, 220), (44, 226), (44, 229), (38, 224)], C(2))
-    s.plane([(41, 213), (55, 213), (60, 219), (57, 225), (44, 226), (38, 220)], C(3))
+    s.plane([(41, 213), (55, 213), (60, 219), (57, 225), (44, 226), (38, 220)], C(3), salt=16, deep=.6)
     s.plane([(41, 213), (51, 213), (49, 220), (41, 222), (38, 220)], C(4))
     s.line([(41, 213), (49, 213)], C(5))
     s.line([(38, 220), (41, 222)], C(5), skip=(1,))
-    s.line([(34, 231), (38, 235), (50, 236), (58, 233), (66, 231)], C(0))
-    # weed in the wash: dark under the rock, pale at the tips
-    for x, y, w in ((25, 180, 3), (29, 194, 4), (33, 201, 6), (41, 205, 8), (52, 205, 5), (59, 207, 6), (67, 210, 6), (75, 215, 7), (84, 219, 6), (7, 152, 4), (10, 158, 9), (19, 157, 4),
-                    (35, 232, 3), (40, 237, 10), (52, 236, 12), (64, 233, 4)):
-        s.rows(x, y, K(0), (0, w), (1, w - 2))
-    s.dots(K(2), (26, 186), (31, 199), (36, 206), (46, 209), (61, 212), (70, 214), (79, 219), (87, 222), (9, 163), (15, 166), (42, 241), (47, 240), (58, 239), (63, 237), (33, 229), (66, 229))
+    s.line([(35, 231), (39, 235), (50, 236), (58, 233), (66, 231)], C(0))
+    s.block(17, 197, 8, 4, 4, C(3), C(1), C(5))
+    s.rows(16, 205, C(0), (0, 10))
+    s.block(70, 226, 6, 3, 3, C(3), C(1), C(4))
+    s.rows(69, 232, C(0), (0, 8))
+    for x, y, w in ((26, 186, 4), (32, 203, 6), (45, 208, 7), (59, 212, 6), (74, 219, 7), (84, 224, 5), (3, 159, 6), (12, 162, 6), (38, 236, 6), (53, 235, 8), (17, 206, 5), (70, 233, 5)):
+        s.tuft(x, y, w)
+    # the shade it throws on the water
+    s.shade |= s.area([(44, 208), (58, 211), (89, 226), (89, 256), (72, 240), (54, 224)]) | s.area([(20, 150), (24, 158), (30, 174), (23, 168), (16, 162)]) | s.area([(21, 134), (33, 137), (36, 150), (26, 146)])
     return s
 
 
@@ -305,23 +514,31 @@ def hall():
     return s
 
 
-# name: drawing, left edge, and how far north of the sector's start its top row lies
-PIECES = {"crag_headland": (headland, 196, 634), "hall_roof": (hall, 0, 3816)}
+# name: drawing, left edge, how far north of the sector's start its top row lies, and whether it takes the place of
+# everything inside its sheet or only lies over what is there
+PIECES = {"crag_headland": (headland, 196, 634, True), "hall_roof": (hall, 0, 3816, False)}
 
 
 def write():
     for name, (draw, *_) in PIECES.items():
         s = draw()
-        aseio.write(ART / f"ground/{name}.aseprite", (s.w, s.h), [("ground", [s.image])], [100], (), (), COLOURS)
+        shade = np.zeros((s.h, s.w, 4), np.uint8)
+        shade[s.shade & ~s.on] = (0, 0, 0, 255)
+        aseio.write(ART / f"ground/{name}.aseprite", (s.w, s.h), [("shade", [shade]), ("ground", [s.image]), ("glow", [s.glow])], [100], (), (), COLOURS, hidden=("shade",))
 
 
-def lay(ground, top):
-    """The hand-drawn pieces over the sector's ground, inside the outline it has."""
-    for name, (_, x, north) in PIECES.items():
-        piece = aseio.read(ART / f"ground/{name}.aseprite", "ground")[0]
-        h, w = piece.shape[:2]
-        under = ground[top - north:top - north + h, x:x + w]
-        on = (piece[..., 3] > 0) & (under[..., 3] > 0)
-        under[on] = piece[on]
-    return ground
-
+def lay(c):
+    """The hand-drawn pieces in place of what the chart had inside their sheets: the picture, what glows, where the land is
+    and where its shade lies on the water."""
+    c.picture = c.image()
+    for name, (_, x, north, whole) in PIECES.items():
+        ground, glow, shade = (aseio.read(ART / f"ground/{name}.aseprite", layer)[0] for layer in ("ground", "glow", "shade"))
+        h, w = ground.shape[:2]
+        at = (slice(c.top - north, c.top - north + h), slice(x, x + w))
+        if whole:
+            c.picture[at], c.glowing[at], c.over[at] = ground, glow, 0
+            c.land[at], c.solid[at] = ground[..., 3] > 0, False
+            c.cast[at] = np.where(shade[..., 3] > 0, 9, 0)
+        else:
+            on = (ground[..., 3] > 0) & c.land[at]
+            c.picture[at][on], c.glowing[at][on] = ground[on], glow[on]
