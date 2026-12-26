@@ -111,6 +111,7 @@ export const sectorFour = {
       case 'torpedoEnemy':
         e.heading = o.heading ?? Math.PI / 2;
         e.speed = o.speed ?? 80;
+        e.pen = o.pen || 0;
         e.angle = e.heading - Math.PI / 2;
     }
   },
@@ -181,6 +182,7 @@ export const sectorFour = {
     e.vy = Math.sin(e.heading) * e.speed;
     e.x += e.vx * h;
     e.y += e.vy * h;
+    if (e.pen && this.boss) e.x = this._clamp(e.x, this.boss.x - e.pen, this.boss.x + e.pen);
     e.angle = e.heading - Math.PI / 2;
   },
   _turretFire(e, p, deck) {

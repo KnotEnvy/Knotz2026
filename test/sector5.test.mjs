@@ -84,9 +84,9 @@ test('LEVIATHAN hands over to sector 5 once it has gone down; HALCYON hands over
   game.events = [];
   game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0, 'no act card between sectors 4 and 5');
-  assert.equal(game._transition, 6.5);
-  assert.equal(game._transitionLength, 6.5);
-  const climb = step(game, 6.7);
+  assert.equal(game._transition, 9);
+  assert.equal(game._transitionLength, 9);
+  const climb = step(game, 9.2);
   assert.equal(game.stage, 5);
   assert.equal(game.mode, 'playing');
   assert.ok(climb.some(e => e.type === 'stage' && e.value === 5));
