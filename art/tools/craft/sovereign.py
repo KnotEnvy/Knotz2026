@@ -136,7 +136,7 @@ def within(x, y):
     return y <= SILL and abs(x + .5) <= span(y)
 
 
-def day(x, y, frame=0, sheen=None):
+def day(x, y, frame=0):
     """What the glass shows: the shore the route ends on, reversed, with the sun low over the sea."""
     if y < HORIZON:
         level = y + math.sin((x + 40) / 17) * 1.6 + math.sin(x / 7) * .6
@@ -175,10 +175,6 @@ def day(x, y, frame=0, sheen=None):
                 key = "y" if off > .8 else "Y"
             elif (y + frame) % 2 == 0 and noise((x + frame * 3) // (2 + depth // 14), y, 11 + frame % 4) > .42:
                 key = "Y" if depth < 20 else "y" if depth < 34 else "q6"
-    if sheen is not None:
-        d = (x + y * .5 - sheen) % 190
-        if d < 8 or 13 <= d < 16:
-            key = tone(key, 1)
     return key
 
 
@@ -198,9 +194,9 @@ def shaded(x, y, key):
 
 
 def glass():
-    """The glare, six moments of the day with the light moving on the water, a bar of sheen crossing, and the broken glass."""
+    """The glare, six moments of the day with the light moving on the water, and the broken glass."""
     out = []
-    for state in ["glare"] + [("day", f, None) for f in range(6)] + [("day", 0, 20 + n * 34) for n in range(5)] + ["theft"]:
+    for state in ["glare"] + [("day", f) for f in range(6)] + ["theft"]:
         s = Sheet((80, 148), (40, 92))
         pane = arch(s)
         if state == "glare":
@@ -209,7 +205,7 @@ def glass():
             hole, moved = s.mask(HOLE), s.mask(SHIFTED[0]) | s.mask(SHIFTED[1])
             pick = lambda x, y: None if hole[y + 92, x + 40] else shaded(x, y, day(x, y + (5 if moved[y + 92, x + 40] else 0)))
         else:
-            pick = lambda x, y, f=state[1], sheen=state[2]: shaded(x, y, day(x, y, f, sheen))
+            pick = lambda x, y, f=state[1]: shaded(x, y, day(x, y, f))
         s.fill(pane, pick)
         if state == "theft":
             lip = s.solid() & (np.roll(hole, 1, 0) | np.roll(hole, 1, 1))
@@ -942,7 +938,7 @@ def cracks():
 
 SHEETS = {
     "sovereign": (hull, [100] * 3, [("intact", 0, 0), ("theft", 1, 1), ("ballet", 2, 2)], SIZE, PIVOT),
-    "sovereign_glass": (glass, [100] + [170] * 6 + [110] * 5 + [100], [("glare", 0, 0), ("day", 1, 6), ("sheen", 7, 11), ("theft", 12, 12)], (80, 148), (40, 92)),
+    "sovereign_glass": (glass, [100] + [170] * 6 + [100], [("glare", 0, 0), ("day", 1, 6), ("theft", 7, 7)], (80, 148), (40, 92)),
     "sovereign_cracks": (cracks, [100] * len(STARS), [], (80, 148), (40, 92)),
     "sovereign_vault": (vault, [100], [], (80, 148), (40, 92)),
     "sovereign_eye": (eye, [900, 900] + [100] * 3, [("idle", 0, 1), ("crack", 2, 4)], (64, 64), (32, 32)),
