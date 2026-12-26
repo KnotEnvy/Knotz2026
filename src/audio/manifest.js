@@ -43,12 +43,12 @@ export const MANIFEST = {
   "music-clear": {
    "channels": 2,
    "seconds": 6.05,
-   "bytes": 98880
+   "bytes": 98832
   },
   "music-victory": {
    "channels": 2,
    "seconds": 11.25,
-   "bytes": 196512
+   "bytes": 196704
   },
   "music-gameover": {
    "channels": 2,
