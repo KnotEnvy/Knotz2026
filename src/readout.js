@@ -16,7 +16,7 @@ const COUNTERS = {
 };
 const NAMED = 2.4;
 const PICKUPS = { power: 'level', escort: 'escorts', sidewinder: 'sidewinder', signature: 'signature', shield: 'shield', reflector: 'reflector', bomb: 'bombs' };
-const WORD = 0.8, TURN = 0.3, LOSS = 1.1, FELT = 0.25;
+const WORD = 0.8, TURN = 0.3, LOSS = 1.1, FELT = 0.25, CHARGED = 0.7;
 
 function stored() {
   try {
@@ -57,6 +57,8 @@ export class Readout {
       word: null,
       next: null,
       loss: null,
+      charged: -1,
+      wake: 0,
       combo: 1,
       stores: null,
       unnamed: [],
@@ -118,10 +120,18 @@ export class Readout {
     this.combo = game.combo;
   }
 
+  watchWake({ wake }, dt) {
+    if (this.charged >= 0 && (this.charged += dt) >= CHARGED) this.charged = -1;
+    if (wake >= 0.5 && this.wake < 0.5) this.charged = 0;
+    if (wake < 0.5) this.charged = -1;
+    this.wake = wake;
+  }
+
   update(game, dt) {
     const { strip, slip, beat } = this, p = game.player;
     this.watchWord(dt);
     this.watchChain(game, dt);
+    this.watchWake(p, dt);
     if (strip) {
       strip.age += dt;
       strip.left -= dt;

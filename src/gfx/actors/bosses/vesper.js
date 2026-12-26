@@ -2,7 +2,7 @@ import { art, arts } from '../../core/atlas.js';
 import { LIT, rgba } from '../../core/batch.js';
 import { TAU, clamp } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
-import { blast, embers, flotsam, muzzle, slick, smoulder, splash } from '../../fx/combat.js';
+import { blast, embers, flotsam, muzzle, smoulder, splash } from '../../fx/combat.js';
 import { put } from '../common.js';
 import { cracked, falling, flare, salvo, swing } from './common.js';
 
@@ -353,7 +353,6 @@ effect('bossDown', (e, view) => {
             then: (q, px, py) => splash(q, px, py, 0),
           });
         }
-        v.fx.after(1, (q, px, py) => slick(q, px, py, 2, 9), parts[0].x, parts[0].y + 20);
         v.fx.after(1.2, (q, px, py) => flotsam(q, px, py, 3, 40), parts[0].x, parts[0].y + 10);
       }
       let left = false;

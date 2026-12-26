@@ -4,7 +4,7 @@ import { coverWithLand } from '../sectors/stage.js';
 import { effect } from '../registry.js';
 import { hot, sail } from './common.js';
 import { charge } from './life.js';
-import { blast, embers, flotsam, slick, smoulder, splash } from '../fx/combat.js';
+import { blast, embers, flotsam, smoulder, splash } from '../fx/combat.js';
 import { FIRE, GOLD } from '../fx/effects.js';
 
 const fleet = (boat, gun, debris) => ({ boat: art(`enemies/${boat}`), gun: art(`enemies/${gun}`), debris });
@@ -69,7 +69,6 @@ function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y) {
   fx.after(
     0.5,
     (v, sx, sy) => {
-      slick(v, sx + 2, sy + 6, 2, 11);
       flotsam(v, sx, sy, 5, 20);
     },
     x,

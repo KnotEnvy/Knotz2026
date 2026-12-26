@@ -79,6 +79,30 @@ test('each counter is named once, the first time it changes, after the sector ha
   assert.equal(readout.strip, null);
 });
 
+test('the roll is marked once at the moment it is charged, and the mark goes when the roll is spent', () => {
+  const game = new Game(), readout = new Readout();
+  game.update(0, {});
+  game.update(0, { start: true });
+  readout.update(game, 0);
+  assert.equal(readout.charged, -1);
+  game.player.wake = 0.6;
+  readout.update(game, 1 / 60);
+  assert.equal(readout.charged, 0);
+  readout.update(game, 1);
+  assert.equal(readout.charged, -1);
+  game.player.wake = 0.9;
+  readout.update(game, 1 / 60);
+  assert.equal(readout.charged, -1);
+  game.player.wake = 0.4;
+  readout.update(game, 1 / 60);
+  game.player.wake = 0.5;
+  readout.update(game, 1 / 60);
+  assert.equal(readout.charged, 0);
+  game.player.wake = 0;
+  readout.update(game, 1 / 60);
+  assert.equal(readout.charged, -1);
+});
+
 test('every sector names a flagship with three phases, and medals stay honest', () => {
   for (const n of STAGES) assert.ok(SECTORS[n].phases.length === 3 && SECTORS[n].advice && SECTORS[n].flagship);
   const base = {

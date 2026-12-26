@@ -23,7 +23,7 @@ const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = 0.5, SIDES = [-
 const MURK = [150, 170, 190], GOLDEN = '#ffb84a', MOLTEN = '#ffd060', WHITE_HOT = '#fff0c0';
 const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'),
   RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'),
-  FIRELIT = color('#f0d8b8'), COLD = color('#a4aac2'), DUSK = rgba(5, 7, 16, 112), RAIN = color('#ffd9a0'),
+  FIRELIT = color('#f0d8b8'), COLD = color('#a4aac2'), DUSK = rgba(5, 7, 16, 112), GAP = rgba(5, 7, 16, 124), RIM = color('#a8bace'), ROUND = [[-2, 0], [2, 0], [0, -2], [0, 2]], RAIN = color('#ffd9a0'),
   GLINT = ['#fff0a6', '#ffc242', '#f67e22', '#a8482c'].map(hex => color(hex));
 const BREAKUP = [
   { sprite: PIECE.port_aft, dx: -BEAM, dy: SEAT, vx: -40, vy: -38, fall: 1.3, burn: 1, sink: 1.8 },
@@ -83,6 +83,16 @@ function ashore(view, sprite, index, x, y, lift) {
       from = -1;
     }
   }
+}
+
+function stands(view, sprite, index, x, y, lift) {
+  const { sea, low, air } = view;
+  if (view.sector.sea) {
+    sea.shadow(sprite, index, x, y, lift);
+    ashore(view, sprite, index, x, y, lift);
+  }
+  for (const [dx, dy] of ROUND) low.sprite(sprite, index, x + dx, y + dy, SILHOUETTE, GAP);
+  air.sprite(sprite, index, x - 1, y - 1, SILHOUETTE, RIM);
 }
 
 function jib(layer, x0, y0, x1, y1) {
@@ -526,7 +536,7 @@ function gutter(s, view, x, y, side) {
 }
 
 function flanks(s, b, view, x, y, frame, lift, flash) {
-  const { sea, air, light, fx, time, dt } = view;
+  const { air, light, fx, time, dt } = view;
   for (const side of SIDES) {
     const n = side < 0 ? 0 : 1, { hull, heat, lamps } = FLANK[n], pot = s.pots[n],
       dead = pot.state === 'pour' || pot.state === 'gone' || b.failed > n;
@@ -537,10 +547,7 @@ function flanks(s, b, view, x, y, frame, lift, flash) {
     if (dead) s.sag[n] = Math.min(1, s.sag[n] + dt / LIST);
     const state = dead ? 2 : frame >= (side < 0 ? 1 : 2) ? 1 : 0, [hx, hy] = seat(s, x, y, side),
       low = lift - Math.round(settle(s.sag[n]) * 3);
-    if (view.sector.sea) {
-      sea.shadow(hull, state, hx, hy, low);
-      ashore(view, hull, state, hx, hy, low);
-    }
+    stands(view, hull, state, hx, hy, low);
     view.sky?.pass(hull, state, b, hx, hy, low, LIT);
     air.sprite(hull, state, hx, hy, LIT, dead ? COLD : WHITE, flash);
     if (dead) {
@@ -589,12 +596,9 @@ function flanks(s, b, view, x, y, frame, lift, flash) {
 }
 
 function hull(s, b, view, x, y, frame, lift, flash) {
-  const { sea, air } = view;
+  const { air } = view;
   flanks(s, b, view, x, y, frame, lift, flash);
-  if (view.sector.sea) {
-    sea.shadow(HULL, frame, x, y, lift);
-    ashore(view, HULL, frame, x, y, lift);
-  }
+  stands(view, HULL, frame, x, y, lift);
   view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
   put(air, HULL, frame, x, y, flash);
 }

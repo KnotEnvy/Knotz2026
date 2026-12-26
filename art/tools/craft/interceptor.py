@@ -55,4 +55,5 @@ def finish(r, k):
 
 
 def frames():
-    return navy.render_headings(model, SIZE, CENTRE, after=finish, banks=navy.BANKS)
+    out = navy.render_headings(model, SIZE, CENTRE, after=finish, banks=navy.BANKS)
+    return navy.steady(out) if LIVERY == "interceptor" else out

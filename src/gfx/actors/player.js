@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
+import { FLIP, LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
 
@@ -8,12 +8,13 @@ const kit = (name, wingman) => ({
   wingman: art('aircraft/' + wingman),
   flame: art('fx/' + name + '_flame'),
   muzzle: art('fx/' + name + '_muzzle'),
+  shield: art('aircraft/' + name + '_shield'),
+  mirror: art('aircraft/' + name + '_mirror'),
 });
 const SHIPS = { kestrel: kit('kestrel', 'escort'), manta: kit('manta', 'escort_manta'), wraith: kit('wraith', 'escort_wraith') };
 const ORBITAL = art('aircraft/orbital');
 const CORE = art('fx/hit_core');
-const SHIELD = { idle: art('fx/shield_idle'), hit: art('fx/shield_hit') },
-  REFLECT = { idle: art('fx/reflector_idle'), hit: art('fx/reflector_hit') };
+const SHIELD = art('fx/shield_hit'), REFLECT = art('fx/reflector_hit'), GLINT = art('fx/ward_glint');
 const EIGHTHS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
 const NOZZLES = ['nozzle_l', 'nozzle_r'], GUNS = ['gun_l', 'gun_r'], FAN = [...GUNS, 'wing_l', 'wing_r'];
 
@@ -24,11 +25,11 @@ function pose(sprite, p) {
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
 
-const ARC = rgba(238, 170, 255), CORE_ARC = rgba(255, 250, 230), BLINK = rgba(255, 255, 255, 150);
+const STUN = art('fx/stun_arc'), BLINK = rgba(255, 255, 255, 150);
 const SPARK = rgba(146, 198, 255), GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
-const rings = { shield: 0, reflector: 0 }, SHOWN = 1.1, FADING = 0.35, LAST_CHARGE = [2.4, 0.4];
+const wards = { shield: 0, mirror: 0 }, STRUCK = 0.1, REST = 0, WORN = 1, FLASH = 2, SWEEP = 8, STATIONS = 6;
 
 function afterimages(craft, frame, p, x, y, view) {
   const { dt, hero, fx } = view, rolling = p.roll > 0;
@@ -63,20 +64,32 @@ function afterimages(craft, frame, p, x, y, view) {
 }
 
 function arcs(layer, x, y, time, i) {
-  const beat = Math.floor(time * 14) + i * 5, flip = beat & 1 ? -1 : 1;
-  if (beat % 4 === 3) return;
-  let ax = x - 6 * flip, ay = y - 3 + (beat % 3);
-  for (const [dx, dy] of beat % 3 ? [[3, -2], [3, 3], [3, -2], [2, 2]] : [[2, 3], [4, -4], [3, 3]]) {
-    const w = Math.abs(dx);
-    layer.rect(flip > 0 ? ax : ax - w, ay, w, 1, ARC);
-    ax += dx * flip;
-    layer.rect(ax, Math.min(ay, ay + dy), 1, Math.abs(dy) + 1, beat % 2 ? CORE_ARC : ARC);
-    ay += dy;
-  }
+  const beat = Math.floor(time * 14) + i * 5;
+  if (beat % 4 !== 3) layer.sprite(STUN, ((beat >> 2) + beat) % 4, x, y + (beat % 3) - 1, beat & 2 ? FLIP : 0);
 }
 
-function ring(sprite, left, held, { hero, time }, x, y) {
-  if (left > 0 || held) hero.whole(sprite, sprite.at(time), x, y, 0, held ? 255 : 255 * Math.min(1, left / FADING));
+function glint(hero, sprite, index, step, tag, size, x, y) {
+  const [dx, dy] = sprite.point('g' + step, index);
+  hero.whole(GLINT, GLINT.tag(tag)[0] + size, x + dx, y + dy);
+}
+
+function shielded(p, sprite, bank, { hero, time, reduced }, x, y) {
+  const last = p.shield === 1, beat = time % 1.6;
+  const state = wards.shield > 0 || (last && !reduced && beat < 0.07) ? FLASH : last ? WORN : REST, index = bank * 3 + state;
+  hero.whole(sprite, index, x, y);
+  if (last || reduced || state === FLASH) return;
+  const step = Math.floor(beat / 0.08);
+  if (step < STATIONS) glint(hero, sprite, index, step, 'shield', 1, x, y);
+  if (step > 0 && step <= STATIONS) glint(hero, sprite, index, step - 1, 'shield', 2, x, y);
+}
+
+function mirrored(p, sprite, bank, { hero, time, reduced }, x, y) {
+  const first = bank * (SWEEP + 1), ending = p.reflector < 1.5, beat = time % (ending ? 0.3 : 0.84);
+  if (wards.mirror > 0 || (ending && !reduced && beat < 0.06)) return hero.whole(sprite, first + SWEEP, x, y);
+  if (reduced) return hero.whole(sprite, first + 3, x, y);
+  const step = Math.floor(beat / (ending ? 0.03 : 0.06));
+  if (step < SWEEP) return hero.whole(sprite, first + step, x, y);
+  for (const side of [0, 3]) glint(hero, sprite, first, side + Math.min(2, step - SWEEP), 'mirror', step - SWEEP < 3 ? 1 : 2, x, y);
 }
 
 actor('player', (p, view) => {
@@ -119,17 +132,19 @@ actor('player', (p, view) => {
       if (heft > 1 && p.firePulse > 0.7) for (const side of [-1, 1]) hero.rect(x + dx + side * 4 - (side < 0 ? heft - 1 : 0), y + dy, heft, 1, SPARK);
     }
   for (const o of p.orbitals) hero.sprite(ORBITAL, 0, view.px(o.x), view.px(o.y), 0, o.cool > 0 ? 0xff707070 : WHITE);
-  for (const kind in rings) rings[kind] = Math.max(0, rings[kind] - view.dt);
-  if (p.shield > 0) ring(SHIELD.idle, rings.shield, p.focus || (p.shield === 1 && time % LAST_CHARGE[0] < LAST_CHARGE[1]), view, x, y);
-  if (p.reflector > 0) ring(REFLECT.idle, rings.reflector, p.focus || (p.reflector < 1.5 && time % 0.2 < 0.1), view, x, y);
+  for (const kind in wards) wards[kind] = Math.max(0, wards[kind] - view.dt);
+  if (p.roll <= 0) {
+    if (p.shield > 0) shielded(p, SHIPS[p.shipId].shield, frame, view, x, y + kick);
+    if (p.reflector > 0) mirrored(p, SHIPS[p.shipId].mirror, frame, view, x, y + kick);
+  }
   if (p.focus || view.showHitbox) over.whole(CORE, CORE.at(time), x, y);
 });
 
 effect(['shieldUp', 'shieldRestore', 'shieldHit'], () => {
-  rings.shield = SHOWN;
+  wards.shield = STRUCK;
 });
 effect(['reflectorUp', 'reflect'], () => {
-  rings.reflector = SHOWN;
+  wards.mirror = STRUCK;
 });
 effect('rollReady', () => {
   roll.glint = READY;
@@ -138,10 +153,10 @@ const eighth = (dx, dy) => EIGHTHS[(Math.round(Math.atan2(dx, -dy) / (Math.PI / 
 effect(['shieldHit', 'shieldBreak'], (e, view, x, y) => {
   const p = view.game.player, side = eighth(e.x - p.x || 0, e.y - p.y || -1);
   if (e.type === 'shieldBreak')
-    for (const tag of EIGHTHS) view.fx.play(SHIELD.hit, 0, 0, { tag, layer: 'hero', follow: p, delay: view.fx.random(0.08) });
-  else view.fx.play(SHIELD.hit, 0, 0, { tag: side, layer: 'hero', follow: p });
+    for (const [i, tag] of ['n', 'se', 'sw'].entries()) view.fx.play(SHIELD, 0, 0, { tag, layer: 'hero', follow: p, delay: i * 0.05 });
+  else view.fx.play(SHIELD, 0, 0, { tag: side, layer: 'hero', follow: p });
 });
 effect('reflect', (e, view) => {
   const n = Math.min(3, e.value || 1), first = Math.floor(view.fx.random(8));
-  for (let i = 0; i < n; i++) view.fx.play(REFLECT.hit, 0, 0, { tag: EIGHTHS[(first + i * 3) % 8], layer: 'hero', follow: view.game.player });
+  for (let i = 0; i < n; i++) view.fx.play(REFLECT, 0, 0, { tag: EIGHTHS[(first + i * 3) % 8], layer: 'hero', follow: view.game.player });
 });

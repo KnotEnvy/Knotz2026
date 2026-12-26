@@ -1,12 +1,11 @@
 import { art, arts } from './core/atlas.js';
 import { PAD, keycap, measure, paragraph, write } from './core/text.js';
-import { amber, brass, graticule, ivory, neatline, NIGHT, INK, INK_FAINT, INK_SOFT, oxblood, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
+import { amber, brass, graticule, ivory, neatline, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
 import { bossWarningProgress } from '../timeline.js';
 import { SECTORS, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
 import { flank, WIDE } from '../ui/layout.js';
 import { deckKey, drawDeck } from './deck.js';
-import { chainShown } from './hud.js';
 
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'),
   NEEDLE = art('ui/panel_wake_dial#needle');
@@ -54,33 +53,23 @@ function named(layer, label, x, y, w) {
 function drum(layer, digits, x, y, tint) {
   const f = DRUM.frames[0],
     cut = (sx, w, dx) => layer.put(x + dx, y + f.oy, w, f.h, f.page, f.u + sx, f.v, 0, 255, 0xffffffff, 0);
-  if (digits.length === 2) {
-    cut(0, 16, 0);
-    cut(26, f.w - 26, 16);
-  } else place(layer, DRUM, 0, x, y);
+  cut(0, 16, 0);
+  cut(26, f.w - 26, 16);
   [...digits].forEach((ch, k) => {
     if (ch !== ' ') write(layer, ch, x + 8 + k * 11, y + 4, { ...BARE, align: 0.5, size: 'numeral', tint });
   });
 }
 
-const chainLeft = game => (game.combo < 1.05 ? 0 : Math.ceil(Math.max(0, Math.min(1, game._comboClock / 4)) * 13));
-
-function instruments(layer, x, y, wide, { game, model, reduced }) {
-  const p = game.player, ready = p.wake >= 0.5, resting = p.rollCooldown > 0, chain = chainShown(model, game, reduced).toFixed(1).replace('.', ''),
-    lost = model.loss ? oxblood[4] : amber[3];
+function instruments(layer, x, y, wide, p) {
+  const ready = p.wake >= 0.5, resting = p.rollCooldown > 0;
   panel(layer, 'board', x, y, wide, 115);
   x -= Math.round((232 - wide) * 0.3);
   place(layer, FACE, 0, x + 10, y + 10);
   place(layer, NEEDLE, Math.round(Math.min(1, p.wake) * 32), x + 10, y + 10);
-  place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 14);
-  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 19, {
+  place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 46);
+  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, {
     tint: resting ? slate[3] : ready ? amber[3] : ivory[4],
   });
-  drum(layer, '×' + chain, x + 112, y + 44, lost);
-  layer.rect(x + 135, y + 55, 2, 2, ivory[5]);
-  named(layer, 'CHAIN', x + 158, y + 47, 54);
-  layer.rect(x + 158, y + 63, 54, 4, NIGHT);
-  layer.rect(x + 159, y + 64, chainLeft(game) * 4, 2, lost);
 }
 
 function controls(layer, x, y, wide, special) {
@@ -173,9 +162,6 @@ export function sidesKey(view, { x, y, w, h }) {
     Math.round(p.wake * 32),
     p.wake >= 0.5,
     p.rollCooldown > 0,
-    chainShown(model, game, view.reduced).toFixed(1),
-    !!model.loss,
-    chainLeft(game),
     model.record,
     topped(game, model),
     model.lesson,
@@ -205,7 +191,7 @@ export function drawSides(layer, view, around) {
   }
   stores(layer, left, fy + 290, wide, game.player);
   place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
-  instruments(layer, right, fy + 12, wide, view);
+  instruments(layer, right, fy + 12, wide, game.player);
   panel(layer, 'tag', right, fy + 136, wide, 19);
   if (topped(game, model)) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });

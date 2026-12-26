@@ -2,7 +2,7 @@
 import numpy as np
 
 from draw import Art, inside, outline, shift
-from kit import grid, save
+from kit import ENAMEL, grid, save
 from hud import LIFE
 from tone import NIGHT, c
 
@@ -108,22 +108,19 @@ def crown(k):
 def leviathan(k):
     a = Art(VIEW, VIEW)
     foam, thin = c("spray", 2), c("spray", 1)
-    wide = (1, 2, 2, 3, 3, 3, 2, 2, 1, 0)
-    for side in (-1, 1):
-        for n in range(42):
-            arm, inner = wide[(n - k) % 10], wide[(n - k + 4) % 10] - 1
-            if n < 8:
-                arm = 2
-            x = 24 + side * (4 + n * .47)
-            a.rect(int(x) - (arm if side < 0 else 0), 6 + n, arm, 1, foam)
-            if n > 16 and inner > 0:
-                x = 24 + side * (1 + n * .33)
-                a.rect(int(x) - (inner if side < 0 else 0), 6 + n, inner, 1, thin)
-    a.rect(20, 38, 8, 10, c("spray", 0))
-    for x, y in ((20, 0), (24, 3), (21, 5), (25, 8)):
-        y = 38 + (y + k) % 10
-        a.rect(x, y, 3, 2, foam)
-        a.rect(x + 1, y + 2, 2, 1, thin)
+    for n in range(43):
+        phase = (n - k * 4) % 16
+        if phase > 10:
+            continue
+        wide = min(3 + n // 12, 6) - (phase in (0, 10))
+        for side in (-1, 1):
+            x = int(24 + side * (4 + n * .47))
+            a.rect(x - (wide if side < 0 else 0), 5 + n, wide, 1, foam)
+            if n > 12 and 2 < phase < 10:
+                a.rect(x - side * 1 - (1 if side < 0 else 0), 5 + n, 1, 1, thin)
+    a.rect(20, 38, 8, 10, thin)
+    a.rect(20 + k % 2 * 4, 40, 4, 3, foam)
+    a.rect(24 - k % 2 * 4, 44, 4, 4, foam)
     solid(a, [(24, 2), (27, 8), (30, 17), (30, 36), (28, 39), (24, 39)])
     a.rect(23, 8, 2, 4, MID)
     for y, turn in ((13, -1), (19, -1), (32, 1)):
@@ -203,10 +200,8 @@ def sovereign(k):
     return a
 
 
-FIELD = dict(vesper=(("glass", 1), ("teal", 2)), aurelia=(("scorch", 1), ("scorch", 2)), crown=(("murk", 2), ("murk", 4)),
-             leviathan=(("gale", 2), ("gale", 4)), halcyon=(("gilt", 2), ("gilt", 3)), sovereign=(("chrome", 1), ("vapour", 1)))
 PARTS = dict(vesper=(vesper, [50] * 6), aurelia=(aurelia, [90] * 8), crown=(crown, [260, 120, 180, 180, 60, 120, 180, 180, 60, 100]),
-             leviathan=(leviathan, [60] * 10), halcyon=(halcyon, [110] * 10), sovereign=(sovereign, [80] * 8))
+             leviathan=(leviathan, [130] * 4), halcyon=(halcyon, [110] * 10), sovereign=(sovereign, [80] * 8))
 
 
 def porthole(name, k):
@@ -224,7 +219,7 @@ def porthole(name, k):
     for turn in range(8):
         t = np.radians(turn * 45 + 22.5)
         a.rect(int(r + np.cos(t) * 26.4), int(r + np.sin(t) * 26.4), 1, 1, c("brass", 0))
-    low, high = FIELD[name]
+    low, high = ENAMEL[name]
     glass = d <= r - RIM
     a.mask(glass, c(*low))
     a.mask(glass & (y < r * .95 - (x - r) * .35), c(*high))

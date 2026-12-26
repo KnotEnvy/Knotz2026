@@ -6,9 +6,12 @@ import cloud
 import cloudscape
 import earth
 import forge
+import heavens
 import orbital
+import palette
 import skyworks as works
 import weather
+import wreckage
 from build_yards import write
 
 
@@ -97,6 +100,16 @@ def night_side():
     tile("orbit_weather", inked(ramp, np.maximum(tone, 0), ("vapour", "ember", "boreal")), height)
 
 
+def over_the_limb():
+    step = heavens.aurora()
+    tile("orbit_aurora", cloud.ink(step, step >= 0, "curtain"), (step + 1) / 8)
+    step, behind = heavens.horizon()
+    image = np.zeros((*step.shape, 4), np.uint8)
+    for k, (ramp, n) in enumerate(heavens.LIGHTS):
+        image[step == k] = (*palette.rgb(ramp, n), 255)
+    tile("orbit_limb", image, np.where(behind, .75, step >= 0))
+
+
 def hard(name, frames, times=100, tags=()):
     write(name, [("art", [r.image() for r in frames])], [times] * len(frames), tags)
 
@@ -106,8 +119,8 @@ def struck(model, size, turn, centre=None):
 
 
 def ruins():
-    hard("station_gate", [struck(orbital.gate(), (277, 247), (8, 20, 14))])
-    hard("station_hub", [struck(orbital.hub(), (171, 201), (24, 14, 6))])
+    write("station_gate", [("art", [inked(*wreckage.gate(), wreckage.RAMPS)])])
+    write("station_hub", [("art", [inked(*wreckage.hub(), wreckage.RAMPS)])])
     hard("dead_ferry", [struck(orbital.ferry(), (151, 217), (12, 10, 6), (78, 112))])
     hard("dead_quay", [struck(orbital.quay(), (125, 341), (-5, -6, 2), (76, 172))])
     hard("dead_hull", [struck(orbital.skeleton(), (117, 273), (-8, 8, 4), (57, 140))])
@@ -125,4 +138,4 @@ def tumbling():
         hard(name, turns("wing") + turns("tank") + turns("truss"), 90, [(t, i * frames, i * frames + frames - 1) for i, t in enumerate("abc")])
 
 
-JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/atlas": instrument, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/cloudscape": sky, "sky/under": under, "sky/vapours": vapours, "sky/town": aloft_town, "sky/cranes": cranes}
+JOBS = {"orbit/earth": night_side, "orbit/heavens": over_the_limb, "orbit/ruins": ruins, "orbit/atlas": instrument, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/cloudscape": sky, "sky/under": under, "sky/vapours": vapours, "sky/town": aloft_town, "sky/cranes": cranes}

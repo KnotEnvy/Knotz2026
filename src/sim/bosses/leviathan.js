@@ -131,11 +131,12 @@ export const leviathan = {
     } else {
       const desperate = e.guard;
       if (e.age >= e.spiralAt) {
-        const spin = e.age * 1.05;
+        const spin = e.age * 1.05, from = this.bullets.length;
         for (let k = 0; k < 2; k++) {
           for (const [a, color] of [[spin + k * Math.PI, 'magenta'], [-spin + k * Math.PI + 0.5, 'cyan']])
             this._bullet(e.x + Math.cos(a) * HEART_RIM, e.y + HEART_Y + Math.sin(a) * HEART_RIM, a, 152, color, 4.5);
         }
+        this._own(from);
         e.spiralAt = e.age + (desperate ? 0.3 : 0.15) * this._bossPace();
       }
       if (e.age >= e.voidAt) {

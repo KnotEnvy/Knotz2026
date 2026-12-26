@@ -6,7 +6,7 @@ export const aurelia = {
     return e.phase===1?(salvo%3===0?"lrt":"lr"):e.phase===2?"lrf":salvo%2===0?"fl"+right+"t":"f";
   },
   _aureliaFire(e,salvo,speed,sway) {
-    const p=this.player,phase=e.phase;
+    const p=this.player,phase=e.phase,from=this.bullets.length;
     const angle=e.age*.34;
     if(phase===1) {
       for(const side of [-1,1])
@@ -15,9 +15,12 @@ export const aurelia = {
     } else if(phase===2) {
       for(const side of [-1,1])
         this._radial(e.x+side*58,e.y+24,13,speed+8,angle*side,"magenta",4.7);
+      const pour=this.bullets.length;
       this._radial(e.x,e.y+38,11,speed-25,-angle,"amber",4.4,Math.PI*.12,Math.PI*.88);
+      this._own(pour);
     } else {
       this._radial(e.x,e.y+35,21,speed+14,sway,"amber",4.5,Math.PI*.08,Math.PI*.92);
+      this._own(from);
       if(salvo%2===0)for(const side of [-1,1]){
         if(side===1&&e.reactor?.phase===3&&e.reactor.broken)continue;
         this._radial(e.x+side*58,e.y+24,12,speed,angle*side,"cyan",4.7);

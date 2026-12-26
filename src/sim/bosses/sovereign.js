@@ -215,10 +215,12 @@ export const sovereign = {
       if (e.age >= e.mirrorAt) {
         const k = (e.volley2 = (e.volley2 || 0) + 1);
         if (k % 3 === 1) this._sovereignMirror(e);
-        else if (k % 3 === 2)
+        else if (k % 3 === 2) {
+          const from = this.bullets.length;
           for (const side of [-1, 1])
             this._radialShards(e.x + side * SOVEREIGN_PORT[0], e.y + SOVEREIGN_PORT[1], 7, this._vel(150), Math.PI / 2 + side * 0.42, 0.12);
-        else {
+          this._own(from);
+        } else {
           this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= e.voidFrom);
           this._event('bossShot', e.x, e.y);
         }
@@ -288,12 +290,13 @@ export const sovereign = {
     this._event('bossShot', e.x, e.y);
   },
   _sovereignShardRow(e, gaps) {
-    const speed = gaps ? 170 : this._vel(140), y = e.y + 60, stud = 6 - Math.round(2 * e.rank * e.studScale);
+    const speed = gaps ? 170 : this._vel(140), y = e.y + 60, stud = 6 - Math.round(2 * e.rank * e.studScale), from = this.bullets.length;
     for (let x = 16, k = 0; x <= 524; x += 24, k++) {
       if (gaps && gaps.some(g => Math.abs(x - g) < 46)) continue;
       if (!gaps && k % stud === 2) this._bullet(x, y, Math.PI / 2, speed, 'void', 5);
       else this._shard(x, y, Math.PI / 2, speed);
     }
+    this._own(from);
   },
   _sovereignGrown(e, pace) {
     const p = this.player;

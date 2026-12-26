@@ -300,10 +300,13 @@ void main(){
   if(uEye.w>0.){
     vec2 to=(world-uEye.xy)*vec2(1.,1.12); float r=length(to);
     if(r<uEye.z*2.6){
-      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+16.)*2.3-uTime*(.26+.42/(reach+.4)),wander=midUp*.55+smallUp*.3;
-      float arm=fract((turn*2.+wind*2.)/6.2831853+wander*.11),thread=fract((turn*7.+wind*5.)/6.2831853+wander*.22);
+      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+16.)*2.3-uTime*.55,wander=midUp*.55+smallUp*.3;
+      float phase=(turn*2.+wind*2.)/6.2831853+wander*.11,arm=fract(phase),lesser=mod(floor(phase),2.),thread=fract((turn*7.+wind*5.)/6.2831853+wander*.22);
       float ring=smoothstep(2.5,1.4,reach)*smoothstep(.12,.32,reach)*uEye.w,swellUp=.5+.5*sin(turn*3.+wind*.7+r*.03);
-      float edge=1.-smoothstep(0.,.05+.09*swellUp+.02/reach,abs(arm-.5)),hair=1.-smoothstep(0.,.10,abs(thread-.5)),wash_=smoothstep(.5,.62,arm)*smoothstep(1.,.62,arm);
+      vec4 torn=texelFetch(uLace,ivec2(floor(vec2((turn+wind)*20.3718,reach*52.+lesser*31.)))&127,0);
+      float along=reach*9.+lesser*2.4-uTime*.1,thick=.5+.3*sin(along)+.2*sin(along*2.7+1.3),width=(.014+.15*thick*thick+.02/reach)*mix(1.,.6,lesser);
+      float edge=(1.-smoothstep(0.,width,abs(arm-.5+(torn.b-.5)*.05)))*smoothstep(.16,.34,thick+(torn.b-.5)*.3)*(.62+torn.r);
+      float hair=(1.-smoothstep(0.,.10,abs(thread-.5)))*step(.42,torn.g),wash_=smoothstep(.5,.62,arm)*smoothstep(1.,.62,arm)*smoothstep(.2,.5,thick);
       slope+=vec2(-to.y,to.x)/max(r,8.)*(smoothstep(0.,.5,arm)-smoothstep(.5,.62,arm)*1.2-.3)*ring*1.7;
       lumen=ring*max(edge*(1.1-reach*.24),max(hair*step(.4,swellUp)*(.5-reach*.12),wash_*(.62-reach*.16)*(.4+lace.g*.9)));
       air=max(air,ring*edge*.5);

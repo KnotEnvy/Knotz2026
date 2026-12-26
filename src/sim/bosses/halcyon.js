@@ -57,11 +57,12 @@ export const halcyon = {
     );
   },
   _halcyonFan(e, side, count, speed, offset, from, to) {
-    const last = HALCYON_TIPS.length - 1;
+    const last = HALCYON_TIPS.length - 1, first = this.bullets.length;
     for (let i = 0; i < count; i++) {
       const k = Math.round((i / Math.max(1, count - 1)) * last), [tx, ty] = HALCYON_TIPS[side > 0 ? k : last - k];
       this._bullet(e.x + side * tx, e.y + ty, offset + from + (i / count) * (to - from), speed, 'amber', 4.6);
     }
+    this._own(first);
   },
   _halcyonMove(e) {
     const entrance = Math.min(1, e.age / 3.4);
