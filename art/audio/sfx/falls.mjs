@@ -1,6 +1,6 @@
 import { Patch, TAU, exp, fall, hump, pop } from './kit.mjs';
 import { clank, ease, glide, grain, swell } from './bosses.mjs';
-import { bubbles, lift } from './shape.mjs';
+import { lift } from './shape.mjs';
 
 const j = (r, k) => 1 + r.bi() * k;
 const between = (from, to, lead = 0.05, tail = 0.05) => t => ease((t - from) / lead) * (1 - ease((t - to + tail) / tail));
@@ -10,11 +10,6 @@ const crack = (p, r, at, gain, { lo = 1400, hi = 11000, tau = 0.0012, pan = 0, b
     p.metal(14, lo * 0.6, hi * 0.8, 0.03, { gain: gain * 0.5, at, len: 0.3, pan: pan + side * 0.6 });
   }
   if (body) p.tone(fall(body, body * 0.36, 0.022), pop(0.06), { gain: gain * 0.7, at, len: 0.4, pan, wave: 2 });
-};
-const slap = (p, r, at, gain, pan, { dark = 260, size = 1 } = {}) => {
-  p.hiss(t => (1 - exp(t, 0.0006)) * (0.75 * exp(t, 0.012) + 0.25 * exp(t, 0.06 * size)), [['hp', dark, 0.6], ['lp', 10500, 0.6]], { gain: 1.5 * gain, at, len: 0.5, wide: Math.abs(pan) < 0.1, pan });
-  p.hiss(t => hump(0.05 * size, 0.17 * size)(t), [['hp', 1500, 0.6], ['lp', 10500, 0.6]], { gain: 0.8 * gain, at: at + 0.02, len: 1.4 * size, wide: Math.abs(pan) < 0.1, pan });
-  p.hiss(t => hump(0.02, 0.13 * size)(t), [['hp', 170, 0.6], ['lp', 1300, 0.6]], { gain: 1.2 * gain, at, len: size, colour: 'pink', pan });
 };
 const weight = (p, at, gain, from = 120, to = 44, tau = 0.34) => p.tone(fall(from, to, 0.06), t => ease(t / 0.004) * (0.6 * exp(t, tau * 0.5) + 0.4 * exp(t, tau * 1.4)), { gain, at, wave: 2.4 });
 const land = (p, r, at, gain, { from = 150, to = 42, tau = 0.5, knock = 1, dark = 420 } = {}) => {

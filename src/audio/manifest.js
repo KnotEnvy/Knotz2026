@@ -56,10 +56,10 @@ export const MANIFEST = {
   "sfx-halcyon-wide": {"channels":2,"seconds":11.3,"rate":32000,"bytes":147636},
   "sfx-sovereign-wide": {"channels":2,"seconds":11.02,"rate":32000,"bytes":123732},
   "sfx-place": {"channels":1,"seconds":36.33,"rate":24000,"bytes":236976},
-  "amb-downpour": {"channels":2,"seconds":6.3,"rate":16000,"bytes":72648},
+  "amb-downpour": {"channels":2,"seconds":5.2,"rate":16000,"bytes":72756},
   "amb-maelstrom": {"channels":2,"seconds":16.8,"rate":16000,"bytes":111312},
   "amb-swell": {"channels":2,"seconds":18.8,"rate":22050,"bytes":208458},
-  "amb-foundry": {"channels":2,"seconds":17.3,"rate":16000,"bytes":152856},
+  "amb-foundry": {"channels":2,"seconds":17.3,"rate":16000,"bytes":163584},
   "amb-orbit": {"channels":2,"seconds":16.8,"rate":16000,"bytes":119592},
   "amb-reef": {"channels":2,"seconds":23.8,"rate":16000,"bytes":163656},
   "amb-harbour": {"channels":2,"seconds":24.8,"rate":16000,"bytes":147132},
@@ -515,7 +515,7 @@ export const MANIFEST = {
   "sovereign.arrive": {"file":"sfx-place","takes":[[33.72,2.5,9.95]]}
  },
  "ambience": {
-  "downpour": {"file":"amb-downpour","at":0.5,"seconds":5.5,"level":19.41},
+  "downpour": {"file":"amb-downpour","at":0.5,"seconds":4.4,"level":19.41},
   "maelstrom": {"file":"amb-maelstrom","at":0.5,"seconds":16,"level":17.16},
   "swell": {"file":"amb-swell","at":0.5,"seconds":18,"level":19.43},
   "foundry": {"file":"amb-foundry","at":0.5,"seconds":16.5,"level":17.78},
