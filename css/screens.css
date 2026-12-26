@@ -170,7 +170,7 @@
 
 #playScreen[data-page]>*{visibility:hidden}
 #playScreen[inert]{visibility:hidden}
-[data-sill=true][data-deck=false] #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
+[data-sill=true]:is([data-deck=false],[data-tight=true]) #playScreen[inert]:not([data-page]) .triggers{visibility:visible}
 #pauseButton{position:absolute;left:calc(var(--fx) + 270px + var(--gap));top:calc(var(--fy) + 412px);width:var(--panel);height:26px}
 .touch-controls{display:none}
 [data-wide=false] #pauseButton{left:calc(var(--fx) + 276px);top:calc(var(--fy) + 8px);width:min(52px,var(--w) - var(--fx) - 280px)}
