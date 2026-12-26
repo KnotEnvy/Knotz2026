@@ -1,7 +1,11 @@
-const burst = (at, gain, side) => [at, 'boss.burst', gain, side], twice = (name, fails, breaks) => [[fails, name + '.fail', 0, 0], [breaks, name + '.end', 0, 0]];
+const burst = (at, gain, side) => [at, 'boss.burst', gain, side];
+const twice = (name, fails, breaks, gain = 0) => [
+  [fails, name + '.fail', 0, 0],
+  [breaks, name + '.end', gain, 0],
+];
 const DEATHS = {
-  1: twice('vesper', 0.18, 1.5),
-  2: twice('aurelia', 0.18, 1.5),
+  1: twice('vesper', 0.18, 1.5, 2.5),
+  2: twice('aurelia', 0.18, 1.5, 0.5),
   3: twice('crown', 0.2, 1.3),
   4: [
     [0.02, 'leviathan.strain', 0, 0],
@@ -18,7 +22,7 @@ const DEATHS = {
     [6.9, 'water.large', 3, -240],
     [6.96, 'water.large', 2, 240, 0.88],
   ],
-  5: twice('halcyon', 0.2, 1.3),
+  5: twice('halcyon', 0.2, 1.3, 2.5),
   6: twice('sovereign', 0.2, 1.6),
 };
 const LAST_BLOW = { 1: 2.5, 2: 2.8, 3: 2.9, 4: 6.9, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;

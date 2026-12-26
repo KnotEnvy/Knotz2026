@@ -157,9 +157,9 @@ export const CUES = {
   'crown.lock': { level: -12, bus: 'alert', max: 1, gap: 0.5, duck: { music: [-5, 0.8, 0.3], gun: [-7, 0.8], enemy: [-4, 0.6] } },
   'crown.lance': { level: -9, bus: 'combat', max: 1, gap: 0.3, duck: { music: [-5, 0.5, 0.7], gun: [-6, 0.45], enemy: [-5, 0.4] } },
   ...Object.fromEntries(
-    [['vesper', -4.5], ['aurelia', -6.5], ['crown', -7], ['halcyon', -4.5], ['sovereign', -7]].flatMap(([name, level]) => [
+    ['vesper', 'aurelia', 'crown', 'halcyon', 'sovereign'].flatMap(name => [
       [name + '.fail', { level: -13, bus: 'player', max: 1 }],
-      [name + '.end', { level, bus: 'player', max: 1, duck: ending }],
+      [name + '.end', { level: -7, bus: 'player', max: 1, duck: ending }],
     ]),
   ),
   'leviathan.ready': { level: -15.5, bus: 'alert', max: 1, gap: 0.6, jitter: 0.03, duck: notice },
