@@ -252,6 +252,26 @@ class Sheet:
         self.image[t & under & (scatter(xx // 3, salt + 2) < .78)] = self.ink((ramp, lip))
         return t
 
+    def gorge(self, points, salt, ramp="crag", lip=5):
+        """A cleft through a top: under its far rim the wall we see, ribbed, and the dark of its floor."""
+        m = self.area(broken(points, salt, 1.0, 3.0, True))
+        if self.only is not None:
+            m = m & self.only
+        for x in np.nonzero(m.any(0))[0]:
+            rows = np.nonzero(m[:, x])[0]
+            wall = max(2, int(len(rows) * .62))
+            rib = scatter(x // 2, salt + 3) > .6
+            for i, y in enumerate(rows):
+                v = 0 if i >= wall or i == 0 else 2 if rib and x % 2 == 0 and i < wall - 1 else 0 if rib and i > 2 else 1
+                self.image[y, x] = self.ink((ramp, v))
+            if rows[0] > 0 and scatter(x // 3, salt + 2) < .8:
+                self.image[rows[0] - 1, x] = self.ink((ramp, lip))
+            if rows[-1] + 1 < self.h and scatter(x // 4, salt + 6) < .6 and self.on[rows[-1] + 1, x]:
+                self.image[rows[-1] + 1, x] = self.ink((ramp, lip))
+            if len(rows) > 5 and scatter(x // 5, salt + 8) < .5:
+                self.glow[rows[-2], x] = (*palette.rgb("magma", 1 if scatter(x, salt) < .7 else 2), 255)
+        return m
+
     # fire
     def warm(self, mask):
         """Rock in the light of lava: its own steps, in the colours of scorched stone."""
@@ -1043,8 +1063,16 @@ def headland():
     s.block(33, 109, 6, 3, 2, C(4), C(1), C(5))
     for x, y, w, ink in ((61, 127, 4, 3), (67, 129, 3, 3), (73, 127, 5, 3), (52, 123, 3, 5), (79, 130, 2, 3), (40, 113, 2, 5), (58, 128, 2, 3), (56, 141, 3, 3), (55, 147, 2, 4)):
         s.stone(x, y, w, C(ink), C(0))
-    s.tuft(46, 119, 5)
-    s.tuft(42, 116, 3)
+    s.tuft(48, 121, 4)
+    # steps somebody cut, long ago: up the summit's cliff, across its low step, to the hearth of an old beacon
+    s.stair(40, 102, 46, 116, C(4))
+    s.line([(39, 103), (39, 115)], C(0))
+    s.line([(46, 101), (46, 117)], C(0), skip=(6,))
+    s.stair(46, 85, 51, 91, C(4))
+    s.dots(C(5), (43, 99), (44, 96), (45, 93))
+    s.block(55, 66, 9, 5, 3, C(5), C(1), C(6))
+    s.rows(58, 67, C(0), (0, 3), (0, 3))
+    s.dots(S(1), (59, 68))
     # the sea cliff
     s.plane(brow + tide[::-1] + [(27, 170)], C(1))
     s.plane([(27, 159), (33, 161), (40, 164), (41, 176), (40, 188), (41, 204), (31, 197), (28, 190), (26, 180), (27, 170)], C(2))
@@ -1064,8 +1092,14 @@ def headland():
     s.line(brow[8:], C(4), gaps=((.2, .3), (.6, 1)))
     s.plane([(26, 175), (27, 182), (29, 190), (32, 195), (37, 199), (44, 203), (50, 200), (57, 203), (62, 207), (66, 206), (73, 211), (78, 215), (83, 215), (89, 219), (89, 230), (20, 230)], C(0), salt=33, deep=1.2, run=3)
     s.plane([(52, 171), (54, 170), (55, 190), (57, 207), (50, 206), (51, 190)], C(0))
-    s.line([(36, 181), (36, 189), (35, 196)], C(1), skip=(5,))    # a seep down the west face
-    s.dots(C(4), (36, 184), (35, 193))
+    s.stair(33, 166, 38, 196, C(4))    # and down the west face to a landing the sea has nearly taken
+    s.line([(32, 166), (32, 195)], C(0), skip=(9, 10, 21))
+    s.line([(38, 167), (38, 196)], C(0), skip=(14, 15))
+    s.rows(31, 196, C(4), (0, 9), (0, 9))
+    s.rows(31, 198, C(1), (0, 9))
+    s.dots(C(6), (31, 196), (32, 196))
+    s.rows(38, 193, C(5), (0, 1), (0, 1), (0, 1))
+    s.stair(38, 147, 43, 153, C(4))
     for x, y, w in ((35, 201, 4), (44, 204, 3), (63, 208, 5), (77, 215, 4), (86, 220, 3), (52, 199, 3), (53, 203, 2)):
         s.stone(x, y, w, C(2), C(1))
     s.free()
@@ -1725,10 +1759,29 @@ def forge_west():
     s.riser([(50, 70), (58, 76), (68, 75), (76, 82)], C(2), C(4), gaps=((.3, .42),))
     s.riser([(60, 104), (68, 110), (78, 109), (84, 116)], C(2), C(4), gaps=((.4, .55),))
     s.riser([(4, 110), (12, 108), (18, 100)], C(3), C(5))
-    s.riser([(34, 232), (42, 228), (48, 220)], C(3), C(5))
+    # the upland is split: a cleft from its east edge through to the west, a stone jammed in it, what came down at its mouth
+    s.gorge([(52, 162), (45, 170), (40, 180), (33, 190), (28, 206), (20, 222), (10, 230), (0, 234), (0, 246), (12, 242), (24, 232), (33, 216), (38, 200), (45, 190), (50, 182), (58, 174)], 127)
+    s.rows(30, 204, C(4), (1, 3), (0, 5))
+    s.rows(30, 206, C(1), (0, 5), (1, 3))
+    s.dots(C(6), (31, 204))
+    for x, y, w, ink in ((54, 176, 4, 4), (58, 181, 3, 3), (50, 186, 3, 4), (61, 172, 2, 3)):
+        s.stone(x, y, w, C(ink), C(0))
+    # and its east flank has crumbled: scree from the rim down across the low ground, the big stones farthest
+    s.plane([(60, 196), (67, 198), (75, 206), (80, 218), (80, 232), (74, 242), (66, 248), (59, 242), (63, 232), (65, 218), (61, 206)], C(2), salt=128, deep=1.2, run=3)
+    s.plane([(55, 192), (61, 196), (64, 208), (64, 222), (60, 234), (54, 230), (51, 216), (52, 202)], C(3), salt=129, deep=1.2, run=3)
+    s.line([(55, 192), (52, 202), (51, 216), (54, 230)], C(1), gaps=((.3, .38),))
+    s.line([(54, 192), (51, 202), (50, 216), (53, 230)], C(6), gaps=((.1, .2), (.5, .62), (.85, 1)))
+    for a, b in (((56, 198), (72, 218)), ((56, 210), (75, 230)), ((57, 222), (70, 242)), ((60, 198), (77, 214))):
+        s.line([a, b], C(1), gaps=((.3, .45), (.7, .8)))
+    for x, y, w, ink in ((61, 198, 2, 5), (64, 203, 2, 4), (62, 210, 2, 4), (66, 208, 3, 5), (64, 220, 2, 4), (68, 216, 3, 4), (71, 210, 3, 5), (67, 228, 3, 5), (72, 224, 4, 4), (75, 216, 4, 5),
+                         (70, 236, 5, 5), (75, 230, 6, 5), (78, 222, 5, 5), (65, 241, 5, 4), (62, 234, 2, 4), (55, 204, 2, 5), (57, 214, 2, 5), (54, 222, 2, 4)):
+        s.stone(x, y, w, C(ink), C(0), 1 + (w > 3))
+    s.rows(58, 192, C(5), (0, 3), (0, 4))
+    s.rows(58, 194, C(1), (0, 4))
+    s.rows(63, 188, C(5), (0, 2))
+    s.rows(63, 189, C(1), (0, 2))
     s.riser([(8, 336), (16, 342), (26, 341), (32, 348)], C(2), C(4), gaps=((.4, .55),))
-    for x, y, w, ink in ((3, 316, 3, 4), (11, 306, 2, 3), (22, 302, 4, 4), (33, 290, 2, 3), (46, 274, 3, 4), (58, 256, 2, 3), (66, 240, 3, 3), (62, 214, 2, 3), (50, 196, 3, 4), (40, 178, 2, 3),
-                         (26, 214, 3, 3), (24, 190, 2, 4)):
+    for x, y, w, ink in ((3, 316, 3, 4), (11, 306, 2, 3), (22, 302, 4, 4), (33, 290, 2, 3), (46, 274, 3, 4), (58, 256, 2, 3), (50, 200, 3, 4), (40, 172, 2, 3)):
         s.stone(x, y, w, C(ink), C(1))
     s.plane([(6, 92), (13, 90), (16, 96), (10, 100), (5, 98)], K(1), salt=125, deep=.7, run=3)
     s.rows(7, 93, K(2), (0, 4), (1, 4))
@@ -2029,7 +2082,7 @@ def citadel_north_west():
     s.dome(30, 58, 22, 30, 10, salt=9)
     s.tower(66, 92, 40, 30, bowl=False, salt=6)
     s.terrace(0, 100, 100, 130, wall=20, sides="nes", salt=24, **PAVED)
-    s.rooms(136, (18, 3, 5), (54, 3, 5), (84, 2, 5))
+    s.rooms(136, (16, 7, 4), (58, 1, 5), (84, 2, 5))
     s.door(73, 141, 5, 8)
     s.glow[144:149, 74:77] = (*palette.rgb("fire", 3), 255)
     s.terrace(0, 150, 96, 280, wall=30, sides="es", salt=25, **PAVED)
@@ -2046,7 +2099,7 @@ def citadel_north_west():
     s.put(s.box(34, 201, 42, 206) & (scatter(*np.mgrid[0:340, 0:112][::-1]) > .45), S(0))
     for x, y, w, ink in ((44, 204, 4, 3), (24, 214, 3, 3), (50, 196, 3, 2)):
         s.stone(x, y, w, H(ink), H(0))
-    s.rooms(288, (37, 3, 5), (76, 2, 5))
+    s.rooms(288, (38, 2, 7), (78, 1, 5))
     for x, y in ((24, 156), (60, 156), (84, 156)):
         s.mark(x, y, "pool")
     for x in (8, 52, 86):
@@ -2095,8 +2148,7 @@ def citadel_foundry():
         s.buttress(x, 177, 196, 4)
     s.tones(82, 168, 98, 196, "hewn", np.full((28, 16), 1))
     s.stair(84, 168, 96, 196, H(3))
-    s.rooms(183, (28, 3, 5), (53, 2, 5))
-    s.rooms(360, (58, 3, 5), (82, 3, 5))
+    s.rooms(183, (29, 2, 7), (55, 1, 5))
     s.worn([(90, 198), (84, 222), (70, 226), (46, 222)], 5, H(2), 11)
     s.worn([(90, 198), (96, 280), (88, 316)], 5, H(2), 12)
     # the furnace house and what runs out of it
@@ -2173,7 +2225,7 @@ def citadel_keep():
         s.buttress(x, 131, 150, 4)
     s.terrace(14, 150, 116, 276, wall=24, sides="ws", salt=35, **PAVED)
     s.way(45, 152, 58, 276, H(3), 10, 6)
-    s.rooms(137, (66, 3, 5), (88, 3, 5))
+    s.rooms(137, (66, 2, 6), (89, 4, 4))
     s.drumtower(30, 108, 20, 54, windows=((-8, 6, 4), (-3, 6, 4), (2, 6, 4), (-13, 40, 4), (-8, 41, 4), (-3, 41, 4), (-16, 5, 7), (7, 45, 7)), stair=((17, 50), (-13, 13)), ink=H(3), salt=9)
     for x in (24, 54, 78, 102):
         s.buttress(x, 277, 300, 4)
@@ -2184,7 +2236,7 @@ def citadel_keep():
     s.tones(42, 292, 58, 318, "hewn", np.full((26, 16), 1))
     s.stair(44, 292, 56, 318, H(3))
     s.terrace(8, 396, 116, 416, wall=24, sides="ws", cut=7, salt=39, **PAVED)
-    s.rooms(422, (27, 3, 6), (57, 3, 6), (85, 3, 6))
+    s.rooms(422, (26, 5, 4), (62, 1, 5), (86, 2, 8))
     for x in (33, 63, 91):
         s.mark(x, 444, "pool")
     for x in (18, 48, 76, 104):
@@ -2195,7 +2247,7 @@ def citadel_keep():
     s.roof(68, 182, 100, 212, east=12, west=12, salt=9)
     s.banner(72, 222, 20)
     s.banner(92, 222, 20)
-    s.rooms(248, (80, 3, 4))
+    s.rooms(248, (82, 2, 5))
     s.tower(16, 42, 249, 38, salt=9)
     for x, y in ((30, 160), (104, 160), (22, 310), (104, 310), (30, 384), (104, 384), (34, 40), (108, 100)):
         s.lamp(x, y)
@@ -2225,11 +2277,11 @@ def citadel_north_east():
     house(s, 52, 50, 110, 84, wall=14, east=0, west=12, windows=(62, 80, 98), salt=11, stack=(74, 68))
     s.tower(18, 44, 40, 30, bowl=False, salt=10)
     s.terrace(10, 100, 110, 130, wall=20, sides="nws", salt=40, **PAVED)
-    s.rooms(136, (24, 3, 5), (50, 3, 5), (84, 3, 5))
+    s.rooms(136, (26, 2, 6), (50, 5, 4))
     s.terrace(14, 150, 110, 268, wall=22, sides="ws", salt=41, **PAVED)
     s.way(29, 152, 42, 207, H(3), 10, 8)
     s.worn([(42, 200), (62, 236), (84, 250), (106, 252)], 6, H(2), 15)
-    s.rooms(276, (48, 2, 5), (66, 2, 6))
+    s.rooms(276, (50, 1, 5), (66, 3, 4))
     for x, y in ((28, 156), (52, 156), (88, 156)):
         s.mark(x, y, "pool")
     for x in (22, 58, 100):
