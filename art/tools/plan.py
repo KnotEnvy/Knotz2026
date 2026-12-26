@@ -1,4 +1,4 @@
-"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3] [4] [5]
+"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3] [4] [5] [6]
 
 Pieces are named with the stage height of their south edge. Writes art/world/sectorN.json, with each chunk's lamps and lively spots as offsets from its centre.
 """
@@ -10,6 +10,7 @@ import numpy as np
 from scipy import ndimage
 
 import aseio
+import earth
 import sector2
 import sector3
 import stage
@@ -108,7 +109,21 @@ def five():
     return dict(sector=5, width=270, length=6000, loop=[5460, 6540], speed=60, openings=openings, soot=soot, pieces=[], life=life), {}
 
 
-PLANS = {2: two, 3: three, 4: four, 5: five}
+def six():
+    """The night side. Chapters: lit coasts, thunder from above, the aurora, the line of dead satellites, the station's ribs, dawn on the limb. Heights are where a thing passes mid screen."""
+    dead = lambda name, x, y, pace=1, **more: dict(sprite=name, x=x, y=y, pace=pace, layer="dead", **more)
+    kinds = ["whole", "plated", "whole", "short", "whole", "plated", "short", "whole", "whole", "plated", "whole", "short"]
+    ribs = [dead(f"rib_{kinds[(k * 5 + turn) % 12]}_{side}", x + (k * 7 + turn) % 9 - 4, 4990 + 69 * k, .9) for side, x, turn, lost in (("west", 46, 0, (4, 9)), ("east", 228, 7, (2, 7, 11))) for k in range(12) if k not in lost]
+    life = [
+        dead("dead_satellite", 214, 2350, .7), *[dead("dead_satellite", 34 + 34 * k, 3480 + 112 * k, .8, roll=k) for k in range(7)],
+        dead("station_hub", 200, 4330, .85), dead("station_gate", 136, 4760, .95), *ribs,
+        dead("dead_satellite", 40, 5960, .7), dead("station_hub", 248, 6200, .6), dead("dead_satellite", 226, 6480, .8, roll=5), dead("station_gate", -34, 6740, .7), dead("dead_satellite", 60, 7010, .75, roll=9), dead("rib_plated_east", 236, 6890, .9),
+    ]
+    storms = [list(s) for s in earth.STORMS]
+    return dict(sector=6, width=270, length=6300, loop=[5900, 7100], speed=60, storms=storms, pieces=[], life=sorted(life, key=lambda e: e["pace"])), {}
+
+
+PLANS = {2: two, 3: three, 4: four, 5: five, 6: six}
 AIRBORNE = (5, 6)
 
 
@@ -117,10 +132,6 @@ def drawn(name):
     depth = aseio.read(ART / f"world/{name}.aseprite", "depth")[0]
     h, w = depth.shape[:2]
     return name, dict(home=0, h=h, w=w, solid=depth[..., 3] > 0, lamps=[], marks={})
-
-
-def life_ahead(plan):
-    return [{k: v for k, v in e.items() if v is not None} for e in plan["life"]]
 
 
 def survey(chunks, name):
@@ -154,7 +165,7 @@ def compose(number, pool):
             w, h = MOORED[e["sprite"]]
             land[top - e["y"] - h // 2:top - e["y"] + h // 2, FAR + e["x"] - w // 2:FAR + e["x"] + w // 2] = True
     if number in AIRBORNE:
-        stage.save({**plan, "life": sorted(life_ahead(plan), key=lambda e: -e["y"])}, ART / f"world/sector{number}.json")
+        stage.save({**plan, "life": sorted(plan["life"], key=lambda e: -e["y"]) if number == 5 else plan["life"]}, ART / f"world/sector{number}.json")
         return []
     solid = land[top - plan["loop"][1]:, FAR:-FAR]
     plan = {**plan, "pieces": pieces, "lanes": stage.lanes(solid)}

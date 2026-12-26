@@ -149,7 +149,7 @@ nyoorrn
 ..nrn..
 ...n...`);
 
-for (const piece of orbit({ Pix, ramp, value, hash, clamp, shade })) sprite(...piece);
+for (const piece of orbit({ ramp, shade })) sprite(...piece);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

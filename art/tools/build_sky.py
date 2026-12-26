@@ -5,7 +5,9 @@ import numpy as np
 from scipy import ndimage
 
 import cloud
+import earth
 import forge
+import orbital
 import palette
 import skyworks as works
 from build_yards import write
@@ -97,4 +99,34 @@ def moving():
     write("gas_flare", [("glow", [works.jet(k) for k in range(8)])], [70] * 8, [("burn", 0, 7)], [("pivot", [(0, 7, 40)])])
 
 
-JOBS = {"sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/anvil": thunderhead, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}
+def night_side():
+    level, lamp = earth.ground(320, 960)
+    tile("night_earth", cloud.ink(level, level >= 0, "night"), lamp)
+    level, solid, height = earth.weather(320, 960)
+    tile("orbit_weather", cloud.ink(level, np.ones_like(solid), "vapour"), height)
+
+
+def hard(name, frames, times=100, tags=()):
+    write(name, [("art", [r.image() for r in frames])], [times] * len(frames), tags)
+
+
+def struck(model, size, turn, centre=None):
+    return forge.render(model, size, forge.spin(*turn), centre=centre, relief=1.6, cast=2)
+
+
+def ruins():
+    hard("station_gate", [struck(orbital.gate(), (277, 247), (8, 20, 14))])
+    hard("station_hub", [struck(orbital.hub(), (171, 201), (24, 14, 6))])
+    for name, kind, seed in (("rib_whole", "whole", 1), ("rib_plated", "plated", 2), ("rib_short", "short", 3)):
+        for side, turn, x in (("west", 0, 50), ("east", 180, 60)):
+            hard(f"{name}_{side}", [struck(orbital.rib(kind, seed), (111, 85), (turn,), (x, 46))])
+
+
+def tumbling():
+    hard("dead_satellite", [struck(orbital.satellite(), (67, 67), (34 + 8 * np.sin(k / 16 * 2 * np.pi), k * 22.5, 18)) for k in range(16)], 260, [("roll", 0, 15)])
+    for name, size, k, frames in (("debris_far", 13, .32, 8), ("debris_mid", 25, .66, 8), ("debris_near", 41, 1.12, 12)):
+        turns = lambda kind: [struck(orbital.scrap(kind, k), (size, size), (30 + 360 * f / frames, 360 * f / frames, 24)) for f in range(frames)]
+        hard(name, turns("wing") + turns("tank") + turns("truss"), 90, [(t, i * frames, i * frames + frames - 1) for i, t in enumerate("abc")])
+
+
+JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/decks": decks, "sky/anvil": thunderhead, **{f"sky/{n}": partial(standing, n) for n in TOWERS}}

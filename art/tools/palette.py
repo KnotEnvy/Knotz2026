@@ -24,7 +24,8 @@ SECTOR2 = load("sector2")
 SECTOR3 = load("sector3")
 MONSOON = load("monsoon")
 SKYFORGE = load("skyforge")
-RAMPS = {**FLEET, **SECTOR1, **EFFECTS, **SECTOR2, **SECTOR3, **MONSOON, **SKYFORGE}
+MERIDIAN = load("meridian")
+RAMPS = {**FLEET, **SECTOR1, **EFFECTS, **SECTOR2, **SECTOR3, **MONSOON, **SKYFORGE, **MERIDIAN}
 LOOKUP = {rgb: (ramp, step) for ramp, cols in RAMPS.items() for step, rgb in enumerate(cols)}
 
 
