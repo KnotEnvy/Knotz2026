@@ -5,7 +5,7 @@ import { ACT_PAGE, actPage, CARD_TIME, sectorCard, waitPage } from './gfx/transi
 import { fieldArt } from './gfx/renderer.js';
 import { Readout } from './readout.js';
 
-const OUTRO = { victory: 1.4, gameover: 2 }, PATIENCE = .4;
+const OUTRO = { victory: 0, gameover: 2 }, PATIENCE = .4;
 const SLIP_READ = 1.2, LESSON = [6, 20];
 
 export class Flight {
@@ -39,8 +39,8 @@ export class Flight {
     const { game } = this.shell, { stage } = game, sector = 'sector' + stage, soon = [], later = [], last = stage === STAGES.length || game.practiceStage;
     if (this.card) return [['route'], ['play', sector], later];
     if (!last) (game._transition > 0 ? soon : later).push('sector' + (stage + 1), 'route', ...(stage + 1 === ACT_TWO_STAGE ? ['act'] : []));
-    else if (!game.practiceStage) (game.boss || game._transition > 0 || this.outro ? soon : later).push('ending');
-    if (paused || game.mode === 'gameover' || (game.practiceStage && this.outro)) soon.push('title');
+    else (game.boss || game._transition > 0 || this.outro ? soon : later).push(game.practiceStage ? 'title' : 'ending');
+    if (paused || game.mode === 'gameover') soon.push('title');
     return [['play', sector], soon, later];
   }
 
@@ -114,6 +114,7 @@ export class Flight {
     this.readout.quiet = game.stage !== stage;
     this.readout.update(game, dt);
     this.readout.quiet = false;
+    if (this.readout.stamped) this.shell.audio.stamped?.('cleared');
     if (game.boss && !game.practiceStage && markEncounter(career, game.stage)) saveProgress(career);
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };
@@ -168,6 +169,7 @@ export class Flight {
     if (readout.strip) readout.strip.age += dt;
     renderer.draw(game, dt, this.model);
     if (outro.age < outro.hold && !(tapped && outro.age > .5)) return;
+    if (outro.age < 3 && !renderer.atlas.has(['base', game.mode === 'victory' && !game.practiceStage ? 'ending' : 'title'])) return;
     this.outro = null;
     this.shell.record(this.result);
   }

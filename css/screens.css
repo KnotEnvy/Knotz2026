@@ -267,9 +267,11 @@
 [data-wide=true] #endScreen[data-phase=signal] .coda{left:auto;right:36px;top:36px;bottom:auto}
 [data-wide=false] #endScreen:not([data-phase=""]) .record{top:auto;bottom:calc(var(--bottom) + 48px)}
 [data-wide=false] #endScreen[data-phase=signal] .coda{display:block;left:0;right:0;top:calc(var(--top) + 26px);bottom:auto;text-align:center}
-[data-wide=false] #endScreen:not([data-phase=""]) .track-made,[data-wide=false][data-tall=false] #endScreen:not([data-phase=""]) .record :is(.medals,ul,.medals+*){display:none}
-.filed .record{animation:land .1s steps(1,end)}
-.filed #gradeLockup .art{animation:strike .5s steps(1,end)}
+#endScreen .rule-pencil:has(+.track-made[hidden]),[data-wide=false] #endScreen:not([data-phase=""]) :is(.track-made,.rule-pencil:has(+.track-made)),[data-wide=false][data-tall=false] #endScreen:not([data-phase=""]) .record :is(.medals,ul,.medals+*){display:none}
+.filed .record{animation:land .1s steps(1,end),thud .12s .35s steps(1,end),thud .12s .6s steps(1,end)}
+.filed .record:has(>#gradeLockup[hidden]){animation:land .1s steps(1,end),thud .12s .35s steps(1,end)}
+.filed #gradeLockup{animation:strike .6s steps(1,end)}
 .filed .record>[class*=stamp]{animation:strike .35s steps(1,end)}
-@keyframes strike{0%{visibility:hidden}90%{visibility:visible;transform:translate(-2px,-2px)}to{visibility:visible;transform:none}}
+@keyframes strike{0%{visibility:hidden}84%{visibility:visible;transform:translateY(-10px)}92%{visibility:visible;transform:translateY(-4px)}to{visibility:visible;transform:none}}
+@keyframes thud{0%{transform:translateY(4px)}50%{transform:translateY(2px)}to{transform:none}}
 [data-still=true] *{animation:none!important}

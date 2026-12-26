@@ -25,6 +25,8 @@ export class Manual {
   constructor(shell) {
     this.shell = shell;
     this.leaves = PAGES.map(([title, lines, extra]) => h('div.leaf', {}, h('h3.label', { text: title }), lines.map(text => h('p.text.lines', { text })), extra && [line('pencil'), keyTable(PAD)]));
+    this.drag = this.leaves[0].querySelector('p');
+    this.order = [0, 1, 2, 3];
     this.count = h('p.label.count', { role: 'status' });
     this.next = key('manualNextButton', 'Next page', () => this.turn((this.page + 1) % PAGES.length));
     this.done = key('manualDoneButton', 'Done', () => shell.close());
@@ -34,12 +36,17 @@ export class Manual {
 
   turn(page, silent) {
     this.page = page;
-    this.leaves.forEach((leaf, k) => { leaf.hidden = k !== page; });
+    this.leaves.forEach((leaf, k) => { leaf.hidden = k !== this.order[page]; });
     this.count.textContent = 'Page ' + (page + 1) + ' of ' + PAGES.length;
     if (!silent) this.shell.audio.ui('select');
   }
 
-  enter() { this.turn(0, true); }
+  enter() {
+    const touch = this.shell.layout.box.coarse, [keys, flying] = this.leaves;
+    this.order = touch ? [1, 2, 3, 0] : [0, 1, 2, 3];
+    (touch ? flying : keys).firstChild.after(this.drag);
+    this.turn(0, true);
+  }
   home() { return this.next; }
   back() { this.shell.close(); }
 }
