@@ -91,7 +91,7 @@ function crash(view, type, x, y, vx, vy) {
   const { fx } = view, sprite = FALLING[type];
   fx.wreck({ x, y, vx, vy, spin: fx.random(-9, 9), turn: fx.random(16), drop: 0, draw(w, v) {
     const dt = v.dt;
-    w.x += w.vx * dt;
+    w.x += w.vx * dt + v.drift * w.drop;
     w.y += w.vy * dt + v.slide * w.drop;
     w.turn += w.spin * dt;
     w.drop = Math.min(1, w.drop + dt / .85);
@@ -108,7 +108,7 @@ function crash(view, type, x, y, vx, vy) {
       flotsam(v, px, py, 2, 9);
     } else {
       v.fx.play(BLAST[0], px, py, { sea: true, tag: 'burst_b' });
-      for (let i = 0; i < 6; i++) v.fx.after(.3 + i * .5, q => smoulder(q, px, py + q.scroll - v.scroll, true, true));
+      for (let i = 0; i < 6; i++) v.fx.after(.3 + i * .5, (q, sx, sy) => smoulder(q, sx, sy, true, true), px, py);
     }
     return false;
   } });
@@ -153,6 +153,6 @@ effect('bossShot', (e, view, x, y) => view.light.flash(x, y + 14, 70, '#ff7a50',
 effect('playerHit', (e, view, x, y) => { blast(view, x, y, 0); view.fx.burst(x, y, 20, 160, .7, GOLD, { size: 2 }); debris(view, x, y, 3, 90); });
 effect('lifeLost', (e, view, x, y) => blast(view, x, y, 2));
 effect('arsenalScatter', (e, view, x, y) => view.fx.burst(x, y, 26, 170, .8, GOLD));
-effect('hullDown', (e, view, x, y) => { for (let i = 0; i < 8; i++) view.fx.after(.1 + i * .16, v => blast(v, x + v.fx.random(-16, 16), y + v.scroll - view.scroll + v.fx.random(-55, 55), i % 3 ? 0 : 1, true)); });
+effect('hullDown', (e, view, x, y) => { for (let i = 0; i < 8; i++) view.fx.after(.1 + i * .16, (v, sx, sy) => blast(v, sx + v.fx.random(-16, 16), sy + v.fx.random(-55, 55), i % 3 ? 0 : 1, true), x, y); });
 effect('gunnerFire', (e, view, x, y) => view.fx.burst(x, y, 2, 40, .15, SMOKE));
 effect('drop', (e, view, x, y) => view.fx.burst(x, y, 6, 40, .4, FOAM));

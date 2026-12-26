@@ -91,10 +91,10 @@ export class Effects {
     this.breakers.push({ x, y, age: 0, size: this.random(.6, 1.2) });
   }
 
-  after(delay, run) { if (this.tasks.length < 80) this.tasks.push({ delay, run }); }
+  after(delay, run, x = 0, y = 0) { if (this.tasks.length < 80) this.tasks.push({ delay, run, x, y }); }
 
   update(view) {
-    const { dt, slide, game, layers, sea } = view;
+    const { dt, slide, drift, game, layers, sea } = view;
     if (this.seen !== game.events) for (const event of game.events) {
       const plays = effectsFor(event.type);
       if (plays) for (const play of plays) play(event, view, view.px(event.x || 0), view.px(event.y || 0));
@@ -103,11 +103,12 @@ export class Effects {
     let n = 0;
     const due = this.tasks;
     this.tasks = [];
-    for (const task of due) { if ((task.delay -= dt) <= 0) task.run(view); else this.tasks.push(task); }
-    this.wrecks = this.wrecks.filter(w => { w.age += dt; if (w.sea) w.y += slide; return w.draw(w, view) !== false && w.y < 560; });
+    for (const task of due) { task.x += drift; task.y += slide; if ((task.delay -= dt) <= 0) task.run(view, task.x, task.y); else this.tasks.push(task); }
+    this.wrecks = this.wrecks.filter(w => { w.age += dt; if (w.sea) { w.y += slide; w.x += drift; } return w.draw(w, view) !== false && w.y < 560; });
     this.rings = this.rings.filter(r => {
       r.age += dt;
       r.y += slide;
+      r.x += drift;
       const k = Math.min(1, r.age / r.life), radius = r.from + (r.to - r.from) * (1 - (1 - k) ** 2);
       if (view.sector.sea) sea.splat(r.x, r.y, radius, radius * .86, { ring: r.width, foam: r.foam * (1 - k) ** 2 * 12 * dt, air: r.foam * (1 - k) * 9 * dt, up: r.up * (1 - k) * 60 * dt });
       return k < 1;
@@ -115,6 +116,7 @@ export class Effects {
     this.breakers = this.breakers.filter(b => {
       b.age += dt;
       b.y += slide;
+      b.x += drift;
       if (b.age < .25) for (let i = 0; i < 3; i++) this.particle(b.x + this.random(-7, 7) * b.size, b.y, this.random(-14, 22), this.random(-62, -20) * b.size, this.random(.35, .75), FOAM, { size: this.random() < .4 ? 2 : 1, drag: 1, fall: 90, sea: true });
       sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: 30 * dt * Math.max(0, 1 - b.age * 2), up: 3 * dt });
       return b.age < .5;
@@ -123,7 +125,7 @@ export class Effects {
     this.salvo = 0;
     for (const a of this.anims) {
       a.age += dt * a.speed;
-      if (a.sea) a.y += slide;
+      if (a.sea) { a.y += slide; a.x += drift; }
       if (a.age < 0) { this.anims[n++] = a; continue; }
       if (a.drag) { const k = Math.max(0, 1 - a.drag * dt); a.vx *= k; a.vy *= k; }
       a.x += a.vx * dt;
@@ -145,7 +147,7 @@ export class Effects {
       const drag = Math.max(0, 1 - p[k + 8] * dt);
       p[k + 2] *= drag;
       p[k + 3] = p[k + 3] * drag + p[k + 9] * dt;
-      p[k] += p[k + 2] * dt;
+      p[k] += p[k + 2] * dt + (p[k + 10] ? drift : 0);
       p[k + 1] += p[k + 3] * dt + (p[k + 10] ? slide : 0);
       if (live !== i) p.copyWithin(live * FIELDS, k, k + FIELDS);
       live++;

@@ -34,9 +34,9 @@ const LIFE = {
 };
 
 export function drawStage(plan, view) {
-  for (const { item, y } of along(plan.pieces, plan.loop, view.scroll, tall)) view.sea.ground(item.sprite, 0, item.x, y);
+  for (const { item, y } of along(plan.pieces, plan.loop, view.scroll, tall)) view.sea.ground(item.sprite, 0, item.x - view.across, y);
   for (const { item, y } of along(plan.life, plan.loop, view.scroll, roaming)) {
     const seen = Math.max(0, y + 40) / view.sector.pace;
-    LIFE[item.layer](item, Math.round(item.x + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen), view);
+    LIFE[item.layer](item, Math.round(item.x - view.across + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen), view);
   }
 }

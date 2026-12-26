@@ -98,6 +98,16 @@ function stand(sprite) {
     frames: [{ page: PLACEHOLDER, u: 0, v: 0, w, h, ox: 0, oy: 0 }], glow: null, waterline: null, terrain: null, bed: null });
 }
 
+function spans(count, across, wet, start, side) {
+  const lines = [];
+  for (let i = 0; i < count; i++) {
+    let low = -1, high = -1;
+    for (let j = 0; j < across; j++) if (wet(i, j)) { if (low < 0) low = j; high = j; }
+    if (low >= 0) lines.push({ at: i + start, low: low + side, high: high + side });
+  }
+  return { lines, beam: Math.max(...lines.map(l => l.high - l.low + 1)), first: lines[0].at, last: lines.at(-1).at };
+}
+
 export class Atlas {
   constructor(base) { this.base = base; this.images = []; this.data = null; }
 
@@ -159,14 +169,9 @@ export class Atlas {
       surface.height = mask.h;
       c.clearRect(0, 0, mask.w, mask.h);
       c.drawImage(this.images[mask.page], -mask.u, -mask.v);
-      const pixels = c.getImageData(0, 0, mask.w, mask.h).data, rows = [];
-      for (let y = 0; y < mask.h; y++) {
-        let left = -1, right = -1;
-        for (let x = 0; x < mask.w; x++) if (pixels[(y * mask.w + x) * 4 + 3]) { if (left < 0) left = x; right = x; }
-        if (left >= 0) rows.push({ y: y + mask.oy - sprite.py, left: left + mask.ox - sprite.px, right: right + mask.ox - sprite.px });
-      }
-      const beam = Math.max(...rows.map(r => r.right - r.left + 1));
-      sprite.outline = { rows, beam, top: rows[0].y, bottom: rows[rows.length - 1].y };
+      const pixels = c.getImageData(0, 0, mask.w, mask.h).data, left = mask.ox - sprite.px, top = mask.oy - sprite.py;
+      const wet = (x, y) => pixels[(y * mask.w + x) * 4 + 3] > 0;
+      sprite.outline = { rows: spans(mask.h, mask.w, (i, j) => wet(j, i), top, left), columns: spans(mask.w, mask.h, wet, left, top) };
     }
   }
 

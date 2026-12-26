@@ -27,11 +27,11 @@ export class Lights {
     this.timed.push(f);
   }
 
-  step(dt, slide) {
+  step(dt, slide, drift = 0) {
     let n = 0;
     for (const f of this.timed) {
       f.age += dt;
-      if (f.anchored) f.y += slide;
+      if (f.anchored) { f.y += slide; f.x += drift; }
       if (f.age >= f.life) { this.spare.push(f); continue; }
       this.timed[n++] = f;
       const k = 1 - f.age / f.life;
