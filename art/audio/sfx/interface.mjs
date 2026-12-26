@@ -8,7 +8,7 @@ const click = (p, g = 0.5, at = 0, f = 1700) => p.ring([[f, 0.6, 0.004], [f * 1.
 const soft = (p, name, g, at = 0, tau = 0.09) => p.fm(N(name), 1, t => 0.9 * exp(t, tau * 0.5), pop(tau, 0.002), { gain: g, at }).tone(N(name) / 2, pop(tau * 0.8, 0.002), { gain: g * 0.5, at });
 const ui = (seconds, build, wet = 0.08) => ({ n: 1, bank: 'ui', make: r => { const p = new Patch(seconds, r); build(p, r); return p.room('plate', wet).eq(['hp', 110, 0.7], ['pk', 3600, 1, -2], ['lp', 9500, 0.6]).out(0.05); } });
 function stamp(r) {
-  const p = new Patch(0.42, r), k = 1 + r.bi() * 0.06; smack(p, r, 0.0035, 500, 5200, 1); smack(p, r, 0.014, 110, 900, 1.1); p.tone(fall(240 * k, 64, 0.016), pop(0.075), { gain: 1.4, wave: 1.6 });
+  const p = new Patch(0.42, r), k = 1 + r.bi() * 0.06; smack(p, r, 0.0035, 500, 5200, 1); smack(p, r, 0.014, 110, 900, 1.1); p.tone(fall(260 * k, 82, 0.014), pop(0.1), { gain: 1.9, wave: 2 }); smack(p, r, 0.03, 120, 520, 1.5, 0.004);
   p.ring([[172 * k, 0.6, 0.035], [398 * k, 0.45, 0.022], [913 * k, 0.25, 0.012]]); p.hiss(hump(0.02, 0.03), [['hp', 1500, 0.6], ['lp', 6000, 0.6]], { gain: 0.14, at: 0.05, len: 0.2 });
   return p.drive(1.7).eq(['hp', 48, 0.7], ['pk', 1100, 0.6, 8], ['hs', 2400, 0.7, 7], ['lp', 7500, 0.6]).out(0.12);
 }

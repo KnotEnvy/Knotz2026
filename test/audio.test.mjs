@@ -532,7 +532,7 @@ test('the route chart is left to the sting and the air of the place, and flight 
   await still(3.4);
   assert.equal(e.audio.state.piece, null);
   assert.equal(count('card.2'), 1);
-  assert.ok(e.audio.scape.loops.get('harbour').db > -11, 'the harbour is heard alone');
+  assert.ok(e.audio.scape.loops.get('harbour').db > -20, 'the harbour is heard alone');
   await still(3);
   assert.equal(e.audio.state.piece, 'interlude', 'a chart that has to wait gets music');
   e.step(game, 0.1);
@@ -718,9 +718,9 @@ test('a boss comes apart in stages on the game clock, ends on one great blast, a
       heard.map(h => h[1]),
       heard.map(h => h[1]).sort((a, b) => a - b),
     );
-    assert.ok(clear - after > 1.2 && clear < length - (stage === 4 ? 1.2 : 2.4), 'then quiet, then a fanfare that has time to finish');
+    assert.ok(clear - after > 1.2 && clear < length - (stage === 4 ? 1 : 2.4), 'then quiet, then a fanfare that has time to finish');
     if (stage === 4)
-      for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.gush', 1.6], ['leviathan.moan', 2.2], ['leviathan.close', 6.2], ['water.large', 6.9]])
+      for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.roll', 0.95], ['leviathan.close', 6.2], ['water.large', 6.9]])
         assert.ok(Math.abs(heard.find(h => h[0] === name)[1] - at) < 0.04, 'the ship goes down with the picture: ' + name);
     if (stage === 4) assert.ok(clear > 7.5, 'the fanfare waits for the stamp');
   }

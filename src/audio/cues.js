@@ -25,12 +25,12 @@ export const CUES = {
   'ui.launch': { level: -14, bus: 'ui', max: 1, duck: { music: [-6, 0.8, 0.4] } },
 
   ...Object.fromEntries(
-    [1, 2, 3, 4, 5, 6].flatMap(stage => [
+    [-14.5, -12.5, -13.5, -15, -16.5, -17.5].map((level, i) => [i + 1, level]).flatMap(([stage, card]) => [
       ['place.' + stage, { level: -14, bus: 'player', max: 2, gap: 0.2, duck: { music: [-4, 0.5, 0.5] } }],
-      ['card.' + stage, { level: -10, bus: 'player', max: 1, gap: 0.2, duck: { ambience: [-9, 1, 0.9] } }],
+      ['card.' + stage, { level: card, bus: 'player', max: 1, gap: 0.2, duck: { ambience: [-9, 1, 0.9] } }],
     ]),
   ),
-  stamp: { level: -13, bus: 'ui', max: 2, gap: 0.05, duck: { music: [-4, 0.1, 0.3] } },
+  stamp: { level: -12, bus: 'ui', max: 2, gap: 0.05, duck: { music: [-8, 0.16, 0.3] } },
 
   'gun.kestrel': { level: -21, bus: 'gun', max: 2, gap: 0.05, jitter: 0.03 },
   'gun.kestrel.loop': { level: -19.5, bus: 'gun', max: 2, jitter: 0.02 },
@@ -163,11 +163,9 @@ export const CUES = {
   'leviathan.open': { level: -11.5, bus: 'player', max: 1, gap: 2 },
   'leviathan.beat': { level: -18.5, bus: 'alert', max: 2, gap: 0.4, jitter: 0.02 },
   'leviathan.pass': { level: -14.5, bus: 'combat', max: 1, gap: 1 },
-  'leviathan.strain': { level: -9, bus: 'player', max: 1 },
+  'leviathan.strain': { level: -10, bus: 'player', max: 1 },
   'leviathan.rend': { level: -8.5, bus: 'player', max: 1, duck: heavy },
-  'leviathan.moan': { level: -13.5, bus: 'player', max: 2, jitter: 0.03 },
-  'leviathan.snap': { level: -11.5, bus: 'player', max: 2, jitter: 0.05 },
-  'leviathan.gush': { level: -14, bus: 'player', max: 2, jitter: 0.05 },
+  'leviathan.roll': { level: -13.5, bus: 'player', max: 1 },
   'leviathan.close': { level: -7, bus: 'player', max: 1, duck: { gun: [-12, 1.2], ambience: [-10, 1, 1] } },
   'halcyon.tell': { level: -18, bus: 'alert', max: 1, gap: 0.3, jitter: 0.03, duck: notice },
   'halcyon.lattice': { level: -15, bus: 'alert', max: 1, gap: 0.5, duck: { music: [-3, 0.6, 0.3], gun: [-5, 0.7] } },
