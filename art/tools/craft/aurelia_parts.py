@@ -32,34 +32,47 @@ def crucible_model(breach=False):
     m = Model(27, 27, density=16, solid=False)
     materials(m)
     X, Y = m.X, m.Y
-    shell = disc(m, 0, 0, 12.2)
+    shell = m.poly(gon(0, 0, 14.2))
     if breach:
-        shell &= ~m.poly([(-4.2, 14), (-3, 8.6), (-1, 9.6), (.6, 7.6), (2.4, 9.4), (4, 8.2), (4.6, 14)])
-    pot = m.add("shell", shell, 4.6 + m.bevel(shell, 2.2, 1.8), 0, mat="iron", layer="hull")
-    pool = disc(m, 0, 0, 9.3)
+        shell &= ~m.poly([(-4.6, 14), (-3.4, 8.2), (-1.2, 9.8), (.6, 7.4), (2.6, 9.6), (4.2, 8), (5, 14)])
+    pot = m.add("shell", shell, 4.6 + m.bevel(shell, 2.0, 2.2), 0, mat="iron", layer="hull")
+    lip, pool = m.poly(gon(0, 0, 12.2)), m.poly(gon(0, 0, 10.2))
     pot.top[pool] = 2.0
-    m.paint(disc(m, 0, 0, 10.6), "trim", on=["shell"])
+    m.paint(lip, "copper", on=["shell"])
     m.paint(pool, "pit", on=["shell"])
     m.add("melt", pool & shell, 2.0, 1.0, mat="pit", layer="hull")
-    bail = m.rect(-13, -1.7, 13, 1.7)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            lug = m.rect(sx * 8.2 - 1.9, sy * 8.2 - 1.9, sx * 8.2 + 1.9, sy * 8.2 + 1.9) & shell
+            m.add(f"lug{sx}{sy}", lug, 7.2, 4.0, mat="house", layer="hull")
+        yoke = m.rect(sx * 11.6 - 2.2, -3.4, sx * 11.6 + 2.2, 3.4)
+        m.add(f"yoke{sx}", yoke, 8.4 + m.bevel(yoke, 1.0, 1.0), 4.0, mat="iron", layer="hull", weight=1.2)
+        m.dot(sx * 11.4, 0, f"yoke{sx}", "trim", 2)
+    bail = m.rect(-11, -1.8, 11, 1.8)
     m.add("bail", bail, 8.0 + m.bevel(bail, 1.0, 1.0), 6.6, mat="iron", layer="hull", weight=1.5)
-    m.paint(np.abs(X) > 10.4, "dull", on=["bail"])
-    block = m.poly(gon(0, 0, 3.4))
+    block = m.poly(gon(0, 0, 3.6))
     m.add("hook", block, 9.6 + m.bevel(block, 1.2, 1.2), 7.0, mat="brass", layer="hull", weight=1.5)
     return m
 
 
-CRACKS = [[(-9, -7), (-7, -8), (-6, -10)], [(8, 5), (10, 6), (9, 8), (11, 9)], [(-11, 4), (-9, 5), (-10, 7)]]
+CRACKS = [[(-10, -6), (-8, -7), (-7, -9), (-5, -10)], [(8, 5), (10, 6), (9, 8), (11, 9)], [(-12, 4), (-10, 5), (-11, 7), (-9, 9)]]
 
 
 def crucible(pal):
-    """A ladle of melt on its bail, seen from above: whole, cracked and weeping, breached and pouring, and the cold shell."""
+    """A reactor vessel on its bail, seen from above: an iron octagon lined with copper, whole, cracked and weeping, breached and pouring, and the cold shell."""
     s = Sheet("bosses", "aurelia_crucible", 27, 27, pal)
     whole, broken = (develop(rasterise(crucible_model(b), Pose()), reach=5) for b in (False, True))
     yy, xx = np.mgrid[0:27, 0:27]
 
     def pool(f):
         return f.alpha & (f.part == [p.name for p in f.model.parts].index("melt"))
+
+    def crust(shape):
+        wall = broken.alpha & (broken.part == [p.name for p in broken.model.parts].index("shell")) & ~pool(broken)
+        rim = np.zeros_like(shape)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            rim |= np.roll(wall, (dy, dx), (0, 1))
+        return shape & rim
 
     def dress(f, cracks):
         body = layers(f, pal, ORDER)
@@ -84,8 +97,7 @@ def crucible(pal):
         body = dress(broken, 3)
         left = pool(broken) & (yy > 14 + k)
         glow = melt(left, k, pal, cool=0, core=(13, 21))
-        dregs = pool(broken) & ~left & ((xx + yy + k) % 5 == 0)
-        glow[dregs] = (*pal["fire2"], 255)
+        glow[crust(pool(broken) & ~left)] = (*pal["fire2"], 255)
         run = (np.abs(xx - 13.2 - .6 * np.sin(yy * 1.3 + k * 1.57)) < 2.2 - (yy - 21) * .12) & (yy >= 21) & (yy < 27)
         glow[run] = (*pal["fire5"], 255)
         glow[run & (np.abs(xx - 13) < 1)] = (*pal["fire6"], 255)
@@ -93,7 +105,8 @@ def crucible(pal):
         s.frame(body, 90)
     body = dress(broken, 3)
     glow = blank(27, 27)
-    glow[pool(broken) & ((xx * 3 + yy * 5) % 11 == 0)] = (*pal["fire2"], 255)
+    glow[crust(pool(broken))] = (*pal["fire1"], 255)
+    glow[crust(pool(broken)) & (yy > 15)] = (*pal["fire2"], 255)
     glow[pool(broken) & (yy > 20)] = (*pal["fire3"], 255)
     body["glow"] = glow
     s.frame(body, 200)

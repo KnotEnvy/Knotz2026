@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { LIT, WHITE, color, rgba } from '../../core/batch.js';
+import { LIT, SILHOUETTE, WHITE, color, rgba } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, embers, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
 import { FIRE, GOLD, SMOKE, SPARK } from '../../fx/effects.js';
@@ -8,20 +8,22 @@ const HULL = art('bosses/aurelia'), HEAT = art('bosses/aurelia_glow'), LAMPS = a
 const POT = art('bosses/aurelia_crucible'), CROWN = art('bosses/aurelia_crown'), TAP = art('bosses/aurelia_tap');
 const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'), CURTAIN = art('bosses/aurelia_curtain'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
 const FLANK = ['port', 'star'].map(name => ({ hull: art('bosses/aurelia_' + name), heat: art('bosses/aurelia_' + name + '_glow'), lamps: art('bosses/aurelia_' + name + '_lights') }));
-const PIECE = Object.fromEntries(['stern', 'bow', 'left', 'right', 'port_fore', 'port_aft', 'star_fore', 'star_aft'].map(name => [name, art('bosses/aurelia_piece_' + name)]));
+const PIECE = Object.fromEntries(['stern', 'bow', 'yoke_l', 'yoke_r', 'left', 'right', 'port_fore', 'port_aft', 'star_fore', 'star_aft'].map(name => [name, art('bosses/aurelia_piece_' + name)]));
 
-const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = .5, TAU = Math.PI * 2, SIDES = [-1, 1], BEAM = 63, SEAT = 12, LIST = 1.8;
+const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = .5, TAU = Math.PI * 2, SIDES = [-1, 1], BEAM = 63, SEAT = 12, LIST = 1.8, GRAIN = 3;
 const GOLDEN = '#ffb84a', MOLTEN = '#ffd060', WHITE_HOT = '#fff0c0';
-const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'), FIRELIT = color('#f0d8b8'), COLD = color('#959bb4'), RAIN = color('#ffd9a0'), GLINT = ['#fff0a6', '#ffc242', '#f67e22', '#a8482c'].map(hex => color(hex));
+const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'), FIRELIT = color('#f0d8b8'), COLD = color('#a4aac2'), DUSK = rgba(5, 7, 16, 112), RAIN = color('#ffd9a0'), GLINT = ['#fff0a6', '#ffc242', '#f67e22', '#a8482c'].map(hex => color(hex));
 const BREAKUP = [
-  { sprite: PIECE.port_aft, dx: -BEAM, dy: SEAT, vx: -26, vy: -34, fall: 1.3, burn: 1, sink: 1.8 },
-  { sprite: PIECE.star_aft, dx: BEAM, dy: SEAT, vx: 34, vy: -24, fall: 1.2, burn: .9, sink: 1.6 },
-  { sprite: PIECE.port_fore, dx: -BEAM, dy: SEAT, vx: -46, vy: 26, fall: 1.05, burn: 1.2, sink: 1.6 },
-  { sprite: PIECE.star_fore, dx: BEAM, dy: SEAT, vx: 46, vy: 30, fall: 1.1, burn: 1.1, sink: 1.6 },
+  { sprite: PIECE.port_aft, dx: -BEAM, dy: SEAT, vx: -40, vy: -38, fall: 1.3, burn: 1, sink: 1.8 },
+  { sprite: PIECE.star_aft, dx: BEAM, dy: SEAT, vx: 46, vy: -28, fall: 1.2, burn: .9, sink: 1.6 },
+  { sprite: PIECE.port_fore, dx: -BEAM, dy: SEAT, vx: -38, vy: 54, fall: 1.05, burn: 1.2, sink: 1.6 },
+  { sprite: PIECE.star_fore, dx: BEAM, dy: SEAT, vx: 34, vy: 60, fall: 1.1, burn: 1.1, sink: 1.6 },
   { sprite: PIECE.stern, dx: 0, dy: 0, vx: 6, vy: -50, fall: 1.15, burn: .8, sink: 1.2 },
+  { sprite: PIECE.yoke_l, dx: 0, dy: 0, vx: -16, vy: 34, fall: .9, burn: 1.4, sink: 1.5 },
+  { sprite: PIECE.yoke_r, dx: 0, dy: 0, vx: 14, vy: 40, fall: .95, burn: 1.3, sink: 1.5 },
   { sprite: PIECE.bow, dx: 0, dy: 0, vx: -4, vy: 66, fall: .8, burn: 1.1, sink: 1.2 },
-  { sprite: PIECE.left, dx: 0, dy: 0, vx: -22, vy: -5, fall: .9, burn: 1.4, sink: 1.5 },
-  { sprite: PIECE.right, dx: 0, dy: 0, vx: 24, vy: 8, fall: .95, burn: 1.3, sink: 1.5 },
+  { sprite: PIECE.left, dx: 0, dy: 0, vx: -26, vy: -16, fall: .9, burn: 1.4, sink: 1.5 },
+  { sprite: PIECE.right, dx: 0, dy: 0, vx: 26, vy: 14, fall: .95, burn: 1.3, sink: 1.5 },
 ];
 
 let ship = null;
@@ -42,6 +44,22 @@ function crew(b) {
 function seat(s, x, y, side) {
   const k = ease(s.sag[side < 0 ? 0 : 1]);
   return [x + side * BEAM + Math.round(side * k), y + SEAT + Math.round(k * 4)];
+}
+
+function ashore(view, sprite, index, x, y, lift) {
+  const { sea, low } = view, f = sprite.frames[index];
+  if (!f || f.page < 0) return;
+  const dx = Math.round(lift * .62), left = x - sprite.px + f.ox + dx, top = y - sprite.py + f.oy + lift;
+  for (let cx = 0; cx < f.w; cx += GRAIN) {
+    const w = Math.min(GRAIN, f.w - cx);
+    for (let cy = 0, from = -1; cy < f.h + GRAIN; cy += GRAIN) {
+      const on = cy < f.h && sea.landAt(left + cx + 1, top + cy + 1);
+      if (on && from < 0) from = cy;
+      if (on || from < 0) continue;
+      low.frame(sprite, { page: f.page, u: f.u + cx, v: f.v + from, w, h: Math.min(cy, f.h) - from, ox: f.ox + cx, oy: f.oy + from }, x + dx, y + lift, SILHOUETTE, DUSK);
+      from = -1;
+    }
+  }
 }
 
 function jib(layer, x0, y0, x1, y1) {
@@ -77,8 +95,8 @@ function carry(s, b, view, x, y, pot) {
     pot.y = view.px(r.y);
     pot.low = ease((b.age - r.opensAt + .9) / .9);
     if (!pot.open && b.age >= r.opensAt) { pot.open = true; view.light.flash(pot.x, pot.y, 80, MOLTEN, .35, 1.1); view.fx.burst(pot.x, pot.y, 8, 60, .4, GOLD, { drag: 2 }); }
-  } else if (r && cover) {
-    if (pot.state !== 'pour') { pot.state = 'pour'; pot.at = b.age; pot.x = view.px(r.x); pot.y = view.px(r.y); breach(view, pot); }
+  } else if (cover && (r || pot.state === 'out' || pot.state === 'pour')) {
+    if (pot.state !== 'pour') { pot.state = 'pour'; pot.at = b.age; if (r) { pot.x = view.px(r.x); pot.y = view.px(r.y); } breach(view, pot); }
   } else if (pot.state === 'pour') {
     pot.state = 'gone';
     pot.at = b.age;
@@ -380,11 +398,13 @@ function flanks(s, b, view, x, y, frame, lift, flash) {
     }
     if (dead) s.sag[n] = Math.min(1, s.sag[n] + dt / LIST);
     const state = dead ? 2 : frame >= (side < 0 ? 1 : 2) ? 1 : 0, [hx, hy] = seat(s, x, y, side), low = lift - Math.round(ease(s.sag[n]) * 3);
-    if (view.sector.sea) sea.shadow(hull, state, hx, hy, low);
+    if (view.sector.sea) { sea.shadow(hull, state, hx, hy, low); ashore(view, hull, state, hx, hy, low); }
     view.sky?.pass(hull, state, b, hx, hy, low, LIT);
     air.sprite(hull, state, hx, hy, LIT, dead ? COLD : WHITE, flash);
     if (dead) {
       const [bx, by] = hull.point('breach');
+      air.whole(heat, heat.at(time * .6 + n * .4, 'dead'), hx, hy, 0, 255 * (1 - .3 * s.sag[n]));
+      light.add(hx + bx, hy + by - 4, 30, '#ff5a2a', .2 + .05 * Math.sin(time * 5 + n));
       if (fx.random() < dt * 2.2) smoulder(view, hx + bx + fx.random(-5, 5), hy + by + fx.random(-5, 5), fx.random() < .6);
       continue;
     }
@@ -422,7 +442,7 @@ function flanks(s, b, view, x, y, frame, lift, flash) {
 function hull(s, b, view, x, y, frame, lift, flash) {
   const { sea, air } = view;
   flanks(s, b, view, x, y, frame, lift, flash);
-  if (view.sector.sea) sea.shadow(HULL, frame, x, y, lift);
+  if (view.sector.sea) { sea.shadow(HULL, frame, x, y, lift); ashore(view, HULL, frame, x, y, lift); }
   view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
   air.sprite(HULL, frame, x, y, LIT, WHITE, flash);
   if (HULL.glow) air.frame(HULL, HULL.glow[frame], x, y);
