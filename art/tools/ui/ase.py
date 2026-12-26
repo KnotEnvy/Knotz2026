@@ -65,12 +65,13 @@ def write(path, size, layers, durations, tags=(), slices=(), palette=(), hidden=
 class Source:
     """One .aseprite read back through the Aseprite CLI."""
 
-    def __init__(self, path):
+    def __init__(self, path, frames=None):
         path = Path(path)
         assert path.exists(), path
         with tempfile.TemporaryDirectory() as tmp:
             sheet, data = Path(tmp) / "s.png", Path(tmp) / "s.json"
-            subprocess.run(["aseprite", "--batch", "--split-layers", "--list-tags", "--list-slices", "--list-layers", str(path),
+            pick = ["--frame-range", f"{frames[0]},{frames[1]}"] if frames else []
+            subprocess.run(["aseprite", "--batch", *pick, "--split-layers", "--list-tags", "--list-slices", "--list-layers", str(path),
                             "--sheet-type", "packed", "--format", "json-array", "--sheet", str(sheet), "--data", str(data)],
                            check=True, stdout=subprocess.DEVNULL)
             image = np.array(Image.open(sheet).convert("RGBA"))
@@ -83,7 +84,7 @@ class Source:
         for f in meta["frames"]:
             name = f["filename"]
             layer = name[name.index("(") + 1:name.rindex(")")]
-            number = int(name[name.rindex(")") + 1:name.rindex(".")].strip() or 0)
+            number = int(name[name.rindex(")") + 1:name.rindex(".")].strip() or 0) + (frames[0] if frames and frames[0] == frames[1] else 0)
             r = f["frame"]
             self.cels[layer, number] = image[r["y"]:r["y"] + r["h"], r["x"]:r["x"] + r["w"]]
         self.tags = {t["name"]: (t["from"], t["to"]) for t in meta["meta"].get("frameTags", [])}
