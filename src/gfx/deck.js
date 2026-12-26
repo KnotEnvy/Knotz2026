@@ -1,11 +1,29 @@
 import { NIGHT, panel } from './kit.js';
 import { arsenal, chain, hullBar, points, stock, wakeBar } from './hud.js';
 
-const steps = p => [p.lives, p.bombs, p.hp, p.level, p.escorts, p.sidewinder, p.signature, p.shield, Math.ceil(p.reflector || 0), Math.round(p.wake * 16)];
+const steps = p => [
+  p.lives,
+  p.bombs,
+  p.hp,
+  p.level,
+  p.escorts,
+  p.sidewinder,
+  p.signature,
+  p.shield,
+  Math.ceil(p.reflector || 0),
+  Math.round(p.wake * 16),
+];
 
 export function deckKey({ game, model, time }) {
   const { player: p } = game;
-  return [...steps(p), Math.floor(game.score), game.combo.toFixed(1), Math.round(game._comboClock * 6), model.hurt, p.hp <= 1 && time % .5 < .25].join();
+  return [
+    ...steps(p),
+    Math.floor(game.score),
+    game.combo.toFixed(1),
+    Math.round(game._comboClock * 6),
+    model.hurt,
+    p.hp <= 1 && time % 0.5 < 0.25,
+  ].join();
 }
 
 export function drawDeck(layer, { game, model, time }, { x, y, h }) {

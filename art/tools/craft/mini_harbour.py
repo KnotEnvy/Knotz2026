@@ -2,7 +2,7 @@
 girder legs gripping a hot billet, and a drop hammer on a ram between them that rises, then strikes the billet into a shower of slag."""
 import numpy as np
 
-from forge import Model, SPINE, ngon, rect
+from forge import Model, SPINE, rect
 
 from craft import navy, squadron as sq
 

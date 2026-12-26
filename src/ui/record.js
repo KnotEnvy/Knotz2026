@@ -8,8 +8,16 @@ import { h, icon, key, line, restart, setText } from './dom.js';
 import { route } from './route.js';
 
 const AIRCRAFT = { kestrel: 'hero_kestrel', manta: 'slot_manta', wraith: 'slot_wraith' };
-const DRILL = { flawless: ['Clean flight', 'No-hit clear'], controlled: ['Pattern learned', 'All lives kept'], survived: ['Flagship down', 'Clear secured'], null: ['One more approach', 'Flagship standing'] };
-const ROWS = [['Score', 'endScore'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'], ['Accuracy', 'endAccuracy'], ['Flight time', 'endFlightTime']];
+const DRILL = {
+  flawless: ['Clean flight', 'No-hit clear'],
+  controlled: ['Pattern learned', 'All lives kept'],
+  survived: ['Flagship down', 'Clear secured'],
+  null: ['One more approach', 'Flagship standing'],
+};
+const ROWS = [
+  ['Score', 'endScore'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'],
+  ['Accuracy', 'endAccuracy'], ['Flight time', 'endFlightTime'],
+];
 const WORDS = 2.8, RESULTS = 7, NIGHT = RESULTS + 8, GRACE = 1200, ASK = 2.5;
 
 export class FlightRecord {
@@ -29,39 +37,102 @@ export class FlightRecord {
     this.advice = h('p.text.lines', { id: 'flightAdvice' });
     this.again = key('retryButton', 'Fly again', () => shell.launch({ drill: shell.drill }));
     this.coda = h('p.coda.label', { id: 'endCoda' });
-    this.landing = h('div.landing', {}, h('p.label', { text: 'Operation Long Meridian' }), h('h2.display', { text: 'Every storm has a shore' }), h('p.text', { text: 'Six sectors charted. The meridian is open.' }));
+    this.landing = h(
+      'div.landing',
+      {},
+      h('p.label', { text: 'Operation Long Meridian' }),
+      h('h2.display', { text: 'Every storm has a shore' }),
+      h('p.text', { text: 'Six sectors charted. The meridian is open.' }),
+    );
     this.skip = h('p.skip.text', { role: 'status' });
-    this.root = h('section', { id: 'endScreen', 'aria-label': 'Flight record', hidden: true }, this.landing, this.skip,
+    this.root = h(
+      'section',
+      { id: 'endScreen', 'aria-label': 'Flight record', hidden: true },
+      this.landing,
+      this.skip,
       h('header', {}, this.heading, this.line),
-      h('div.record.paper', {}, h('h3.label', { text: 'Flight record' }), this.who, line('double'), this.stamp, this.lockup,
-        h('dl', {}, ROWS.map(([label, id]) => h('div', {}, h('dt.label', { text: label }), this.values[id]))), this.best, line('pencil'),
-        h('h3.label.medals', { text: 'Commendations' }), this.medals, this.advice, line('pencil'), h('div.track-made', {}, h('h3.label', { text: 'Route' }), this.route.root)),
-      h('div.actions', {}, this.again, key('changeShipButton', 'Hangar', () => shell.hangar())), this.coda);
+      h(
+        'div.record.paper',
+        {},
+        h('h3.label', { text: 'Flight record' }),
+        this.who,
+        line('double'),
+        this.stamp,
+        this.lockup,
+        h(
+          'dl',
+          {},
+          ROWS.map(([label, id]) => h('div', {}, h('dt.label', { text: label }), this.values[id])),
+        ),
+        this.best,
+        line('pencil'),
+        h('h3.label.medals', { text: 'Commendations' }),
+        this.medals,
+        this.advice,
+        line('pencil'),
+        h('div.track-made', {}, h('h3.label', { text: 'Route' }), this.route.root),
+      ),
+      h(
+        'div.actions',
+        {},
+        this.again,
+        key('changeShipButton', 'Hangar', () => shell.hangar()),
+      ),
+      this.coda,
+    );
     this.stamp.addEventListener('animationend', () => this.struck(this.stamp));
     this.lockup.addEventListener('animationend', () => this.struck(this.grade));
-    addEventListener('pointerdown', () => { if (shell.screen === 'end') this.press(); });
+    addEventListener('pointerdown', () => {
+      if (shell.screen === 'end') this.press();
+    });
   }
 
   show({ summary: s, best }) {
-    const won = s.outcome === 'victory', drill = s.practiceStage, sector = sectorAt(s.stage), ship = SHIPS[s.shipId], record = this.shell.career.ships[s.shipId], tier = drill ? DRILL[drillClearTier(s)] : null;
+    const won = s.outcome === 'victory', drill = s.practiceStage, sector = sectorAt(s.stage), ship = SHIPS[s.shipId],
+      record = this.shell.career.ships[s.shipId], tier = drill ? DRILL[drillClearTier(s)] : null;
     this.won = won;
     this.ship = s.shipId;
     this.scene = won && !drill ? 'ending' : 'title';
     this.root.dataset.outcome = won ? 'victory' : 'defeat';
     setText(this.heading, drill ? tier[0] : won ? 'Every storm has a shore' : 'Sortie lost');
-    setText(this.line, drill ? sector.flagship + ' drill. ' + tier[1] + '.' : won ? 'Six sectors charted. The meridian is open.' : 'Down over ' + sector.name + '. The page stays open.');
+    setText(
+      this.line,
+      drill
+        ? sector.flagship + ' drill. ' + tier[1] + '.'
+        : won
+          ? 'Six sectors charted. The meridian is open.'
+          : 'Down over ' + sector.name + '. The page stays open.',
+    );
     setText(this.who, ship.name + (drill ? '   Unranked' : '   ' + actAt(s.stage).name));
     this.stamp.className = 'art stamp-' + (best?.newBest ? 'new-record' : won ? 'cleared' : 'lost');
     this.lockup.hidden = !!drill;
     this.lockup.setAttribute('aria-label', 'Grade ' + s.grade);
     this.grade.className = 'art grade-' + s.grade.toLowerCase();
-    const values = { endScore: comma(s.score), endGrazes: comma(s.grazes), endRolls: s.rolls, endLives: Math.max(0, s.livesRemaining), endHits: s.hitsTaken, endAccuracy: Math.round(Math.min(1, s.accuracy) * 100) + '%', endFlightTime: flightTime(s.time) };
+    const values = {
+      endScore: comma(s.score),
+      endGrazes: comma(s.grazes),
+      endRolls: s.rolls,
+      endLives: Math.max(0, s.livesRemaining),
+      endHits: s.hitsTaken,
+      endAccuracy: Math.round(Math.min(1, s.accuracy) * 100) + '%',
+      endFlightTime: flightTime(s.time),
+    };
     for (const [id, value] of Object.entries(values)) setText(this.values[id], value);
     const drilled = this.shell.drills[s.shipId + '-' + drill];
-    setText(this.best, drill ? drilled ? 'Unranked. Best ' + flightTime(drilled.bestTime) + ', fewest hits ' + drilled.fewestHits : 'Unranked drill' :
-      best?.newBest ? 'New ' + ship.name + ' best, up ' + comma(s.score - best.previous.bestScore) : ship.name + ' best ' + comma(record.bestScore));
+    setText(
+      this.best,
+      drill
+        ? drilled
+          ? 'Unranked. Best ' + flightTime(drilled.bestTime) + ', fewest hits ' + drilled.fewestHits
+          : 'Unranked drill'
+        : best?.newBest
+          ? 'New ' + ship.name + ' best, up ' + comma(s.score - best.previous.bestScore)
+          : ship.name + ' best ' + comma(record.bestScore),
+    );
     const list = commendations(s);
-    this.medals.replaceChildren(...list.map(({ tone, name, note }) => h('li', {}, icon('ribbon-' + tone), h('b.label', { text: name }), h('span.text', { text: note }))));
+    this.medals.replaceChildren(
+      ...list.map(({ tone, name, note }) => h('li', {}, icon('ribbon-' + tone), h('b.label', { text: name }), h('span.text', { text: note }))),
+    );
     this.medals.hidden = this.medals.previousSibling.hidden = !list.length;
     setText(this.advice, flightAdvice(s));
     this.route.root.parentNode.hidden = !!drill;
@@ -70,9 +141,15 @@ export class FlightRecord {
     setText(this.coda, won && !drill ? 'Beyond the meridian, the signal carries.' : '');
   }
 
-  stock() { return [[this.scene], ['play', 'route', 'sector' + (this.shell.drill || 1)], []]; }
-  get landed() { return this.scene !== 'ending' || this.clock >= RESULTS; }
-  get pace() { return this.scene === 'ending' ? 0 : 60; }
+  stock() {
+    return [[this.scene], ['play', 'route', 'sector' + (this.shell.drill || 1)], []];
+  }
+  get landed() {
+    return this.scene !== 'ending' || this.clock >= RESULTS;
+  }
+  get pace() {
+    return this.scene === 'ending' ? 0 : 60;
+  }
 
   enter() {
     this.clock = 0;
@@ -90,7 +167,9 @@ export class FlightRecord {
     else this.struck(this.stamp);
   }
 
-  struck(mark) { this.shell.audio.stamped?.(mark.className.match(/(?:stamp|grade)-\S+/)[0].replace('stamp-', '')); }
+  struck(mark) {
+    this.shell.audio.stamped?.(mark.className.match(/(?:stamp|grade)-\S+/)[0].replace('stamp-', ''));
+  }
 
   phase(name) {
     if (this.root.dataset.phase === name) return false;
@@ -99,17 +178,23 @@ export class FlightRecord {
   }
 
   turn() {
-    const { clock } = this, name = clock < WORDS ? 'day' : clock < RESULTS ? 'words' : clock < NIGHT + LIGHT ? 'results' : 'signal';
+    const { clock } = this,
+      name = clock < WORDS ? 'day' : clock < RESULTS ? 'words' : clock < NIGHT + LIGHT ? 'results' : 'signal';
     setText(this.skip, clock < RESULTS && clock - this.asked < ASK ? (this.shell.layout.box.coarse ? 'Tap' : 'Press') + ' again to skip' : '');
     if (!this.phase(name)) return;
     if (name === 'day') this.armed = performance.now() + GRACE;
-    if (name === 'results') { this.file(); this.shell.focus(this.again); }
+    if (name === 'results') {
+      this.file();
+      this.shell.focus(this.again);
+    }
   }
 
   press() {
     if (this.landed || performance.now() < this.armed) return;
-    if (this.clock - this.asked < ASK) { this.clock = RESULTS; this.shell.sweep(); }
-    else this.asked = this.clock;
+    if (this.clock - this.asked < ASK) {
+      this.clock = RESULTS;
+      this.shell.sweep();
+    } else this.asked = this.clock;
     this.turn();
   }
 
@@ -119,18 +204,23 @@ export class FlightRecord {
     return true;
   }
 
-  home() { return this.landed ? this.again : null; }
-  back() { if (!this.landed) this.press(); else if (performance.now() >= this.armed) this.shell.hangar(); }
+  home() {
+    return this.landed ? this.again : null;
+  }
+  back() {
+    if (!this.landed) this.press();
+    else if (performance.now() >= this.armed) this.shell.hangar();
+  }
   paint(layer, w, high, time) {
     const { settings, layout } = this.shell, { wide } = layout.box, still = settings.reducedEffects;
     if (this.scene === 'ending') {
-      this.clock += Math.max(0, Math.min(.25, time - this.seen));
+      this.clock += Math.max(0, Math.min(0.25, time - this.seen));
       this.seen = time;
       this.turn();
       ending(layer, w, high, this.clock, this.clock - NIGHT, { still });
       return;
     }
-    const lone = { [AIRCRAFT[this.ship]]: wide ? [Math.min(w * .36 | 0, w - 480), (high >> 1) + 95] : [(w >> 1) + 5, high - 175] };
+    const lone = { [AIRCRAFT[this.ship]]: wide ? [Math.min((w * 0.36) | 0, w - 480), (high >> 1) + 95] : [(w >> 1) + 5, high - 175] };
     backdrop(layer, w, high, { time, still, strike: !this.won, away: this.won && (wide || high >= 560), lone });
   }
 }

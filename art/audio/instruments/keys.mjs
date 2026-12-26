@@ -58,4 +58,4 @@ export function piano({ p, dur, v = 0.7, r }) {
   return scaleTo(fadeEdges(out, 0, 0.05), v);
 }
 function scaleTo(b, v) { let p = 0; for (const x of b) p = Math.max(p, Math.abs(x)); const g = p ? v / p : 0; for (let i = 0; i < b.length; i++) b[i] *= g; return b; }
-export { scaleTo };
+

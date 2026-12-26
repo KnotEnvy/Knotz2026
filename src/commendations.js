@@ -1,12 +1,13 @@
 import { ACT_TWO_STAGE, CAMPAIGN_STAGES, plural } from './campaign.js';
 
 export function commendations(s) {
-  const won = s.outcome === 'victory', drill = !!s.practiceStage, list = [], award = (tone, name, note) => list.push({ tone, name, note });
+  const won = s.outcome === 'victory', drill = !!s.practiceStage, list = [],
+    award = (tone, name, note) => list.push({ tone, name, note });
   if (won && s.hitsTaken === 0) award('gold', 'Untouched', 'No hits taken');
   else if (won && s.livesLost === 0) award('teal', 'Iron wing', 'All lives kept');
   if (won && !drill) award('gold', 'Fleet breaker', 'Six flagships down');
   if (s.grazes >= (drill ? 25 : 60)) award('teal', 'Graze master', plural(s.grazes, 'graze'));
-  if (s.accuracy >= .75 && s.shotsFired >= 80) award('paper', 'Sharpshooter', Math.round(s.accuracy * 100) + '% accuracy');
+  if (s.accuracy >= 0.75 && s.shotsFired >= 80) award('paper', 'Sharpshooter', Math.round(s.accuracy * 100) + '% accuracy');
   if (s.conversions >= (drill ? 10 : 25)) award('teal', 'Wake rider', s.conversions + ' shots turned');
   if (s.reactorsBroken >= 2) award('hot', 'Reactor sapper', 'Aurelia disarmed');
   if (!drill && s.kills >= 300) award('paper', 'Meridian ace', s.kills + ' kills');

@@ -1,6 +1,7 @@
 import { FULLSCREEN } from '../core/gl.js';
 import { CELL } from '../core/atlas.js';
 import { Layer, FLIP, SILHOUETTE, WHITE, rgba, color } from '../core/batch.js';
+import { wrap } from '../core/math.js';
 import { TILE, LACE, waveTile, strokeTile, laceTile } from './patterns.js';
 import { SIM_W, SIM_H, SWELLS, GRID, SEA_VERTEX, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
 
@@ -9,16 +10,18 @@ const TICK = 1 / 30;
 const SPLAT = 9;
 const MAX_SPLATS = 3000;
 const TAU = Math.PI * 2;
-const KEEL = premultiplied('#081c30', .8);
+const KEEL = premultiplied('#081c30', 0.8);
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const NEAR = [[3, 150], [2, 196], [1, 232]];
 
 function premultiplied(hex, alpha) {
   const c = color(hex);
-  return rgba((c & 255) * alpha, (c >> 8 & 255) * alpha, (c >> 16 & 255) * alpha, 255 * alpha);
+  return rgba((c & 255) * alpha, ((c >> 8) & 255) * alpha, ((c >> 16) & 255) * alpha, 255 * alpha);
 }
-const rgb = hex => { const c = color(hex); return [(c & 255) / 255, (c >> 8 & 255) / 255, (c >> 16 & 255) / 255]; };
-const wrap = (v, n) => ((v % n) + n) % n;
+const rgb = hex => {
+  const c = color(hex);
+  return [(c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255];
+};
 
 export class Sea {
   constructor() {
@@ -48,19 +51,25 @@ export class Sea {
   }
 
   random() {
-    this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0;
-    return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296;
+    this.seed = (Math.imul(this.seed ^ (this.seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) | 0;
+    return ((this.seed ^ (this.seed >>> 13)) >>> 0) / 4294967296;
   }
 
   prepare(states) {
     this.states = states;
     this.lace ||= laceTile();
-    for (const state of Object.values(states)) if (!this.tiles.has(state)) {
-      const w = state.wind, [m, s] = [state.mid, state.small];
-      this.tiles.set(state, [waveTile(5, w - m.spread, m.fan, m.short, m.long, 15), waveTile(23, w + m.spread, m.fan, m.short, m.long, 15),
-        waveTile(41, w - s.spread, s.fan, s.short, s.long, 18), waveTile(67, w + s.spread, s.fan, s.short, s.long, 18),
-        strokeTile(3, state.chop), strokeTile(12, state.rollers)]);
-    }
+    for (const state of Object.values(states))
+      if (!this.tiles.has(state)) {
+        const w = state.wind, [m, s] = [state.mid, state.small];
+        this.tiles.set(state, [
+          waveTile(5, w - m.spread, m.fan, m.short, m.long, 15),
+          waveTile(23, w + m.spread, m.fan, m.short, m.long, 15),
+          waveTile(41, w - s.spread, s.fan, s.short, s.long, 18),
+          waveTile(67, w + s.spread, s.fan, s.short, s.long, 18),
+          strokeTile(3, state.chop),
+          strokeTile(12, state.rollers),
+        ]);
+      }
   }
 
   build(gpu, batch, w, h) {
@@ -72,7 +81,9 @@ export class Sea {
     this.splatProgram = gpu.program('splat', SPLAT_VERTEX, SPLAT_FRAGMENT);
     this.rippleProgram = gpu.program('ripple', FULLSCREEN, RIPPLE_FRAGMENT, ['uPrevious', 'uImpulse']);
     this.foamProgram = gpu.program('foam', FULLSCREEN, FOAM_FRAGMENT, ['uPrevious', 'uImpulse', 'uWaves', 'uLace', 'uTerrain']);
-    this.program = gpu.program('sea', SEA_VERTEX, SEA_FRAGMENT, ['uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed']);
+    this.program = gpu.program('sea', SEA_VERTEX, SEA_FRAGMENT, [
+      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed',
+    ]);
     this.targets = { bed: gpu.target(w, h), terrain: gpu.target(w, h), under: gpu.target(w, h), surface: gpu.target(w, h), mask: gpu.target(w, h) };
     this.impulse = gpu.target(SIM_W, SIM_H);
     this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
@@ -124,8 +135,10 @@ export class Sea {
     for (const layer of this.layers) layer.clear();
     this.wakeCount = this.landCount = 0;
     const { mountain, roll } = this.state, train = mountain || roll;
-    if (train) this.climb = time * train.speed / train.length;
-    this.state.swell.forEach(([length], i) => { this.swellMove[i * 4] = wrap(time * this.state.swellSpeed * Math.sqrt(length) / length, 1) * TAU; });
+    if (train) this.climb = (time * train.speed) / train.length;
+    this.state.swell.forEach(([length], i) => {
+      this.swellMove[i * 4] = wrap((time * this.state.swellSpeed * Math.sqrt(length)) / length, 1) * TAU;
+    });
   }
 
   at(x, y) {
@@ -133,21 +146,25 @@ export class Sea {
     out.h = out.x = out.y = 0;
     for (let i = 0; i < SWELLS * 4; i += 4) {
       const bend = Math.sin((-wx * s[i + 1] + wy * s[i]) * m[i + 1] + m[i + 2]) * m[i + 3];
-      const a = (wx * s[i] + wy * s[i + 1]) * s[i + 2] - m[i] + bend, slope = -s[i + 3] * (Math.sin(a) + .56 * Math.sin(a * 2));
-      out.h += s[i + 3] * (Math.cos(a) + .28 * Math.cos(a * 2));
+      const a = (wx * s[i] + wy * s[i + 1]) * s[i + 2] - m[i] + bend, slope = -s[i + 3] * (Math.sin(a) + 0.56 * Math.sin(a * 2));
+      out.h += s[i + 3] * (Math.cos(a) + 0.28 * Math.cos(a * 2));
       out.x += slope * s[i];
       out.y += slope * s[i + 1];
     }
-    if (this.state.mountain) out.h += this.ridge(wx, wy) * this.state.mountain.height * .8;
+    if (this.state.mountain) out.h += this.ridge(wx, wy) * this.state.mountain.height * 0.8;
     return out;
   }
 
   ridge(x, y) {
-    const { heading, length } = this.state.mountain, c = Math.cos(heading), n = Math.sin(heading), v = x * c + y * n, u = y * c - x * n;
-    const s = v / length - this.climb + .15 * Math.sin(u * .0148 + v * .0021) + .06 * Math.sin(u * .037 - v * .006 + 2), k = Math.floor(s + .68);
-    const own = Math.sin(k * 1.9), broad = .42 * Math.sin(u * (.015 + .0062 * own) + k * 2.4), fine = (.2 + .12 * Math.sin(k * 2.7)) * Math.sin(u * (.041 - .012 * own) + k * 4.7);
-    const tall = Math.min(1.15, Math.max(0, .63 + .2 * Math.sin(k * 3.3 + .5) + broad + fine)), d = s - k - (tall - .5) * .1 - .035 * Math.sin(u * .021 + k * 3.1);
-    const fall = Math.min(1, Math.abs(d) / (d > 0 ? .2 : .66)), rest = 1 - fall * fall * (3 - 2 * fall);
+    const { heading, length } = this.state.mountain, c = Math.cos(heading), n = Math.sin(heading), v = x * c + y * n,
+      u = y * c - x * n;
+    const s = v / length - this.climb + 0.15 * Math.sin(u * 0.0148 + v * 0.0021) + 0.06 * Math.sin(u * 0.037 - v * 0.006 + 2),
+      k = Math.floor(s + 0.68);
+    const own = Math.sin(k * 1.9), broad = 0.42 * Math.sin(u * (0.015 + 0.0062 * own) + k * 2.4),
+      fine = (0.2 + 0.12 * Math.sin(k * 2.7)) * Math.sin(u * (0.041 - 0.012 * own) + k * 4.7);
+    const tall = Math.min(1.15, Math.max(0, 0.63 + 0.2 * Math.sin(k * 3.3 + 0.5) + broad + fine)),
+      d = s - k - (tall - 0.5) * 0.1 - 0.035 * Math.sin(u * 0.021 + k * 3.1);
+    const fall = Math.min(1, Math.abs(d) / (d > 0 ? 0.2 : 0.66)), rest = 1 - fall * fall * (3 - 2 * fall);
     return tall * (d > 0 ? rest : rest ** 1.6);
   }
 
@@ -171,14 +188,20 @@ export class Sea {
   ground(sprite, frame, x, y, flags = 0) {
     if (sprite.terrain) this.terrain.frame(sprite, sprite.terrain[frame], x, y, flags);
     if (sprite.bed) this.bed.frame(sprite, sprite.bed[frame], x, y, flags);
-    if (sprite.solid) { const land = this.lands[this.landCount++] ||= {}; land.solid = sprite.solid; land.x = x; land.y = y; }
+    if (sprite.solid) {
+      const land = (this.lands[this.landCount++] ||= {});
+      land.solid = sprite.solid;
+      land.x = x;
+      land.y = y;
+    }
     this.surface.sprite(sprite, frame, x, y, flags);
     if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
   }
 
   landAt(x, y) {
     for (let i = 0; i < this.landCount; i++) {
-      const { solid, x: cx, y: cy } = this.lands[i], col = Math.floor((x - cx - solid.left) / CELL), row = Math.floor((y - cy - solid.top) / CELL);
+      const { solid, x: cx, y: cy } = this.lands[i], col = Math.floor((x - cx - solid.left) / CELL),
+        row = Math.floor((y - cy - solid.top) / CELL);
       if (col >= 0 && row >= 0 && col < solid.cols && row < solid.rows && solid.cells[row * solid.cols + col]) return true;
     }
     return false;
@@ -192,15 +215,20 @@ export class Sea {
   vessel(sprite, frame, x, y, { vx = 0, vy = 0, flash = 0, sunk = 0, wash = 1, wake = 1, flags = 0, reach = 1, awash = 0 } = {}) {
     const bob = this.bob(x, y, reach), cut = sprite.frames[frame], line = sprite.waterline?.[frame];
     y += bob.y;
-    const shape = this.mask, footprint = (dx, dy, g, b = 0) => shape.frame(sprite, cut, x + dx, y + dy, flags | SILHOUETTE, rgba(0, g, b, 0));
-    if (sunk > 0) { this.founder(sprite, frame, x, y, sunk, flags); return bob; }
-    this.under.frame(sprite, cut, x + 2, y + 4, flags | SILHOUETTE, premultiplied('#06182c', .5));
+    const shape = this.mask,
+      footprint = (dx, dy, g, b = 0) => shape.frame(sprite, cut, x + dx, y + dy, flags | SILHOUETTE, rgba(0, g, b, 0));
+    if (sunk > 0) {
+      this.founder(sprite, frame, x, y, sunk, flags);
+      return bob;
+    }
+    this.under.frame(sprite, cut, x + 2, y + 4, flags | SILHOUETTE, premultiplied('#06182c', 0.5));
     this.under.frame(sprite, cut, x + 1, y + 2, flags | SILHOUETTE, KEEL);
-    if (line) this.under.frame(sprite, line, x, y, flags | SILHOUETTE, premultiplied('#27506a', .9));
-    for (const [far, value] of NEAR) for (const [dx, dy] of AROUND) footprint(dx * far * (dx && dy ? .75 : 1) | 0, dy * far * (dx && dy ? .75 : 1) | 0, value * wash);
+    if (line) this.under.frame(sprite, line, x, y, flags | SILHOUETTE, premultiplied('#27506a', 0.9));
+    for (const [far, value] of NEAR)
+      for (const [dx, dy] of AROUND) footprint((dx * far * (dx && dy ? 0.75 : 1)) | 0, (dy * far * (dx && dy ? 0.75 : 1)) | 0, value * wash);
     footprint(0, 0, 255, awash);
     if (line) {
-      const low = Math.abs(bob.roll) > .25 ? Math.sign(bob.roll) : 0;
+      const low = Math.abs(bob.roll) > 0.25 ? Math.sign(bob.roll) : 0;
       for (const [dx, dy] of AROUND) shape.frame(sprite, line, x + dx, y + dy, flags | SILHOUETTE, rgba(0, 0, 128, 0));
       if (low) shape.frame(sprite, line, x - low * 2, y, flags | SILHOUETTE, rgba(0, 0, 128, 0));
       shape.frame(sprite, line, x, y, flags | SILHOUETTE, rgba(0, 0, 230, 0));
@@ -208,53 +236,68 @@ export class Sea {
     this.surface.frame(sprite, cut, x, y, flags, WHITE, flash);
     if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
     if (wake && sprite.outline) {
-      const w = this.wakes[this.wakeCount++] ||= {};
-      w.outline = sprite.outline; w.x = x; w.y = y; w.vx = vx; w.vy = vy; w.power = wake;
+      const w = (this.wakes[this.wakeCount++] ||= {});
+      w.outline = sprite.outline;
+      w.x = x;
+      w.y = y;
+      w.vx = vx;
+      w.vy = vy;
+      w.power = wake;
     }
     return bob;
   }
 
   founder(sprite, frame, x, y, sunk, flags) {
-    const cut = sprite.frames[frame], glide = Math.round(sunk * cut.h * .16), split = Math.round(cut.h * Math.max(0, 1 - sunk * 1.45));
-    const see = Math.max(0, 1 - Math.max(0, sunk - .25) / .75);
+    const cut = sprite.frames[frame], glide = Math.round(sunk * cut.h * 0.16),
+      split = Math.round(cut.h * Math.max(0, 1 - sunk * 1.45));
+    const see = Math.max(0, 1 - Math.max(0, sunk - 0.25) / 0.75);
     this.under.frame(sprite, cut, x + Math.round(sunk * 4), y + glide + Math.round(sunk * 5), flags, rgba(150, 170, 190, 255 * see));
     if (split > 1) {
       const top = { ...cut, h: split };
       this.surface.frame(sprite, top, x, y + glide, flags, rgba(150, 140, 140));
-      for (const [far, value] of NEAR) for (const [dx, dy] of AROUND) this.mask.frame(sprite, top, x + dx * far, y + glide + dy * far, flags | SILHOUETTE, rgba(0, value, 0, 0));
+      for (const [far, value] of NEAR)
+        for (const [dx, dy] of AROUND) this.mask.frame(sprite, top, x + dx * far, y + glide + dy * far, flags | SILHOUETTE, rgba(0, value, 0, 0));
     }
     return see;
   }
 
   shadow(sprite, frame, x, y, lift = 12, flags = 0) {
-    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * .62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
+    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * 0.62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
   }
 
   trail({ outline, x, y, vx, vy, power }) {
-    const speed = Math.hypot(vx, vy), upright = Math.abs(vy) >= Math.abs(vx), { lines, beam, first, last } = upright ? outline.rows : outline.columns;
+    const speed = Math.hypot(vx, vy), upright = Math.abs(vy) >= Math.abs(vx),
+      { lines, beam, first, last } = upright ? outline.rows : outline.columns;
     const length = last - first, fast = Math.min(1, speed / 38) * power, r = () => this.random();
-    const spot = (along, side, thick, wide, what) => upright ? this.splat(x + side, y + along, wide, thick, what) : this.splat(x + along, y + side, thick, wide, what);
+    const spot = (along, side, thick, wide, what) =>
+      upright ? this.splat(x + side, y + along, wide, thick, what) : this.splat(x + along, y + side, thick, wide, what);
     if (speed < 3) {
-      if (r() < .3) spot(first + r() * length, (r() - .5) * beam, 3, 3, { up: .02 });
+      if (r() < 0.3) spot(first + r() * length, (r() - 0.5) * beam, 3, 3, { up: 0.02 });
       return;
     }
-    const ahead = (upright ? vy : vx) > 0, bow = ahead ? last : first, stern = ahead ? first : last, back = ahead ? -1 : 1, count = lines.length;
-    spot(bow + back * 3, 0, 4, beam * .16 + 2, { up: .16 * fast, foam: .3 * fast });
-    for (let i = 0; i < count * .45; i += 2) {
-      const line = lines[ahead ? count - 1 - i : i], k = 1 - i / (count * .45), strength = fast * (.2 + k * .5) * (.4 + r() * .9);
-      spot(line.at, line.low - 1, 2, 2.2, { up: .05 * fast * k, foam: strength });
-      spot(line.at, line.high + 1, 2, 2.2, { up: .05 * fast * k, foam: strength });
+    const ahead = (upright ? vy : vx) > 0, bow = ahead ? last : first, stern = ahead ? first : last, back = ahead ? -1 : 1,
+      count = lines.length;
+    spot(bow + back * 3, 0, 4, beam * 0.16 + 2, { up: 0.16 * fast, foam: 0.3 * fast });
+    for (let i = 0; i < count * 0.45; i += 2) {
+      const line = lines[ahead ? count - 1 - i : i], k = 1 - i / (count * 0.45),
+        strength = fast * (0.2 + k * 0.5) * (0.4 + r() * 0.9);
+      spot(line.at, line.low - 1, 2, 2.2, { up: 0.05 * fast * k, foam: strength });
+      spot(line.at, line.high + 1, 2, 2.2, { up: 0.05 * fast * k, foam: strength });
     }
-    const spread = Math.min(.62, 9 / Math.max(14, speed) + .16);
-    for (let s = 0; s < length * .95; s += 3) {
-      const fade = 1 - s / (length * .95), wide = beam * .3 + s * spread, gate = r();
-      if (gate > .75) continue;
-      for (const side of [-1, 1]) spot(bow + back * (s + 5), side * wide + (r() - .5) * 2, 1.6, 2 + s * .03, { up: .035 * fast * fade, foam: .42 * fast * fade * (.35 + gate) });
+    const spread = Math.min(0.62, 9 / Math.max(14, speed) + 0.16);
+    for (let s = 0; s < length * 0.95; s += 3) {
+      const fade = 1 - s / (length * 0.95), wide = beam * 0.3 + s * spread, gate = r();
+      if (gate > 0.75) continue;
+      for (const side of [-1, 1])
+        spot(bow + back * (s + 5), side * wide + (r() - 0.5) * 2, 1.6, 2 + s * 0.03, {
+          up: 0.035 * fast * fade,
+          foam: 0.42 * fast * fade * (0.35 + gate),
+        });
     }
-    const wash = beam * .3, swirl = r() - .5;
-    spot(stern + back * 2, swirl * wash * .8, 3, wash * (.6 + r() * .5), { foam: .75 * fast, air: .5 * fast });
-    for (const side of [-1, 1]) spot(stern + back * 3, side * beam * .3 + swirl * 2, 2.4, 2.6, { foam: .5 * fast, up: .05 * fast * r() });
-    spot(stern + back * 4, 0, 4, beam * .42, { air: .34 * fast });
+    const wash = beam * 0.3, swirl = r() - 0.5;
+    spot(stern + back * 2, swirl * wash * 0.8, 3, wash * (0.6 + r() * 0.5), { foam: 0.75 * fast, air: 0.5 * fast });
+    for (const side of [-1, 1]) spot(stern + back * 3, side * beam * 0.3 + swirl * 2, 2.4, 2.6, { foam: 0.5 * fast, up: 0.05 * fast * r() });
+    spot(stern + back * 4, 0, 4, beam * 0.42, { air: 0.34 * fast });
   }
 
   tick(beats = 1) {
@@ -274,23 +317,28 @@ export class Sea {
     let u = gpu.use(this.rippleProgram, this.ripple[0], this.impulse);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
-    gl.uniform1f(u.uDamp, .965 ** beats);
-    gl.uniform1f(u.uSpread, Math.min(.48, state.ripple * beats));
+    gl.uniform1f(u.uDamp, 0.965 ** beats);
+    gl.uniform1f(u.uSpread, Math.min(0.48, state.ripple * beats));
     gpu.into(this.ripple[1]);
     gpu.fill();
     this.ripple.reverse();
-    const blow = [Math.cos(state.wind) * state.drift * TICK * beats, Math.sin(state.wind) * state.drift * TICK * beats], step = [0, 0];
-    for (let i = 0; i < 2; i++) { this.drift[i] += blow[i]; step[i] = Math.trunc(this.drift[i]); this.drift[i] -= step[i]; }
+    const blow = [Math.cos(state.wind) * state.drift * TICK * beats, Math.sin(state.wind) * state.drift * TICK * beats],
+      step = [0, 0];
+    for (let i = 0; i < 2; i++) {
+      this.drift[i] += blow[i];
+      step[i] = Math.trunc(this.drift[i]);
+      this.drift[i] -= step[i];
+    }
     u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture, this.targets.terrain);
     this.field(u);
-    gl.uniform1f(u.uTear, (state.tear ?? .24) * beats);
+    gl.uniform1f(u.uTear, (state.tear ?? 0.24) * beats);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
     gl.uniform2i(u.uDrift, step[0], step[1]);
     gl.uniform2i(u.uMid, this.moved[0], this.moved[1]);
     gl.uniform1f(u.uCap, state.caps[0]);
     gl.uniform1f(u.uCapGain, state.caps[1]);
-    gl.uniform4f(u.uDecay, state.fade[0] * beats, state.fade[1] * beats, .004 * beats, .02 * beats);
+    gl.uniform4f(u.uDecay, state.fade[0] * beats, state.fade[1] * beats, 0.004 * beats, 0.02 * beats);
     gl.uniform1f(u.uGrain, this.random() * 40);
     gl.uniform2fv(u.uBase, this.base);
     gpu.into(this.foam[1]);
@@ -314,7 +362,7 @@ export class Sea {
     const state = this.state, w = state.wind, t = this.time;
     this.moved ||= new Int32Array(12);
     [[state.mid, -1], [state.mid, 1], [state.small, -1], [state.small, 1]].forEach(([band, side], i) => {
-      const a = w + side * band.spread, d = t * band.speed * (side > 0 ? .86 : 1);
+      const a = w + side * band.spread, d = t * band.speed * (side > 0 ? 0.86 : 1);
       this.moved[i * 2] = -Math.round(Math.cos(a) * d);
       this.moved[i * 2 + 1] = -Math.round(Math.sin(a) * d);
     });
@@ -324,7 +372,10 @@ export class Sea {
     });
     const beats = this.half ? 2 : 1, beat = TICK * beats;
     this.pending = Math.min(this.pending + dt, TICK * 3);
-    while (this.pending >= beat) { this.pending -= beat; this.tick(beats); }
+    while (this.pending >= beat) {
+      this.pending -= beat;
+      this.tick(beats);
+    }
   }
 
   daybreak(hour) {
@@ -333,16 +384,30 @@ export class Sea {
     this.hour = hour;
   }
 
-  flare(x, y, radius, power, near, bright) { this.flash = { path: [x + MARGIN, y + MARGIN, radius, power], gild: new Float32Array([...rgb(near), ...rgb(bright)]) }; }
+  flare(x, y, radius, power, near, bright) {
+    this.flash = { path: [x + MARGIN, y + MARGIN, radius, power], gild: new Float32Array([...rgb(near), ...rgb(bright)]) };
+  }
 
   colours() {
     const { state, hour } = this, dawn = state.dawn, steps = state.ramp.length, last = i => Math.min(steps - 1, i);
-    const at = (day, first) => { const b = rgb(day); if (!first || hour >= 1) return b; const a = rgb(first); return b.map((v, i) => a[i] + (v - a[i]) * hour); };
+    const at = (day, first) => {
+      const b = rgb(day);
+      if (!first || hour >= 1) return b;
+      const a = rgb(first);
+      return b.map((v, i) => a[i] + (v - a[i]) * hour);
+    };
     const list = (count, pick) => new Float32Array(Array.from({ length: count }, (_, i) => pick(i)).flat());
-    return { ramp: list(12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])), foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
-      bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')), spark: at(state.spark, dawn?.spark), shade: at(state.shade, dawn?.shade),
-      dawn: [...rgb(dawn?.light || '#000000'), dawn ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0], cool: at('#ffffff', dawn?.cool),
-      gild: list(2, i => rgb(dawn?.gild[i] || '#000000')), path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0] };
+    return {
+      ramp: list(12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])),
+      foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
+      bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')),
+      spark: at(state.spark, dawn?.spark),
+      shade: at(state.shade, dawn?.shade),
+      dawn: [...rgb(dawn?.light || '#000000'), dawn ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0],
+      cool: at('#ffffff', dawn?.cool),
+      gild: list(2, i => rgb(dawn?.gild[i] || '#000000')),
+      path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
+    };
   }
 
   render(scene, light, ambient, hull = ambient) {
@@ -359,7 +424,19 @@ export class Sea {
     batch.draw(this.mask, t.mask, { light, blend: 'max' });
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.program, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, this.waveTextures.get(state), t.bed);
+    const u = gpu.use(
+      this.program,
+      t.terrain,
+      t.under,
+      t.surface,
+      t.mask,
+      light,
+      this.ripple[0],
+      this.foam[0],
+      this.laceTexture,
+      this.waveTextures.get(state),
+      t.bed,
+    );
     this.field(u);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);

@@ -1,4 +1,4 @@
-import { breathe, line, shift } from '../lib/band.mjs';
+import { breathe, line } from '../lib/band.mjs';
 import { rig } from './rig.mjs';
 
 function question(b) {

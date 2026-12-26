@@ -5,10 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "start": "node server.mjs",
     "art": "node art/export.mjs && node art/interface.mjs",
     "build": "node scripts/build.mjs",
-    "preview": "node scripts/preview.mjs",
+    "preview": "node server.mjs dist",
     "test": "node --test",
     "replay:update": "node test/replay.test.mjs --update",
     "qa": "node qa/browser.mjs",

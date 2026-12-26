@@ -1,5 +1,5 @@
 """REAPER bomber, jaws down the screen: a crescent with its horns swept back, two hexagonal engine towers, a forked tail."""
-from forge import Model, SPINE, ngon, rect
+from forge import Model, ngon, rect
 
 from craft import navy, squadron as sq
 

@@ -2,13 +2,12 @@
 import numpy as np
 
 import ase
-from draw import Art, nine, outline, rounded, shift
+from draw import Art, rounded
 from faces import write
-from kit import dropped, grid, panel, part, save, states
+from kit import dropped, grid, save, states
 from palette import ART
-from tone import INK, INK_FAINT, INK_SOFT, NIGHT, PAPER, PAPER_LO, RED, RED_DEEP, SWATCHES, c
+from tone import NIGHT, SWATCHES, c
 
-DROP = c("slate", 0)
 
 LIFE = """
 .....w.....
@@ -303,92 +302,7 @@ def drum(cells=3):
     return a
 
 
-def field(art, x0, y0, s, w=270, h=450):
-    """Everything inside the playfield, from the kit sources."""
-    icons, life, bomb = part("hud_icons"), part("hud_life").frame(), part("hud_bomb").frame()
-    write(art, x0 + 5, y0 + 4, f"{s['score']:08d}", "numeral", c("ivory", 5), DROP)
-    x = write(art, x0 + 5, y0 + 16, f"×{s['chain']:.1f}", "numeral", c("amber", 3), DROP)
-    write(art, x + 4, y0 + 16, "CHAIN", "label", c("ivory", 3), DROP)
-    art.rect(x + 4, y0 + 24, 27, 2, DROP)
-    art.rect(x + 3, y0 + 23, int(27 * s.get("chain_left", .6)), 2, c("amber", 3))
-    for k in range(s["lives"]):
-        art.blit(life, x0 + w - 17 - k * 13, y0 + 3)
-    for k in range(s["bombs"]):
-        art.blit(bomb, x0 + w - 11 - k * 8, y0 + 16)
-    boss = s.get("boss")
-    if boss:
-        bar, cells = part("hud_boss"), boss_bar()[1]
-        bx = x0 + (w - 122) // 2
-        write(art, x0 + w // 2, y0 + 3, boss["name"], "label", c("ivory", 5), DROP, align="centre", track=1)
-        art.blit(bar.frame(), bx, y0 + 11)
-        for k, (cx, cy, cw, ch) in enumerate(cells):
-            fill = cw if k > boss["phase"] else int(cw * boss["health"]) if k == boss["phase"] else 0
-            art.rect(bx + cx, y0 + 11 + cy, fill, ch, c("oxblood", 4) if k == boss["phase"] else c("oxblood", 2))
-            art.rect(bx + cx, y0 + 11 + cy, fill, 1, c("oxblood", 5) if k == boss["phase"] else c("oxblood", 3))
-    else:
-        rx, rw, ry = x0 + 96, 78, y0 + 8
-        write(art, rx - 4, y0 + 5, f"{s['sector']:02d}", "label", c("ivory", 3), DROP, align="right")
-        art.rect(rx + 1, ry + 1, rw, 1, DROP)
-        art.rect(rx, ry, rw, 1, c("ivory", 3))
-        for k in range(5):
-            art.rect(rx + k * (rw - 1) // 4, ry - 1 + (1, 0)[0], 1, 3, c("ivory", 3))
-        done = int(rw * s["progress"])
-        art.rect(rx, ry, done, 1, c("ivory", 5))
-        art.blit(dropped(part("hud_marker").tagged("flag")), rx + rw + 2, ry - 2)
-        art.blit(dropped(part("hud_marker").tagged("craft")), rx + done - 2, ry - 2)
-    lx = x0 + 84
-    cells = [("power", s["power"])] + [(n, s[n]) for n in ("escort", "sidewinder", "signature", "shield")]
-    for name, value in cells:
-        art.blit(icons.tagged(name), lx, y0 + 17)
-        lx = write(art, lx + 9, y0 + 18, str(value), "label", c("ivory", 5) if value else c("slate", 3), DROP) + 5
-    art.blit(icons.tagged("reflector"), lx, y0 + 17)
-    left = s.get("reflector", 0)
-    art.rect(lx + 10, y0 + 20, 13, 3, DROP)
-    art.rect(lx + 9, y0 + 19, 13, 3, c("slate", 1))
-    art.rect(lx + 9, y0 + 19, int(13 * left), 3, c("glass", 3))
-    by = y0 + h - 12
-    px = write(art, x0 + 5, by, "HULL", "label", c("ivory", 3), DROP) + 4
-    pips = part("hud_hull")
-    for k in range(s["hull_max"]):
-        art.blit(pips.tagged("full" if k < s["hull"] else "empty"), px + k * 8, by)
-    vanes = part("hud_wake")
-    count = 16
-    vx = x0 + w - 6 - count * 5
-    write(art, vx - 5, by, "WAKE", "label", c("ivory", 3), DROP, align="right")
-    lit = round(s["wake"] * count)
-    for k in range(count):
-        state = ("charged" if s["wake"] >= .5 else "fill") if k < lit else "empty"
-        art.blit(vanes.tagged(state), vx + k * 5 + (2 if k >= count // 2 else 0), by)
-    art.rect(vx + count // 2 * 5, by - 2, 1, 9, c("brass", 4) if s["wake"] >= .5 else c("ivory", 3))
-
-
-def warning(art, x0, y, w, name, line="FLAGSHIP SIGHTED"):
-    """The banner that crosses the field before a flagship."""
-    tile = part("hud_hazard").frame(0)
-    art.rect(x0, y, w, 64, NIGHT)
-    for x in range(0, w, 16):
-        art.blit(tile[:, :min(16, w - x)], x0 + x, y)
-        art.blit(tile[::-1, :min(16, w - x)], x0 + x, y + 56)
-    art.rect(x0, y + 8, w, 48, c("oxblood", 4))
-    art.rect(x0, y + 8, w, 1, c("oxblood", 5))
-    art.rect(x0, y + 55, w, 1, c("oxblood", 2))
-    write(art, x0 + w // 2, y + 13, "WARNING", "titling", c("ivory", 5), c("oxblood", 1), align="centre", track=2, depth=2)
-    write(art, x0 + w // 2, y + 45, f"{line}: {name}", "label", c("ivory", 5), c("oxblood", 2), align="centre", track=1)
-
-
-def sill(art, x0, y0, w, h, special="NOVA"):
-    """Phone only: the strip under the field that carries the thumbs. The right thumb is the aircraft's own special."""
-    art.blit(panel("panel_board", w + 3, h + 3)[:h, :w], x0, y0)
-    art.rect(x0, y0, w, 1, c("brass", 2))
-    touch = part("hud_touch")
-    art.blit(touch.tagged("roll"), x0 + 6, y0 + (h - 28) // 2 + 1)
-    write(art, x0 + 40, y0 + h // 2 - 3, "ROLL", "label", c("ivory", 3))
-    art.blit(touch.tagged(special.lower()), x0 + w - 36, y0 + (h - 28) // 2 + 1)
-    write(art, x0 + w - 40, y0 + h // 2 - 3, special, "label", c("ivory", 3), align="right")
-    art.blit(touch.tagged("pause"), x0 + w // 2 - 15, y0 + (h - 28) // 2 + 1)
-
-
-def build(save_picture):
+def build():
     save("hud_life", [dropped(grid(LIFE))])
     save("hud_bomb", [dropped(grid(BOMB))])
     save("hud_icons", [dropped(grid(t)) for t in ICONS.values()], states(list(ICONS)))
@@ -405,33 +319,3 @@ def build(save_picture):
               [("sweep", 0, 32)], [("hub", [(0, DIAL // 2, DIAL // 2, 1, 1)], None, None)], SWATCHES)
     save("panel_lamp", [lamp(False), lamp(True)], states(["off", "on"]))
     save("panel_drum", [drum(3)], slices=[(f"cell{k + 1}", [(0, 3 + k * 11, 2, 10, 13)], None, None) for k in range(3)])
-    sheet = Art(560, 250, c("water", 2))
-    sheet.rect(280, 0, 280, 250, c("table", 1))
-    state = dict(score=148250, chain=3.2, lives=3, bombs=2, hull=3, hull_max=4, wake=.69, power=12, escort=2, sidewinder=3, signature=1, shield=2, reflector=.6,
-                 sector=1, progress=.45)
-    crop = Art(270, 450, c("water", 2))
-    field(crop, 0, 0, state)
-    sheet.blit(crop.a[:40], 5, 4)
-    sheet.blit(crop.a[430:], 5, 48)
-    crop = Art(270, 450, c("water", 1))
-    field(crop, 0, 0, {**state, "wake": .31, "hull": 1, "boss": dict(name="VESPER", phase=1, health=.62), "reflector": 0, "shield": 0})
-    sheet.blit(crop.a[:40], 5, 76)
-    sheet.blit(crop.a[430:], 5, 120)
-    warning(sheet, 5, 150, 270, "VESPER")
-    sill(sheet, 5, 206, 270, 30)
-    touch = part("hud_touch")
-    for k, name in enumerate(("roll", "nova", "barrier", "storm", "pause")):
-        sheet.blit(touch.tagged(name), 296 + k * 52, 104)
-        sheet.blit(touch.tagged(f"{name}_down"), 296 + k * 52, 150)
-        write(sheet, 310 + k * 52, 136, name.upper(), "label", c("ivory", 3), align="centre")
-    for k, name in enumerate(("roll", "nova", "barrier", "storm")):
-        sheet.blit(np.repeat(np.repeat(touch.tagged(name), 2, 0), 2, 1), 296 + k * 66, 186)
-    dial = part("panel_wake_dial")
-    sheet.blit(dial.frame(0, ["face"]), 290, 6)
-    sheet.blit(dial.frame(22, ["needle"]), 290, 6)
-    sheet.blit(part("panel_drum").frame(), 390, 10)
-    for k, ch in enumerate("×32"):
-        write(sheet, 398 + k * 11, 12, ch, "numeral", c("ivory", 5), align="centre")
-    sheet.blit(part("panel_lamp").tagged("on"), 390, 40)
-    sheet.blit(part("panel_lamp").tagged("off"), 410, 40)
-    save_picture(sheet, "hud-kit", (1, 3))

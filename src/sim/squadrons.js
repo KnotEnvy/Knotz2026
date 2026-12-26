@@ -1,0 +1,136 @@
+import { LOW_THREAT } from './threat.js';
+
+const SQUADS = {
+  loopL: [['loop', 1, 6]],
+  loopR: [['loop', -1, 6]],
+  riseL: [['rise', 1, 6]],
+  riseR: [['rise', -1, 6]],
+  sweepL: [['sweep', 1, 6, 150]],
+  sweepR: [['sweep', -1, 6, 190]],
+  riseBoth: [['rise', 1, 5], ['rise', -1, 5]],
+  pincerSweep: [['sweep', 1, 6, 140], ['sweep', -1, 6, 250]],
+  pincerLoop: [['loop', 1, 5], ['loop', -1, 5]],
+};
+const START = { loop: [118, 422, -40], rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
+const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
+export const SECOND_BURST_THREAT = 0.65;
+const SIDE_LEAD = 0.45;
+
+export const squadrons = {
+  _spawnSquads(pattern, lead) {
+    if (!SQUADS[pattern]) return false;
+    const craft = SQUADS[pattern].flatMap(([path, side, count, y0]) => this._spawnSquadron(path, side, count, { y0 }));
+    this._tagDrop(craft[0], lead);
+    return true;
+  },
+  _spawnHelix() {
+    for (const side of [-1, 1])
+      this._spawnSquadron('helix', side, 7, { plain: true, rescue: false, hp: HELIX.hp }).forEach((e, i) => {
+        if (i % 3) e.fired = 3;
+      });
+  },
+  _spawnSquadron(path, side, count = 6, o = {}) {
+    const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
+    const [left, right, top] = START[path], x0 = o.x0 ?? (side > 0 ? left : right), y0 = o.y0 ?? top;
+    const craft = [], late = path === 'loop' || path === 'helix' ? 0 : SIDE_LEAD;
+    if (path === 'rise') this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
+    else if (path === 'sweep') this._tell(side > 0 ? 26 : 514, y0, side, 0, 0.9);
+    for (let i = 0; i < count; i++)
+      craft.push(
+        this._enemy('interceptor', x0, y0, {
+          path,
+          side,
+          squad,
+          delay: late + i * stagger,
+          speed: path === 'rise' ? 330 : path === 'sweep' ? 320 : 300,
+          rescue: i === 0 && o.rescue !== false,
+          loopY: o.loopY,
+          loopR: o.loopR,
+          hp: o.hp,
+        }),
+      );
+    this.events.push({ type: 'squadronEnter', x: this._clamp(x0, 0, 540), y: this._clamp(y0, 0, 900), value: count, path, side });
+    return craft;
+  },
+  _rigInterceptor(e, x, y, o) {
+    Object.assign(e, {
+      path: o.path || 'loop',
+      side: o.side || 1,
+      x0: x,
+      y0: y,
+      speed: o.speed || 300,
+      loopY: o.loopY ?? 300,
+      loopR: o.loopR ?? 78,
+      hidden: true,
+      fired: 0,
+      burstLeft: 0,
+      burstClock: 0,
+    });
+  },
+  _updateInterceptor(e, h, p) {
+    const [x, y, vx, vy] = this._interceptorPath(e);
+    Object.assign(e, { x, y, vx, vy, angle: Math.atan2(-vx, vy), hidden: e.age < 0 || y > 905 || x < -20 || x > 560 });
+    if (e.age < 0) return;
+    if (e.fired === 0 && this.threat < LOW_THREAT) e.fired = 1;
+    const early = this.threat >= SECOND_BURST_THREAT;
+    if (this._interceptorReady(e, early, p) && !e.hidden && y < p.y - 120 && this._mayFire(e, p)) {
+      e.fired++;
+      e.wide = e.fired === 1 && early;
+      const rounds = 1 + Math.round(3 * this._volley());
+      this._load(e, e.wide ? Math.min(3, rounds) : rounds);
+      e.extraAt = e.fired === 2 && early ? e.age + 0.85 : 0;
+    }
+    this._runBurst(e, h, 0.075, () => {
+      const round = e.burstLeft === 1 ? this._voidVolley() : 'red';
+      this._spread(e.x, e.y + 10, p.x, p.y, e.wide ? 3 : 1, 0.07, this._vel(280), round, 4.4);
+    });
+  },
+  _interceptorReady(e, early, p) {
+    const { x, y } = e, first = e.fired === 0;
+    if (e.fired > 2) return false;
+    if (e.fired === 2) return e.extraAt > 0 && e.age >= e.extraAt;
+    if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
+    if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && e.vy < 0;
+    if (e.path === 'helix') return first ? y > 120 : e.vy < 0 && y < 340;
+    if (!first) return e.side > 0 ? x > 330 : x < 210;
+    return early ? x > 0 && x < 540 : x > 40 && x < 500;
+  },
+  _interceptorPath(e) {
+    const t = Math.max(0, e.age), s = e.side, v = e.speed;
+    if (e.path === 'loop') {
+      const yL = e.loopY, R = e.loopR, dive = (yL - e.y0) / v, w = v / R, turn = 3 * Math.PI;
+      if (t < dive) return [e.x0, e.y0 + v * t, 0, v];
+      const phi = (t - dive) * w;
+      if (phi < turn) {
+        const cx = e.x0 + s * R;
+        return [cx - s * R * Math.cos(phi), yL + R * Math.sin(phi), s * v * Math.sin(phi), v * Math.cos(phi)];
+      }
+      const climb = (phi - turn) / w;
+      return [e.x0 + 2 * s * R, yL - v * 1.15 * climb, 0, -v * 1.15];
+    }
+    if (e.path === 'rise') {
+      const drift = (150 * (1 - Math.cos(Math.min(Math.PI, t * 0.9)))) / 2;
+      return [e.x0 + s * drift, e.y0 - v * t, s * 150 * 0.45 * Math.sin(Math.min(Math.PI, t * 0.9)), -v];
+    }
+    if (e.path === 'helix') {
+      const w = Math.PI / HELIX.time, r = 2.3;
+      return [
+        e.x0 + s * HELIX.reach * Math.cos(r * t),
+        e.y0 + HELIX.depth * Math.sin(w * t),
+        -s * HELIX.reach * r * Math.sin(r * t),
+        HELIX.depth * w * Math.cos(w * t),
+      ];
+    }
+    if (e.turnX != null) {
+      const tt = ((e.turnX - e.x0) * s) / v;
+      if (t > tt) {
+        const ut = this._clamp(((e.turnX - e.x0) * s) / 620, 0, 1), yt = e.y0 + 150 * Math.sin(Math.PI * ut), R = 46,
+          phi = ((t - tt) * v) / R;
+        if (phi < Math.PI) return [e.turnX + s * R * Math.sin(phi), yt + R * (1 - Math.cos(phi)), s * v * Math.cos(phi), v * Math.sin(phi)];
+        return [e.turnX - s * v * (t - tt - (Math.PI * R) / v), yt + 2 * R, -s * v, 0];
+      }
+    }
+    const x = e.x0 + s * v * t, u = this._clamp(((x - e.x0) * s) / 620, 0, 1);
+    return [x, e.y0 + 150 * Math.sin(Math.PI * u), s * v, (150 * Math.PI * Math.cos(Math.PI * u) * v) / 620];
+  },
+};

@@ -1,5 +1,5 @@
 import { Game } from './game.js';
-import { AudioEngine } from './audio.js';
+import { AudioEngine } from './audio/engine.js';
 import { Renderer } from './gfx/renderer.js';
 import { Layout } from './ui/layout.js';
 import { Shell } from './shell.js';
@@ -10,7 +10,12 @@ const game = new Game();
 const audio = new AudioEngine();
 const renderer = new Renderer($('game'), layout.box);
 try {
-  await Promise.all([renderer.load(k => { $('bootFill').style.width = Math.round(k * 116) + 'px'; }), ...['Text', 'Label', 'Numeral', 'Display', 'Titling', 'Keys'].map(face => document.fonts.load('16px "Atlas ' + face + '"'))]);
+  await Promise.all([
+    renderer.load(k => {
+      $('bootFill').style.width = Math.round(k * 116) + 'px';
+    }),
+    ...['Text', 'Label', 'Numeral', 'Display', 'Titling', 'Keys'].map(face => document.fonts.load('16px "Atlas ' + face + '"')),
+  ]);
 } catch (error) {
   $('bootNote').setAttribute('role', 'alert');
   $('bootNote').textContent = error.message;

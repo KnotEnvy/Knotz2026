@@ -7,17 +7,12 @@ import numpy as np
 import ase
 import glyphs
 import titling
-from draw import ROUND, rounded
+from draw import rounded
 from palette import ART
 from tone import SWATCHES, c
 
 KEY_L, KEY_R = "\ue000", "\ue001"
 PAD = dict(a="\ue100", b="\ue101", x="\ue102", y="\ue103", dpad="\ue104", stick="\ue105", menu="\ue107")
-
-
-def keycap(label):
-    """The string that draws a key: KEY_L, one private-use glyph per character, KEY_R."""
-    return KEY_L + "".join(chr(0xE000 + ord(ch)) for ch in label) + KEY_R
 
 
 def text_face():
@@ -247,11 +242,3 @@ def write(art, x, y, text, font="text", ink=None, drop=None, align="left", track
                 art.mask(m, drop, x + dx, top + dy)
     art.mask(m, ink or c("ivory", 5), x, top)
     return x + w
-
-
-def paragraph(art, x, y, text, width, font="text", ink=None, drop=None, align="left", line=None):
-    f = face(font)
-    for n, row in enumerate(f.wrap(text, width)):
-        ax = x + width if align == "right" else x + width // 2 if align == "centre" else x
-        write(art, ax, y + n * (line or f.info["line_height"]), row, font, ink, drop, align)
-    return y + (n + 1) * (line or f.info["line_height"])

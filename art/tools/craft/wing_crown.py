@@ -1,5 +1,5 @@
 """SCYTHE: blades that reach forward and then hook back past a chamfered prow, and a forked tail of bone. Sixteen headings."""
-from forge import Model, SPINE, ngon
+from forge import Model
 
 from craft import navy, squadron as sq
 

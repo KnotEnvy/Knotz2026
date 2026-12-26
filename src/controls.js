@@ -1,9 +1,33 @@
-const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'fire', KeyZ: 'fire', ShiftLeft: 'focus', ShiftRight: 'focus', KeyX: 'bomb', KeyC: 'roll' };
-export const DIRECTIONS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+const KEYS = {
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  Space: 'fire',
+  KeyZ: 'fire',
+  ShiftLeft: 'focus',
+  ShiftRight: 'focus',
+  KeyX: 'bomb',
+  KeyC: 'roll',
+};
+export const DIRECTIONS = {
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+};
 const HOLDS = ['left', 'right', 'up', 'down', 'fire', 'focus'];
 const SHOTS = ['bomb', 'roll'];
 const BUTTONS = { 0: 'accept', 1: 'back', 9: 'start', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
-const DEAD = .18;
+const DEAD = 0.18;
 
 export class Controls {
   constructor(canvas, toField) {
@@ -29,11 +53,22 @@ export class Controls {
       canvas.focus({ preventScroll: true });
       const player = this.player();
       this.fresh = true;
-      this.pointer = { id: event.pointerId, touch: event.pointerType === 'touch', from: this.toField(event.clientX, event.clientY), x: player.x, y: player.y };
+      this.pointer = {
+        id: event.pointerId,
+        touch: event.pointerType === 'touch',
+        from: this.toField(event.clientX, event.clientY),
+        x: player.x,
+        y: player.y,
+      };
       this.track(event);
     });
-    canvas.addEventListener('pointermove', event => { if (event.pointerId === this.pointer?.id) this.track(event); });
-    for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, event => { if (event.pointerId === this.pointer?.id) this.pointer = null; });
+    canvas.addEventListener('pointermove', event => {
+      if (event.pointerId === this.pointer?.id) this.track(event);
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      canvas.addEventListener(type, event => {
+        if (event.pointerId === this.pointer?.id) this.pointer = null;
+      });
     canvas.addEventListener('contextmenu', event => event.preventDefault());
   }
 
@@ -43,7 +78,10 @@ export class Controls {
   }
 
   button(node, action) {
-    const release = event => { event.preventDefault(); this.touch.delete(action); };
+    const release = event => {
+      event.preventDefault();
+      this.touch.delete(action);
+    };
     node.addEventListener('pointerdown', event => {
       event.preventDefault();
       node.setPointerCapture(event.pointerId);
@@ -63,20 +101,41 @@ export class Controls {
     return true;
   }
 
-  keyup(event) { this.held.delete(event.code); }
+  keyup(event) {
+    this.held.delete(event.code);
+  }
 
   poll() {
-    const found = [...navigator.getGamepads?.() || []].find(pad => pad && pad.connected !== false), pad = this.pad, pressed = [];
-    if (!found) { pad.x = pad.y = 0; pad.down.clear(); this.stick = null; return pressed; }
-    if (found.index !== this.index) { this.index = found.index; pad.down.clear(); this.stick = null; }
-    const x = Number(found.axes?.[0]) || 0, y = Number(found.axes?.[1]) || 0, reach = Math.hypot(x, y), strength = Math.min(1, Math.max(0, (reach - DEAD) / (1 - DEAD)));
-    pad.x = reach ? x / reach * strength : 0;
-    pad.y = reach ? y / reach * strength : 0;
+    const found = [...(navigator.getGamepads?.() || [])].find(pad => pad && pad.connected !== false), pad = this.pad,
+      pressed = [];
+    if (!found) {
+      pad.x = pad.y = 0;
+      pad.down.clear();
+      this.stick = null;
+      return pressed;
+    }
+    if (found.index !== this.index) {
+      this.index = found.index;
+      pad.down.clear();
+      this.stick = null;
+    }
+    const x = Number(found.axes?.[0]) || 0, y = Number(found.axes?.[1]) || 0, reach = Math.hypot(x, y),
+      strength = Math.min(1, Math.max(0, (reach - DEAD) / (1 - DEAD)));
+    pad.x = reach ? (x / reach) * strength : 0;
+    pad.y = reach ? (y / reach) * strength : 0;
     const down = new Set();
-    found.buttons.forEach((button, i) => { if (button?.pressed) down.add(i); });
-    for (const i of down) if (!pad.down.has(i)) { if (i === 0 || i === 7) this.fresh = true; pressed.push(BUTTONS[i] || 'other'); if (i === 1) this.shots.add('bomb'); if (i === 2) this.shots.add('roll'); }
+    found.buttons.forEach((button, i) => {
+      if (button?.pressed) down.add(i);
+    });
+    for (const i of down)
+      if (!pad.down.has(i)) {
+        if (i === 0 || i === 7) this.fresh = true;
+        pressed.push(BUTTONS[i] || 'other');
+        if (i === 1) this.shots.add('bomb');
+        if (i === 2) this.shots.add('roll');
+      }
     pad.down = down;
-    const lean = Math.max(Math.abs(x), Math.abs(y)) < .45 ? null : Math.abs(x) > Math.abs(y) ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up';
+    const lean = Math.max(Math.abs(x), Math.abs(y)) < 0.45 ? null : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up';
     if (lean && lean !== this.stick) pressed.push(lean);
     this.stick = lean;
     return pressed;
@@ -84,7 +143,14 @@ export class Controls {
 
   read(autoFire) {
     const keys = new Set([...this.held].map(code => KEYS[code])), { down } = this.pad, input = { start: false, pause: false };
-    const padded = { left: down.has(14), right: down.has(15), up: down.has(12), down: down.has(13), fire: down.has(0) || down.has(7), focus: down.has(4) || down.has(6) };
+    const padded = {
+      left: down.has(14),
+      right: down.has(15),
+      up: down.has(12),
+      down: down.has(13),
+      fire: down.has(0) || down.has(7),
+      focus: down.has(4) || down.has(6),
+    };
     for (const name of HOLDS) input[name] = keys.has(name) || this.touch.has(name) || padded[name];
     for (const name of SHOTS) input[name] = this.shots.has(name);
     input.fire ||= !!this.pointer || autoFire;
@@ -93,8 +159,14 @@ export class Controls {
     return input;
   }
 
-  tapped() { const fresh = this.fresh; this.fresh = false; return fresh; }
-  hold(code) { this.held.add(code); }
+  tapped() {
+    const fresh = this.fresh;
+    this.fresh = false;
+    return fresh;
+  }
+  hold(code) {
+    this.held.add(code);
+  }
 
   clear() {
     this.held.clear();

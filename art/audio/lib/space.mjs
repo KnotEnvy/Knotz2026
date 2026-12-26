@@ -1,6 +1,6 @@
-import { SR, TAU, Biquad, mono, rng, secs, clamp } from './dsp.mjs';
+import { SR, TAU, Biquad, mono, rng, secs } from './dsp.mjs';
 
-export function fft(re, im, inverse = false) {
+function fft(re, im, inverse = false) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
@@ -69,7 +69,7 @@ export function room({ seed = 1, size = [12, 9, 5], rt = 1.2, damp = 1, pre = 0,
   for (const b of out) for (let i = 0; i < n; i++) b[i] *= g * (i > n - 480 ? (n - i) / 480 : 1);
   return out;
 }
-export const ROOMS = {
+const ROOMS = {
   kit: { seed: 3, size: [6.4, 5.2, 3.1], rt: 0.42, damp: 0.9, early: 1.3, late: 0.8 },
   studio: { seed: 7, size: [9, 7, 3.6], rt: 0.7, damp: 1, pre: 0.006, early: 0.8 },
   plate: { seed: 11, size: [3, 2.6, 2], rt: 1.5, damp: 0.7, pre: 0.022, early: 0.15, bright: 0.8 },

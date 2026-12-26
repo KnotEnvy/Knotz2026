@@ -19,7 +19,21 @@ const PAINT = 60;
 
 export class Shell {
   constructor({ game, audio, renderer, layout }) {
-    Object.assign(this, { game, audio, renderer, layout, settings: readSettings(), career: readProgress(), drills: readDrillRecords(), ship: game.shipId, drill: 0, sheet: null, listeners: [], last: 0, painted: 0 });
+    Object.assign(this, {
+      game,
+      audio,
+      renderer,
+      layout,
+      settings: readSettings(),
+      career: readProgress(),
+      drills: readDrillRecords(),
+      ship: game.shipId,
+      drill: 0,
+      sheet: null,
+      listeners: [],
+      last: 0,
+      painted: 0,
+    });
     this.root = document.getElementById('app');
     this.pacer = new FramePacer();
     this.controls = new Controls(renderer.canvas, (x, y) => renderer.toField(x, y));
@@ -27,11 +41,19 @@ export class Shell {
     this.controls.player = () => game.player;
     this.flight = new Flight(this);
     game.best = this.flight.readout.best;
-    this.screens = { title: new Title(this), hangar: new Hangar(this), play: new Cockpit(this), pause: new PauseBoard(this), end: new FlightRecord(this) };
+    this.screens = {
+      title: new Title(this),
+      hangar: new Hangar(this),
+      play: new Cockpit(this),
+      pause: new PauseBoard(this),
+      end: new FlightRecord(this),
+    };
     this.sheets = { options: new Options(this), manual: new Manual(this) };
     this.curtain = h('div', { id: 'curtain', 'aria-hidden': 'true' });
     layout.stage.append(...[...Object.values(this.screens), ...Object.values(this.sheets)].map(screen => screen.root), this.curtain);
-    try { if (localStorage.getItem(MUTED) === '1') audio.setMuted(true); } catch {}
+    try {
+      if (localStorage.getItem(MUTED) === '1') audio.setMuted(true);
+    } catch {}
   }
 
   start() {
@@ -39,12 +61,21 @@ export class Shell {
     this.apply();
     addEventListener('keydown', event => this.keydown(event));
     addEventListener('keyup', event => this.controls.keyup(event));
-    addEventListener('blur', () => { this.controls.clear(); this.pause(); });
-    document.addEventListener('visibilitychange', () => { this.last = performance.now(); if (document.hidden) this.pause(); });
+    addEventListener('blur', () => {
+      this.controls.clear();
+      this.pause();
+    });
+    document.addEventListener('visibilitychange', () => {
+      this.last = performance.now();
+      if (document.hidden) this.pause();
+    });
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => this.audio.unlock(), { capture: true });
     this.renderer.canvas.addEventListener('webglcontextlost', () => this.pause());
     this.renderer.redraw = () => this.repaint();
-    const settle = ({ w }) => { for (const [name, inset] of [['title', margin(w)], ['shore', shore(w)]]) this.layout.stage.style.setProperty('--' + name + '-mount', inset + 'px'); };
+    const settle = ({ w }) => {
+      for (const [name, inset] of [['title', margin(w)], ['shore', shore(w)]])
+        this.layout.stage.style.setProperty('--' + name + '-mount', inset + 'px');
+    };
     settle(this.layout.box);
     this.layout.listeners.push(settle, () => this.repaint());
     this.go('title');
@@ -52,7 +83,9 @@ export class Shell {
     requestAnimationFrame(now => this.frame(now));
   }
 
-  get surface() { return this.sheet || this.screens[this.screen]; }
+  get surface() {
+    return this.sheet || this.screens[this.screen];
+  }
 
   go(name) {
     this.sheet?.root.setAttribute('hidden', '');
@@ -71,14 +104,22 @@ export class Shell {
   }
 
   stock() {
-    const [now, soon, later] = this.screen === 'play' || this.screen === 'pause' ? this.flight.stock(this.screen === 'pause') : this.screens[this.screen].stock();
+    const [now, soon, later] =
+      this.screen === 'play' || this.screen === 'pause' ? this.flight.stock(this.screen === 'pause') : this.screens[this.screen].stock();
     this.renderer.atlas.keep(['base', ...now], soon, later);
     this.renderer.atlas.step();
   }
 
-  sweep() { if (!this.settings.reducedEffects) restart(this.curtain, 'open'); }
-  turn(name) { this.go(name); this.sweep(); }
-  focus(node) { node?.focus({ preventScroll: true }); }
+  sweep() {
+    if (!this.settings.reducedEffects) restart(this.curtain, 'open');
+  }
+  turn(name) {
+    this.go(name);
+    this.sweep();
+  }
+  focus(node) {
+    node?.focus({ preventScroll: true });
+  }
 
   open(name) {
     if (this.sheet) return;
@@ -106,8 +147,9 @@ export class Shell {
   repaint() {
     this.painted = 0;
     this.stale = false;
-    if (this.screen === 'play' || this.screen === 'pause') { if (!this.flight.onPage || this.screen === 'pause') this.stale = !this.flight.still(this.screen === 'pause' ? 'dusk' : ''); }
-    else this.surfacePaint(performance.now());
+    if (this.screen === 'play' || this.screen === 'pause') {
+      if (!this.flight.onPage || this.screen === 'pause') this.stale = !this.flight.still(this.screen === 'pause' ? 'dusk' : '');
+    } else this.surfacePaint(performance.now());
   }
 
   surfacePaint(now) {
@@ -118,7 +160,8 @@ export class Shell {
 
   frame(now) {
     requestAnimationFrame(later => this.frame(later));
-    const elapsed = Math.min(.25, (now - this.last) / 1000), playing = this.screen === 'play' && !this.sheet, dt = this.pacer.step(now - this.last, playing);
+    const elapsed = Math.min(0.25, (now - this.last) / 1000), playing = this.screen === 'play' && !this.sheet,
+      dt = this.pacer.step(now - this.last, playing);
     this.last = now;
     const pressed = this.controls.poll();
     this.stock();
@@ -137,28 +180,57 @@ export class Shell {
   keydown(event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const { code, repeat } = event;
-    if (code === 'KeyM' && !repeat) { this.toggleMute(); return; }
+    if (code === 'KeyM' && !repeat) {
+      this.toggleMute();
+      return;
+    }
     if (this.screen === 'play' && !this.sheet) {
       if (code === 'Tab') return;
-      if (code === 'Escape' || code === 'KeyP') { event.preventDefault(); if (!repeat) this.pause(); return; }
+      if (code === 'Escape' || code === 'KeyP') {
+        event.preventDefault();
+        if (!repeat) this.pause();
+        return;
+      }
       const native = document.activeElement?.tagName === 'BUTTON' && (code === 'Enter' || code === 'Space');
       if (this.controls.keydown(event) && !native) event.preventDefault();
       return;
     }
-    if (code === 'Tab') { this.trap(event); return; }
-    if (DIRECTIONS[code]) { event.preventDefault(); this.command(DIRECTIONS[code]); return; }
-    if (code === 'Escape' || (code === 'KeyP' && this.screen === 'pause')) { event.preventDefault(); if (!repeat) this.command('back'); return; }
+    if (code === 'Tab') {
+      this.trap(event);
+      return;
+    }
+    if (DIRECTIONS[code]) {
+      event.preventDefault();
+      this.command(DIRECTIONS[code]);
+      return;
+    }
+    if (code === 'Escape' || (code === 'KeyP' && this.screen === 'pause')) {
+      event.preventDefault();
+      if (!repeat) this.command('back');
+      return;
+    }
     if (code !== 'Enter' && code !== 'Space') return;
-    if (repeat || performance.now() < (this.surface.armed || 0)) { event.preventDefault(); return; }
+    if (repeat || performance.now() < (this.surface.armed || 0)) {
+      event.preventDefault();
+      return;
+    }
     const active = document.activeElement;
     if (this.surface.accept?.(active, code)) event.preventDefault();
-    else if (!this.surface.root.contains(active)) { event.preventDefault(); this.command('accept'); }
-    else if (code === 'Enter' && active.tagName === 'INPUT') { event.preventDefault(); active.click(); }
+    else if (!this.surface.root.contains(active)) {
+      event.preventDefault();
+      this.command('accept');
+    } else if (code === 'Enter' && active.tagName === 'INPUT') {
+      event.preventDefault();
+      active.click();
+    }
   }
 
   command(name) {
     const { surface } = this, active = surface.root.contains(document.activeElement) ? document.activeElement : null;
-    if (name === 'back') { surface.back(); return; }
+    if (name === 'back') {
+      surface.back();
+      return;
+    }
     if (name === 'accept' || name === 'start') {
       if (performance.now() < (surface.armed || 0)) return;
       if (name === 'start' && surface.start) surface.start();
@@ -166,7 +238,10 @@ export class Shell {
       return;
     }
     if (!['up', 'down', 'left', 'right'].includes(name)) return;
-    if (!active) { this.focus(surface.home()); return; }
+    if (!active) {
+      this.focus(surface.home());
+      return;
+    }
     if (active.type === 'range' && (name === 'left' || name === 'right')) {
       active.value = Number(active.value) + (name === 'right' ? 5 : -5);
       active.dispatchEvent(new Event('input', { bubbles: true }));
@@ -206,7 +281,9 @@ export class Shell {
 
   toggleMute() {
     this.audio.toggleMute();
-    try { localStorage.setItem(MUTED, this.audio.muted ? '1' : '0'); } catch {}
+    try {
+      localStorage.setItem(MUTED, this.audio.muted ? '1' : '0');
+    } catch {}
     for (const listen of this.listeners) listen();
   }
 

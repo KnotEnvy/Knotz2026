@@ -2,10 +2,9 @@ import { ACT_TWO_STAGE } from './game.js';
 import { BOSS_WARNING_LEAD, INTERLUDE } from './sim/constants.js';
 
 export { BOSS_WARNING_LEAD };
-export const INTERLUDE_LENGTH = INTERLUDE;
 export function interludeLength(game) {
   const length = Number(game?._transitionLength);
-  return length > 0 ? length : INTERLUDE_LENGTH;
+  return length > 0 ? length : INTERLUDE;
 }
 
 export function bossWarningProgress(game) {
@@ -28,11 +27,15 @@ export function actBreak(game) {
   return !!game && !game.practiceStage && Number(game.stage) === ACT_TWO_STAGE - 1 && interludeProgress(game) >= 0;
 }
 
-function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+export const STORMS = { 2: 6.5, 3: 14, 4: 4.5, 5: 7 };
 const STRIKE_LENGTH = 0.62;
 export function lightningAt(time, stage) {
-  if (stage !== 2 && stage !== 3 && stage !== 4 && stage !== 5) return null;
-  const period = stage === 5 ? 7 : stage === 2 ? 6.5 : stage === 4 ? 4.5 : 14;
+  const period = STORMS[stage];
+  if (!period) return null;
   const t = Number(time) || 0;
   const slot = Math.floor(t / period);
   for (const s of [slot, slot - 1]) {

@@ -3,79 +3,224 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
-import { BOSS_INTERLUDE } from '../src/sim/constants.js';
+import { interludeAfter } from '../src/sim/constants.js';
+import { STAGES } from '../src/campaign.js';
 
 const root = resolve(import.meta.dirname, '..'), RATE = 48000;
 const names = Object.keys(MANIFEST.files), fetched = [];
-globalThis.fetch = async url => { const file = String(url).split('/').at(-1).replace('.mp3', ''); fetched.push(file); return { ok: true, arrayBuffer: async () => new Uint8Array(MANIFEST.files[file].bytes).fill(names.indexOf(file)).buffer }; };
-const { AudioEngine } = await import('../src/audio.js');
+globalThis.fetch = async url => {
+  const file = String(url).split('/').at(-1).replace('.mp3', '');
+  fetched.push(file);
+  return { ok: true, arrayBuffer: async () => new Uint8Array(MANIFEST.files[file].bytes).fill(names.indexOf(file)).buffer };
+};
+const { AudioEngine } = await import('../src/audio/engine.js');
 const { CUES } = await import('../src/audio/cues.js');
-const { HANDLERS, PRIORITY, QUIET } = await import('../src/audio/events.js');
+const { HANDLERS, PRIORITY } = await import('../src/audio/handlers.js');
 const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');
 const { SECTORS, filesFor, keysOf } = await import('../src/audio/score.js');
 const { findStart } = await import('../src/audio/bank.js');
-const { FLOCKS, criesAt } = await import('../src/audio/flocks.js');
-const listen = e => { const heard = [], play = e.audio.voices.play; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; }; return { heard, count: n => heard.filter(x => x === n).length }; };
+const { criesAt } = await import('../src/audio/flocks.js');
+const { arrange } = await import('../src/gfx/core/atlas.js');
+const listen = e => {
+  const heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, ...rest) {
+    const v = play.call(this, name, ...rest);
+    if (v) heard.push(name);
+    return v;
+  };
+  return { heard, count: n => heard.filter(x => x === n).length };
+};
 
 class Param {
-  constructor(value) { this.value = value; this.calls = []; }
-  setTargetAtTime(value, t, tc) { assert.ok(Number.isFinite(value) && Number.isFinite(t) && tc > 0); this.value = value; this.calls.push({ value, t }); }
-  setValueAtTime(value, t) { assert.ok(Number.isFinite(value) && t >= 0); this.value = value; }
-  linearRampToValueAtTime(value, t) { assert.ok(Number.isFinite(value) && t >= 0); this.value = value; }
+  constructor(value) {
+    this.value = value;
+    this.calls = [];
+  }
+  setTargetAtTime(value, t, tc) {
+    assert.ok(Number.isFinite(value) && Number.isFinite(t) && tc > 0);
+    this.value = value;
+    this.calls.push({ value, t });
+  }
+  setValueAtTime(value, t) {
+    assert.ok(Number.isFinite(value) && t >= 0);
+    this.value = value;
+  }
+  linearRampToValueAtTime(value, t) {
+    assert.ok(Number.isFinite(value) && t >= 0);
+    this.value = value;
+  }
 }
 class Node {
-  constructor(ctx, kind, params = {}) { this.ctx = ctx; this.kind = kind; this.outs = new Set(); for (const [k, v] of Object.entries(params)) this[k] = new Param(v); }
-  connect(to) { assert.ok(to); this.outs.add(to); return to; }
-  disconnect() { this.outs.clear(); }
+  constructor(ctx, kind, params = {}) {
+    this.ctx = ctx;
+    this.kind = kind;
+    this.outs = new Set();
+    for (const [k, v] of Object.entries(params)) this[k] = new Param(v);
+  }
+  connect(to) {
+    assert.ok(to);
+    this.outs.add(to);
+    return to;
+  }
+  disconnect() {
+    this.outs.clear();
+  }
 }
 class Source extends Node {
-  start(at, offset = 0, length) { assert.ok(at >= this.ctx.currentTime - 1e-6, 'never scheduled in the past'); assert.ok(offset >= 0 && (length === undefined || length > 0)); Object.assign(this, { at, offset, length }); this.ctx.started.push(this); }
-  stop(at) { this.stopAt = at; }
+  start(at, offset = 0, length) {
+    assert.ok(at >= this.ctx.currentTime - 1e-6, 'never scheduled in the past');
+    assert.ok(offset >= 0 && (length === undefined || length > 0));
+    Object.assign(this, { at, offset, length });
+    this.ctx.started.push(this);
+  }
+  stop(at) {
+    this.stopAt = at;
+  }
 }
 class Context {
-  constructor() { this.currentTime = 0; this.sampleRate = RATE; this.state = 'suspended'; this.destination = new Node(this, 'destination'); this.started = []; this.resumes = 0; Context.made.push(this); }
+  constructor() {
+    this.currentTime = 0;
+    this.sampleRate = RATE;
+    this.state = 'suspended';
+    this.destination = new Node(this, 'destination');
+    this.started = [];
+    this.resumes = 0;
+    Context.made.push(this);
+  }
   static made = [];
-  createGain() { return new Node(this, 'gain', { gain: 1 }); }
-  createStereoPanner() { return new Node(this, 'pan', { pan: 0 }); }
-  createBiquadFilter() { return new Node(this, 'filter', { frequency: 350, Q: 1 }); }
-  createWaveShaper() { return new Node(this, 'shaper', {}); }
-  createDynamicsCompressor() { return new Node(this, 'compressor', { threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 }); }
-  createBufferSource() { return new Source(this, 'source', { playbackRate: 1 }); }
-  decodeAudioData(data) { const file = names[new Uint8Array(data)[0]]; return Promise.resolve({ file, sampleRate: 8000, numberOfChannels: 2, length: Math.round(data.byteLength), duration: 999, getChannelData: () => silence }); }
-  async resume() { this.resumes++; if (this.refuse) throw new Error('not allowed'); this.state = 'running'; }
-  async suspend() { this.state = 'suspended'; }
+  createGain() {
+    return new Node(this, 'gain', { gain: 1 });
+  }
+  createStereoPanner() {
+    return new Node(this, 'pan', { pan: 0 });
+  }
+  createBiquadFilter() {
+    return new Node(this, 'filter', { frequency: 350, Q: 1 });
+  }
+  createWaveShaper() {
+    return new Node(this, 'shaper', {});
+  }
+  createDynamicsCompressor() {
+    return new Node(this, 'compressor', { threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 });
+  }
+  createBufferSource() {
+    return new Source(this, 'source', { playbackRate: 1 });
+  }
+  decodeAudioData(data) {
+    const file = names[new Uint8Array(data)[0]];
+    return Promise.resolve({
+      file,
+      sampleRate: 8000,
+      numberOfChannels: 2,
+      length: Math.round(data.byteLength),
+      duration: 999,
+      getChannelData: () => silence,
+    });
+  }
+  async resume() {
+    this.resumes++;
+    if (this.refuse) throw new Error('not allowed');
+    this.state = 'running';
+  }
+  async suspend() {
+    this.state = 'suspended';
+  }
 }
-const silence = new Float32Array(1500), player = extra => ({ x: 270, y: 700, vx: 0, vy: 0, hp: 3, shipId: 'kestrel', level: 1, ...extra });
-const field = extra => ({ mode: 'playing', time: 5, stage: 1, stageTime: 5, stageGoal: [0, 60, 60, 60, 60, 60, 60], _transition: 0, player: player(), enemies: [], bullets: [], pickups: [], events: [], boss: null, ...extra });
+const silence = new Float32Array(1500),
+  player = extra => ({ x: 270, y: 700, vx: 0, vy: 0, hp: 3, shipId: 'kestrel', level: 1, ...extra });
+const field = extra => ({
+  mode: 'playing',
+  time: 5,
+  stage: 1,
+  stageTime: 5,
+  stageGoal: [0, 60, 60, 60, 60, 60, 60],
+  _transition: 0,
+  player: player(),
+  enemies: [],
+  bullets: [],
+  pickups: [],
+  events: [],
+  boss: null,
+  ...extra,
+});
 async function engine({ screen = 'play', stage = 1 } = {}) {
-  const audio = new AudioEngine(), ctx = new Context(); ctx.state = 'running'; audio.screen = screen; audio.game = field({ stage }); await audio.attach(ctx); audio.update(audio.game, 0); await audio.settle();
+  const audio = new AudioEngine(), ctx = new Context();
+  ctx.state = 'running';
+  audio.screen = screen;
+  audio.game = field({ stage });
+  await audio.attach(ctx);
+  audio.update(audio.game, 0);
+  await audio.settle();
   const names = () => audio.voices.live.map(v => v.name);
-  const run = async (game, seconds) => { for (let i = 0; i < seconds * 4; i++) { step(game, 0.25); await audio.settle(); } };
-  const step = (game, seconds = 1 / 60) => { const frames = Math.max(1, Math.round(seconds * 60)); for (let i = 0; i < frames; i++) { ctx.currentTime += 1 / 60; if (game.mode === 'playing') { game.time += 1 / 60; game.stageTime += 1 / 60; } audio.update(game, 1 / 60); game.events = []; } };
+  const run = async (game, seconds) => {
+    for (let i = 0; i < seconds * 4; i++) {
+      step(game, 0.25);
+      await audio.settle();
+    }
+  };
+  const step = (game, seconds = 1 / 60) => {
+    const frames = Math.max(1, Math.round(seconds * 60));
+    for (let i = 0; i < frames; i++) {
+      ctx.currentTime += 1 / 60;
+      if (game.mode === 'playing') {
+        game.time += 1 / 60;
+        game.stageTime += 1 / 60;
+      }
+      audio.update(game, 1 / 60);
+      game.events = [];
+    }
+  };
   return { audio, ctx, names, step, run };
 }
-const send = (e, game, ...events) => { game.events = events; e.step(game); };
+const send = (e, game, ...events) => {
+  game.events = events;
+  e.step(game);
+};
 
 test('every cue has a render, a level and a bus; every render has a cue', async () => {
   const { audio } = await engine();
   assert.deepEqual(Object.keys(CUES).sort(), Object.keys(MANIFEST.cues).sort());
   for (const [name, cue] of Object.entries(CUES)) {
-    assert.ok(audio.mixer.groups.has(cue.bus), name); assert.ok(cue.level <= -7 && cue.level >= -30, name); assert.ok(cue.max >= 1, name);
+    assert.ok(audio.mixer.groups.has(cue.bus), name);
+    assert.ok(cue.level <= -7 && cue.level >= -30, name);
+    assert.ok(cue.max >= 1, name);
     for (const bus of Object.keys(cue.duck ?? {})) assert.ok(audio.mixer.groups.has(bus), name);
-    for (const [at, seconds] of MANIFEST.cues[name].takes) assert.ok(at >= MANIFEST.sync.start && at + seconds <= MANIFEST.files[MANIFEST.cues[name].file].seconds, name);
+    for (const [at, seconds] of MANIFEST.cues[name].takes)
+      assert.ok(at >= MANIFEST.sync.start && at + seconds <= MANIFEST.files[MANIFEST.cues[name].file].seconds, name);
   }
 });
 
 test('sounds that repeat constantly have several takes and never play the same one twice running', async () => {
   const { audio } = await engine();
   for (const name of ['gun.kestrel', 'gun.manta', 'gun.wraith', 'hit.chip', 'hit.rail', 'boom.small', 'aurelia.shot']) {
-    const count = MANIFEST.cues[name].takes.length; assert.ok(count >= 4, name);
-    let last = -1; const seen = new Set(); for (let i = 0; i < 200; i++) { const take = audio.voices.take(name, count); assert.notEqual(take, last); seen.add(take); last = take; } assert.equal(seen.size, count, name);
+    const count = MANIFEST.cues[name].takes.length;
+    assert.ok(count >= 4, name);
+    let last = -1;
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) {
+      const take = audio.voices.take(name, count);
+      assert.notEqual(take, last);
+      seen.add(take);
+      last = take;
+    }
+    assert.equal(seen.size, count, name);
   }
 });
 
+const QUIET = new Set([
+  'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
+  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
+]);
 test('every event the game emits is voiced or deliberately silent', () => {
-  const source = ['src/game.js', ...readdirSync(join(root, 'src/sim'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => join('src/sim', f))].map(f => readFileSync(join(root, f), 'utf8')).join('\n'), emitted = new Set([...source.matchAll(/(?:_event\(|events\.push\(\{type:)["'](\w+)["']/g)].map(m => m[1]));
+  const source = [
+      'src/game.js',
+      ...readdirSync(join(root, 'src/sim'), { recursive: true })
+        .filter(f => f.endsWith('.js'))
+        .map(f => join('src/sim', f)),
+    ]
+      .map(f => readFileSync(join(root, f), 'utf8'))
+      .join('\n'),
+    emitted = new Set([...source.matchAll(/(?:_event\(|events\.push\(\{type:)["'](\w+)["']/g)].map(m => m[1]));
   assert.ok(emitted.size > 40);
   for (const type of emitted) assert.ok(HANDLERS[type] || QUIET.has(type), 'unhandled event: ' + type);
   for (const type of PRIORITY) assert.ok(HANDLERS[type], type);
@@ -83,271 +228,837 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, tetherLaunch: 6, sovereignGrow: 6 }[type], boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
-    try { send(e, game, { type, x: 200, y: 300, value: 1 }); } finally { console.warn = warn; }
-    assert.deepEqual(warnings, [], type); assert.ok(e.names().length, type + ' is silent');
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, tetherLaunch: 6, sovereignGrow: 6 }[type],
+      boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
+      game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
+    e.step(game);
+    await e.audio.settle();
+    console.warn = (...a) => warnings.push(a.join(' '));
+    try {
+      send(e, game, { type, x: 200, y: 300, value: 1 });
+    } finally {
+      console.warn = warn;
+    }
+    assert.deepEqual(warnings, [], type);
+    assert.ok(e.names().length, type + ' is silent');
   }
 });
 
 test('danger is served first and survives a flood of combat', async () => {
-  const e = await engine(), game = field(), noise = Array.from({ length: 80 }, (_, i) => ({ type: ['chipHit', 'explode', 'missileHit', 'graze'][i % 4], x: i * 6, y: 200, value: 'ace' }));
-  for (let i = 0; i < 40; i++) { send(e, game, ...noise); assert.ok(e.audio.voices.live.length <= MAX_VOICES); }
+  const e = await engine(), game = field(),
+    noise = Array.from({ length: 80 }, (_, i) => ({ type: ['chipHit', 'explode', 'missileHit', 'graze'][i % 4], x: i * 6, y: 200, value: 'ace' }));
+  for (let i = 0; i < 40; i++) {
+    send(e, game, ...noise);
+    assert.ok(e.audio.voices.live.length <= MAX_VOICES);
+  }
   send(e, game, ...noise, { type: 'lane', x: 270, y: 0, value: 0 }, { type: 'playerHit', x: 270, y: 700 });
   assert.ok(e.names().includes('alert.lane') && e.names().includes('player.hit'));
-  assert.ok(e.audio.mixer.groups.get('gun').node.gain.value < 0.5 && e.audio.mixer.groups.get('music').node.gain.value < 0.5, 'danger ducks the gun and the music');
-  e.step(game, 3); assert.equal(e.audio.mixer.groups.get('gun').node.gain.value, 1);
+  assert.ok(
+    e.audio.mixer.groups.get('gun').node.gain.value < 0.5 && e.audio.mixer.groups.get('music').node.gain.value < 0.5,
+    'danger ducks the gun and the music',
+  );
+  e.step(game, 3);
+  assert.equal(e.audio.mixer.groups.get('gun').node.gain.value, 1);
 });
 
 test('an event batch plays once however often it is presented', async () => {
-  const e = await engine(), game = field(); game.events = [{ type: 'extend', x: 270, y: 300 }];
-  e.audio.update(game, 0); e.audio.update(game, 0); assert.equal(e.names().filter(n => n === 'extend').length, 1);
+  const e = await engine(), game = field();
+  game.events = [{ type: 'extend', x: 270, y: 300 }];
+  e.audio.update(game, 0);
+  e.audio.update(game, 0);
+  assert.equal(e.names().filter(n => n === 'extend').length, 1);
 });
 
-test('position on screen becomes position in stereo', () => { assert.ok(panOf(0) < -0.5 && panOf(540) > 0.5 && panOf(270) === 0 && panOf(NaN) === 0); });
+test('position on screen becomes position in stereo', () => {
+  assert.ok(panOf(0) < -0.5 && panOf(540) > 0.5 && panOf(270) === 0 && panOf(NaN) === 0);
+});
 
 test('the siren is locked to the boss warning and stops with it', async () => {
-  const e = await engine(), game = field({ time: 48, stageTime: 48 }); await e.run(game, 9.5);
-  assert.equal(e.names().filter(n => n === 'alert.boss').length, 1); assert.equal(e.audio.state.piece, 'warning');
-  const siren = e.audio.voices.live.find(v => v.name === 'alert.boss'); game.mode = 'paused'; e.audio.setScreen('pause'); e.step(game); assert.ok(siren.stopped);
-  game.mode = 'playing'; e.audio.setScreen('play'); e.step(game, 0.1); const again = e.audio.voices.live.find(v => v.name === 'alert.boss' && !v.stopped); assert.ok(again && again.source.offset > MANIFEST.cues['alert.boss'].takes[0][0] + 0.3, 'resumes where the warning is');
+  const e = await engine(), game = field({ time: 48, stageTime: 48 });
+  await e.run(game, 9.5);
+  assert.equal(e.names().filter(n => n === 'alert.boss').length, 1);
+  assert.equal(e.audio.state.piece, 'warning');
+  const siren = e.audio.voices.live.find(v => v.name === 'alert.boss');
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.ok(siren.stopped);
+  game.mode = 'playing';
+  e.audio.setScreen('play');
+  e.step(game, 0.1);
+  const again = e.audio.voices.live.find(v => v.name === 'alert.boss' && !v.stopped);
+  assert.ok(again && again.source.offset > MANIFEST.cues['alert.boss'].takes[0][0] + 0.3, 'resumes where the warning is');
 });
 
 test('music follows its form to the sample with whole-sample bars at 44.1 and 48 kHz', async () => {
-  for (const [name, piece] of Object.entries(MANIFEST.music)) for (const s of Object.values(piece.sections)) {
-    for (const c of s.chunks) { for (const rate of [44100, 48000]) assert.ok(Math.abs(c.seconds * rate - Math.round(c.seconds * rate)) < 1e-3, name); assert.ok(c.full > c.seconds, 'overlaps what follows'); }
-    assert.ok(Math.abs(s.chunks.reduce((a, c) => a + c.seconds, 0) - s.seconds) < 1e-5);
+  for (const [name, piece] of Object.entries(MANIFEST.music))
+    for (const s of Object.values(piece.sections)) {
+      for (const c of s.chunks) {
+        for (const rate of [44100, 48000]) assert.ok(Math.abs(c.seconds * rate - Math.round(c.seconds * rate)) < 1e-3, name);
+        assert.ok(c.full > c.seconds, 'overlaps what follows');
+      }
+      assert.ok(Math.abs(s.chunks.reduce((a, c) => a + c.seconds, 0) - s.seconds) < 1e-5);
+    }
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), parts = new Map(),
+    { order, loop } = MANIFEST.music.sector1;
+  for (let i = 0; i < 4 * 150; i++) {
+    await e.run(game, 0.25);
+    for (const p of e.audio.score.deck.parts) parts.set(p.from, p);
   }
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), parts = new Map(), { order, loop } = MANIFEST.music.sector1;
-  for (let i = 0; i < 4 * 150; i++) { await e.run(game, 0.25); for (const p of e.audio.score.deck.parts) parts.set(p.from, p); }
-  const played = [...parts.values()].sort((a, b) => a.from - b.from), sections = played.filter((p, i) => !i || p.start !== played[i - 1].start).map(p => p.section);
+  const played = [...parts.values()].sort((a, b) => a.from - b.from),
+    sections = played.filter((p, i) => !i || p.start !== played[i - 1].start).map(p => p.section);
   assert.deepEqual(sections.slice(0, order.length + 2), [...order, ...order.slice(loop, loop + 2)]);
   for (let i = 1; i < played.length; i++) assert.ok(Math.abs(played[i].from - played[i - 1].end) < 1e-9);
-  for (const p of played) { assert.equal(p.sources.length, 2); assert.equal(new Set(p.sources.map(s => s.source.at)).size, 1, 'stems start together'); }
+  for (const p of played) {
+    assert.equal(p.sources.length, 2);
+    assert.equal(new Set(p.sources.map(s => s.source.at)).size, 1, 'stems start together');
+  }
 });
 
 test('only the music in use stays decoded', async () => {
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, held = () => [...bank.ready.keys()].filter(k => k.startsWith('music-sector1')).length, total = Object.values(MANIFEST.music.sector1.sections).reduce((a, s) => a + s.chunks.length * 2, 0);
-  let most = 0; for (let i = 0; i < 60; i++) { await e.run(game, 1); most = Math.max(most, held()); } assert.ok(most <= 6 && most < total, 'held ' + most + ' of ' + total);
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio,
+    held = () => [...bank.ready.keys()].filter(k => k.startsWith('music-sector1')).length,
+    total = Object.values(MANIFEST.music.sector1.sections).reduce((a, s) => a + s.chunks.length * 2, 0);
+  let most = 0;
+  for (let i = 0; i < 60; i++) {
+    await e.run(game, 1);
+    most = Math.max(most, held());
+  }
+  assert.ok(most <= 6 && most < total, 'held ' + most + ' of ' + total);
   assert.ok(![...bank.ready.keys()].some(k => k.startsWith('music-title')));
 });
 
 test('a chunk that arrives late joins in time instead of shifting the music', async () => {
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }); await e.run(game, 2); const { deck } = e.audio.score, bank = e.audio.bank, has = bank.has; bank.has = () => false; e.step(game, 5.5); bank.has = has; e.step(game, 0.1);
-  const [first, second] = deck.parts; assert.equal(second.section, 'verse'); assert.ok(second.from > first.end); assert.ok(Math.abs(second.start - first.end) < 1e-9);
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 });
+  await e.run(game, 2);
+  const { deck } = e.audio.score, bank = e.audio.bank, has = bank.has;
+  bank.has = () => false;
+  e.step(game, 5.5);
+  bank.has = has;
+  e.step(game, 0.1);
+  const [first, second] = deck.parts;
+  assert.equal(second.section, 'verse');
+  assert.ok(second.from > first.end);
+  assert.ok(Math.abs(second.start - first.end) < 1e-9);
 });
 
 test('the music rises with the action and settles afterwards', async () => {
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }); e.step(game, 5); assert.equal(e.audio.score.level, 'calm'); const calm = e.audio.score.deck.stems.fire.gain.value;
-  game.enemies = Array.from({ length: 12 }, () => ({ y: 200, type: 'dart' })); game.bullets = Array.from({ length: 20 }, () => ({ x: 1, y: 1, age: 9, kind: 'red' })); e.step(game, 3); assert.equal(e.audio.score.level, 'full'); assert.ok(e.audio.score.deck.stems.fire.gain.value > calm * 3);
-  game.enemies = []; game.bullets = []; e.step(game, 1); assert.equal(e.audio.score.level, 'full', 'does not flap'); e.step(game, 5); assert.equal(e.audio.score.level, 'calm');
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 });
+  e.step(game, 5);
+  assert.equal(e.audio.score.level, 'calm');
+  const calm = e.audio.score.deck.stems.fire.gain.value;
+  game.enemies = Array.from({ length: 12 }, () => ({ y: 200, type: 'dart' }));
+  game.bullets = Array.from({ length: 20 }, () => ({ x: 1, y: 1, age: 9, kind: 'red' }));
+  e.step(game, 3);
+  assert.equal(e.audio.score.level, 'full');
+  assert.ok(e.audio.score.deck.stems.fire.gain.value > calm * 3);
+  game.enemies = [];
+  game.bullets = [];
+  e.step(game, 1);
+  assert.equal(e.audio.score.level, 'full', 'does not flap');
+  e.step(game, 5);
+  assert.equal(e.audio.score.level, 'calm');
 });
 
 test('each boss theme follows the boss phases, then a breath, the fanfare and the next piece in turn', async () => {
   for (const stage of [1, 2, 3, 4, 5]) {
     const { boss: piece } = SECTORS[stage], next = SECTORS[stage + 1].field;
-    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), { phases, order } = MANIFEST.music[piece]; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
-    await e.run(game, 0.5); assert.equal(e.audio.state.piece, piece); assert.equal(e.audio.state.section, order[0]); await e.run(game, 6); assert.equal(e.audio.state.section, phases[1][0]);
-    for (const phase of [2, 3]) { game.boss.phase = phase; await e.run(game, 1); assert.equal(e.audio.state.section, phases[phase][0]); }
-    game.boss = null; for (let i = 0; i < 11; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone'); }
-    game._transition = 0.55; await e.run(game, 0.5); assert.equal(e.audio.score.stinger?.piece, 'clear'); assert.equal(e.audio.state.piece, null);
-    game.stage = stage + 1; game.stageTime = 0; game._transition = 0; await e.run(game, 1); assert.equal(e.audio.state.piece, null, 'the fanfare finishes'); await e.run(game, 4); assert.equal(e.audio.state.piece, next);
+    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }),
+      { phases, order } = MANIFEST.music[piece];
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 0.5);
+    assert.equal(e.audio.state.piece, piece);
+    assert.equal(e.audio.state.section, order[0]);
+    await e.run(game, 6);
+    assert.equal(e.audio.state.section, phases[1][0]);
+    for (const phase of [2, 3]) {
+      game.boss.phase = phase;
+      await e.run(game, 1);
+      assert.equal(e.audio.state.section, phases[phase][0]);
+    }
+    game.boss = null;
+    for (let i = 0; i < 11; i++) {
+      game._transition = 3.5 - i * 0.25;
+      await e.run(game, 0.25);
+      assert.equal(e.audio.score.stinger?.piece === 'clear', false, 'the explosion is left alone');
+    }
+    game._transition = 0.55;
+    await e.run(game, 0.5);
+    assert.equal(e.audio.score.stinger?.piece, 'clear');
+    assert.equal(e.audio.state.piece, null);
+    game.stage = stage + 1;
+    game.stageTime = 0;
+    game._transition = 0;
+    await e.run(game, 1);
+    assert.equal(e.audio.state.piece, null, 'the fanfare finishes');
+    await e.run(game, 4);
+    assert.equal(e.audio.state.piece, next);
   }
 });
 
 test('a boss started cold from the hangar opens with its entrance even when its music arrives late', async () => {
   for (const [stage, { boss: piece }] of Object.entries(SECTORS).map(([k, v]) => [Number(k), v])) {
-    const e = await engine({ screen: 'hangar', stage: 1 }), { bank } = e.audio, game = field({ stage, time: 0, stageTime: 60, practiceStage: stage, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 0 } }), has = bank.has; bank.has = keys => !keys.some(k => k.startsWith('music-' + piece)) && has.call(bank, keys);
-    e.audio.setScreen('play'); game.events = [{ type: 'bossEnter', x: 270, y: 100, value: 1 }]; e.step(game); assert.ok(e.names().includes('boss.enter'), 'the arrival is heard');
-    const wait = async seconds => { for (let i = 0; i < seconds * 4; i++) { game.boss.age += 0.25; await e.run(game, 0.25); } }; await wait(2.5); assert.equal(e.audio.state.piece, null); bank.has = has; await wait(0.25);
-    assert.equal(e.audio.state.piece, piece); assert.equal(e.audio.state.section, MANIFEST.music[piece].order[0]);
+    const e = await engine({ screen: 'hangar', stage: 1 }), { bank } = e.audio,
+      game = field({ stage, time: 0, stageTime: 60, practiceStage: stage, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 0 } }),
+      has = bank.has;
+    bank.has = keys => !keys.some(k => k.startsWith('music-' + piece)) && has.call(bank, keys);
+    e.audio.setScreen('play');
+    game.events = [{ type: 'bossEnter', x: 270, y: 100, value: 1 }];
+    e.step(game);
+    assert.ok(e.names().includes('boss.enter'), 'the arrival is heard');
+    const wait = async seconds => {
+      for (let i = 0; i < seconds * 4; i++) {
+        game.boss.age += 0.25;
+        await e.run(game, 0.25);
+      }
+    };
+    await wait(2.5);
+    assert.equal(e.audio.state.piece, null);
+    bank.has = has;
+    await wait(0.25);
+    assert.equal(e.audio.state.piece, piece);
+    assert.equal(e.audio.state.section, MANIFEST.music[piece].order[0]);
   }
 });
 
 test('sounds that belong to a boss are only held while one is near', async () => {
-  const e = await engine({ stage: 2 }), game = field({ stage: 2, stageTime: 10 }), held = f => e.audio.bank.ready.has(f); await e.run(game, 0.5); assert.ok(held('sfx-weather') && held('amb-harbour') && !held('sfx-boss') && !held('sfx-aurelia') && !held('amb-reef'));
-  game.stageTime = 50; await e.run(game, 0.5); assert.ok(held('sfx-boss') && held('sfx-aurelia') && held('amb-furnace'));
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, stageTime: 10 }), held = f => e.audio.bank.ready.has(f);
+  await e.run(game, 0.5);
+  assert.ok(held('sfx-weather') && held('amb-harbour') && !held('sfx-boss') && !held('sfx-aurelia') && !held('amb-reef'));
+  game.stageTime = 50;
+  await e.run(game, 0.5);
+  assert.ok(held('sfx-boss') && held('sfx-aurelia') && held('amb-furnace'));
 });
 
 test('thunder follows each lightning strike once', async () => {
-  const e = await engine({ stage: 2 }), game = field({ stage: 2, time: 0, stageTime: 0 }), strikes = new Set(), { lightningAt } = await import('../src/timeline.js'), play = e.audio.voices.play; let heard = 0; e.audio.voices.play = function (name, ...rest) { if (name === 'thunder') heard++; return play.call(this, name, ...rest); };
-  for (let i = 0; i < 120; i++) { e.step(game, 0.25); } for (let t = 0; t <= game.time; t += 1 / 60) { const s = lightningAt(t, 2); if (s) strikes.add(s.id); } assert.ok(strikes.size > 2); assert.equal(heard, strikes.size);
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, time: 0, stageTime: 0 }), strikes = new Set(),
+    { lightningAt } = await import('../src/timeline.js'), play = e.audio.voices.play;
+  let heard = 0;
+  e.audio.voices.play = function (name, ...rest) {
+    if (name === 'thunder') heard++;
+    return play.call(this, name, ...rest);
+  };
+  for (let i = 0; i < 120; i++) {
+    e.step(game, 0.25);
+  }
+  for (let t = 0; t <= game.time; t += 1 / 60) {
+    const s = lightningAt(t, 2);
+    if (s) strikes.add(s.id);
+  }
+  assert.ok(strikes.size > 2);
+  assert.equal(heard, strikes.size);
 });
 
 test('ordinary combat never ducks the music; danger and large blasts do', () => {
-  for (const [name, { duck }] of Object.entries(CUES)) if (/^(gun|hit|shot|pick|water|missile|graze)|boom\.(small|medium)|power\.up|squadron/.test(name)) assert.ok(!duck?.music, name);
-  for (const name of ['alert.lane', 'alert.charge', 'player.hit', 'player.lost', 'boom.large', 'boom.boss', 'bomb.nova']) assert.ok(CUES[name].duck.music[0] < -2, name);
+  for (const [name, { duck }] of Object.entries(CUES))
+    if (/^(gun|hit|shot|pick|water|missile|graze)|boom\.(small|medium)|power\.up|squadron/.test(name)) assert.ok(!duck?.music, name);
+  for (const name of ['alert.lane', 'alert.charge', 'player.hit', 'player.lost', 'boom.large', 'boom.boss', 'bomb.nova'])
+    assert.ok(CUES[name].duck.music[0] < -2, name);
 });
 
 test('warnings are few: each has a cooldown and the last hull point is announced once', async () => {
-  const e = await engine(), game = field(), heard = []; const play = e.audio.voices.play; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; };
-  for (let i = 0; i < 20; i++) { send(e, game, { type: 'lane', x: 200, y: 0 }, { type: 'lanceLock', x: 200, y: 90 }); e.step(game, 0.5); } assert.deepEqual([heard.filter(n => n === 'alert.lane').length, heard.filter(n => n === 'alert.charge').length], [2, 20], 'lanes are rare, every lock-on is heard');
-  game.player.hp = 1; e.step(game, 8); assert.equal(heard.filter(n => n === 'critical').length, 1); game.player.hp = 3; e.step(game, 10); game.player.hp = 1; e.step(game, 1); assert.equal(heard.filter(n => n === 'critical').length, 2);
+  const e = await engine(), game = field(), heard = [];
+  const play = e.audio.voices.play;
+  e.audio.voices.play = function (name, ...rest) {
+    const v = play.call(this, name, ...rest);
+    if (v) heard.push(name);
+    return v;
+  };
+  for (let i = 0; i < 20; i++) {
+    send(e, game, { type: 'lane', x: 200, y: 0 }, { type: 'lanceLock', x: 200, y: 90 });
+    e.step(game, 0.5);
+  }
+  assert.deepEqual(
+    [heard.filter(n => n === 'alert.lane').length, heard.filter(n => n === 'alert.charge').length],
+    [2, 20],
+    'lanes are rare, every lock-on is heard',
+  );
+  game.player.hp = 1;
+  e.step(game, 8);
+  assert.equal(heard.filter(n => n === 'critical').length, 1);
+  game.player.hp = 3;
+  e.step(game, 10);
+  game.player.hp = 1;
+  e.step(game, 1);
+  assert.equal(heard.filter(n => n === 'critical').length, 2);
 });
 
 test('rewards never pile up and step back in heavy fighting; a new blast shortens the last', async () => {
-  const e = await engine(), game = field(), rewards = () => e.audio.voices.live.filter(v => v.kind === 'reward' && !v.stopped); for (let i = 0; i < 12; i++) { send(e, game, { type: 'pickup', x: 200, y: 0, value: 'score' }, { type: 'salvageRecover', x: 200, y: 0 }, { type: 'pickup', x: 200, y: 0, value: 'power' }); assert.ok(rewards().length <= 2); e.step(game, 0.05); }
-  const loud = rewards()[0].level.gain.value / 10 ** (rewards()[0].base / 20); game.enemies = Array.from({ length: 14 }, () => ({ y: 200, type: 'dart' })); e.step(game, 4); send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' }); const v = rewards()[0]; assert.ok(v.level.gain.value / 10 ** (v.base / 20) < loud * 0.8);
-  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }); e.step(game, 0.6); const first = e.audio.voices.live.find(q => q.name === 'boom.huge'); send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }); assert.ok(first.stopped);
+  const e = await engine(), game = field(), rewards = () => e.audio.voices.live.filter(v => v.kind === 'reward' && !v.stopped);
+  for (let i = 0; i < 12; i++) {
+    send(
+      e,
+      game,
+      { type: 'pickup', x: 200, y: 0, value: 'score' },
+      { type: 'salvageRecover', x: 200, y: 0 },
+      { type: 'pickup', x: 200, y: 0, value: 'power' },
+    );
+    assert.ok(rewards().length <= 2);
+    e.step(game, 0.05);
+  }
+  const loud = rewards()[0].level.gain.value / 10 ** (rewards()[0].base / 20);
+  game.enemies = Array.from({ length: 14 }, () => ({ y: 200, type: 'dart' }));
+  e.step(game, 4);
+  send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' });
+  const v = rewards()[0];
+  assert.ok(v.level.gain.value / 10 ** (v.base / 20) < loud * 0.8);
+  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' });
+  e.step(game, 0.6);
+  const first = e.audio.voices.live.find(q => q.name === 'boom.huge');
+  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' });
+  assert.ok(first.stopped);
 });
 
 test('the interlude opens on the route chart and hands over on a downbeat', async () => {
-  const e = await engine(), game = field({ time: 58, stageTime: 58 }), still = async s => { for (let i = 0; i < s * 60; i++) { e.ctx.currentTime += 1 / 60; e.audio.update(game, 1 / 60); if (i % 15 === 0) await e.audio.settle(); } };
-  await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); game.boss = null; for (let i = 0; i < 14; i++) { game._transition = 3.5 - i * 0.25; await e.run(game, 0.25); }
-  game.stage = 2; game.stageTime = 0; game._transition = 0; await still(2.4); assert.equal(e.audio.state.piece, 'interlude'); const { deck } = e.audio.score, bar = deck.beat * 4, from = deck.parts[0].start; await e.run(game, 3); assert.equal(e.audio.state.piece, 'sector2');
-  const at = e.audio.score.deck.parts[0].start; assert.ok(Math.abs((at - from) / bar - Math.round((at - from) / bar)) < 1e-6);
+  const e = await engine(),
+    game = field({ time: 58, stageTime: 58 }),
+    still = async s => {
+      for (let i = 0; i < s * 60; i++) {
+        e.ctx.currentTime += 1 / 60;
+        e.audio.update(game, 1 / 60);
+        if (i % 15 === 0) await e.audio.settle();
+      }
+    };
+  await e.run(game, 1);
+  game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+  await e.run(game, 2);
+  game.boss = null;
+  for (let i = 0; i < 14; i++) {
+    game._transition = 3.5 - i * 0.25;
+    await e.run(game, 0.25);
+  }
+  game.stage = 2;
+  game.stageTime = 0;
+  game._transition = 0;
+  await still(2.4);
+  assert.equal(e.audio.state.piece, 'interlude');
+  const { deck } = e.audio.score, bar = deck.beat * 4, from = deck.parts[0].start;
+  await e.run(game, 3);
+  assert.equal(e.audio.state.piece, 'sector2');
+  const at = e.audio.score.deck.parts[0].start;
+  assert.ok(Math.abs((at - from) / bar - Math.round((at - from) / bar)) < 1e-6);
 });
 
 test('Act I closes with its own interlude', async () => {
-  const e = await engine({ stage: 3 }), length = 6.5, game = field({ stage: 3, time: 58, stageTime: 58, _transitionLength: length }), seen = []; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); game.boss = null;
-  for (let left = length; left > 0; left -= 0.25) { game._transition = left; await e.run(game, 0.25); seen.push(e.audio.state.piece); }
-  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 }); e.step(game); seen.push(e.audio.state.piece);
-  for (let i = 0; i < 144; i++) { e.ctx.currentTime += 1 / 60; e.audio.update(game, 1 / 60); if (i % 15 === 0) await e.audio.settle(); seen.push(e.audio.state.piece); } for (let i = 0; i < 24; i++) { await e.run(game, 0.25); seen.push(e.audio.state.piece); }
-  assert.deepEqual(seen.filter((x, i) => x !== seen[i - 1]), [null, 'actbreak', 'sector4']);
+  const e = await engine({ stage: 3 }), length = 6.5,
+    game = field({ stage: 3, time: 58, stageTime: 58, _transitionLength: length }), seen = [];
+  await e.run(game, 1);
+  game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+  await e.run(game, 2);
+  game.boss = null;
+  for (let left = length; left > 0; left -= 0.25) {
+    game._transition = left;
+    await e.run(game, 0.25);
+    seen.push(e.audio.state.piece);
+  }
+  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 });
+  e.step(game);
+  seen.push(e.audio.state.piece);
+  for (let i = 0; i < 144; i++) {
+    e.ctx.currentTime += 1 / 60;
+    e.audio.update(game, 1 / 60);
+    if (i % 15 === 0) await e.audio.settle();
+    seen.push(e.audio.state.piece);
+  }
+  for (let i = 0; i < 24; i++) {
+    await e.run(game, 0.25);
+    seen.push(e.audio.state.piece);
+  }
+  assert.deepEqual(
+    seen.filter((x, i) => x !== seen[i - 1]),
+    [null, 'actbreak', 'sector4'],
+  );
 });
 
 test('beating the last boss leads from the fanfare into the ending, which resolves and stops; practice does not', async () => {
   for (const [practiceStage, piece] of [[0, 'ending'], [6, 'interlude']]) {
-    const e = await engine({ stage: 6 }), game = field({ stage: 6, time: 58, stageTime: 58, practiceStage }); await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 2); assert.equal(e.audio.state.piece, 'sovereign');
-    game.boss = null; game._transitionLength = 9.5; let dawn = null; for (let i = 0; i < 37; i++) { game._transition = 9.5 - i * 0.25; await e.run(game, 0.25); if (e.audio.score.stinger?.piece === 'dawn') dawn ??= i * 0.25; } assert.ok(dawn > 1.5 && dawn < 2.6, 'the sunrise has its own music'); game._transition = 0; game.mode = 'victory'; game.summary = { outcome: 'victory' }; await e.run(game, 2); assert.equal(e.audio.score.stinger?.piece, 'victory'); assert.equal(e.audio.state.piece, null); await e.run(game, 9); assert.equal(e.audio.state.piece, piece);
-    if (piece === 'ending') { const seen = new Set(); for (let i = 0; i < 60; i++) { await e.run(game, 1); seen.add(e.audio.state.section); } assert.deepEqual([...seen], [...MANIFEST.music.ending.order.slice([...seen][0] === 'home' ? 0 : 1), null]); await e.run(game, 20); assert.equal(e.audio.state.piece, null, 'nothing starts after it'); }
+    const e = await engine({ stage: 6 }), game = field({ stage: 6, time: 58, stageTime: 58, practiceStage });
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 2);
+    assert.equal(e.audio.state.piece, 'sovereign');
+    game.boss = null;
+    game._transitionLength = 9.5;
+    let dawn = null;
+    for (let i = 0; i < 37; i++) {
+      game._transition = 9.5 - i * 0.25;
+      await e.run(game, 0.25);
+      if (e.audio.score.stinger?.piece === 'dawn') dawn ??= i * 0.25;
+    }
+    assert.ok(dawn > 1.5 && dawn < 2.6, 'the sunrise has its own music');
+    game._transition = 0;
+    game.mode = 'victory';
+    game.summary = { outcome: 'victory' };
+    await e.run(game, 2);
+    assert.equal(e.audio.score.stinger?.piece, 'victory');
+    assert.equal(e.audio.state.piece, null);
+    await e.run(game, 9);
+    assert.equal(e.audio.state.piece, piece);
+    if (piece === 'ending') {
+      const seen = new Set();
+      for (let i = 0; i < 60; i++) {
+        await e.run(game, 1);
+        seen.add(e.audio.state.section);
+      }
+      assert.deepEqual([...seen], [...MANIFEST.music.ending.order.slice([...seen][0] === 'home' ? 0 : 1), null]);
+      await e.run(game, 20);
+      assert.equal(e.audio.state.piece, null, 'nothing starts after it');
+    }
   }
 });
 
 test('a held trigger opens, settles into a darker run, opens again on contact or a power rise, and rings out on release', async () => {
-  const e = await engine(), game = field(), gun = n => e.audio.voices.live.filter(v => v.name === 'gun.kestrel' + n && !v.stopped), level = v => 20 * Math.log10(v.level.gain.value) - v.base;
-  const fire = (seconds, ...also) => { for (let i = 0; i < seconds * 10; i++) { send(e, game, { type: 'shoot', x: 270, y: 700 }, ...also); e.step(game, 5 / 60); } };
-  fire(0.2); assert.equal(gun('').length, 1); const [front] = gun('.loop'), [run] = gun('.run'); assert.ok(front.source.loop && run.source.loop); assert.ok(level(front) > -1 && level(run) < -20, 'bright at first');
-  fire(3); assert.equal(gun('').length, 0, 'the opening shot is not repeated'); assert.deepEqual([gun('.loop'), gun('.run')], [[front], [run]]); assert.ok(level(front) < -30 && level(run) > -3, 'then settled');
-  const hit = { type: 'bossArmorHit', x: 270, y: 200, value: 'boss' }; fire(0.1, hit); assert.ok(level(front) > -6, 'contact opens it'); fire(3, hit); assert.ok(level(front) < -30, 'constant contact does not');
-  fire(0.1, { type: 'powerUp', x: 270, y: 700, value: 3 }); assert.ok(level(front) > -1, 'a power rise opens it'); game.player.level = 8; fire(0.3); assert.ok(front.stopped); assert.equal(gun('.loop.hi').length, 1);
-  game.tempo = 0; e.step(game, 0.4); assert.equal(gun('.loop.hi').length, 1, 'a hit-stop does not let go'); game.tempo = 1; e.step(game, 0.3); assert.equal(gun('.loop.hi').length + gun('.run').length, 0); assert.equal(gun('.tail').length, 1);
-  fire(0.3); assert.equal(gun('').length, 1, 'pulling again starts with a shot'); game.mode = 'paused'; e.audio.setScreen('pause'); e.step(game); assert.ok(e.audio.voices.live.every(v => v.stopped), 'pausing cuts the gun without a tail');
+  const e = await engine(), game = field(),
+    gun = n => e.audio.voices.live.filter(v => v.name === 'gun.kestrel' + n && !v.stopped),
+    level = v => 20 * Math.log10(v.level.gain.value) - v.base;
+  const fire = (seconds, ...also) => {
+    for (let i = 0; i < seconds * 10; i++) {
+      send(e, game, { type: 'shoot', x: 270, y: 700 }, ...also);
+      e.step(game, 5 / 60);
+    }
+  };
+  fire(0.2);
+  assert.equal(gun('').length, 1);
+  const [front] = gun('.loop'), [run] = gun('.run');
+  assert.ok(front.source.loop && run.source.loop);
+  assert.ok(level(front) > -1 && level(run) < -20, 'bright at first');
+  fire(3);
+  assert.equal(gun('').length, 0, 'the opening shot is not repeated');
+  assert.deepEqual([gun('.loop'), gun('.run')], [[front], [run]]);
+  assert.ok(level(front) < -30 && level(run) > -3, 'then settled');
+  const hit = { type: 'bossArmorHit', x: 270, y: 200, value: 'boss' };
+  fire(0.1, hit);
+  assert.ok(level(front) > -6, 'contact opens it');
+  fire(3, hit);
+  assert.ok(level(front) < -30, 'constant contact does not');
+  fire(0.1, { type: 'powerUp', x: 270, y: 700, value: 3 });
+  assert.ok(level(front) > -1, 'a power rise opens it');
+  game.player.level = 8;
+  fire(0.3);
+  assert.ok(front.stopped);
+  assert.equal(gun('.loop.hi').length, 1);
+  game.tempo = 0;
+  e.step(game, 0.4);
+  assert.equal(gun('.loop.hi').length, 1, 'a hit-stop does not let go');
+  game.tempo = 1;
+  e.step(game, 0.3);
+  assert.equal(gun('.loop.hi').length + gun('.run').length, 0);
+  assert.equal(gun('.tail').length, 1);
+  fire(0.3);
+  assert.equal(gun('').length, 1, 'pulling again starts with a shot');
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.ok(
+    e.audio.voices.live.every(v => v.stopped),
+    'pausing cuts the gun without a tail',
+  );
 });
 
 test('near misses are placed beside the ship, medals climb, and repeated hits step back', async () => {
-  const e = await engine(), game = field(), last = n => e.audio.voices.live.filter(v => v.name === n).at(-1), rates = [], gains = [];
-  send(e, game, { type: 'brush', x: 262, y: 700, value: 0.9 }); assert.ok(last('brush').pan.pan.value < -0.5); await e.run(game, 0.5); send(e, game, { type: 'brush', x: 278, y: 700, value: 0.1 }); assert.ok(last('brush').pan.pan.value > 0.5);
-  for (let i = 0; i < 8; i++) { send(e, game, { type: 'medal', x: 270, y: 700, value: 1 }); rates.push(last('medal').source.playbackRate.value); e.step(game, 0.07); } const mean = list => list.reduce((x, y) => x + y) / list.length; assert.ok(mean(rates.slice(4)) > mean(rates.slice(0, 4)) * 1.2 && Math.max(...rates) === rates.at(-1), 'a chain climbs');
-  e.step(game, 1); send(e, game, { type: 'medal', x: 270, y: 700, value: 1 }); assert.equal(last('medal').source.playbackRate.value, rates[0], 'a new chain starts low');
-  for (let i = 0; i < 12; i++) { send(e, game, { type: 'bossArmorHit', x: 270, y: 100, value: 'boss' }); gains.push(last('hit.armour').level.gain.value / 10 ** (last('hit.armour').base / 20)); e.step(game, 0.14); } assert.ok(Math.max(...gains.slice(6)) < 0.85 && gains[0] > 0.5);
+  const e = await engine(), game = field(), last = n => e.audio.voices.live.filter(v => v.name === n).at(-1), rates = [],
+    gains = [];
+  send(e, game, { type: 'brush', x: 262, y: 700, value: 0.9 });
+  assert.ok(last('brush').pan.pan.value < -0.5);
+  await e.run(game, 0.5);
+  send(e, game, { type: 'brush', x: 278, y: 700, value: 0.1 });
+  assert.ok(last('brush').pan.pan.value > 0.5);
+  for (let i = 0; i < 8; i++) {
+    send(e, game, { type: 'medal', x: 270, y: 700, value: 1 });
+    rates.push(last('medal').source.playbackRate.value);
+    e.step(game, 0.07);
+  }
+  const mean = list => list.reduce((x, y) => x + y) / list.length;
+  assert.ok(mean(rates.slice(4)) > mean(rates.slice(0, 4)) * 1.2 && Math.max(...rates) === rates.at(-1), 'a chain climbs');
+  e.step(game, 1);
+  send(e, game, { type: 'medal', x: 270, y: 700, value: 1 });
+  assert.equal(last('medal').source.playbackRate.value, rates[0], 'a new chain starts low');
+  for (let i = 0; i < 12; i++) {
+    send(e, game, { type: 'bossArmorHit', x: 270, y: 100, value: 'boss' });
+    gains.push(last('hit.armour').level.gain.value / 10 ** (last('hit.armour').base / 20));
+    e.step(game, 0.14);
+  }
+  assert.ok(Math.max(...gains.slice(6)) < 0.85 && gains[0] > 0.5);
 });
 
 test('a boss comes apart in stages on the game clock, ends on one great blast, and leaves room before the fanfare', async () => {
-  for (const [stage, length] of BOSS_INTERLUDE.slice(0, 6).entries()) if (stage) {
-    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 }; await e.run(game, 1);
-    e.audio.voices.play = function (name, ...rest) { if (name !== 'thunder') heard.push([name, length - game._transition]); return play.call(this, name, ...rest); };
-    game.boss = null; game._transitionLength = game._transition = length; send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 }); e.step(game, 1); assert.deepEqual(heard.map(h => h[0]), ['boom.boss'], 'held while the game holds');
-    let clear = null; while (game._transition > 0.1) { game._transition -= 1 / 60; e.step(game); await e.audio.settle(); if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition; }
-    const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'), after = Math.max(end, ...bursts); assert.ok(bursts.length >= 4 && (stage === 4 || end > 1.1)); assert.ok(heard.length > bursts.length + 2, 'and in its own way'); assert.deepEqual(heard.map(h => h[1]), heard.map(h => h[1]).sort((a, b) => a - b)); assert.ok(clear - after > 1.2 && clear < length - 2.4, 'then quiet, then a fanfare that has time to finish');
+  for (const stage of STAGES.slice(0, 5)) {
+    const length = interludeAfter(stage);
+    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play;
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 1);
+    e.audio.voices.play = function (name, ...rest) {
+      if (name !== 'thunder') heard.push([name, length - game._transition]);
+      return play.call(this, name, ...rest);
+    };
+    game.boss = null;
+    game._transitionLength = game._transition = length;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 });
+    e.step(game, 1);
+    assert.deepEqual(
+      heard.map(h => h[0]),
+      ['boom.boss'],
+      'held while the game holds',
+    );
+    let clear = null;
+    while (game._transition > 0.1) {
+      game._transition -= 1 / 60;
+      e.step(game);
+      await e.audio.settle();
+      if (e.audio.score.stinger?.piece === 'clear') clear ??= length - game._transition;
+    }
+    const bursts = heard.filter(h => h[0] === 'boss.burst').map(h => h[1]), [, end] = heard.find(h => h[0] === 'boss.end'),
+      after = Math.max(end, ...bursts);
+    assert.ok(bursts.length >= 4 && (stage === 4 || end > 1.1));
+    assert.ok(heard.length > bursts.length + 2, 'and in its own way');
+    assert.deepEqual(
+      heard.map(h => h[1]),
+      heard.map(h => h[1]).sort((a, b) => a - b),
+    );
+    assert.ok(clear - after > 1.2 && clear < length - 2.4, 'then quiet, then a fanfare that has time to finish');
   }
-  const e = await engine(), game = field(); game.boss = null; game._transition = game._transitionLength = 3.5; send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 }); game._transition = 0; e.step(game); assert.equal(e.audio.sounds.falling, null, 'a skipped interlude drops the rest');
+  const e = await engine(), game = field();
+  game.boss = null;
+  game._transition = game._transitionLength = 3.5;
+  send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 });
+  game._transition = 0;
+  e.step(game);
+  assert.equal(e.audio.sounds.falling, null, 'a skipped interlude drops the rest');
 });
 
 test('bosses say what they are about to fire, and an aimed volley says so in every fight', async () => {
-  const aimed = { 1: [{ phase: 1, tell: 'blr' }, { phase: 1, tell: 'b' }], 2: [{ phase: 1, tell: 'lrt' }, { phase: 1, tell: 'lr' }], 3: [{ phase: 1, tell: 'es' }, { phase: 1, tell: 'e' }], 4: [{ phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 0 }, { phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 2 }], 5: [{ phase: 1, fireAt: 9.9, salvo: 1, baysAlive: 1 }, { phase: 1, fireAt: 9.9, salvo: 0, baysAlive: 1 }], 6: [{ phase: 2, mirrorAt: 9.9, volley2: 2 }, { phase: 2, mirrorAt: 9.9, volley2: 0 }] };
-  for (const [stage, cases] of Object.entries(aimed)) for (const [i, state] of cases.entries()) {
-    const e = await engine({ stage: Number(stage) }), game = field({ stage: Number(stage), stageTime: 60, boss: { x: 270, y: 150, hp: 100, age: 9, phase: 1 } }); await e.run(game, 0.5); const before = e.names().length; Object.assign(game.boss, state, { age: 9.5 }); e.step(game); e.step(game);
-    const said = e.names().slice(before); assert.equal(said.filter(n => n === 'alert.aim').length, i ? 0 : 1, stage + ' aim'); assert.equal(said.filter(n => n.startsWith(SECTORS[stage].boss + '.')).length > 0, true, stage + ' tell');
-  }
+  const aimed = {
+    1: [{ phase: 1, tell: 'blr' }, { phase: 1, tell: 'b' }],
+    2: [{ phase: 1, tell: 'lrt' }, { phase: 1, tell: 'lr' }],
+    3: [{ phase: 1, tell: 'es' }, { phase: 1, tell: 'e' }],
+    4: [{ phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 0 }, { phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 2 }],
+    5: [{ phase: 1, fireAt: 9.9, salvo: 1, baysAlive: 1 }, { phase: 1, fireAt: 9.9, salvo: 0, baysAlive: 1 }],
+    6: [{ phase: 2, mirrorAt: 9.9, volley2: 2 }, { phase: 2, mirrorAt: 9.9, volley2: 0 }],
+  };
+  for (const [stage, cases] of Object.entries(aimed))
+    for (const [i, state] of cases.entries()) {
+      const e = await engine({ stage: Number(stage) }),
+        game = field({ stage: Number(stage), stageTime: 60, boss: { x: 270, y: 150, hp: 100, age: 9, phase: 1 } });
+      await e.run(game, 0.5);
+      const before = e.names().length;
+      Object.assign(game.boss, state, { age: 9.5 });
+      e.step(game);
+      e.step(game);
+      const said = e.names().slice(before);
+      assert.equal(said.filter(n => n === 'alert.aim').length, i ? 0 : 1, stage + ' aim');
+      assert.equal(said.filter(n => n.startsWith(SECTORS[stage].boss + '.')).length > 0, true, stage + ' tell');
+    }
 });
 
 test('a mid-boss winds up once before each heavy blow, and dives are called as they are marked', async () => {
-  const e = await engine({ stage: 2 }), mini = { type: 'mini', x: 270, y: 200, age: 4, fireAt: 6, volley: 0 }, game = field({ stage: 2, stageTime: 20, enemies: [mini], tells: [] }), heard = [], play = e.audio.voices.play, count = n => heard.filter(x => x === n).length; e.audio.voices.play = function (name, ...rest) { const v = play.call(this, name, ...rest); if (v) heard.push(name); return v; }; await e.run(game, 0.5); assert.equal(count('dropforge.tell'), 1, 'arrival');
-  await e.run(game, 2); Object.assign(mini, { volley: 1, age: 5.4 }); e.step(game); e.step(game); assert.equal(count('dropforge.tell'), 2); mini.volley = 2; e.step(game); assert.equal(count('dropforge.fire'), 1);
-  game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 }); e.step(game); e.step(game); assert.deepEqual([count('alert.climb'), count('alert.dive')], [1, 1]);
+  const e = await engine({ stage: 2 }), mini = { type: 'mini', x: 270, y: 200, age: 4, fireAt: 6, volley: 0 },
+    game = field({ stage: 2, stageTime: 20, enemies: [mini], tells: [] }), heard = [], play = e.audio.voices.play,
+    count = n => heard.filter(x => x === n).length;
+  e.audio.voices.play = function (name, ...rest) {
+    const v = play.call(this, name, ...rest);
+    if (v) heard.push(name);
+    return v;
+  };
+  await e.run(game, 0.5);
+  assert.equal(count('dropforge.tell'), 1, 'arrival');
+  await e.run(game, 2);
+  Object.assign(mini, { volley: 1, age: 5.4 });
+  e.step(game);
+  e.step(game);
+  assert.equal(count('dropforge.tell'), 2);
+  mini.volley = 2;
+  e.step(game);
+  assert.equal(count('dropforge.fire'), 1);
+  game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 });
+  e.step(game);
+  e.step(game);
+  assert.deepEqual([count('alert.climb'), count('alert.dive')], [1, 1]);
 });
 
 test('armour drains, cracks twice and breaks in its own voice', async () => {
   for (const stage of [1, 2, 3]) {
-    const e = await engine({ stage }), plate = { hp: 100, span: 9, left: 1, cracks: 0 }, game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9, guard: true, plate } }), { count } = listen(e); await e.run(game, 0.5);
-    send(e, game, { type: 'bossGuard', x: 270, y: 150, value: 1 }); assert.equal(count(stage === 2 ? 'aurelia.doors' : 'boss.guard'), 1);
-    const pitch = left => { plate.left = left; send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' }); const { value } = e.audio.voices.live.filter(v => v.name === 'plate.hit').at(-1).source.playbackRate; e.step(game, 0.4); return value; };
-    assert.ok(pitch(0.1) > pitch(1) * 1.15, 'the steel rings higher as it goes'); assert.equal(count('hit.armour'), 0);
-    for (const value of [1, 2]) { send(e, game, { type: 'plateCrack', x: 270, y: 150, value }); e.step(game, 0.6); } assert.equal(count('plate.crack'), 2); assert.equal(count('aurelia.craze'), stage === 2 ? 2 : 0);
-    game.boss.plate = null; send(e, game, { type: 'plateBreak', x: 270, y: 150, value: 1 }, { type: 'bossGuardEnd', x: 270, y: 150, value: 1 }, { type: 'bossPhase', x: 270, y: 150, value: 2 }); assert.deepEqual([count('plate.break'), count('boss.phase')], [1, 1]);
-    send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' }); assert.equal(count('hit.armour'), 1);
+    const e = await engine({ stage }), plate = { hp: 100, span: 9, left: 1, cracks: 0 },
+      game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9, guard: true, plate } }),
+      { count } = listen(e);
+    await e.run(game, 0.5);
+    send(e, game, { type: 'bossGuard', x: 270, y: 150, value: 1 });
+    assert.equal(count(stage === 2 ? 'aurelia.doors' : 'boss.guard'), 1);
+    const pitch = left => {
+      plate.left = left;
+      send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' });
+      const { value } = e.audio.voices.live.filter(v => v.name === 'plate.hit').at(-1).source.playbackRate;
+      e.step(game, 0.4);
+      return value;
+    };
+    assert.ok(pitch(0.1) > pitch(1) * 1.15, 'the steel rings higher as it goes');
+    assert.equal(count('hit.armour'), 0);
+    for (const value of [1, 2]) {
+      send(e, game, { type: 'plateCrack', x: 270, y: 150, value });
+      e.step(game, 0.6);
+    }
+    assert.equal(count('plate.crack'), 2);
+    assert.equal(count('aurelia.craze'), stage === 2 ? 2 : 0);
+    game.boss.plate = null;
+    send(
+      e,
+      game,
+      { type: 'plateBreak', x: 270, y: 150, value: 1 },
+      { type: 'bossGuardEnd', x: 270, y: 150, value: 1 },
+      { type: 'bossPhase', x: 270, y: 150, value: 2 },
+    );
+    assert.deepEqual([count('plate.break'), count('boss.phase')], [1, 1]);
+    send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' });
+    assert.equal(count('hit.armour'), 1);
   }
 });
 
 test('late phases do not wind up aloud before every volley', async () => {
   for (const stage of [2, 3]) {
-    const e = await engine({ stage }), game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9 } }), tell = SECTORS[stage].boss + '.tell'; await e.run(game, 0.5); const { count } = listen(e), said = {};
-    for (const phase of [1, 3]) { const before = [count(tell), count('alert.aim')]; game.boss.phase = phase; for (let i = 0; i < 12; i++) { game.boss.tell = stage === 2 ? 'lt' : 'es'; e.step(game, 0.35); game.boss.tell = null; e.step(game, 0.35); game.boss.age += 0.7; } said[phase] = [count(tell) - before[0], count('alert.aim') - before[1]]; }
+    const e = await engine({ stage }),
+      game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9 } }),
+      tell = SECTORS[stage].boss + '.tell';
+    await e.run(game, 0.5);
+    const { count } = listen(e), said = {};
+    for (const phase of [1, 3]) {
+      const before = [count(tell), count('alert.aim')];
+      game.boss.phase = phase;
+      for (let i = 0; i < 12; i++) {
+        game.boss.tell = stage === 2 ? 'lt' : 'es';
+        e.step(game, 0.35);
+        game.boss.tell = null;
+        e.step(game, 0.35);
+        game.boss.age += 0.7;
+      }
+      said[phase] = [count(tell) - before[0], count('alert.aim') - before[1]];
+    }
     assert.deepEqual(said, { 1: [12, 12], 3: [3, 4] });
   }
 });
 
 test('only the heavy volleys have a signature, and not every one in a row', async () => {
-  const e = await engine(), game = field(), { count } = listen(e), fan = n => { game.bullets = Array.from({ length: n }, (_, i) => ({ x: 200 + i * 8, y: 100, age: 0, kind: 'amber' })); e.step(game); game.bullets = []; };
-  fan(7); assert.deepEqual([count('shot.fan'), count('shot.volley')], [1, 0]); fan(20); fan(20); assert.equal(count('shot.volley'), 1); e.step(game, 1.2); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 9 }; fan(20); assert.equal(count('shot.volley'), 2);
-  e.step(game, 1.2); send(e, game, { type: 'lane', x: 270, y: 0, value: 0 }); fan(20); assert.equal(count('shot.volley'), 2, 'the lane warning has the floor');
+  const e = await engine(),
+    game = field(),
+    { count } = listen(e),
+    fan = n => {
+      game.bullets = Array.from({ length: n }, (_, i) => ({ x: 200 + i * 8, y: 100, age: 0, kind: 'amber' }));
+      e.step(game);
+      game.bullets = [];
+    };
+  fan(7);
+  assert.deepEqual([count('shot.fan'), count('shot.volley')], [1, 0]);
+  fan(20);
+  fan(20);
+  assert.equal(count('shot.volley'), 1);
+  e.step(game, 1.2);
+  game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 9 };
+  fan(20);
+  assert.equal(count('shot.volley'), 2);
+  e.step(game, 1.2);
+  send(e, game, { type: 'lane', x: 270, y: 0, value: 0 });
+  fan(20);
+  assert.equal(count('shot.volley'), 2, 'the lane warning has the floor');
 });
 
 test('stamps land in the voice of what they stamp, and medals finish a route with their own call', async () => {
-  const e = await engine(), game = field(), rates = {}; for (const name of ['cleared', 'new-record', 'lost', 'grade-s', 'grade-a', 'grade-b', 'grade-c', 'grade-d']) { e.audio.stamped(name); rates[name] = e.audio.voices.live.at(-1).source.playbackRate.value; assert.equal(e.audio.voices.live.at(-1).name, 'stamp'); e.step(game, 0.6); }
-  assert.ok(rates['grade-s'] < rates['grade-b'] && rates['grade-b'] < rates['grade-d'] && rates.lost < rates.cleared); send(e, game, { type: 'routeBonus', x: 200, y: 300, value: 9 }); assert.ok(e.names().includes('route')); new AudioEngine().stamped('cleared');
+  const e = await engine(), game = field(), rates = {};
+  for (const name of ['cleared', 'new-record', 'lost', 'grade-s', 'grade-a', 'grade-b', 'grade-c', 'grade-d']) {
+    e.audio.stamped(name);
+    rates[name] = e.audio.voices.live.at(-1).source.playbackRate.value;
+    assert.equal(e.audio.voices.live.at(-1).name, 'stamp');
+    e.step(game, 0.6);
+  }
+  assert.ok(rates['grade-s'] < rates['grade-b'] && rates['grade-b'] < rates['grade-d'] && rates.lost < rates.cleared);
+  send(e, game, { type: 'routeBonus', x: 200, y: 300, value: 9 });
+  assert.ok(e.names().includes('route'));
+  new AudioEngine().stamped('cleared');
 });
 
 test('gulls cry where the flocks are drawn, and over the ending with the sea', async () => {
-  const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json'))); for (const stage of [1, 2]) { const { loop, life } = layouts['world/sector' + stage]; assert.deepEqual(FLOCKS[stage], { loop, at: life.filter(l => l.sprite === 'gull').map(l => [l.x, l.y]) }); }
+  const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json')));
+  for (const stage of [1, 2]) {
+    arrange('world/sector' + stage, layouts['world/sector' + stage]);
+  }
   assert.deepEqual([criesAt(3, 0), criesAt(1, 0).length, criesAt(1, 1000).length], [[], 1, 0]);
-  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e); for (let i = 0; i < 360; i++) { game.scroll += 137 / 60; e.step(game); } assert.equal(count('gull'), 2);
-  const sea = () => e.audio.scape.loops.get('reef').db; game.mode = 'gameover'; game.summary = { outcome: 'gameover' }; e.audio.setScreen('end'); await e.run(game, 6); const far = sea(), before = count('gull'); game.mode = 'victory'; game.summary.outcome = 'victory'; await e.run(game, 14); assert.ok(sea() > far + 6); assert.equal(count('gull') - before, 2);
+  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e);
+  for (let i = 0; i < 360; i++) {
+    game.scroll += 137 / 60;
+    e.step(game);
+  }
+  assert.equal(count('gull'), 2);
+  const sea = () => e.audio.scape.loops.get('reef').db;
+  game.mode = 'gameover';
+  game.summary = { outcome: 'gameover' };
+  e.audio.setScreen('end');
+  await e.run(game, 6);
+  const far = sea(), before = count('gull');
+  game.mode = 'victory';
+  game.summary.outcome = 'victory';
+  await e.run(game, 14);
+  assert.ok(sea() > far + 6);
+  assert.equal(count('gull') - before, 2);
 });
 
 test('the two phase breaks are different sounds', async () => {
-  const e = await engine(), game = field({ boss: { x: 270, y: 150, hp: 100, phase: 2, age: 9 } }); await e.run(game, 1); send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 2 }); assert.ok(e.names().includes('boss.phase') && !e.names().includes('boss.last')); e.step(game, 3); send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 3 }); assert.ok(e.names().includes('boss.last')); assert.ok(CUES['boss.last'].level > CUES['boss.phase'].level);
+  const e = await engine(), game = field({ boss: { x: 270, y: 150, hp: 100, phase: 2, age: 9 } });
+  await e.run(game, 1);
+  send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 2 });
+  assert.ok(e.names().includes('boss.phase') && !e.names().includes('boss.last'));
+  e.step(game, 3);
+  send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 3 });
+  assert.ok(e.names().includes('boss.last'));
+  assert.ok(CUES['boss.last'].level > CUES['boss.phase'].level);
 });
 
 test('a hit-stop is not mistaken for the route chart', async () => {
-  const e = await engine({ stage: 3 }), game = field({ stage: 3, stageTime: 20 }); await e.run(game, 1); game.tempo = 0; e.audio.update(game, 1 / 60); assert.equal(e.audio.state.still, false); game.tempo = 1; e.audio.update(game, 1 / 60); assert.equal(e.audio.state.still, true);
+  const e = await engine({ stage: 3 }), game = field({ stage: 3, stageTime: 20 });
+  await e.run(game, 1);
+  game.tempo = 0;
+  e.audio.update(game, 1 / 60);
+  assert.equal(e.audio.state.still, false);
+  game.tempo = 1;
+  e.audio.update(game, 1 / 60);
+  assert.equal(e.audio.state.still, true);
 });
 
 test('music that was starved of data picks up again when it arrives', async () => {
-  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, has = bank.has; await e.run(game, 2); bank.has = () => false; e.step(game, 14); bank.has = has; await e.run(game, 1); assert.equal(e.audio.state.piece, 'sector1'); assert.ok(e.audio.score.deck.parts.at(-1).end > e.ctx.currentTime);
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, has = bank.has;
+  await e.run(game, 2);
+  bank.has = () => false;
+  e.step(game, 14);
+  bank.has = has;
+  await e.run(game, 1);
+  assert.equal(e.audio.state.piece, 'sector1');
+  assert.ok(e.audio.score.deck.parts.at(-1).end > e.ctx.currentTime);
 });
 
 test('a stage beyond the score gets the interlude instead of bare wind', async () => {
-  const e = await engine({ stage: 7 }), game = field({ stage: 7 }), warn = console.warn, seen = []; console.warn = (...a) => seen.push(a); try { e.step(game, 2); send(e, game, { type: 'shoot', x: 270, y: 700 }); } finally { console.warn = warn; }
-  assert.deepEqual(seen, []); assert.equal(e.audio.state.piece, 'interlude'); assert.ok(Number.isFinite(e.audio.state.barPhase)); assert.ok(e.names().includes('gun.kestrel'));
+  const e = await engine({ stage: 7 }), game = field({ stage: 7 }), warn = console.warn, seen = [];
+  console.warn = (...a) => seen.push(a);
+  try {
+    e.step(game, 2);
+    send(e, game, { type: 'shoot', x: 270, y: 700 });
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(seen, []);
+  assert.equal(e.audio.state.piece, 'interlude');
+  assert.ok(Number.isFinite(e.audio.state.barPhase));
+  assert.ok(e.names().includes('gun.kestrel'));
   for (const stage of Object.keys(SECTORS)) for (const file of filesFor(stage)) assert.ok(MANIFEST.files[file]);
 });
 
 test('music, effects and ambience have separate levels; mute silences everything', async () => {
-  const { audio } = await engine(), m = audio.mixer; audio.setLevels(0, 1, 0); assert.deepEqual([m.music.gain.value, m.ambience.gain.value], [0, 0]); assert.ok(m.effects.gain.value > 0 && m.ui.gain.value > 0);
-  audio.setLevels(1, 0, 1); assert.equal(m.effects.gain.value, 0); assert.ok(m.music.gain.value > 0 && m.ambience.gain.value > 0); audio.setLevels('x', NaN, 7); assert.ok(Number.isFinite(m.music.gain.value));
-  assert.equal(audio.toggleMute(), true); assert.equal(m.master.gain.value, 0); assert.equal(audio.toggleMute(), false); assert.equal(m.master.gain.value, 1);
+  const { audio } = await engine(), m = audio.mixer;
+  audio.setLevels(0, 1, 0);
+  assert.deepEqual([m.music.gain.value, m.ambience.gain.value], [0, 0]);
+  assert.ok(m.effects.gain.value > 0 && m.ui.gain.value > 0);
+  audio.setLevels(1, 0, 1);
+  assert.equal(m.effects.gain.value, 0);
+  assert.ok(m.music.gain.value > 0 && m.ambience.gain.value > 0);
+  audio.setLevels('x', NaN, 7);
+  assert.ok(Number.isFinite(m.music.gain.value));
+  assert.equal(audio.toggleMute(), true);
+  assert.equal(m.master.gain.value, 0);
+  assert.equal(audio.toggleMute(), false);
+  assert.equal(m.master.gain.value, 1);
 });
 
 test('pausing stops effects, dims the music and lets the interface through', async () => {
-  const e = await engine(), game = field(); send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }); const loud = e.audio.mixer.music.gain.value; game.mode = 'paused'; e.audio.setScreen('pause'); e.step(game);
-  assert.equal(e.audio.mixer.gate.gain.value, 0); assert.ok(e.audio.mixer.music.gain.value > 0 && e.audio.mixer.music.gain.value < loud); e.audio.ui('confirm'); assert.ok(e.audio.voices.live.some(v => v.name === 'ui.confirm' && !v.stopped));
+  const e = await engine(), game = field();
+  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' });
+  const loud = e.audio.mixer.music.gain.value;
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.equal(e.audio.mixer.gate.gain.value, 0);
+  assert.ok(e.audio.mixer.music.gain.value > 0 && e.audio.mixer.music.gain.value < loud);
+  e.audio.ui('confirm');
+  assert.ok(e.audio.voices.live.some(v => v.name === 'ui.confirm' && !v.stopped));
 });
 
 test('unlock makes one context, retries after a refusal and reports nothing playable without Web Audio', async () => {
-  const quiet = console.warn; console.warn = () => {}; Context.made = []; globalThis.AudioContext = class extends Context { constructor() { super(); this.refuse = true; } };
-  try { const audio = new AudioEngine(); await Promise.all([audio.unlock(), audio.unlock()]); assert.equal(Context.made.length, 1); assert.equal(audio.ctx.state, 'suspended'); audio.ctx.refuse = false; await audio.unlock(); assert.equal(audio.ctx.state, 'running'); assert.equal(Context.made.length, 1); }
-  finally { delete globalThis.AudioContext; console.warn = quiet; }
-  const bare = new AudioEngine(); await bare.unlock(); bare.update(field(), 0.016); bare.ui('confirm'); bare.setLevels(1, 1, 1); bare.setScreen('play'); assert.equal(bare.ready, false);
+  const quiet = console.warn;
+  console.warn = () => {};
+  Context.made = [];
+  globalThis.AudioContext = class extends Context {
+    constructor() {
+      super();
+      this.refuse = true;
+    }
+  };
+  try {
+    const audio = new AudioEngine();
+    await Promise.all([audio.unlock(), audio.unlock()]);
+    assert.equal(Context.made.length, 1);
+    assert.equal(audio.ctx.state, 'suspended');
+    audio.ctx.refuse = false;
+    await audio.unlock();
+    assert.equal(audio.ctx.state, 'running');
+    assert.equal(Context.made.length, 1);
+  } finally {
+    delete globalThis.AudioContext;
+    console.warn = quiet;
+  }
+  const bare = new AudioEngine();
+  await bare.unlock();
+  bare.update(field(), 0.016);
+  bare.ui('confirm');
+  bare.setLevels(1, 1, 1);
+  bare.setScreen('play');
+  assert.equal(bare.ready, false);
 });
 
 test('a file that cannot be loaded costs only its own sound', async () => {
-  const warn = console.warn; let warned = 0; console.warn = () => { warned++; };
-  try { const e = await engine(); e.step(field()); for (const f of ['sfx-wide', keysOf('sector1', 'intro')[1]]) { e.audio.bank.ready.delete(f); e.audio.bank.failed.add(f); } e.audio.score.restart(e.ctx.currentTime); const game = field({ time: 6 }); send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }, { type: 'shoot', x: 270, y: 700 }); assert.ok(e.names().includes('gun.kestrel')); e.step(game, 1); assert.equal(e.audio.state.piece, 'sector1'); } finally { console.warn = warn; }
+  const warn = console.warn;
+  let warned = 0;
+  console.warn = () => {
+    warned++;
+  };
+  try {
+    const e = await engine();
+    e.step(field());
+    for (const f of ['sfx-wide', keysOf('sector1', 'intro')[1]]) {
+      e.audio.bank.ready.delete(f);
+      e.audio.bank.failed.add(f);
+    }
+    e.audio.score.restart(e.ctx.currentTime);
+    const game = field({ time: 6 });
+    send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }, { type: 'shoot', x: 270, y: 700 });
+    assert.ok(e.names().includes('gun.kestrel'));
+    e.step(game, 1);
+    assert.equal(e.audio.state.piece, 'sector1');
+  } finally {
+    console.warn = warn;
+  }
   assert.equal(warned, 0);
 });
 
 test('the sync pulse finds the start of a file whatever padding the decoder adds', () => {
   const { sync } = MANIFEST;
-  for (const rate of [44100, 48000]) for (const pad of [0, 1105, 2257.4, 4514]) {
-    const x = new Float32Array(16000); for (let i = 0; i < x.length; i++) { const t = (i - pad) / rate - sync.at; if (t >= 0 && t <= sync.length) x[i] = 0.7 * Math.sin(Math.PI * t / sync.length) ** 2 * Math.sin(2 * Math.PI * (1400 * t + 110000 * t * t)); }
-    assert.ok(Math.abs(findStart(x, rate) * rate - pad) < 0.1, rate + ' ' + pad);
-  }
+  for (const rate of [44100, 48000])
+    for (const pad of [0, 1105, 2257.4, 4514]) {
+      const x = new Float32Array(16000);
+      for (let i = 0; i < x.length; i++) {
+        const t = (i - pad) / rate - sync.at;
+        if (t >= 0 && t <= sync.length) x[i] = 0.7 * Math.sin((Math.PI * t) / sync.length) ** 2 * Math.sin(2 * Math.PI * (1400 * t + 110000 * t * t));
+      }
+      assert.ok(Math.abs(findStart(x, rate) * rate - pad) < 0.1, rate + ' ' + pad);
+    }
 });
 
 test('the shipped files match the manifest and the size budget', () => {
-  const files = readdirSync(join(root, 'assets/audio')).map(f => f.replace('.mp3', '')).sort(); assert.deepEqual(files, Object.keys(MANIFEST.files).sort());
-  const size = f => statSync(join(root, 'assets/audio', f + '.mp3')).size; for (const f of files) assert.equal(size(f), MANIFEST.files[f].bytes, f);
-  assert.ok(files.reduce((a, f) => a + size(f), 0) < 30e6); assert.ok(size('sfx-ui') + size('sfx-ui-wide') + Object.values(MANIFEST.music.title.sections.dawn.chunks[0].bytes).reduce((a, [, n]) => a + n, 0) < 0.8e6, 'first sound arrives quickly');
+  const files = readdirSync(join(root, 'assets/audio'))
+    .map(f => f.replace('.mp3', ''))
+    .sort();
+  assert.deepEqual(files, Object.keys(MANIFEST.files).sort());
+  const size = f => statSync(join(root, 'assets/audio', f + '.mp3')).size;
+  for (const f of files) assert.equal(size(f), MANIFEST.files[f].bytes, f);
+  assert.ok(files.reduce((a, f) => a + size(f), 0) < 30e6);
+  assert.ok(
+    size('sfx-ui') + size('sfx-ui-wide') + Object.values(MANIFEST.music.title.sections.dawn.chunks[0].bytes).reduce((a, [, n]) => a + n, 0) < 0.8e6,
+    'first sound arrives quickly',
+  );
   assert.ok(!existsSync(join(root, 'src/sfx.js')));
 });

@@ -1,0 +1,211 @@
+import { SECTORS as BOOK, STAGES } from '../campaign.js';
+import { collapse } from './downfall.js';
+import { panOf } from './voices.js';
+import { MIDBOSS } from './tells.js';
+
+const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite']), HUGE = new Set(['mini', 'station', 'foundry']),
+  MEDIUM = new Set(['ace', 'turret', 'gunboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
+const PICKUP = {
+  power: 'pick.power',
+  shield: 'pick.shield',
+  bomb: 'pick.bomb',
+  life: 'pick.life',
+  score: 'pick.score',
+  escort: 'pick.weapon',
+  sidewinder: 'pick.weapon',
+  signature: 'pick.weapon',
+  reflector: 'reflector.up',
+};
+const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
+const HEAVY_WAVE = new Set(['bomber', 'mini', 'turret', 'destroyer', 'cruiser', 'foundry1', 'foundry2', 'gate']);
+const p = (name, extra) => (c, e) => c.play(name, { x: e.x, ...extra });
+
+function explode(c, e, g) {
+  if (e.value === 'boss') return;
+  const middle = e.value === 'mini' && MIDBOSS[g.stage];
+  if (middle) {
+    c.play('boom.huge', { x: e.x, gain: -2 });
+    c.play(middle + '.down', { x: e.x });
+    return;
+  }
+  const size = HUGE.has(e.value) ? 'huge' : LARGE.has(e.value) ? 'large' : MEDIUM.has(e.value) ? 'medium' : 'small';
+  c.play('boom.' + size, { x: e.x, gain: size === 'small' && c.batch.booms > 3 ? -2.5 : 0 });
+  if (g.stage > 4) return;
+  if (size === 'small') {
+    if (c.random() < 0.45) c.play('water.small', { x: e.x, delay: 0.2 + c.random() * 0.12 });
+  } else c.play(size === 'medium' ? 'water.small' : 'water.large', { x: e.x, delay: size === 'huge' ? 0.5 : 0.28 });
+}
+function pickup(c, e) {
+  c.play(PICKUP[e.value] ?? 'pick.score', { x: e.x });
+}
+
+const struck = (name, grip, every) => (c, e, g, t) => {
+  c.trigger.touch(t, grip);
+  if (t < (c.due.get(name) ?? 0)) return;
+  const worn = c.tire('hit', 0.18, 1.1);
+  c.due.set(name, t + every * (0.6 + 1.6 * c.random() + worn));
+  c.play(name, { x: e.x, gain: -7 * worn });
+};
+const steel = struck('hit.armour', 0.6, 0.17);
+function drain(c, e, g, t) {
+  const plate = g.boss?.plate;
+  if (!plate) return steel(c, e, g, t);
+  c.trigger.touch(t, 0.6);
+  if (t < (c.due.get('plate') ?? 0)) return;
+  c.due.set('plate', t + 0.15 + 0.08 * c.random());
+  c.play('plate.hit', { x: e.x, gain: -5 * c.tire('plate', 0.12, 1.2), rate: 1 + 0.35 * (1 - plate.left) });
+}
+const weary = name => (c, e) => c.play(name, { x: e.x, gain: -6 * c.tire('dart', 0.25, 2) });
+
+const clip = v => Math.max(-1, Math.min(1, v));
+function brush(c, e, g) {
+  if (!c.once('brush')) return;
+  const at = panOf(g.player?.x), side = e.x < (g.player?.x ?? 270) ? -1 : 1, near = Math.max(0, Math.min(1, e.value));
+  c.play('brush', {
+    sweep: [clip(at + side * 0.12), clip(at + side * 0.75)],
+    gain: -6 * (1 - near) - 5 * c.tire('brush', 0.22, 0.7),
+    rate: 0.92 + near * 0.22,
+  });
+}
+const CHAIN = [0, 4, 2, 7, 4, 9, 7, 12, 9];
+function medal(c, e, g, t) {
+  if (!c.once('medal')) return;
+  if (t - (c.medalAt ?? -9) > 0.7) c.medals = 0;
+  c.medalAt = t;
+  const k = c.medals++;
+  c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - Math.min(6, k * 0.6), rate: 2 ** (CHAIN[Math.min(k, 7 + (k % 2))] / 12) });
+}
+
+const BOSS_SHOT = Object.fromEntries(STAGES.slice(1).map(stage => [stage, BOOK[stage].badge + '.shot']));
+const locking = (c, e) => c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) }),
+  home = (stage, name, other) => (c, e, g, t) => (g.boss && g.stage === stage ? c.play(name, { x: e.x }) : c.has('bossDown') || other(c, e, g, t));
+const opening = (c, e, g) => c.play(g.stage === 3 ? 'crown.gate' : 'boss.open', { x: e.x });
+
+export const HANDLERS = {
+  shoot: (c, e, g, t) => c.trigger.pull(e, g.player ?? {}, t),
+  missileLaunch: p('missile'),
+  sidewinderLaunch: weary('sidewinder'),
+  torpedoLaunch: p('torpedo'),
+  reflect: p('reflect'),
+  orbitalEat: weary('intercept'),
+  flakEat: weary('intercept'),
+  chipHit: struck('hit.chip', 0.45, 0.16),
+  railHit: struck('hit.rail', 0.45, 0.16),
+  missileHit: p('hit.missile'),
+  bossArmorHit: drain,
+  bossCoreHit: struck('hit.core', 0.75, 0.17),
+  rollStrike: p('roll.strike'),
+  explode,
+  squadronBonus: p('squadron', { x: 270, delay: 0.09 }),
+  routeBonus: p('route'),
+  drop: p('drop'),
+  pickup,
+  powerUp: (c, e, g, t) => (c.trigger.rise(t), c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
+  shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }),
+  escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
+  signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
+  reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
+  reflectorDown: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x }),
+  extend: p('extend', { x: 270 }),
+  salvageRecover: (c, e) => c.once('salvage') && c.play('salvage.get', { x: e.x, rate: step(c.chain++) }),
+  salvageExpire: p('salvage.lost'),
+  arsenalScatter: p('scatter', { delay: 0.12 }),
+  shieldHit: (c, e) => c.has('shieldBreak') || c.play('shield.hit', { x: e.x }),
+  shieldBreak: p('shield.break'),
+  shieldRestore: (c, e) => c.has('bomb') || c.play('shield.restore', { x: e.x }),
+  playerHit: (c, e) => c.has('lifeLost') || c.play('player.hit', { x: e.x }),
+  lifeLost: p('player.lost'),
+  brush,
+  medal,
+  wakeReady: p('wake.ready'),
+  roll: (c, e) => c.has('wakeRoll') || c.play('roll', { x: e.x }),
+  wakeRoll: p('roll.wake'),
+  wakeConvert: (c, e) => c.play('convert', { x: e.x, rate: step(c.chain++) }),
+  bomb: (c, e) => c.play('bomb.' + (e.value === 'barrier' || e.value === 'storm' ? e.value : 'nova'), { x: 270 }),
+  wave: (c, e) => {
+    const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = (c.wing = -c.wing);
+    c.play(name, { delay: 0.35, sweep: [-0.7 * side, 0.6 * side] });
+    c.play('flyby.light', { delay: heavy ? 1 : 0.75, sweep: [0.7 * side, -0.5 * side], gain: -2, rate: 1.12 });
+  },
+  flank: c => {
+    for (const side of [-1, 1]) c.play('flyby.light', { sweep: [0.85 * side, 0], delay: side > 0 ? 0.3 : 0.06, gain: 3 });
+  },
+  lane: p('alert.lane', { x: 270 }),
+  lanceLock: home(3, 'crown.lock', locking),
+  laserWarn: home(5, 'halcyon.lattice', locking),
+  empCharge: home(5, 'halcyon.charge', locking),
+  flakMark: p('alert.lane', { x: 270 }),
+  lanceFire: home(3, 'crown.lance', p('beam.fire')),
+  laserFire: home(5, 'halcyon.beam', p('beam.fire')),
+  lanceCancel: opening,
+  bossEnter: p('boss.enter', { x: 270 }),
+  bossPhase: (c, e, g) => {
+    const last = Number(e.value) > 2;
+    c.play(last ? 'boss.last' : 'boss.phase', { x: 270 });
+    if (g.stage === 6) c.play('mirror.break', { x: e.x, gain: -5, rate: last ? 0.9 : 1.15 });
+  },
+  bossGuard: home(2, 'aurelia.doors', p('boss.guard')),
+  bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }),
+  bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }),
+  bossDown: (c, e, g) => {
+    c.play('boom.boss', { x: e.x });
+    c.falling = collapse(e.x, g.stage);
+  },
+  plateCrack: (c, e, g) => {
+    const second = Number(e.value) > 1;
+    c.play('plate.crack', { x: e.x, gain: second ? 1.5 : 0, rate: second ? 0.85 : 1 });
+    if (g.stage === 2) c.play('aurelia.craze', { x: e.x, gain: second ? 1 : -1 });
+  },
+  plateBreak: (c, e) => c.has('bossDown') || c.play('plate.break', { x: e.x }),
+  reactorOpen: (c, e) => {
+    c.play('aurelia.crane', { x: e.x });
+    c.play('reactor.open', { x: e.x, delay: 0.6 });
+  },
+  coreExposed: home(4, 'leviathan.open', opening),
+  reactorBreak: (c, e) => {
+    c.play('reactor.break', { x: e.x });
+    c.play('aurelia.cold', { x: e.x, delay: 0.45 });
+  },
+  broadside: p('leviathan.broadside'),
+  turretDown: (c, e, g) => c.play(g.boss && g.stage === 4 ? 'leviathan.turret' : 'boom.medium', { x: e.x }),
+  bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }),
+  gunnerFire: p('shot.fan'),
+  echoFire: p('shot.fast'),
+  flakBurst: p('boom.small'),
+  mineBurst: p('boom.medium'),
+  empPulse: p('halcyon.pulse'),
+  hullEnter: p('flyby.heavy'),
+  foundryEnter: p('flyby.heavy'),
+  stationEnter: p('flyby.heavy'),
+  satelliteEnter: p('flyby.heavy'),
+  boxEnter: p('flyby.heavy'),
+  squadronEnter: p('flyby.light'),
+  skyAceDodge: p('flyby.light', { rate: 1.3 }),
+  droneLaunch: home(5, 'halcyon.hatch', p('sidewinder', { gain: -3 })),
+  hullDown: p('boom.huge'),
+  foundryDown: p('boom.huge'),
+  stationDown: p('boom.huge'),
+  scavengerSteal: p('salvage.lost'),
+  scavengerEscape: p('salvage.lost'),
+  scavengerDrop: p('drop'),
+  tetherLaunch: (c, e) => {
+    c.reel = c.play('sovereign.tether', { x: e.x }) ?? c.reel;
+  },
+  tetherCut: (c, e, g, t) => {
+    c.unreel(g, t);
+    c.play('salvage.get', { x: e.x });
+  },
+  tetherLost: (c, e, g, t) => {
+    c.unreel(g, t);
+    c.play('salvage.lost', { x: e.x });
+  },
+  sovereignGrow: p('sovereign.grow'),
+  mirrorCopy: p('mirror.copy'),
+  echoSpawn: p('shot.fast'),
+  shardBreak: p('intercept'),
+};
+
+export const PRIORITY = new Set([
+  'playerHit', 'lifeLost', 'bomb', 'shieldBreak', 'shieldHit', 'lane', 'flank', 'lanceLock', 'lanceFire', 'laserWarn', 'empCharge', 'flakMark',
+  'bossEnter', 'bossPhase', 'bossDown', 'pickup', 'powerUp', 'extend', 'squadronBonus', 'roll', 'wakeRoll', 'arsenalScatter', 'shoot',
+]);

@@ -210,8 +210,3 @@ def duct(livery, r, centre, radius, phase):
             for n in np.linspace(2.0, radius - 2.6, 14):
                 livery.paint(r, int(np.floor(cx + np.cos(a + side) * n + .5)), int(np.floor(cy + np.sin(a + side) * n + .5)), key)
     livery.disc(r, centre, min(2.4, radius * .3), lambda t, d: "f" if t > .3 else "d" if t > -.5 else "b")
-
-
-def middle(r):
-    ys, xs = np.nonzero(r.ramp != "")
-    return int(round(xs.mean())), int(round(ys.mean()))
