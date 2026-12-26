@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/preview.mjs",
     "test": "node --test",
+    "replay:update": "node test/replay.test.mjs --update",
     "qa": "node qa/browser.mjs",
     "qa:audio": "node qa/audio.mjs",
     "qa:career": "node qa/career.mjs",
