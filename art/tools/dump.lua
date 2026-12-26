@@ -1,5 +1,5 @@
 local job = json.decode(io.open(app.params.job, "r"):read("a"))
-local SPECIAL = { glow = true, waterline = true, seabed = true, depth = true }
+local SPECIAL = { glow = true, waterline = true, seabed = true, depth = true, height = true }
 
 local function raw(path, image)
   local file = assert(io.open(path, "wb"))

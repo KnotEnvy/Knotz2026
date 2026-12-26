@@ -23,8 +23,8 @@ export function founder(view, sprite, gun, x, y) {
   fx.play(BLAST, x, y, { sea: true });
   view.light.flash(x, y, 130, '#ff9a48', .9, 1.7, true);
   fx.ring(x, y, { from: 10, to: 84, life: 1, foam: .75, up: .2, width: 5 });
-  fx.after(.28, v => { blast(v, x + 4, y + v.scroll - view.scroll + 9, 0, true, 'oxblood'); splash(v, x - 12, y + v.scroll - view.scroll - 8, 1); });
-  fx.after(.5, v => { slick(v, x + 2, y + v.scroll - view.scroll + 6, 2, 11); flotsam(v, x, y + v.scroll - view.scroll, 5, 20); });
+  fx.after(.28, (v, sx, sy) => { blast(v, sx + 4, sy + 9, 0, true, 'oxblood'); splash(v, sx - 12, sy - 8, 1); }, x, y);
+  fx.after(.5, (v, sx, sy) => { slick(v, sx + 2, sy + 6, 2, 11); flotsam(v, sx, sy, 5, 20); }, x, y);
   embers(view, x, y, 8, 14);
   const wreck = sprite.tag('wreck')[0], start = sprite.tag('damaged')[0], [mx, my] = sprite.point('turret', start);
   fx.wreck({ x, y, sea: true, draw(w, v) {

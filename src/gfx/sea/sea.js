@@ -38,7 +38,7 @@ export class Sea {
     this.wakeCount = 0;
     this.time = 0;
     this.pending = 0;
-    this.scroll = 0;
+    this.scroll = this.across = 0;
     this.drift = [0, 0];
     this.seed = 1;
     this.tiles = new Map();
@@ -113,18 +113,20 @@ export class Sea {
     if (this.gpu) this.still();
   }
 
-  begin(scroll, time) {
+  begin(scroll, time, across = 0) {
     this.scroll = scroll;
+    this.across = across;
     this.time = time;
-    this.base = -scroll - MARGIN;
-    this.top = wrap(this.base, SIM_H);
+    this.base = [across, -scroll - MARGIN];
+    this.left = wrap(across, SIM_W);
+    this.top = wrap(this.base[1], SIM_H);
     for (const layer of this.layers) layer.clear();
     this.wakeCount = this.landCount = 0;
     this.state.swell.forEach(([length], i) => { this.swellMove[i * 4] = wrap(time * this.state.swellSpeed * Math.sqrt(length) / length, 1) * TAU; });
   }
 
   at(x, y) {
-    const wx = x + MARGIN, wy = y - this.scroll, out = this.sample, s = this.swell, m = this.swellMove;
+    const wx = x + MARGIN + this.across, wy = y - this.scroll, out = this.sample, s = this.swell, m = this.swellMove;
     out.h = out.x = out.y = 0;
     for (let i = 0; i < SWELLS * 4; i += 4) {
       const bend = Math.sin((-wx * s[i + 1] + wy * s[i]) * m[i + 1] + m[i + 2]) * m[i + 3];
@@ -137,7 +139,8 @@ export class Sea {
   }
 
   splat(x, y, rx, ry, { up = 0, foam = 0, air = 0, oil = 0, ring = 0 } = {}) {
-    this.push(x + MARGIN, wrap(y - this.scroll, SIM_H), rx, ry, ring, up, oil, foam, air);
+    if (x < -rx - MARGIN || x > SIM_W + rx || y < -40 - ry || y > SIM_H - 40 + ry) return;
+    this.push(wrap(x + MARGIN + this.across, SIM_W), wrap(y - this.scroll, SIM_H), rx, ry, ring, up, oil, foam, air);
   }
 
   push(x, y, rx, ry, ring, up, oil, foam, air) {
@@ -145,6 +148,8 @@ export class Sea {
     this.splats.set([x, y, rx, ry, ring, up, oil, foam, air], this.splatCount++ * SPLAT);
     if (this.wrapping) return;
     this.wrapping = true;
+    if (x - rx < 2) this.push(x + SIM_W, y, rx, ry, ring, up, oil, foam, air);
+    if (x + rx > SIM_W - 2) this.push(x - SIM_W, y, rx, ry, ring, up, oil, foam, air);
     if (y - ry < 2) this.push(x, y + SIM_H, rx, ry, ring, up, oil, foam, air);
     if (y + ry > SIM_H - 2) this.push(x, y - SIM_H, rx, ry, ring, up, oil, foam, air);
     this.wrapping = false;
@@ -212,37 +217,31 @@ export class Sea {
     this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * .62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
   }
 
-  trail(w) {
-    const { outline, x, y, power } = w, speed = Math.hypot(w.vx, w.vy);
-    const beam = outline.beam, length = outline.bottom - outline.top, fast = Math.min(1, speed / 38) * power;
+  trail({ outline, x, y, vx, vy, power }) {
+    const speed = Math.hypot(vx, vy), upright = Math.abs(vy) >= Math.abs(vx), { lines, beam, first, last } = upright ? outline.rows : outline.columns;
+    const length = last - first, fast = Math.min(1, speed / 38) * power, r = () => this.random();
+    const spot = (along, side, thick, wide, what) => upright ? this.splat(x + side, y + along, wide, thick, what) : this.splat(x + along, y + side, thick, wide, what);
     if (speed < 3) {
-      if (this.random() < .3) this.splat(x + (this.random() - .5) * beam, y + outline.top + this.random() * length, 3, 3, { up: .02 });
+      if (r() < .3) spot(first + r() * length, (r() - .5) * beam, 3, 3, { up: .02 });
       return;
     }
-    const north = w.vy <= 0, ux = w.vx / speed, uy = w.vy / speed, along = Math.abs(uy) > .5;
-    const bow = north ? outline.top : outline.bottom, stern = north ? outline.bottom : outline.top, back = north ? 1 : -1;
-    if (!along) {
-      this.splat(x + ux * beam / 2, y, 3, length * .3, { up: .1 * fast, foam: .4 * fast });
-      this.splat(x - ux * beam / 2, y, 4, length * .3, { foam: .4 * fast, air: .5 * fast });
-      return;
-    }
-    this.splat(x, y + bow + back * 3, beam * .16 + 2, 4, { up: .16 * fast, foam: .3 * fast });
-    const rows = outline.rows, count = rows.length;
+    const ahead = (upright ? vy : vx) > 0, bow = ahead ? last : first, stern = ahead ? first : last, back = ahead ? -1 : 1, count = lines.length;
+    spot(bow + back * 3, 0, 4, beam * .16 + 2, { up: .16 * fast, foam: .3 * fast });
     for (let i = 0; i < count * .45; i += 2) {
-      const row = rows[north ? i : count - 1 - i], k = 1 - i / (count * .45), strength = fast * (.2 + k * .5) * (.4 + this.random() * .9);
-      this.splat(x + row.left - 1, y + row.y, 2.2, 2, { up: .05 * fast * k, foam: strength });
-      this.splat(x + row.right + 1, y + row.y, 2.2, 2, { up: .05 * fast * k, foam: strength });
+      const line = lines[ahead ? count - 1 - i : i], k = 1 - i / (count * .45), strength = fast * (.2 + k * .5) * (.4 + r() * .9);
+      spot(line.at, line.low - 1, 2, 2.2, { up: .05 * fast * k, foam: strength });
+      spot(line.at, line.high + 1, 2, 2.2, { up: .05 * fast * k, foam: strength });
     }
     const spread = Math.min(.62, 9 / Math.max(14, speed) + .16);
     for (let s = 0; s < length * .95; s += 3) {
-      const fade = 1 - s / (length * .95), wide = beam * .3 + s * spread, gate = this.random();
+      const fade = 1 - s / (length * .95), wide = beam * .3 + s * spread, gate = r();
       if (gate > .75) continue;
-      for (const side of [-1, 1]) this.splat(x + side * wide + (this.random() - .5) * 2, y + bow + back * (s + 5), 2 + s * .03, 1.6, { up: .035 * fast * fade, foam: .42 * fast * fade * (.35 + gate) });
+      for (const side of [-1, 1]) spot(bow + back * (s + 5), side * wide + (r() - .5) * 2, 1.6, 2 + s * .03, { up: .035 * fast * fade, foam: .42 * fast * fade * (.35 + gate) });
     }
-    const wash = beam * .3, swirl = this.random() - .5;
-    this.splat(x + swirl * wash * .8, y + stern + back * 2, wash * (.6 + this.random() * .5), 3, { foam: .75 * fast, air: .5 * fast });
-    for (const side of [-1, 1]) this.splat(x + side * beam * .3 + swirl * 2, y + stern + back * 3, 2.6, 2.4, { foam: .5 * fast, up: .05 * fast * this.random() });
-    this.splat(x, y + stern + back * 4, beam * .42, 4, { air: .34 * fast });
+    const wash = beam * .3, swirl = r() - .5;
+    spot(stern + back * 2, swirl * wash * .8, 3, wash * (.6 + r() * .5), { foam: .75 * fast, air: .5 * fast });
+    for (const side of [-1, 1]) spot(stern + back * 3, side * beam * .3 + swirl * 2, 2.4, 2.6, { foam: .5 * fast, up: .05 * fast * r() });
+    spot(stern + back * 4, 0, 4, beam * .42, { air: .34 * fast });
   }
 
   tick() {
@@ -261,6 +260,7 @@ export class Sea {
     gpu.blend('none');
     let u = gpu.use(this.rippleProgram, this.ripple[0], this.impulse);
     gl.uniform1i(u.uTop, this.top);
+    gl.uniform1i(u.uLeft, this.left);
     gl.uniform1f(u.uDamp, .965);
     gl.uniform1f(u.uSpread, state.ripple);
     gpu.into(this.ripple[1]);
@@ -271,13 +271,14 @@ export class Sea {
     u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture);
     this.field(u);
     gl.uniform1i(u.uTop, this.top);
+    gl.uniform1i(u.uLeft, this.left);
     gl.uniform2i(u.uDrift, step[0], step[1]);
     gl.uniform2i(u.uMid, this.moved[0], this.moved[1]);
     gl.uniform1f(u.uCap, state.caps[0]);
     gl.uniform1f(u.uCapGain, state.caps[1]);
     gl.uniform4f(u.uDecay, state.fade[0], state.fade[1], .004, .02);
     gl.uniform1f(u.uGrain, this.random() * 40);
-    gl.uniform1f(u.uBase, this.base);
+    gl.uniform2fv(u.uBase, this.base);
     gpu.into(this.foam[1]);
     gpu.fill();
     this.foam.reverse();
@@ -323,7 +324,8 @@ export class Sea {
     const u = gpu.use(this.program, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, this.waveTextures.get(state), t.bed);
     this.field(u);
     gl.uniform1i(u.uTop, this.top);
-    gl.uniform1f(u.uBase, this.base);
+    gl.uniform1i(u.uLeft, this.left);
+    gl.uniform2fv(u.uBase, this.base);
     gl.uniform2f(u.uWind, Math.cos(state.wind), Math.sin(state.wind));
     gl.uniform4f(u.uStroke, state.chop.cover, state.rollers.cover, state.shoal[0], state.shoal[1]);
     gl.uniform2iv(u.uMid, this.moved);
@@ -331,7 +333,7 @@ export class Sea {
     gl.uniform3fv(u.uHull, hull);
     gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
     const eye = state.eye;
-    if (eye) gl.uniform4f(u.uEye, eye.x + MARGIN, eye.y - this.scroll, eye.radius, eye.power ?? 1);
+    if (eye) gl.uniform4f(u.uEye, eye.x + MARGIN + this.across, eye.y - this.scroll, eye.radius, eye.power ?? 1);
     else gl.uniform4f(u.uEye, 0, 0, 1, 0);
     const steps = state.ramp.length;
     this.uniforms ||= { ramp: new Float32Array(36).map((_, i) => rgb(state.ramp[Math.min(steps - 1, Math.floor(i / 3))])[i % 3]), foam: new Float32Array(state.foam.flatMap(rgb)),

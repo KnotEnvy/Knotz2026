@@ -11,8 +11,8 @@ sector(4, {
   sea: states.typhoon, pace: 60, ambient: [.66, .76, .8], lightning: [.6, .7, .72],
   draw(view) {
     for (const { piece, y } of placed(PIECES, 1160, view.scroll)) {
-      view.sea.ground(piece.sprite, 0, piece.x, y);
-      surge(view, piece.sprite, piece.x, y, 7);
+      view.sea.ground(piece.sprite, 0, piece.x - view.across, y);
+      surge(view, piece.sprite, piece.x - view.across, y, 7);
     }
   },
 });

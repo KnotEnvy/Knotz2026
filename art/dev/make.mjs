@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { decks } from './sky.mjs';
 
 const here = import.meta.dirname;
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 255];
@@ -51,7 +52,8 @@ const sprite = (name, w, h, frames, tags = [], ms = 80) => sprites.push({ name, 
 function hullShape(L, B, bow, stern) {
   return t => t < 0 || t > 1 ? 0 : B / 2 * Math.min(1, (t / bow) ** .62) * (1 - stern * smooth(.72, 1, t) * .5);
 }
-function ship(name, L, B, build) {
+const turned = pix => { const out = new Pix(pix.h, pix.w); for (let y = 0; y < pix.h; y++) for (let x = 0; x < pix.w; x++) if (pix.get(x, y)) out.data.set(pix.data.subarray((y * pix.w + x) * 4, (y * pix.w + x) * 4 + 4), (x * pix.h + pix.h - 1 - y) * 4); return out; };
+function ship(name, L, B, build, turn = false) {
   const w = B + 10, h = L + 12, cx = w / 2, top = 5, half = hullShape(L, B, .42, .5);
   const color = new Pix(w, h), mask = new Pix(w, h), glow = new Pix(w, h);
   const inside = (x, y) => Math.abs(x + .5 - cx) < half((y + .5 - top) / L);
@@ -82,7 +84,8 @@ function ship(name, L, B, build) {
       if (front && j === b.bh - b.face + 1 && i % 3 === 1 && b.z > 2 && b.bw > 6) { color.set(b.x + i, b.y + j, hex('#ffe08a')); glow.set(b.x + i, b.y + j, hex('#ffe08a')); }
     }
   }
-  sprite(name, w, h, [{ color, waterline: mask, glow }]);
+  if (turn) sprite(name, h, w, [{ color: turned(color), waterline: turned(mask), glow: turned(glow) }]);
+  else sprite(name, w, h, [{ color, waterline: mask, glow }]);
 }
 ship('destroyer', 134, 38, ({ block, color, cx, top }) => {
   block(-11, 46, 22, 21, 5, STEEL, 6); block(-7, 49, 14, 10, 4, STEEL, 3); block(-4, 52, 8, 4, 3, IVORY, 1);
@@ -91,6 +94,13 @@ ship('destroyer', 134, 38, ({ block, color, cx, top }) => {
   color.rect(cx - 13, top + 40, 26, 2, RUST[2]); color.rect(cx - 13, top + 110, 26, 1, RUST[3]);
   for (const y of [20, 24, 28]) color.rect(cx - 2, top + y, 4, 1, STEEL[1]);
 });
+ship('leviathan', 226, 70, ({ block, color, cx, top }) => {
+  block(-17, 78, 34, 44, 6, STEEL, 7); block(-11, 84, 22, 20, 5, STEEL, 4); block(-6, 90, 12, 8, 4, IVORY, 2);
+  block(-9, 132, 18, 18, 6, RUST, 5); block(-9, 156, 18, 16, 6, RUST, 5); block(-14, 180, 28, 16, 4, STEEL, 4);
+  for (const x of [-27, 21]) for (const y of [90, 112, 134, 156]) block(x, y, 6, 12, 2, STEEL, 2);
+  for (const y of [30, 36, 42]) color.rect(cx - 3, top + y, 6, 1, STEEL[1]);
+}, true);
+
 const dir = make => Array.from({ length: 16 }, (_, i) => ({ color: make(i / 16 * Math.PI * 2) }));
 sprite('turret', 24, 24, dir(turn => {
   const c = Math.cos(turn), s = Math.sin(turn);
@@ -194,6 +204,8 @@ nyoorrn
 .nyorn.
 ..nrn..
 ...n...`);
+
+for (const deck of decks({ Pix, ramp, value, hash, clamp })) sprite(...deck);
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-dev-'));
 try {

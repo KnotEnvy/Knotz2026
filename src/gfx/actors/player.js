@@ -28,6 +28,7 @@ actor('player', (p, view) => {
   const { hero, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y), { craft, flame, muzzle } = SHIPS[p.shipId], wingman = WINGMEN[p.shipId];
   const blink = p.invuln > 0 && p.roll <= 0 && Math.floor(time * 15) % 2 === 0, frame = pose(craft, p);
   if (sector.sea) sea.shadow(craft, frame, x, y, 20);
+  view.sky?.pass(craft, frame, p, x, y, 20);
   const throttle = p.vy < -40 ? 1 : p.vy > 40 ? -3 : 0;
   for (const [name, spare] of NOZZLES) {
     const [dx, dy] = craft.point(name, frame) || spare;
@@ -36,6 +37,7 @@ actor('player', (p, view) => {
   for (const [i, slot] of p.escortSlots.entries()) {
     const ex = x + Math.round((slot.x - p.x) / 2), ey = y + Math.round((slot.y - p.y) / 2), lean = wingman.missing ? 0 : wingman.bank(p.bank || 0);
     if (sector.sea) sea.shadow(wingman, lean, ex, ey, 18);
+    view.sky?.shadow(wingman, lean, ex, ey, 18);
     hero.sprite(wingman, lean, ex, ey, LIT, p.empTime > 0 ? 0xff808080 : WHITE);
     const [dx, dy] = wingman.point('nozzle', lean) || [0, 8];
     if (!(p.empTime > 0)) hero.whole(SHIPS.kestrel.flame, SHIPS.kestrel.flame.at(time + i * .07), ex + dx, ey + dy);

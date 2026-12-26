@@ -1,6 +1,6 @@
 import { BAYER } from '../core/batch.js';
 
-export const SIM_W = 288;
+export const SIM_W = 296;
 export const SIM_H = 512;
 export const SWELLS = 4;
 
@@ -31,6 +31,12 @@ void main(){
   oColor=vAdd*k;
 }`;
 
+const TORUS = `
+uniform int uTop;
+uniform int uLeft;
+ivec2 torus(ivec2 p){ return ivec2(p.x<0?p.x+${SIM_W}:p.x>=${SIM_W}?p.x-${SIM_W}:p.x,p.y&${SIM_H - 1}); }
+bool gutter(ivec2 p,out ivec2 cell){ cell=torus(p-ivec2(uLeft,uTop)); return cell.y>${SIM_H - 8}||cell.x>${SIM_W - 5}; }`;
+
 const FIELD = `
 uniform float uTime;
 uniform vec4 uSwell[${SWELLS}];
@@ -48,20 +54,19 @@ vec3 swell(vec2 p){
   return total;
 }`;
 
-export const RIPPLE_FRAGMENT = `
+export const RIPPLE_FRAGMENT = TORUS + `
 uniform sampler2D uPrevious;
 uniform sampler2D uImpulse;
-uniform int uTop;
 uniform float uDamp;
 uniform float uSpread;
 out vec4 oColor;
 float value(vec2 b){ return (b.x*255.*256.+b.y*255.)/65535.*2.-1.; }
 vec2 pack(float v){ float n=floor(clamp(v*.5+.5,0.,1.)*65535.+.5); return vec2(floor(n/256.),mod(n,256.))/255.; }
-float at(ivec2 p){ p.x=clamp(p.x,0,${SIM_W - 1}); p.y=(p.y+${SIM_H})&${SIM_H - 1}; return value(texelFetch(uPrevious,p,0).xy); }
+float at(ivec2 p){ return value(texelFetch(uPrevious,torus(p),0).xy); }
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
-  int row=(p.y-uTop+${SIM_H * 4})&${SIM_H - 1};
-  if(row>${SIM_H - 8}){ oColor=vec4(pack(0.),pack(0.)); return; }
+  ivec2 cell;
+  if(gutter(p,cell)){ oColor=vec4(pack(0.),pack(0.)); return; }
   vec4 self=texelFetch(uPrevious,p,0);
   float h=value(self.xy),v=value(self.zw);
   float around=(at(p+ivec2(1,0))+at(p-ivec2(1,0))+at(p+ivec2(0,1))+at(p-ivec2(0,1)))*.25;
@@ -71,25 +76,24 @@ void main(){
   oColor=vec4(pack(h),pack(v));
 }`;
 
-export const FOAM_FRAGMENT = FIELD + `
+export const FOAM_FRAGMENT = TORUS + FIELD + `
 uniform sampler2D uPrevious;
 uniform sampler2D uImpulse;
 uniform sampler2DArray uWaves;
 uniform sampler2D uLace;
-uniform int uTop;
 uniform ivec2 uDrift;
 uniform ivec2 uMid;
 uniform float uCap;
 uniform float uCapGain;
 uniform vec4 uDecay;
 uniform float uGrain;
-uniform float uBase;
+uniform vec2 uBase;
 out vec4 oColor;
-vec4 at(ivec2 p){ p.x=clamp(p.x,0,${SIM_W - 1}); p.y=(p.y+${SIM_H})&${SIM_H - 1}; return texelFetch(uPrevious,p,0); }
+vec4 at(ivec2 p){ return texelFetch(uPrevious,torus(p),0); }
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
-  int row=(p.y-uTop+${SIM_H * 4})&${SIM_H - 1};
-  if(row>${SIM_H - 8}){ oColor=vec4(0.); return; }
+  ivec2 cell;
+  if(gutter(p,cell)){ oColor=vec4(0.); return; }
   ivec2 from=p-uDrift;
   vec4 self=at(from);
   float grain=fract(sin(dot(vec2(p),vec2(12.989,78.233))+uGrain)*43758.5453);
@@ -99,7 +103,7 @@ void main(){
   next-=uDecay*(.6+.8*grain)*vec4(.4+next.r*1.1,1.,1.,1.);
   next+=texelFetch(uImpulse,p,0).bagb*vec4(1.,1.,1.,0.);
   if(uCap<4.){
-    vec2 world=vec2(p.x,uBase+float(row));
+    vec2 world=uBase+vec2(cell);
     vec3 s=swell(world);
     vec4 m=texelFetch(uWaves,ivec3((ivec2(world)+uMid)&255,0),0);
     float crest=s.x*.7+(m.r-.5)*3.2;
@@ -108,7 +112,7 @@ void main(){
   oColor=clamp(next,0.,1.);
 }`;
 
-export const SEA_FRAGMENT = BAYER + FIELD + `
+export const SEA_FRAGMENT = BAYER + TORUS + FIELD + `
 uniform sampler2D uTerrain;
 uniform sampler2D uUnder;
 uniform sampler2D uSurface;
@@ -118,8 +122,7 @@ uniform sampler2D uRipple;
 uniform sampler2D uFoam;
 uniform sampler2D uLace;
 uniform sampler2DArray uWaves;
-uniform int uTop;
-uniform float uBase;
+uniform vec2 uBase;
 uniform sampler2D uBed;
 uniform ivec2 uMid[6];
 uniform vec2 uWind;
@@ -149,7 +152,7 @@ out vec4 oColor;
 
 float shoreAt(ivec2 p){ return texelFetch(uTerrain,clamp(p,ivec2(0),textureSize(uTerrain,0)-1),0).g*48.; }
 int stroke(vec4 s,float cover){ return s.a>.5&&s.b<(cover-s.g)*3.?int(s.r*3.+.5)-1:0; }
-float height(ivec2 p){ p.x=clamp(p.x,0,${SIM_W - 1}); vec4 t=texelFetch(uRipple,ivec2(p.x,(p.y+uTop)&${SIM_H - 1}),0); return (t.x*65280.+t.y*255.)/65535.*2.-1.; }
+float height(ivec2 p){ vec4 t=texelFetch(uRipple,torus(p+ivec2(uLeft,uTop)),0); return (t.x*65280.+t.y*255.)/65535.*2.-1.; }
 vec3 ramp(float level){ return uRamp[int(clamp(floor(level),0.,uSteps-1.))]; }
 
 float midWave(vec4 a,vec4 b){ return (a.r+b.r)*2.; }
@@ -166,7 +169,7 @@ bool drop(vec2 p,float size,float salt,float wet){
 }
 void main(){
   ivec2 here=ivec2(gl_FragCoord.xy);
-  vec2 world=vec2(float(here.x),uBase+float(here.y));
+  vec2 world=uBase+vec2(here);
   ivec2 cell=ivec2(world);
   vec4 surface=texelFetch(uSurface,here,0);
   vec4 mask=texelFetch(uMask,here,0);
@@ -189,7 +192,7 @@ void main(){
   float gust=sin(world.x*.013+world.y*.009+uTime*.11)+sin(world.x*-.021+world.y*.017-uTime*.07+1.7)+sin(world.y*.031+world.x*.006+uTime*.05+4.);
   float rough=clamp(.62+gust*.3,.18,1.25);
   float air=0.;
-  vec4 froth=texelFetch(uFoam,ivec2(here.x,(here.y+uTop)&${SIM_H - 1}),0);
+  vec4 froth=texelFetch(uFoam,torus(here+ivec2(uLeft,uTop)),0);
   air=froth.g;
   float slick=froth.b;
   float calm=(1.-air*.55)*(1.-min(1.,slick*1.6)*.8);

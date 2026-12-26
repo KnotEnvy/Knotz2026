@@ -33,7 +33,7 @@ export function debris(view, x, y, count, speed, kind = 'steel') {
   for (let i = 0; i < count; i++) {
     const a = fx.random(Math.PI * 2), v = speed * fx.random(.45, 1);
     fx.play(DEBRIS[kind], x, y, { tag: pick(fx, 'a', 'b', 'c'), vx: Math.cos(a) * v, vy: Math.sin(a) * v + 12, drag: 1.4, life: fx.random(.45, .95), speed: fx.random(.8, 1.3), layer: 'low',
-      then: (v2, px, py) => { if (view.sector.sea) splash(v2, px, py, 0); } });
+      then: (v2, px, py) => { if (v2.sky) v2.sky.burst(px - 5, py - 8, 0, false); else splash(v2, px, py, 0); } });
   }
 }
 
@@ -54,6 +54,7 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel') {
   fx.burst(x, y, [6, 12, 30][size], [80, 120, 190][size], [.35, .5, .8][size], SPARK, { drag: 2.4 });
   debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
   embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size]);
+  view.sky?.burst(x, y, size);
   if (!view.sector.sea || !wet(view, x, y)) return;
   if (afloat || size > 1) {
     fx.ring(x, y + lift, { from: 8, to: size > 1 ? 110 : 52, life: size > 1 ? 1.2 : .8, foam: size > 1 ? 1 : .7, up: .2, width: size > 1 ? 6 : 4 });
@@ -91,16 +92,18 @@ function crash(view, type, x, y, vx, vy) {
   const { fx } = view, sprite = FALLING[type];
   fx.wreck({ x, y, vx, vy, spin: fx.random(-9, 9), turn: fx.random(16), drop: 0, draw(w, v) {
     const dt = v.dt;
-    w.x += w.vx * dt;
+    w.x += w.vx * dt + v.drift * w.drop;
     w.y += w.vy * dt + v.slide * w.drop;
     w.turn += w.spin * dt;
     w.drop = Math.min(1, w.drop + dt / .85);
     const lift = Math.round(12 * (1 - w.drop)), px = Math.round(w.x), py = Math.round(w.y), frame = ((Math.floor(w.turn) % 16) + 16) % 16;
     if (v.sector.sea) v.sea.shadow(sprite, frame, px, py, lift);
+    if (v.sky) { v.sky.shadow(sprite, frame, px, py, lift); v.sky.sink(sprite, frame, px, py, w.drop * w.drop * .9); }
     v.low.sprite(sprite, frame, px, py, 8, 0xff8890a0);
     if (v.fx.random() < dt * 17) smoulder(v, px + v.fx.random(-4, 4), py + v.fx.random(-3, 3), v.fx.random() < .35);
     v.fx.particle(px, py, v.fx.random(-8, 8), v.fx.random(-20, 0), .3, FIRE, { size: 2 });
     if (w.drop < 1) return true;
+    if (v.sky) { v.sky.burst(px, py, 1); v.light.flash(px, py, 60, '#ff9a48', .5, 1, true); }
     if (!v.sector.sea) return false;
     if (wet(v, px, py)) {
       splash(v, px, py, 1);
@@ -108,7 +111,7 @@ function crash(view, type, x, y, vx, vy) {
       flotsam(v, px, py, 2, 9);
     } else {
       v.fx.play(BLAST[0], px, py, { sea: true, tag: 'burst_b' });
-      for (let i = 0; i < 6; i++) v.fx.after(.3 + i * .5, q => smoulder(q, px, py + q.scroll - v.scroll, true, true));
+      for (let i = 0; i < 6; i++) v.fx.after(.3 + i * .5, (q, sx, sy) => smoulder(q, sx, sy, true, true), px, py);
     }
     return false;
   } });
@@ -126,7 +129,7 @@ effect('explode', (e, view, x, y) => {
   const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = view.game.stage < 4 ? 'oxblood' : 'steel';
   blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: .07 });
-  if (view.sector.sea && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
+  if ((view.sector.sea || view.sky) && FALLING[type] && fx.random() < .38) crash(view, type, x, y, fx.random(-30, 30), 24);
 });
 effect('bossDown', (e, view, x, y) => {
   for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
@@ -153,6 +156,6 @@ effect('bossShot', (e, view, x, y) => view.light.flash(x, y + 14, 70, '#ff7a50',
 effect('playerHit', (e, view, x, y) => { blast(view, x, y, 0); view.fx.burst(x, y, 20, 160, .7, GOLD, { size: 2 }); debris(view, x, y, 3, 90); });
 effect('lifeLost', (e, view, x, y) => blast(view, x, y, 2));
 effect('arsenalScatter', (e, view, x, y) => view.fx.burst(x, y, 26, 170, .8, GOLD));
-effect('hullDown', (e, view, x, y) => { for (let i = 0; i < 8; i++) view.fx.after(.1 + i * .16, v => blast(v, x + v.fx.random(-16, 16), y + v.scroll - view.scroll + v.fx.random(-55, 55), i % 3 ? 0 : 1, true)); });
+effect('hullDown', (e, view, x, y) => { for (let i = 0; i < 8; i++) view.fx.after(.1 + i * .16, (v, sx, sy) => blast(v, sx + v.fx.random(-16, 16), sy + v.fx.random(-55, 55), i % 3 ? 0 : 1, true), x, y); });
 effect('gunnerFire', (e, view, x, y) => view.fx.burst(x, y, 2, 40, .15, SMOKE));
 effect('drop', (e, view, x, y) => view.fx.burst(x, y, 6, 40, .4, FOAM));

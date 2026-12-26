@@ -126,7 +126,7 @@ try {
     for (let f = 0; f < info.durations.length; f++) {
       const color = await read('color', f);
       place(frames, f, color);
-      for (const layer of ['glow', 'waterline']) if (extra.includes(layer)) place(channels[layer] ||= [], f, await read(layer, f));
+      for (const layer of ['glow', 'waterline', 'height']) if (extra.includes(layer)) place(channels[layer] ||= [], f, await read(layer, f));
       if (extra.includes('waterline')) {
         const mask = await read('waterline', f);
         let hull = 0, under = 0;
@@ -146,7 +146,7 @@ try {
   if (problems.length) throw new Error('Art problems:\n  ' + problems.join('\n  '));
   const pages = packer.pack();
   const flat = list => list.map(f => f ? [f.item.page, f.item.x, f.item.y, f.item.image.w, f.item.image.h, f.ox, f.oy] : 0);
-  for (const s of Object.values(sprites)) for (const key of ['frames', 'glow', 'waterline', 'terrain', 'bed']) if (s[key]) s[key] = flat(s[key]);
+  for (const s of Object.values(sprites)) for (const key of ['frames', 'glow', 'waterline', 'terrain', 'bed', 'height']) if (s[key]) s[key] = flat(s[key]);
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   for (const [i, page] of pages.entries()) await writeFile(join(out, 'page-' + i + '.png'), encodePng(PAGE, PAGE, page.data));
