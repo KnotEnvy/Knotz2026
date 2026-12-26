@@ -54,7 +54,7 @@ vec3 below(ivec2 p,vec3 s){
   float level=floor(bolt*(.55+c.a*.75)*5.+.25)/5.;
   col=mix(col,uBolt*min(1.,dot(col,vec3(1.1,1.3,.9))+.12),min(level,1.));
   vec2 far=mask(p-ivec2(13,21));
-  if(far.x>.5&&(p.x+p.y&1)==0) col*=uShade;
+  if(far.x>.5) col*=mix(vec3(1.),uShade,.5);
   return col;
 }
 
@@ -79,7 +79,7 @@ void main(){
     if(up<=cut) col=mix(col,uRim,.5);
     else if(up2<=cut) col=mix(col,uRim,.2);
     else if(down<=cut) col*=.8;
-    float black=floor(here.g*(3.4+c.a*2.6)+bayer(p)*.5-.3)/4.;
+    float black=floor(here.g*(3.4+c.a*2.6)-.05)/4.;
     if(black>0.) col*=mix(vec3(1.),uSoot,min(black,1.));
     if(uVeil&&c.a<1.05-sunk) col=mix(col,uRim,.4);
     if(!uVeil){
