@@ -2,9 +2,7 @@
 import numpy as np
 
 import forge
-import palette
 
-BONE = ("ivory", 3)
 KEY = {
     "k": ("oxblood", 0), "j": ("oxblood", 1), "m": ("oxblood", 2), "r": ("oxblood", 3), "o": ("oxblood", 4), "p": ("oxblood", 5),
     "0": ("steel", 0), "1": ("steel", 1), "2": ("steel", 2), "3": ("steel", 3), "4": ("steel", 4), "5": ("steel", 5),
@@ -70,13 +68,6 @@ def barrel(r, breech, muzzle, shaft="4", tip="2"):
         if not solid(r, x, y):
             paint(r, x, y, shaft, "guns")
     paint(r, *run[-1], tip, "guns")
-
-
-def edits(r, listing, layer="hull"):
-    """Per-frame corrections written as "x,y,k" triples separated by spaces."""
-    for item in listing.split():
-        x, y, k = item.split(",")
-        paint(r, int(x), int(y), k, layer)
 
 
 def solid(r, x, y):
@@ -192,10 +183,3 @@ def breach(r, at, rows):
 
 def clone(r):
     return forge.Render(r.ramp.copy(), r.level.copy(), r.layer.copy(), r.height.copy(), r.part.copy())
-
-
-def rgba(r):
-    out = np.zeros((*r.ramp.shape, 4), np.uint8)
-    for y, x in zip(*np.nonzero(r.ramp != "")):
-        out[y, x] = (*palette.rgb(r.ramp[y, x], r.level[y, x]), 255)
-    return out

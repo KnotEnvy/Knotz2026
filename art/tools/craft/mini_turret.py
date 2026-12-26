@@ -1,5 +1,4 @@
 """The gunship's great turret: an armoured house with two braked cannons, sixteen headings."""
-import forge
 from forge import Model, SPINE, ngon, rect
 
 from craft import navy

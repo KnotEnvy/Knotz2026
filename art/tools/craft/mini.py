@@ -83,7 +83,7 @@ GRILLE = ["4444444",
           "0000000"]
 VENT = ["4444", "0001", "3332", "0001", "2221"]
 RIVETS = [(28, 25), (44, 25), (28, 45), (44, 45), (30, 19), (42, 19), (31, 56), (41, 56)]
-SLICES = {"turret": RING, "gun_l": (9, 66), "gun_l2": (16, 66), "gun_r": (61, 64), "nozzle_l": (29, 4), "nozzle_r": (42, 4)}
+SLICES = {"turret": RING, "gun_l": (9, 65), "gun_l2": (16, 65), "gun_r": (61, 64), "nozzle_l": (29, 4), "nozzle_r": (42, 4)}
 
 
 def disc(r, centre, radius, shade, layer="hull", inner=0.0):

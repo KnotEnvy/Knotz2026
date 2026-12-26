@@ -9,7 +9,7 @@ CENTRE = (26.5, 27)
 HEADING = 180
 BARREL = [(-1, 0), (-.82, .62), (-.34, 1), (.34, 1), (.82, .62), (1, 0), (.62, -.45), (-.62, -.45)]
 NACELLE_X = 11.6
-SLICES = {"gun_dorsal": (26, 30), "gun_nose": (26, 49), "nozzle_l": (14, 15), "nozzle_r": (38, 15)}
+SLICES = {"gun_dorsal": (26, 30), "gun_nose": (26, 51), "nozzle_l": (14, 15), "nozzle_r": (38, 15)}
 
 GLAZING = ["554443321",
            "3cC2cN2n1",
@@ -38,8 +38,6 @@ INTAKE_SHADE = [".344432.",
                 "43000121",
                 "31004211",
                 ".3222111"]
-EXHAUST = ["2321.", "1111."]
-FIN_SLIT = ["1", "1", "1"]
 
 
 def model():
@@ -101,7 +99,7 @@ def details(r):
         navy.stamp(r, (x, 31), ["jjjjjjjj"], only="solid")
     navy.stamp(r, (5, 24), ["mmmm"], only="solid")
     navy.stamp(r, (43, 24), ["jjjj"], only="solid")
-    navy.paint(r, 26, 49, "-")
+    navy.stamp(r, (26, 49), ["4", "4", "2"], layer="guns")
     navy.paint(r, 3, 23, "Y", "glow")
     navy.paint(r, 49, 23, "f", "glow")
     for x, y, k in ((24, 13, "c"), (28, 13, "n"), (25, 9, "j"), (26, 9, "j"), (27, 9, "j")):

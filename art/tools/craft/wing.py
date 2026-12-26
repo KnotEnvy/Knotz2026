@@ -1,5 +1,4 @@
 """BUTCHERBIRD line fighter: a blunt intake nose on a stocky hull, cranked gull wings with a gun in each crank."""
-import forge
 from forge import Model, SPINE, rect
 
 from craft import navy

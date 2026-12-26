@@ -1,5 +1,4 @@
 """STILETTO ace: a needle nose with canards running back into one great delta, bone tips and a viper's-eye mark."""
-import forge
 from forge import Model, SPINE, rect
 
 from craft import navy

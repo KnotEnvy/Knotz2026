@@ -60,7 +60,7 @@ CRADLE = ["..1111111..",
           ".100000002.",
           "..2222222.."]
 EXHAUST = ["2332", "1001"]
-SLICES = {"bay": (32, 40), "gun_l": (22, 45), "gun_r": (42, 45), "nozzle_l": (20, 9), "nozzle_r": (44, 9)}
+SLICES = {"bay": (32, 40), "gun_l": (22, 54), "gun_r": (42, 54), "nozzle_l": (20, 9), "nozzle_r": (44, 9)}
 
 
 def well(r):
@@ -95,7 +95,7 @@ def well(r):
 def details(r):
     navy.stamp(r, (28, 7), BRIDGE)
     well(r)
-    for x, shade in ((9, 0), (45, 1)):
+    for x in (9, 45):
         navy.stamp(r, (x, 20), CRADLE, only="solid")
         navy.stamp(r, (x + 1, 21), DRONE)
         navy.paint(r, x + 5, 25, "e", "glow")
@@ -115,6 +115,8 @@ def details(r):
     navy.stamp(r, (37, 12), ["k", "k"], only="solid")
     navy.stamp(r, (21, 34), ["j", "j", "j", "j"], only="solid")
     navy.stamp(r, (43, 34), ["k", "k", "k", "k"], only="solid")
+    for x in (22, 41):
+        navy.stamp(r, (x, 52), ["43", "32", "11"], layer="guns")
     navy.paint(r, 4, 16, "Y", "glow")
     navy.paint(r, 60, 16, "f", "glow")
 
