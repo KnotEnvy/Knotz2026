@@ -1,12 +1,19 @@
 """MANTA, the armoured missile hunter: a broad slab wing carrying launcher boxes on its shoulders."""
 import numpy as np
 
-from craft.airframe import family, sheet, spine
+from craft.airframe import family, pod, sheet, spine
 from sculpt import Model
 
 W, H = 55, 49
-MARKS = {"nozzle_l": (-3.4, 22.6, 3.2), "nozzle_r": (3.4, 22.6, 3.2), "gun_l": (-12.2, -15.5, 5), "gun_r": (12.2, -15.5, 5)}
-TOUCH = {}
+MARKS = {"nozzle_l": (-3.4, 22.6, 3.2), "nozzle_r": (3.4, 22.6, 3.2), "gun_l": (-4.9, -19.4, 3.6), "gun_r": (4.9, -19.4, 3.6)}
+TOUCH = {
+    1: [(16, 31, "3"), (17, 32, "3"), (17, 33, "3"), (40, 21, "b"), (37, 22, "b"), (37, 23, "w"), (37, 26, "w")],
+    5: [(14, 21, "nnbb"), (17, 22, "b"), (17, 23, "w"), (17, 24, "w"), (17, 25, "w"), (17, 26, "w"), (20, 26, "w"), (17, 27, "3"), (32, 34, "2"),
+        (31, 35, "22"), (35, 35, "2"), (34, 36, "22")],
+    2: [(21, 21, '4442544233322'), (21, 22, '4442544233322'), (21, 23, '4442544233322'), (21, 24, '4442544233322'), (21, 25, '4442544233322'), (21, 27, '4442544233322'), (21, 28, '4442544233322'), (21, 29, '4442544233322'), (21, 30, '4442544233322'), (21, 31, '4442544233322'), (21, 32, '4442544233322'), (21, 33, '4442544233322'), (21, 37, '344254423332'), (21, 38, '344254423332'), (21, 39, '344254423332'), (21, 40, '344254423332')],
+    3: [(21, 21, '44442544233322'), (21, 22, '44442544233322'), (21, 23, '44442544233322'), (21, 24, '44442544233322'), (21, 25, '44442544233322'), (21, 27, '44442544233322'), (21, 28, '44442544233322'), (21, 29, '44442544233322'), (21, 30, '44442544233322'), (21, 31, '44442544233322'), (21, 32, '44442544233322'), (21, 33, '44442544233322'), (21, 37, '2444254423332'), (21, 38, '2444254423332'), (21, 39, '2444254423332'), (21, 40, '2444254423332')],
+    4: [(21, 21, '44442444322322'), (21, 22, '44442444322322'), (21, 23, '44442444322322'), (21, 24, '44442444322322'), (21, 25, '44442444322322'), (21, 27, '44442444322322'), (21, 28, '44442444322322'), (21, 29, '44442444322322'), (21, 30, '44442444322322'), (21, 31, '44442444322322'), (21, 32, '44442444322322'), (21, 33, '44442444322322')],
+}
 
 
 def sculpt():
@@ -37,10 +44,18 @@ def sculpt():
     dome = np.sqrt(np.clip(1 - (X / 2.6) ** 2 - ((Y + 11.5) / 3.8) ** 2, 0, 1))
     m.add("canopy", glass, 7.6 + 1.8 * dome, 5.0, mat="canopy", layer="canopy")
 
-    rack = m.poly([(8.4, -15.5), (16, -15.5), (16, 1), (14, 3.4), (8.4, 3.4)], mirror=True)
-    m.add("racks", rack, 3.2 + m.bevel(rack, 3.0, 1.3), 1.2, mat="armour", layer="airframe", under="belly", weight=1.3)
-    m.paint(rack & (Y < -13.2), "duct", on=["racks"])
-    m.paint(rack & (Y > -10.4) & (Y < -8.8), "ochre", on=["racks"])
+    rack = m.poly([(8.4, -12), (16, -12), (16, 1), (14, 3.4), (8.4, 3.4)], mirror=True)
+    m.add("racks", rack, 2.9 + m.bevel(rack, .6, .8), 1.2, mat="duct", layer="airframe", under="belly", weight=1.3)
+    m.material("round", "steel", lo=3, hi=5, bias=.2)
+    m.material("warhead", "fire", lo=1, hi=2, bias=-.1)
+    for name, x in (("round_a", 10.3), ("round_b", 14.1)):
+        pod(m, name, x, [-16.6, -15, -13.4, 1.4, 2.4], [.3, 1.2, 1.55, 1.55, 1.0], [.6, 1.4, 1.7, 1.7, 1.2], z=3.3, depth=.8, mat="round", layer="airframe",
+            under="belly", weight=1.6)
+        m.paint(Y < -13.2, "warhead", on=[name])
+        m.paint((Y > -1.2), "slate", on=[name])
+    chin = m.rect(4.1, -19.4, 5.7, -13, mirror=True)
+    m.add("chin", chin, 3.0 + .9 * np.sqrt(np.clip(1 - ((np.abs(X) - 4.9) / .8) ** 2, 0, 1)), 2.0, mat="slate", layer="airframe", under="belly", weight=1.6)
+    m.paint(Y < -17.2, "metal", on=["chin"])
 
     for side in (-1, 1):
         fin = m.poly([(side * 7.4, 10), (side * 8.5, 10), (side * 8.5, 22.4), (side * 7.4, 22.4)])
@@ -58,17 +73,12 @@ def sculpt():
     m.paint(Y < -17.4, "slate", on=["hull", "back"])
     m.paint((Y > -5.6) & (Y < -3.8), "ochre", on=["back"])
     m.paint((np.abs(X) < 2) & (Y > -14) & (Y < 2), "duct", on=["hull"], under=True)
-    m.paint(m.rect(9.6, -13, 14.8, 1, mirror=True), "duct", on=["racks"], under=True)
 
     m.line([(2.8, 2), (6.4, 2)], on="hull", mirror=True)
     m.line([(-2.6, 2), (2.6, 2)], on="back")
     m.line([(3, 12), (6.4, 12)], on="hull", mirror=True)
-    m.line([(9.4, -3.4), (15, -3.4)], on="racks", mirror=True)
-    m.line([(12.2, -13), (12.2, -10.6)], on="racks", mirror=True)
     m.line([(-1.8, -11), (1.8, -11)], on="canopy", mat="canopy", tone=1)
     m.line([(7, 2), (25, 8)], on="wing", mirror=True, under=True)
-    for x, y in ((10.3, -14.4), (14.1, -14.4)):
-        m.dot(x, y, "racks", "ochre", 3, mirror=True)
     m.dot(-25.6, 8, "wing", "port", 3, glow=True)
     m.dot(25.6, 8, "wing", "starboard", 3, glow=True)
     return m

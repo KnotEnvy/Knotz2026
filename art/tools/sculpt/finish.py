@@ -77,6 +77,9 @@ def edges(f, rim=True, selout=True, step=1.6):
         f.rim = up
     if selout:
         down = dark & ~f.glow
+        for i, name in enumerate(f.names):
+            if f.model.mat(name).get('keep'):
+                down &= f.mat != i
         f.tone[down] = np.where(f.tone[down] >= 4, 2, np.where(f.tone[down] >= 2, 1, 0))
     return f
 
