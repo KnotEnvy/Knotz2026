@@ -154,7 +154,7 @@ def world():
 
 
 JOBS = dict(kestrel=sculpted("kestrel"), manta=sculpted("manta"), wraith=sculpted("wraith"), escort=sculpted("escort"),
-            player_fx=sculpted("player_fx"), scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world)
+            player_fx=sculpted("player_fx"), vesper=sculpted("vesper"), vesper_parts=sculpted("vesper_parts"), scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets, world=world)
 
 if __name__ == "__main__":
     for job in sys.argv[1:] or JOBS:

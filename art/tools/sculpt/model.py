@@ -29,8 +29,8 @@ class Model:
     The origin is the canvas centre, which is the simulation position.
     """
 
-    def __init__(self, w, h, density=12, axis_z=0.0):
-        self.w, self.h, self.d = w, h, density
+    def __init__(self, w, h, density=12, axis_z=0.0, solid=True):
+        self.w, self.h, self.d, self.solid = w, h, density, solid
         self.axis_z = axis_z
         xs = (np.arange(w * density) + 0.5) / density - w / 2
         ys = (np.arange(h * density) + 0.5) / density - h / 2
@@ -92,8 +92,8 @@ class Model:
         return thick * np.minimum(s / crest, (1 - s) / (1 - crest))
 
     def add(self, name, mask, top, bot=0.0, mat='ivory', layer='hull', **kw):
-        top = np.broadcast_to(np.asarray(top, float), mask.shape).copy()
-        bot = np.broadcast_to(np.asarray(bot, float), mask.shape).copy()
+        top = np.broadcast_to(np.asarray(top, np.float32), mask.shape).copy()
+        bot = np.broadcast_to(np.asarray(bot, np.float32), mask.shape).copy()
         part = Part(name, mask, top, bot, mat, layer, **kw)
         self.parts.append(part)
         return part
@@ -159,9 +159,10 @@ class Model:
             below = np.full(p.mask.shape, names.index(p.under), np.int16) if p.under else mat.copy()
             for mask, m in p.under_paints:
                 below[mask] = names.index(m)
-            P.append(np.stack([x, y, p.bot[iy, ix]], 1))
-            N.append(np.stack([bx[iy, ix] * d, by[iy, ix] * d, -np.ones(len(iy))], 1))
-            M.append(below[iy, ix])
+            keep = slice(None) if self.solid else slice(0, 0)
+            P.append(np.stack([x, y, p.bot[iy, ix]], 1)[keep])
+            N.append(np.stack([bx[iy, ix] * d, by[iy, ix] * d, -np.ones(len(iy))], 1)[keep])
+            M.append(below[iy, ix][keep])
 
             rim = p.mask & ~ndimage.binary_erosion(p.mask)
             soft = ndimage.gaussian_filter(p.mask.astype(float), d * 0.35)
@@ -176,7 +177,7 @@ class Model:
             N.append(np.stack([-ox[ry, rx][rep], -oy[ry, rx][rep], np.zeros(len(rep))], 1))
             M.append(np.where(wz < (p.top[ry, rx][rep] + p.bot[ry, rx][rep]) / 2, below[ry, rx][rep], mat[ry, rx][rep]))
 
-            total = len(iy) * 2 + len(rep)
+            total = len(iy) * (2 if self.solid else 1) + len(rep)
             I.append(np.full(total, index, np.int16))
             if p.cant:
                 for block, normal in zip(P[-3:], N[-3:]):
