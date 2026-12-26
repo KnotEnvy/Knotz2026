@@ -9,6 +9,7 @@ import { Quality } from '../src/gfx/quality.js';
 import { Renderer } from '../src/gfx/renderer.js';
 import { states } from '../src/gfx/sea/states.js';
 import { placed } from '../src/gfx/sectors/place.js';
+import { hot } from '../src/gfx/actors/common.js';
 import { along } from '../src/gfx/sectors/stage.js';
 import { inspectAtlas } from '../art/tools/atlas.mjs';
 import { runtimeFiles } from '../scripts/runtime.mjs';
@@ -139,6 +140,16 @@ test('a sector can swing the flow sideways and it eases back when released', () 
   assert.deepEqual([flow.ahead, flow.across, view.slide, view.drift], [0, 60, 0, -1]);
   run(6);
   assert.deepEqual([flow.ahead, flow.across, view.slide, view.drift], [60, 0, 1, 0]);
+});
+
+test('a big target under steady fire shows its painting; a phase change still flashes it whole', () => {
+  const boss = { w: 98, h: 55, r: 70, age: 0, flash: 0, phaseStart: 0 }, alpha = () => hot(boss) >>> 24;
+  let lit = 0;
+  for (let i = 0; i < 600; i++) { boss.age += 1 / 60; boss.flash = .5; if (alpha() > 0) lit++; }
+  assert.ok(lit / 600 < .12, 'washed out for ' + lit + ' of 600 frames');
+  boss.phaseStart = boss.age;
+  boss.age += 1 / 60;
+  assert.ok(alpha() > 200);
 });
 
 test('the public file list follows the code', async () => {

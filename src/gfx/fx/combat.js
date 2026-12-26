@@ -135,6 +135,7 @@ effect('bossDown', (e, view, x, y) => {
   for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
   view.fx.after(1.5, v => blast(v, x, y, 2));
 });
+effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.light.flash(x, y - 3, 30, '#fff0d0', .09, .85));
 effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.fx.play(HIT, x + Math.round(view.fx.random(-3, 3)), y + Math.round(view.fx.random(-3, 3)), { tag: pick(view.fx, 'hit', 'hit_b') }));
 effect(['bossCoreHit', 'missileHit'], (e, view, x, y) => {
   view.fx.play(HIT, x, y, { tag: pick(view.fx, 'hit', 'hit_b') });
