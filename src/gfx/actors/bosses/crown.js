@@ -1,9 +1,10 @@
 import { art, arts } from '../../core/atlas.js';
-import { FLIP, LIT, WHITE } from '../../core/batch.js';
+import { FLIP, LIT, WHITE, rgba } from '../../core/batch.js';
 import { TAU, clamp, noise, settle } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
-import { SMOKE, SPARK, VIOLET } from '../../fx/effects.js';
+import { FOAM, SMOKE, SPARK, VIOLET } from '../../fx/effects.js';
+import { BOSS_WARNING_LEAD } from '../../../sim/constants.js';
 import { put } from '../common.js';
 import { cracked, dropping, falling, flare, plunge, salvo } from './common.js';
 
@@ -18,6 +19,7 @@ const BURST = art('bosses/crown_burst'), SHARD = art('bosses/crown_shard');
 const PIECE = arts('bosses/crown_piece_', ['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s']);
 
 const LIFT = 30, ARRIVE = 2.8, WAKE = 2.1, HALF = 12, OPEN = 34, SHUT = 26, FLOOR = 450, SIDES = [-1, 1];
+const BREACH = 0.45, DEPTH = [2, 5], RISES = [96, 60], TIPS = [0, 36, 72, 108, 144, 180, 216, 252, 288, 324];
 const PRISMS = 14, FACET = [6, 10, 14], NECK = 40, TILE = 64, SURGES = ['small', 'mid', 'large'];
 const MURK = [150, 140, 200], LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff', MOON = '#fff0dc';
 const BREAKUP = [
@@ -49,6 +51,7 @@ function court(b) {
       told: '',
       lid: 1,
       awake: false,
+      breached: false,
       x: 0,
       y: 0,
       out: 0,
@@ -367,11 +370,71 @@ function hull(b, view, x, y, frame, lift, flash, lamps = true) {
   if (lamps) air.whole(LAMPS, LAMPS.at(view.time, 'idle_' + (frame + 1)), x, y);
 }
 
+function deep(view, x, y, frame, see, lid, gx = 0, gy = 0) {
+  const { sea, light } = view, [ex, ey] = spot(x + DEPTH[0], y + DEPTH[1], 'eye');
+  if (see > 0) sea.under.sprite(HULL, frame, x + DEPTH[0], y + DEPTH[1], 0, rgba(...MURK, 255 * see));
+  if (lid < 1) {
+    const cell = ORB.at(view.time * 0.7, 'idle');
+    sea.under.sprite(ORB, cell, ex + gx, ey + gy, 0, rgba(...MURK));
+    sea.glow.frame(ORB, ORB.glow[cell], ex + gx, ey + gy);
+    light.add(ex, ey, 58, LAMP, 0.34 * (1 - lid));
+  }
+  if (lid > 0.04 && (see > 0 || lid < 1))
+    sea.under.sprite(LID, lid < 0.5 ? LID.tag('closing')[0] : lid < 0.98 ? LID.tag('closing')[1] : LID.tag('shut')[0], ex, ey, 0, rgba(...MURK, 255 * (lid < 1 ? 1 : see)));
+}
+
+function swell(view, x, y, power) {
+  const { sea, fx } = view, k = view.dt * 30 * power;
+  sea.splat(x + fx.random(-20, 20), y + fx.random(-20, 20), 46, 40, { up: 0.05 * k });
+  for (let i = 0; i < 3; i++) {
+    const [tx, ty] = spot(x, y, 'tip_' + TIPS[Math.floor(fx.random(TIPS.length))]);
+    sea.splat(tx + fx.random(-4, 4), ty + fx.random(-4, 4), 5, 4, { foam: 0.5 * k, air: 0.4 * k, up: 0.06 * k });
+  }
+}
+
+actor('herald:3', (t, view) => {
+  const [x, y] = RISES, p = view.game.player, [ex, ey] = spot(x, y, 'eye');
+  if (view.reduced) return deep(view, x, y, 0, 0.45, 0, 0, 2);
+  const lid = t < 0.5 ? 1 : t < 0.9 ? 1 - (t - 0.5) / 0.4 : t < BOSS_WARNING_LEAD - 0.4 ? 0 : Math.min(1, (t - BOSS_WARNING_LEAD + 0.4) / 0.3);
+  const dx = view.px(p.x) - ex, dy = view.px(p.y) - ey, far = Math.max(1, Math.hypot(dx, dy));
+  const [gx, gy] = t < 1.3 ? [-2, 0] : t < 1.9 ? [2, 1] : [Math.round((dx / far) * 2.4), Math.round((dy / far) * 2.4)];
+  deep(view, x, y, 0, clamp((t - 1.5) / 3.4), lid, gx, gy);
+  if (t >= 0.5 && t - view.dt < 0.5) view.fx.ring(ex, ey, { from: 4, to: 36, life: 1.3, foam: 0.25, up: 0.1, width: 3 });
+  if (t > 1.9) swell(view, x, y, clamp((t - 1.9) / 1.3) * 0.7);
+});
+
+function breach(s, view, x, y) {
+  const { fx } = view;
+  s.breached = true;
+  fx.ring(x, y + 8, { from: 46, to: 150, life: 1.6, foam: 0.55, up: 0.2, width: 8 });
+  for (const tip of TIPS) splash(view, ...spot(x, y, 'tip_' + tip), 1);
+}
+
+function sheds(view, x, y, lift, power) {
+  const { fx, sea } = view;
+  for (const tip of TIPS) {
+    if (fx.random() > view.dt * 9 * power) continue;
+    const [fx0, fy0] = spot(x, y, 'foot_' + tip), [tx, ty] = spot(x, y, 'tip_' + tip), k = fx.random(), px = fx0 + (tx - fx0) * k, py = fy0 + (ty - fy0) * k;
+    fx.particle(px + fx.random(-2, 2), py, lift * 0.62 * 2 + fx.random(-5, 5), lift * 2 + fx.random(8, 20), 0.5, FOAM, { sea: true });
+    sea.splat(px + Math.round(lift * 0.62), py + lift, 4, 3, { foam: 0.3, air: 0.4, up: 0.05 });
+  }
+}
+
 actor('boss:THE CROWN', (b, view) => {
   const s = court(b), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
-  const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 44), eye = spot(x, y, 'eye');
+  const up = clamp((b.age - BREACH) / (ARRIVE - BREACH)), lift = Math.round(LIFT * up * up * (3 - 2 * up)), eye = spot(x, y, 'eye');
   while (s.phase < b.phase) turned(s, b, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y, eye);
+  if (b.age < BREACH) {
+    deep(view, x, y, frame, view.reduced ? 1 : 0.5 + (0.5 * b.age) / BREACH, 1);
+    if (!view.reduced) swell(view, x, y, 1.6);
+    view.mounts.set(b.id, { x, y });
+    s.x = x;
+    s.y = y;
+    return;
+  }
+  if (!s.breached) breach(s, view, x, y);
+  if (b.age < ARRIVE && !view.reduced) sheds(view, x, y, lift, 1 - up);
   if (!s.awake && b.age >= WAKE) {
     s.awake = true;
     view.light.flash(eye[0], eye[1], 220, PALE, 0.45, 1);

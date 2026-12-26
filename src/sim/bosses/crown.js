@@ -1,5 +1,6 @@
 const CROWN_FINAL_FAN = 16, CROWN_FINAL_COUNTER_EVERY = 2;
 const CROWN_EYE = 24, CROWN_BROW = 72, CROWN_GATE = 190;
+export const CROWN_SURFACES = 120;
 
 export const crown = {
   _crownGuns(e,salvo) {
