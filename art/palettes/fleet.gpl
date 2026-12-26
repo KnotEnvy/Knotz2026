@@ -1,0 +1,53 @@
+GIMP Palette
+Name: Storm Atlas fleet and effects
+Columns: 6
+#
+ 33  30  58	ivory 0
+ 78  74 106	ivory 1
+140 131 150	ivory 2
+201 188 174	ivory 3
+238 226 196	ivory 4
+255 250 230	ivory 5
+ 15  19  42	slate 0
+ 29  40  78	slate 1
+ 48  72 122	slate 2
+ 84 122 168	slate 3
+152 190 208	slate 4
+ 84  32  42	amber 0
+158  66  32	amber 1
+224 124  36	amber 2
+255 184  66	amber 3
+255 230 150	amber 4
+ 30  12  32	oxblood 0
+ 66  18  44	oxblood 1
+116  28  50	oxblood 2
+170  46  54	oxblood 3
+216  84  64	oxblood 4
+245 150 104	oxblood 5
+ 20  18  30	steel 0
+ 40  38  54	steel 1
+ 66  65  82	steel 2
+102 100 112	steel 3
+148 143 142	steel 4
+200 190 168	steel 5
+ 12  22  40	glass 0
+ 24  58  82	glass 1
+ 60 134 150	glass 2
+190 238 224	glass 3
+ 58  18  40	fire 0
+128  30  44	fire 1
+202  58  34	fire 2
+246 126  34	fire 3
+255 194  66	fire 4
+255 240 166	fire 5
+255 254 240	fire 6
+ 27  22  36	smoke 0
+ 50  43  58	smoke 1
+ 82  71  80	smoke 2
+124 109 108	smoke 3
+172 155 140	smoke 4
+ 74   8  62	danger 0
+178  16 108	danger 1
+255  44 138	danger 2
+255 146 196	danger 3
+255 244 248	danger 4
