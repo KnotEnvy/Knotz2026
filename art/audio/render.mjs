@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -13,7 +13,7 @@ async function job({ kind, name, section }) {
     for (const k of piece.stems) f32(join(cache, `${name}.${section}.${k}.f32`), stems[k]);
     writeFileSync(join(cache, `${name}.${section}.levels.json`), JSON.stringify(b.levels));
   } else if (kind === 'sfx') {
-    const { renderCue } = await import('./sfx/index.mjs'); renderCue(name).forEach((v, i) => f32(join(cache, `sfx.${name}.${i}.${v.length}.f32`), v));
+    const { renderCue } = await import('./sfx/index.mjs'); for (const f of readdirSync(cache)) if (f.startsWith(`sfx.${name}.`) && /^\d+\.\d\.f32$/.test(f.slice(name.length + 5))) rmSync(join(cache, f)); renderCue(name).forEach((v, i) => f32(join(cache, `sfx.${name}.${i}.${v.length}.f32`), v));
   } else if (kind === 'ambience') {
     const loops = (await import('./ambience/index.mjs')).default; f32(join(cache, `amb.${name}.f32`), loops[name].render());
   }
