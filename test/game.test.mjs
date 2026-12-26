@@ -669,6 +669,20 @@ test('cleanup compacts entity arrays in place while preserving survivor order', 
   assert.deepEqual([game.enemies, game.bullets, game.shots, game.pickups], arrays);
 });
 
+test('MANTA missiles take a craft once it is well inside the field; a flagship at once', () => {
+  const game = new Game();
+  game._start();
+  const lock = (type, x, y) => {
+    game.enemies = [{ id: 7, type, x, y, r: 15, h: 0, dead: false }];
+    const missile = { kind: 'missile', x: 270, y: 500, vx: 0, vy: -400, r: 6, age: 0, targetId: null };
+    game.shots = [missile];
+    game._updateShots(1 / 60);
+    return missile.targetId;
+  };
+  assert.deepEqual([lock('scout', 270, 100), lock('scout', 20, 300), lock('scout', 270, 160)], [null, null, 7]);
+  assert.equal(lock('boss', 270, 60), 7);
+});
+
 test('missile reacquisition handles missing, dead, and equidistant targets stably', () => {
   const game = new Game();
   game._rand = () => 1;

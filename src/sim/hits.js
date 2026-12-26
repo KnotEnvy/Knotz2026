@@ -16,7 +16,7 @@ const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry'
 const WEAK_KIT_TURRET_BONUS = 1.5;
 const HIT_FLASH = { missile: 0.95, torpedo: 0.95, pierce: 0.72 };
 const HIT_CUE_GAP = 0.065, BURST_CUE_GAP = 0.085;
-const BLAST = { missile: { radius: 52, share: 0.45 }, torpedo: { radius: 70, share: 0.5 } };
+const BLAST = { missile: { radius: 44, share: 0.3 }, torpedo: { radius: 70, share: 0.5 } };
 
 export const hits = {
   _meetTargets() {
