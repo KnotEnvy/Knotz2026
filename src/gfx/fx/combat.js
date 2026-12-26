@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { WHITE } from '../core/batch.js';
+import { WHITE, rgba } from '../core/batch.js';
 import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, STEEL, GOLD, SAND } from './effects.js';
 
@@ -13,6 +13,7 @@ const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];
 const FALLING = { scout: art('enemies/scout'), wing: art('enemies/wing'), ace: art('enemies/ace') };
 
 const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
+const DULL = rgba(128, 158, 150);
 const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
@@ -67,7 +68,7 @@ const fading = (age, life, tail) => age > life - tail ? Math.max(0, (life - age)
 export function slick(view, x, y, size = 2, life = 9) {
   view.fx.wreck({ x, y, sea: true, draw(w, v) {
     const step = Math.min(size, Math.floor(w.age / .9));
-    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, WHITE, 0, fading(w.age, life, 2));
+    if (w.age < life) v.sea.bed.sprite(OIL[step], 0, Math.round(w.x), Math.round(w.y), 0, DULL, 0, fading(w.age, life, 2));
     return w.age < life;
   } });
 }
@@ -135,11 +136,18 @@ effect('bossDown', (e, view, x, y) => {
   for (let i = 0; i < 9; i++) view.fx.after(i * .16, v => blast(v, x + v.fx.random(-55, 55), y + v.fx.random(-28, 28), i % 3 === 2 ? 2 : 1));
   view.fx.after(1.5, v => blast(v, x, y, 2));
 });
+function glint(view, x, y, radius, tint, power) {
+  const { fx, time } = view;
+  if (time >= fx.glinted && time - fx.glinted < .075) return;
+  fx.glinted = time;
+  view.light.flash(x, y, radius, tint, .09, power);
+}
+effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => glint(view, x, y - 3, 30, '#ffe6c0', .6));
 effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => view.fx.play(HIT, x + Math.round(view.fx.random(-3, 3)), y + Math.round(view.fx.random(-3, 3)), { tag: pick(view.fx, 'hit', 'hit_b') }));
 effect(['bossCoreHit', 'missileHit'], (e, view, x, y) => {
   view.fx.play(HIT, x, y, { tag: pick(view.fx, 'hit', 'hit_b') });
   view.fx.burst(x, y, 4, 80, .3, SPARK);
-  view.light.flash(x, y, 34, '#ffb060', .12, .7);
+  glint(view, x, y, 34, '#ffb060', .7);
   if (e.type === 'missileHit') view.fx.play(BLAST[0], x, y, { speed: 1.5, tag: pick(view.fx, 'burst', 'burst_b') });
 });
 effect('bossArmorHit', (e, view, x, y) => view.fx.burst(x, y, 4, 70, .2, STEEL));

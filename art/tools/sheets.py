@@ -25,7 +25,7 @@ SHEETS = {
     "ship_loss": at_sea("fx/blast_ship"),
     "spray": at_sea("fx/splash", "fx/plume", "fx/splash_large", "fx/ripple_ring", "fx/oil_small", "fx/oil_medium", "fx/oil_large", "fx/flotsam"),
     "hits": at_sea("fx/hit_spark", "fx/graze_spark", "fx/enemy_muzzle", "fx/debris_oxblood", "fx/debris_steel", "fx/kestrel_shot", "fx/kestrel_muzzle",
-                   "fx/kestrel_flame", "fx/shot_round", "fx/shot_needle"),
+                   "fx/kestrel_flame", *(f"fx/bullet_{k}" for k in ("red", "amber", "rose", "magenta", "void", "cyan", "shard", "mirror"))),
     "shields": at_sea("fx/shield_idle", "fx/shield_hit", "fx/reflector_idle", "fx/reflector_hit"),
     "pickups": at_sea(*(f"fx/pickup_{n}" for n in ("power", "escort", "sidewinder", "signature", "shield", "reflector", "bomb", "life"))),
     "lettering": [("ui/font_large", STORM), ("ui/font_small", STORM)],
