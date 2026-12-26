@@ -20,13 +20,60 @@ def bag(m, x, y, z, length, r, ramp="rust", band="iron", base=2.0, patches=1):
         m.paint(rect(x - r * .5, y - h * .14, x + r * .1, y + h * .16), "ochre", name, shift=-1, layer="hull")
 
 
+def gondola(m, y0, y1, half, z, deep):
+    """A boat of planks on an iron keel: pointed bow, open well with a coaming, two lit ports."""
+    long_ = y1 - y0
+    plan = [(-half * .5, y1), (-half * .92, y0 + long_ * .72), (-half, y0 + long_ * .34), (-half * .55, y0 + long_ * .1), (0, y0), (half * .55, y0 + long_ * .1), (half, y0 + long_ * .34), (half * .92, y0 + long_ * .72), (half * .5, y1)]
+    m.slab([(x * .7, y0 + 1 + (y - y0) * .94) for x, y in plan], z - 2, z, "iron", "keel", base=1.4, gain=2)
+    m.slab(plan, z, z + deep, "rust", "boat", inset=-.1, base=2.6, gain=3.6)
+    m.slab([(x * 1.12, y) for x, y in plan], z + deep, z + deep + 1.4, "ochre", "rail", base=2.6, gain=2.6)
+    m.slab([(x * .74, y0 + long_ * .12 + (y - y0) * .82) for x, y in plan], z + deep + 1.4, z + deep + 1.6, "rust", "well", base=1.6, gain=0)
+    for y in np.arange(y0 + long_ * .3, y1 - 3, 4):
+        m.paint(rect(-half, y, half, y + 1), "rust", "well", shift=-1, layer="hull")
+    for x in (-half * .36, half * .1):
+        m.face([(x, y1 + 1.4, z + deep * .8), (x + half * .28, y1 + 1.4, z + deep * .8), (x + half * .28, y1 + 1.4, z + deep * .3), (x, y1 + 1.4, z + deep * .3)], "sodium", "port", base=2, gain=0, layer="glow", weight=2)
+
+
 def balloon():
     m = Model()
     bag(m, 0, 0, 46, 58, 17)
-    for y in (-14, 14):
-        m.slab(rect(-6, y - 1.2, 6, y + 1.2), 6, 32, "iron", "sling", base=1.6, gain=2)
-    m.slab(rect(-8, -17, 8, 17), 0, 7, "iron", "car", inset=.08, base=2.2, gain=3)
-    m.slab(rect(-3, 10, 3, 14), 7, 9, "sodium", "lamp", base=1.6, gain=0, layer="glow", weight=1.6)
+    gondola(m, -17, 22, 9.5, -2, 9)
+    for x in (-6.5, 6.5):
+        for y in (-6, 12):
+            beam(m, (x, y), (x * 1.3, y * 1.1), 1.1, 8, 26, "ochre", "stay", base=1.8)
+    m.slab(rect(-5, 3, 1, 8), 8, 11, "tin", "bale", base=2.4, gain=3)
+    m.slab(ngon(3.4, 13, 2.2, 7), 8, 12, "redlead", "drum", base=2.4, gain=3)
+    return m
+
+
+def liner():
+    """The last passenger airship still flying: pale envelope, a long lit promenade under it, four engine cars, a gallery of lamps at the tail."""
+    m = Model()
+    m.slab([(-9, -66), (0, -78), (9, -66), (11, -30), (11, 44), (7, 58), (-7, 58), (-11, 44), (-11, -30)], -6, 10, "rust", "promenade", inset=.06, base=2.4, gain=3.4)
+    bag(m, 0, 0, 34, 206, 30, "tin", "iron", 2.5, 0)
+    name = "bag00"
+    m.paint(rect(-34, -84, 34, -74), "redlead", name, level=2, layer="hull")
+    m.paint(rect(-34, 62, 34, 68), "redlead", name, level=2, layer="hull")
+    m.paint(rect(-34, -44, 34, -43), "tin", name, shift=-1, layer="hull")
+    m.paint(rect(-34, 22, 34, 23), "tin", name, shift=-1, layer="hull")
+    m.paint([(-13, -20), (-4, -24), (-2, 6), (-14, 10)], "ochre", name, shift=-1, layer="hull")
+    m.paint([(6, 34), (15, 32), (14, 48), (7, 50)], "smoke", name, level=1, layer="hull")
+    for x in (-3.2, 2.2):
+        m.paint(rect(x, -98, x + 1, 92), "tin", name, shift=1, layer="hull")
+    for side in (-1, 1):
+        m.face([(side * 8, 66, 34), (side * 44, 84, 34), (side * 46, 102, 34), (side * 34, 104, 34), (side * 6, 98, 34)], "redlead", "fin", base=2.4, gain=2)
+        m.paint([(side * 12, 95), (side * 44, 95), (side * 44, 96.4), (side * 12, 96.4)], "redlead", "fin", shift=-1, layer="hull")
+        for y in (-34, 28):
+            m.slab(rect(side * 37 - 4, y - 9, side * 37 + 4, y + 9), 14, 24, "iron", f"engine{side}{y}", inset=.14, base=2.8, gain=3.4)
+            m.slab(ngon(side * 37, y + 11, 6.4, 10), 17, 18.4, "smoke", "screw", base=1.2, gain=1)
+            beam(m, (side * 22, y), (side * 36, y), 3.4, 17, 4, "iron", "strut", base=2)
+        for y in range(-60, 56, 9):
+            m.face([(side * 11.8, y, -1), (side * 11.8, y + 5, -1), (side * 12.4, y + 5, 5), (side * 12.4, y, 5)], "sodium", "windows", base=2, gain=0, layer="glow", weight=2)
+    m.face([(-1.2, 64, 62), (1.2, 64, 62), (1.2, 104, 76), (-1.2, 104, 76)], "redlead", "rudder", base=3.2, gain=1, weight=1.4)
+    for y in (-88, -28, 40):
+        m.slab(ngon(0, y, 1.6, 6), 64, 67, "sodium", "lamp", base=2.4, gain=0, layer="glow", weight=2)
+    for x in (-5, -1.5, 2):
+        m.face([(x, 58.6, -2), (x + 2.4, 58.6, -2), (x + 2.4, 58.6, 6), (x, 58.6, 6)], "sodium", "stern", base=2, gain=0, layer="glow", weight=2)
     return m
 
 

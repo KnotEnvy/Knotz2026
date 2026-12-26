@@ -89,9 +89,9 @@ class Livery:
 HARBOUR = Livery(
     [("gunmetal", 0, "0123456"), ("steel", 0, "abcdef"), ("oxblood", 0, "jkmrop"), ("ochre", 0, "qwxyz"), ("sodium", 0, "GHIJK"),
      ("fire", 1, "MOPQR"), ("glass", 0, "nNvV"), ("jade", 2, "TUW"), ("smoke", 0, "sStu")],
-    {"gunmetal": (5, 1, 2), "oxblood": (4, 1, 2), "ochre": (3, 1, 2), "steel": (4, 1, 2)},
+    {"gunmetal": (6, 2, 3), "oxblood": (5, 1, 3), "ochre": (4, 1, 2), "steel": (5, 2, 3)},
     ("gunmetal", "ochre", "sodium"),
-    {"gunmetal": (0, 1, 3, 4, 5, 5, 6), "steel": (0, 1, 3, 4, 5, 5), "ochre": (1, 1, 2, 3, 3), "oxblood": (1, 1, 3, 4, 4, 5)})
+    {"gunmetal": (1, 3, 4, 5, 5, 6, 6), "steel": (1, 3, 4, 5, 5, 5), "ochre": (1, 2, 3, 4, 4), "oxblood": (1, 2, 3, 4, 5, 5)})
 
 CROWN = Livery(
     [("iron", 0, "012345"), ("ashlar", 0, "abcdef"), ("lamp", 0, "VWXY"), ("fire", 1, "MOPQR"), ("smoke", 0, "sStu"), ("biolum", 2, "xyz")],
@@ -203,10 +203,10 @@ def duct(livery, r, centre, radius, phase):
     cx, cy = centre
     livery.disc(r, (cx + 1, cy + 1.4), radius, lambda t, d: "0")
     livery.disc(r, centre, radius, lambda t, d: "6" if t > .75 else "5" if t > .35 else "4" if t > -.15 else "3" if t > -.65 else "2")
-    livery.disc(r, centre, radius - 2.0, lambda t, d: "1" if t > .1 else "2")
+    livery.disc(r, centre, radius - 2.0, lambda t, d: "2" if t > .1 else "3")
     for k in range(3):
         a = phase + k * 2 * np.pi / 3
-        for side, key in ((0.0, "e"), (.17, "d"), (.34, "b")):
+        for side, key in ((0.0, "f"), (.17, "e"), (.34, "b")):
             for n in np.linspace(2.0, radius - 2.6, 14):
                 livery.paint(r, int(np.floor(cx + np.cos(a + side) * n + .5)), int(np.floor(cy + np.sin(a + side) * n + .5)), key)
     livery.disc(r, centre, min(2.4, radius * .3), lambda t, d: "f" if t > .3 else "d" if t > -.5 else "b")

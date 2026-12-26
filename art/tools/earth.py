@@ -1,195 +1,244 @@
-"""The night side seen from orbit, drawn as one climb from south to north: open ocean, lit coasts, one great storm, a line of thunder, the ice under the aurora."""
+"""The night side seen from orbit, one picture from south to north: dusk on open ocean, a coast of cities, the last towns under the first snow, mountains and a frozen bay, the polar pack."""
 import numpy as np
 from scipy import ndimage
-from scipy.spatial import cKDTree
 
-import cloud
-from cloud import fleece, settle
+import brush
+from brush import Sheet, curve, ragged
 
-LONG = 1440
-FIRST = 724
+SHEET = Sheet(384, 1600, -67)
+LEFT, RIGHT = -67, 317
 
-
-def climbed(h):
-    """How far up the climb each row lies: 0 at the foot of the first screen."""
-    return np.mod(FIRST - np.arange(h) - .5, h)
-
-
-def ramp(j, *points):
-    xs, ys = zip(*points)
-    return np.interp(j, xs, ys)
-
-
-def inland(dry):
-    return dry & np.roll(dry, 1, 0) & np.roll(dry, -1, 0) & np.roll(dry, 1, 1) & np.roll(dry, -1, 1)
+SOUTH = [(LEFT, 272), (-30, 288), (4, 300), (34, 296), (62, 312), (92, 322), (118, 350), (128, 388), (120, 420), (98, 436), (84, 452), (62, 458), (52, 474), (60, 492), (80, 500), (104, 494), (124, 486), (142, 500), (156, 532), (154, 566), (138, 594), (110, 612), (84, 610), (60, 624), (24, 640), (-20, 632), (LEFT, 640)]
+NORTH = [(RIGHT, 520), (276, 528), (246, 548), (214, 556), (188, 578), (172, 606), (170, 634), (152, 652), (146, 676), (128, 690), (120, 712), (96, 726), (84, 748), (58, 756), (30, 772), (-14, 776), (LEFT, 790), (LEFT, 862), (-20, 852), (24, 866), (62, 860), (96, 876), (118, 906), (112, 940), (128, 968), (112, 1004), (84, 1022), (70, 1052), (34, 1066), (0, 1092), (LEFT, 1100), (LEFT, 1216), (-10, 1204), (44, 1222), (96, 1190), (150, 1206), (206, 1176), (262, 1196), (RIGHT, 1180)]
+ISLES = [[(44, 690), (58, 700), (62, 714), (52, 728), (34, 732), (20, 722), (18, 704), (28, 692)], [(-22, 700), (-6, 712), (-14, 728), (-34, 722)], [(196, 224), (214, 232), (222, 246), (208, 250), (194, 240)], [(236, 254), (254, 262), (262, 278), (248, 280), (238, 268)], [(268, 288), (284, 292), (290, 304), (274, 302)], [(168, 212), (178, 214), (180, 222), (170, 222)], [(88, 776), (100, 770), (108, 780), (98, 790)]]
+FJORDS = [([(150, 652), (166, 668), (190, 676), (206, 694)], 7), ([(120, 712), (142, 722), (156, 742), (182, 748)], 6), ([(84, 748), (100, 764), (128, 770)], 5), ([(170, 620), (196, 622), (214, 612)], 5), ([(118, 906), (142, 912), (160, 904)], 8)]
+RANGES = [
+    ([(-60, 560), (-26, 572), (8, 560), (38, 574), (70, 564)], 15), ([(-40, 372), (-6, 384), (24, 372)], 10),
+    ([(228, 640), (250, 668), (246, 700), (268, 732), (300, 748)], 17), ([(150, 800), (176, 822), (180, 852), (204, 880), (200, 916), (224, 950), (222, 990), (246, 1030), (240, 1080), (268, 1130)], 27),
+    ([(250, 820), (274, 850), (296, 856)], 18), ([(150, 1000), (172, 1040), (164, 1084), (186, 1130)], 20), ([(40, 1130), (80, 1144), (110, 1128)], 13), ([(-50, 806), (-10, 820), (30, 814), (76, 826)], 13),
+]
+RIVERS = [([(-8, 556), (10, 536), (2, 516), (24, 500), (50, 490)], (.6, 2)), ([(262, 712), (238, 690), (242, 664), (222, 650), (226, 626), (206, 612), (180, 612)], (.6, 2.2)), ([(30, 384), (52, 392), (60, 412), (84, 420), (98, 436)], (.6, 1.6))]
+LAKES = [[(246, 590), (258, 600), (262, 614), (254, 618), (246, 606)], [(-24, 480), (-10, 486), (-6, 500), (-20, 498)], [(262, 640), (272, 644), (270, 656), (260, 652)]]
 
 
-def floes(w, h, seed, gap):
-    """Pack ice: plates between leads. Returns distance to the nearest lead, a number for each plate and how far up the climb it lies."""
-    rng = np.random.default_rng(seed)
-    points = np.array(cloud.scatter(rng, w, h, gap, 5000))
-    y, x = np.mgrid[0:h, 0:w] + .5
-    x = x + 3 * (fleece(x / w * 20, y / h * 90, seed + 1, 20, 90) - .5)
-    tree = cKDTree(points * [1, 1.3], boxsize=(w, h * 1.3))
-    near, who = tree.query(np.dstack([np.mod(x, w), y * 1.3]), k=2)
-    first, second, who = near[..., 0], near[..., 1], who[..., 0]
-    return second - first, rng.random(len(points))[who], np.mod(FIRST - points[who, 1], h)
+def masses():
+    s = SHEET
+    land = s.fill(ragged(SOUTH, 3)) | s.fill(ragged(NORTH, 5))
+    for n, isle in enumerate(ISLES):
+        land |= s.fill(ragged(isle, 20 + n, .22, 3))
+    for n, (path, wide) in enumerate(FJORDS):
+        line = curve(ragged(path, 40 + n, .16, 2, False))
+        land &= ~s.stroke(line, np.linspace(wide, 1.4, len(line)))
+    for n, lake in enumerate(LAKES):
+        land &= ~s.fill(ragged(lake, 60 + n, .2, 3))
+    return brush.whole(land, 7)
 
 
-CITIES = [(96, 356, 44), (262, 452, 30), (150, 640, 22)]
+def mountains():
+    """Ridges with spurs falling to either side."""
+    s, high = SHEET, SHEET.blank(-1e3)
+    for n, (path, tall) in enumerate(RANGES):
+        rng = np.random.default_rng(80 + n)
+        line = curve(ragged(path, 90 + n, .14, 2, False), 1)
+        ends = np.minimum(1, np.minimum(np.arange(len(line)), np.arange(len(line))[::-1]) / 24)
+        peaks = tall * (.35 + .65 * ends) * (.74 + .26 * np.sin(np.arange(len(line)) * .17 + n * 2) * np.cos(np.arange(len(line)) * .071 + n))
+        crests = [(line, peaks)]
+        at, side = 4, 1
+        while at < len(line) - 4:
+            way = line[min(len(line) - 1, at + 3)] - line[at - 3]
+            way = np.arctan2(way[1], way[0]) + side * rng.uniform(.9, 1.5)
+            long_ = peaks[at] * rng.uniform(.8, 1.35)
+            turn = rng.uniform(-.5, .5)
+            t = np.arange(0, long_)
+            path_ = line[at] + np.stack([np.cos(way + turn * t / long_) * t, np.sin(way + turn * t / long_) * t], 1)
+            crests.append((path_, peaks[at] * (1 - .85 * t / long_)))
+            at, side = at + int(rng.uniform(5, 11)), -side
+        for path_, tops in crests:
+            for (x, j), top in zip(path_, tops):
+                cells, dx, dj = s.window(x, j, top)
+                high[cells] = np.maximum(high[cells], top - np.hypot(dx, dj) * 1.15)
+    return high
 
 
-def metropolis(light, rng, cx, cy, reach, river):
-    """A capital: a bright heart, avenues running out of it, broken ring roads, suburbs in clumps, the dark line of a river through the middle."""
-    lobes = [(rng.uniform(1, 4), rng.uniform(0, 6.3), k) for k in (2, 3, 5)]
-    out = lambda a: 1 + sum(g * .07 * np.sin(k * a + t) for g, t, k in lobes)
-    put = lambda a, d, power: light(cx + np.cos(a) * d * 1.1 * out(a), cy + np.sin(a) * d * out(a), power)
-    for a in rng.uniform(0, 2 * np.pi, 9):
-        bend, long_ = rng.uniform(-.7, .7), reach * rng.uniform(1.1, 2.3)
-        for d in np.arange(3, long_, .8):
-            if rng.random() < 1.05 - d / long_ * .8:
-                put(a + bend * d / reach, d, .9 if d < reach * .3 else .55 if d < reach * .7 else .25)
-    for r, start, span in ((.42, .4, 4.6), (.8, 2.6, 3.9)):
-        for a in np.arange(start, start + span, .8 / (r * reach)):
-            if rng.random() < .75:
-                put(a, r * reach, .55)
-    for _ in range(int(reach * .8)):
-        a, d = rng.uniform(0, 2 * np.pi), reach * 1.25 * rng.random() ** .8
-        size = rng.uniform(2, 6.5) * (1.3 - d / reach * .6)
-        for _ in range(int(size * size * 1.1)):
-            x, y = cx + np.cos(a) * d * 1.1 * out(a) + rng.normal(0, size * .5), cy + np.sin(a) * d * out(a) + rng.normal(0, size * .4)
-            if abs(x - river(y)) > 2.4:
-                light(x, y, .9 if d < reach * .22 else .55 if d < reach * .6 and rng.random() < .6 else .25)
+LEADS = [
+    ([(-67, 1012), (-30, 992), (-4, 1000), (22, 976), (48, 980), (74, 952), (98, 948)], 5), ([(22, 976), (16, 944), (30, 920), (24, 890), (34, 866)], 4), ([(-30, 992), (-40, 960), (-28, 930), (-44, 900)], 3), ([(48, 980), (58, 1008), (50, 1036)], 3), ([(30, 920), (56, 912), (72, 896)], 2.4), ([(-28, 930), (-6, 924)], 2),
+    ([(-67, 1330), (-20, 1316), (30, 1338), (72, 1322), (120, 1350), (170, 1338), (226, 1362), (317, 1344)], 7), ([(72, 1322), (84, 1290), (70, 1262), (90, 1236)], 5), ([(170, 1338), (190, 1300), (180, 1268), (204, 1240), (196, 1200)], 6), ([(190, 1300), (226, 1290), (250, 1262), (290, 1256)], 3.5), ([(-20, 1316), (-10, 1276), (-32, 1250)], 3.5), ([(120, 1350), (130, 1388), (112, 1420)], 5), ([(226, 1362), (244, 1396), (236, 1430)], 5),
+]
+SHEETS = [([(-67, 1000), (-20, 990), (20, 972), (14, 930), (-10, 900), (-67, 890)], 0), ([(30, 920), (60, 910), (80, 890), (60, 862), (30, 866)], 2), ([(56, 1000), (90, 960), (112, 1000), (84, 1020)], 2), ([(-67, 1220), (0, 1210), (30, 1230), (20, 1300), (-67, 1316)], 2), ([(196, 1200), (260, 1200), (250, 1262), (200, 1290)], 0), ([(90, 1236), (170, 1210), (176, 1290), (120, 1330)], 2)]
 
 
-def ground(w, h, seed=61):
-    """Tone of sea, land and ice, and how brightly people have lit each point. Tones 5 to 8 are ice."""
-    y, x = np.mgrid[0:h, 0:w] + .5
-    j = climbed(h)[:, None]
-    u, v, k = x / w, y / h, h // 80
-    bend = fleece(u * 4, v * k, seed + 9, 4, k) * .5
-    m = int(k * .75)
-    rise = fleece(u * 3 + bend, v * m + bend, seed, 3, m) * .56 + fleece(u * 9, v * m * 3, seed + 1, 9, m * 3) * .25 + fleece(u * 26, v * m * 9, seed + 2, 26, m * 9) * .13 + fleece(u * 70, v * m * 23, seed + 3, 70, m * 23) * .06
-    rise = rise + ramp(j, (0, -.13), (170, -.1), (300, .1), (620, .12), (760, .02), (860, -.05), (1000, .06), (1150, -.12), (1300, -.2), (1440, -.13))
-    shore = .5
-    dry = rise > shore
-    fold = np.abs(fleece(u * 14, v * m * 5, seed + 4, 14, m * 5) - .5)
-    level = np.where(dry, 2, 0)
-    level[dry & (rise > shore + .06) & (fold < .07)] = 3
-    level[dry & (rise > shore + .15)] = 3
-    level[~dry & (rise > shore - .05)] = 1
-    level[dry & ~inland(dry)] = 4
-    level = settle(level, np.ones_like(dry), 5, True)
-    river = lambda row: 92 + 26 * np.sin(np.asarray(row) * .031) + 9 * np.sin(np.asarray(row) * .083 + 1)
-    flow = (np.abs(x - river(y)) < np.where(j < 420, 1.5, .8)) & dry & (j > 300) & (j < 700)
-    level[flow] = 1
-
-    lead, plate, high = floes(w, h, seed + 20, 11)
-    wide, weld, up = floes(w, h, seed + 25, 27)
-    lead, plate, high = np.where(wide > 1.7, lead, 0), np.where(weld < .5, weld * 1.7 % 1, plate), np.where(weld < .5, up, high)
-    chill = lambda at: ramp(at, (0, 0), (840, 0), (980, .85), (1180, .9), (1330, 0), (1440, 0))
-    cold = chill(j)
-    pack = ~dry & (plate < chill(high) * 1.05) & ((lead > 1.2) | (weld < .5) & (lead > 0)) & (wide > 1.7)
-    snow = dry & (cold > 0) & (fleece(u * 12, v * m * 4, seed + 6, 12, m * 4) < cold * 1.3)
-    level[pack] = 5 + (plate[pack] * 37 % 1 > .55)
-    level[snow] = 6
-    level[snow & (rise > shore + .05)] = 7
-    crag = np.abs(fleece(u * 11, v * m * 4, seed + 11, 11, m * 4) - .5) * .5 + np.abs(fleece(u * 27, v * m * 9, seed + 12, 27, m * 9) - .5) * .4 + np.abs(fleece(u * 60, v * m * 21, seed + 13, 60, m * 21) - .5) * .2
-    facing = crag - np.roll(crag, (2, 2), (0, 1))
-    hills = snow & (rise > shore + .03)
-    level[hills & (facing > .05)] = 5
-    level[hills & (facing < -.055)] = 8
-
-    lamp = np.zeros((h, w))
-    rng = np.random.default_rng(seed)
-
-    def light(px, py, power):
-        a, b = int(np.floor(py)) % h, int(np.floor(px)) % w
-        if dry[a, b] and not flow[a, b]:
-            lamp[a, b] = max(lamp[a, b], power)
-
-    row = lambda climb: FIRST - climb
-    for cx, climb, reach in CITIES:
-        metropolis(light, rng, cx, row(climb), reach, river)
-    coast = dry & (rise < shore + .035)
-    ys, xs = np.nonzero(coast)
-    towns = []
-    for n in rng.permutation(len(ys)):
-        p, big = (xs[n], ys[n]), rng.random()
-        here = float(climbed(h)[p[1]])
-        room = (16 + 26 * big) / max(.12, float(ramp(here, (0, .8), (250, 1.1), (600, 1), (820, .5), (950, .16), (1440, .3))))
-        near = lambda a, b, far: np.hypot((p[0] - a + w / 2) % w - w / 2, (p[1] - b + h / 2) % h - h / 2) > far
-        if all(near(a, b, room) for a, b, _ in towns) and all(near(a, row(b), r * 1.2) for a, b, r in CITIES):
-            towns.append((*p, 1.4 + 6.5 * big ** 3.2))
-        if len(towns) > 90:
-            break
-    for n, (cx, cy, r) in enumerate(towns):
-        roads = rng.uniform(0, 2 * np.pi, int(4 + r))
-        for a in roads:
-            for d in np.arange(0, r * rng.uniform(1.6, 3), .8):
-                if rng.random() < 1.05 - d / (r * 3.2):
-                    light(cx + np.cos(a) * d * 1.15 + rng.uniform(-.5, .5), cy + np.sin(a) * d + rng.uniform(-.5, .5), .9 if d < r * .3 else .55 if d < r * .85 else .25)
-        for _ in range(int(r * r * 1.3)):
-            a, d = rng.uniform(0, 2 * np.pi), r * rng.random() ** .8
-            light(cx + np.cos(a) * d * 1.2, cy + np.sin(a) * d, .9 if d < r * .34 else .55 if d < r * .7 else .25)
-        close = sorted(towns[:n], key=lambda t: np.hypot(t[0] - cx, t[1] - cy))[:2]
-        for a, b, _ in close:
-            far = np.hypot(a - cx, b - cy)
-            if far < 90:
-                sag, d = rng.uniform(-7, 7), 0.0
-                while d < far:
-                    t = d / far
-                    light(cx + (a - cx) * t + np.sin(np.pi * t) * sag, cy + (b - cy) * t + np.sin(np.pi * t) * sag * .6, .25)
-                    d += rng.choice([1, 1, 2, 3, 6])
-    edge = np.nonzero(dry & ~inland(dry))
-    for i, j in zip(*edge):
-        if rng.random() < .1:
-            light(j, i, .25)
-    return level, lamp
+def pack(water):
+    """Fast ice in broad sheets opened by a few long leads, breaking into floes at its edge. Returns which cells are ice and their tone."""
+    s, rng = SHEET, np.random.default_rng(7)
+    ice = s.fill(ragged([(LEFT, 874), (-30, 884), (0, 868), (40, 850), (130, 860), (180, 940), (130, 1060), (LEFT, 1110)], 11, .16)) | s.fill(ragged([(LEFT, 1170), (RIGHT, 1170), (RIGHT, 1404), (270, 1420), (210, 1400), (150, 1424), (90, 1396), (30, 1412), (-20, 1390), (LEFT, 1404)], 12, .16))
+    tone = s.blank(1, int)
+    for n, (area, level) in enumerate(SHEETS):
+        tone[s.fill(ragged(area, 30 + n, .2))] = level
+    edge = s.far(ice)
+    for n, (path, wide) in enumerate(LEADS):
+        line = ragged(path, 50 + n, .17, 4, False)
+        line = np.vstack([np.linspace(a, b, max(2, int(np.hypot(*(b - a)) * 2)), endpoint=False) for a, b in zip(line, line[1:])])
+        t = np.linspace(0, 1, len(line))
+        ice &= ~s.stroke(line, wide * (1 - t ** 1.6) * (.7 + .3 * np.sin(t * 31 + n)) + .3)
+        for k in range(int(wide * 1.4)):
+            at = int(rng.uniform(.1, .9) * (len(line) - 1))
+            way, long_ = rng.uniform(0, 2 * np.pi), rng.uniform(9, 26)
+            side = ragged([line[at], line[at] + long_ * np.array([np.cos(way), np.sin(way)])], 200 + n * 9 + k, .2, 3, False)
+            side = np.vstack([np.linspace(a, b, 8) for a, b in zip(side, side[1:])])
+            ice &= ~s.stroke(side, np.linspace(1.8, .4, len(side)))
+    room = s.far(ice)
+    taken = ice.copy()
+    for x, j in zip(rng.uniform(LEFT, RIGHT, 5200), rng.uniform(800, 1480, 5200)):
+        cell = s.cell(np.array([x]), np.array([j]))
+        gap = float(edge[cell][0])
+        if not water[cell][0] or not 1 < gap < 46 or rng.random() < gap / 52:
+            continue
+        r = rng.uniform(.5, 1) ** 2 * max(1.2, 9 - gap * .22)
+        n = rng.integers(5, 8)
+        a = np.sort(rng.uniform(0, 2 * np.pi, n))
+        shape = s.fill(np.stack([x + np.cos(a) * r * 1.2, j + np.sin(a) * r], 1)) if r > 1.6 else s.stroke(np.array([[x, j]]), 2)
+        if (ndimage.binary_dilation(shape) & taken).any():
+            continue
+        taken |= shape
+        tone[shape] = rng.choice([0, 1, 1, 2])
+    return taken & water, tone, room
 
 
-STORMS = [(60, 876, 34), (128, 838, 52), (214, 862, 46), (286, 812, 40), (30, 790, 30)]
-EYE = (214, 612, 148)
+def lights(land):
+    """What people have lit. Streets run in rows, coasts are strung with towns, roads are dots, a village is one."""
+    s, lamp, rng = SHEET, SHEET.blank(), np.random.default_rng(12)
+
+    def put(x, j, power, over=False):
+        at = s.cell(np.array([x]), np.array([j]))
+        if over or land[at][0]:
+            lamp[at] = max(lamp[at][0], power)
+
+    def city(x, j, r, u=(4, 1), v=(-1, 3), heart=.24, lobes=(1, .3, .5), dense=1.0):
+        """Blocks on a slanted grid thinning outward from a solid heart, with broad avenues along both ways of the grid."""
+        k, phase, deep = lobes
+        edge = lambda a: r * (1 + deep * .35 * np.sin(k * a + phase) + .12 * np.sin(5 * a + phase * 3))
+        reach = int(r * 1.6 / 3) + 2
+        for a in range(-reach, reach):
+            for b in range(-reach, reach):
+                px, pj = x + a * u[0] + b * v[0], j + a * u[1] + b * v[1]
+                d = np.hypot(px - x, pj - j) / edge(np.arctan2(pj - j, px - x))
+                if d > 1.25:
+                    continue
+                avenue = a % 6 == 0 or b % 6 == 0
+                if rng.random() < dense * (1.15 - d * (.55 if avenue else .85)):
+                    put(px, pj, .9 if d < .42 else .55 if d < .85 or avenue and d < 1.1 else .25)
+                for (ux, uj), main in ((u, b % 6 == 0), (v, a % 6 == 0)):
+                    if main and d < 1.2 or d < .5:
+                        for t in (.34, .67) if main or d < .3 else (.5,):
+                            if rng.random() < 1.1 - d * .6:
+                                put(px + ux * t, pj + uj * t, .9 if main and d < .55 else .55 if d < .7 or main and d < 1 else .25)
+        h = r * heart
+        for px in np.arange(-round(h), h + 1):
+            for pj in np.arange(-round(h), h + 1):
+                away = np.hypot(px, pj * 1.15) / (h * (1 + .3 * np.sin(3 * np.arctan2(pj, px) + phase)))
+                if away < 1 and ((px % 3 and pj % 4) or away < .45):
+                    put(x + px, j + pj, .9)
+
+    def town(x, j, size):
+        for dx, dj, power in ((0, 0, .9), (1, 0, .55), (0, -1, .55), (-1, 0, .25), (1, 1, .55), (2, -1, .25), (-1, 2, .25), (0, 1, .9), (3, 0, .25), (-2, -2, .25), (1, -3, .25), (2, 2, .25), (-3, 1, .25))[:size]:
+            put(x + dx, j + dj, power)
+
+    def road(points, step=3, power=.25, over=False, sag=.1, seed=1):
+        line = curve(ragged(points, seed, sag, 1, False), .5)
+        gone = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        for d in np.arange(0, gone[-1], step):
+            i = min(len(line) - 1, np.searchsorted(gone, d))
+            put(*line[i], power, over)
+
+    city(58, 440, 25, heart=.3, lobes=(2, 2.2, .5))
+    city(96, 508, 17, (3, 1), (-1, 4), .32, (3, .4, .5))
+    city(196, 602, 27, (4, -1), (1, 3), .32, (3, 1.2, .45))
+    city(34, 712, 10, (3, 1), (-1, 3), .2, (2, .4, .3))
+    city(116, 372, 9, (3, 1), (-1, 3), .26, (2, 1, .6))
+    city(262, 566, 12, (3, 1), (-1, 3), .24, (2, 1, .6))
+    city(-24, 440, 13, (4, 1), (-1, 4), .2, (3, 1, .5))
+    city(290, 610, 11, (4, 1), (-1, 3), .24, (3, 2, .5))
+    for x, j, size in ((14, 320, 9), (44, 318, 6), (86, 336, 9), (22, 412, 6), (2, 350, 3), (52, 352, 4), (78, 384, 5), (134, 532, 11), (142, 566, 7), (118, 594, 12), (70, 598, 8), (34, 622, 10), (-6, 612, 6), (28, 536, 5), (62, 528, 4), (96, 552, 3), (108, 566, 5), (8, 592, 2), (226, 568, 8), (180, 652, 10), (168, 664, 5), (208, 660, 6), (236, 620, 4), (158, 688, 8), (136, 706, 5), (196, 716, 6), (112, 738, 8), (150, 752, 5), (204, 742, 3), (72, 764, 6), (28, 784, 7), (118, 790, 5), (176, 778, 4), (222, 772, 3), (256, 600, 5), (276, 656, 6), (206, 238, 9), (248, 270, 6), (174, 217, 3), (280, 297, 4), (98, 780, 2), (-22, 712, 5), (52, 838, 4), (6, 844, 3), (104, 846, 3), (132, 884, 5), (150, 868, 1), (250, 1010, 1), (128, 1060, 3), (92, 1072, 1), (190, 960, 1)):
+        town(x, j, size)
+    for n, (points, step, power) in enumerate((
+        ([(58, 440), (86, 384), (116, 372)], 2, .55), ([(116, 372), (86, 336), (44, 318), (14, 320), (-30, 312)], 3, .25), ([(58, 440), (22, 412), (-24, 440)], 2, .55), ([(-24, 440), (2, 350), (14, 320)], 3, .25), ([(96, 508), (134, 532), (142, 566), (118, 594), (70, 598), (34, 622), (-6, 612)], 3, .55),
+        ([(96, 508), (108, 566), (118, 594)], 3, .25), ([(96, 508), (62, 528), (28, 536), (8, 592)], 4, .25), ([(196, 602), (226, 568), (262, 566), (310, 556)], 2, .55), ([(196, 602), (180, 652), (158, 688), (136, 706), (112, 738), (72, 764), (28, 784)], 3, .55), ([(196, 602), (236, 620), (256, 600), (290, 610)], 3, .25),
+        ([(196, 602), (208, 660), (196, 716), (204, 742), (222, 772)], 4, .25), ([(28, 784), (6, 844), (52, 838), (104, 846), (132, 884)], 5, .25), ([(112, 738), (150, 752), (176, 778), (118, 790), (104, 846)], 5, .25), ([(290, 610), (276, 656), (292, 700)], 4, .25))):
+        road(points, step, power, seed=n)
+    road([(60, 462), (74, 476), (86, 498)], 2, .55, True, 0)
+    road([(153, 556), (166, 572), (182, 590)], 2, .55, True, 0)
+    for x, j in ((108, 470), (100, 462), (118, 474), (150, 470), (178, 540), (166, 526), (196, 520), (140, 636), (120, 660), (92, 690), (76, 676), (150, 440), (206, 470), (150, 260), (120, 210), (234, 330)):
+        put(x, j, .55, True)
+    coast = land & (s.far(~land) <= 1.5)
+    rows, cols = np.nonzero(coast)
+    for a, b in zip(rows, cols):
+        j = s.h - .5 - a
+        x = b + LEFT
+        near = max(np.exp(-np.hypot(x - cx, j - cj) / r) for cx, cj, r in ((58, 440, 34), (96, 508, 30), (190, 600, 40), (34, 712, 18), (262, 560, 30)))
+        busy = np.interp(j, (280, 330, 640, 760, 800), (.03, .1, .1, .05, 0))
+        if rng.random() < busy + near * .4:
+            lamp[a, b] = max(lamp[a, b], .55 if rng.random() < near * 1.3 else .25)
+    return lamp
 
 
-def weather(w, h, seed=71):
-    """Moonlit cloud: fair weather in streets, one great wheel, a line of thunderheads, combed ice cloud thinning to nothing. Returns tone, coverage and height."""
-    y, x = np.mgrid[0:h, 0:w] + .5
-    j = climbed(h)[:, None]
-    cx, climb, reach = EYE
-    cy, k = FIRST - climb, h // 320
-    dx, dy = (x - cx + w / 2) % w - w / 2, (y - cy + h / 2) % h - h / 2
-    r, a = np.hypot(dx, dy * 1.1), np.arctan2(dy * 1.1, dx)
-    pull = np.clip(1 - r / reach, 0, 1)
-    turn = pull ** 1.6 * 4.6
-    u, v = (cx + dx * np.cos(turn) - dy * np.sin(turn)) / w, (cy + dx * np.sin(turn) + dy * np.cos(turn)) / h
-    bend = fleece(u * 5, v * 5 * k, seed + 8, 5, 5 * k) - .5
-    kink = fleece(u * 11, v * 11 * k, seed + 7, 11, 11 * k) - .5
-    p, q = u + bend * .16 + kink * .05, v + bend * .03 + kink * .02
-    mass = sum(g * fleece(p * n, q * n * m, seed + n, n, n * m) for n, m, g in ((3, k + 1, .42), (8, k + 1, .25), (19, k + 1, .17), (44, k + 1, .1), (90, k, .06)))
-    ring = np.cos(2 * a + np.log(r + 9) * 6.4)
-    fine = np.cos(7 * a + np.log(r + 9) * 17 + 3 * kink)
-    mass += pull ** .5 * (.14 + .13 * ring + .05 * fine) + .16 * np.clip(pull - .5, 0, 1) - .9 * np.clip(1 - r / 7, 0, 1) - .1 * np.clip(pull * 2, 0, 1) * (ring < -.55)
-    sag = v * 26 * k + 1.1 * np.sin(2 * np.pi * (u + v * k)) + .4 * np.sin(2 * np.pi * (u * 2 - v * k)) + bend * .8
-    comb = fleece(u * 4, sag, seed + 30, 4, 26 * k) * .5 + fleece(u * 13, sag * 3, seed + 31, 13, 78 * k) * .3 + fleece(u * 30, sag * 6, seed + 32, 30, 156 * k) * .2
-    high = ramp(j, (0, 0), (900, 0), (1000, 1), (1440, .6))
-    mass = mass * (1 - high) + comb * high
-    cover = ramp(j, (0, .68), (300, .67), (400, .665), (490, .585), (760, .585), (860, .62), (960, .64), (1060, .6), (1180, .66), (1300, .74), (1440, .68))
-    soft = ndimage.gaussian_filter(mass, .8, mode="wrap")
-    slope = soft - np.roll(soft, (2, 2), (0, 1))
-    tone = np.clip(np.floor((soft - cover) * 11 + slope * 17 + 1), 0, 4 - np.round(high * 2)).astype(int)
-    solid = mass > cover
-    heap = cloud.Billows(seed)
-    for sx, up, size in STORMS:
-        for _ in range(int(size * .4)):
-            t, d = heap.rng.uniform(0, 2 * np.pi), size * heap.rng.random() ** .7
-            heap.swell(sx + np.cos(t) * d, FIRST - up + np.sin(t) * d * .7, 0, heap.rng.uniform(4, 12) * (1.25 - .6 * d / size), 2, 1, buds=9)
-    for px, py in cloud.scatter(heap.rng, w, 380, 5.5, 5000):
-        lie = fleece(np.array([px / w * 5]), np.array([(py + px * .3) / 380 * 9]), seed + 40, 5, 9)[0]
-        if lie > .67 + max(0, py - 230) * .003:
-            heap.swell(px, FIRST - py, 0, heap.rng.uniform(1.1, 2.6) + (lie - .67) * 24, 1, 1, buds=7)
-    lit, _, tops = cloud.shade(heap, (w, h), 0, True, 6, .5, 10, floor=.24, gain=.8)
-    tone[tops], solid = np.clip(lit[tops], 0, 5), solid | tops
-    tone = settle(tone, solid, 6, True)
-    height = np.where(tops, np.where(j < 480, .7, .92), np.where(solid, np.clip(.56 + (soft - cover) * 1.4, .56, .88), .1))
-    return tone, solid, height
+def glint():
+    """The last of the sunset lying in dashes on the open sea."""
+    s, rng, out = SHEET, np.random.default_rng(15), SHEET.blank(0, int)
+    for row in range(-60, 330, 2):
+        middle, wide = 34 + 16 * np.sin(row * .021), 58 - abs(row - 130) * .13
+        for _ in range(9):
+            off = rng.normal(0, .5)
+            if abs(off) > 1.1 or rng.random() < abs(off) * .7 + .25:
+                continue
+            x, long_ = middle + off * wide, int(rng.uniform(2, 15) * (1.1 - abs(off) * .7))
+            at = s.cell(np.arange(long_) + x, np.full(long_, row + .5))
+            out[at] = np.maximum(out[at], 2 if abs(off) < .4 and long_ > 5 else 1)
+    return out
+
+
+def ground():
+    """Tone and ramp of every cell, and how brightly it is lit. Ramps: 0 sea, 1 land, 2 ice and snow, 3 last light on the water."""
+    s = SHEET
+    land, high = masses(), mountains()
+    j = np.broadcast_to(s.climb(), land.shape)
+    ramp, tone = np.where(land, 1, 0), s.blank(0, int)
+    off = s.far(land)
+    swell = s.drift(5, 5, 26, -3)
+    tone[~land] = np.where(off[~land] < 3 + 5 * swell[~land], 2, np.where((off < 13 + 16 * swell)[~land], 1, 0))
+    tone[~land & (off > 13) & (swell > .56) & (j < 700)] = 1
+    up = np.where(land, high, -1e3)
+    face = brush.leaning(np.maximum(up, 0))
+    plain = s.drift(6, 9, 38) * .62 + s.drift(9, 27, 110, 4) * .26 + s.drift(10, 64, 270, 9) * .12
+    tone[land] = np.where(plain[land] > .56, 1, 0)
+    hill = land & (up > 0)
+    tone[hill] = np.digitize(face, (-.3, .3, .62))[hill]
+    tone[hill & (up < 4)] = np.minimum(2, tone[hill & (up < 4)])
+    snow = land & (s.drift(8, 14, 60, 3) * .5 + s.drift(13, 40, 170, 6) * .32 + s.drift(14, 90, 370, 9) * .18 + np.maximum(up, 0) * .035 > np.interp(j, (640, 730, 780, 830, 880, 900), (1.4, 1.0, .74, .5, .25, -9)))
+    snow = brush.whole(snow, 12)
+    ramp[snow] = 2
+    tone[snow] = np.where(plain[snow] > .52, 3, 2)
+    tone[snow & hill] = np.digitize(face, (-.72, -.3, .02, .34, .66))[snow & hill]
+    ice, sheet, _ = pack(~land)
+    ramp[ice] = 2
+    tone[ice] = sheet[ice]
+    seam = ice & (s.far(land) < 1.5)
+    tone[seam] = 0
+    water = ~land & ~ice
+    lip = ice & (brush.shifted(water, 1, 0) | brush.shifted(water, 0, -1))
+    tone[lip] = np.minimum(4, tone[lip] + 1)
+    cold = water & (j > 850)
+    tone[cold] = 0
+    warm = glint()
+    lit = (warm > 0) & water & (off > 8)
+    ramp[lit], tone[lit] = 3, warm[lit]
+    for path, (thin, wide) in RIVERS:
+        line = curve(path)
+        flow = s.stroke(line, np.linspace(thin, wide, len(line))) & land
+        ramp[flow], tone[flow], land[flow] = 0, 2, False
+    shore = land & (brush.shifted(~land & ~ice, 1, 0) | brush.shifted(~land & ~ice, 0, -1))
+    tone[shore & (ramp == 1)] = 3
+    tone[shore & (ramp == 2)] = 4
+    for k in range(3):
+        area = ramp == k
+        tone[area] = brush.tidy(tone, area, 6)[area]
+    return ramp, tone, lights(land & (j < 1100))

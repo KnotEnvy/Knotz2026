@@ -22,6 +22,10 @@ SHIPS = {
     "crate_red": dict(make=partial(ocean.crate, "redlead", sunk=1), size=(29, 29), heading=38, sway=14),
     "crate_teal": dict(make=partial(ocean.crate, "teal"), size=(29, 29), heading=-64, sway=12),
     "crate_tin": dict(make=partial(ocean.crate, "tin", sunk=1.6), size=(29, 29), heading=100, sway=12),
+    "capsized": dict(make=ocean.capsized, size=(69, 97), heading=28, sway=6),
+    "timber_a": dict(make=partial(ocean.timber, 2), size=(61, 61), heading=52, sway=9),
+    "timber_b": dict(make=partial(ocean.timber, 7), size=(61, 61), heading=-34, sway=9),
+    "life_raft": dict(make=ocean.raft, size=(29, 29), heading=20, sway=12),
 }
 
 

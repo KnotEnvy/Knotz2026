@@ -10,6 +10,7 @@ import earth
 import forge
 import orbital
 import skyworks as works
+import weather
 from build_yards import write
 
 
@@ -82,8 +83,9 @@ def raised(name, model, size, foot, heading=0, bank=0, seed=1):
 def industry():
     raised("mooring_mast", works.mast(), (93, 183), (42, 142), 0, 25, 2)
     raised("flare_stack", works.stack(), (85, 163), (42, 122), 0, 26, 6)
-    raised("sky_balloon", works.balloon(), (43, 73), (21, 56))
+    raised("sky_balloon", works.balloon(), (43, 77), (21, 57))
     raised("sky_works", works.slung(), (161, 171), (80, 106), 14)
+    raised("sky_liner", works.liner(), (111, 263), (55, 146))
     raised("airship", works.airship(), (53, 113), (26, 66))
 
 
@@ -106,13 +108,18 @@ def moving():
     write("gas_flare", [("glow", [works.jet(k) for k in range(8)])], [70] * 8, [("burn", 0, 7)], [("pivot", [(0, 7, 40)])])
 
 
+def inked(ramp, tone, names):
+    image = np.zeros((*tone.shape, 4), np.uint8)
+    for k, name in enumerate(names):
+        image += cloud.ink(tone, (ramp == k) & (tone >= 0), name)
+    return image
+
+
 def night_side():
-    level, lamp = earth.ground(320, earth.LONG)
-    image = cloud.ink(level, level < 5, "night")
-    image[level > 4] = cloud.ink(level - 5, level > 4, "floe")[level > 4]
-    tile("night_earth", image, lamp)
-    level, solid, height = earth.weather(320, earth.LONG)
-    tile("orbit_weather", cloud.ink(level, np.ones_like(solid), "vapour"), height)
+    ramp, tone, lamp = earth.ground()
+    tile("night_earth", inked(ramp, tone, ("night", "soil", "floe", "ember")), lamp)
+    ramp, tone, height = weather.weather()
+    tile("orbit_weather", inked(ramp, np.maximum(tone, 0), ("vapour", "ember", "boreal")), height)
 
 
 def hard(name, frames, times=100, tags=()):
@@ -126,9 +133,9 @@ def struck(model, size, turn, centre=None):
 def ruins():
     hard("station_gate", [struck(orbital.gate(), (277, 247), (8, 20, 14))])
     hard("station_hub", [struck(orbital.hub(), (171, 201), (24, 14, 6))])
-    for name, kind, seed in (("rib_whole", "whole", 1), ("rib_plated", "plated", 2), ("rib_short", "short", 3)):
-        for side, turn, x in (("west", 0, 50), ("east", 180, 60)):
-            hard(f"{name}_{side}", [struck(orbital.rib(kind, seed), (111, 85), (turn,), (x, 46))])
+    hard("dead_ferry", [struck(orbital.ferry(), (151, 217), (12, 10, 6), (78, 112))])
+    hard("dead_quay", [struck(orbital.quay(), (125, 341), (-5, -6, 2), (76, 172))])
+    hard("dead_hull", [struck(orbital.skeleton(), (117, 273), (-8, 8, 4), (57, 140))])
 
 
 def instrument():

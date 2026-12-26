@@ -373,14 +373,14 @@ class Caldera(Chart):
             well = self.fractal(19, 2)[at]
         thin = self.bare[at]
         # skin over most of it, light in the seams, open only where it is hottest
-        level = np.where(seams < .035 + heat * .05, np.where(heat > .72, 3, 2), 0)
-        level = np.where((heat > .5) & (well < heat * .52) & (level < 2), np.where(seams < .12, 2, 1), level)
-        level = np.where((heat > .8) & (well < heat * .54), np.where(crust < .52, 3, 2), level)
-        level = np.where((heat > .92) & (well < .47) & (crust < .45), 4, level)
-        level = np.where(thin, np.floor(heat * 3.9 + (crust - .5) * 3.6).clip(0, 3), level)
+        level = np.where(seams < .035 + heat * .05, np.where(heat > .82, 2, 1), 0)
+        level = np.where((heat > .5) & (well < heat * .52) & (level < 2), np.where(seams < .07, 2, 1), level)
+        level = np.where((heat > .8) & (well < heat * .54), np.where((crust < .42) & (seams < .1), 3, 1), level)
+        level = np.where((heat > .92) & (well < .4) & (crust < .38), 3, level)
+        level = np.where(thin, np.floor(heat * 3.9 + (crust - .5) * 3.6 - .8).clip(0, 2), level)
         fall = wall & molten
         thread = scatter(self.c, 0, 3)[...] * .6 + scatter(self.c // 3, self.up // 17 + self.c, 5) * .6
-        level = np.where(fall, np.floor(.3 + thread * (1.6 + heat * 2)).clip(0, 4), level)
+        level = np.where(fall, np.floor(.3 + thread * (1.1 + heat * 1.7)).clip(0, 3), level)
         for step in range(6):
             self.glowing[molten & (level == step)] = (*palette.rgb("magma", step), 255)
         dark_crust = flat & molten & np.where(thin, (crust > .66) & (heat < .8), level == 0)
