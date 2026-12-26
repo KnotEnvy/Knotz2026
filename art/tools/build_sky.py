@@ -10,6 +10,7 @@ import earth
 import forge
 import orbital
 import skyworks as works
+import weather
 from build_yards import write
 
 
@@ -106,13 +107,18 @@ def moving():
     write("gas_flare", [("glow", [works.jet(k) for k in range(8)])], [70] * 8, [("burn", 0, 7)], [("pivot", [(0, 7, 40)])])
 
 
+def inked(ramp, tone, names):
+    image = np.zeros((*tone.shape, 4), np.uint8)
+    for k, name in enumerate(names):
+        image += cloud.ink(tone, (ramp == k) & (tone >= 0), name)
+    return image
+
+
 def night_side():
-    level, lamp = earth.ground(320, earth.LONG)
-    image = cloud.ink(level, level < 5, "night")
-    image[level > 4] = cloud.ink(level - 5, level > 4, "floe")[level > 4]
-    tile("night_earth", image, lamp)
-    level, solid, height = earth.weather(320, earth.LONG)
-    tile("orbit_weather", cloud.ink(level, np.ones_like(solid), "vapour"), height)
+    ramp, tone, lamp = earth.ground()
+    tile("night_earth", inked(ramp, tone, ("night", "soil", "floe", "ember")), lamp)
+    ramp, tone, height = weather.weather()
+    tile("orbit_weather", inked(ramp, np.maximum(tone, 0), ("vapour", "ember", "boreal")), height)
 
 
 def hard(name, frames, times=100, tags=()):

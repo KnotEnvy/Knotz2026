@@ -10,7 +10,7 @@ import numpy as np
 from scipy import ndimage
 
 import aseio
-import earth
+import weather
 import sector2
 import stage
 from palette import ART
@@ -109,7 +109,7 @@ def six():
         dead("station_hub", 200, 3900, .85), dead("station_gate", 136, 4330, .95), *ribs, dead("atlas", 148, 5760, .42),
         dead("dead_satellite", 40, 6560, .7), dead("station_hub", 254, 7350, .6), dead("dead_satellite", 226, 7900, .8, roll=5), dead("station_gate", -34, 8500, .7),
     ]
-    storms = [list(s) for s in earth.STORMS]
+    storms = [list(s) for s in weather.STORMS]
     return dict(sector=6, width=270, length=6300, loop=[5900, 8900], speed=60, storms=storms, pieces=[], life=sorted(life, key=lambda e: e["pace"])), {}
 
 

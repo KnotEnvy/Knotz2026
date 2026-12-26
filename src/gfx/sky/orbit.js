@@ -5,11 +5,16 @@ import { wrap } from '../core/math.js';
 const MARGIN = 8;
 const MIRROR = 4;
 const FIELD = 640;
+const FOOT = 450;
+const DRIFT = 0.006;
 const rgb = hex => {
   const c = color(hex);
   return [(c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255];
 };
 const travelled = ([from, to, over], y) => (y < over ? from * y - ((from - to) * y * y) / (2 * over) : ((from + to) * over) / 2 + to * (y - over));
+const TURN = 220;
+const FAR = 260;
+const far = deep => FAR * Math.max(0, 1 - deep / TURN) ** 3;
 const hash = n => {
   const x = Math.sin(n * 127.1 + 31.7) * 43758.5453;
   return x - Math.floor(x);
@@ -82,29 +87,32 @@ void main(){
     oColor=space;
     return;
   }
-  float deep=max(0.,from.y+sqrt(uGlobe.z*uGlobe.z-from.x*from.x)),press=exp(-deep/34.);
-  ivec2 at=ivec2(floor(vec2(from.x*(1.+press*.7)+400.,deep-press*92.+200.)));
+  float below=from.y+uGlobe.z,sag=uGlobe.z-sqrt(uGlobe.z*uGlobe.z-from.x*from.x),deep=below-sag,turn=0.;
+  for(int i=0;i<4;i++){ turn=clamp(1.-deep/${TURN}.,0.,1.); deep=max(0.,below-sag*turn*turn); }
+  ivec2 at=ivec2(floor(vec2(from.x*(1.+turn*turn*.4),deep-${FAR}.*turn*turn*turn)));
   vec4 land=tile(uEarth,at+uEarthAt),sky=tile(uWeather,at+uWeatherAt);
   vec3 col=land.rgb;
   float lamp=land.a;
   bool cloudy=sky.a>uThin;
   if(cloudy) col=sky.rgb;
-  else if(tile(uWeather,at+uWeatherAt-ivec2(2,3)).a>uThin) col*=.55;
+  else if(tile(uWeather,at+uWeatherAt-ivec2(2,3)).a>uThin||tile(uWeather,at+uWeatherAt-ivec2(9,12)).a>max(uThin,.82)) col*=.5;
   if(lamp>.12){
     int k=lamp>.8?2:lamp>.45?1:0;
     float blink=fract(sin(float(at.x*7+at.y*13+uEarthAt.y*13))*917.)+floor(uTime*3.)*.37;
     if(cloudy) col+=uCity[0]*.16*float(k);
-    else col=uCity[deep<40.&&fract(blink)<.3?max(0,k-1):k];
+    else col=uCity[deep<90.&&fract(blink)<.3?max(0,k-1):k];
   }
   float dawn=sun*exp(-deep/(12.+uDawn*30.))*1.5+(cloudy?sky.a-.4:0.)*sun*exp(-deep/(24.+uDawn*110.))*1.5;
   int lit=int(floor(dawn*3.4+bayer(p)*.7));
   if(lit>0) col=mix(col,uSun[min(lit,3)-1],cloudy?.75:.5);
-  float haze=floor(exp(-deep/15.)*4.+bayer(p)*.8)/4.;
+  float green=floor(exp(-deep/62.)*uAurora*3.4+bayer(p)*.9)/3.;
+  col=mix(col,(col+vec3(.0,.02,.01))*vec3(.62,1.42,1.12),green*.8*(1.-sun*.6));
+  float haze=floor(exp(-deep/24.)*4.+bayer(p)*.8)/4.;
   col=mix(col,uAir[2],haze*.62);
   float line=float(p.y)-uRibbon+from.x*.22;
   for(int i=0;i<2;i++){
     vec4 a=curtain(from.x*.7+float(i)*300.,-line-float(i)*330.,float(i)+3.,p,34.);
-    col+=a.rgb*.42*uAurora;
+    col+=a.rgb*.42*max(0.,uAurora*2.-1.);
   }
   vec3 blast=texelFetch(uLight,p>>1,0).rgb;
   col=col*uAmbient+col*floor(blast*4.+bayer(p)*.4)/4.*1.2;
@@ -187,19 +195,20 @@ export class Orbit {
     }
   }
 
-  thunder({ time, light, reduced }, storms = [], cx, cy) {
+  thunder({ time, scroll, light, reduced }, storms = [], cx, cy) {
     if (!light) return;
-    const { radius } = this.now, tile = this.tiles[1], drift = Math.floor(time * 1.5), power = reduced ? 0.35 : 1;
+    const { radius } = this.now, drift = Math.floor(scroll * DRIFT), power = reduced ? 0.35 : 1;
     storms.forEach(([sx, sy, size], i) => {
       const period = 1.9 + i * 0.37, slot = Math.floor(time / period + i * 0.3),
         age = (time / period + i * 0.3 - slot) * period - hash(slot + i * 70) * (period - 0.5);
       if (age < 0 || age > 0.42) return;
       const flick = age < 0.05 ? 1 : age < 0.1 ? 0.25 : age < 0.17 ? 0.9 : 1 - age / 0.42, id = slot * 3 + i * 40;
-      const x = wrap(sx + (hash(id) - 0.5) * size * 1.5 - drift - 400 + 160, tile.w) - 160;
-      if (Math.abs(x) > radius - 20) return;
-      const deep = wrap(sy + (hash(id + 1) - 0.5) * size - 200 + this.at[1], tile.h),
-        y = cy - Math.sqrt(radius * radius - x * x) + deep;
-      if (deep < 60 || y > 500) return;
+      const x = sx - this.options.middle + (hash(id) - 0.5) * size * 1.5 - drift,
+        row = FOOT + this.at[1] - sy + (hash(id + 1) - 0.5) * size, top = cy - radius;
+      let deep = Math.max(0, row - top);
+      for (let n = 0; n < 9; n++) deep += (row - top + far(deep) - deep) * 0.4;
+      const y = top + deep;
+      if (deep < 40 || y > 500 || y < -60) return;
       light.add(cx + x, y, size * (1.1 + hash(id + 2) * 0.5), '#e8dcff', flick * power * 0.85);
       light.add(cx + x, y, size * 0.42, '#fff4e4', flick * power * 0.9);
     });
@@ -217,8 +226,9 @@ export class Orbit {
     gl.uniform3fv(u.uCurtain, k.curtain);
     gl.uniform1i(u.uMirror, mirror ? 1 : 0);
     if (mirror) return;
-    gl.uniform2i(u.uEarthAt, 0, wrap(-this.at[0], earth.h));
-    gl.uniform2i(u.uWeatherAt, Math.floor(view.time * 1.5) % weather.w, wrap(-this.at[1], weather.h));
+    const top = Math.round(this.now.top) - FOOT, west = this.options.middle + this.options.west;
+    gl.uniform2i(u.uEarthAt, west, wrap(top - this.at[0], earth.h));
+    gl.uniform2i(u.uWeatherAt, west + Math.floor(view.scroll * DRIFT), wrap(top - this.at[1], weather.h));
     gl.uniform3fv(u.uGlobe, this.globe);
     gl.uniform3fv(u.uDisc, this.disc);
     gl.uniform1f(u.uAurora, this.now.aurora);

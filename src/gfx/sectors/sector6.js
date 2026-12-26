@@ -12,12 +12,12 @@ const WRECKAGE = [
   { sprite: art('world/debris_near'), count: 3, pace: 1.5, spin: 3, tint: '#dce4ee' },
 ];
 const HOURS = [
-  { at: 0, top: -74, radius: 400, air: 1.25, thin: 0, aurora: 0, dawn: 0, litter: 0 },
-  { at: 1500, top: -68, radius: 400, air: 1.25, thin: 0, aurora: 0.15, dawn: 0, litter: 0 },
-  { at: 2300, top: 14, radius: 396, air: 1.2, thin: 0, aurora: 0.6, dawn: 0, litter: 0.1 },
-  { at: 2900, top: 78, radius: 390, air: 1.1, thin: 0, aurora: 1, dawn: 0, litter: 0.3 },
-  { at: 3900, top: 112, radius: 378, air: 1, thin: 0.1, aurora: 1, dawn: 0.02, litter: 0.8 },
-  { at: 4700, top: 142, radius: 356, air: 0.9, thin: 0.25, aurora: 0.6, dawn: 0.24, litter: 1 },
+  { at: 0, top: -300, radius: 420, air: 1.25, thin: 0, aurora: 0, dawn: 0, litter: 0 },
+  { at: 1300, top: -300, radius: 420, air: 1.25, thin: 0, aurora: 0, dawn: 0, litter: 0 },
+  { at: 2100, top: -30, radius: 410, air: 1.2, thin: 0, aurora: 0.6, dawn: 0, litter: 0.1 },
+  { at: 2800, top: 62, radius: 396, air: 1.1, thin: 0, aurora: 1, dawn: 0, litter: 0.3 },
+  { at: 3700, top: 108, radius: 380, air: 1, thin: 0, aurora: 1, dawn: 0.04, litter: 0.8 },
+  { at: 4700, top: 142, radius: 356, air: 0.9, thin: 0.2, aurora: 0.6, dawn: 0.3, litter: 1 },
   { at: 5400, top: 176, radius: 332, air: 0.75, thin: 0.45, aurora: 0.3, dawn: 0.4, litter: 0.5 },
   { at: 6300, top: 232, radius: 300, air: 0.6, thin: 0.97, aurora: 0.1, dawn: 0.46, litter: 0.2 },
   { at: 10500, top: 240, radius: 290, air: 0.55, thin: 0.97, aurora: 0.05, dawn: 1, litter: 0.2 },
@@ -34,6 +34,7 @@ function hour({ scroll }, now) {
 
 const orbit = new Orbit(TILES, WRECKAGE, {
   middle: 168,
+  west: 67,
   sunward: -96,
   pace: [[0.26, 0.03, 6300], [0.29, 0.02, 6300]],
   ambient: [1, 1, 1],

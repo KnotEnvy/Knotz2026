@@ -2,21 +2,39 @@ GIMP Palette
 Name: Storm Atlas sector 6, the night side
 Columns: 7
 #
-  4   6  15	night 0
-  7  11  24	night 1
- 11  17  34	night 2
- 17  26  47	night 3
- 28  42  66	night 4
- 19  32  54	floe 0
- 30  48  74	floe 1
- 46  71  98	floe 2
- 72 101 127	floe 3
- 16  24  47	vapour 0
- 25  37  70	vapour 1
- 38  56  95	vapour 2
- 60  85 128	vapour 3
-100 131 168	vapour 4
+  8  15  32	night 0
+ 11  22  44	night 1
+ 16  33  60	night 2
+ 28  52  84	night 3
+ 46  76 110	night 4
+ 12  14  24	soil 0
+ 18  21  33	soil 1
+ 32  37  53	soil 2
+ 54  61  80	soil 3
+ 14  26  48	floe 0
+ 26  45  72	floe 1
+ 38  62  92	floe 2
+ 54  82 112	floe 3
+ 80 112 138	floe 4
+118 148 166	floe 5
+ 20  28  56	vapour 0
+ 31  44  82	vapour 1
+ 48  68 112	vapour 2
+ 76 104 148	vapour 3
+122 152 184	vapour 4
 164 188 207	vapour 5
+ 27  27  56	ember 0
+ 43  40  78	ember 1
+ 72  58 100	ember 2
+114  82 118	ember 3
+164 116 134	ember 4
+214 168 160	ember 5
+ 14  30  48	boreal 0
+ 24  48  68	boreal 1
+ 40  72  92	boreal 2
+ 58 108 114	boreal 3
+104 158 144	boreal 4
+168 210 182	boreal 5
   6   7  17	alloy 0
  14  19  35	alloy 1
  28  39  63	alloy 2
