@@ -6,7 +6,11 @@ const REWARDS = { life: 'EXTRA LIFE', shield: 'HULL REPAIRED', bomb: 'EXTRA SPEC
 const BEST = '2026-high-score';
 
 function stored() {
-  try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; }
+  try {
+    return Number(localStorage.getItem(BEST)) || 0;
+  } catch {
+    return 0;
+  }
 }
 
 function lanceCue(boss) {
@@ -32,12 +36,28 @@ export class Readout {
 
   reset() {
     this.record = this.best;
-    Object.assign(this, { strip: null, slip: null, stamped: false, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, told: new Set() });
+    Object.assign(this, {
+      strip: null,
+      slip: null,
+      stamped: false,
+      hurt: 0,
+      hurtFor: 0,
+      hull: 0,
+      lives: 0,
+      unsaved: 0,
+      batch: null,
+      since: null,
+      signal: '',
+      salvage: 0,
+      told: new Set(),
+    });
   }
 
   saveHighScore(score = this.best) {
     this.best = Math.max(this.best, Number(score) || 0, stored());
-    try { localStorage.setItem(BEST, String(this.best)); } catch {}
+    try {
+      localStorage.setItem(BEST, String(this.best));
+    } catch {}
     this.unsaved = 0;
   }
 
@@ -54,7 +74,11 @@ export class Readout {
 
   update(game, dt) {
     const { strip, slip } = this, p = game.player;
-    if (strip) { strip.age += dt; strip.left -= dt; if (strip.left <= 0) this.strip = null; }
+    if (strip) {
+      strip.age += dt;
+      strip.left -= dt;
+      if (strip.left <= 0) this.strip = null;
+    }
     this.stamped = false;
     if (slip) {
       const { age } = slip;
@@ -63,7 +87,10 @@ export class Readout {
       this.stamped = age < slip.stampAt && slip.age >= slip.stampAt;
       if (interludeProgress(game) < 0) this.slip = null;
     }
-    if (game.events !== this.batch) { this.batch = game.events; for (const event of game.events) this.hear(event, game); }
+    if (game.events !== this.batch) {
+      this.batch = game.events;
+      for (const event of game.events) this.hear(event, game);
+    }
     if (!this.since) this.open(game);
     this.watchHull(game, p, dt);
     this.salvage = game.pickups.reduce((n, item) => n + (item.salvage && !item.dead ? 1 : 0), 0);
@@ -82,7 +109,7 @@ export class Readout {
   watchHull(game, p, dt) {
     if (p.lives === this.lives && p.hp < this.hull) {
       this.hurt = this.hull - p.hp;
-      this.hurtFor = .4;
+      this.hurtFor = 0.4;
       if (p.hp === 1) this.say('HULL CRITICAL', 1.4, { tone: 'alert', rank: 2 });
     }
     this.hurtFor = Math.max(0, this.hurtFor - dt);
@@ -93,20 +120,43 @@ export class Readout {
 
   hear(event, game) {
     const sector = sectorAt(game.stage), { type, value } = event;
-    if (type === 'stage') { this.open(game); this.slip = null; if (!this.quiet) this.say(sector.name, 2.2, { note: 'Sector ' + two(game.stage) }); }
-    else if (type === 'bossEnter') { if (game.practiceStage) this.say(sector.flagship, 2, { tone: 'alert', note: 'Flagship drill', rank: 2 }); }
-    else if (type === 'bossDown') { this.strip = null; this.slip = this.account(game); }
-    else if (game._transition > 0) return;
-    else if (type === 'bossGuard') { if (game.boss?.plate) this.teach('plate', 'ARMOUR UP', 2, { tone: 'gain', note: 'Keep firing to break it' }); }
-    else if (type === 'reactorOpen') this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, { tone: 'gain', note: value < 0 ? 'Break it for cover' : 'Break it to cut the spiral', rank: 2 });
-    else if (type === 'extend') this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
+    if (type === 'stage') {
+      this.open(game);
+      this.slip = null;
+      if (!this.quiet) this.say(sector.name, 2.2, { note: 'Sector ' + two(game.stage) });
+    } else if (type === 'bossEnter') {
+      if (game.practiceStage) this.say(sector.flagship, 2, { tone: 'alert', note: 'Flagship drill', rank: 2 });
+    } else if (type === 'bossDown') {
+      this.strip = null;
+      this.slip = this.account(game);
+    } else if (game._transition > 0) return;
+    else if (type === 'bossGuard') {
+      if (game.boss?.plate) this.teach('plate', 'ARMOUR UP', 2, { tone: 'gain', note: 'Keep firing to break it' });
+    } else if (type === 'reactorOpen')
+      this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, {
+        tone: 'gain',
+        note: value < 0 ? 'Break it for cover' : 'Break it to cut the spiral',
+        rank: 2,
+      });
+    else if (type === 'extend')
+      this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
     else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it before it is gone', rank: 2 });
-    else if (type === 'lifeLost' && game.player.lives > 0) this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
+    else if (type === 'lifeLost' && game.player.lives > 0)
+      this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
   }
 
   account(game) {
     const from = this.since || { score: 0, grazes: 0, hits: 0, time: 0 }, { stats } = game;
-    return { age: 0, stampAt: STAMP_AT, rows: [['SCORE', Math.floor(game.score - from.score)], ['GRAZES', stats.grazes - from.grazes], ['HITS TAKEN', stats.hitsTaken - from.hits], ['TIME', flightTime(game.time - from.time).split('.')[0]]] };
+    return {
+      age: 0,
+      stampAt: STAMP_AT,
+      rows: [
+        ['SCORE', Math.floor(game.score - from.score)],
+        ['GRAZES', stats.grazes - from.grazes],
+        ['HITS TAKEN', stats.hitsTaken - from.hits],
+        ['TIME', flightTime(game.time - from.time).split('.')[0]],
+      ],
+    };
   }
 
   describe(game) {

@@ -12,14 +12,21 @@ const art = join(import.meta.dirname, '..');
 const GROUPS = ['aircraft', 'enemies', 'bosses', 'world', 'fx', 'ui', 'title'];
 
 async function findSources() {
-  const found = [], walk = async directory => {
-    if (!existsSync(directory)) return;
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) await walk(path);
-      else if (/\.aseprite$/.test(entry.name)) found.push({ path, name: relative(art, path).replaceAll('\\', '/').replace(/\.\w+$/, '') });
-    }
-  };
+  const found = [],
+    walk = async directory => {
+      if (!existsSync(directory)) return;
+      for (const entry of await readdir(directory, { withFileTypes: true })) {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) await walk(path);
+        else if (/\.aseprite$/.test(entry.name))
+          found.push({
+            path,
+            name: relative(art, path)
+              .replaceAll('\\', '/')
+              .replace(/\.\w+$/, ''),
+          });
+      }
+    };
   for (const group of GROUPS) await walk(join(art, group));
   return found.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
@@ -27,7 +34,8 @@ async function findSources() {
 async function readLayouts() {
   const layouts = [];
   for (const name of layoutNames()) {
-    const path = join(art, name + '.json'), { sector, width, length, speed, lanes, ...plan } = JSON.parse(await readFile(path, 'utf8'));
+    const path = join(art, name + '.json'),
+      { sector, width, length, speed, lanes, ...plan } = JSON.parse(await readFile(path, 'utf8'));
     arrange(name, plan);
     layouts.push({ name, path, plan });
   }
@@ -35,7 +43,8 @@ async function readLayouts() {
 }
 
 export async function chooseSources() {
-  const layouts = await readLayouts(), found = await findSources(), files = new Map(found.map(s => [s.name, s.path])), file = name => name.split('#')[0];
+  const layouts = await readLayouts(), found = await findSources(), files = new Map(found.map(s => [s.name, s.path])),
+    file = name => name.split('#')[0];
   const names = artNames().sort(), missing = names.filter(name => !files.has(file(name))), used = new Set(names.map(file));
   const sources = names.map(name => ({ name, path: files.get(file(name)), only: name.split('#')[1] }));
   return { layouts, sources, idle: found.filter(s => !used.has(s.name)), missing };
@@ -49,5 +58,5 @@ export async function digest({ sources, layouts }) {
 
 export async function inspectAtlas() {
   const atlas = JSON.parse(await readFile(join(art, '../assets/atlas/atlas.json'), 'utf8')), chosen = await chooseSources();
-  return { missing: chosen.missing, stale: !chosen.missing.length && atlas.sources !== await digest(chosen) };
+  return { missing: chosen.missing, stale: !chosen.missing.length && atlas.sources !== (await digest(chosen)) };
 }

@@ -32,7 +32,8 @@ async function sliceOf(name, wanted, frame = 0) {
 
 async function nine(name, image, [left, top, right, bottom]) {
   await saveUi(name, image);
-  const cuts = [top, right, bottom, left], widths = cuts.map(n => n + 'px').join(' '), slices = cuts.map(n => n * SCALE).join(' ');
+  const cuts = [top, right, bottom, left], widths = cuts.map(n => n + 'px').join(' '),
+    slices = cuts.map(n => n * SCALE).join(' ');
   css.push(`.${name}{border-style:solid;border-width:${widths};border-image:${url(name)} ${slices} fill ${name === 'chart' ? 'repeat' : 'stretch'}}`);
 }
 
@@ -57,26 +58,33 @@ async function touchKeys() {
 }
 
 async function tiles() {
-  for (const [key, [name, states = [null]]] of Object.entries(TILES)) for (const state of states) {
-    const image = await tagged(name, state), file = state ? `${key}-${state}` : key;
-    await saveUi(file, image);
-    css.push(`.${file}{height:${image.h}px;background:${url(file)} 0 0/${image.w}px ${image.h}px repeat-x}`);
-  }
+  for (const [key, [name, states = [null]]] of Object.entries(TILES))
+    for (const state of states) {
+      const image = await tagged(name, state), file = state ? `${key}-${state}` : key;
+      await saveUi(file, image);
+      css.push(`.${file}{height:${image.h}px;background:${url(file)} 0 0/${image.w}px ${image.h}px repeat-x}`);
+    }
 }
 
 async function plates() {
-  for (const id of Object.keys(AIRCRAFT)) for (const [frame, cut] of ['wide', 'phone'].entries()) {
-    const source = 'title/plate_' + id, name = `plate-${id}-${cut}`, image = strip([await tagged(source, cut)]), { bounds: pivot } = await sliceOf(source, 'pivot', frame);
-    await saveUi(name, image);
-    css.push(`.${name}{width:${image.w}px;height:${image.h}px;margin:${image.top - pivot.y}px 0 0 ${image.left - pivot.x}px;background:${url(name)} 0 0/${image.w}px ${image.h}px}`);
-  }
+  for (const id of Object.keys(AIRCRAFT))
+    for (const [frame, cut] of ['wide', 'phone'].entries()) {
+      const source = 'title/plate_' + id, name = `plate-${id}-${cut}`, image = strip([await tagged(source, cut)]),
+        { bounds: pivot } = await sliceOf(source, 'pivot', frame);
+      await saveUi(name, image);
+      css.push(
+        `.${name}{width:${image.w}px;height:${image.h}px;margin:${image.top - pivot.y}px 0 0 ${image.left - pivot.x}px;background:${url(name)} 0 0/${image.w}px ${image.h}px}`,
+      );
+    }
 }
 
 async function blinking() {
   for (const [name, source] of [['cursor', 'ui/cursor'], ['badge-focus', 'ui/badge_focus']]) {
     const image = strip([await raw(source, 0), await raw(source, 1)]);
     await saveUi(name, image);
-    css.push(`.${name}{width:${image.frame}px;height:${image.h}px;background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} 0.6s steps(2) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`);
+    css.push(
+      `.${name}{width:${image.frame}px;height:${image.h}px;background:${url(name)} 0 0/${image.w}px ${image.h}px;animation:${name} 0.6s steps(2) infinite}@keyframes ${name}{to{background-position-x:-${image.w}px}}`,
+    );
   }
 }
 
@@ -89,13 +97,15 @@ async function kitSprites() {
   const packed = [];
   for (const id of Object.keys(AIRCRAFT)) packed.push(['badge-' + id, await raw('ui/badge_' + id)]);
   for (const id of FLAGSHIPS) for (const state of ['met', 'locked']) packed.push([`badge-${id}-${state}`, await tagged('ui/badge_' + id, state)]);
-  for (const [key, [name, states = [null]]] of Object.entries(SPRITES)) for (const state of states) {
-    let image = await tagged(name, state);
-    if (key === 'stamp') image = crop(image, 0, 0, ...box([image]).slice(2));
-    packed.push([state ? `${key}-${state.replace(/^grade_/, '').replaceAll('_', '-')}` : key, image]);
-  }
+  for (const [key, [name, states = [null]]] of Object.entries(SPRITES))
+    for (const state of states) {
+      let image = await tagged(name, state);
+      if (key === 'stamp') image = crop(image, 0, 0, ...box([image]).slice(2));
+      packed.push([state ? `${key}-${state.replace(/^grade_/, '').replaceAll('_', '-')}` : key, image]);
+    }
   const plain = await tagged('ui/hud_touch', 'pause'), face = plain.data.readUInt32BE((TOUCH.y * plain.w + TOUCH.x - 1) * 4);
-  for (const icon of ['roll', 'nova', 'barrier', 'storm', 'pause']) packed.push(['icon-' + icon, cutout(crop(await tagged('ui/hud_touch', icon), ...EMBLEM), face)]);
+  for (const icon of ['roll', 'nova', 'barrier', 'storm', 'pause'])
+    packed.push(['icon-' + icon, cutout(crop(await tagged('ui/hud_touch', icon), ...EMBLEM), face)]);
   packed.push(['icon-focus', focusMark()]);
   return packed.sort((a, b) => b[1].h - a[1].h || b[1].w - a[1].w);
 }
@@ -103,7 +113,11 @@ async function kitSprites() {
 async function kit() {
   let x = 0, y = 0, tall = 0;
   const places = (await kitSprites()).map(([name, image]) => {
-    if (x + image.w > SHEET) { x = 0; y += tall + 2; tall = 0; }
+    if (x + image.w > SHEET) {
+      x = 0;
+      y += tall + 2;
+      tall = 0;
+    }
     const at = { name, image, x, y };
     x += image.w + 2;
     tall = Math.max(tall, image.h);
@@ -118,11 +132,12 @@ async function kit() {
 
 function vector({ w, h, data }) {
   const paths = new Map();
-  for (let y = 0; y < h; y++) for (let x = 0; x < w;) {
-    const at = i => data.readUInt32BE((y * w + i) * 4), colour = at(x), from = x;
-    while (x < w && at(x) === colour) x++;
-    if (colour & 255) paths.set(colour, (paths.get(colour) || '') + `M${from} ${y}h${x - from}v1H${from}z`);
-  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w;) {
+      const at = i => data.readUInt32BE((y * w + i) * 4), colour = at(x), from = x;
+      while (x < w && at(x) === colour) x++;
+      if (colour & 255) paths.set(colour, (paths.get(colour) || '') + `M${from} ${y}h${x - from}v1H${from}z`);
+    }
   const body = [...paths].map(([c, d]) => `<path fill="#${(c >>> 8).toString(16).padStart(6, '0')}" d="${d}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>\n`;
 }

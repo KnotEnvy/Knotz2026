@@ -74,7 +74,9 @@ vec3 swell(vec2 p){
   return total;
 }`;
 
-export const RIPPLE_FRAGMENT = TORUS + `
+export const RIPPLE_FRAGMENT =
+  TORUS +
+  `
 uniform sampler2D uPrevious;
 uniform sampler2D uImpulse;
 uniform float uDamp;
@@ -96,7 +98,11 @@ void main(){
   oColor=vec4(pack(h),pack(v));
 }`;
 
-export const FOAM_FRAGMENT = TORUS + FIELD + MOUNT + `
+export const FOAM_FRAGMENT =
+  TORUS +
+  FIELD +
+  MOUNT +
+  `
 uniform sampler2D uPrevious;
 uniform sampler2D uImpulse;
 uniform sampler2DArray uWaves;
@@ -161,7 +167,9 @@ void main(){
 }`;
 
 export const GRID = 8;
-export const SEA_VERTEX = FIELD + `
+export const SEA_VERTEX =
+  FIELD +
+  `
 uniform vec2 uBase;
 uniform ivec3 uGrid;
 uniform vec4 uCloud;
@@ -180,7 +188,11 @@ void main(){
     uRain.x>0.?sin(world.x*.031+world.y*.022-uTime*1.9)+sin(world.y*.047-world.x*.019-uTime*1.3+2.)+.7*sin(world.x*.083+world.y*.061-uTime*2.7):0.);
 }`;
 
-export const SEA_FRAGMENT = BAYER + TORUS + MOUNT + `
+export const SEA_FRAGMENT =
+  BAYER +
+  TORUS +
+  MOUNT +
+  `
 uniform float uTime;
 in vec3 vBig;
 in vec4 vWide;

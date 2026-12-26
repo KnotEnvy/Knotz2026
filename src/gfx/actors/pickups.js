@@ -9,20 +9,20 @@ const HOOP = art('fx/route'), MEDAL = art('fx/medal'), METALS = ['steel', 'steel
 actor('pickups', (list, view) => {
   for (const item of list) {
     if (item.dead) continue;
-    if (item.salvage && item.life < 2.5 && item.life % .3 < .12) continue;
+    if (item.salvage && item.life < 2.5 && item.life % 0.3 < 0.12) continue;
     const sprite = pickup(item.type), x = view.px(item.x), y = view.px(item.y);
-    view.pickups.whole(sprite, sprite.at(item.age + item.id * .29), x, y);
+    view.pickups.whole(sprite, sprite.at(item.age + item.id * 0.29), x, y);
     if (view.sector.sea) view.sea.shadow(sprite, 0, x, y, 8);
   }
   for (const [i, medal] of view.game.medals.entries()) {
     if (medal.age < 0) continue;
     const x = view.px(medal.x), y = view.px(medal.y);
     if (medal.laid) {
-      view.pickups.whole(HOOP, HOOP.at(medal.age + medal.x * .003), x, y);
-      if (y > 0 && y < 450) view.light.add(x, y, 24, '#4cd8e8', .35);
+      view.pickups.whole(HOOP, HOOP.at(medal.age + medal.x * 0.003), x, y);
+      if (y > 0 && y < 450) view.light.add(x, y, 24, '#4cd8e8', 0.35);
       continue;
     }
-    view.pickups.whole(MEDAL, MEDAL.at(medal.age + i * .05, METALS[medal.tier]), x, y);
-    if (medal.age > .5 && view.fx.random() < view.dt * 12) view.fx.particle(x, y, 0, 0, .25, CYAN);
+    view.pickups.whole(MEDAL, MEDAL.at(medal.age + i * 0.05, METALS[medal.tier]), x, y);
+    if (medal.age > 0.5 && view.fx.random() < view.dt * 12) view.fx.particle(x, y, 0, 0, 0.25, CYAN);
   }
 });

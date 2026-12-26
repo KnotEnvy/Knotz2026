@@ -13,11 +13,39 @@ export class PauseBoard {
     this.route = route();
     this.resume = key('resumeButton', 'Resume', () => shell.resume());
     this.restart = key('retryPauseButton', 'Restart sortie', () => shell.launch({ drill: shell.drill }));
-    this.root = h('section', { id: 'pauseScreen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused', hidden: true }, h('div.pause-board', {}, h('div.paper', {},
-      icon('clip'), icon('stamp-paused'), h('div.where', {}, this.sector, this.name),
-      h('nav', {}, h('i.cursor', { 'aria-hidden': 'true' }), this.resume, this.restart, key('changeShipPauseButton', 'Change aircraft', () => shell.hangar()), key('pauseOptionsButton', 'Options', () => shell.open('options')), key('pauseManualButton', 'Manual', () => shell.open('manual'))),
-      line('pencil'), slider(shell, 'pause-music', 'music', 'Music'), slider(shell, 'pause-effects', 'effects', 'Effects'), sound(shell, 'pause-sound'),
-      line('double'), h('div.route-head', {}, h('p.label', { text: 'Route' }), this.act), this.route.root, this.advice)));
+    this.root = h(
+      'section',
+      { id: 'pauseScreen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused', hidden: true },
+      h(
+        'div.pause-board',
+        {},
+        h(
+          'div.paper',
+          {},
+          icon('clip'),
+          icon('stamp-paused'),
+          h('div.where', {}, this.sector, this.name),
+          h(
+            'nav',
+            {},
+            h('i.cursor', { 'aria-hidden': 'true' }),
+            this.resume,
+            this.restart,
+            key('changeShipPauseButton', 'Change aircraft', () => shell.hangar()),
+            key('pauseOptionsButton', 'Options', () => shell.open('options')),
+            key('pauseManualButton', 'Manual', () => shell.open('manual')),
+          ),
+          line('pencil'),
+          slider(shell, 'pause-music', 'music', 'Music'),
+          slider(shell, 'pause-effects', 'effects', 'Effects'),
+          sound(shell, 'pause-sound'),
+          line('double'),
+          h('div.route-head', {}, h('p.label', { text: 'Route' }), this.act),
+          this.route.root,
+          this.advice,
+        ),
+      ),
+    );
   }
 
   enter() {
@@ -30,7 +58,13 @@ export class PauseBoard {
     this.route.set(drill ? 0 : game.stage - 1, game.stage);
   }
 
-  home() { return this.resume; }
-  back() { this.shell.resume(); }
-  start() { this.shell.resume(); }
+  home() {
+    return this.resume;
+  }
+  back() {
+    this.shell.resume();
+  }
+  start() {
+    this.shell.resume();
+  }
 }

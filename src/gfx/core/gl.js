@@ -2,7 +2,14 @@ const NO_WEBGL = 'Storm Atlas needs WebGL 2 to draw. Please update your browser,
 
 export class Gpu {
   constructor(canvas) {
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    });
     if (!gl) throw new Error(NO_WEBGL);
     this.gl = gl;
     this.canvas = canvas;
@@ -27,7 +34,10 @@ export class Gpu {
     const gl = this.gl, id = gl.createProgram();
     const shaders = [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
       const shader = gl.createShader(type);
-      gl.shaderSource(shader, '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\n' + source);
+      gl.shaderSource(
+        shader,
+        '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\n' + source,
+      );
       gl.compileShader(shader);
       gl.attachShader(id, shader);
       return shader;
@@ -43,7 +53,11 @@ export class Gpu {
     for (const program of this.programs) {
       if (program.ready) continue;
       if (!gl.getProgramParameter(program.id, gl.LINK_STATUS) && !gl.isContextLost()) {
-        const log = program.shaders.map(s => gl.getShaderInfoLog(s)).filter(Boolean).join('\n') || gl.getProgramInfoLog(program.id);
+        const log =
+          program.shaders
+            .map(s => gl.getShaderInfoLog(s))
+            .filter(Boolean)
+            .join('\n') || gl.getProgramInfoLog(program.id);
         throw new Error('Shader ' + program.name + ': ' + log);
       }
       for (const shader of program.shaders) gl.deleteShader(shader);
@@ -131,7 +145,10 @@ export class Gpu {
 
   blend(mode) {
     const gl = this.gl;
-    if (mode === 'none') { gl.disable(gl.BLEND); return; }
+    if (mode === 'none') {
+      gl.disable(gl.BLEND);
+      return;
+    }
     gl.enable(gl.BLEND);
     gl.blendEquation(mode === 'min' ? gl.MIN : mode === 'max' ? gl.MAX : gl.FUNC_ADD);
     if (mode === 'over') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

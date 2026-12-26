@@ -3,18 +3,31 @@ import { WHITE, color } from './core/batch.js';
 
 const ramp = (...steps) => steps.map(hex => color(hex));
 const INKS = {
-  ivory: ramp('#211e3a', '#4e4a6a', '#8c8396', '#c9bcae', '#eee2c4', '#fffae6'), slate: ramp('#0f132a', '#1d284e', '#30487a', '#547aa8', '#98bed0'),
-  amber: ramp('#54202a', '#9e4220', '#e07c24', '#ffb842', '#ffe696'), oxblood: ramp('#1e0c20', '#42122c', '#741c32', '#aa2e36', '#d85440', '#f59668'),
-  steel: ramp('#14121e', '#282636', '#424152', '#666470', '#948f8e', '#c8bea8'), glass: ramp('#0c1628', '#183a52', '#3c8696', '#beeee0'),
-  brass: ramp('#2e2228', '#624630', '#9e7638', '#cea852', '#f0d682', '#fff4be'), chart: ramp('#749cac', '#a2c4ca', '#c6deda', '#e0eada'),
+  ivory: ramp('#211e3a', '#4e4a6a', '#8c8396', '#c9bcae', '#eee2c4', '#fffae6'),
+  slate: ramp('#0f132a', '#1d284e', '#30487a', '#547aa8', '#98bed0'),
+  amber: ramp('#54202a', '#9e4220', '#e07c24', '#ffb842', '#ffe696'),
+  oxblood: ramp('#1e0c20', '#42122c', '#741c32', '#aa2e36', '#d85440', '#f59668'),
+  steel: ramp('#14121e', '#282636', '#424152', '#666470', '#948f8e', '#c8bea8'),
+  glass: ramp('#0c1628', '#183a52', '#3c8696', '#beeee0'),
+  brass: ramp('#2e2228', '#624630', '#9e7638', '#cea852', '#f0d682', '#fff4be'),
+  chart: ramp('#749cac', '#a2c4ca', '#c6deda', '#e0eada'),
   table: ramp('#0a0c1a', '#11162c', '#1a223e', '#263254'),
 };
 export const { ivory, slate, amber, oxblood, steel, glass, brass, chart, table } = INKS;
-export const INK = slate[1], INK_SOFT = slate[2], INK_FAINT = chart[0], PAPER = ivory[4], RED = oxblood[4], RED_DEEP = oxblood[3], NIGHT = table[0];
+export const INK = slate[1],
+  INK_SOFT = slate[2],
+  INK_FAINT = chart[0],
+  PAPER = ivory[4],
+  RED = oxblood[4],
+  RED_DEEP = oxblood[3],
+  NIGHT = table[0];
 
 const PANELS = {
-  paper: [art('ui/panel_paper'), 4, 4, 7, 7], chart: [art('ui/panel_chart'), 12, 12, 15, 15], board: [art('ui/panel_board'), 8, 8, 11, 11],
-  placard: [art('ui/panel_placard'), 3, 3, 3, 3], tag: [art('ui/panel_tag'), 12, 6, 8, 9],
+  paper: [art('ui/panel_paper'), 4, 4, 7, 7],
+  chart: [art('ui/panel_chart'), 12, 12, 15, 15],
+  board: [art('ui/panel_board'), 8, 8, 11, 11],
+  placard: [art('ui/panel_placard'), 3, 3, 3, 3],
+  tag: [art('ui/panel_tag'), 12, 6, 8, 9],
 };
 const DIVIDER = art('ui/divider');
 
@@ -33,8 +46,11 @@ export function panel(layer, name, x, y, w, h) {
   const [sprite, left, top, right, bottom] = PANELS[name], cw = sprite.w - left - right, ch = sprite.h - top - bottom;
   const columns = [[0, 0, left, left], [left, left, w - left - right, cw], [w - right, left + cw, right, right]];
   const rows = [[0, 0, top, top], [top, top, h - top - bottom, ch], [h - bottom, top + ch, bottom, bottom]];
-  for (const [dy, sy, tall, stepY] of rows) for (const [dx, sx, wide, stepX] of columns)
-    for (let v = 0; v < tall; v += stepY) for (let u = 0; u < wide; u += stepX) piece(layer, sprite, 0, sx, sy, Math.min(stepX, wide - u), Math.min(stepY, tall - v), x + dx + u, y + dy + v);
+  for (const [dy, sy, tall, stepY] of rows)
+    for (const [dx, sx, wide, stepX] of columns)
+      for (let v = 0; v < tall; v += stepY)
+        for (let u = 0; u < wide; u += stepX)
+          piece(layer, sprite, 0, sx, sy, Math.min(stepX, wide - u), Math.min(stepY, tall - v), x + dx + u, y + dy + v);
 }
 
 export function rule(layer, kind, x, y, width) {
@@ -44,10 +60,14 @@ export function rule(layer, kind, x, y, width) {
 
 export function graticule(layer, x, y, w, h) {
   layer.rect(0, 0, w, h, table[1]);
-  const left = ((x + 24) % 48 + 48) % 48, top = ((y + 18) % 48 + 48) % 48;
+  const left = (((x + 24) % 48) + 48) % 48, top = (((y + 18) % 48) + 48) % 48;
   for (let i = left; i < w; i += 48) layer.rect(i, 0, 1, h, table[2]);
   for (let i = top; i < h; i += 48) layer.rect(0, i, w, 1, table[2]);
-  for (let i = left; i < w; i += 48) for (let j = top; j < h; j += 48) { layer.rect(i - 2, j, 5, 1, table[3]); layer.rect(i, j - 2, 1, 5, table[3]); }
+  for (let i = left; i < w; i += 48)
+    for (let j = top; j < h; j += 48) {
+      layer.rect(i - 2, j, 5, 1, table[3]);
+      layer.rect(i, j - 2, 1, 5, table[3]);
+    }
 }
 
 export const chartTable = (layer, w, h) => graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);

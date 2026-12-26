@@ -6,24 +6,40 @@ const REPEAT = 40;
 const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
 
 export function look(sprite, w) {
-  const width = Math.min(w, sprite.w), lean = clamp((w - 270) / 530, 0, 1), [phone, wide] = ['phone_view', 'wide_view'].map(name => sprite.points[name][0][0]);
-  return { x: w - width >> 1, ox: clamp(Math.round(phone + (wide - phone) * lean - width / 2), 0, sprite.w - width), width };
+  const width = Math.min(w, sprite.w), lean = clamp((w - 270) / 530, 0, 1),
+    [phone, wide] = ['phone_view', 'wide_view'].map(name => sprite.points[name][0][0]);
+  return { x: (w - width) >> 1, ox: clamp(Math.round(phone + (wide - phone) * lean - width / 2), 0, sprite.w - width), width };
 }
 
 export function hover(clock, still, place = 0) {
   if (still) return { lift: 0, burn: 0 };
-  return { lift: BOB[Math.floor(clock / .3 + place * 3) % BOB.length], burn: Math.floor(clock / .07 + place) % 3 };
+  return { lift: BOB[Math.floor(clock / 0.3 + place * 3) % BOB.length], burn: Math.floor(clock / 0.07 + place) % 3 };
 }
 
-export function show(layer, sprite, index, view, { dx = 0, dy = 0, from = 0, to = sprite.w, top = 0, bottom = sprite.h, alpha = 255, flags = 0 } = {}) {
+export function show(
+  layer,
+  sprite,
+  index,
+  view,
+  { dx = 0, dy = 0, from = 0, to = sprite.w, top = 0, bottom = sprite.h, alpha = 255, flags = 0 } = {},
+) {
   const f = sprite.frames[index];
   if (!f || f.page < 0 || alpha <= 0) return;
-  const x0 = Math.max(from, view.ox - dx, f.ox), x1 = Math.min(to, view.ox - dx + view.width, f.ox + f.w), y0 = Math.max(top, f.oy), y1 = Math.min(bottom, f.oy + f.h);
-  if (x1 > x0 && y1 > y0) layer.put(view.x + x0 - view.ox + dx, y0 + dy, x1 - x0, y1 - y0, f.page, f.u + x0 - f.ox, f.v + y0 - f.oy, flags, alpha, WHITE, 0);
+  const x0 = Math.max(from, view.ox - dx, f.ox), x1 = Math.min(to, view.ox - dx + view.width, f.ox + f.w),
+    y0 = Math.max(top, f.oy), y1 = Math.min(bottom, f.oy + f.h);
+  if (x1 > x0 && y1 > y0)
+    layer.put(view.x + x0 - view.ox + dx, y0 + dy, x1 - x0, y1 - y0, f.page, f.u + x0 - f.ox, f.v + y0 - f.oy, flags, alpha, WHITE, 0);
 }
 
 export function deepen(layer, sprite, index, view, h, { dy = 0, alpha = 255, ...rest } = {}) {
-  for (let y = sprite.h; y + dy < h; y += REPEAT) show(layer, sprite, index, view, { ...rest, top: sprite.h - REPEAT, bottom: sprite.h, dy: dy + y - sprite.h + REPEAT, alpha: typeof alpha === 'function' ? alpha(y) : alpha });
+  for (let y = sprite.h; y + dy < h; y += REPEAT)
+    show(layer, sprite, index, view, {
+      ...rest,
+      top: sprite.h - REPEAT,
+      bottom: sprite.h,
+      dy: dy + y - sprite.h + REPEAT,
+      alpha: typeof alpha === 'function' ? alpha(y) : alpha,
+    });
 }
 
 export function mount(layer, view, w, h) {

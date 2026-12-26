@@ -27,7 +27,7 @@ function* placed(text, name, track) {
   return x;
 }
 
-const settle = (text, name) => name === 'text' ? String(text) : String(text).toUpperCase();
+const settle = (text, name) => (name === 'text' ? String(text) : String(text).toUpperCase());
 
 export function measure(text, size = 'label', track = 0) {
   let right = 0;
@@ -49,7 +49,12 @@ export function write(layer, text, x, y, { tint = IVORY, align = 0, shade = SHAD
       if (g) layer.put(left + at + g.ox + dx, top + g.oy + dy, g.w, g.h, g.page, g.u, g.v, solid, alpha, ink, 0);
     }
   };
-  if (shade) for (let k = 1; k <= depth; k++) { strike(shade, k, k); strike(shade, k, k - 1); strike(shade, k - 1, k); }
+  if (shade)
+    for (let k = 1; k <= depth; k++) {
+      strike(shade, k, k);
+      strike(shade, k, k - 1);
+      strike(shade, k - 1, k);
+    }
   strike(tint, 0, 0);
   return left + w;
 }

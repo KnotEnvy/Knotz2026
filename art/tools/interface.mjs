@@ -32,5 +32,10 @@ export const INTERFACE_ART = [
   ...aircraft.map(id => 'title/plate_' + id),
   ...Object.values(AIRCRAFT).flatMap(name => [name + '#hull', name + '#glow']),
   ...CARD_LAYERS.map(layer => 'title/scene#' + layer),
-  'ui/hud_touch', 'ui/cursor', 'ui/badge_focus', 'ui/logo', 'ui/icon', 'ui/icon_small',
+  'ui/hud_touch',
+  'ui/cursor',
+  'ui/badge_focus',
+  'ui/logo',
+  'ui/icon',
+  'ui/icon_small',
 ];

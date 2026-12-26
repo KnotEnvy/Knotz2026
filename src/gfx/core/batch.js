@@ -8,10 +8,12 @@ export const LAMP = 32;
 export const GRID = 128;
 
 export const WHITE = 0xffffffff;
-export function rgba(r, g, b, a = 255) { return (r | g << 8 | b << 16 | a << 24) >>> 0; }
+export function rgba(r, g, b, a = 255) {
+  return (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
+}
 export function color(hex, a = 255) {
   const n = parseInt(hex.slice(1), 16);
-  return rgba(n >> 16, n >> 8 & 255, n & 255, a);
+  return rgba(n >> 16, (n >> 8) & 255, n & 255, a);
 }
 const SHEETS = Array.from({ length: 7 }, (_, i) => 'uSheet' + i);
 
@@ -41,7 +43,9 @@ float bayer(ivec2 p){
   int x=p.x&3,y=p.y&3,v=((x^y)&1)<<3|(y&1)<<2|((x^y)&2)|(y&2)>>1;
   return (float(v)+.5)/16.;
 }`;
-const FRAGMENT = BAYER + `
+const FRAGMENT =
+  BAYER +
+  `
 ${SHEETS.map(name => `uniform sampler2DArray ${name};`).join('\n')}
 uniform sampler2D uLight;
 uniform sampler2D uMirror;
@@ -101,7 +105,12 @@ void main(){
 }`;
 
 export class Layer {
-  constructor(capacity = 256) { this.count = 0; this.shiftX = 0; this.shiftY = 0; this.alloc(capacity); }
+  constructor(capacity = 256) {
+    this.count = 0;
+    this.shiftX = 0;
+    this.shiftY = 0;
+    this.alloc(capacity);
+  }
 
   alloc(capacity) {
     const buffer = new ArrayBuffer(capacity * STRIDE), old = this.bytes;
@@ -112,15 +121,25 @@ export class Layer {
     if (old) this.bytes.set(old);
   }
 
-  clear() { this.count = 0; }
+  clear() {
+    this.count = 0;
+  }
 
   put(x, y, w, h, page, u, v, flags, alpha, tint, flash) {
     if (this.count === this.capacity) this.alloc(this.capacity * 2);
     const i = this.count++, s = i * 12, b = i * STRIDE, k = i * 6;
-    this.shorts[s] = x + this.shiftX; this.shorts[s + 1] = y + this.shiftY; this.shorts[s + 2] = w; this.shorts[s + 3] = h;
-    this.shorts[s + 4] = u; this.shorts[s + 5] = v;
-    this.bytes[b + 12] = page; this.bytes[b + 13] = flags; this.bytes[b + 14] = alpha; this.bytes[b + 15] = 0;
-    this.words[k + 4] = tint; this.words[k + 5] = flash;
+    this.shorts[s] = x + this.shiftX;
+    this.shorts[s + 1] = y + this.shiftY;
+    this.shorts[s + 2] = w;
+    this.shorts[s + 3] = h;
+    this.shorts[s + 4] = u;
+    this.shorts[s + 5] = v;
+    this.bytes[b + 12] = page;
+    this.bytes[b + 13] = flags;
+    this.bytes[b + 14] = alpha;
+    this.bytes[b + 15] = 0;
+    this.words[k + 4] = tint;
+    this.words[k + 5] = flash;
   }
 
   frame(sprite, frame, x, y, flags = 0, tint = WHITE, flash = 0, alpha = 255) {
@@ -152,22 +171,40 @@ export class Layer {
   line(x0, y0, x1, y1, tint, thick = 1, flags = 0, alpha = 255) {
     const dx = x1 - x0, dy = y1 - y0, half = thick >> 1;
     if (Math.abs(dy) >= Math.abs(dx)) {
-      if (dy < 0) { this.line(x1, y1, x0, y0, tint, thick, flags, alpha); return; }
-      const wide = Math.max(1, Math.round(thick * Math.hypot(dx, dy) / (Math.abs(dy) || 1)));
+      if (dy < 0) {
+        this.line(x1, y1, x0, y0, tint, thick, flags, alpha);
+        return;
+      }
+      const wide = Math.max(1, Math.round((thick * Math.hypot(dx, dy)) / (Math.abs(dy) || 1)));
       let y = Math.round(y0), run = null, start = y;
       for (; y <= Math.round(y1); y++) {
         const x = Math.round(x0 + (dy ? (y - y0) / dy : 0) * dx) - (wide >> 1);
-        if (run === null) { run = x; start = y; }
-        else if (x !== run) { this.rect(run, start, wide, y - start, tint, alpha, flags); run = x; start = y; }
+        if (run === null) {
+          run = x;
+          start = y;
+        } else if (x !== run) {
+          this.rect(run, start, wide, y - start, tint, alpha, flags);
+          run = x;
+          start = y;
+        }
       }
       this.rect(run, start, wide, y - start, tint, alpha, flags);
     } else {
-      if (dx < 0) { this.line(x1, y1, x0, y0, tint, thick, flags, alpha); return; }
+      if (dx < 0) {
+        this.line(x1, y1, x0, y0, tint, thick, flags, alpha);
+        return;
+      }
       let x = Math.round(x0), run = null, start = x;
       for (; x <= Math.round(x1); x++) {
-        const y = Math.round(y0 + (x - x0) / dx * dy) - half;
-        if (run === null) { run = y; start = x; }
-        else if (y !== run) { this.rect(start, run, x - start, thick, tint, alpha, flags); run = y; start = x; }
+        const y = Math.round(y0 + ((x - x0) / dx) * dy) - half;
+        if (run === null) {
+          run = y;
+          start = x;
+        } else if (y !== run) {
+          this.rect(start, run, x - start, thick, tint, alpha, flags);
+          run = y;
+          start = x;
+        }
       }
       this.rect(start, run, x - start, thick, tint, alpha, flags);
     }
@@ -185,19 +222,28 @@ export class Batch {
     this.size = 0;
     this.calls = 0;
     gl.bindVertexArray(this.vao);
-    for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
+    for (let i = 0; i < 5; i++) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribDivisor(i, 1);
+    }
   }
 
   reserve(bytes) {
     const gl = this.gpu.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    if (bytes > this.size) { this.size = Math.max(bytes, 1 << 17) * 2; gl.bufferData(gl.ARRAY_BUFFER, this.size, gl.DYNAMIC_DRAW); }
+    if (bytes > this.size) {
+      this.size = Math.max(bytes, 1 << 17) * 2;
+      gl.bufferData(gl.ARRAY_BUFFER, this.size, gl.DYNAMIC_DRAW);
+    }
   }
 
   upload(layers) {
     const gl = this.gpu.gl;
     let total = 0;
-    for (const layer of layers) { layer.offset = total; total += layer.count * STRIDE; }
+    for (const layer of layers) {
+      layer.offset = total;
+      total += layer.count * STRIDE;
+    }
     this.reserve(total);
     for (const layer of layers) if (layer.count) gl.bufferSubData(gl.ARRAY_BUFFER, layer.offset, layer.bytes, 0, layer.count * STRIDE);
   }

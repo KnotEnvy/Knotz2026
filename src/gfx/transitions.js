@@ -6,7 +6,7 @@ import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
 const chart = (name, h, x, across) => ({ x, across, h, ...arts(name + '#', ['sheet', 'route', 'inked', 'lit']) });
 const LOGO = art('ui/logo_compact'), GATE = arts('title/interlude#', ['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow']);
-const BOLTS = [.9, 2.05], WORDS = .5, FOLD = 30;
+const BOLTS = [0.9, 2.05], WORDS = 0.5, FOLD = 30;
 const WIDE = chart('ui/chart_route', 450, 22, 126), TALL = chart('ui/chart_route_phone', 284, 9, 42);
 export const CARD_TIME = 3.4;
 export const ACT_PAGE = 3;
@@ -23,15 +23,18 @@ function flagTag(layer, x, y, name) {
 }
 
 function voyage(layer, { sheet, route, inked, lit, x: from, across, h }, stage, w, y, age, still) {
-  const here = stage - 1, fit = Math.min(6, Math.floor((w - 12) / across)), first = here < 3 ? 0 : 6 - fit, folded = fit < 6 ? FOLD : 0, left = (w - fit * across - folded) >> 1;
-  const at = k => left + (first ? folded : 0) + (k - first) * across, flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - .3) / .9) * 18) / 18, rise = Math.round(h * flown);
-  for (const k of STAGES.keys()) if (k >= first && k < first + fit) {
-    const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, at(k), y + top);
-    strip(sheet);
-    strip(route);
-    if (k < here) strip(inked, k === here - 1 ? h - rise : 0);
-  }
-  piece(layer, lit, here, from + here * across, 0, across, h, at(here), y - (still || age > .12 ? 0 : 3));
+  const here = stage - 1, fit = Math.min(6, Math.floor((w - 12) / across)), first = here < 3 ? 0 : 6 - fit,
+    folded = fit < 6 ? FOLD : 0, left = (w - fit * across - folded) >> 1;
+  const at = k => left + (first ? folded : 0) + (k - first) * across,
+    flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - 0.3) / 0.9) * 18) / 18, rise = Math.round(h * flown);
+  for (const k of STAGES.keys())
+    if (k >= first && k < first + fit) {
+      const strip = (sprite, top = 0) => piece(layer, sprite, here, from + k * across, top, across + (k === 5 ? 6 : 0), h - top, at(k), y + top);
+      strip(sheet);
+      strip(route);
+      if (k < here) strip(inked, k === here - 1 ? h - rise : 0);
+    }
+  piece(layer, lit, here, from + here * across, 0, across, h, at(here), y - (still || age > 0.12 ? 0 : 3));
   if (folded) fold(layer, first ? 1 : 6, first ? left : at(first + fit), y + 104);
   return left;
 }
@@ -41,12 +44,12 @@ function fold(layer, stage, x, y) {
   layer.rect(x, y, FOLD, 302, ivory[2]);
   layer.rect(x, y, 1, 302, ivory[3]);
   layer.rect(x + 5, y + 25, FOLD - 10, 1, slate[2]);
-  write(layer, two(stage), x + (FOLD >> 1), y + 6, { align: .5, size: 'numeral', shade: null, tint: slate[2] });
+  write(layer, two(stage), x + (FOLD >> 1), y + 6, { align: 0.5, size: 'numeral', shade: null, tint: slate[2] });
 }
 
 export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false } = {}) {
-  const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > .12;
-  const slip = still || age > .17 ? 0 : 3, heading = act.name + '   ' + act.title;
+  const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > 0.12;
+  const slip = still || age > 0.17 ? 0 : 3, heading = act.name + '   ' + act.title;
   chartTable(layer, w, h);
   if (wide) {
     const oy = Math.max(0, (h - 450) >> 1), left = voyage(layer, WIDE, stage, w, oy, age, still) + 2, right = w - left;
@@ -56,31 +59,37 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
     write(layer, 'SECTOR ' + two(stage), right, oy + 42, { align: 1, size: 'display', depth: 2, tint: oxblood[4] });
     write(layer, sector.line, right, oy + 62, { align: 1, size: 'text', tint: ivory[4] });
     flagTag(layer, right - 148, oy + 76, sector.flagship);
-    if (waiting || !touch) write(layer, waiting ? 'Loading the sector' : keycap('ENTER') + ' fly on', right - 12, oy + 426, { align: 1, size: 'text', tint: ivory[3] });
+    if (waiting || !touch)
+      write(layer, waiting ? 'Loading the sector' : keycap('ENTER') + ' fly on', right - 12, oy + 426, { align: 1, size: 'text', tint: ivory[3] });
     return;
   }
   const cx = w >> 1, lines = wrap(sector.name, 262, 'titling').length, top = Math.max(8, (h - 366 - lines * 32) >> 1);
-  write(layer, heading, cx, top, { align: .5, tint: brass[4] });
-  write(layer, 'SECTOR ' + two(stage), cx, top + 13, { align: .5, size: 'display', depth: 2, tint: oxblood[4] });
-  if (landed) headline(layer, sector.name, cx, top + 34 - slip, 262, { align: .5 });
+  write(layer, heading, cx, top, { align: 0.5, tint: brass[4] });
+  write(layer, 'SECTOR ' + two(stage), cx, top + 13, { align: 0.5, size: 'display', depth: 2, tint: oxblood[4] });
+  if (landed) headline(layer, sector.name, cx, top + 34 - slip, 262, { align: 0.5 });
   const y = top + 36 + lines * 32;
   voyage(layer, TALL, stage, w, y, age, still);
-  write(layer, sector.line, cx, y + 288, { align: .5, size: 'text', tint: ivory[4] });
+  write(layer, sector.line, cx, y + 288, { align: 0.5, size: 'text', tint: ivory[4] });
   flagTag(layer, cx - 75, y + 300, sector.flagship);
-  if (waiting) write(layer, 'Loading the sector', cx, y + 326, { align: .5, size: 'text', tint: ivory[3] });
+  if (waiting) write(layer, 'Loading the sector', cx, y + 326, { align: 0.5, size: 'text', tint: ivory[3] });
 }
 
 export function waitPage(layer, w, h) {
   chartTable(layer, w, h);
-  write(layer, 'Loading the chart', w >> 1, h >> 1, { align: .5, size: 'text', tint: ivory[3] });
+  write(layer, 'Loading the chart', w >> 1, h >> 1, { align: 0.5, size: 'text', tint: ivory[3] });
 }
 
 function through(layer, w, h, age, still) {
-  const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w), k = still ? .35 : Math.min(1, age / ACT_PAGE), push = k * k * .7 + k * .3;
-  const [first] = glow.tag('sea'), [flash, after] = glow.tag('strike'), since = still ? 9 : Math.min(...BOLTS.map(at => age >= at ? age - at : 9));
-  const wave = still ? first : sea.at(age, 'sea'), lit = since < .06 ? flash : since < .17 ? after : since > .24 && since < .3 ? flash : wave;
-  const climb = Math.round((1 - k) * 22) - 6, near = { dx: -Math.round(push * 80), dy: Math.round(push * 20) }, far = { dx: Math.round(push * 44), dy: Math.round(push * 9) }, away = { dx: Math.round(k * 5), dy: climb };
-  const middle = Math.round(sky.w * .53), level = glow.points.horizon[0][1] + 10, craft = flight.frames[0], plume = { from: craft.ox - 16, to: craft.ox + craft.w + 5, top: craft.oy - 8, bottom: craft.oy + craft.h + 14 };
+  const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w),
+    k = still ? 0.35 : Math.min(1, age / ACT_PAGE), push = k * k * 0.7 + k * 0.3;
+  const [first] = glow.tag('sea'), [flash, after] = glow.tag('strike'),
+    since = still ? 9 : Math.min(...BOLTS.map(at => (age >= at ? age - at : 9)));
+  const wave = still ? first : sea.at(age, 'sea'),
+    lit = since < 0.06 ? flash : since < 0.17 ? after : since > 0.24 && since < 0.3 ? flash : wave;
+  const climb = Math.round((1 - k) * 22) - 6, near = { dx: -Math.round(push * 80), dy: Math.round(push * 20) },
+    far = { dx: Math.round(push * 44), dy: Math.round(push * 9) }, away = { dx: Math.round(k * 5), dy: climb };
+  const middle = Math.round(sky.w * 0.53), level = glow.points.horizon[0][1] + 10, craft = flight.frames[0],
+    plume = { from: craft.ox - 16, to: craft.ox + craft.w + 5, top: craft.oy - 8, bottom: craft.oy + craft.h + 14 };
   show(layer, sky, 0, view);
   show(layer, glow, lit, view, { bottom: plume.top });
   show(layer, glow, lit, view, { top: plume.top, bottom: level, from: plume.to });
@@ -97,11 +106,11 @@ function through(layer, w, h, age, still) {
 }
 
 export function actPage(layer, w, h, stage, age, { still = false, top = 0 } = {}) {
-  const act = actAt(stage), cx = w >> 1, y = top + (w >= 700 ? 26 : 20), style = { align: .5, depth: 2 };
+  const act = actAt(stage), cx = w >> 1, y = top + (w >= 700 ? 26 : 20), style = { align: 0.5, depth: 2 };
   through(layer, w, h, age, still);
   if (!still && age <= WORDS) return;
   write(layer, act.name, cx, y, { ...style, tint: brass[4] });
-  if (!still && age <= WORDS + .15) return;
-  const under = headline(layer, act.title, cx, y + 15 - (still || age > WORDS + .2 ? 0 : 3), w - 16, style);
-  write(layer, act.line, cx, under, { align: .5, size: 'text', tint: ivory[4] });
+  if (!still && age <= WORDS + 0.15) return;
+  const under = headline(layer, act.title, cx, y + 15 - (still || age > WORDS + 0.2 ? 0 : 3), w - 16, style);
+  write(layer, act.line, cx, under, { align: 0.5, size: 'text', tint: ivory[4] });
 }

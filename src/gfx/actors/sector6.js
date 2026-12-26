@@ -19,8 +19,8 @@ const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
 const EMITTER = 7;
 
 function facing(e) {
-  if (e.age > e.leaveAt) return Math.PI * Math.max(0, 1 - (e.age - e.leaveAt) / .3);
-  return Math.PI - Math.max(-1, Math.min(1, (e.vx || 0) / 320)) * Math.PI / 8;
+  if (e.age > e.leaveAt) return Math.PI * Math.max(0, 1 - (e.age - e.leaveAt) / 0.3);
+  return Math.PI - (Math.max(-1, Math.min(1, (e.vx || 0) / 320)) * Math.PI) / 8;
 }
 
 actor('echo', (e, view) => {
@@ -30,10 +30,11 @@ actor('echo', (e, view) => {
     fly(sprite, frame, e, view);
     return;
   }
-  const x = view.px(e.x), y = view.px(e.y), k = Math.min(1, e.age / .8), torn = Math.round((1 - k) * 9) * (e.age % .1 < .05 ? 1 : -1);
+  const x = view.px(e.x), y = view.px(e.y), k = Math.min(1, e.age / 0.8),
+    torn = Math.round((1 - k) * 9) * (e.age % 0.1 < 0.05 ? 1 : -1);
   view.air.sprite(sprite, frame, x + torn, y, LIT, WHITE, 0, Math.round(60 + 90 * k));
   view.air.sprite(sprite, frame, x - torn, y, LIT, WHITE, 0, Math.round(60 + 150 * k));
-  view.light.add(x, y, 30 - 18 * k, '#8a5ad8', .7);
+  view.light.add(x, y, 30 - 18 * k, '#8a5ad8', 0.7);
 });
 
 function exhaust(e, view, reach) {
@@ -43,23 +44,23 @@ function exhaust(e, view, reach) {
     view.air.line(x, y, x - fx * (5 + long * 3), y - fy * (5 + long * 3), SHEATH, 3);
     view.air.line(x, y, x - fx * (2 + long * 2), y - fy * (2 + long * 2), CORE, 1);
   }
-  view.light.add(view.px(e.x) - fx * (reach + 4), view.px(e.y) - fy * (reach + 4), 12, '#8a5ad8', .6);
+  view.light.add(view.px(e.x) - fx * (reach + 4), view.px(e.y) - fy * (reach + 4), 12, '#8a5ad8', 0.6);
 }
 
 actor('mirrorEscort', (e, view) => {
   const sprite = ESCORT[e.style] || ESCORT.kestrel;
-  fly(sprite, sprite.at(e.age + e.slot * .23, 'idle'), e, view);
+  fly(sprite, sprite.at(e.age + e.slot * 0.23, 'idle'), e, view);
 });
 
 actor('satellite', (e, view) => {
-  const { x, y } = fly(SATELLITE, SATELLITE.at(e.age + e.id * .41, 'tumble'), e, view);
-  if (e.anchored) view.light.add(x, y + EMITTER, 18 + (e.age % .16 < .08 ? 6 : 0), '#8a5ad8', .9);
+  const { x, y } = fly(SATELLITE, SATELLITE.at(e.age + e.id * 0.41, 'tumble'), e, view);
+  if (e.anchored) view.light.add(x, y + EMITTER, 18 + (e.age % 0.16 < 0.08 ? 6 : 0), '#8a5ad8', 0.9);
 });
 
 actor('station', (e, view) => {
-  const hurt = e.hp < e.maxHp * .5 || (e.turrets.length > 2 && e.turretsAlive <= 2);
+  const hurt = e.hp < e.maxHp * 0.5 || (e.turrets.length > 2 && e.turretsAlive <= 2);
   const frame = STATION.at(e.age, hurt ? 'damaged' : 'level'), x = view.px(e.x), y = view.px(e.y);
-  const flash = e.flash > .04 ? rgba(255, 250, 232, Math.min(1, e.flash) * 60) : 0;
+  const flash = e.flash > 0.04 ? rgba(255, 250, 232, Math.min(1, e.flash) * 60) : 0;
   put(view.air, STATION, frame, x, y, flash);
   view.mounts.set(e.id, { x, y });
   stumps(e, { x, y }, view);
@@ -68,7 +69,7 @@ actor('station', (e, view) => {
 function stumps(station, at, view) {
   for (const { x, y } of lost(station, at, view.game)) {
     put(view.air, STUMP, 0, x, y);
-    if (view.fx.random() < view.dt * 2.5) view.fx.burst(x, y, 4, 70, .35, STEEL, { drag: 3 });
+    if (view.fx.random() < view.dt * 2.5) view.fx.burst(x, y, 4, 70, 0.35, STEEL, { drag: 3 });
   }
 }
 
@@ -82,7 +83,7 @@ actor('tether', (e, view) => {
   const length = Math.hypot(dx, dy), ux = dx / (length || 1), uy = dy / (length || 1), phase = Math.floor(view.game.time * 16);
   let px = x + ux * 12, py = y + uy * 12;
   for (let d = 20; d - 8 < length; d += 8) {
-    const k = Math.min(d, length), jitter = k < length ? (d / 8 * 7 + phase * 3) % 5 - 2 : 0;
+    const k = Math.min(d, length), jitter = k < length ? (((d / 8) * 7 + phase * 3) % 5) - 2 : 0;
     const nx = Math.round(x + ux * k - uy * jitter), ny = Math.round(y + uy * k + ux * jitter);
     view.shots.line(px, py, nx, ny, SHEATH, 3);
     view.shots.line(px, py, nx, ny, CORE, 1);
@@ -90,28 +91,35 @@ actor('tether', (e, view) => {
     py = ny;
   }
   const [link] = TETHER.tag('link');
-  for (let d = 18 + view.game.time * 45 % 13; d < length - 4; d += 13) view.shots.sprite(TETHER, link + (Math.floor(d / 13) % 2), Math.round(x + ux * d), Math.round(y + uy * d));
+  for (let d = 18 + ((view.game.time * 45) % 13); d < length - 4; d += 13)
+    view.shots.sprite(TETHER, link + (Math.floor(d / 13) % 2), Math.round(x + ux * d), Math.round(y + uy * d));
   if (e.carrying) {
     const loot = pickup(e.carrying.type);
     view.air.whole(loot, loot.at(e.age), x, y);
   }
   view.air.sprite(TETHER, TETHER.at(e.age, 'head'), x, y, 0, WHITE, hot(e));
-  view.light.add(x, y, 26, '#8a5ad8', .7);
+  view.light.add(x, y, 26, '#8a5ad8', 0.7);
 });
 
 function drift(sprite, seconds, parts) {
   return (view, x, y) => {
     const [first] = sprite.tag('wreck');
-    view.fx.wreck({ x, y, draw(w, v) {
-      const left = seconds - w.age;
-      if (left < 0) return false;
-      if (left > 1.2 || w.age % .14 < .08) parts.forEach(([vx, vy], i) => {
-        const px = Math.round(w.x + vx * w.age), py = Math.round(w.y + vy * w.age);
-        v.low.sprite(sprite, first + i, px, py, LIT);
-        if (v.fx.random() < v.dt * 5) v.fx.burst(px + v.fx.random(-sprite.w / 8, sprite.w / 8), py + v.fx.random(-8, 8), 3, 60, .3, STEEL, { drag: 3 });
-      });
-      return true;
-    } });
+    view.fx.wreck({
+      x,
+      y,
+      draw(w, v) {
+        const left = seconds - w.age;
+        if (left < 0) return false;
+        if (left > 1.2 || w.age % 0.14 < 0.08)
+          parts.forEach(([vx, vy], i) => {
+            const px = Math.round(w.x + vx * w.age), py = Math.round(w.y + vy * w.age);
+            v.low.sprite(sprite, first + i, px, py, LIT);
+            if (v.fx.random() < v.dt * 5)
+              v.fx.burst(px + v.fx.random(-sprite.w / 8, sprite.w / 8), py + v.fx.random(-8, 8), 3, 60, 0.3, STEEL, { drag: 3 });
+          });
+        return true;
+      },
+    });
   };
 }
 
@@ -121,5 +129,6 @@ const stationBreaks = drift(STATION, 8, [[-9, 7], [1, 12], [11, 5]]);
 effect('satelliteDown', (e, view, x, y) => satelliteBreaks(view, x, y));
 effect('stationDown', (e, view, x, y) => {
   stationBreaks(view, x, y);
-  for (let i = 0; i < 9; i++) view.fx.after(.12 + i * .2, (v, sx, sy) => blast(v, sx + v.fx.random(-80, 80), sy + v.fx.random(-24, 24), i % 3 ? 0 : 1), x, y);
+  for (let i = 0; i < 9; i++)
+    view.fx.after(0.12 + i * 0.2, (v, sx, sy) => blast(v, sx + v.fx.random(-80, 80), sy + v.fx.random(-24, 24), i % 3 ? 0 : 1), x, y);
 });

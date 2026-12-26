@@ -7,11 +7,22 @@ import { lightningAt } from '../../timeline.js';
 const MARGIN = 8;
 const CELL = 6;
 const PART = '#ff0000', HEAT = '#00ff00', BOLT = '#0000ff';
-const rgb = hex => { const c = color(hex); return [(c & 255) / 255, (c >> 8 & 255) / 255, (c >> 16 & 255) / 255]; };
-const hash = n => { const x = Math.sin(n * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
-const ease = v => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+const rgb = hex => {
+  const c = color(hex);
+  return [(c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255];
+};
+const hash = n => {
+  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
+  return x - Math.floor(x);
+};
+const ease = v => {
+  const t = Math.min(1, Math.max(0, v));
+  return t * t * (3 - 2 * t);
+};
 
-const FRAGMENT = BAYER + `
+const FRAGMENT =
+  BAYER +
+  `
 uniform sampler2D uDeck,uStorm,uSea,uWisp,uMask,uStir,uLight,uMap,uDeep;
 uniform ivec2 uDeckAt,uStormAt,uSeaAt,uWispAt,uDeckOn,uStormOn;
 uniform vec4 uCover;
@@ -117,11 +128,12 @@ void main(){
 function chart({ openings = [], soot = [], glow = [] }, reach) {
   const w = Math.ceil((270 + MARGIN * 2) / CELL) + 2, h = Math.ceil(reach / CELL) + 90, data = new Uint8Array(w * h * 4);
   const lay = (spots, channel) => {
-    for (const { x, y, rx, ry, power = 1, soft = .5 } of spots) {
-      for (let j = Math.max(0, Math.floor((y - ry) / CELL)); j <= Math.min(h - 1, Math.ceil((y + ry) / CELL)); j++) for (let i = Math.max(0, Math.floor((x + MARGIN - rx) / CELL)); i <= Math.min(w - 1, Math.ceil((x + MARGIN + rx) / CELL)); i++) {
-        const d = Math.hypot((i * CELL - x - MARGIN) / rx, (j * CELL - y) / ry), at = (j * w + i) * 4 + channel;
-        data[at] = Math.max(data[at], 255 * power * ease((1 - d) / soft));
-      }
+    for (const { x, y, rx, ry, power = 1, soft = 0.5 } of spots) {
+      for (let j = Math.max(0, Math.floor((y - ry) / CELL)); j <= Math.min(h - 1, Math.ceil((y + ry) / CELL)); j++)
+        for (let i = Math.max(0, Math.floor((x + MARGIN - rx) / CELL)); i <= Math.min(w - 1, Math.ceil((x + MARGIN + rx) / CELL)); i++) {
+          const d = Math.hypot((i * CELL - x - MARGIN) / rx, (j * CELL - y) / ry), at = (j * w + i) * 4 + channel;
+          data[at] = Math.max(data[at], 255 * power * ease((1 - d) / soft));
+        }
     }
   };
   lay(openings, 0);
@@ -153,7 +165,18 @@ export class Clouds {
     this.map = gpu.texture(map.w, map.h, { data: map.data });
     this.stirTarget = gpu.target(w >> 1, h >> 1);
     const o = this.options, flat = list => new Float32Array(list.flatMap(rgb));
-    this.colors = { wall: flat(o.wall), stormWall: flat(o.stormWall), fire: flat(o.fire), shade: rgb(o.shade), rim: rgb(o.rim), dim: rgb(o.dim), bolt: rgb(o.bolt), haze: rgb(o.haze), soot: rgb(o.soot), gild: flat(o.gild) };
+    this.colors = {
+      wall: flat(o.wall),
+      stormWall: flat(o.stormWall),
+      fire: flat(o.fire),
+      shade: rgb(o.shade),
+      rim: rgb(o.rim),
+      dim: rgb(o.dim),
+      bolt: rgb(o.bolt),
+      haze: rgb(o.haze),
+      soot: rgb(o.soot),
+      gild: flat(o.gild),
+    };
   }
 
   begin(view) {
@@ -168,35 +191,44 @@ export class Clouds {
   }
 
   weather({ time, reduced, scroll }) {
-    const { stirs } = this, power = reduced ? .3 : 1, strike = lightningAt(time, 5);
+    const { stirs } = this, power = reduced ? 0.3 : 1, strike = lightningAt(time, 5);
     if (strike) this.bolt(strike.id, 20 + strike.x * 230, 60 + hash(strike.id) * 300, strike.flash * power, 1.25);
     for (let k = 0; k < 2; k++) {
-      const period = 2.6 + k * 1.3, slot = Math.floor(time / period + k * .4), age = (time / period + k * .4 - slot) * period - hash(slot + k * 50) * (period - .6);
-      if (age < 0 || age > .5) continue;
-      const flick = age < .06 ? 1 : age < .11 ? .2 : age < .18 ? .85 : 1 - age / .5, y = wrap(hash(slot * 3 + k) * 520 + scroll * .5, 520) - 30;
-      this.bolt(slot + k * 1000, hash(slot * 7 + k) * 270, y, flick * .75 * power, .7);
+      const period = 2.6 + k * 1.3, slot = Math.floor(time / period + k * 0.4),
+        age = (time / period + k * 0.4 - slot) * period - hash(slot + k * 50) * (period - 0.6);
+      if (age < 0 || age > 0.5) continue;
+      const flick = age < 0.06 ? 1 : age < 0.11 ? 0.2 : age < 0.18 ? 0.85 : 1 - age / 0.5,
+        y = wrap(hash(slot * 3 + k) * 520 + scroll * 0.5, 520) - 30;
+      this.bolt(slot + k * 1000, hash(slot * 7 + k) * 270, y, flick * 0.75 * power, 0.7);
     }
     return stirs;
   }
 
   bolt(id, x, y, power, size) {
-    for (let i = 0; i < 4; i++) this.stirs.add(x + (hash(id + i) - .5) * 90 * size, y + (hash(id + i + 9) - .5) * 60 * size, (46 + hash(id + i + 20) * 40) * size, BOLT, power * (i ? .6 : 1));
+    for (let i = 0; i < 4; i++)
+      this.stirs.add(
+        x + (hash(id + i) - 0.5) * 90 * size,
+        y + (hash(id + i + 9) - 0.5) * 60 * size,
+        (46 + hash(id + i + 20) * 40) * size,
+        BOLT,
+        power * (i ? 0.6 : 1),
+      );
   }
 
   shadow(sprite, frame, x, y, lift, flags = 0) {
-    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * .62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
+    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * 0.62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
   }
 
   sink(sprite, frame, x, y, depth, flags = 0) {
-    if (depth <= .02) return;
+    if (depth <= 0.02) return;
     this.mask.frame(sprite, sprite.frames[frame], x, y, (flags & FLIP) | SILHOUETTE, rgba(0, Math.min(255, depth * 255), 0, 0));
-    const b = this.box ||= [1e4, 1e4, -1e4, -1e4], w = sprite.w, h = sprite.h;
+    const b = (this.box ||= [1e4, 1e4, -1e4, -1e4]), w = sprite.w, h = sprite.h;
     this.box = [Math.min(b[0], x - w), Math.min(b[1], y - h), Math.max(b[2], x + w), Math.max(b[3], y + h)];
   }
 
   wash(id, x, y, size, power) {
     const now = this.view.time, last = this.trails.get(id) ?? -1;
-    if (now >= last && now - last < .09) return;
+    if (now >= last && now - last < 0.09) return;
     this.trails.set(id, now);
     this.stirs.flash(x, y, size, PART, 1.25, power, true);
   }
@@ -206,13 +238,14 @@ export class Clouds {
     const depth = this.options.depth?.(e, this.view) || 0;
     this.sink(sprite, frame, x, y, depth, flags);
     const wide = Math.min(56, Math.max(sprite.w, sprite.h));
-    if (e.vx || e.vy || depth) this.wash(e.id ?? e.name ?? 'craft', x + Math.round(lift * .4), y + Math.round(lift * .5), wide * .8 + 12, depth ? .14 : .16);
+    if (e.vx || e.vy || depth)
+      this.wash(e.id ?? e.name ?? 'craft', x + Math.round(lift * 0.4), y + Math.round(lift * 0.5), wide * 0.8 + 12, depth ? 0.14 : 0.16);
   }
 
   burst(x, y, size, heat = true) {
     const r = [40, 74, 140][size];
-    this.stirs.flash(x + 5, y + 8, r, PART, [.9, 1.5, 2.4][size], [.3, .42, .6][size], true);
-    if (heat) this.stirs.flash(x + 5, y + 8, r * 1.25, HEAT, [.4, .75, 1.3][size], [.55, .7, .9][size], true);
+    this.stirs.flash(x + 5, y + 8, r, PART, [0.9, 1.5, 2.4][size], [0.3, 0.42, 0.6][size], true);
+    if (heat) this.stirs.flash(x + 5, y + 8, r * 1.25, HEAT, [0.4, 0.75, 1.3][size], [0.55, 0.7, 0.9][size], true);
   }
 
   place(view) {
@@ -221,8 +254,11 @@ export class Clouds {
       o[i * 2] = wrap(Math.floor(x * k), tile.w);
       o[i * 2 + 1] = wrap(-Math.floor(y * k), tile.h);
     });
-    o[8] = 4096 + x; o[9] = 1 << 20 | 0; o[9] -= Math.floor(y * pace[0]);
-    o[10] = 9000 + x; o[11] = (1 << 20) - Math.floor(y * pace[1]);
+    o[8] = 4096 + x;
+    o[9] = (1 << 20) | 0;
+    o[9] -= Math.floor(y * pace[0]);
+    o[10] = 9000 + x;
+    o[11] = (1 << 20) - Math.floor(y * pace[1]);
   }
 
   paint(scene, light, ambient, veil) {
@@ -263,7 +299,8 @@ export class Clouds {
 
   veil(scene, light, ambient) {
     if (!this.box) return;
-    const gl = this.gpu.gl, [x0, y0, x1, y1] = this.box.map((v, i) => Math.max(0, Math.min(i % 2 ? scene.h : scene.w, Math.round(v) + MARGIN)));
+    const gl = this.gpu.gl,
+      [x0, y0, x1, y1] = this.box.map((v, i) => Math.max(0, Math.min(i % 2 ? scene.h : scene.w, Math.round(v) + MARGIN)));
     if (x1 <= x0 || y1 <= y0) return;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(x0, y0, x1 - x0, y1 - y0);
@@ -271,7 +308,10 @@ export class Clouds {
     gl.disable(gl.SCISSOR_TEST);
   }
 
-  reset() { this.stirs.reset(); this.trails.clear(); }
+  reset() {
+    this.stirs.reset();
+    this.trails.clear();
+  }
 }
 
 export const rising = (age, seconds, from, to) => from + (to - from) * ease(age / seconds);
