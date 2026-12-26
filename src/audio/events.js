@@ -15,7 +15,7 @@ const SHOT = {
   void: 'shot.heavy',
 };
 const SPELL = 0.5, LETTER = 0.09;
-const ARRIVALS = { 1: ['vesper.arrive', 0.3], 5: ['halcyon.arrive', 1], 6: ['sovereign.arrive', 2.2] };
+const ARRIVALS = { 1: 'vesper', 5: 'halcyon', 6: 'sovereign' }, HERALD = 1.8;
 const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/;
 
 export class Events {
@@ -129,8 +129,8 @@ export class Events {
       if (!s.boss) this.arrival = null;
       return;
     }
-    const [name, from] = ARRIVALS[s.stage] ?? [], late = s.warning * BOSS_WARNING_LEAD - from;
-    if (name && late >= 0 && (!this.arrival || this.arrival.stopped)) this.arrival = this.play(name, { x: 270, offset: late > 0.05 ? late : 0 });
+    const name = ARRIVALS[s.stage], late = s.warning * BOSS_WARNING_LEAD - HERALD;
+    if (name && late >= 0 && (!this.arrival || this.arrival.stopped)) this.arrival = this.play(name + '.arrive', { x: 270, offset: late > 0.05 ? late : 0 });
   }
   watch(game, dt, s, t) {
     this.now = t;

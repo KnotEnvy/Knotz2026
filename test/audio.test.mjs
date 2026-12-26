@@ -787,7 +787,7 @@ test('a boss comes apart in stages on the game clock, each in its own way, and l
         long = part => MANIFEST.cues[name + part].takes[0][1];
       assert.ok(end - fail > 1 && end > fail + long('.fail') * 0.6, 'it fails first, then breaks');
       assert.ok(Math.abs(end - at) < 0.04, 'and breaks with the picture');
-      const rest = Math.max(...heard.filter(h => h[0].startsWith(name) && h[1] >= end).map(([cue, from]) => from - end + MANIFEST.cues[cue].takes[0][1]));
+      const rest = Math.max(...heard.filter(h => (h[0].startsWith(name) || h[0] === 'water.plunge') && h[1] >= end).map(([cue, from]) => from - end + MANIFEST.cues[cue].takes[0][1]));
       assert.ok(rest > 3 && clear - end > 1.7, 'and the fanfare waits for the last blow');
     }
     if (stage === 4)
@@ -829,7 +829,7 @@ test('bosses say what they are about to fire, and an aimed volley says so in eve
 });
 
 test('a flagship fails slowly, then faster, and what was failing stops when it breaks', async () => {
-  for (const [stage, name, blows, breath] of [[1, 'vesper', 4, 0.26], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
+  for (const [stage, name, blows, breath] of [[1, 'vesper', 5, 0.5], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
     const e = await engine(), game = field({ stage }), struck = [], play = e.audio.voices.play;
     let broke = null, held = null;
     await e.run(game, 0.5);

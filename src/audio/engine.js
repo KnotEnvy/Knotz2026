@@ -261,6 +261,7 @@ export class AudioEngine {
       time: Number(g.time) || 0,
       stage: Math.max(1, Math.floor(Number(g.stage) || 1)),
       stageTime: Number(g.stageTime) || 0,
+      scroll: Number(g.scroll) || 0,
       card: live && !g.practiceStage && g.stageTime >= 0 && g.stageTime < TAXI,
       warning: bossWarningProgress(g),
       interlude: interludeProgress(g),
