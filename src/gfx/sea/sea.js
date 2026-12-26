@@ -1,0 +1,348 @@
+import { FULLSCREEN } from '../core/gl.js';
+import { Layer, FLIP, SILHOUETTE, WHITE, rgba, color } from '../core/batch.js';
+import { TILE, LACE, waveTile, strokeTile, laceTile } from './patterns.js';
+import { SIM_W, SIM_H, SWELLS, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
+
+export const MARGIN = 8;
+const TICK = 1 / 30;
+const SPLAT = 9;
+const MAX_SPLATS = 3000;
+const TAU = Math.PI * 2;
+const KEEL = premultiplied('#081c30', .8);
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+const NEAR = [[3, 150], [2, 196], [1, 232]];
+
+function premultiplied(hex, alpha) {
+  const c = color(hex);
+  return rgba((c & 255) * alpha, (c >> 8 & 255) * alpha, (c >> 16 & 255) * alpha, 255 * alpha);
+}
+const rgb = hex => { const c = color(hex); return [(c & 255) / 255, (c >> 8 & 255) / 255, (c >> 16 & 255) / 255]; };
+const wrap = (v, n) => ((v % n) + n) % n;
+
+export class Sea {
+  constructor() {
+    this.terrain = new Layer(64);
+    this.bed = new Layer(64);
+    this.under = new Layer(256);
+    this.surface = new Layer(512);
+    this.glow = new Layer(256);
+    this.mask = new Layer(1024);
+    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask];
+    for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
+    this.splats = new Float32Array(MAX_SPLATS * SPLAT);
+    this.splatCount = 0;
+    this.wakes = [];
+    this.wakeCount = 0;
+    this.time = 0;
+    this.pending = 0;
+    this.scroll = 0;
+    this.drift = [0, 0];
+    this.seed = 1;
+    this.tiles = new Map();
+    this.swell = new Float32Array(SWELLS * 4);
+    this.swellMove = new Float32Array(SWELLS * 4);
+    this.sample = { h: 0, x: 0, y: 0 };
+  }
+
+  random() {
+    this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0;
+    return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296;
+  }
+
+  prepare(states) {
+    this.states = states;
+    this.lace ||= laceTile();
+    for (const state of Object.values(states)) if (!this.tiles.has(state)) {
+      const w = state.wind, [m, s] = [state.mid, state.small];
+      this.tiles.set(state, [waveTile(5, w - m.spread, m.fan, m.short, m.long, 15), waveTile(23, w + m.spread, m.fan, m.short, m.long, 15),
+        waveTile(41, w - s.spread, s.fan, s.short, s.long, 18), waveTile(67, w + s.spread, s.fan, s.short, s.long, 18),
+        strokeTile(3, state.chop), strokeTile(12, state.rollers)]);
+    }
+  }
+
+  build(gpu, batch, w, h) {
+    const gl = gpu.gl;
+    this.gpu = gpu;
+    this.batch = batch;
+    this.w = w;
+    this.h = h;
+    this.splatProgram = gpu.program('splat', SPLAT_VERTEX, SPLAT_FRAGMENT);
+    this.rippleProgram = gpu.program('ripple', FULLSCREEN, RIPPLE_FRAGMENT, ['uPrevious', 'uImpulse']);
+    this.foamProgram = gpu.program('foam', FULLSCREEN, FOAM_FRAGMENT, ['uPrevious', 'uImpulse', 'uWaves', 'uLace']);
+    this.program = gpu.program('sea', FULLSCREEN, SEA_FRAGMENT, ['uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed']);
+    this.targets = { bed: gpu.target(w, h), terrain: gpu.target(w, h), under: gpu.target(w, h), surface: gpu.target(w, h), mask: gpu.target(w, h) };
+    this.impulse = gpu.target(SIM_W, SIM_H);
+    this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
+    this.foam = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
+    this.laceTexture = gpu.texture(LACE, LACE, { data: this.lace });
+    this.waveTextures = new Map();
+    for (const [state, tiles] of this.tiles) this.waveTextures.set(state, gpu.texture(TILE, TILE, { layers: tiles.length, data: tiles }));
+    this.splatVao = gl.createVertexArray();
+    this.splatBuffer = gl.createBuffer();
+    gl.bindVertexArray(this.splatVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.splatBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.splats.byteLength, gl.DYNAMIC_DRAW);
+    [[0, 4, 0], [1, 1, 16], [2, 4, 20]].forEach(([at, size, offset]) => {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, SPLAT * 4, offset);
+      gl.vertexAttribDivisor(at, 1);
+    });
+    gl.bindVertexArray(null);
+    this.still();
+  }
+
+  still() {
+    const gpu = this.gpu;
+    for (const t of this.ripple) gpu.into(t, [128 / 255, 0, 128 / 255, 0]);
+    for (const t of [...this.foam, this.impulse]) gpu.into(t, [0, 0, 0, 0]);
+    this.splatCount = 0;
+    this.pending = 0;
+  }
+
+  configure(state) {
+    this.state = state;
+    this.uniforms = null;
+    state.swell.forEach(([length, amount, turn, bend], i) => {
+      const a = state.wind + turn, k = TAU / length;
+      this.swell.set([Math.cos(a), Math.sin(a), k, amount], i * 4);
+      this.swellMove.set([0, TAU / (length * 3.1), i * 2.3, bend], i * 4);
+    });
+    if (this.gpu) this.still();
+  }
+
+  begin(scroll, time) {
+    this.scroll = scroll;
+    this.time = time;
+    this.base = -scroll - MARGIN;
+    this.top = wrap(this.base, SIM_H);
+    for (const layer of this.layers) layer.clear();
+    this.wakeCount = 0;
+    this.state.swell.forEach(([length], i) => { this.swellMove[i * 4] = wrap(time * this.state.swellSpeed * Math.sqrt(length) / length, 1) * TAU; });
+  }
+
+  at(x, y) {
+    const wx = x + MARGIN, wy = y - this.scroll, out = this.sample, s = this.swell, m = this.swellMove;
+    out.h = out.x = out.y = 0;
+    for (let i = 0; i < SWELLS * 4; i += 4) {
+      const bend = Math.sin((-wx * s[i + 1] + wy * s[i]) * m[i + 1] + m[i + 2]) * m[i + 3];
+      const a = (wx * s[i] + wy * s[i + 1]) * s[i + 2] - m[i] + bend, slope = -s[i + 3] * (Math.sin(a) + .56 * Math.sin(a * 2));
+      out.h += s[i + 3] * (Math.cos(a) + .28 * Math.cos(a * 2));
+      out.x += slope * s[i];
+      out.y += slope * s[i + 1];
+    }
+    return out;
+  }
+
+  splat(x, y, rx, ry, { up = 0, foam = 0, air = 0, oil = 0, ring = 0 } = {}) {
+    this.push(x + MARGIN, wrap(y - this.scroll, SIM_H), rx, ry, ring, up, oil, foam, air);
+  }
+
+  push(x, y, rx, ry, ring, up, oil, foam, air) {
+    if (this.splatCount >= MAX_SPLATS) return;
+    this.splats.set([x, y, rx, ry, ring, up, oil, foam, air], this.splatCount++ * SPLAT);
+    if (this.wrapping) return;
+    this.wrapping = true;
+    if (y - ry < 2) this.push(x, y + SIM_H, rx, ry, ring, up, oil, foam, air);
+    if (y + ry > SIM_H - 2) this.push(x, y - SIM_H, rx, ry, ring, up, oil, foam, air);
+    this.wrapping = false;
+  }
+
+  ground(sprite, frame, x, y, flags = 0) {
+    if (sprite.terrain) this.terrain.frame(sprite, sprite.terrain[frame], x, y, flags);
+    if (sprite.bed) this.bed.frame(sprite, sprite.bed[frame], x, y, flags);
+    this.surface.sprite(sprite, frame, x, y, flags);
+    if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
+  }
+
+  bob(x, y, reach = 1) {
+    const s = this.at(x, y);
+    return { x: 0, y: -Math.round(s.h * this.state.bob * reach), roll: s.x * this.state.bob, h: s.h };
+  }
+
+  vessel(sprite, frame, x, y, { vx = 0, vy = 0, flash = 0, sunk = 0, wash = 1, wake = 1, flags = 0, reach = 1 } = {}) {
+    const bob = this.bob(x, y, reach), cut = sprite.frames[frame], line = sprite.waterline?.[frame];
+    y += bob.y;
+    const shape = this.mask, footprint = (dx, dy, g, b = 0) => shape.frame(sprite, cut, x + dx, y + dy, flags | SILHOUETTE, rgba(0, g, b, 0));
+    if (sunk > 0) { this.founder(sprite, frame, x, y, sunk, flags); return bob; }
+    this.under.frame(sprite, cut, x + 2, y + 4, flags | SILHOUETTE, premultiplied('#06182c', .5));
+    this.under.frame(sprite, cut, x + 1, y + 2, flags | SILHOUETTE, KEEL);
+    if (line) this.under.frame(sprite, line, x, y, flags | SILHOUETTE, premultiplied('#27506a', .9));
+    for (const [far, value] of NEAR) for (const [dx, dy] of AROUND) footprint(dx * far * (dx && dy ? .75 : 1) | 0, dy * far * (dx && dy ? .75 : 1) | 0, value * wash);
+    footprint(0, 0, 255);
+    if (line) {
+      const low = Math.abs(bob.roll) > .25 ? Math.sign(bob.roll) : 0;
+      for (const [dx, dy] of AROUND) shape.frame(sprite, line, x + dx, y + dy, flags | SILHOUETTE, rgba(0, 0, 128, 0));
+      if (low) shape.frame(sprite, line, x - low * 2, y, flags | SILHOUETTE, rgba(0, 0, 128, 0));
+      shape.frame(sprite, line, x, y, flags | SILHOUETTE, rgba(0, 0, 230, 0));
+    }
+    this.surface.frame(sprite, cut, x, y, flags, WHITE, flash);
+    if (sprite.glow) this.glow.frame(sprite, sprite.glow[frame], x, y, flags);
+    if (wake && sprite.outline) {
+      const w = this.wakes[this.wakeCount++] ||= {};
+      w.outline = sprite.outline; w.x = x; w.y = y; w.vx = vx; w.vy = vy; w.power = wake;
+    }
+    return bob;
+  }
+
+  founder(sprite, frame, x, y, sunk, flags) {
+    const cut = sprite.frames[frame], glide = Math.round(sunk * cut.h * .16), split = Math.round(cut.h * Math.max(0, 1 - sunk * 1.45));
+    const see = Math.max(0, 1 - Math.max(0, sunk - .25) / .75);
+    this.under.frame(sprite, cut, x + Math.round(sunk * 4), y + glide + Math.round(sunk * 5), flags, rgba(150, 170, 190, 255 * see));
+    if (split > 1) {
+      const top = { ...cut, h: split };
+      this.surface.frame(sprite, top, x, y + glide, flags, rgba(150, 140, 140));
+      for (const [far, value] of NEAR) for (const [dx, dy] of AROUND) this.mask.frame(sprite, top, x + dx * far, y + glide + dy * far, flags | SILHOUETTE, rgba(0, value, 0, 0));
+    }
+    return see;
+  }
+
+  shadow(sprite, frame, x, y, lift = 12, flags = 0) {
+    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * .62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
+  }
+
+  trail(w) {
+    const { outline, x, y, power } = w, speed = Math.hypot(w.vx, w.vy);
+    const beam = outline.beam, length = outline.bottom - outline.top, fast = Math.min(1, speed / 38) * power;
+    if (speed < 3) {
+      if (this.random() < .3) this.splat(x + (this.random() - .5) * beam, y + outline.top + this.random() * length, 3, 3, { up: .02 });
+      return;
+    }
+    const north = w.vy <= 0, ux = w.vx / speed, uy = w.vy / speed, along = Math.abs(uy) > .5;
+    const bow = north ? outline.top : outline.bottom, stern = north ? outline.bottom : outline.top, back = north ? 1 : -1;
+    if (!along) {
+      this.splat(x + ux * beam / 2, y, 3, length * .3, { up: .1 * fast, foam: .4 * fast });
+      this.splat(x - ux * beam / 2, y, 4, length * .3, { foam: .4 * fast, air: .5 * fast });
+      return;
+    }
+    this.splat(x, y + bow + back * 3, beam * .16 + 2, 4, { up: .16 * fast, foam: .3 * fast });
+    const rows = outline.rows, count = rows.length;
+    for (let i = 0; i < count * .45; i += 2) {
+      const row = rows[north ? i : count - 1 - i], k = 1 - i / (count * .45), strength = fast * (.2 + k * .5) * (.4 + this.random() * .9);
+      this.splat(x + row.left - 1, y + row.y, 2.2, 2, { up: .05 * fast * k, foam: strength });
+      this.splat(x + row.right + 1, y + row.y, 2.2, 2, { up: .05 * fast * k, foam: strength });
+    }
+    const spread = Math.min(.62, 9 / Math.max(14, speed) + .16);
+    for (let s = 0; s < length * .95; s += 3) {
+      const fade = 1 - s / (length * .95), wide = beam * .3 + s * spread, gate = this.random();
+      if (gate > .75) continue;
+      for (const side of [-1, 1]) this.splat(x + side * wide + (this.random() - .5) * 2, y + bow + back * (s + 5), 2 + s * .03, 1.6, { up: .035 * fast * fade, foam: .42 * fast * fade * (.35 + gate) });
+    }
+    const wash = beam * .3, swirl = this.random() - .5;
+    this.splat(x + swirl * wash * .8, y + stern + back * 2, wash * (.6 + this.random() * .5), 3, { foam: .75 * fast, air: .5 * fast });
+    for (const side of [-1, 1]) this.splat(x + side * beam * .3 + swirl * 2, y + stern + back * 3, 2.6, 2.4, { foam: .5 * fast, up: .05 * fast * this.random() });
+    this.splat(x, y + stern + back * 4, beam * .42, 4, { air: .34 * fast });
+  }
+
+  tick() {
+    const gpu = this.gpu, gl = gpu.gl, state = this.state;
+    for (let i = 0; i < this.wakeCount; i++) this.trail(this.wakes[i]);
+    gpu.into(this.impulse, [0, 0, 0, 0]);
+    if (this.splatCount) {
+      gpu.use(this.splatProgram);
+      gpu.blend('add');
+      gl.bindVertexArray(this.splatVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.splatBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.splats, 0, this.splatCount * SPLAT);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.splatCount);
+      this.splatCount = 0;
+    }
+    gpu.blend('none');
+    let u = gpu.use(this.rippleProgram, this.ripple[0], this.impulse);
+    gl.uniform1i(u.uTop, this.top);
+    gl.uniform1f(u.uDamp, .965);
+    gl.uniform1f(u.uSpread, state.ripple);
+    gpu.into(this.ripple[1]);
+    gpu.fill();
+    this.ripple.reverse();
+    const blow = [Math.cos(state.wind) * state.drift * TICK, Math.sin(state.wind) * state.drift * TICK], step = [0, 0];
+    for (let i = 0; i < 2; i++) { this.drift[i] += blow[i]; step[i] = Math.trunc(this.drift[i]); this.drift[i] -= step[i]; }
+    u = gpu.use(this.foamProgram, this.foam[0], this.impulse, this.waveTextures.get(state), this.laceTexture);
+    this.field(u);
+    gl.uniform1i(u.uTop, this.top);
+    gl.uniform2i(u.uDrift, step[0], step[1]);
+    gl.uniform2i(u.uMid, this.moved[0], this.moved[1]);
+    gl.uniform1f(u.uCap, state.caps[0]);
+    gl.uniform1f(u.uCapGain, state.caps[1]);
+    gl.uniform4f(u.uDecay, state.fade[0], state.fade[1], .004, .02);
+    gl.uniform1f(u.uGrain, this.random() * 40);
+    gl.uniform1f(u.uBase, this.base);
+    gpu.into(this.foam[1]);
+    gpu.fill();
+    this.foam.reverse();
+  }
+
+  field(u) {
+    const gl = this.gpu.gl;
+    gl.uniform1f(u.uTime, this.time);
+    gl.uniform4fv(u.uSwell, this.swell);
+    gl.uniform4fv(u.uSwellMove, this.swellMove);
+  }
+
+  update(dt) {
+    const state = this.state, w = state.wind, t = this.time;
+    this.moved ||= new Int32Array(12);
+    [[state.mid, -1], [state.mid, 1], [state.small, -1], [state.small, 1]].forEach(([band, side], i) => {
+      const a = w + side * band.spread, d = t * band.speed * (side > 0 ? .86 : 1);
+      this.moved[i * 2] = -Math.round(Math.cos(a) * d);
+      this.moved[i * 2 + 1] = -Math.round(Math.sin(a) * d);
+    });
+    [state.chop, state.rollers].forEach((band, i) => {
+      this.moved[8 + i * 2] = -Math.round(Math.cos(w) * band.speed * t);
+      this.moved[9 + i * 2] = -Math.round(Math.sin(w) * band.speed * t);
+    });
+    this.pending = Math.min(this.pending + dt, TICK * 3);
+    while (this.pending >= TICK) { this.pending -= TICK; this.tick(); }
+  }
+
+  render(scene, light, ambient, hull = ambient) {
+    const { gpu, batch, targets: t, state } = this, gl = gpu.gl;
+    gpu.into(t.terrain, [1, 1, 1, 1]);
+    batch.draw(this.terrain, t.terrain, { light, blend: 'min' });
+    gpu.into(t.bed, [0, 0, 0, 0]);
+    batch.draw(this.bed, t.bed, { light });
+    gpu.into(t.under, [0, 0, 0, 0]);
+    batch.draw(this.under, t.under, { light });
+    gpu.into(t.surface, [0, 0, 0, 0]);
+    batch.draw(this.surface, t.surface, { light });
+    gpu.into(t.mask, [0, 0, 0, 0]);
+    batch.draw(this.mask, t.mask, { light, blend: 'max' });
+    gpu.into(scene);
+    gpu.blend('none');
+    const u = gpu.use(this.program, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, this.waveTextures.get(state), t.bed);
+    this.field(u);
+    gl.uniform1i(u.uTop, this.top);
+    gl.uniform1f(u.uBase, this.base);
+    gl.uniform2f(u.uWind, Math.cos(state.wind), Math.sin(state.wind));
+    gl.uniform4f(u.uStroke, state.chop.cover, state.rollers.cover, state.shoal[0], state.shoal[1]);
+    gl.uniform2iv(u.uMid, this.moved);
+    gl.uniform3fv(u.uAmbient, ambient);
+    gl.uniform3fv(u.uHull, hull);
+    gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
+    const eye = state.eye;
+    if (eye) gl.uniform4f(u.uEye, eye.x + MARGIN, eye.y - this.scroll, eye.radius, eye.power ?? 1);
+    else gl.uniform4f(u.uEye, 0, 0, 1, 0);
+    const steps = state.ramp.length;
+    this.uniforms ||= { ramp: new Float32Array(36).map((_, i) => rgb(state.ramp[Math.min(steps - 1, Math.floor(i / 3))])[i % 3]), foam: new Float32Array(state.foam.flatMap(rgb)),
+      bloom: new Float32Array((state.bloom?.colors || ['#000000', '#000000']).flatMap(rgb)), spark: rgb(state.spark), shade: rgb(state.shade) };
+    const k = this.uniforms;
+    gl.uniform3fv(u.uRamp, k.ramp);
+    gl.uniform1f(u.uSteps, steps);
+    gl.uniform2fv(u.uLevel, state.level);
+    gl.uniform3fv(u.uFoamColor, k.foam);
+    gl.uniform3fv(u.uSpark, k.spark);
+    gl.uniform3fv(u.uShade, k.shade);
+    gl.uniform4fv(u.uStrength, state.strength);
+    gl.uniform2fv(u.uSun, state.sun);
+    gl.uniform2fv(u.uGlint, state.glint);
+    gl.uniform4fv(u.uShore, state.shore);
+    gl.uniform2fv(u.uCaustic, state.caustic);
+    gl.uniform1f(u.uDepthNoise, state.depthNoise);
+    gl.uniform1f(u.uWash, state.wash);
+    gl.uniform1f(u.uStreak, state.streak || 1);
+    gl.uniform4f(u.uBloom, state.bloom?.power || 0, state.bloom?.crest || 9, state.bloom?.crests || 0, 0);
+    gl.uniform3fv(u.uBloomColor, k.bloom);
+    gl.uniform4f(u.uRain, state.rain?.[0] || 0, state.rain?.[1] || 0, 0, 0);
+    gpu.fill();
+    batch.draw(this.glow, scene, { light });
+  }
+}

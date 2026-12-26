@@ -2,7 +2,6 @@ const craft = new Map();
 let coast = null;
 const coastTiles=[];
 let artPromise;
-const enemyRegions={wing:[0,0,.55,.475],ace:[.6,0,.4,.475],carrier:[0,.48,.64,.52],turret:[.66,.48,.34,.52]};
 const regions = {
   kestrel:[0,0,.333,.32], manta:[.333,0,.334,.32], wraith:[.667,0,.333,.32],
   scout:[0,.32,.333,.275], bomber:[.333,.32,.334,.275], gunship:[.667,.32,.333,.275],
@@ -20,23 +19,11 @@ function imageAt(path) {
 export function loadArt(progress=()=>{}) {return artPromise??=prepareArt(progress);}
 async function prepareArt(progress) {
   if(typeof Image==='undefined')return false;
-  let loaded=0;
-  const paths=['aircraft-atlas','pacific-coast','storm-harbor','crown-abyss','enemy-atlas'];
-  const images=await Promise.all(paths.map(async path=>{const image=await imageAt('../assets/'+path+'.webp');progress(++loaded,paths.length);return image;}));
-  const [atlas,terrain,harbor,abyss,enemies]=images;
-  coast=terrain;
-  if(coast)for(let stage=1;stage<=3;stage++){
-    const tile=document.createElement('canvas');tile.width=540;tile.height=1080;
-    const c=tile.getContext('2d');
-    c.filter=stage===1?'saturate(.8) brightness(.68)':'brightness(.8)';
-    c.drawImage([coast,harbor||coast,abyss||coast][stage-1],0,0,540,1080);c.filter='none';
-    c.fillStyle=stage===2?'rgba(22,31,48,.1)':stage===3?'rgba(27,15,55,.1)':'rgba(3,24,37,.1)';
-    c.fillRect(0,0,540,1080);coastTiles.push(tile);
-  }
+  const atlas=await imageAt('../assets/aircraft-atlas.webp');progress(1,1);
   setTimeout(loadActTwoArt,0);
   if(!atlas)return false;
-  for(const [id,rect] of Object.entries({...regions,...enemyRegions})) {
-    const sheet=id in enemyRegions?enemies:atlas;if(!sheet)continue;
+  for(const [id,rect] of Object.entries(regions)) {
+    const sheet=atlas;
     const [x,y,w,h]=rect.map((v,i)=>Math.round(v*(i%2?sheet.height:sheet.width)));
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(sheet,x,y,w,h,0,0,w,h);
@@ -56,7 +43,7 @@ async function prepareArt(progress) {
       craft.set(id,{image:sheet,x:x+left,y:y+top,w:sw,h:sh,outlined,wreck});
     }
   }
-  return images.every(Boolean);
+  return true;
 }
 export function drawCraft(c,id,x,y,width,height=width,outline=false) {
   const sprite=craft.get(id);if(!sprite)return false;
@@ -80,6 +67,7 @@ export function drawWreck(c,id,x,y,size,age,angle=0) {
   }
   return true;
 }
+const sheetFiles={'act2-s4-fleet':'../assets/act2-s4-fleet.webp','act2-leviathan':'../assets/act2-leviathan.webp','act2-s5-skyforge':'../assets/act2-s5-skyforge.webp','act2-halcyon':'../assets/act2-halcyon.webp','act2-s6-meridian':'../assets/act2-s6-meridian.webp','act2-sovereign':'../assets/act2-sovereign.webp'};
 export const actTwoSheets=Object.freeze({
   'act2-s4-fleet':[2048,1024],'act2-leviathan':[2048,1024],'act2-s5-skyforge':[2048,1024],
   'act2-halcyon':[2048,640],'act2-s6-meridian':[2048,640],'act2-sovereign':[2048,640]
@@ -172,7 +160,7 @@ export function loadActTwoArt(){
   if(actTwoPromise)return actTwoPromise;
   if(typeof Image==='undefined')return actTwoPromise=Promise.resolve([]);
   return actTwoPromise=Promise.all(Object.entries(actTwoSheets).map(async([sheet,[w,h]])=>{
-    const image=await imageAt('../assets/'+sheet+'.webp');if(!image)return null;
+    const image=await imageAt(sheetFiles[sheet]);if(!image)return null;
     try{await image.decode?.();}catch{}
     const kx=image.naturalWidth/w,ky=image.naturalHeight/h;
     if(Math.abs(kx-ky)>.01*Math.max(kx,ky))console.warn('Act II sheet '+sheet+' is '+image.naturalWidth+'x'+image.naturalHeight+', expected the aspect of '+w+'x'+h);

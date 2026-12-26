@@ -37,7 +37,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Check JavaScript syntax
         run: |
-          for file in $(find src -name '*.js') scripts/*.mjs server.mjs; do
+          for file in $(find src scripts art -name '*.js' -o -name '*.mjs') server.mjs; do
             node --check "$file"
           done
       - name: Run game and audio tests

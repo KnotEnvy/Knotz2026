@@ -16,7 +16,7 @@ async function fresh(options={},adaptLayout=false){
  await p.goto(origin);await p.locator('#enterHangarButton').waitFor();return p;
 }
 try{
- const p=await fresh();await p.screenshot({path:new URL('title.png',out).pathname});
+ const p=await fresh({},true);await p.screenshot({path:new URL('title.png',out).pathname});
  await p.locator('#enterHangarButton').click();await p.screenshot({path:new URL('hangar.png',out).pathname});
  for(const id of ['kestrel','manta','wraith']){
   await p.locator(`[data-ship="${id}"]`).click();await p.locator('#launchButton').click();
@@ -27,8 +27,8 @@ try{
  report.checks.aircraft=true;
  await p.locator('#launchButton').click();await p.keyboard.down('Space');await p.waitForTimeout(1700);await p.keyboard.up('Space');
  await p.locator('#helpButton').click();
- const before=await p.locator('#game').evaluate(c=>c.toDataURL());await p.waitForTimeout(200);
- assert.equal(await p.locator('#game').evaluate(c=>c.toDataURL()),before,'manual must freeze frame');
+ const before=await p.evaluate(()=>__qaLayoutRenderer.stats.frames);await p.waitForTimeout(200);
+ assert.equal(await p.evaluate(()=>__qaLayoutRenderer.stats.frames),before,'manual must freeze frame');
  await p.locator('#manualDoneButton').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'game');
  const xBefore=await p.evaluate(()=>window.__game?.player.x);
  await p.keyboard.down('ArrowLeft');await p.waitForTimeout(200);await p.keyboard.up('ArrowLeft');
@@ -61,13 +61,13 @@ try{
  await p.close();
  const mobile=await fresh({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  await mobile.locator('#enterHangarButton').tap();await mobile.locator('#launchButton').tap();await mobile.waitForTimeout(300);
- const layout=await mobile.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth,canvas:document.getElementById('game').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.touch-controls button')].map(e=>e.getBoundingClientRect().height)}));
+ const layout=await mobile.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth,canvas:document.getElementById('gameFrame').getBoundingClientRect().toJSON(),buttons:[...document.querySelectorAll('.touch-controls button')].map(e=>e.getBoundingClientRect().height)}));
  assert.equal(layout.width,layout.content);assert.ok(layout.buttons.every(h=>h>=44));
  await mobile.screenshot({path:new URL('mobile.png',out).pathname});await mobile.locator('#touchPause').tap();assert.equal(await mobile.locator('#app').getAttribute('data-screen'),'pause');
  report.checks.mobile=layout;await mobile.close();
  for(const viewport of [{width:320,height:568},{width:768,height:1024},{width:844,height:390}]){
   const device=await fresh({viewport,hasTouch:true,isMobile:true},true);await device.locator('#enterHangarButton').tap();await device.locator('#launchButton').tap();
-  const bounds=await device.locator('#game').boundingBox();assert.ok(bounds.y+bounds.height<=viewport.height,'playfield must fit viewport');
+  const bounds=await device.locator('#gameFrame').boundingBox();assert.ok(bounds.y+bounds.height<=viewport.height,'playfield must fit viewport');
   for(const id of ['touchFocus','touchBomb','touchRoll','touchPause'])assert.ok(await device.locator('#'+id).isVisible());
   await device.screenshot({path:new URL(`touch-${viewport.width}x${viewport.height}.png`,out).pathname});
   const cases=[];
@@ -78,12 +78,12 @@ try{
     g.score=99999999;g.combo=8;g.boss.age=3;g.boss.phase=3;g.boss.y=285;
     g.update=()=>{g.events=[]};
    },ship);await device.waitForTimeout(100);
-   const hud=await device.locator('.mobile-hud').boundingBox();
-   const radius=ship==='manta'?9:ship==='wraith'?7:8;
-   const coreTop=bounds.y+bounds.height*(230-radius)/900;
-   assert.ok(hud.y+hud.height<coreTop-2,`${ship} boss HUD must clear the entire highest legal collision core`);
-   assert.ok(await device.locator('.mobile-hud').evaluate(el=>el.scrollWidth<=el.clientWidth),'HUD text must not overflow');
-   cases.push({ship,hudBottom:hud.y+hud.height,coreTop,clearance:coreTop-hud.y-hud.height});
+   const hud=await device.evaluate(()=>__qaLayoutRenderer.words.map(w=>({...w})));
+   const radius=ship==='manta'?9:ship==='wraith'?7:8,top=hud.filter(w=>w.y<100),hudBottom=Math.max(...top.map(w=>w.y+9)),coreTop=(230-radius)/2;
+   assert.ok(top.some(w=>w.text==='THE CROWN'),'boss name must be on the field');
+   assert.ok(hudBottom<coreTop-2,`${ship} boss HUD must clear the entire highest legal collision core`);
+   assert.ok(hud.every(w=>w.x>=0&&w.x+w.w<=270),'HUD text must stay inside the field');
+   cases.push({ship,hudBottom,coreTop,clearance:coreTop-hudBottom});
    await device.screenshot({path:new URL(`touch-${viewport.width}x${viewport.height}-${ship}-boss-staged.png`,out).pathname});
   }
   await device.locator('#touchPause').tap();assert.equal(await device.locator('#app').getAttribute('data-screen'),'pause');
@@ -95,14 +95,14 @@ try{
 
  for(const viewport of [{width:844,height:390},{width:1280,height:540}]){
   const short=await fresh({viewport});await short.locator('#enterHangarButton').click();await short.locator('#launchButton').click();
-  const bounds=await short.locator('#game').boundingBox();
+  const bounds=await short.locator('#gameFrame').boundingBox();
   assert.ok(bounds.y>=0&&bounds.y+bounds.height<=viewport.height,'fine-pointer short window must show the entire field on launch');
   assert.ok(await short.locator('#touchPause').isVisible());
   await short.keyboard.press('Escape');assert.ok(await short.locator('#pauseScreen').isVisible());
   await short.locator('#resumeButton').click();
   await short.setViewportSize({width:1280,height:900});await short.waitForFunction(()=>!document.body.classList.contains('compact-controls'));
   await short.setViewportSize(viewport);await short.waitForFunction(()=>document.body.classList.contains('compact-controls'));
-  const resized=await short.locator('#game').boundingBox();assert.ok(resized.y+resized.height<=viewport.height);
+  const resized=await short.locator('#gameFrame').boundingBox();assert.ok(resized.y+resized.height<=viewport.height);
   report.checks['short-desktop-'+viewport.width+'x'+viewport.height]={initial:bounds,resized};
   await short.screenshot({path:new URL(`short-desktop-${viewport.width}x${viewport.height}.png`,out).pathname});await short.close();
  }
@@ -143,26 +143,19 @@ try{
   assert.deepEqual(terminalErrors,[]);report.checks.terminalFlows.push({outcome,...record,errors:terminalErrors});await terminal.close();
  }
  const reward=await fresh({},true);await reward.locator('#enterHangarButton').click();await reward.locator('[data-ship="wraith"]').click();await reward.locator('#launchButton').click();
- await reward.evaluate(()=>{
-  const c=document.getElementById('game').getContext('2d'),draw=c.fillText.bind(c);
-  c.fillText=(text,x,y,...args)=>{
-   if(/^POWER \d|^\+\d+ CONVERT$/.test(text))window.__qaRewardLabels[text]={text,x,y,width:c.measureText(text).width,height:parseFloat(c.font.replace(/^[^\d]*/,''))};
-   return draw(text,x,y,...args);
-  };
- });
  report.checks.rewardLabels=[];
  for(const position of [{x:62,y:250},{x:270,y:750},{x:478,y:750}]){
   await reward.evaluate(position=>{
-   window.__qaRewardLabels={};__qaLayoutRenderer.impacts.length=0;const g=__qaLayoutGame;g._start();Object.assign(g.player,position);g.score=2500;
+   __qaLayoutRenderer.reset();const g=__qaLayoutGame;g._start();Object.assign(g.player,position);g.score=2500;
    for(let i=0;i<100;i++)g._bullet(50+i*4,100,Math.PI/2,100,'amber',5);
-   let first=true;g.update=dt=>{if(first){g._bomb();g._increasePower();g._increasePower();first=false;}else g.events=[];g._updateParticles(dt);};
+   let first=true;g.update=dt=>{if(first){g._bomb();g._increasePower();g._increasePower();first=false;}else g.events=[];g.time+=dt;g._updateParticles(dt);};
   },position);await reward.waitForTimeout(200);
-  const labels=await reward.evaluate(()=>Object.values(__qaRewardLabels));
+  const labels=await reward.evaluate(()=>__qaLayoutRenderer.words.filter(w=>/^POWER \d|^\+\d+ CONVERT$/.test(w.text)).map(w=>({...w})));
   assert.equal(labels.length,2,'simultaneous upgrades must coalesce to one power label beside conversion');
   assert.ok(labels.some(label=>label.text==='POWER 4'),'sortie power 2 plus two upgrades');
   assert.ok(labels.some(label=>label.text==='+12000 CONVERT'));
-  assert.ok(Math.abs(labels[0].y-labels[1].y)>22,'reward labels must have separate vertical lanes');
-  for(const label of labels)assert.ok(label.x-label.width/2>=0&&label.x+label.width/2<=540,'reward labels must stay inside the field');
+  assert.ok(Math.abs(labels[0].y-labels[1].y)>=10,'reward labels must have separate vertical lanes');
+  for(const label of labels)assert.ok(label.x>=0&&label.x+label.w<=270,'reward labels must stay inside the field');
   report.checks.rewardLabels.push({position,labels});
   await reward.locator('#game').screenshot({path:new URL(`rewards-${position.x}-${position.y}-staged.png`,out).pathname});
  }
