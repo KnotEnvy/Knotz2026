@@ -5,11 +5,12 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { f32, loadPieces } from './lib/files.mjs';
 
 const root = resolve(import.meta.dirname, '../..'), cache = join(root, 'artifacts/audio/render');
-async function job({ kind, name, section, part }) {
+async function job({ kind, name, section, part, split }) {
   if (kind === 'music') {
     const { Band } = await import('./lib/band.mjs'), piece = (await loadPieces())[name], s = piece.sections[section];
     const b = new Band({ bpm: piece.bpm, bars: s.bars, tail: piece.tail ?? 1.8, seed: name + section });
-    s.play(b); const stems = b.finish(piece.stems, piece.chain);
+    s.play(b); const parts = split ? {} : null, stems = b.finish(piece.stems, piece.chain, parts);
+    for (const [k, bus] of Object.entries(parts ?? {})) f32(join(cache, `part.${name}.${section}.${k}.f32`), bus);
     for (const k of piece.stems) f32(join(cache, `${name}.${section}.${k}.f32`), stems[k]);
     writeFileSync(join(cache, `${name}.${section}.levels.json`), JSON.stringify(b.levels));
   } else if (kind === 'sfx') {
@@ -24,7 +25,7 @@ if (!isMainThread) {
   const only = process.argv.slice(2).filter(a => !a.startsWith('-')), wants = k => !only.length || only.some(o => k === o || k.startsWith(o + '.'));
   mkdirSync(cache, { recursive: true });
   const pieces = await loadPieces(), jobs = [];
-  for (const [name, p] of Object.entries(pieces)) for (const section of Object.keys(p.sections)) if (wants(`music.${name}.${section}`)) jobs.push({ kind: 'music', name, section });
+  for (const [name, p] of Object.entries(pieces)) for (const section of Object.keys(p.sections)) if (wants(`music.${name}.${section}`)) jobs.push({ kind: 'music', name, section, split: process.argv.includes('--parts') });
   const sfx = (await import('./sfx/index.mjs')).cueNames;
   for (const name of sfx) if (wants('sfx.' + name)) jobs.push({ kind: 'sfx', name });
   const amb = Object.keys((await import('./ambience/index.mjs')).default);
