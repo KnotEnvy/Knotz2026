@@ -5,7 +5,7 @@ const pulse = t => Math.sin(Math.PI * t / sync.length) ** 2 * Math.sin(2 * Math.
 
 export function findStart(samples, rate) {
   const n = Math.round(sync.length * rate), template = Float32Array.from({ length: n }, (_, i) => pulse(i / rate));
-  const last = Math.min(samples.length - n, Math.round((sync.at + 0.09) * rate));
+  const last = Math.min(samples.length - n, Math.round((sync.at + 0.12) * rate));
   const score = lag => { let s = 0; for (let i = 0; i < n; i++) s += samples[lag + i] * template[i]; return s; };
   let best = 0, at = -1;
   for (let lag = 0; lag <= last; lag++) { const s = score(lag); if (s > best) { best = s; at = lag; } }
@@ -14,42 +14,62 @@ export function findStart(samples, rate) {
   return (at + (curve ? (a - b) / (2 * curve) : 0)) / rate - sync.at;
 }
 
-const bytes = new Map();
-async function download(file, tries = 3) {
-  for (let i = 0; ; i++) {
-    try {
-      const response = await fetch(new URL('../../assets/audio/' + file + '.mp3', import.meta.url));
-      if (!response.ok) throw new Error(file + ' ' + response.status);
-      return await response.arrayBuffer();
-    } catch (error) {
-      if (i + 1 >= tries) throw error;
-      await new Promise(done => setTimeout(done, 600 * (i + 1)));
-    }
+class Download {
+  constructor(file) { this.url = new URL('../../assets/audio/' + file + '.mp3', import.meta.url); this.data = new Uint8Array(MANIFEST.files[file].bytes); this.got = 0; this.waiting = []; this.error = null; this.run(); }
+  arrived(count) { this.got = Math.max(this.got, count); this.waiting = this.waiting.filter(w => { if (w.end > this.got) return true; w.done(); return false; }); }
+  async attempt() {
+    const response = await fetch(this.url); if (!response.ok) throw new Error('HTTP ' + response.status);
+    const reader = response.body?.getReader?.(); let at = 0;
+    const write = part => { if (at + part.length > this.data.length) throw new Error('unexpected length'); this.data.set(part, at); at += part.length; this.arrived(at); };
+    if (!reader) write(new Uint8Array(await response.arrayBuffer())); else for (;;) { const { done, value } = await reader.read(); if (done) break; write(value); }
+    if (at < this.data.length) throw new Error('incomplete');
   }
+  async run() {
+    for (let i = 0; i < 3; i++) { try { return await this.attempt(); } catch (error) { this.error = error; if (i < 2) await new Promise(done => setTimeout(done, 600 * (i + 1))); } }
+    downloads.delete(this.file); for (const w of this.waiting) w.fail(this.error); this.dead = true;
+  }
+  until(end) { return this.got >= end ? Promise.resolve() : this.dead ? Promise.reject(this.error) : new Promise((done, fail) => this.waiting.push({ end, done, fail })); }
 }
+const downloads = new Map();
 export function prefetch(file) {
-  if (!bytes.has(file)) { const job = download(file); job.catch(() => bytes.delete(file)); bytes.set(file, job); }
-  return bytes.get(file);
+  if (!downloads.has(file)) { const d = new Download(file); d.file = file; downloads.set(file, d); }
+  return downloads.get(file);
+}
+
+const decoders = new Map();
+function decoder(ctx, rate) {
+  const Offline = globalThis.OfflineAudioContext;
+  if (!rate || rate === ctx.sampleRate || !Offline) return ctx;
+  if (!decoders.has(rate)) { try { decoders.set(rate, new Offline(1, 1, rate)); } catch { decoders.set(rate, null); } }
+  return decoders.get(rate) ?? ctx;
 }
 
 export class Bank {
-  constructor(ctx, onError = () => {}) { this.ctx = ctx; this.onError = onError; this.ready = new Map(); this.jobs = new Map(); this.failed = new Set(); this.wanted = new Set(); }
-  get(file) { return this.ready.get(file) || null; }
-  has(files) { return files.some(f => this.ready.has(f)) && files.every(f => this.ready.has(f) || this.failed.has(f)); }
-  load(file) {
-    this.wanted.add(file);
-    if (this.ready.has(file) || this.failed.has(file)) return Promise.resolve(this.get(file));
-    if (!this.jobs.has(file)) this.jobs.set(file, this._load(file).finally(() => this.jobs.delete(file)));
-    return this.jobs.get(file);
+  constructor(ctx, onError = () => {}) { this.ctx = ctx; this.onError = onError; this.ready = new Map(); this.jobs = new Map(); this.failed = new Set(); this.held = new Set(); }
+  get(key) { return this.ready.get(key) || null; }
+  has(keys) { return keys.some(k => this.ready.has(k)) && keys.every(k => this.ready.has(k) || this.failed.has(k)); }
+  get bytes() { let total = 0; for (const { buffer } of this.ready.values()) total += buffer.length * buffer.numberOfChannels * 4; return total; }
+  load(key) {
+    this.held.add(key);
+    if (this.ready.has(key) || this.failed.has(key)) return Promise.resolve(this.get(key));
+    if (!this.jobs.has(key)) this.jobs.set(key, this._load(key).finally(() => this.jobs.delete(key)));
+    return this.jobs.get(key);
   }
-  async _load(file) {
+  async _load(key) {
     try {
-      const data = await prefetch(file);
-      const buffer = await new Promise((done, fail) => { const job = this.ctx.decodeAudioData(data.slice(0), done, fail); job?.then?.(done, fail); });
+      const [file, range] = key.split('@'), info = MANIFEST.files[file], [from, length] = range ? range.split('+').map(Number) : [0, info.bytes], source = prefetch(file);
+      await source.until(from + length);
+      const ctx = decoder(this.ctx, info.rate), data = source.data.slice(from, from + length).buffer;
+      const buffer = await new Promise((done, fail) => { const job = ctx.decodeAudioData(data, done, fail); job?.then?.(done, fail); });
       const entry = { buffer, start: findStart(buffer.getChannelData(0), buffer.sampleRate) };
-      if (this.wanted.has(file)) this.ready.set(file, entry);
+      if (this.held.has(key)) this.ready.set(key, entry);
       return entry;
-    } catch (error) { this.failed.add(file); this.onError(file, error); return null; }
+    } catch (error) { this.failed.add(key); this.onError(key.split('@')[0], error); return null; }
   }
-  keep(files) { this.failed.clear(); for (const file of [...this.wanted]) if (!files.has(file)) { this.wanted.delete(file); this.ready.delete(file); } }
+  hold(keys) {
+    for (const key of [...this.held]) if (!keys.has(key)) { this.held.delete(key); this.ready.delete(key); }
+    return Promise.all([...keys].map(k => this.load(k)));
+  }
+  retry() { this.failed.clear(); }
+  settle() { return Promise.all([...this.jobs.values()]); }
 }

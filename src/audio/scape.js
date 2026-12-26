@@ -22,8 +22,8 @@ export class Scape {
   }
   update(s, t) {
     const flying = s.screen === 'play' || s.screen === 'pause', place = flying ? PLACES[s.stage] : 'reef';
-    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (flying ? -27 : -29) : -60);
-    const engine = this.loop('engine', t, flying && !s.outcome ? -32 : -60);
+    for (const name of new Set(Object.values(PLACES))) this.loop(name, t, name === place ? (flying ? -39 : -37) : -60);
+    const engine = this.loop('engine', t, flying && !s.outcome ? -41 : -60);
     if (engine && s.player && !s.paused) {
       const rate = (SHIP[s.ship] ?? 1) * (1 + 0.05 * s.thrust); if (Math.abs(rate - engine.rate) > 0.004) { engine.rate = rate; engine.source.playbackRate.setTargetAtTime(rate, t, 0.12); }
       engine.pan.pan.setTargetAtTime(panOf(s.player.x) * 0.6, t, 0.1);
