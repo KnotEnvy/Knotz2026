@@ -3,7 +3,8 @@ import { keep } from './lists.js';
 export const FLAK_WARN = 1;
 const FLAK_GAP = 80, FLAK_STEP = 26, FLAK_SPEED = 120, FLAK_TTL = 0.55;
 export const LASER_WARN = 0.9;
-const LASER_ON = 0.8, LASER_WIDTH = 9;
+export const LASER_ON = 0.8;
+const LASER_WIDTH = 9;
 const EMP_TIME = 2, EMP_SHOW = 0.35;
 
 export const hazards = {

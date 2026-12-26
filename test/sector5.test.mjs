@@ -817,6 +817,47 @@ test('HALCYON lattice frames always leave a gap of 96 px or more', () => {
   }
 });
 
+test("HALCYON's beams burn between her rows, or leave open the lane the row leaves open", () => {
+  for (const x of [90, 200, 330, 450]) {
+    const game = new Game();
+    game.startDrill(5);
+    const boss = game.boss, p = game.player;
+    let crossed = 0, burnt = 0;
+    Object.assign(boss, { phase: 3, age: 20, maxHp: 1e9, hp: 1e9 });
+    game._halcyonEnterPhase(boss);
+    for (let f = 0; f < 40 * 60; f++) {
+      Object.assign(p, { x, y: 740, invuln: 9 });
+      boss.hp = 3e8;
+      boss.guard = false;
+      game.update(1 / 60, {});
+      const bars = game.hazards.filter(h => h.kind === 'laser' && h.state === 'fire'), row = game.bullets.filter(b => b.kind === 'void' && b.vx < 1e-6 && Math.abs(b.y - p.y) < 14);
+      burnt += bars.length > 0;
+      if (!bars.length || row.length < 10) continue;
+      crossed++;
+      const free = [];
+      for (let at = 40; at <= 500; at += 4) if (row.every(b => Math.abs(b.x - at) > 14) && !bars.some(h => game._laserTouches(h, { ...p, x: at }))) free.push(at);
+      assert.ok(free.length > 8, `no way through at ${boss.age.toFixed(1)} for a ship at ${x}`);
+    }
+    assert.ok(burnt > 200 && crossed < burnt * 0.1, `${crossed} of ${burnt}`);
+  }
+});
+
+test("HALCYON's aimed volleys leave a ship's width and a half to either side of the middle shot", () => {
+  for (const phase of [1, 2]) {
+    const game = new Game();
+    game.startDrill(5);
+    const boss = game.boss, p = game.player;
+    Object.assign(p, { x: 270, y: 740 });
+    Object.assign(boss, { x: 270, y: 210, phase, age: 20, fireAt: phase === 1 ? 0 : 1e9, latticeAt: 1e9, hangarAt: 1e9, aimAt: 0, baysAlive: 0 });
+    game.bullets.length = 0;
+    game._halcyonFire(boss, 1 / 60);
+    const at = game.bullets.filter(b => b.kind !== 'amber').map(b => b.x + (b.vx * (p.y - b.y)) / b.vy).sort((a, b) => a - b);
+    assert.equal(at.length, 3);
+    assert.ok(Math.abs(at[1] - 270) < 1);
+    for (const side of [at[1] - at[0], at[2] - at[1]]) assert.ok(side - 2 * (5 + p.r) > 3 * p.r, 'room of ' + side);
+  }
+});
+
 test('identical seeded runs through sector 5 and HALCYON stay identical', () => {
   const run = () => {
     const game = sortie('kestrel');
