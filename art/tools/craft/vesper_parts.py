@@ -258,9 +258,10 @@ def wash():
             inside = u * u + v * v
             img[inside < 1] = (*water[1], 255)
             img[inside < .5] = (*water[0], 255)
-            rim = (inside >= 1) & (inside < 1.0 + .22 + .5 * np.clip(v, 0, 1))
-            img[rim & (((np.arctan2(v, u) * 9 + k * .8) % 3) < 2.1)] = (*foam[1], 255)
-            img[rim & (v > .55)] = (*foam[2], 255)
+            rim = (inside >= 1) & (inside < 1.0 + .2 + .3 * np.clip(v, 0, 1))
+            img[rim & (((np.arctan2(v, u) * 9 + k * .8) % 3) < 2.1)] = (*foam[0], 255)
+            img[rim & (v > .5)] = (*foam[1], 255)
+            img[rim & (v > .8) & (inside < 1.25)] = (*foam[2], 255)
             for n in range(26):
                 t = n / 25
                 along = 46 + t * 52 + (k * 3 + n * 5) % 7

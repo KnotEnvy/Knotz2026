@@ -15,7 +15,7 @@ KEY = {**{str(i): f"copper{i}" for i in range(6)}, **{c: f"steel{i}" for i, c in
        **{c: f"teal{i}" for i, c in enumerate("jkl")}, **{c: f"fire{i}" for i, c in enumerate("_ROYWP")}, "i": "ivory3", "I": "ivory4"}
 FIRES = {1: {"fire_1": (50, -31), "fire_2": (-52, -7)}, 2: {"fire_1": (50, -31), "fire_2": (-52, -7), "fire_3": (0, -40), "fire_4": (40, -6), "fire_5": (-31, -36)}}
 DEAD = {1: ("nozzle_7",), 2: ("nozzle_7", "nozzle_2", "nozzle_4")}
-TOUCH = {0: [], 1: [], 2: []}
+TOUCH = {0: [(84, 95, "4")], 1: [(84, 95, "4")], 2: []}
 STRIPPED = {
     1: [("wing", [(-61, -13), (-51, -17), (-43, -11), (-44, -2), (-54, 3), (-62, -4)]),
         ("citadel", [(4, -1), (9, -9), (13, -8), (13, 3), (6, 8.5), (1, 6)]),
@@ -230,7 +230,7 @@ def lights(pal, lit):
     return s
 
 
-def rim(alpha, reach=2):
+def rim(alpha, reach=1):
     edge = np.zeros(alpha.shape, bool)
     for dx in range(-reach, reach + 1):
         for dy in range(-reach, reach + 1):
