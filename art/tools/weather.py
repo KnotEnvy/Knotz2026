@@ -2,49 +2,10 @@
 import numpy as np
 
 import brush
-from brush import curve, melt
+from brush import Mass
 from earth import SHEET
 
 STORMS = [(92, 246, 30), (30, 190, 26), (226, 430, 60), (160, 400, 40)]
-
-
-class Mass:
-    """Heights built up from domes, with the creases between them filled."""
-
-    def __init__(self, seed):
-        self.high, self.rng = SHEET.blank(-9.0), np.random.default_rng(seed)
-
-    def dome(self, x, j, r, top, tall=1.0, k=1.5, flat=2.0):
-        at, dx, dj = SHEET.window(x, j, r, r * tall)
-        d = np.clip((dx / r) ** 2 + (dj / (r * tall)) ** 2, 0, None)
-        lens = np.where(d < 1, top * np.clip(1 - d ** (flat / 2), 0, 1) ** .5, -9)
-        self.high[at] = np.where(d < 1, melt(self.high[at], lens, k), self.high[at])
-
-    def puff(self, x, j, r, top, buds=6, k=1.2):
-        """A head of cumulus: one dome and a few smaller ones on its rim, most of them towards the light."""
-        self.dome(x, j, r, top, .9, k)
-        for a in self.rng.uniform(0, 2 * np.pi, buds):
-            s = r * self.rng.uniform(.34, .58)
-            self.dome(x + np.cos(a) * r * .8, j + np.sin(a) * r * .72, s, top * self.rng.uniform(.55, .95), .9, k * .6)
-
-    def street(self, points, sizes, gap=.95, top=1.1, buds=5, loose=.3):
-        """Heads in file, swelling and dying as the sizes say."""
-        line = curve(points, .5)
-        at = 0
-        while at < len(line):
-            r = np.interp(at / len(line), np.linspace(0, 1, len(sizes)), sizes) * self.rng.uniform(1 - loose, 1 + loose)
-            if r > .9:
-                x, j = line[at] + self.rng.uniform(-loose, loose, 2) * r
-                self.puff(x, j, r, r * top, buds if r > 3 else 2)
-            at += max(3, int(r * gap * 2 * self.rng.uniform(.8, 1.2 + loose * .6)))
-
-    def plume(self, points, widths, top, k=2.0):
-        """A long smooth ribbon of ice cloud."""
-        line = curve(points, 1)
-        for t, (x, j) in zip(np.linspace(0, 1, len(line)), line):
-            r = np.interp(t, np.linspace(0, 1, len(widths)), widths)
-            if r > .6:
-                self.dome(x, j, r, np.interp(t, (0, .2, .8, 1), (top * .5, top, top, top * .4)), 1, k, 3)
 
 
 def pancake(m, x, j, r, top, lobes, tall=.8):
@@ -57,7 +18,7 @@ def pancake(m, x, j, r, top, lobes, tall=.8):
 
 def anvil():
     """The last thunderheads of the crossing: three crowns at three heights, the greatest still boiling at its heart with rings running out from it."""
-    great, less, boil = Mass(3), Mass(5), Mass(6)
+    great, less, boil = Mass(SHEET, 3), Mass(SHEET, 5), Mass(SHEET, 6)
     x, j = 96, 250
     pancake(great, x, j, 62, 26, ((1, .1, -.6), (2, .07, 1.2), (3, .06, .3), (5, .03, 2)))
     for a, far_, wide in ((.5, .98, 17), (.24, 1.12, 18), (-.02, 1.2, 19), (-.3, 1.36, 20), (-.58, 1.3, 18), (-.86, 1.2, 18), (-1.14, 1.08, 17), (-1.45, .98, 16)):
@@ -93,7 +54,7 @@ def spiral(turn, start, end, reach, wind=2.05, n=16, heart=WHEEL):
 
 def wheel():
     """The great storm: a smooth shield torn into long feathers, two arms of heaped cloud, and an eye with a lit far wall."""
-    shield, arms = Mass(11), Mass(12)
+    shield, arms = Mass(SHEET, 11), Mass(SHEET, 12)
     cx, cj = WHEEL
     shield.dome(cx, cj, 58, 20, .92, 4, 6)
     for turn, start, end, widths in (
@@ -115,7 +76,7 @@ FLOCK = [(286, 716, 13), (262, 734, 8), (300, 744, 10), (238, 722, 5), (222, 738
 
 def fair():
     """Streets of small cloud over the warm sea and the plains."""
-    m = Mass(21)
+    m = Mass(SHEET, 21)
     for points, sizes in (
         ([(-60, 96), (-10, 82), (40, 60), (86, 48), (130, 22)], (5, 9, 13, 10, 5, 1)), ([(-60, 52), (-16, 40), (30, 20), (70, 6)], (9, 14, 12, 7, 1)), ([(-50, 14), (-10, 2), (24, -16)], (8, 11, 8, 2)),
         ([(150, 60), (190, 40), (236, 34), (290, 8)], (1, 4, 7, 5, 1)), ([(196, 88), (234, 74), (280, 66)], (1, 4, 5, 2)), ([(236, 128), (272, 116), (310, 112)], (1, 5, 8, 5)),
@@ -139,7 +100,7 @@ LOW = (132, 1128)
 
 def polar():
     """Long streams of ice cloud over the snow, and a small hook of a storm born on the pack."""
-    m = Mass(31)
+    m = Mass(SHEET, 31)
     for points, widths in STREAMS:
         m.plume(points, widths, 7, 1.5)
     for turn, start, end, widths in ((.4, .12, 1.1, (6, 11, 9, 5, .8)), (3.5, .12, .95, (6, 10, 7, .8)), (1.9, .3, .8, (4, 5, .8)), (5.0, .3, .85, (4, 5, .8))):
