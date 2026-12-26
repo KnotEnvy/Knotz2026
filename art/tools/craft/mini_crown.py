@@ -107,6 +107,8 @@ def scars(r, pose):
             INK.paint(r, px, py, "X", "glow")
             if navy.solid(r, px + 1, py):
                 INK.paint(r, px + 1, py, "0", "damage")
+    for point, radius in (((-12, 12, 7), 8), ((0, -26, 7), 7), ((8, -45, 6.6), 6), ((-4, 36, 8), 7), ((14, 6, 6), 6)):
+        navy.scorch(r, at(*point), radius)
     sq.breach(INK, r, at(-12, 10, 7), sq.GASH)
     sq.breach(INK, r, at(-1, -27, 7), sq.SPLIT)
     sq.breach(INK, r, at(6, -47, 6.6), sq.SPLIT)

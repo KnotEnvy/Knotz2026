@@ -181,5 +181,14 @@ def breach(r, at, rows):
     stamp(r, at, rows, layer="damage", only="solid")
 
 
+def scorch(r, centre, radius):
+    """Burnt plating: a stepped patch one tone down."""
+    cx, cy = centre
+    for y in range(cy - radius, cy + radius + 1):
+        for x in range(cx - radius - 2, cx + radius + 3):
+            if solid(r, x, y) and r.layer[y, x] == "hull" and abs(x - cx) + abs(y - cy) * 1.4 + ((x + y) // 3 % 2) * 2 < radius * 1.3:
+                r.level[y, x] = max(0, r.level[y, x] - 1)
+
+
 def clone(r):
     return forge.Render(r.ramp.copy(), r.level.copy(), r.layer.copy(), r.height.copy(), r.part.copy())

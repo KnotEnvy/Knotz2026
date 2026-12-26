@@ -41,6 +41,7 @@ def model():
     for side in (-1, 1):
         m.paint([(side * 44, -9), (side * 53, -15), (side * 53, -11), (side * 44, -5)], "ivory", "armR" if side > 0 else "armL", shift=-.2)
     m.paint(rect(-60, -40, 0, 60), "oxblood", "armL", shift=.7)
+    m.paint(rect(0, -40, 60, 60), "oxblood", "armR", shift=-.7)
     m.paint(rect(-13, -22, 13, 18), "oxblood", "shank", shift=-.25)
     return navy.deepen(m, .4)
 
@@ -63,15 +64,15 @@ TUBES = ["232.232",
          "111.111"]
 LEAF = ["4444444",
         "4333332",
-        "4333332",
-        "4322332",
-        "4333332",
-        "4333332",
+        "43a3a32",
+        "433a332",
         "4333332",
         "4333332",
+        "4322232",
         "4333332",
-        "4322332",
         "4333332",
+        "43a3a32",
+        "433a332",
         "4333332",
         "3222221"]
 OPENING = (0, 2, 5)
@@ -100,17 +101,42 @@ def doors(r, pose):
             navy.paint(r, x + 6 - gap + 1, y + row, "0") if gap < 2 else None
 
 
+def plate(r, part, body, lit, shade):
+    """Give a flat part a floor, a lit lip on its upper-left edge and a dark one on its lower-right."""
+    on = r.part == part
+    for y, x in zip(*np.nonzero(on)):
+        up = not on[y - 1, x] or not on[y, x - 1]
+        down = not on[y + 1, x] or not on[y, x + 1]
+        navy.paint(r, x, y, lit if up and not down else shade if down and not up else body)
+
+
+def ribs(r):
+    """Plate seams across each arm and a spar seam along it."""
+    for side in (-1, 1):
+        name = "armR" if side > 0 else "armL"
+        for x, low, high, z, t in ARM[1:6]:
+            for px, py in navy.line(at(side * x, low, z + 1), at(side * x, high, z + 1)):
+                if r.part[py, px] == name and navy.solid(r, px, py - 1) and navy.solid(r, px, py + 1):
+                    r.level[py, px] = max(0, r.level[py, px] - 1)
+        for (xa, la, ha, za, ta), (xb, lb, hb, zb, tb) in zip(ARM, ARM[1:]):
+            a, b = at(side * xa, la + (ha - la) * .74, za + ta * .5), at(side * xb, lb + (hb - lb) * .74, zb + tb * .5)
+            for px, py in navy.line(a, b):
+                if r.part[py, px] == name and (px + py) % 6:
+                    r.level[py, px] = max(0, r.level[py, px] - 1)
+
+
 def details(r):
+    plate(r, "deck", "2", "4", "1")
+    ribs(r)
     x, y = at(-7.5, -30, DECK_Z)
-    # flight deck: lit lip, landing stripes, tie-downs
-    navy.stamp(r, (x, y), ["5" * 15], only="solid")
-    for row in (3, 6, 9):
-        navy.stamp(r, (x + 3, y + row), ["tt.....tt"], only="solid")
-    navy.stamp(r, (x + 6, y + 2), ["w", "w", ".", "w", "w", ".", "w", "w", ".", "w", "w"], only="solid")
-    for dx, dy in ((1, 13), (13, 13), (1, 15), (13, 15)):
-        navy.paint(r, x + dx, y + dy, "1")
+    # flight deck: a bone threshold bar, the centre line, tie-downs
+    navy.stamp(r, (x + 2, y + 2), ["ttttttttttt", "ggggggggggg"], only="solid")
+    navy.stamp(r, (x + 7, y + 6), ["w", "w", "w", ".", ".", "w", "w", "w", ".", ".", "w", "w"], only="solid")
+    for dx in (3, 11):
+        for dy in (7, 12):
+            navy.stamp(r, (x + dx, y + dy), ["3", "1"], only="solid")
     fx, fy = at(-7.5, 6, DECK_Z)
-    navy.stamp(r, (fx + 1, fy), ["2222222222222", ".............", "...t.....t...", "....t...t....", ".....t.t.....", "......t......", ".............", "....23332....", "....21112...."], only="solid")
+    navy.stamp(r, (fx + 1, fy), [".............", ".............", "...t.....t...", "....t...t....", ".....t.t.....", "......t......", ".............", "....34443....", "....32221...."], only="solid")
     for side in (-1, 1):
         for k in range(4):
             px, py = at(side * 11.6, -20 + k * 9, 3.6)
@@ -163,6 +189,8 @@ def scars(r):
         for x in range(0, tx + 10):
             if navy.solid(r, x, y) and not navy.solid(r, x, y - 1) and y < ty + 12:
                 navy.paint(r, x, y, "x" if (x + y) % 3 else "0", "damage")
+    for point, radius in (((27, 20, 6), 9), ((-23, -42, 6.5), 7), ((-8, 2, 5), 8), ((8, 32, 5), 6), ((-34, 28, 6), 7), ((40, -4, 5), 6)):
+        navy.scorch(r, at(*point), radius)
     cx, cy = at(6.5, -40.5, 14)
     navy.stamp(r, (cx - 4, cy - 4), ["-----....", "-XxXX-...", "Xx00xXX..", "x0200x0X.", "x000x200x", "Xx02000xX", ".Xx0x0xX.", "..XXxxX.."], layer="damage")
     navy.breach(r, at(27, 20, 6), BLOWN)
