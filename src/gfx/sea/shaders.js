@@ -216,8 +216,6 @@ uniform vec3 uRamp[12];
 uniform float uSteps;
 uniform vec2 uLevel;
 uniform vec3 uFoamColor[3];
-uniform vec3 uSpark;
-uniform vec2 uGlint;
 uniform vec4 uShore;
 uniform vec4 uCloud;
 uniform vec3 uAmbient;
@@ -447,9 +445,6 @@ void main(){
     result=mix(tone,min(tone+light*.3,1.),band);
   } else if(gild>.16&&dash&&depth>.16&&dark<.5&&(roll!=0?c2.g:c1.g)<gild*1.5){
     result=mark==2&&gild>.3?uGild[1]:mix(color,uGild[0],gild>.42?.9:.6);
-  } else if(dark<.5&&gloom<.5&&uGlint.x>0.&&depth>.3){
-    vec4 g=roll!=0?c2:c1;
-    if(mark==2&&fract(g.g*37.+uTime*.35)<uGlint.x&&g.b<(uGlint.y+.2*sin(uTime*3.+g.g*60.))*(roll!=0?.4:1.)) result=uSpark;
   }
   if(slick>.12&&foam<1.){
     float film=floor((slick+midUp*.35)*4.);
@@ -483,6 +478,160 @@ void main(){
     float at=mod(float(here.y)-floor(uTime*(430.+own*190.))+own*700.,long_);
     if(at<6.+own*9.&&hash(vec2(lane,floor((float(here.y)-uTime*(430.+own*190.)+own*700.)/long_)))<sheet*uRain.w)
       result+=(uRamp[int(uSteps)-2]*.16+light*.42)*(at>4.?1.:.55);
+  }
+  oColor=vec4(min(result,1.),1.);
+}`;
+
+export const DRAWN_FRAGMENT = BAYER + TORUS + `
+uniform float uTime;
+uniform sampler2D uTerrain;
+uniform sampler2D uUnder;
+uniform sampler2D uSurface;
+uniform sampler2D uMask;
+uniform sampler2D uLight;
+uniform sampler2D uRipple;
+uniform sampler2D uFoam;
+uniform sampler2D uLace;
+uniform sampler2D uBed;
+uniform sampler2D uMarks;
+uniform sampler2D uFroth;
+uniform sampler2D uLeaf;
+uniform vec2 uBase;
+uniform vec2 uSun;
+uniform vec3 uRamp[24];
+uniform float uSteps;
+uniform vec3 uFoamColor[3];
+uniform vec3 uAmbient;
+uniform vec3 uHull;
+uniform vec3 uShade;
+uniform float uWash;
+uniform vec3 uCool;
+uniform vec4 uPath;
+uniform vec3 uWarm[3];
+uniform float uSurf[12];
+const float REACH[12]=float[12](1.2,1.4,1.8,3.2,4.6,5.4,5.6,5.4,5.,4.4,3.4,2.2);
+const float THICK[12]=float[12](.28,.34,.42,.7,.8,.74,.6,.5,.42,.34,.26,.2);
+const float DRAIN[12]=float[12](.16,0.,0.,0.,0.,0.,0.,.56,.5,.42,.34,.24);
+out vec4 oColor;
+
+float height(ivec2 p){ vec4 t=texelFetch(uRipple,torus(p+ivec2(uLeft,uTop)),0); return (t.x*65280.+t.y*255.)/65535.*2.-1.; }
+vec3 ramp(int level){ return uRamp[clamp(level,0,int(uSteps)-1)]; }
+void main(){
+  ivec2 here=ivec2(gl_FragCoord.xy),last=textureSize(uTerrain,0)-1;
+  vec2 world=uBase+vec2(here);
+  ivec2 cell=ivec2(floor(world));
+  vec4 surface=texelFetch(uSurface,here,0);
+  vec4 mask=texelFetch(uMask,here,0);
+  vec3 light=texelFetch(uLight,here>>1,0).rgb;
+  float dither=bayer(here),beat=floor(uTime*8.);
+  vec4 lace=texelFetch(uLace,cell&127,0);
+
+  float left=height(here-ivec2(1,0)),right=height(here+ivec2(1,0)),above=height(here-ivec2(0,1)),below=height(here+ivec2(0,1));
+  vec2 push=vec2(right-left,below-above)*3.2;
+  ivec2 bend=ivec2(round(clamp(push*1.05,-2.,2.)));
+  vec4 froth=texelFetch(uFoam,torus(here+ivec2(uLeft,uTop)),0);
+  float slick=froth.b;
+
+  vec4 ground=texelFetch(uTerrain,clamp(here+bend,ivec2(0),last),0),own=texelFetch(uTerrain,here,0);
+  int chart=255-int(ground.r*255.+.5),rung=chart>>3,marked=255-int(own.b*255.+.5);
+  float shore=own.g*48.;
+  bool land=chart==255;
+  vec4 blade=texelFetch(uLeaf,here,0);
+  int word=int(blade.r*255.+.5),part=word>>6,rank=word>>3&7;
+  ivec2 heart=ivec2(int(blade.g*255.+.5)>>3,int(blade.b*255.+.5)>>4)-ivec2(16,8);
+  bool deep=!land&&rung<9;
+  if(deep){
+    int far=255-int(texelFetch(uTerrain,clamp(here+bend+ivec2(round(vec2(heart)*(.4+float(rank)*.1))),ivec2(0),last),0).r*255.+.5);
+    if(far>>3<9) rung=far>>3;
+  }
+  vec4 drawn=texelFetch(uMarks,here,0);
+  int code=int(drawn.r*8.5+.5);
+  if(part!=1&&code<4){
+    int whole=int(texelFetch(uMarks,clamp(here+heart,ivec2(0),last),0).r*8.5+.5);
+    if(whole<4||whole==7) code=whole;
+  }
+  int lift=code==1?-2:code==7?-1:code==2?3:code==3?5:0;
+  bool net=code==0&&drawn.g>.25&&(chart>>2&1)==1&&!land;
+  float surge=dot(push,uSun);
+  if(surge>.3) lift=max(lift,surge>.75?4:2); else if(surge<-.3&&lift<1) lift=-2;
+  bool knot=drawn.g>.75;
+  if(net&&lift<=0) lift=knot?2:1;
+
+  ivec2 sway=ivec2(round(sin(world.y*.13+beat*.125)),round(sin(world.x*.11+beat*.1)));
+  vec4 bed=texelFetch(uBed,clamp(here+sway,ivec2(0),last),0);
+  int ruffle=bed.a>.5||land||net||!(deep||rank%3==0)?0:part==0?-1:part>1?1:0;
+  float bright=max(light.r,max(light.g,light.b));
+  float band=floor(min(1.,bright*(1.+(dither-.5)*.45))*4.+.35)/4.;
+  float dark=max(step(.5,mask.r),float(marked>>7));
+  int level=rung+lift+ruffle+2*int(floor(band*2.2-dark*1.35*(1.-band*.7)+.5));
+  vec3 color=ramp(level);
+  if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*.5*(1.-band*.6));
+
+  vec2 to=(vec2(here)-uPath.xy)/uPath.z;
+  float gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.);
+  bool road=false;
+  if(dark<.5&&gild>.3&&code==3) color=uWarm[gild>.55?2:1];
+  else if(dark<.5&&code==0&&part==3&&!land&&(deep||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=uWarm[gild<.3?0:gild<.5?1:2]; road=true; }
+  else if(dark<.5&&net&&knot&&gild>.5) color=uWarm[2];
+
+  if(bed.a>.5&&lift<=0&&!road&&code<4) color=bed.rgb*mix(vec3(1.),uShade,dark*.9)*(1.+band*.5)*mix(uCool,vec3(1.),smoothstep(.1,.6,bed.g));
+  else if(bed.a>.5&&net) color=ramp(15);
+  vec4 drowned=texelFetch(uUnder,clamp(here+bend,ivec2(0),last),0);
+  if(drowned.a>0.){
+    float see=floor(drowned.a*4.+dither*.6)/4.;
+    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[7],.42)*(1.-dark*.3),see*.86);
+  }
+  if(band>0.) color=mix(color,light/max(bright,.001),band*.1);
+
+  float need=texelFetch(uFroth,here,0).r,along=(world.x*.6-world.y)/9.;
+  int surf=0,strike=marked>>3&7;
+  bool bare=false;
+  if((marked&64)>0&&shore>0.&&shore<12.){
+    int at=int(mod(floor(uTime*6.+along),12.));
+    float front=uSurf[at];
+    bool coming=at<8,holes=need<.4;
+    if(abs(shore-front)<.9) surf=coming?3:holes?2:0;
+    else if(coming&&shore>front&&shore<front+2.6&&holes) surf=1;
+    else if(coming&&at>4&&shore<front&&shore>.5&&need<.2) surf=1;
+    bare=!coming&&shore<front&&texelFetch(uBed,here,0).a>.5;
+  }
+  float collar=0.;
+  if(strike>0&&shore>0.&&shore<8.){
+    int at=int(mod(floor(uTime*5.+along*.6),12.));
+    float hard=float(strike)/7.;
+    float ring=3.2+hard*2.6+float((at+5)%12)*.34;
+    collar=max(THICK[at]*(.6+hard*.5)*clamp((REACH[at]*(.45+hard*.75)-shore)*.5+.5,0.,1.),shore<1.9?.44+hard*.34:abs(shore-ring)<1.3?DRAIN[at]*(.5+hard*.6):0.);
+  }
+
+  float lapHull=0.,wash=texelFetch(uLace,(cell+ivec2(beat*3.,beat*2.))&127,0).b-.5;
+  if(mask.g>.1&&surface.a<.5) lapHull=clamp((mask.g-.62+wash*.5)*2.6,0.,1.)*uWash;
+  float density=max(clamp(froth.r+lapHull*(.55+froth.r),0.,1.15),collar);
+  float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+ivec2(beat*.5,beat*.25))&127,0).g;
+  float foam=density>need?density-need>.3?2.:1.:0.;
+  float keep=surface.a;
+  if(surface.a>.5&&mask.b>.4){
+    float flood=wash*2.2+(mask.b-.75)*.8+(mask.a-.5)*1.4;
+    float torn=mask.b<.5?fine*.34:0.;
+    if(flood>.52+torn){ keep=0.; foam=max(foam,flood>.62+torn*1.7?2.:1.); }
+  }
+  vec3 result=color;
+  if(foam>0.){
+    int at=density-need>.5?2:density-need>.16?1:0;
+    vec3 shade=mix(uFoamColor[at],uFoamColor[at]*uShade,dark*.5*(1.-band*.6));
+    result=mix(shade,min(shade+light*.3,1.),band);
+  } else if(surf>0) result=mix(uFoamColor[surf-1],uFoamColor[surf-1]*uShade,dark);
+  else if(bare) result=texelFetch(uBed,here,0).rgb*mix(vec3(1.),uShade,dark)*.86;
+  if(slick>.12&&foam<1.){
+    float film=floor(slick*4.);
+    result=mix(result,uRamp[1]*.75,min(.75,film*.26));
+    if(fract(slick*5.+lace.b*.4)>.86&&slick<.7) result=mix(result,vec3(.55,.42,.6),.35);
+  }
+
+  if(keep>.5){
+    vec3 lamp=floor(light*6.+dither*.45+.2)/6.;
+    bool hull=mask.g>.99;
+    vec3 day=(hull?uHull:uAmbient*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,mask.r)*(hull?.45:.8));
+    result=min(surface.rgb/surface.a*(day+lamp*1.1)+lamp*surface.rgb*surface.rgb*.3,1.);
   }
   oColor=vec4(min(result,1.),1.);
 }`;

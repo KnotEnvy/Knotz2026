@@ -16,6 +16,7 @@ import flats
 import flora
 import harbour
 import palette
+import sea
 import stage
 import structures
 from chart import EDGE, SUN, Chart, curve
@@ -214,19 +215,16 @@ def floor_art(c):
     step = np.clip(np.floor(1.25 + lit * 1.5 + (fine - .5) * 1.6), 0, 3)
     for ramp, low, high in (("coral", 0, .42), ("reef", .42, .82), ("fan", .82, 1.01)):
         c.bed.lay(spur & (kinds >= low) & (kinds < high), ramp, step)
+    c.spur = spur
     groove = living & ~spur & (front > -16)
     c.depth = np.where(groove, c.depth * .74, c.depth)
     lee = (front < -26) & near
     clump = c.rank(c.fractal(15, 2, stretch=2.2, tilt=38))
-    heads = lee & (clump > .9) & (fine > .42)
-    c.bed.lay(heads, "reef", np.clip(np.floor(1.2 + lit * 1.6), 0, 3))
-    c.bed.lay(np.roll(heads, (2, 2), (0, 1)) & ~heads & lee, "reef", 0)
+    c.lee = lee & (clump > .8)
     grass = (c.depth > 66) & (c.depth < 182) & (face < .1) & near & ~c.bed.on
-    blade = c.comb(c.noise(2.6), np.full(c.shape, .55), np.full(c.shape, .83), 5)
-    meadow = c.rank(c.fractal(34, 3, stretch=1.7, tilt=40)) + (blade - .5) * .3
-    c.depth = np.where(grass & (meadow > .74), c.depth * .8, c.depth)
-    c.depth = np.where(grass & (meadow > .82), c.depth * .86, c.depth)
-    c.bed.lay(grass & (meadow > .8) & (blade > .6), "reef", 1)
+    c.count += 1
+    meadow = c.rank(c.fractal(34, 3, stretch=1.7, tilt=40))
+    sea.meadows(c, grass & (meadow > .66))
     for d in c.pits:
         c.bed.lay((d > 1) & (d < 7 + fine * 7) & (grain > .56) & (c.depth > 100), "fan", step)
     c.surf = np.maximum(c.surf, np.clip(1.25 - np.abs(front + 6) / 11, 0, 1) * np.clip(face * 2 + .15, 0, 1) * np.clip(c.fractal(19, 2) * 2.6 - .5, .15, 1) * (c.depth > 90))
@@ -407,6 +405,7 @@ def furnish(c):
            (222, 3850, 14, 8), (216, 3808, 9, 5), (238, 3868, 10, 6), (110, 2524, 12, 7), (104, 2476, 14, 8), (74, 2438, 10, 5), (118, 2556, 8, 4), (216, 3336, 11, 5), (228, 3350, 8, 4))
     for n in NEEDLES:
         needle(c, *n)
+    c.stacks = NEEDLES
     village(c)
     light(c)
 
@@ -424,10 +423,26 @@ def finish(c):
     flats.quiet(c)
 
 
-def coded(c):
-    """What the sea needs to know, packed for the shader: depth, distance to the shore, and in the third channel shadow, beach and how hard the swell breaks."""
-    marks = c.wet * 128 + c.beach * 64 + np.round(np.clip(c.surf, 0, 1) * 7).astype(int) * 8
-    return np.dstack([255 - np.where(c.land, 255, np.minimum(c.depth, 249)), np.round(c.shore / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
+def coded(c, tone, net):
+    """What the sea needs to know, packed for the shader: the step of the water ramp and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs up a beach and how hard the swell strikes a rock."""
+    surf = ndimage.maximum_filter(c.beach, 7) & ~c.land & (c.shore < 11)
+    face, *_ = c.facing(ndimage.distance_transform_edt(~c.land) - ndimage.distance_transform_edt(c.land), 3)
+    # foam gathers at living rock, and round the foot of a stack but not round its spire
+    foot = np.zeros(c.shape, bool)
+    for x, y, r, *_ in NEEDLES:
+        for dy in (0, -c.span, c.span):
+            foot |= (np.abs(c.x - x) < r * 1.5 + 8) & (c.y - dy < y + r * .15) & (c.y - dy > y - r - 12)
+    wild = c.land & (~c.solid | foot)
+    near = ndimage.distance_transform_edt(~wild)
+    rocks = ~c.land & ~surf & ~c.creek & (near < 7) & (c.shore < 7)
+    collar = np.where(rocks, np.clip(np.round(3 + face * 4.5), 1, 7), 0).astype(int)
+    collar = np.where(rocks & foot, np.maximum(collar, 5), collar)
+    # and on the weather face of the reef, where the distance kept is to the coral
+    swell, coral = ndimage.gaussian_filter(c.surf, 2), ndimage.distance_transform_edt(~c.spur)
+    reef = ~c.land & ~rocks & ~surf & ~c.creek & (coral > 0) & (coral < 5) & (swell > .3) & (c.shore > 8)
+    collar = np.where(reef, np.clip(np.round(swell * 6.5), 1, 6), collar).astype(int)
+    marks = c.wet * 128 + surf * 64 + collar * 8
+    return np.dstack([np.where(c.land, 0, 255 - tone * 8 - net * 4), np.round(np.where(reef, coral, c.shore) / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
 
 
 def build(props=True):
@@ -478,7 +493,8 @@ MOORED = {"skiff_moored": (9, 22), "skiff": (9, 22), "seaplane": (38, 32)}
 def tiles():
     """Cut the chart into sprites and write the layout that puts them back together."""
     c = build()
-    maps, bed, ground, over, pieces = coded(c), c.floor(), c.ground.image(), c.over, []
+    tone, waves, net = sea.compose(c)
+    maps, bed, ground, over, pieces = coded(c, tone, net), c.floor(), c.ground.image(), c.over, []
     for name, x, y, at in c.cells(LOOP[1]):
         h, w = maps[at].shape[:2]
         aseio.write(ART / f"world/shallows_{name}.aseprite", (w, h), [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [over[at]])],
@@ -490,7 +506,8 @@ def tiles():
             w, h = MOORED[e["sprite"]]
             row = LOOP[1] - e["y"]
             solid[row - h // 2:row + h // 2, max(0, e["x"] - w // 2):e["x"] + w // 2] = True
-    stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json")), ART / "world/sector1.json")
+    stage.save(dict(sector=1, width=270, length=LENGTH, loop=LOOP, speed=60, pieces=pieces, life=LIFE, lanes=stage.agreed(solid, ART / "world/sector1.json"),
+                    sea=dict(kinds=[[k, sea.PERIOD[k[0]]] for k in sea.KINDS], marks=sea.plan(waves), creep=list(sea.CREEP), beat=sea.LEAF_MS / 1000)), ART / "world/sector1.json")
 
 
 JOBS = {"world/shallows": tiles}
