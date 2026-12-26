@@ -19,8 +19,8 @@ CUTS = (20, 90, 150, 186, 204, 228, 244)
 DEEP = 2
 STEPS = 20     # of the water ramp: step 2t + 1 is tone t, the steps between are half tones, step 0 lies under the darkest
 # what a mark tells the game of a pixel: 1 a tone darker, 7 half a tone darker, 2 lighter, 3 a lip of light, 4 to 6 foam,
-# 8 pressed flat and a tone darker
-INK = np.array([(k * 30, 0, 0, 255 * (k > 0)) for k in range(9)], np.uint8)
+# 8 pressed flat and a tone darker, 9 half a tone darker under finer leaves, 10 two tones darker
+INK = np.array([(k * 25, 0, 0, 255 * (k > 0)) for k in range(11)], np.uint8)
 
 
 WIND = (.35, .94)       # down the wind, one for the sector: crests lie across it, rising to the right
@@ -767,22 +767,73 @@ def compose(c):
     return np.clip(np.round(tone * 2).astype(int) + 1, 0, STEPS - 1), marks, net
 
 
-# the harbour in the rain: gusts lay darker water down in patches that go down the wind and fade, and every drop leaves a
-# ring. A ring is told in the green of a mark, by how bright it stands
-SQUALL = (120, 64)
+# the harbour in a storm. On the chop stand short steep seas, each a dark back and a lit crest that breaks, and the game
+# carries them down the wind in groups; where one meets a quay its end turns along the wall. Cat's-paws drive past them,
+# torn streaks of finer, darker water. Walls that face the weather throw the seas back: a slap, a burst at a corner, and
+# lace that runs off again. And every drop of rain leaves a ring, told in the green of a mark by how bright it stands
+SQUALL = (128, 96)
 RING_INK = np.array([(0, 0, 0, 0), (0, 0, 0, 0), (0, 128, 0, 255), (0, 190, 0, 255), (0, 255, 0, 255)], np.uint8)
-GUST_LIFE = (.45, .7, .92, 1, 1, .92, .7, .45)
+# how a sea lives: (share of its length, of its light, of its back, lip, foam)
+SEA_LIFE = ((.5, 0, .5, 0, 0), (.8, .6, .8, 0, 0), (1, 1, 1, 1, 0), (1, 1, 1, 1, 1), (1, 1, 1, 2, 2), (.95, .6, 1, 2, 3), (.8, 0, .7, 0, 1), (.55, 0, .4, 0, 0))
+SEA_MS = [240, 240, 380, 380, 380, 340, 300, 260]
+SEA_AT = (60, 30)
 
 
-def gust(half, tall, seed):
-    frames = []
+def steep(half, back, lit, white=0, hook=0, seed=0):
+    """A short steep sea: its crest lies across the wind as the leaves do, a tone darker for `back` rows on the side the
+    wind comes from, `lit` rows of light on the crest with a lip in broken runs, and on the heavy ones foam that spills
+    down the face over `white` of its length. A hook turns one end down along a wall. Eight frames: it gathers, stands
+    up, breaks and sinks."""
     w, h = SQUALL
     y, x = np.mgrid[0:h, 0:w].astype(float)
-    for f, full in enumerate(GUST_LIFE):
-        cx, cy = w / 2 - 6 + f * WIND[0] * 2, h / 2 - 6 + f * WIND[1] * 1.6
-        u, v = (x - cx) * .936 - (y - cy) * .351, (x - cx) * .351 + (y - cy) * .936
-        r = (u / (half * full)) ** 2 + (v / (tall * full)) ** 2 + .22 * np.sin(u / 7 + seed) * np.sin(v / 4.5 + seed * 2)
-        frames.append(np.where(r < .62, 1, np.where(r < 1, 7, 0)))
+    u = x - SEA_AT[0]
+    turn = np.clip(u * hook - half * .2, 0, None) ** 2 / (half * .55)
+    crest = np.round(SEA_AT[1] - u * .4 + (u / half) ** 2 * 2.2 + np.sin(u / 5.3 + seed) * 1.2 + turn)
+    run = ((u + seed * 7) // 3 + (u // 11)) % 4 != 0
+    frames = []
+    for long, light, shade, lip, foam in SEA_LIFE:
+        full = np.clip(1 - (np.abs(u) / (half * long)) ** 2.4, 0, 1)
+        v, on = y - crest, full > .06
+        up, top = np.round(back * shade * full ** .6), np.round(lit * light * full ** .8)
+        image = np.zeros((h, w), int)
+        image[on & (v >= -top - up) & (v < -top)] = 7
+        image[on & (v >= -top - np.round(up * .7)) & (v < -top)] = 1
+        image[on & (v >= -top - np.round(up * .4)) & (v < -top) & (up > 2)] = 10
+        image[on & (v >= -top) & (v < 0)] = 2
+        image[on & (v == 0) & (shade == 1) & (full > .5)] = 7
+        if lip:
+            image[on & (v == -1) & (top > 0) & run & (full > (.3 if lip == 1 else .55))] = 3
+        if foam and white:
+            spill = (np.abs(u - half * .1 * np.sin(seed)) < half * white) & ((u + seed * 5) // 2 % 5 != 1)
+            image[on & spill & (v >= 0) & (v < foam - 1 + (u // 3 + seed) % 2) & ((u + v * 2) % 3 != 0)] = 4
+            if foam == 2:
+                image[on & spill & (v == -1) & (top > 0) & ((u // 2 + seed) % 4 == 0)] = 5
+        frames.append(image)
+    return frames
+
+
+PAW_LIFE = (.3, .6, .85, 1, 1, .85, .6, .3)
+
+
+def paw(long, wide, count, seed):
+    """A cat's-paw: streaks of ruffled water along the wind, each torn into runs, the pack ragged at both ends. It grows
+    at its head and dies at its tail, and the game drives it on."""
+    w, h = SQUALL
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    s, t = (x - w / 2) * WIND[0] + (y - h / 2) * WIND[1], -(x - w / 2) * WIND[1] + (y - h / 2) * WIND[0]
+    frames = []
+    for f, full in enumerate(PAW_LIFE):
+        body = np.zeros((h, w), bool)
+        for k in range(count):
+            n = (k * 7 + seed * 3) % 11
+            off = (k - (count - 1) / 2) * wide / count + (n % 3 - 1) * .8
+            reach = long * (.45 + .55 * ((k * 5 + seed) % 7) / 6)
+            head = (n / 11 - .5) * long * .5 + reach / 2 + (f - 4) * 1.4
+            tail = head - reach * full
+            thick = wide / count * (.5 + ((k + seed) % 3) * .14) * np.clip(np.minimum(s - tail, head - s) / (reach * .3) + .22, 0, 1)
+            gap = (((s + k * 5 + seed) // 4 + k) % 9 == 0) & (np.abs(t - off) > .8)
+            body |= (s > tail) & (s < head) & (np.abs(t - off) < thick) & ~gap
+        frames.append(np.where(ndimage.binary_erosion(body), 9, body * 7))
     return frames
 
 
@@ -803,42 +854,262 @@ def ring(reach):
     return frames
 
 
+WALL = (60, 44)     # where the wall begins in a slap: the land lies under this row, or right of this column, or both
+SLAP_MS = [220, 120, 120, 160, 220, 260, 300, 300]
+
+
+def slap(long, tall, seed, side=False):
+    """A sea against a wall that faces it: the water heaps up dark, strikes in tufts of foam, falls back as lace and
+    drains off up the wind in strands. With `side` the wall stands to the right and the blow runs down along it."""
+    w, h = SQUALL
+    frames = []
+    for f in range(11 if side else 8):
+        image = np.zeros((h, w), int)
+        for c in range(-long // 2, long // 2 + 1):
+            n = (c * 7 + seed * 13 + (c * c) % 5) % 9
+            lag = (c + long // 2) * 3 // long if side else 0
+            g = f - lag if side else f
+            if g < 0 or g > 7:
+                continue
+            tuft = int(round(tall * (1 - (abs(c) / (long / 2 + .5)) ** 2) * (.4 + .6 * (n % 4) / 3)))
+            col = {}
+            if g == 0:
+                col = {1: 1, 2: 7 if tuft > 1 else 0}
+            elif g == 1:
+                col = {1: 5 if n % 3 else 4, 2: 1}
+            elif g == 2:
+                col = {k: 6 if k <= max(1, tuft // 2) else 5 for k in range(1, max(2, tuft * 2 // 3 + 1))}
+            elif g == 3:
+                col = {k: 5 for k in range(1, tuft + 1)}
+                col[tuft + 1] = 4 if n % 2 else 0
+                if n % 2:
+                    col[1] = 6
+            elif g == 4:
+                col = {k: 4 if (k + n) % 3 else 0 for k in range(1, tuft + 3)}
+                col[1] = 5 if n % 3 else 4
+            elif g == 5:
+                col = {k: 4 if n % 3 == 0 and (k + g) % 4 else 0 for k in range(1, tuft + 5)}
+                col[1] = 4 if n % 2 else 7
+            elif g == 6:
+                col = {k: 4 if n % 5 == 0 and (k + g) % 3 else 0 for k in range(2, tuft + 6)}
+                col[1] = 7
+            else:
+                col = {1: 7 if n % 2 else 0}
+            for k, ink in col.items():
+                if ink:
+                    if side:
+                        image[WALL[1] + c, WALL[0] - k] = ink
+                    else:
+                        image[WALL[1] - k, WALL[0] + c] = ink
+        frames.append(image)
+    return frames
+
+
+def burst(r, seed):
+    """A sea on a corner that stands into the weather: it goes up in a torn plume, the brightest thing on the water for
+    one frame, and comes down as lace that the wind carries round the corner."""
+    w, h = SQUALL
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    dx, dy = x - WALL[0] + 1.5, y - WALL[1] + 1.5
+    turn, far = np.arctan2(dy, dx), np.hypot(dx, dy)
+    water = (x < WALL[0]) | (y < WALL[1])
+    piece = np.floor(turn * 9 / np.pi).astype(int)
+    torn = 1 + .3 * np.sin(turn * 5 + seed) + .2 * np.sin(turn * 11 + seed * 2) + .14 * ((piece * 5 + seed) % 4 - 1.5)
+    out = ((piece * 5 + np.floor(far / 2).astype(int) + seed) % 7)
+    frames = []
+    for f in range(8):
+        image = np.zeros((h, w), int)
+        if f == 0:
+            image[water & (far < r * .9 * torn) & (far > r * .45)] = 1
+        elif f == 1:
+            image[water & (far < r * .9 * torn)] = 7
+            image[water & (far < r * .36 * torn)] = 6
+        elif f == 2:
+            image[water & (far < r * .78 * torn) & (out != 3)] = 5
+            image[water & (far < r * .5 * torn)] = 6
+        elif f == 3:
+            image[water & (far < r * 1.05 * torn) & (out % 3 != 1)] = 5
+            image[water & (far < r * .34 * torn)] = 6
+        elif f == 4:
+            image[water & (far < r * 1.25 * torn) & (out % 3 == 0)] = 4
+            image[water & (far < r * .7 * torn) & (out % 2 == 0)] = 5
+        elif f == 5:
+            image[water & (far < r * 1.45 * torn) & (far > r * .3) & (piece % 3 == 0) & (out % 2 == 0)] = 4
+        elif f == 6:
+            image[water & (far < r * 1.6 * torn) & (far > r * .7) & (piece % 4 == 0) & (out % 3 == 0)] = 4
+            image[water & (far < 2.2)] = 7
+        else:
+            image[water & (far < 2.2)] = 7
+        if f > 3:
+            image = np.where(image > 0, image, moved(image == 4, 1, 2) * 4 * (out % 5 == 0) * water)
+        frames.append(image)
+    return frames
+
+
+def inked(frames, inks=None):
+    return [(INK if inks is None else inks)[f] for f in frames]
+
+
+# every mark of the harbour: (frames, their times, seconds from one to the next of its kind, pixels a second down the wind)
+SMALL, BIG, TURNED = (3.8, 9), (4.8, 15), (4.2, 7)
 SQUALLS = {
-    "g0": ([INK[f] for f in gust(46, 22, 1)], [700] * 8), "g1": ([INK[f] for f in gust(34, 16, 4)], [600] * 8), "g2": ([INK[f] for f in gust(52, 15, 7)], [800] * 8),
-    "r0": ([RING_INK[f] for f in ring(2)], [90, 110, 150, 190]), "r1": ([RING_INK[f] for f in ring(3)], [90, 110, 140, 170, 200]), "r2": ([RING_INK[f] for f in ring(2)], [80, 100, 130, 160]),
+    "s0": (inked(steep(13, 3, 1, seed=1)), SEA_MS, *SMALL), "s1": (inked(steep(16, 3, 1, seed=3)), SEA_MS, *SMALL), "s2": (inked(steep(10, 2, 1, seed=6)), SEA_MS, *SMALL),
+    "b0": (inked(steep(23, 7, 2, .5, seed=2)), SEA_MS, *BIG), "b1": (inked(steep(19, 6, 2, .4, seed=5)), SEA_MS, *BIG), "b2": (inked(steep(27, 8, 2, .6, seed=8)), SEA_MS, *BIG),
+    "e0": (inked(steep(15, 4, 1, .3, 1, 4)), SEA_MS, *TURNED), "e1": (inked(steep(20, 6, 2, .4, 1, 7)), SEA_MS, *TURNED),
+    "w0": (inked(steep(15, 4, 1, .3, -1, 9)), SEA_MS, *TURNED), "w1": (inked(steep(20, 6, 2, .4, -1, 11)), SEA_MS, *TURNED),
+    "c0": (inked(paw(66, 40, 8, 1)), [400] * 8, 6.1, 24), "c1": (inked(paw(52, 28, 6, 4)), [360] * 8, 5.3, 28), "c2": (inked(paw(76, 52, 10, 7)), [440] * 8, 7.7, 22),
+    "r0": (inked(ring(2), RING_INK), [90, 110, 150, 190], 1.1, 0), "r1": (inked(ring(3), RING_INK), [90, 110, 140, 170, 200], 1.5, 0), "r2": (inked(ring(2), RING_INK), [80, 100, 130, 160], .9, 0),
+    "q0": (inked(slap(10, 3, 2)), SLAP_MS, 3.1, 0), "q1": (inked(slap(16, 5, 5)), SLAP_MS, 3.7, 0), "q2": (inked(slap(24, 7, 9)), SLAP_MS, 4.3, 0),
+    "v0": (inked(slap(12, 3, 3, True)), SLAP_MS + [200] * 3, 3.4, 0), "v1": (inked(slap(20, 5, 8, True)), SLAP_MS + [200] * 3, 4.1, 0),
+    "k0": (inked(burst(6, 1)), SLAP_MS, 3.3, 0), "k1": (inked(burst(9, 4)), SLAP_MS, 4.6, 0),
 }
-SQUALL_PERIOD = {"g0": 9.5, "g1": 7.3, "g2": 11.9, "r0": 1.1, "r1": 1.5, "r2": .9}
+
+
+def torn_frames(count=8):
+    """Foam of the harbour, as the wind leaves it: strands that lie across the wind, torn along it. Thin foam is the heart
+    of a strand, thicker foam the whole of it, a sheet joins strand to strand along the row, and some water never closes."""
+    size = LACE
+    rows = []
+    for j in range(9):
+        for i in range(6):
+            k = (i * 5 + j * 3 + (i * j) % 4) % 13
+            if k % 6 != 4:
+                rows.append((i * 11 + (j * 4) % 11 + k % 3 - 1, j * 7.1 + (i * 3 + j) % 4 - i * .9, k))
+    frames = []
+    for f in range(count):
+        heart, body = np.zeros((size, size), bool), np.zeros((size, size), bool)
+        for x, y, k in rows:
+            a = (f + k) / count * 2 * np.pi
+            px, py = int(round(x + .9 * np.cos(a))), int(round(y + .7 * np.sin(a)))
+            runs = ((2, 3, 3), (1, 2, 4, 2), (3, 4), (2, 2, 3, -2), (1, 3, 3, 4), (4, 3))[k % 6]
+            for dx, dy, v in leaf(runs, 1 + k % 2, 1 + (k % 3 == 0)):
+                body[(py + dy) % size, (px + dx) % size] = True
+                if v > 0:
+                    heart[(py + dy) % size, (px + dx) % size] = True
+        tiled = np.tile(body, (3, 3))
+        along = ndimage.binary_dilation(tiled, np.array([[0, 0, 0, 0, 1], [0, 1, 1, 1, 0], [1, 0, 0, 0, 0]], bool), iterations=2)[size:2 * size, size:2 * size]
+        yy, xx = np.mgrid[0:size, 0:size]
+        hole = ((xx * 3 + yy * 7 + (xx * yy) % 5) % 11 < 2) | ((xx // 3 + yy // 2 * 3) % 7 == 0)
+        level = np.where(heart, 0, np.where(body, 1, np.where(along & ~hole, 3, np.where(along | ~hole & ((xx + yy * 2 + f) % 5 == 0), 4, 5))))
+        level = np.where(body & ~heart & ((xx + yy) % 3 == 0), 2, level)
+        value = np.array(LACE_LEVELS + (255,))[level]
+        frames.append(np.dstack([value, value * 0, value * 0, value * 0 + 255]).astype(np.uint8))
+    return frames
 
 
 def write_harbour():
     frames, durations, tags = [], [], []
-    for kind, (drawn, ms) in SQUALLS.items():
+    for kind, (drawn, ms, *_) in SQUALLS.items():
         tags.append((kind, len(frames), len(frames) + len(drawn) - 1))
         frames += drawn
         durations += ms
     aseio.write(ART / "world/harbour_marks.aseprite", SQUALL, [("marks", frames)], durations, tags, [("pivot", [(0, 0, 0)])])
-    aseio.write(ART / "world/harbour_lace.aseprite", (LACE, LACE), [("lace", lace_frames())], [125] * 8, [("lace", 0, 7)], [("pivot", [(0, 0, 0)])])
+    aseio.write(ART / "world/harbour_lace.aseprite", (LACE, LACE), [("lace", torn_frames())], [125] * 8, [("lace", 0, 7)], [("pivot", [(0, 0, 0)])])
     CHOP.write("harbour_leaf")
 
 
-def harbour(loop=(4220, 5300)):
-    """What the layout of sector 2 carries of its water: the gusts, set out by hand's rule on a slanted lattice, and the
-    rain, thin at the breakwater and thick by the time the storm stands over the yards."""
+# a group of seas: (right, down, seconds after the leader) for each that follows it
+GROUPS = (((34, -9, .3), (-30, 15, .55), (10, 31, .9)), ((-36, -6, .25), (26, 18, .6)), ((40, 12, .35), (-22, 24, .7), (62, -4, .95), (16, 44, 1.2)), ((-28, 20, .45),))
+
+
+def storm_at(y):
+    """The weather along the harbour, each from 0 to 1: the open water outside the mole, the storm that comes on from
+    the yards, and the shelter of AURELIA's basin."""
+    return float(np.clip((1000 - y) / 250, 0, 1)), float(np.clip((y - 1300) / 1900, 0, 1)), float(np.clip((y - 3500) / 400, 0, 1))
+
+
+def harbour(land, top, loop):
+    """What the layout of sector 2 carries of its water. `land` is the stage as the quays stand on it, its first row at
+    height `top`. The seas run in groups wherever they have room to run, heavy outside the mole and again where the storm
+    breaks in; a sea that would strike a quay is one whose end turns along the wall; the walls that face the wind are
+    struck in their own time, the corners hardest; cat's-paws cross it all; and the rain thickens with the storm."""
     rng = np.random.default_rng(22)
     lo, hi = loop
     kinds, out = list(SQUALLS), []
+    h, w = land.shape
+    foot = {k: np.any([f[..., 3] > 0 for f in SQUALLS[k][0]], 0) for k in kinds if k[0] in "sbew"}
+    reach = {k: ndimage.binary_dilation(foot[k], np.ones((9, 17), bool)) for k in foot}
     fits = lambda y, tall: tall + 4 < y < hi and not y >= lo > y - tall - 2
-    for row, y in enumerate(range(70, hi, 58)):
-        for x in range(-70 + (row * 53) % 97, 240, 97):
-            if (row * 5 + x // 97) % 4 and fits(y, SQUALL[1]):
-                out.append((x + int(rng.integers(-12, 13)), y + int(rng.integers(-9, 10)), kinds.index("g" + str((row + x // 97) % 3)), int(rng.integers(0, 256))))
+
+    def put(kind, x, y, phase):
+        out.append((int(x), int(y), kinds.index(kind), int(phase * 256) % 256))
+
+    def clear(kind, x, y, near=False):
+        """Has the sea room all the way it runs? With `near`: does it pass a wall close by as it goes?"""
+        life, run = sum(SQUALLS[kind][1]) / 1000, SQUALLS[kind][3]
+        met = False
+        for part in (0, .5, 1):
+            col, row = int(x + WIND[0] * run * life * part), int(top - y + WIND[1] * run * life * part)
+            a, b = max(0, -col), min(SQUALL[0], w - col)
+            if row < 0 or row + SQUALL[1] > h or b - a < 8:
+                return False
+            box = land[row:row + SQUALL[1], col + a:col + b]
+            if (box & foot[kind][:, a:b]).any():
+                return False
+            met |= bool((box & reach[kind][:, a:b]).any())
+        return met if near else True
+
+    # the seas
+    for row, y in enumerate(range(90, hi, 52)):
+        outside, storm, basin = storm_at(y)
+        big, many = max(outside, storm ** 1.5 * (1 - basin * .6)), max(outside, .25 + .75 * storm) * (1 - basin * .35)
+        for x in range(-60 + (row * 47) % 83, 250, 83):
+            if rng.random() > many:
+                continue
+            ax, ay, start = x + int(rng.integers(-10, 11)), y + int(rng.integers(-8, 9)), rng.random() * 9.6
+            for n, (dx, dy, wait) in enumerate(((0, 0, 0), *GROUPS[int(rng.integers(0, len(GROUPS)))])):
+                heavy = rng.random() < big
+                px, py = ax + dx * (1.3 if heavy else 1) - SEA_AT[0], ay - dy * (1.3 if heavy else 1) + SEA_AT[1]
+                for kind in [("b" if heavy else "s") + str((n + row) % 3), "e" + str(int(heavy)), "w" + str(int(heavy)), "s2"]:
+                    if fits(py, SQUALL[1] + 50) and clear(kind, px, py, kind[0] in "ew"):
+                        put(kind, px, py, (start - wait) / SQUALLS[kind][2])
+                        break
+    # cat's-paws
+    for row, y in enumerate(range(80, hi, 64)):
+        outside, storm, basin = storm_at(y)
+        for x in range(-90 + (row * 61) % 103, 240, 103):
+            if rng.random() < max(outside * .8, .3 + .7 * storm) * (1 - basin * .4) and fits(y, SQUALL[1] + 90):
+                put("c" + str((row + x // 103) % 3), x + int(rng.integers(-14, 15)), y + int(rng.integers(-10, 11)), rng.random())
+    # the walls. A wall is struck as hard as the water before it is open up the wind
+    def fetch(r, c):
+        for k in range(4, 80, 4):
+            rr, cc = int(r - WIND[1] * k), int(c - WIND[0] * k)
+            if rr < 0 or cc < 0 or land[rr, cc]:
+                return k / 80
+        return 1.
+
+    def struck(r, c, share):
+        outside, storm, basin = storm_at(top - r)
+        blow = fetch(r, c) * max(outside, .3 + .7 * storm) * (1 - basin * .4) * share
+        return blow if rng.random() < blow else 0
+
+    water = ~land
+    above, left = water & np.roll(land, -1, 0), water & np.roll(land, -1, 1)
+    corner = water & np.roll(np.roll(land, -1, 0), -1, 1) & ~above & ~left
+    for r in range(8, h - 2):
+        y = top - (r + 1) + WALL[1]
+        if not fits(y, SQUALL[1] + 2):
+            continue
+        for c in np.nonzero(corner[r])[0]:
+            blow = struck(r, c, 1.2)
+            if blow and water[r - 6:r, max(0, c - 6):c + 1].all() and above[r, c + 1:c + 9].all() and left[r + 1:r + 9, c].all():
+                put("k1" if blow > .55 else "k0", c + 1 - WALL[0], y, rng.random())
+        for c in range((r * 5) % 9, w - 1, 9):
+            blow = struck(r, c, 1) if above[r, c] and above[r, max(0, c - 4):c + 5].all() and water[r - 7:r + 1, c].all() else 0
+            if blow:
+                put("q2" if blow > .7 else "q1" if blow > .4 else "q0", c - WALL[0], y, rng.random())
+        for c in np.nonzero(left[r])[0]:
+            blow = struck(r, c, .7) if (r * 7 + c * 3) % 12 == 0 and left[r - 5:r + 6, c].all() and water[r, max(0, c - 7):c + 1].all() else 0
+            if blow:
+                put("v1" if blow > .45 else "v0", c + 1 - WALL[0], top - r + WALL[1], rng.random())
+    # the rain
     for y in range(12, hi, 4):
-        storm = min(1, max(0, (y - 200) / 3300))
-        for _ in range(rng.poisson(1.2 + 3.4 * storm)):
+        for _ in range(rng.poisson(1.3 + 2.4 * min(1, max(0, (y - 200) / 3300)))):
             if fits(y, 9):
-                out.append((int(rng.integers(-6, 262)), y + int(rng.integers(0, 4)), kinds.index("r" + str(int(rng.integers(0, 3)))), int(rng.integers(0, 256))))
+                put("r" + str(int(rng.integers(0, 3))), int(rng.integers(-6, 262)), y + int(rng.integers(0, 4)), rng.random())
     out.sort(key=lambda m: m[1])
-    return dict(kinds=[[k, SQUALL_PERIOD[k]] for k in kinds], marks=[int(v) for m in out for v in m], creep=list(CHOP.creep), beat=CHOP.ms / 1000)
+    run = lambda k: [round(float(v) * SQUALLS[k][3], 2) for v in WIND]
+    return dict(kinds=[[k, SQUALLS[k][2], *run(k)] for k in kinds], marks=[v for m in out for v in m], creep=list(CHOP.creep), beat=CHOP.ms / 1000, run=100)
 
 
 def plan(marks):

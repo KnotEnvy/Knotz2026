@@ -51,54 +51,42 @@ def at(x, y, z=0.0):
 
 
 DECK_Z = 9.2
-TUBES = ["232.232",
-         "2d1.2d1",
-         "111.111",
-         ".......",
-         "232.232",
-         "2d1.2d1",
-         "111.111",
-         ".......",
-         "232.232",
-         "2d1.2d1",
-         "111.111"]
-LEAF = ["4444444",
-        "4333332",
-        "43a3a32",
-        "433a332",
-        "4333332",
-        "4333332",
-        "4322232",
-        "4333332",
-        "4333332",
-        "43a3a32",
-        "433a332",
-        "4333332",
-        "3222221"]
+BAY = (-23, 26)
+TUBE = ["232", "2d1", "111"]
+LIT = ["aAa", "AYA", "aAa"]
 OPENING = (0, 2, 5)
 
 
+def leaf(rows):
+    out = ["4444444"]
+    for n in range(1, rows - 1):
+        out.append("4322232" if n % 8 == 7 else "43a3a32" if n % 8 == 2 else "433a332" if n % 8 == 3 else "4333332")
+    return out + ["3222221"]
+
+
 def doors(r, pose):
-    """The mortar bay under the deck and its two sliding leaves; pose 0 shut, 1 ajar, 2 open."""
-    x, y = at(-7, -10, DECK_Z)
-    gap = OPENING[pose]
+    """The mortar bay runs half the deck under two sliding leaves; pose 0 shut, 1 ajar, 2 open with every tube lit."""
+    x, y = at(-7, BAY[0], DECK_Z)
+    rows, gap = BAY[1], OPENING[pose]
     if gap:
-        navy.stamp(r, (x, y), ["1" * 14] + ["0" * 14] * 12, only="solid")
-        navy.stamp(r, (x + 4, y + 1), TUBES)
-        if pose == 2:
-            for row in (2, 6, 10):
-                for col in (5, 9):
-                    navy.paint(r, x + col, y + row, "A", "glow")
+        navy.stamp(r, (x, y), ["1" * 14] + ["0" * 14] * (rows - 1), only="solid")
+        for k in range(6):
+            for col in (3, 8):
+                navy.stamp(r, (x + col, y + 2 + k * 4), TUBE, only="solid")
+                if pose == 2:
+                    navy.stamp(r, (x + col, y + 2 + k * 4), LIT, layer="glow", only="solid")
         for col in range(x + 7 - gap, x + 7 + gap):
-            navy.paint(r, col, y + 13, "5")
-    navy.stamp(r, (x - gap, y), LEAF, only="solid")
-    navy.stamp(r, (x + 7 + gap, y), LEAF, only="solid")
-    for row in range(1, 12, 2):
+            navy.paint(r, col, y + rows - 1, "5")
+            if pose == 2:
+                navy.paint(r, col, y, "d", "glow")
+    navy.stamp(r, (x - gap, y), leaf(rows), only="solid")
+    navy.stamp(r, (x + 7 + gap, y), leaf(rows), only="solid")
+    for row in range(1, rows - 1, 2):
         navy.paint(r, x + 6 - gap, y + row, "a")
         navy.paint(r, x + 7 + gap, y + row, "a")
-    if gap:
-        for row in range(0, 13):
-            navy.paint(r, x + 6 - gap + 1, y + row, "0") if gap < 2 else None
+    if gap == 2:
+        for row in range(1, rows - 1):
+            navy.paint(r, x + 7 - gap, y + row, "0")
 
 
 def plate(r, part, body, lit, shade):
@@ -174,32 +162,45 @@ BLOWN = ["..XxXX...", ".Xx00xXX.", "Xx0200x0X", "x000x2000", "x02000x0x", "Xx002
 GASH = [".XX.X.", "Xx0xX.", "x0200x", "x00x0X", "Xx200x", ".x00xX", "..XxX."]
 SPLIT = ["XX....", "x0X...", ".x0X..", "..x0XX", "...x0x", "....xX"]
 SCORCH = [".xX.x..", "xXxXXx.", "XxXxXXx", ".XXxXx.", "..xX..."]
-FIRES = {"fire_1": (-42, 6, 6), "fire_2": (6.5, -40.5, 14), "fire_3": (30, 24, 6), "fire_4": (-3, 14, 9.2), "fire_5": (-20, -41, 6.5)}
+FIRES = {"fire_1": (-11, 36, 5), "fire_2": (6.5, -40.5, 14), "fire_3": (11, 36, 5), "fire_4": (-3, 14, 9.2), "fire_5": (-20, -41, 6.5)}
+STUMP = ["-----....", "-XxXX-...", "Xx00xXX..", "x0200x0X.", "x000x200x", "Xx02000xX", ".Xx0x0xX.", "..XXxxX.."]
 
 
-def scars(r):
-    """Half health: the port fluke shot away, a funnel gone, the deck and starboard arm opened up."""
-    h, w = r.ramp.shape
-    tx, ty = at(-50, -12, 3)
-    for y in range(h):
-        for x in range(0, tx + 9):
-            if navy.solid(r, x, y) and y < ty + (x * 5 + y * 3) % 4 - (x - 1) * .9 + 6:
-                navy.paint(r, x, y, "-")
-    for y in range(h):
-        for x in range(0, tx + 10):
-            if navy.solid(r, x, y) and not navy.solid(r, x, y - 1) and y < ty + 12:
-                navy.paint(r, x, y, "x" if (x + y) % 3 else "0", "damage")
+def char(r, x, y, n):
+    navy.paint(r, x, y, "x" if n % 3 else "0", "damage")
+    if n % 7 == 2:
+        navy.paint(r, x, y, "f" if n % 2 else "E", "glow")
+
+
+def scars(r, state, shed=True):
+    """Hurt: the port arm is gone at its root, a funnel with it, the deck opened. Crippled: the other arm too, both funnels,
+    a bite out of the stock; only the shank and its bay are left."""
+    if not state:
+        return
     for point, radius in (((27, 20, 6), 9), ((-23, -42, 6.5), 7), ((-8, 2, 5), 8), ((8, 32, 5), 6), ((-34, 28, 6), 7), ((40, -4, 5), 6)):
         navy.scorch(r, at(*point), radius)
     cx, cy = at(6.5, -40.5, 14)
-    navy.stamp(r, (cx - 4, cy - 4), ["-----....", "-XxXX-...", "Xx00xXX..", "x0200x0X.", "x000x200x", "Xx02000xX", ".Xx0x0xX.", "..XXxxX.."], layer="damage")
+    navy.stamp(r, (cx - 4, cy - 4), STUMP, layer="damage")
     navy.breach(r, at(27, 20, 6), BLOWN)
-    navy.breach(r, at(-23, -44, 6.5), GASH)
     navy.breach(r, at(-12, -2, 5), SPLIT)
     navy.breach(r, at(-6, 9, DECK_Z), GASH)
-    navy.breach(r, at(-5, -27, DECK_Z), SCORCH)
     navy.breach(r, at(8, 30, 5), SPLIT)
     navy.breach(r, at(-33, 27, 6), SCORCH)
+    if state > 1:
+        for point, radius in (((0, -12, 5), 10), ((-6, -40, 8), 8), ((22, -42, 6.5), 7), ((0, 30, 8), 8), ((-9, 20, 5), 7)):
+            navy.scorch(r, at(*point), radius)
+        cx, cy = at(-6.5, -40.5, 14)
+        navy.stamp(r, (cx - 4, cy - 4), [row[::-1] for row in STUMP], layer="damage")
+        navy.breach(r, at(-23, -44, 6.5), GASH)
+        navy.breach(r, at(3, -27, DECK_Z), SCORCH)
+        navy.breach(r, at(9, -14, 5), GASH)
+        navy.breach(r, at(-4, 27, 9), BLOWN)
+        navy.breach(r, at(16, -43, 6.5), SPLIT)
+    if shed:
+        navy.sever(r, PIECES["arm_l"], char)
+        if state > 1:
+            navy.sever(r, PIECES["arm_r"], char)
+            navy.sever(r, BITE, char)
 
 
 def cut(whole, outline):
@@ -232,12 +233,13 @@ def pivot(r):
 
 
 PIECES = {
-    "arm_l": [(0, 30), (22, 30), (26, 50), (30, 62), (36, 70), (42, 78), (46, 90), (40, 100), (0, 100)],
-    "arm_r": [(109, 30), (87, 30), (84, 50), (79, 62), (73, 70), (68, 78), (63, 90), (68, 100), (109, 100)],
+    "arm_l": [(0, 12), (12, 12), (22, 30), (26, 50), (30, 62), (36, 70), (42, 78), (46, 90), (40, 100), (0, 100)],
+    "arm_r": [(109, 12), (97, 12), (87, 30), (84, 50), (79, 62), (73, 70), (68, 78), (63, 90), (68, 100), (109, 100)],
     "stock": [(14, 0), (95, 0), (95, 22), (70, 22), (66, 26), (60, 22), (54, 27), (48, 22), (42, 25), (38, 22), (14, 22)],
     "aft": [(38, 22), (42, 25), (48, 22), (54, 27), (60, 22), (66, 26), (70, 22), (72, 50), (66, 54), (60, 49), (54, 55), (48, 50), (42, 54), (36, 50)],
     "bow": [(36, 50), (42, 54), (48, 50), (54, 55), (60, 49), (66, 54), (72, 50), (79, 62), (73, 70), (68, 78), (63, 90), (58, 107), (50, 107), (46, 90), (42, 78), (36, 70), (30, 62)],
 }
+BITE = [(8, 0), (30, 0), (27, 9), (31, 15), (25, 24), (8, 24)]
 SLICES = {"gun_l": (-39.5, 34, 5), "gun_r": (39.5, 34, 5), "heavy": (0, -4, DECK_Z), "nozzle_l": (-25.5, -53, 4), "nozzle_r": (25.5, -53, 4),
           "smoke_l": (-6.5, -40.5, 14), "smoke_r": (6.5, -40.5, 14), **FIRES}
 
@@ -252,13 +254,14 @@ def render():
 def frames():
     base = render()
     details(base)
-    hurt = navy.clone(base)
     out = []
-    for whole in (base, hurt):
+    for state in range(3):
         for pose in range(POSES):
-            r = navy.clone(whole)
+            r = navy.clone(base)
             doors(r, pose)
-            if whole is hurt:
-                scars(r)
+            scars(r, state)
             out.append(r)
-    return out + [cut(out[POSES], outline) for outline in PIECES.values()]
+    wreck = navy.clone(base)
+    doors(wreck, 0)
+    scars(wreck, 2, shed=False)
+    return out + [cut(wreck, outline) for outline in PIECES.values()]

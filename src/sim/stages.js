@@ -125,6 +125,7 @@ export const stages = {
     if (this.stage === ACT_TWO_STAGE) this._bonusIndex = Math.max(this._bonusIndex, BONUS_LADDER.length);
     this._awardScore(0);
     this.enemies.length = 0;
+    this.shades.length = 0;
     this.bullets.length = 0;
     this._clearHazards();
     this.player.hp = this.stage === ACT_TWO_STAGE ? Math.min(this.player.maxHp, this.player.hp + 1) : this.player.maxHp;

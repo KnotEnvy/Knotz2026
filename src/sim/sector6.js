@@ -9,6 +9,7 @@ export const SECTOR_SIX_BEATS = [
   [7.2, 'sweepL'],
   [9.6, 'route'],
   [9.8, 'hush', { lasts: 3 }],
+  [10, 'shade'],
   [14, 'echoPair'],
   [15.5, 'sweepR', { lead: 'shield' }],
   [18.5, 'riseL'],
@@ -29,6 +30,7 @@ export const SECTOR_SIX_BEATS = [
   [53, 'sweepL', { lead: 'shield', band: [110, 430] }],
   [56, 'fork'],
   [56.2, 'hush', { lasts: 3.4 }],
+  [56.25, 'shades'],
   [60, 'gate', { heavy: ['power', 'power'], turrets: ['power', 'signature', 'power', 'shield', 'power', 'sidewinder'] }],
   [64, 'satellite', { afterGate: 1 }],
   [66.5, 'echoPair'],
@@ -84,6 +86,12 @@ export const sectorSix = {
         break;
       case 'echoWing':
         this._spawnEchoes(elite ? [...ECHO_WING, ...ECHO_WING_ELITE] : ECHO_WING, lead, rescue, 0.3);
+        break;
+      case 'shade':
+        this._callShades('one');
+        break;
+      case 'shades':
+        this._callShades('four');
         break;
       case 'procession':
         this._spawnEchoes(ECHO_PROCESSION, lead, rescue, 0.18, PROCESSION);

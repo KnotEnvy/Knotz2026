@@ -130,6 +130,7 @@ test('Act I fire reads the rank: slower and smaller for a stripped ship, bigger 
     const game = quiet('kestrel', 3);
     game.threat = threat;
     const e = game._enemy(type, 270, 200, { fireAt: 0, vy: 0 });
+    e.fireAt = e.age = e.arrive || 0;
     game.bullets.length = 0;
     game._updateEnemies(1 / 120);
     return { n: game.bullets.length, speed: Math.hypot(game.bullets[0].vx, game.bullets[0].vy), cool: e.fireAt - e.age };

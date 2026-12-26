@@ -42,7 +42,7 @@ def two():
         dict(sprite="coaster", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
-    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour((4220, 5300))), sector2.CHUNKS
+    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour), sector2.CHUNKS
 
 
 def four():
@@ -137,6 +137,7 @@ def compose(number, pool):
         pieces.append({"chunk": name, "x": x, "y": y, **({"lamps": k["lamps"]} if k["lamps"] else {}), **k["marks"]})
         row, col = top - y - k["h"] // 2, FAR + x - k["w"] // 2
         land[row:row + k["h"], col:col + k["w"]] |= k["solid"]
+    quays = land[:, FAR:-FAR].copy()
     for e in plan["life"]:
         if e["layer"] != "air" and (e["layer"] != "sea" or "vy" not in e) and e["sprite"] in MOORED:
             w, h = MOORED[e["sprite"]]
@@ -146,6 +147,8 @@ def compose(number, pool):
         return []
     solid = land[top - plan["loop"][1]:, FAR:-FAR]
     plan = {**plan, "pieces": pieces, "lanes": stage.agreed(solid, ART / f"world/sector{number}.json")}
+    if callable(plan.get("sea")):
+        plan["sea"] = plan["sea"](quays, top, plan["loop"])
     stage.save(plan, ART / f"world/sector{number}.json")
     return plan["lanes"]
 
