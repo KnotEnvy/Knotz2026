@@ -52,7 +52,7 @@ export const squadrons = {
     const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
     const [left, right, top] = START[path], x0 = o.x0 ?? (side > 0 ? left : right), y0 = o.y0 ?? top;
     const beside = x0 < 0 || x0 > 540, low = y0 > 900;
-    const craft = [], late = o.wait ?? (beside || low ? SIDE_LEAD : 0);
+    const craft = [], late = beside || low ? SIDE_LEAD : 0;
     if (low) this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
     else if (beside && y0 > 0) this._tell(side > 0 ? 26 : 514, y0, side, 0, 0.9);
     for (let i = 0; i < count; i++)

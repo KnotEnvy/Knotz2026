@@ -180,20 +180,18 @@ export const sectorFive = {
         Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, burstClock: 0, hidden: true });
         break;
       case 'foundryBay':
-        Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch ?? 2, open: 0 });
+        Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch, open: 0 });
         break;
       case 'skyAce':
         Object.assign(e, {
           lane: x,
-          hoverY: o.hoverY ?? 220,
+          hoverY: o.hoverY,
           leaveAt: o.leaveAt ?? 7,
           dodge: 0,
           dodgeDir: 1,
           dodgeCool: o.dodgeCool ?? 0.6,
           burstLeft: 0,
           burstClock: 0,
-          fireAt: o.fireAt ?? 1.1,
-          fireRate: o.fireRate ?? 1.7,
         });
         break;
       case 'foundry': {

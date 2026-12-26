@@ -170,7 +170,7 @@ export const enemies = {
   },
   _leadPlayer(e, speed) {
     const p = this.player, time = Math.hypot(p.x - e.x, p.y - e.y) / speed;
-    return [this._clamp(p.x + (p.vx || 0) * time, 20, 520), p.y + this._clamp((p.vy || 0) * time, -80, 80)];
+    return [this._clamp(p.x + p.vx * time, 20, 520), p.y + this._clamp(p.vy * time, -80, 80)];
   },
   _load(e, rounds) {
     e.burstLeft = rounds;

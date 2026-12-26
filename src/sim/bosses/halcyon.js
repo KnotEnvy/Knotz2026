@@ -193,8 +193,8 @@ export const halcyon = {
     const emp = {
       id: ++this._hazardId,
       kind: 'emp',
-      x: this._clamp(p.x + (p.vx || 0) * EMP_LEAD, 70, 470),
-      y: this._clamp(p.y + (p.vy || 0) * EMP_LEAD, 300, 780),
+      x: this._clamp(p.x + p.vx * EMP_LEAD, 70, 470),
+      y: this._clamp(p.y + p.vy * EMP_LEAD, 300, 780),
       r: this._empRadius(),
       charge: 0,
       chargeTime: EMP_CHARGE,
