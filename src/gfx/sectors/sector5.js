@@ -10,6 +10,8 @@ const TILES = [art('world/cloudscape'), art('world/storm_deck'), art('world/far_
 const SHIP = art('world/far_ship');
 const SLAG = art('world/slag');
 const FLARE = art('world/gas_flare');
+const STEAM = art('world/steam'), THUNDER = art('world/thunder');
+const RAIN = [color('#4a5f86'), color('#7f93b4')];
 const FURNACE = '#e0642c', LANTERN = '#c8803c';
 const FLEET = [[70, 60], [112, 118], [58, 170], [206, 300], [176, 356], [90, 470], [132, 540], [214, 610]];
 const HOURS = [
@@ -72,6 +74,7 @@ function hang(view, e, x, y, tint) {
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y + bob);
   if (e.lamps) for (const [dx, dy, size, power] of e.lamps) light.add(x + dx, y + bob + dy, size, LANTERN, power);
   if (e.torn) wound(view, e, x, y + bob);
+  if (e.steam) steam(view, e, x, y + bob, tint);
   if (!e.pour) return;
   light.add(x - 2, y - 20, 100, FURNACE, 0.36 + 0.08 * Math.sin(time * 7 + e.y));
   light.add(x - 46, y + 46, 60, FURNACE, 0.42 + 0.12 * Math.sin(time * 11 + e.y));
@@ -87,13 +90,41 @@ function wound(view, e, x, y) {
   light.add(x, y + 50, 80, FURNACE, 0.4 + 0.1 * Math.sin(time * 9));
 }
 
-const SPARKS = [[-44, -30], [12, -48], [-20, 14], [38, 6], [2, -12]];
+const chance = n => {
+  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
+  return x - Math.floor(x);
+};
+const PULSE = [[0.07, 0, 0], [0.16, 1, 0.25], [0.21, -1, 0.1], [0.3, 1, 1], [0.38, 0, 0.8]];
 
-function flicker({ light, time, reduced }, { x, size }, y) {
-  SPARKS.forEach(([dx, dy], i) => {
-    const age = (time + i * 0.83 + size) % (2.3 + i * 0.57);
-    if (age < 0.34) light.add(x + dx * size, y + dy * size, 40 + 50 * size, '#cdbcff', (age < 0.06 ? 1 : age < 0.12 ? 0.2 : 1.1 - age * 3) * (reduced ? 0.25 : 0.8));
+function thunder({ low, light, time, reduced }, { x, size, look }, y) {
+  const period = 3.4, at = time / period + look * 0.31, slot = Math.floor(at), age = (at - slot) * period - chance(slot + look) * 2.4;
+  if (age < 0 || age > 0.9) return;
+  const [, stage, power] = PULSE.find(([until]) => age < until) || [0, -1, 0.6 * (1 - (age - 0.38) / 0.52)];
+  if (stage >= 0 && !reduced) low.frame(THUNDER, THUNDER.glow[look + stage], x, y);
+  light.add(x + (chance(slot + 5) - 0.5) * 30 * size, y - 6 * size, 90 + 170 * size * power, '#cdbcff', power * (reduced ? 0.25 : 2));
+}
+
+function rain({ low, time }, { x, w, h, count }, y) {
+  for (let i = 0; i < count; i++) {
+    const fall = (time * (1.1 + chance(i) * 0.5) + chance(i + 50)) % 1;
+    if (fall > 0.82) continue;
+    const from = Math.round(x + chance(i + 100) * w + fall * 12), top = Math.round(y - h * 0.5 + chance(i + 150) * h + fall * 40), tint = RAIN[i % 3 ? 0 : 1];
+    low.rect(from, top, 1, 4, tint);
+    low.rect(from + 1, top + 4, 1, 4, tint);
+  }
+}
+
+function steam(view, e, x, y, tint) {
+  e.steam.forEach(([dx, dy], n) => {
+    for (let i = 0; i < 4; i++) {
+      const age = (view.time * 0.36 + i / 4 + n * 0.37 + e.y * 0.01) % 1, sway = Math.sin(view.time * 0.8 + i * 2 + n) * 2;
+      view.low.sprite(STEAM, Math.floor(age * 10) + 10 * ((i + n) % 3), Math.round(x + dx + age * 17 + sway * age), Math.round(y + dy - 4 - age * 36), LIT, tint);
+    }
   });
+}
+
+function wisp(view, e, x, y, tint) {
+  view.low.sprite(e.sprite, e.look * 6 + (Math.floor(view.time / 0.42 + e.y) % 6), x, y, LIT, tint);
 }
 
 function skein(view, e, x, y) {
@@ -108,7 +139,7 @@ function skein(view, e, x, y) {
   }
 }
 
-const WAYS = { stand, hang, flock: skein }, LAYERS = Object.keys(WAYS);
+const WAYS = { wisp, stand, hang, flock: skein }, LAYERS = Object.keys(WAYS);
 
 sector(5, {
   pace: 60,
@@ -131,7 +162,8 @@ sector(5, {
       const at = (y + Math.floor(view.scroll * 0.16 - view.time * 1.6)) % 700;
       sky.deep.sprite(SHIP, SHIP.at(view.time + i * 0.3), x, ((at + 700) % 700) - 60);
     });
-    for (const { item, y } of along(STAGE.storms, STAGE.loop, view.scroll, () => 90)) flicker(view, item, y);
+    for (const { item, y } of along(STAGE.storms, STAGE.loop, view.scroll, () => 110)) thunder(view, item, Math.round(y));
+    for (const { item, y } of along(STAGE.rain, STAGE.loop, view.scroll, () => 150)) rain(view, item, y);
     for (const layer of LAYERS)
       for (const { item, y } of along(STAGE.life, STAGE.loop, view.scroll, e => e.sprite.h + 130)) {
         if (item.layer !== layer) continue;
