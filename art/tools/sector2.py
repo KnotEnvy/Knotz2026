@@ -161,7 +161,7 @@ def fuel_farm():
 
 
 def rail_yard():
-    """Sidings fanning off one lead track, a turntable and its half-round shed, on a pitched stone bank."""
+    """Three tracks on gravel beds with wagons standing on them, a turntable and its half-round shed, on a pitched stone bank."""
     y = Yard(-24, 112, 440, seed=53)
     y.rubble([(-30, 20), (84, 30), (88, 410), (-30, 420)], 12, 150)
     y.deck([(-30, 22), (58, 22), (84, 52), (86, 390), (66, 416), (-30, 416)], tone=3, face=8, joint=(7, 7), wear=.3)
@@ -169,29 +169,31 @@ def rail_yard():
     y.flat(y.noise(24, 3) > .66, "concrete", 0, (6, .74, 1))
     y.flat(y.area(y.x > 78) | y.area(y.y > 408) | y.area(y.y < 28), "concrete", 3)
     y.kerb([(-30, 22), (58, 22), (84, 52), (86, 390), (66, 416), (-30, 416)], (400, 14))
-    lead = (66, 398)
-    for k, x in enumerate((-10, 6, 22, 38, 54)):
-        y.rails([lead, (x + 4, 300 - k * 6), (x, 270 - k * 6), (x, 150 if k < 4 else 40)], 4.4, shine=1)
-    y.rails([(66, 398), (70, 320), (70, 60)], 4.4, shine=2)
-    hub = (18, 92)
+    main, long, short = [(70, 58), (70, 406)], [(70, 352), (44, 326), (44, 132)], [(44, 290), (18, 264), (18, 115)]
+    y.tracks([main, long, short])
+    for x, at in ((70, 56), (44, 130)):
+        y.flat(rect(x - 4, at, x + 5, at + 3), "brick", 2)
+        y.flat(rect(x - 4, at, x + 5, at + 1), "brick", 4)
+    hub = (18.5, 92)
     y.flat(y.disc(*hub, 24), "concrete", 3)
     y.flat(y.disc(*hub, 21.5), "concrete", 0)
     y.flat(y.disc(*hub, 20) & (y.y > 78), "concrete", 1)
-    y.rails([(5, 108), (31, 76)], 4.4, shine=2)
-    for a in (-2.7, -2.2, -1.7, -1.2, -.7, -.2):
-        y.rails([(hub[0] + np.cos(a) * 24, hub[1] + np.sin(a) * 24), (hub[0] + np.cos(a) * 50, hub[1] + np.sin(a) * 50)], 4, shine=1)
+    y.flat(rect(14, 71, 23, 114), "steel", 2)
+    y.flat(rect(14, 71, 15, 114), "steel", 3)
+    y.tracks([[(18, 71), (18, 113)]], bed=False)
     for a in (-2.75, -2.25, -1.75, -1.25):
         x, at = hub[0] + np.cos(a) * 47, hub[1] + np.sin(a) * 47
+        y.rails([(hub[0] + np.cos(a) * 24, hub[1] + np.sin(a) * 24), (hub[0] + np.cos(a) * 36, hub[1] + np.sin(a) * 36)], 4, False, 1)
         y.add(H.shed(25, 26, 8, 5, "tin", lights=2, seed=int(a * -100)), x, at, (43, 43), heading=np.degrees(a) + 90, tall=8)
     cars = (("box", "brick"), ("box", "tin"), ("tank", "teal"), ("flat", "tin"), ("box", "teal"), ("tank", "tin"))
-    for k, (x, first, last) in enumerate(((-10, 166, 250), (6, 168, 230), (22, 186, 240), (38, 160, 214), (54, 60, 200))):
+    for k, (x, first, last) in enumerate(((18, 150, 240), (44, 142, 280), (70, 74, 150))):
         for n, at in enumerate(range(first, last, 18)):
-            y.add(H.wagon(*cars[(k * 2 + n // 2 + (n % 3 == 2)) % 6]), x, at, (11, 23), tall=3)
-    y.add(H.engine(), 70, 250, (11, 29), tall=4)
+            y.add(H.wagon(*cars[(k * 2 + n // 2 + (n % 3 == 2)) % 6]), x + .5, at, (11, 23), tall=3)
+    y.add(H.engine(), 70.5, 250, (11, 29), tall=4)
     for x, at, k, ramp, tone in ((-10, 334, 1, "concrete", .9), (12, 352, 2, "concrete", .9), (-12, 374, 3, "concrete", .9), (14, 388, 4, "concrete", 1.2)):
         y.add(H.heap(k, 14, 11, 9, ramp, tone), x, at, (37, 35), tall=6)
-    y.add(H.tower(13, 11, 10, seed=4), 54, 318, (21, 25), tall=6)
-    for x, at in ((62, 80), (62, 170), (46, 262), (14, 262), (74, 356), (44, 356)):
+    y.add(H.tower(13, 11, 10, seed=4), 46, 374, (21, 25), tall=6)
+    for x, at in ((57, 84), (57, 176), (31, 250), (4, 240), (57, 300), (30, 318)):
         y.lamp(x, at, 1.0, (4, 0))
     y.puddles(amount=.14, cell=9)
     return y.finish()
