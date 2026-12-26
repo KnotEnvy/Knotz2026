@@ -673,6 +673,7 @@ void main(){
   if(mask.g>.1&&surface.a<.5) lapHull=clamp((mask.g-.62+wash*.5)*2.6,0.,1.)*uWash;
   float density=max(clamp(froth.r-(rolling?.08:0.)+lapHull*(.55+froth.r),0.,1.15),collar);
   float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+ivec2(beat*.5,beat*.25))&127,0).g;
+  if(port) need=clamp(need+(texelFetch(uLace,ivec2(floor(vec2(world.x*.3+world.y*.04,world.y*.09)))&127,0).g-.45)*.9*smoothstep(.3,.6,froth.r),.04,1.2);
   float foam=density>need?density-need>.3?2.:1.:0.;
   float keep=surface.a;
   if(surface.a>.5&&mask.b>.4){
