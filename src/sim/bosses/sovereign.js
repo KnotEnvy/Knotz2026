@@ -10,6 +10,7 @@ export const SOVEREIGN_HP = 300000;
 const SOVEREIGN_SWAY = 20;
 const SOVEREIGN_MERCY_FLOOR = .62, SOVEREIGN_MERCY_LOW = 30, SOVEREIGN_MERCY_FULL = 130;
 const SOVEREIGN_EASE_SPAWN = .2, SOVEREIGN_EASE_LIVE = .2;
+const SOVEREIGN_FADE = .12;
 const SOVEREIGN_ECHO_CYCLE = 10;
 const SOVEREIGN_RANK_FROM = .45, SOVEREIGN_RANK_FULL = .84;
 export const SOVEREIGN_RANK_HP = .3;
@@ -30,6 +31,11 @@ export const sovereign = {
     const f=(this.player.arsenal-SOVEREIGN_MERCY_LOW)/(SOVEREIGN_MERCY_FULL-SOVEREIGN_MERCY_LOW);
     return SOVEREIGN_MERCY_FLOOR+(1-SOVEREIGN_MERCY_FLOOR)*this._clamp(Number.isFinite(f)?f:0,0,1);
   },
+  _sovereignFade(e,h) {
+    const step=SOVEREIGN_FADE*h,mercy=this._sovereignMercy();
+    e.rank+=this._clamp(Math.min(e.fullRank,this._sovereignRank())-e.rank,-step,step);
+    e.brittle+=this._clamp(Math.max(1,e.mercy/mercy)-e.brittle,-step,step);
+  },
   _sovereignPace() {
     const ease=t=>this._clamp((HALCYON_EASE_FROM-t)/HALCYON_EASE_SPAN,0,1);
     return this._bossPace()*(1+SOVEREIGN_EASE_SPAWN*ease(this.boss?.easeThreat??this.threat)+SOVEREIGN_EASE_LIVE*ease(this.threat));
@@ -39,7 +45,7 @@ export const sovereign = {
   _rigSovereign(boss) {
     const p=this.player,n=Math.min(MAX_ESCORTS,p.escorts);
     Object.assign(boss,{sovereign:true,shapes:SOVEREIGN_GLASS,easeThreat:this.threat,style:p.weaponType,ship:p.shipId,escorts:[],escortsAlive:0,
-      rank:this._sovereignRank(),voidFrom:SOVEREIGN_VOID_FROM[p.shipId]??.5,thirdFrom:SOVEREIGN_THIRD_FROM[p.shipId]??.75,
+      rank:this._sovereignRank(),fullRank:this._sovereignRank(),mercy:this._sovereignMercy(),brittle:1,voidFrom:SOVEREIGN_VOID_FROM[p.shipId]??.5,thirdFrom:SOVEREIGN_THIRD_FROM[p.shipId]??.75,
       studScale:SOVEREIGN_STUD_SCALE[p.shipId]??1,rowPace:SOVEREIGN_ROW_PACE[p.shipId]??1,
       weapons:[],grown:0,mirror:0,ballet:0,mirrorAt:0,echoAt:5,aimAt:0,shardAt:0,ringAt:0,rowAt:0,curtainAt:0,curtainGap:150,
       echoes:0});
@@ -76,6 +82,7 @@ export const sovereign = {
     if(e.phase===3)e.ballet=Math.min(1,e.ballet+h/1.5);
     if(!e.copied&&e.age>=3.4)this._sovereignCopy(e);
     if(e.age<3.6)return;
+    if(e.phase>1)this._sovereignFade(e,h);
     const desperate=e.phase===3&&e.guard;
     if(!desperate&&e.age>=e.echoAt) {
       const pair=e.phase===3?[[e.echoes++%2?-1:1,0,340,.5]]:[[1,0,300,.5],[-1,-40,400]];
