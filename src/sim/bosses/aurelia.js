@@ -1,4 +1,10 @@
+const REACTOR_HANG = 84;
+
 export const aurelia = {
+  _aureliaGuns(e,salvo) {
+    const right=e.reactor?.phase===3&&e.reactor.broken?"":"r";
+    return e.phase===1?(salvo%3===0?"lrt":"lr"):e.phase===2?"lrf":salvo%2===0?"fl"+right+"t":"f";
+  },
   _aureliaFire(e,salvo,speed,sway) {
     const p=this.player,phase=e.phase;
     const angle=e.age*.34;
@@ -30,7 +36,7 @@ export const aurelia = {
     const wingX=e.x+r.side*126*Math.cos(angle)-24*Math.sin(angle);
     const wingY=e.y+r.side*126*Math.sin(angle)+24*Math.cos(angle);
     r.x=wingX+((r.side<0?108:432)-wingX)*extension;
-    r.y=wingY+(e.y+58-wingY)*extension;
+    r.y=wingY+(e.y+REACTOR_HANG-wingY)*extension;
   },
   _breakReactor(boss) {
     const r=boss.reactor;if(!r||r.broken)return;

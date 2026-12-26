@@ -20,7 +20,8 @@ const BOSS_GUARD_SMOOTH = .4;
 const FRAY_FROM = 1.4, FRAY_RATE = 3;
 const BOSS_CADENCE = [null,[.9,.68,.6],[.78,.58,.5],[.8,.6,.52]];
 const ACT_ONE_BOSS_PACE_BASE = 1.5, ACT_ONE_BOSS_PACE_K = .6;
-const BOSS_SHAPES = [null, [[0,6,48,84],[0,-20,124,40]]];
+const BOSS_SHAPES = [null, [[0,6,48,84],[0,-20,124,40]],
+  [[0,-20,54,54],[0,24,134,26],[-126,24,33,33],[126,24,33,33],[0,-84,70,30],[0,52,24,28]]];
 const BOSS_TELL = .5;
 export const LEVIATHAN_ARMOR = .25;
 
@@ -80,7 +81,8 @@ export const bossFrame = {
       e.guard=false;e.guardUntil=0;
       this._event("bossGuardEnd",e.x,e.y,3);
     }
-    if(this.stage===1&&!e.tell&&e.age>2.8&&e.age>=e.fireAt-BOSS_TELL)e.tell=this._vesperGuns(e.phase,(e.salvo||0)+1);
+    if(this.stage<3&&!e.tell&&e.age>2.8&&e.age>=e.fireAt-BOSS_TELL)
+      e.tell=this.stage===1?this._vesperGuns(e.phase,(e.salvo||0)+1):this._aureliaGuns(e,(e.salvo||0)+1);
     if(this.stage===2&&e.phase>=2)this._updateReactor(e);
     if(this.stage===3&&e.phase>=2)this._updateBossLance(e);
     if(e.leviathan)this._leviathanFire(e,h);
