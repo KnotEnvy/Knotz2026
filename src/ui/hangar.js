@@ -1,7 +1,7 @@
-import { graticule } from '../gfx/kit.js';
+import { chartTable } from '../gfx/kit.js';
 import { flightTime } from '../progress.js';
 import { comma, plural, SECTORS, STAGES, two } from '../campaign.js';
-import { SHIPS, SHIP_ORDER } from '../ships.js';
+import { SHIPS, SHIP_IDS } from '../ships.js';
 import { h, hints, icon, key, line, restart, setText } from './dom.js';
 
 const METERS = ['speed', 'fire', 'hull'];
@@ -9,7 +9,7 @@ const METERS = ['speed', 'fire', 'hull'];
 export class Hangar {
   constructor(shell) {
     this.shell = shell;
-    this.cards = SHIP_ORDER.map(id => this.card(id));
+    this.cards = SHIP_IDS.map(id => this.card(id));
     this.badges = STAGES.map(n => this.badge(n));
     this.name = h('h3.display', { id: 'shipName' });
     this.role = h('p.label.role');
@@ -22,7 +22,7 @@ export class Hangar {
     this.best = h('p.text', { id: 'shipRecord' });
     this.note = h('p.text', { id: 'drillNote', role: 'status' });
     this.go = key('launchButton', 'Launch', () => this.launch(0));
-    const cycle = (label, sign, step) => h('button.key.turn', { type: 'button', 'aria-label': label, onclick: () => this.choose(SHIP_ORDER[(SHIP_ORDER.indexOf(shell.ship) + step + 3) % 3]) }, h('span.text', { text: sign }));
+    const cycle = (label, sign, step) => h('button.key.turn', { type: 'button', 'aria-label': label, onclick: () => this.choose(SHIP_IDS[(SHIP_IDS.indexOf(shell.ship) + step + 3) % 3]) }, h('span.text', { text: sign }));
     this.plate = h('div.plate.chart', {}, this.number, this.role, this.name, h('div.roundel', {}, this.portraits), this.text, line('pencil'),
       h('div.ratings', {}, this.meters), h('p.special.label', {}, 'Special', this.special));
     this.root = h('section', { id: 'hangarScreen', 'aria-label': 'Hangar', hidden: true }, h('div.page', {},
@@ -55,7 +55,7 @@ export class Hangar {
 
   stock() { return [[], ['title', 'route', 'play', 'sector' + (this.aim || 1)], []]; }
   enter() { this.show(); }
-  home() { return this.cards[SHIP_ORDER.indexOf(this.shell.ship)]; }
+  home() { return this.cards[SHIP_IDS.indexOf(this.shell.ship)]; }
   back() { this.shell.audio.ui('back'); this.shell.turn('title'); }
   start() { this.launch(0); }
   accept(active, code) {
@@ -74,7 +74,7 @@ export class Hangar {
   }
 
   show() {
-    const { career, drills, ship: id } = this.shell, ship = SHIPS[id], record = career.ships[id], at = SHIP_ORDER.indexOf(id);
+    const { career, drills, ship: id } = this.shell, ship = SHIPS[id], record = career.ships[id], at = SHIP_IDS.indexOf(id);
     this.cards.forEach((card, k) => { card.setAttribute('aria-checked', k === at); card.tabIndex = k === at ? 0 : -1; });
     setText(this.number, 'Plate ' + two(at + 1));
     setText(this.role, ship.role);
@@ -98,5 +98,5 @@ export class Hangar {
     this.describe(0);
   }
 
-  paint(layer, w, high) { graticule(layer, (w >> 1) - 400, (high >> 1) - 225, w, high); }
+  paint(layer, w, high) { chartTable(layer, w, high); }
 }

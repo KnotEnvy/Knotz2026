@@ -1,4 +1,4 @@
-export const DEFAULT_SETTINGS = Object.freeze({music:80,effects:80,ambience:60,autoFire:false,reducedEffects:false,hitbox:true});
+const DEFAULT_SETTINGS = Object.freeze({music:80,effects:80,ambience:60,autoFire:false,reducedEffects:false,hitbox:true});
 export function readSettings(storage) {
   const defaults={...DEFAULT_SETTINGS};
   try{defaults.reducedEffects=Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}catch{}

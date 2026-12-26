@@ -1,11 +1,11 @@
-import { art } from './core/atlas.js';
+import { art, arts } from './core/atlas.js';
 import { keycap, wrap, write } from './core/text.js';
-import { brass, ivory, oxblood, slate, graticule, INK, panel, piece, place, table } from './kit.js';
+import { brass, ivory, oxblood, chartTable, slate, INK, panel, piece, place, tagged } from './kit.js';
 import { deepen, look, mount, show } from './picture.js';
 import { actAt, sectorAt, STAGES, two } from '../campaign.js';
 
-const chart = (name, h, x, across) => ({ x, across, h, ...Object.fromEntries(['sheet', 'route', 'inked', 'lit'].map(layer => [layer, art(name + '#' + layer)])) });
-const LOGO = art('ui/logo_compact'), GATE = Object.fromEntries(['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow'].map(name => [name, art('title/interlude#' + name)]));
+const chart = (name, h, x, across) => ({ x, across, h, ...arts(name + '#', ['sheet', 'route', 'inked', 'lit']) });
+const LOGO = art('ui/logo_compact'), GATE = arts('title/interlude#', ['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow']);
 const BOLTS = [.9, 2.05], WORDS = .5, FOLD = 30;
 const WIDE = chart('ui/chart_route', 450, 22, 126), TALL = chart('ui/chart_route_phone', 284, 9, 42);
 export const CARD_TIME = 3.4;
@@ -47,10 +47,10 @@ function fold(layer, stage, x, y) {
 export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, waiting = false } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > .12;
   const slip = still || age > .17 ? 0 : 3, heading = act.name + '   ' + act.title;
-  graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
+  chartTable(layer, w, h);
   if (wide) {
     const oy = Math.max(0, (h - 450) >> 1), left = voyage(layer, WIDE, stage, w, oy, age, still) + 2, right = w - left;
-    place(layer, LOGO, LOGO.tag('dark')[0], left - 2, oy + 10);
+    place(layer, LOGO, tagged(LOGO, 'dark'), left - 2, oy + 10);
     write(layer, heading, left, oy + 42, { tint: brass[4] });
     if (landed) headline(layer, sector.name, left, oy + 58 - slip, 500);
     write(layer, 'SECTOR ' + two(stage), right, oy + 42, { align: 1, size: 'display', depth: 2, tint: oxblood[4] });
@@ -71,7 +71,7 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
 }
 
 export function waitPage(layer, w, h) {
-  graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);
+  chartTable(layer, w, h);
   write(layer, 'Loading the chart', w >> 1, h >> 1, { align: .5, size: 'text', tint: ivory[3] });
 }
 

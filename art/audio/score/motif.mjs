@@ -1,5 +1,5 @@
 export const MOTIF = 'A4:3 D5:3 E5:2 | A5:5 G5:1 F#5:2 | E5:8';
-export const MOTIF_MINOR = 'A4:3 D5:3 E5:2 | A5:5 G5:1 F5:2 | E5:8';
+const MOTIF_MINOR = 'A4:3 D5:3 E5:2 | A5:5 G5:1 F5:2 | E5:8';
 export const slow = text => text.replace(/:([\d.]+)/g, (_, d) => ':' + Number(d) * 2);
 export const THEME_A = `A4:3 D5:3 E5:2 | A5:5 G5:1 F#5:2 | E5:6 F#5:1 E5:1 | D5:3 C#5:3 B4:2
   | A4:3 D5:3 E5:2 | A5:5 B5:1 A5:2 | C6:3 B5:3 G5:2 | A5:8`;

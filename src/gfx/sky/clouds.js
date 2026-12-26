@@ -1,5 +1,6 @@
 import { FULLSCREEN } from '../core/gl.js';
 import { Layer, BAYER, FLIP, SILHOUETTE, rgba, color } from '../core/batch.js';
+import { wrap } from '../core/math.js';
 import { Lights } from '../core/lights.js';
 import { lightningAt } from '../../timeline.js';
 
@@ -7,7 +8,6 @@ const MARGIN = 8;
 const CELL = 6;
 const PART = '#ff0000', HEAT = '#00ff00', BOLT = '#0000ff';
 const rgb = hex => { const c = color(hex); return [(c & 255) / 255, (c >> 8 & 255) / 255, (c >> 16 & 255) / 255]; };
-const wrap = (v, n) => ((v % n) + n) % n;
 const hash = n => { const x = Math.sin(n * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
 const ease = v => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
 

@@ -1,5 +1,6 @@
 import { art, layout } from '../core/atlas.js';
 import { LIT, color } from '../core/batch.js';
+import { between } from '../core/math.js';
 import { sector } from '../registry.js';
 import { Orbit } from '../sky/orbit.js';
 
@@ -26,8 +27,7 @@ const NIGHT = [.86, .9, 1], DAY = [1, .95, .9], ambient = [...NIGHT];
 const SHADE = color('#c4cae0');
 
 function hour({ scroll }, now) {
-  const next = HOURS.findIndex(h => h.at > scroll), b = HOURS[next < 0 ? HOURS.length - 1 : next], a = next > 0 ? HOURS[next - 1] : b;
-  const k = b === a ? 0 : (scroll - a.at) / (b.at - a.at), ease = k * k * (3 - 2 * k);
+  const { a, b, k } = between(HOURS, scroll), ease = k * k * (3 - 2 * k);
   for (const key of KEYS) now[key] = a[key] + (b[key] - a[key]) * ease;
   for (let i = 0; i < 3; i++) ambient[i] = NIGHT[i] + (DAY[i] - NIGHT[i]) * now.dawn;
 }

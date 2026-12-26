@@ -1,12 +1,10 @@
 const STRIDE = 24;
 
 export const FLIP = 1;
-export const SOLID = 2;
+const SOLID = 2;
 export const SILHOUETTE = 4;
 export const LIT = 8;
-export const ADD = 16;
 export const LAMP = 32;
-export const SCATTER = 64;
 export const GRID = 128;
 
 export const WHITE = 0xffffffff;
@@ -82,8 +80,7 @@ void main(){
   }
   if(c.a<.004) discard;
   if((flags&${SILHOUETTE}u)!=0u){ oColor=vTint; return; }
-  if(alpha<1.&&(flags&${SCATTER}u)==0u&&alpha<=bayer((flags&${GRID}u)!=0u?ivec2(gl_FragCoord.xy):at)) discard;
-  if((flags&${SCATTER}u)!=0u) c.a*=alpha;
+  if(alpha<1.&&alpha<=bayer((flags&${GRID}u)!=0u?ivec2(gl_FragCoord.xy):at)) discard;
   c.rgb*=vTint.rgb;
   c.a*=vTint.a;
   if((flags&${LIT}u)!=0u){
@@ -100,7 +97,7 @@ void main(){
     c.rgb=min(c.rgb*(uAmbient+light*1.15)+light*c.rgb*c.rgb*.35,1.);
   }
   c.rgb=mix(c.rgb,vFlash.rgb,vFlash.a);
-  oColor=vec4(c.rgb*c.a,(flags&${ADD}u)!=0u?0.:c.a);
+  oColor=vec4(c.rgb*c.a,c.a);
 }`;
 
 export class Layer {

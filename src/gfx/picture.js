@@ -1,12 +1,18 @@
 import { WHITE } from './core/batch.js';
+import { clamp } from './core/math.js';
 import { NIGHT, table } from './kit.js';
 
 const REPEAT = 40;
-const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
 
 export function look(sprite, w) {
   const width = Math.min(w, sprite.w), lean = clamp((w - 270) / 530, 0, 1), [phone, wide] = ['phone_view', 'wide_view'].map(name => sprite.points[name][0][0]);
   return { x: w - width >> 1, ox: clamp(Math.round(phone + (wide - phone) * lean - width / 2), 0, sprite.w - width), width };
+}
+
+export function hover(clock, still, place = 0) {
+  if (still) return { lift: 0, burn: 0 };
+  return { lift: BOB[Math.floor(clock / .3 + place * 3) % BOB.length], burn: Math.floor(clock / .07 + place) % 3 };
 }
 
 export function show(layer, sprite, index, view, { dx = 0, dy = 0, from = 0, to = sprite.w, top = 0, bottom = sprite.h, alpha = 255, flags = 0 } = {}) {

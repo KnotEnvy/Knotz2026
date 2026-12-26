@@ -1,4 +1,4 @@
-import { Patch, exp, fall, hump, pop } from './kit.mjs';
+import { Patch, exp, fall, pop } from './kit.mjs';
 import { blast, smack } from './impacts.mjs';
 import { N, toll } from './player.mjs';
 import { voiced } from './weapons.mjs';

@@ -1,7 +1,9 @@
-import { art } from '../../core/atlas.js';
+import { art, arts } from '../../core/atlas.js';
 import { GRID, LIT, WHITE, color, rgba } from '../../core/batch.js';
+import { clamp } from '../../core/math.js';
 import { SPARK, STEEL, VIOLET } from '../../fx/effects.js';
 import { actor, effect } from '../../registry.js';
+import { SHIP_IDS } from '../../../ships.js';
 import { hot } from '../common.js';
 
 const HULL = art('bosses/sovereign');
@@ -17,7 +19,7 @@ const SEAM = art('bosses/sovereign_seam');
 const CLOUD = art('bosses/sovereign_cloud');
 const SUN = art('bosses/sovereign_sun');
 const WRECK = art('bosses/sovereign_wreck');
-const ECHO = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/echo_' + ship)]));
+const ECHO = arts('enemies/echo_', SHIP_IDS);
 const HALF = 36, SPRING = -40, SILL = 52, ARC = 16, REACH = 52, TOP = -92;
 const EYE = 15, PORTS = [[-55, 2], [56, 2]], ENGINES = [[-118, 77], [117, 89]], MAST = [-55, -101];
 const KINDS = ['power', 'escort', 'sidewinder', 'signature'];
@@ -33,7 +35,6 @@ const CELL = [5, 2], SOFT = 150, FAR = 470, SPREAD = 2.4, SINK = 1.4, CURVE = 78
 const PIECES = [['hood', -3, -9, 1.6], ['west', -8, -3, 2.2], ['east', 9, -2, 2.6], ['wpier', -13, 3, 1.9], ['epier', 12, 5, 2.4], ['foot', 1, 8, 3]];
 const seen = new WeakMap();
 
-const clamp = v => Math.max(0, Math.min(1, v));
 const stage = (lead, span) => lead < span * .3 ? 2 : lead < span * .65 ? 1 : 0;
 const span = dy => dy >= SPRING ? HALF : SPRING - dy < REACH ? Math.sqrt(REACH * REACH - (SPRING - dy) ** 2) - ARC : -1;
 
@@ -67,7 +68,7 @@ function sky(view, x, y, flash) {
 function reflection(b, view, x, y, bottom) {
   const { air, game } = view, p = game.player, [gx, gy] = game._sovereignGlass(b), rx = view.px(gx), ry = view.px(gy);
   const sprite = ECHO[b.ship] || ECHO.kestrel, lean = Math.max(-1, Math.min(1, (p.vx || 0) / 320)) * Math.PI / 8;
-  const frame = sprite.tags.dir ? sprite.dir(Math.PI - lean) : 0, found = clamp((b.age - FOUND - SCAN) / .4);
+  const frame = sprite.dir(Math.PI - lean), found = clamp((b.age - FOUND - SCAN) / .4);
   const look = { tint: MIRRORED, bottom, flash: found < 1 ? rgba(255, 255, 255, 200 * (1 - found)) : 0 };
   if (p.roll > 0) for (const dx of [-4, 4]) within(air, sprite, frame, rx + dx, ry, x, y, { ...look, alpha: 120 });
   else {

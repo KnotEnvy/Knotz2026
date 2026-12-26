@@ -69,4 +69,4 @@ export default {
   'wake.ready': c(1, cue(0.7, 'A5 E6', { step: 0.05, gain: 0.45, body: 0.4 }, sheen(900, 3200, 0.16, 0.45))), convert: c(4, convert), brush: c(6, whizz), medal: c(3, medal), roll: c(3, r => roll(r, false)), 'roll.wake': c(1, r => roll(r, true), 'wide'), 'roll.strike': c(3, r => blast(r, { len: 0.5, low: 95, tau: 0.08, bright: 3200, debris: 0.8, lumps: 2, wet: 0.1 })),
   'bomb.nova': c(1, nova, 'wide'), 'bomb.barrier': c(1, barrier, 'wide'), 'bomb.storm': c(1, storm, 'wide'), 'player.hit': c(1, hurt, 'wide'), 'player.lost': c(1, lost, 'wide'), critical: c(1, critical, 'wide'),
 };
-export { phrase, thunk, tidy, shieldTone, toll, groan, N };
+export { phrase, thunk, tidy, toll, groan, N };

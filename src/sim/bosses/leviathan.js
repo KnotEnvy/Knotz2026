@@ -6,7 +6,7 @@ const HEART_RIM = 32;
 const STATION = 246;
 const WALL = [[-330, 38, 150, 30], [-230, 38, 150, 30], [-150, 38, 120, 30]];
 const BLOCKS = [[-230, -22, 120, 78], [-70, -84, 110, 18], [70, -84, 110, 18], [176, -22, 84, 78], [150, 30, 50, 38], [84, 36, 30, 34]];
-export const LEVIATHAN_SHAPES = {
+const LEVIATHAN_SHAPES = {
   shut: [...WALL, [-30, 38, 120, 30], [20, 38, 100, 30], ...BLOCKS],
   open: [...WALL, [-44, 38, 18, 30], [44, 38, 18, 30], [0, HEART_Y, 33, 31], ...BLOCKS],
 };

@@ -1,5 +1,6 @@
 import { art, layout } from '../core/atlas.js';
 import { LIT } from '../core/batch.js';
+import { between, wrap } from '../core/math.js';
 import { FOAM } from '../fx/effects.js';
 import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
@@ -26,12 +27,10 @@ const WEATHER = [
   { at: 5500, height: 1.2, breaks: .72, rain: .9, fall: .6 },
 ];
 const BREAK = [3900, 4240, 4640, 5020], GLOOM = [.66, .76, .8], COPPER = [.92, .8, .62], ambient = [...GLOOM];
-const wrap = (v, n) => ((v % n) + n) % n;
 let split = null;
 
 function weather(scroll) {
-  const next = WEATHER.findIndex(w => w.at > scroll), b = WEATHER[next < 0 ? WEATHER.length - 1 : next], a = next > 0 ? WEATHER[next - 1] : b;
-  const k = b === a ? 0 : (scroll - a.at) / (b.at - a.at), mix = key => a[key] + (b[key] - a[key]) * k;
+  const { a, b, k } = between(WEATHER, scroll), mix = key => a[key] + (b[key] - a[key]) * k;
   mountain.height = mix('height');
   mountain.breaks = mix('breaks');
   sea.rain[0] = mix('rain');

@@ -1,5 +1,6 @@
 import { art, layout } from '../core/atlas.js';
 import { LIT, color } from '../core/batch.js';
+import { between } from '../core/math.js';
 import { sector } from '../registry.js';
 import { Clouds, rising } from '../sky/clouds.js';
 import { along } from './stage.js';
@@ -24,8 +25,7 @@ const HOURS = [
 const ambient = [1, 1, 1], now = { gaps: 0, storm: 0 };
 
 function hour(scroll) {
-  const next = HOURS.findIndex(h => h.at > scroll), b = HOURS[next < 0 ? HOURS.length - 1 : next], a = next > 0 ? HOURS[next - 1] : b;
-  const k = b === a ? 0 : (scroll - a.at) / (b.at - a.at), mix = (p, q) => p + (q - p) * k;
+  const { a, b, k } = between(HOURS, scroll), mix = (p, q) => p + (q - p) * k;
   for (let i = 0; i < 3; i++) ambient[i] = mix(a.light[i], b.light[i]);
   now.gaps = mix(a.gaps, b.gaps);
   now.storm = mix(a.storm, b.storm);

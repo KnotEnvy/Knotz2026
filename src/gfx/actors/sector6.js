@@ -1,23 +1,22 @@
-import { art } from '../core/atlas.js';
+import { art, arts } from '../core/atlas.js';
 import { LIT, WHITE, color, rgba } from '../core/batch.js';
+import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast } from '../fx/combat.js';
 import { STEEL } from '../fx/effects.js';
-import { fly, hot, mounted } from './common.js';
+import { fly, hot, lost, mounted, put } from './common.js';
+import { pickup } from './pickups.js';
 
-const ECHO = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/echo_' + ship)]));
-const ESCORT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('enemies/mirror_' + ship)]));
+const ECHO = arts('enemies/echo_', SHIP_IDS);
+const ESCORT = arts('enemies/mirror_', SHIP_IDS);
 const SATELLITE = art('enemies/satellite');
 const STATION = art('enemies/station');
-const TURRETS = Object.fromEntries(['mix', 'shard', 'void'].map(gun => [gun, art('enemies/station_turret_' + gun)]));
+const TURRETS = arts('enemies/station_turret_', ['mix', 'shard', 'void']);
 const STUMP = art('enemies/station_stump');
 const TETHER = art('enemies/tether');
-const LOOT = Object.fromEntries(['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb'].map(kind => [kind, art('fx/pickup_' + kind)]));
 const SHEATH = color('#6a3cc0'), CORE = color('#e4d8ff');
-const THRUST = { echo_kestrel: 15, echo_manta: 12, echo_wraith: 16 };
+const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
 const EMITTER = 7;
-
-const seats = new WeakMap();
 
 function facing(e) {
   if (e.age > e.leaveAt) return Math.PI * Math.max(0, 1 - (e.age - e.leaveAt) / .3);
@@ -25,9 +24,9 @@ function facing(e) {
 }
 
 actor('echo', (e, view) => {
-  const sprite = ECHO[e.ship] || ECHO.kestrel, frame = sprite.tags.dir ? sprite.dir(facing(e)) : 0;
+  const sprite = ECHO[e.ship] || ECHO.kestrel, frame = sprite.dir(facing(e));
   if (!e.phasing) {
-    exhaust(e, view, THRUST['echo_' + e.ship] || THRUST.echo_kestrel);
+    exhaust(e, view, THRUST[e.ship] || THRUST.kestrel);
     fly(sprite, frame, e, view);
     return;
   }
@@ -49,42 +48,33 @@ function exhaust(e, view, reach) {
 
 actor('mirrorEscort', (e, view) => {
   const sprite = ESCORT[e.style] || ESCORT.kestrel;
-  fly(sprite, sprite.tags.idle ? sprite.at(e.age + e.slot * .23, 'idle') : 0, e, view);
+  fly(sprite, sprite.at(e.age + e.slot * .23, 'idle'), e, view);
 });
 
 actor('satellite', (e, view) => {
-  const { x, y } = fly(SATELLITE, SATELLITE.tags.tumble ? SATELLITE.at(e.age + e.id * .41, 'tumble') : 0, e, view);
+  const { x, y } = fly(SATELLITE, SATELLITE.at(e.age + e.id * .41, 'tumble'), e, view);
   if (e.anchored) view.light.add(x, y + EMITTER, 18 + (e.age % .16 < .08 ? 6 : 0), '#8a5ad8', .9);
 });
 
 actor('station', (e, view) => {
   const hurt = e.hp < e.maxHp * .5 || (e.turrets.length > 2 && e.turretsAlive <= 2);
-  const frame = STATION.tags.level ? STATION.at(e.age, hurt ? 'damaged' : 'level') : 0, x = view.px(e.x), y = view.px(e.y);
+  const frame = STATION.at(e.age, hurt ? 'damaged' : 'level'), x = view.px(e.x), y = view.px(e.y);
   const flash = e.flash > .04 ? rgba(255, 250, 232, Math.min(1, e.flash) * 60) : 0;
-  view.air.sprite(STATION, frame, x, y, LIT, WHITE, flash);
-  if (STATION.glow) view.air.frame(STATION, STATION.glow[frame], x, y);
+  put(view.air, STATION, frame, x, y, flash);
   view.mounts.set(e.id, { x, y });
   stumps(e, { x, y }, view);
 });
 
 function stumps(station, at, view) {
-  let known = seats.get(station);
-  if (!known) seats.set(station, known = new Map());
-  const live = new Set();
-  for (const e of view.game.enemies) if (e.parentId === station.id && !e.dead) { known.set(e.id, e); live.add(e.id); }
-  for (const [id, turret] of known) {
-    if (live.has(id)) continue;
-    const x = at.x + Math.round(turret.ox / 2), y = at.y + Math.round(turret.oy / 2);
-    view.air.sprite(STUMP, 0, x, y, LIT);
-    if (STUMP.glow) view.air.frame(STUMP, STUMP.glow[0], x, y);
+  for (const { x, y } of lost(station, at, view.game)) {
+    put(view.air, STUMP, 0, x, y);
     if (view.fx.random() < view.dt * 2.5) view.fx.burst(x, y, 4, 70, .35, STEEL, { drag: 3 });
   }
 }
 
 actor('stationTurret', (e, view) => {
-  const at = mounted(e, view), gun = TURRETS[e.gun] || TURRETS.mix, frame = gun.dir(e.aim + Math.PI / 2);
-  view.air.sprite(gun, frame, at.x, at.y, LIT, WHITE, hot(e));
-  if (gun.glow) view.air.frame(gun, gun.glow[frame], at.x, at.y);
+  const at = mounted(e, view), gun = TURRETS[e.gun] || TURRETS.mix;
+  put(view.air, gun, gun.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
 });
 
 actor('tether', (e, view) => {
@@ -102,16 +92,15 @@ actor('tether', (e, view) => {
   const [link] = TETHER.tag('link');
   for (let d = 18 + view.game.time * 45 % 13; d < length - 4; d += 13) view.shots.sprite(TETHER, link + (Math.floor(d / 13) % 2), Math.round(x + ux * d), Math.round(y + uy * d));
   if (e.carrying) {
-    const loot = LOOT[e.carrying.type] || LOOT.power;
+    const loot = pickup(e.carrying.type);
     view.air.whole(loot, loot.at(e.age), x, y);
   }
-  view.air.sprite(TETHER, TETHER.tags.head ? TETHER.at(e.age, 'head') : 0, x, y, 0, WHITE, hot(e));
+  view.air.sprite(TETHER, TETHER.at(e.age, 'head'), x, y, 0, WHITE, hot(e));
   view.light.add(x, y, 26, '#8a5ad8', .7);
 });
 
 function drift(sprite, seconds, parts) {
   return (view, x, y) => {
-    if (!sprite.tags.wreck) return;
     const [first] = sprite.tag('wreck');
     view.fx.wreck({ x, y, draw(w, v) {
       const left = seconds - w.age;

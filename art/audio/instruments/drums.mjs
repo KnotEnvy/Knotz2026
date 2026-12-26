@@ -181,4 +181,4 @@ export function timp(f, v, serial) {
   if (!timps.has(key)) timps.set(key, normalise(timpani(v > 0.7 ? 1 : 0.55, rng('timp' + key), f)));
   return timps.get(key);
 }
-export { kick, snare, tom, crash, pahu, slit, plate, noiseBurst, sweepSine };
+export { kick, crash, plate };

@@ -1,12 +1,11 @@
-import { art } from './core/atlas.js';
+import { art, arts } from './core/atlas.js';
 import { GRID } from './core/batch.js';
-import { deepen, look, mount, show } from './picture.js';
+import { deepen, hover, look, mount, show } from './picture.js';
 
 const LAYERS = ['sky', 'cirrus', 'storm', 'cloud', 'coast', 'sea', 'shore', 'glow'];
-const SCENE = Object.fromEntries(LAYERS.map(name => [name, art('title/ending#' + name)]));
+const SCENE = arts('title/ending#', LAYERS);
 const FLIGHT = ['hull', 'glow'].map(name => art('title/ending_flight#' + name));
 const WIDE = [[0, -140, 468], [3.2, 292, 338], [6.5, 336, 330], [11, 588, 356]], TALL = [[0, -110, 520], [3.2, 92, 376], [6.5, 106, 370], [11, 128, 362]];
-const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
 const SOFT = 176, BAND = 8, SIGNAL = 44, RECORD = 430;
 export const shore = w => look(SCENE.sky, w).x;
 export const NIGHTFALL = 3.2;
@@ -25,7 +24,7 @@ function day(layer, w, h, view, clock, still) {
   const wave = frameIn(SCENE.sea, 'landfall', still ? 0 : clock, .22);
   for (const name of LAYERS) show(layer, SCENE[name], wave, view);
   deepen(layer, SCENE.sea, wave, view, h);
-  const [x, y] = along(w >= 700 ? WIDE : TALL, still ? 6.5 : clock), lift = still ? 0 : BOB[Math.floor(clock / .3) % BOB.length], burn = still ? 0 : Math.floor(clock / .07) % 3;
+  const [x, y] = along(w >= 700 ? WIDE : TALL, still ? 6.5 : clock), { lift, burn } = hover(clock, still);
   for (const sprite of FLIGHT) layer.sprite(sprite, burn, view.x + x, y + lift);
 }
 

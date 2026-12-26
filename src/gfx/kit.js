@@ -27,6 +27,8 @@ export function piece(layer, sprite, index, sx, sy, sw, sh, x, y, flags = 0) {
 
 export const place = (layer, sprite, index, x, y) => piece(layer, sprite, index, 0, 0, sprite.w, sprite.h, x, y);
 
+export const tagged = (sprite, name) => sprite.tag(name)[0];
+
 export function panel(layer, name, x, y, w, h) {
   const [sprite, left, top, right, bottom] = PANELS[name], cw = sprite.w - left - right, ch = sprite.h - top - bottom;
   const columns = [[0, 0, left, left], [left, left, w - left - right, cw], [w - right, left + cw, right, right]];
@@ -47,3 +49,5 @@ export function graticule(layer, x, y, w, h) {
   for (let i = top; i < h; i += 48) layer.rect(0, i, w, 1, table[2]);
   for (let i = left; i < w; i += 48) for (let j = top; j < h; j += 48) { layer.rect(i - 2, j, 5, 1, table[3]); layer.rect(i, j - 2, 1, 5, table[3]); }
 }
+
+export const chartTable = (layer, w, h) => graticule(layer, (w >> 1) - 400, (h >> 1) - 225, w, h);

@@ -9,13 +9,11 @@ const ORBITAL = art('aircraft/orbital');
 const CORE = art('fx/hit_core');
 const SHIELD = { idle: art('fx/shield_idle'), hit: art('fx/shield_hit') }, REFLECT = { idle: art('fx/reflector_idle'), hit: art('fx/reflector_hit') };
 const EIGHTHS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
-const NOZZLES = [['nozzle_l', [-3, 20]], ['nozzle_r', [2, 20]]], GUNS = [['gun_l', [-4, -18]], ['gun_r', [4, -18]]];
-const FAN = [...GUNS, ['wing_l', [-15, -17]], ['wing_r', [15, -17]]];
+const NOZZLES = ['nozzle_l', 'nozzle_r'], GUNS = ['gun_l', 'gun_r'], FAN = [...GUNS, 'wing_l', 'wing_r'];
 
 function pose(sprite, p) {
   if (p.roll <= 0) return sprite.bank(p.bank || 0);
   const k = 1 - p.roll / (p.rollTime || .25), left = p.rollX < 0;
-  if (!sprite.tags.roll) return sprite.bank(Math.sin(k * Math.PI * 2) * (left ? -1 : 1));
   const [from, to] = sprite.tags.roll, turn = Math.floor(k * (to - from + 1)) % (to - from + 1);
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
@@ -49,8 +47,8 @@ actor('player', (p, view) => {
   afterimages(craft, frame, p, x, y, view);
   roll.glint = Math.max(0, roll.glint - view.dt);
   const throttle = p.vy < -40 ? 1 : p.vy > 40 ? -3 : 0;
-  for (const [name, spare] of NOZZLES) {
-    const [dx, dy] = craft.point(name, frame) || spare;
+  for (const name of NOZZLES) {
+    const [dx, dy] = craft.point(name, frame);
     hero.whole(flame, flame.at(time + dx), x + dx, y + dy + throttle);
   }
   for (const [i, slot] of p.escortSlots.entries()) {
@@ -58,14 +56,14 @@ actor('player', (p, view) => {
     if (sector.sea) sea.shadow(wingman, lean, ex, ey, 18);
     view.sky?.shadow(wingman, lean, ex, ey, 18);
     hero.sprite(wingman, lean, ex, ey, LIT, p.empTime > 0 ? 0xff808080 : WHITE);
-    const [dx, dy] = wingman.point('nozzle', lean) || [0, 8];
+    const [dx, dy] = wingman.point('nozzle', lean);
     if (!(p.empTime > 0)) hero.whole(SHIPS.kestrel.flame, SHIPS.kestrel.flame.at(time + i * .07), ex + dx, ey + dy);
   }
   const heft = view.game._heft(), kick = p.firePulse > .7 && !view.reduced && p.roll <= 0 ? Math.min(2, heft) : 0;
   hero.sprite(craft, frame, x, y + kick, LIT, WHITE, p.roll > 0 ? rgba(156, 246, 236, 110) : roll.glint > 0 && !view.reduced ? rgba(230, 246, 255, 190) : blink ? rgba(255, 255, 255, 150) : 0);
-  if (craft.glow) hero.frame(craft, craft.glow[frame], x, y + kick);
-  if (p.firePulse > .4 && p.roll <= 0) for (const [name, spare] of p.shipId === 'kestrel' && p.level > 4 ? FAN : GUNS) {
-    const [dx, dy] = craft.point(name, frame) || spare;
+  hero.frame(craft, craft.glow[frame], x, y + kick);
+  if (p.firePulse > .4 && p.roll <= 0) for (const name of p.shipId === 'kestrel' && p.level > 4 ? FAN : GUNS) {
+    const [dx, dy] = craft.point(name, frame);
     hero.whole(muzzle, p.firePulse > .7 ? 0 : 1, x + dx, y + dy);
     if (heft > 1 && p.firePulse > .7) for (const side of [-1, 1]) hero.rect(x + dx + side * 4 - (side < 0 ? heft - 1 : 0), y + dy, heft, 1, SPARK);
   }

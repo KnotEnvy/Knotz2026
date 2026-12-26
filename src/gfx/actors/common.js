@@ -21,12 +21,16 @@ export function heading(e, game) {
   return Math.atan2(vx, -vy);
 }
 
+export function put(layer, sprite, frame, x, y, flash = 0, flags = LIT) {
+  layer.sprite(sprite, frame, x, y, flags, WHITE, flash);
+  if (sprite.glow) layer.frame(sprite, sprite.glow[frame], x, y);
+}
+
 export function fly(sprite, frame, e, view, { lift = 14, flags = LIT } = {}) {
   const x = view.px(e.x), heat = hot(e), y = view.px(e.y) - (heat && !large(e) ? 1 : 0);
   if (view.sector.sea) view.sea.shadow(sprite, frame, x, y, lift);
   view.sky?.pass(sprite, frame, e, x, y, lift, flags);
-  view.air.sprite(sprite, frame, x, y, flags, WHITE, heat);
-  if (sprite.glow) view.air.frame(sprite, sprite.glow[frame], x, y);
+  put(view.air, sprite, frame, x, y, heat, flags);
   view.mounts.set(e.id, { x, y });
   return { x, y };
 }
@@ -44,3 +48,11 @@ export function mounted(e, view) {
   return parent ? { x: parent.x + Math.round(e.ox / 2), y: parent.y + Math.round(e.oy / 2) } : { x: view.px(e.x), y: view.px(e.y) };
 }
 
+const crews = new WeakMap();
+export function lost(parent, at, game) {
+  let known = crews.get(parent);
+  if (!known) crews.set(parent, known = new Map());
+  const alive = new Set();
+  for (const e of game.enemies) if (e.parentId === parent.id && !e.dead) { known.set(e.id, e); alive.add(e.id); }
+  return [...known.values()].filter(e => !alive.has(e.id)).map(e => ({ type: e.type, x: at.x + Math.round(e.ox / 2), y: at.y + Math.round(e.oy / 2) }));
+}

@@ -1,8 +1,8 @@
 import { art } from './core/atlas.js';
 import { measure, write } from './core/text.js';
-import { amber, brass, glass, ivory, NIGHT, oxblood, panel, place, rule, slate, INK, INK_SOFT } from './kit.js';
+import { amber, brass, glass, ivory, NIGHT, oxblood, panel, place, rule, slate, tagged, INK, INK_SOFT } from './kit.js';
 import { actBreak, bossWarningProgress, interludeProgress, BOSS_WARNING_LEAD } from '../timeline.js';
-import { comma, sectorAt } from '../campaign.js';
+import { comma, sectorAt, two } from '../campaign.js';
 
 const DROP = slate[0], BRIGHT = ivory[5], DIM = ivory[3];
 const ICONS = art('ui/hud_icons'), LIFE = art('ui/hud_life'), BOMB = art('ui/hud_bomb'), MARKER = art('ui/hud_marker'), HULL = art('ui/hud_hull');
@@ -13,7 +13,6 @@ const LOADOUT = [['power', 'level'], ['escort', 'escorts'], ['sidewinder', 'side
 const TONES = { plain: [slate[2], ivory[4]], alert: [oxblood[4], ivory[5]], gain: [glass[2], glass[3]], prize: [brass[3], brass[5]] };
 const SHADE = [192, 184, 168, 132, 76, 36];
 const step = (value, count) => Math.round(value * count);
-const tagged = (sprite, name) => sprite.tag(name)[0];
 
 function marker(hud, name, x, y) {
   const index = tagged(MARKER, name), f = MARKER.frames[index];
@@ -51,7 +50,7 @@ function flagship(hud, boss, time, game) {
 
 function rail(hud, game) {
   const done = step(Math.max(0, Math.min(1, game.progress)), 78);
-  write(hud, String(game.stage).padStart(2, '0'), 92, 5, { align: 1, tint: DIM });
+  write(hud, two(game.stage), 92, 5, { align: 1, tint: DIM });
   hud.rect(97, 9, 78, 1, DROP);
   hud.rect(96, 8, 78, 1, DIM);
   for (let k = 0; k < 5; k++) hud.rect(96 + (k * 77 >> 2), 7, 1, 3, DIM);
@@ -114,7 +113,7 @@ function tally(hud, game, slip, reduced) {
   const age = slip.age, rows = slip.rows, drop = reduced || age > .7 ? 0 : age > .65 ? 2 : age > .6 ? -40 : -300, since = age - slip.stampAt, press = reduced ? -1 : PRESS.findLastIndex(([at]) => since >= at), jolt = press === 2 ? 2 : press === 3 && since < .11 ? 1 : 0;
   const low = game.stage === 6, x = 36, y = (low ? LOW - drop : 96 + drop) + jolt, h = 70 + rows.length * 13, ink = [x + 92, y + h - 38];
   panel(hud, 'paper', x, y, 201, h);
-  write(hud, 'SECTOR ' + String(game.stage).padStart(2, '0'), x + 12, y + 12, { tint: INK_SOFT, shade: null });
+  write(hud, 'SECTOR ' + two(game.stage), x + 12, y + 12, { tint: INK_SOFT, shade: null });
   write(hud, sectorAt(game.stage).name, x + 186, y + 12, { tint: INK, shade: null, align: 1 });
   rule(hud, 'double', x + 12, y + 22, 174);
   rows.forEach(([label, value], k) => {

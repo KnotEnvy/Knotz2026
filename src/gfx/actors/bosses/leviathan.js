@@ -3,6 +3,7 @@ import { rgba, color } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK, FIRE as EMBERS } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris, flotsam, slick } from '../../fx/combat.js';
+import { lost } from '../common.js';
 import { lightningAt } from '../../../timeline.js';
 
 const STEAM = 60;
@@ -44,7 +45,7 @@ const ported = sx => Math.abs(sx) >= 26 && (sx < 28 || sx > 56) && (sx > -57 || 
 
 function recall(b, view) {
   let m = memo.get(b);
-  if (!m) memo.set(b, m = { phase: 1, since: -9, turrets: new Map(), bursts: [], wave: 0, arc: null, arcAt: 0, strike: 0 });
+  if (!m) memo.set(b, m = { phase: 1, since: -9, bursts: [], wave: 0, arc: null, arcAt: 0, strike: 0 });
   if (m.phase !== b.phase) {
     m.phase = b.phase;
     m.since = view.time;
@@ -115,7 +116,7 @@ function harbour(b, at, view) {
 }
 
 function gate(b, at, view) {
-  const { sea, light } = view, lead = (b.phase === 1 ? b.fireAt : b.phase === 2 ? b.voidAt : b.voidAt) - b.age;
+  const { sea, light } = view, lead = (b.phase === 1 ? b.fireAt : b.voidAt) - b.age;
   let frame = GATE.tag('shut')[0];
   if (b.phase === 3) {
     const [from, to] = GATE.tag('open');
@@ -170,13 +171,11 @@ function searchlights(b, at, view) {
   });
 }
 
-function ruins(b, m, at, view) {
-  const { sea, fx, light } = view, live = new Set();
-  for (const e of view.game.enemies) if (e.parentId === b.id && !e.dead) { m.turrets.set(e.id, e); live.add(e.id); }
+function ruins(b, at, view) {
+  const { sea, fx, light } = view;
   let n = 0;
-  for (const [id, turret] of m.turrets) {
-    if (live.has(id)) continue;
-    const x = at.x + Math.round(turret.ox / 2), y = at.y + Math.round(turret.oy / 2), frame = n++ % RUIN.length;
+  for (const { x, y } of lost(b, at, view.game)) {
+    const frame = n++ % RUIN.length;
     sea.surface.sprite(RUIN, frame, x, y);
     sea.glow.frame(RUIN, RUIN.glow[frame], x, y);
     light.add(x, y, 22, SODIUM, .3 + .1 * Math.sin(view.time * 13 + n));
@@ -240,7 +239,7 @@ actor('boss:LEVIATHAN', (b, view) => {
   heart(b, m, at, view);
   gate(b, at, view);
   ports(b, at, view);
-  ruins(b, m, at, view);
+  ruins(b, at, view);
   if (b.phase < 3) view.sea.surface.sprite(RADAR, RADAR.at(view.time, 'turn'), at.x - 45, at.y - 58);
   lights(b, m, at, view);
   harbour(b, at, view);

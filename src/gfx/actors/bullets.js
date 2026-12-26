@@ -1,8 +1,8 @@
-import { art } from '../core/atlas.js';
+import { arts } from '../core/atlas.js';
 import { actor } from '../registry.js';
 import { muzzle } from '../fx/combat.js';
 
-const KINDS = Object.fromEntries(['red', 'amber', 'rose', 'magenta', 'cyan', 'void', 'mirror', 'shard'].map(kind => [kind, art('fx/bullet_' + kind)]));
+const KINDS = arts('fx/bullet_', ['red', 'amber', 'rose', 'magenta', 'cyan', 'void', 'mirror', 'shard']);
 const FRESH = 1 / 50, TOGETHER = 7, SALVO = 12;
 const salvos = Array.from({ length: SALVO }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
 

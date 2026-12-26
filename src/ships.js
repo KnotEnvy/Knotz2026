@@ -3,4 +3,4 @@ export const SHIPS = {
   manta: { name: 'MANTA', role: 'ARMOURED MISSILE HUNTER', special: 'BARRIER', speed: 2, fire: 5, hull: 5, text: 'Homing missiles behind layered shields. Slow, and hard to stop.' },
   wraith: { name: 'WRAITH', role: 'PRECISION RAIL WING', special: 'STORM', speed: 5, fire: 3, hull: 2, text: 'A rail that pierces and ghosts that orbit. Fast, thin-skinned, exact.' },
 };
-export const SHIP_ORDER = Object.keys(SHIPS);
+export { SHIP_IDS } from './game.js';

@@ -1,6 +1,7 @@
 import { FULLSCREEN } from '../core/gl.js';
 import { CELL } from '../core/atlas.js';
 import { Layer, FLIP, SILHOUETTE, WHITE, rgba, color } from '../core/batch.js';
+import { wrap } from '../core/math.js';
 import { TILE, LACE, waveTile, strokeTile, laceTile } from './patterns.js';
 import { SIM_W, SIM_H, SWELLS, GRID, SEA_VERTEX, SPLAT_VERTEX, SPLAT_FRAGMENT, RIPPLE_FRAGMENT, FOAM_FRAGMENT, SEA_FRAGMENT } from './shaders.js';
 
@@ -18,7 +19,6 @@ function premultiplied(hex, alpha) {
   return rgba((c & 255) * alpha, (c >> 8 & 255) * alpha, (c >> 16 & 255) * alpha, 255 * alpha);
 }
 const rgb = hex => { const c = color(hex); return [(c & 255) / 255, (c >> 8 & 255) / 255, (c >> 16 & 255) / 255]; };
-const wrap = (v, n) => ((v % n) + n) % n;
 
 export class Sea {
   constructor() {

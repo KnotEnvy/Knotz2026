@@ -1,4 +1,5 @@
-import { h, key, line, PAD } from './dom.js';
+import { PAD } from '../gfx/core/text.js';
+import { h, key, line } from './dom.js';
 import { keyTable } from './options.js';
 
 const PAGES = [

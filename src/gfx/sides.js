@@ -1,8 +1,8 @@
-import { art } from './core/atlas.js';
-import { keycap, measure, padkey, paragraph, write } from './core/text.js';
-import { amber, brass, glass, graticule, ivory, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, RED, RED_DEEP } from './kit.js';
+import { art, arts } from './core/atlas.js';
+import { PAD, keycap, measure, paragraph, write } from './core/text.js';
+import { amber, brass, graticule, ivory, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
 import { bossWarningProgress } from '../timeline.js';
-import { comma, sectorAt, two } from '../campaign.js';
+import { SECTORS, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
 import { flank, WIDE } from '../ui/layout.js';
 import { deckKey, drawDeck } from './deck.js';
@@ -10,9 +10,8 @@ import { deckKey, drawDeck } from './deck.js';
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'), NEEDLE = art('ui/panel_wake_dial#needle');
 const LOGO = art('ui/logo_compact'), STAMP = art('ui/stamp'), SPOT = [0, [0, 0], [0, 0], [0, 0], [-15, 34], [4, 0], [0, 18]];
 const PLATES = [null, ...[1, 2, 3, 4, 5, 6].map(k => ['print', 'route', 'inked'].map(layer => art('ui/chart_sector' + k + '#' + layer)))];
-const BADGES = Object.fromEntries(['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => [name, art('ui/badge_' + name)]));
+const BADGES = arts('ui/badge_', SECTORS.slice(1).map(s => s.badge));
 const BARE = { shade: null };
-const tagged = (sprite, name) => sprite.tag(name)[0];
 
 function chartPlate(layer, stage, x, y, progress) {
   const [print, route, inked] = PLATES[stage] || PLATES[1], label = two(stage) + ' ' + sectorAt(stage).name, stop = Math.round(progress * (inked.length - 1));
@@ -77,7 +76,7 @@ function controls(layer, x, y, wide, special) {
     write(layer, label, right, y + 33 + k * 17, { ...BARE, align: 1, tint: INK_SOFT });
   });
   rule(layer, 'pencil', x + 12, y + 136, across);
-  write(layer, `${padkey('stick')} move  ${padkey('a')} fire  ${padkey('x')} roll  ${padkey('b')} ${special.toLowerCase()}`, x + 12, y + 144, { ...BARE, size: 'text', tint: INK_SOFT });
+  write(layer, `${PAD.stick} move  ${PAD.a} fire  ${PAD.x} roll  ${PAD.b} ${special.toLowerCase()}`, x + 12, y + 144, { ...BARE, size: 'text', tint: INK_SOFT });
   paragraph(layer, 'Graze shots to fill WAKE. Past the red mark, the roll is charged.', x + 12, y + 158, across, { ...BARE, tint: INK });
 }
 

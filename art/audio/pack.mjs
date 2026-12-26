@@ -8,7 +8,7 @@ import { cues } from './sfx/index.mjs';
 import loops from './ambience/index.mjs';
 
 const root = resolve(import.meta.dirname, '../..'), cache = join(root, 'artifacts/audio/render'), assets = join(root, 'assets/audio');
-export const SYNC = { at: 0.06, length: 0.012, start: 0.2 };
+const SYNC = { at: 0.06, length: 0.012, start: 0.2 };
 const pulse = t => Math.sin(Math.PI * t / SYNC.length) ** 2 * Math.sin(TAU * (1400 * t + 110000 * t * t)) * 0.7;
 const round = (v, k = 1e4) => Math.round(v * k) / k;
 

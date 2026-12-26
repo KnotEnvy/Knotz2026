@@ -42,7 +42,6 @@ export class Effects {
     this.cursor = 0;
     this.pool.push(...this.anims);
     this.anims.length = this.labels.length = this.rings.length = this.wrecks.length = this.tasks.length = this.breakers.length = 0;
-    this.trauma = 0;
   }
 
   random(a = 1, b) {
@@ -77,8 +76,6 @@ export class Effects {
     for (const l of this.labels) if (Math.abs(l.x - x) < 60 && Math.abs(l.y - y) < 12) y = l.y + 13 * way;
     this.labels.push({ text, x, y, tint: typeof tint === 'string' ? color(tint) : tint, age: 0, life, way });
   }
-
-  unlabel(pattern) { this.labels = this.labels.filter(l => !pattern.test(l.text)); }
 
   ring(x, y, { from = 4, to = 60, life = .8, foam = .8, up = .1, width = 4 } = {}) {
     if (this.rings.length > 16) this.rings.shift();

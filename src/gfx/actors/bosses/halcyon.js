@@ -1,5 +1,6 @@
 import { art } from '../../core/atlas.js';
 import { LIT, WHITE, color, rgba } from '../../core/batch.js';
+import { clamp } from '../../core/math.js';
 import { blast } from '../../fx/combat.js';
 import { FIRE, GOLD } from '../../fx/effects.js';
 import { actor, actorFor, effect } from '../../registry.js';
@@ -25,7 +26,6 @@ const PIECES = [['west', -62, -8, -15, 3, .2, 2.3, 3], ['east', 62, -8, 16, 5, .
 const DUSK = [70, 52, 98];
 
 const slot = e => e.ox < 0 ? 0 : e.ox > 0 ? 2 : 1;
-const clamp = v => Math.max(0, Math.min(1, v));
 
 function drip(view, x, y, heavy = false) {
   const { fx } = view, life = fx.random(.55, .85);

@@ -5,7 +5,7 @@ import { reserves } from './sim/reserves.js';
 import { patrols } from './sim/patrols.js';
 import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
-import { player, SHIP_IDS, SHIP_DEFS } from './sim/player.js';
+import { player, SHIP_IDS } from './sim/player.js';
 import { arsenal, overpowerGrowth } from './sim/arsenal.js';
 import { pickups } from './sim/pickups.js';
 import { projectiles } from './sim/projectiles.js';
@@ -27,7 +27,7 @@ import { leviathan } from './sim/bosses/leviathan.js';
 import { halcyon } from './sim/bosses/halcyon.js';
 import { sovereign } from './sim/bosses/sovereign.js';
 
-export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, SHIP_DEFS, STAGE_BEATS };
+export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
 
 export class Game {
   constructor() {
@@ -37,9 +37,6 @@ export class Game {
     this.steady = false;
     this.shipId = 'kestrel';
     this.reset();
-  }
-  get highScore() {
-    return this.best;
   }
   get act() {
     return actOf(this.stage);

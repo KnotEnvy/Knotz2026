@@ -2,7 +2,7 @@ import { art } from '../core/atlas.js';
 import { LIT, WHITE } from '../core/batch.js';
 import { blast } from '../fx/combat.js';
 import { actor, actorFor, effect } from '../registry.js';
-import { fly, hot, mounted } from './common.js';
+import { fly, hot, lost, mounted, put } from './common.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
 const GUNNER = art('enemies/tail_gunner');
@@ -14,32 +14,18 @@ const BATTERY = art('enemies/foundry_turret');
 const PUFF = art('fx/smoke');
 const ACE_ROLL = .42;
 
-function put(view, sprite, frame, x, y, flash = 0) {
-  view.air.sprite(sprite, frame, x, y, LIT, WHITE, flash);
-  if (sprite.glow) view.air.frame(sprite, sprite.glow[frame], x, y);
-}
-
-const crews = new WeakMap();
-function lost(parent, game) {
-  let seen = crews.get(parent);
-  if (!seen) crews.set(parent, seen = new Map());
-  const alive = new Set();
-  for (const e of game.enemies) if (e.parentId === parent.id && !e.dead) { seen.set(e.id, e); alive.add(e.id); }
-  return [...seen.values()].filter(e => !alive.has(e.id));
-}
-
 const smoke = (view, x, y, speed = .7) => view.fx.play(PUFF, x, y, { layer: 'air', vx: view.fx.random(-4, 8), vy: view.fx.random(-26, -14), speed });
 
 actor('boxBomber', (e, view) => {
   const sprite = e.climb ? BOMBER.climb : BOMBER.dive, worn = e.hp < e.maxHp * .5;
   const at = fly(sprite, sprite.at(e.age, worn ? 'damaged' : 'level'), e, view, { lift: 22 });
-  for (const gun of lost(e, view.game)) put(view, GUNNER, GUNNER.tag('stump')[0], at.x + Math.round(gun.ox / 2), at.y + Math.round(gun.oy / 2));
+  for (const { x, y } of lost(e, at, view.game)) put(view.air, GUNNER, GUNNER.tag('stump')[0], x, y);
   if (worn && view.fx.random() < view.dt * 7) smoke(view, at.x + view.fx.random(-20, 20), at.y, 1);
 });
 
 actor('tailGunner', (e, view) => {
   const at = mounted(e, view);
-  put(view, GUNNER, GUNNER.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
+  put(view.air, GUNNER, GUNNER.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
 });
 
 actor('skyAce', (e, view) => {
@@ -58,9 +44,9 @@ actor('foundry', (e, view) => {
   const frame = sprite.at(e.age, worn ? 'damaged' : 'level');
   const at = fly(sprite, frame, e, view, { lift: 28 });
   view.mounts.get(e.id).foundry = true;
-  for (const part of lost(e, view.game)) {
-    const [mount, tag] = part.type === 'foundryBay' ? [BAY, 'destroyed'] : [BATTERY, 'stump'];
-    put(view, mount, mount.tag(tag)[0], at.x + Math.round(part.ox / 2), at.y + Math.round(part.oy / 2));
+  for (const { type, x, y } of lost(e, at, view.game)) {
+    const [mount, tag] = type === 'foundryBay' ? [BAY, 'destroyed'] : [BATTERY, 'stump'];
+    put(view.air, mount, mount.tag(tag)[0], x, y);
   }
   for (let n = 0, stack; (stack = sprite.point('stack_' + n, frame)); n++) {
     if (view.fx.random() < view.dt * (worn ? 5 : 2.4)) smoke(view, at.x + stack[0], at.y + stack[1] - 4);
@@ -76,7 +62,7 @@ function hatch(open) {
 
 actor('foundryBay', (e, view) => {
   const at = mounted(e, view);
-  put(view, BAY, hatch(e.open), at.x, at.y, hot(e));
+  put(view.air, BAY, hatch(e.open), at.x, at.y, hot(e));
   if (e.open > .1) view.light.add(at.x, at.y, 22, '#ff8a3a', e.open * .35);
 });
 
@@ -84,7 +70,7 @@ const deckTurret = actorFor('hullTurret');
 actor('hullTurret', (e, view) => {
   if (!view.mounts.get(e.parentId)?.foundry) return deckTurret(e, view);
   const at = mounted(e, view);
-  put(view, BATTERY, BATTERY.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
+  put(view.air, BATTERY, BATTERY.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
 });
 
 function founder(view, sprite, frame, x, y) {
@@ -97,7 +83,7 @@ function founder(view, sprite, frame, x, y) {
     w.y += w.vy * v.dt;
     const px = Math.round(w.x), py = Math.round(w.y);
     v.low.sprite(sprite, frame, px, py, LIT, WHITE, 0, alpha);
-    if (sprite.glow) v.low.frame(sprite, sprite.glow[frame], px, py, 0, WHITE, 0, alpha);
+    v.low.frame(sprite, sprite.glow[frame], px, py, 0, WHITE, 0, alpha);
     if (w.age < 2 && v.fx.random() < v.dt * 7) smoke(v, px + out + v.fx.random(-8, 8), py + down + v.fx.random(-6, 6));
     return true;
   } });

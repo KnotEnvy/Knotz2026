@@ -1,9 +1,10 @@
-import { art } from '../core/atlas.js';
+import { arts } from '../core/atlas.js';
 import { color } from '../core/batch.js';
+import { SHIP_IDS } from '../../ships.js';
 import { actor } from '../registry.js';
 import { CYAN, STEEL } from '../fx/effects.js';
 
-const BOLT = Object.fromEntries(['kestrel', 'manta', 'wraith'].map(ship => [ship, art('fx/bolt_' + ship)]));
+const BOLT = arts('fx/bolt_', SHIP_IDS);
 const CORE = color('#f2fcff'), AZURE = color('#48b6ff'), PALE = color('#a8e8ff'), DEEP = color('#1a68ce'), WARM = color('#f67e22');
 const COLS = 18, ROWS = 30, CELL = 15;
 const NOSE = 20, WAKE = 46, SPAN = 26;

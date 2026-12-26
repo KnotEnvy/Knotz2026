@@ -6,9 +6,9 @@ import { STAGE_BEATS, LANE_BEATS } from './stages.js';
 import { PATH_HZ, PATH_SIZE } from './sector6.js';
 
 const TICK = 1 / 120;
-export const FIRE_GAP = 0.105,
+const FIRE_GAP = 0.105,
   FIRE_GAP_FOCUS = 0.092;
-export const ROLL_BUFFER = 0.22;
+const ROLL_BUFFER = 0.22;
 
 export const core = {
   reset() {

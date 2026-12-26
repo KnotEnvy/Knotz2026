@@ -1,11 +1,11 @@
 import { FULLSCREEN } from '../core/gl.js';
 import { Layer, BAYER, LIT, color } from '../core/batch.js';
+import { wrap } from '../core/math.js';
 
 const MARGIN = 8;
 const MIRROR = 4;
 const FIELD = 640;
 const rgb = hex => { const c = color(hex); return [(c & 255) / 255, (c >> 8 & 255) / 255, (c >> 16 & 255) / 255]; };
-const wrap = (v, n) => ((v % n) + n) % n;
 const travelled = ([from, to, over], y) => y < over ? from * y - (from - to) * y * y / (2 * over) : (from + to) * over / 2 + to * (y - over);
 const hash = n => { const x = Math.sin(n * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); };
 

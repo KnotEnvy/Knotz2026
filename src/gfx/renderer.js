@@ -18,7 +18,7 @@ import './fx/index.js';
 import './sectors/index.js';
 
 export const WIDTH = 270;
-export const HEIGHT = 450;
+const HEIGHT = 450;
 const FULL_W = WIDTH + MARGIN * 2;
 const FULL_H = HEIGHT + MARGIN * 2;
 const ORDER = ['wash', 'low', 'air', 'plate', 'hero', 'bursts', 'pickups', 'shots', 'bullets', 'over', 'hud'];
@@ -237,22 +237,29 @@ export class Renderer {
     screen.show(this.scene, screen.field, { x: MARGIN + x, y: MARGIN + y, w: WIDTH, h: HEIGHT }, [1, .96, .86, flash], view.model.tone === 'dusk' ? 1 : 0);
   }
 
+  sizeWide(w, h) {
+    if (this.wideTarget?.w === w && this.wideTarget.h === h) return;
+    this.gpu.free(this.wideTarget);
+    this.wideTarget = this.gpu.target(w, h, { linear: true });
+    this.wideKey = '';
+  }
+
+  paintWide() {
+    this.batch.upload([this.wide]);
+    this.gpu.into(this.wideTarget, [0, 0, 0, 1]);
+    this.batch.draw(this.wide, this.wideTarget, { light: this.light });
+  }
+
   scenery(paint) {
-    const { screen, gpu, batch, wide } = this, { w, h, x, y } = screen.around;
+    const { screen, wide } = this, { w, h, x, y } = screen.around;
     if (w <= WIDTH + 2 && h <= HEIGHT + 2) return;
     const key = sidesKey(this.view, screen.around);
-    if (!this.wideTarget || this.wideTarget.w !== w || this.wideTarget.h !== h) {
-      gpu.free(this.wideTarget);
-      this.wideTarget = gpu.target(w, h, { linear: true });
-      this.wideKey = '';
-    }
+    this.sizeWide(w, h);
     if (this.wideKey !== key) {
       this.wideKey = key;
       wide.clear();
       paint(wide);
-      batch.upload([wide]);
-      gpu.into(this.wideTarget, [0, 0, 0, 1]);
-      batch.draw(wide, this.wideTarget, { light: this.light });
+      this.paintWide();
     }
     const s = screen.scale, field = screen.field;
     screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, 0, screen.beside());
@@ -260,21 +267,16 @@ export class Renderer {
 
   page(paint, names = ['base']) {
     if (!this.ready(names)) return false;
-    const { gpu, batch, wide, screen } = this;
+    const { wide, screen } = this;
     this.fit();
     const { w, h } = screen.around, s = screen.scale;
-    if (!this.wideTarget || this.wideTarget.w !== w || this.wideTarget.h !== h) {
-      gpu.free(this.wideTarget);
-      this.wideTarget = gpu.target(w, h, { linear: true });
-    }
+    this.sizeWide(w, h);
     this.wideKey = '';
     words.length = 0;
     wide.clear();
     paint(wide, w, h);
     this.words = words.slice();
-    batch.upload([wide]);
-    gpu.into(this.wideTarget, [0, 0, 0, 1]);
-    batch.draw(wide, this.wideTarget, { light: this.light });
+    this.paintWide();
     screen.show(this.wideTarget, { x: 0, y: 0, w: w * s, h: h * s }, { x: 0, y: 0, w, h });
     return true;
   }

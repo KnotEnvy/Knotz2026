@@ -55,6 +55,7 @@ export function art(name) {
   if (!wanted.has(name)) wanted.set(name, new Sprite(name));
   return wanted.get(name);
 }
+export const arts = (prefix, names) => Object.fromEntries(names.map(name => [name, art(prefix + name)]));
 export const artNames = () => [...wanted.keys()];
 
 export function layout(name) {

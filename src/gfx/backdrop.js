@@ -1,12 +1,11 @@
-import { art } from './core/atlas.js';
+import { art, arts } from './core/atlas.js';
 import { NIGHT } from './kit.js';
-import { deepen, look, mount, show } from './picture.js';
+import { deepen, hover, look, mount, show } from './picture.js';
 
 const LAYERS = ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scud'];
-const SCENE = Object.fromEntries(LAYERS.map(name => [name, art('title/scene#' + name)]));
+const SCENE = arts('title/scene#', LAYERS);
 const FLIGHT = ['slot_wraith', 'slot_manta', 'hero_kestrel'].map(name => ({ name, layers: ['trail', 'hull', 'glow'].map(layer => art('title/' + name + '#' + layer)) }));
 const CLEAR = 44;
-const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
 
 export const margin = w => look(SCENE.sky, w).x;
 
@@ -31,7 +30,7 @@ export function backdrop(layer, w, h, { time = 0, still = false, strike = false,
   if (away) FLIGHT.forEach(({ name, layers }, k) => {
     const place = (lone || flight(view.width, h))[name];
     if (!place) return;
-    const lift = still ? 0 : BOB[Math.floor(clock / .3 + k * 3) % BOB.length], burn = still ? 0 : Math.floor(clock / .07 + k) % 3;
+    const { lift, burn } = hover(clock, still, k);
     for (const sprite of layers) layer.sprite(sprite, Math.min(burn, sprite.length - 1), view.x + place[0], place[1] + lift);
   });
   mount(layer, view, w, h);

@@ -90,7 +90,6 @@ export const arsenal = {
     this.flash = 0.85;
     this._hold('bomb');
     const erased = this.bullets.length;
-    const specialColor = special === 'barrier' ? 'cyan' : special === 'storm' ? 'magenta' : 'gold';
     this.bullets.length = 0;
     if (this.hazards.length) {
       let w = 0;

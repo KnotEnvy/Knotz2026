@@ -1,12 +1,11 @@
 import { art } from '../core/atlas.js';
-import { LIT } from '../core/batch.js';
+import { clamp } from '../core/math.js';
 import { actor, effect } from '../registry.js';
 import { blast, embers, flotsam, muzzle, slick, smoulder, splash, wet } from '../fx/combat.js';
-import { fly } from './common.js';
+import { fly, put } from './common.js';
 
 const FIRE = art('enemies/mini_fire');
-const TELL = .7, AFTER = .45, ARRIVE = 3.2, LIFT = 22, TAU = Math.PI * 2;
-const clamp = v => Math.max(0, Math.min(1, v));
+const TELL = .7, AFTER = .45, ARRIVE = 3.2, LIFT = 22;
 
 const doors = (charge, spent) => charge > 0 ? (charge < .45 ? 1 : 2) : spent > .4 ? 2 : spent > 0 ? 1 : 0;
 const hammer = (charge, spent) => charge > 0 ? (charge < .4 ? 1 : 2) : spent > .62 ? 3 : spent > .3 ? 4 : spent > 0 ? 5 : 0;
@@ -95,8 +94,7 @@ function fall(view, hull, frame, x, y, vx, vy, lasts) {
       w.y += (w.vy + 60 * k) * v.dt + v.slide * k;
       const px = Math.round(w.x), py = Math.round(w.y), lift = Math.round(LIFT * (1 - k * k));
       if (v.sector.sea) v.sea.shadow(hull, frame, px, py, lift);
-      (lift > 8 ? v.air : v.low).sprite(hull, frame, px, py, LIT);
-      if (hull.glow) (lift > 8 ? v.air : v.low).frame(hull, hull.glow[frame], px, py);
+      put(lift > 8 ? v.air : v.low, hull, frame, px, py);
       if (fx.random() < v.dt * 16) smoulder(v, px + mx + fx.random(-5, 5), py + my + fx.random(-5, 5), fx.random() < .4);
       return true;
     }

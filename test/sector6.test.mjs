@@ -4,7 +4,6 @@ import { Game, CAMPAIGN_STAGES, STAGE_BEATS } from './support/steady.js';
 import { readProgress, markEncounter, recordDrill } from '../src/progress.js';
 
 const REFERENCE6 = { level: 62, escorts: 6, sidewinder: 24, signature: 22, shield: 3 };
-const REFERENCE5 = { level: 43, escorts: 6, sidewinder: 12, signature: 12, shield: 3 };
 const BARE = { level: 2, escorts: 0, sidewinder: 0, signature: 0, shield: 0 };
 const sortie = (ship = 'kestrel') => {
   const game = new Game();

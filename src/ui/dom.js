@@ -1,3 +1,5 @@
+import { PAD } from '../gfx/core/text.js';
+
 export function h(tag, props = {}, ...children) {
   const [name, ...classes] = tag.split('.'), node = document.createElement(name || 'div');
   if (classes.length) node.className = classes.join(' ');
@@ -15,7 +17,6 @@ export const icon = name => h('i.art.' + name, { 'aria-hidden': 'true' });
 export const line = kind => h('i.rule-' + kind, { 'aria-hidden': 'true' });
 export const key = (id, label, press, props = {}) => h('button.key', { id, type: 'button', onclick: press, ...props }, h('span', { text: label }));
 export const hints = pairs => h('p.hints', { 'aria-hidden': 'true' }, pairs.map(([keys, pad, label]) => h('span', {}, h('b', {}, keys.split(' ').map(k => h('kbd', { text: k }))), h('i', { text: PAD[pad] || '' }), ' ' + label)));
-export const PAD = { a: '\ue100', b: '\ue101', x: '\ue102', y: '\ue103', dpad: '\ue104', stick: '\ue105', menu: '\ue107' };
 
 export function setText(node, value) {
   value = String(value);

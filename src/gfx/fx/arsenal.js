@@ -1,9 +1,9 @@
-import { art } from '../core/atlas.js';
+import { art, arts } from '../core/atlas.js';
 import { effect } from '../registry.js';
 import { CYAN, GOLD, VIOLET } from './effects.js';
 
 const GRAZE = art('fx/spark_graze'), LIFE = art('fx/pickup_life');
-const SPECIAL = { nova: art('fx/special_nova'), barrier: art('fx/special_barrier'), storm: art('fx/special_storm') };
+const SPECIAL = arts('fx/special_', ['nova', 'barrier', 'storm']);
 const NAMES = { power: 'POWER', escort: 'ESCORTS', sidewinder: 'SIDEWINDER', signature: 'SIGNATURE', shield: 'SHIELD', reflector: 'REFLECTOR', bomb: 'SPECIAL' };
 const TINTS = { power: '#ffd23c', escort: '#92c6ff', sidewinder: '#ff8a3c', signature: '#fff08a', shield: '#4cd8ff', reflector: '#c08aff', bomb: '#ff5a5a' };
 const TIERS = new Set([7, 14, 25]), BELOW = 34, CLEAR = 60, FLOOR = 432;
@@ -30,7 +30,7 @@ effect('powerUp', (e, view, x, y) => {
   view.fx.burst(x, y, 26, 130, .5, CYAN, { size: 2 });
   view.light.flash(x, y, 90, '#92c6ff', .25, 1.2);
 });
-effect(['bomb'], (e, view, x, y) => {
+effect('bomb', (e, view, x, y) => {
   const { fx, light } = view, tint = e.value === 'barrier' ? '#62e0ff' : e.value === 'storm' ? '#e070ff' : '#ffd070';
   light.flash(x, y, 320, tint, .9, 2);
   if (SPECIAL[e.value]) fx.play(SPECIAL[e.value], x, y, { tag: 'burst', layer: 'low' });

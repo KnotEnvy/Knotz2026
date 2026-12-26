@@ -1,4 +1,4 @@
-import { art } from '../core/atlas.js';
+import { art, arts } from '../core/atlas.js';
 import { rgba } from '../core/batch.js';
 import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, GOLD, SAND, CYAN } from './effects.js';
@@ -7,10 +7,10 @@ const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_larg
 const SHELL = [art('fx/shell_small'), art('fx/shell_medium'), art('fx/shell_large')];
 const PUFF = art('fx/smoke');
 const SPLASH = art('fx/splash'), PLUME = art('fx/plume'), COLUMN = art('fx/splash_large'), RING = art('fx/ripple_ring');
-const SPARKS = { steel: art('fx/spark_steel'), hull: art('fx/spark_hull'), armour: art('fx/spark_armour'), core: art('fx/spark_core') };
+const SPARKS = arts('fx/spark_', ['steel', 'hull', 'armour', 'core']);
 const EMBER = art('fx/ember'), MUZZLE = art('fx/enemy_muzzle');
 const FLEETS = [null, 'oxblood', 'harbour', 'crown', 'monsoon', 'forge', 'mirror'];
-const DEBRIS = Object.fromEntries([...FLEETS.slice(1), 'steel'].map(kind => [kind, art('fx/debris_' + kind)]));
+const DEBRIS = arts('fx/debris_', [...FLEETS.slice(1), 'steel']);
 export const scrap = view => FLEETS[view.game.stage] || 'steel';
 const FLOTSAM = art('fx/flotsam');
 const OIL = [art('fx/oil_small'), art('fx/oil_medium'), art('fx/oil_large')];

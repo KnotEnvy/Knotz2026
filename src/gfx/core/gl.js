@@ -1,4 +1,4 @@
-export const NO_WEBGL = 'Storm Atlas needs WebGL 2 to draw. Please update your browser, or turn on hardware acceleration in its settings.';
+const NO_WEBGL = 'Storm Atlas needs WebGL 2 to draw. Please update your browser, or turn on hardware acceleration in its settings.';
 
 export class Gpu {
   constructor(canvas) {
