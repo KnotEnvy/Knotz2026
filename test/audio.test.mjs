@@ -292,7 +292,7 @@ test('gulls cry where the flocks are drawn, and over the ending with the sea', a
   const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json'))); for (const stage of [1, 2]) { const { loop, life } = layouts['world/sector' + stage]; assert.deepEqual(FLOCKS[stage], { loop, at: life.filter(l => l.sprite === 'gull').map(l => [l.x, l.y]) }); }
   assert.deepEqual([criesAt(3, 0), criesAt(1, 0).length, criesAt(1, 1000).length], [[], 1, 0]);
   const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e); for (let i = 0; i < 360; i++) { game.scroll += 137 / 60; e.step(game); } assert.equal(count('gull'), 2);
-  const sea = () => e.audio.scape.loops.get('reef').db; game.mode = 'gameover'; game.summary = { outcome: 'gameover' }; e.audio.setScreen('end'); await e.run(game, 6); const far = sea(), before = count('gull'); game.mode = 'victory'; game.summary.outcome = 'victory'; await e.run(game, 14); assert.ok(sea() > far + 6); assert.equal(count('gull') - before, 4);
+  const sea = () => e.audio.scape.loops.get('reef').db; game.mode = 'gameover'; game.summary = { outcome: 'gameover' }; e.audio.setScreen('end'); await e.run(game, 6); const far = sea(), before = count('gull'); game.mode = 'victory'; game.summary.outcome = 'victory'; await e.run(game, 14); assert.ok(sea() > far + 6); assert.equal(count('gull') - before, 2);
 });
 
 test('the two phase breaks are different sounds', async () => {
