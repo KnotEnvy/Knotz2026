@@ -215,13 +215,12 @@ def floor_art(c):
     step = np.clip(np.floor(1.25 + lit * 1.5 + (fine - .5) * 1.6), 0, 3)
     for ramp, low, high in (("coral", 0, .42), ("reef", .42, .82), ("fan", .82, 1.01)):
         c.bed.lay(spur & (kinds >= low) & (kinds < high), ramp, step)
+    c.spur = spur
     groove = living & ~spur & (front > -16)
     c.depth = np.where(groove, c.depth * .74, c.depth)
     lee = (front < -26) & near
     clump = c.rank(c.fractal(15, 2, stretch=2.2, tilt=38))
-    heads = lee & (clump > .9) & (fine > .42)
-    c.bed.lay(heads, "reef", np.clip(np.floor(1.2 + lit * 1.6), 0, 3))
-    c.bed.lay(np.roll(heads, (2, 2), (0, 1)) & ~heads & lee, "reef", 0)
+    c.lee = lee & (clump > .8)
     grass = (c.depth > 66) & (c.depth < 182) & (face < .1) & near & ~c.bed.on
     c.count += 1
     meadow = c.rank(c.fractal(34, 3, stretch=1.7, tilt=40))
@@ -406,6 +405,7 @@ def furnish(c):
            (222, 3850, 14, 8), (216, 3808, 9, 5), (238, 3868, 10, 6), (110, 2524, 12, 7), (104, 2476, 14, 8), (74, 2438, 10, 5), (118, 2556, 8, 4), (216, 3336, 11, 5), (228, 3350, 8, 4))
     for n in NEEDLES:
         needle(c, *n)
+    c.stacks = NEEDLES
     village(c)
     light(c)
 
@@ -424,10 +424,25 @@ def finish(c):
 
 
 def coded(c, tone, net):
-    """What the sea needs to know, packed for the shader: the tone of the water and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs and how hard the swell breaks."""
+    """What the sea needs to know, packed for the shader: the tone of the water and whether light nets it, distance to the shore, and in the third channel shadow, where surf runs up a beach and how hard the swell strikes a rock."""
     surf = ndimage.maximum_filter(c.beach, 7) & ~c.land & (c.shore < 11)
-    marks = c.wet * 128 + surf * 64 + np.round(np.clip(c.surf, 0, 1) * 7).astype(int) * 8
-    return np.dstack([np.where(c.land, 0, 255 - tone * 32 - net * 16), np.round(c.shore / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
+    face, *_ = c.facing(ndimage.distance_transform_edt(~c.land) - ndimage.distance_transform_edt(c.land), 3)
+    # foam gathers at living rock, and round the foot of a stack but not round its spire
+    foot = np.zeros(c.shape, bool)
+    for x, y, r, *_ in NEEDLES:
+        for dy in (0, -c.span, c.span):
+            foot |= (np.abs(c.x - x) < r * 1.5 + 8) & (c.y - dy < y + r * .15) & (c.y - dy > y - r - 12)
+    wild = c.land & (~c.solid | foot)
+    near = ndimage.distance_transform_edt(~wild)
+    rocks = ~c.land & ~surf & ~c.creek & (near < 7) & (c.shore < 7)
+    collar = np.where(rocks, np.clip(np.round(3 + face * 4.5), 1, 7), 0).astype(int)
+    collar = np.where(rocks & foot, np.maximum(collar, 5), collar)
+    # and on the weather face of the reef, where the distance kept is to the coral
+    swell, coral = ndimage.gaussian_filter(c.surf, 2), ndimage.distance_transform_edt(~c.spur)
+    reef = ~c.land & ~rocks & ~surf & ~c.creek & (coral > 0) & (coral < 5) & (swell > .3) & (c.shore > 8)
+    collar = np.where(reef, np.clip(np.round(swell * 6.5), 1, 6), collar).astype(int)
+    marks = c.wet * 128 + surf * 64 + collar * 8
+    return np.dstack([np.where(c.land, 0, 255 - tone * 16 - net * 8), np.round(np.where(reef, coral, c.shore) / 48 * 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
 
 
 def build(props=True):

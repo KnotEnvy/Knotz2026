@@ -10,6 +10,8 @@ Columns: 8
  48 139 140	water 5
  82 162 146	water 6
 132 190 158	water 7
+180 204 158	water 8
+214 210 164	water 9
 176 214 180	foam 0
 220 236 206	foam 1
 248 250 230	foam 2

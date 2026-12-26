@@ -494,6 +494,7 @@ uniform sampler2D uFoam;
 uniform sampler2D uLace;
 uniform sampler2D uBed;
 uniform sampler2D uMarks;
+uniform sampler2D uFroth;
 uniform vec2 uBase;
 uniform vec2 uSun;
 uniform vec3 uRamp[12];
@@ -505,8 +506,11 @@ uniform vec3 uShade;
 uniform float uWash;
 uniform vec3 uCool;
 uniform vec4 uPath;
-uniform vec3 uGild[2];
+uniform vec3 uWarm[3];
 uniform float uSurf[12];
+const float REACH[12]=float[12](1.2,1.4,1.8,3.2,4.6,5.4,5.6,5.4,5.,4.4,3.4,2.2);
+const float THICK[12]=float[12](.28,.34,.42,.7,.8,.74,.6,.5,.42,.34,.26,.2);
+const float DRAIN[12]=float[12](.16,0.,0.,0.,0.,0.,0.,.56,.5,.42,.34,.24);
 out vec4 oColor;
 
 float height(ivec2 p){ vec4 t=texelFetch(uRipple,torus(p+ivec2(uLeft,uTop)),0); return (t.x*65280.+t.y*255.)/65535.*2.-1.; }
@@ -528,30 +532,36 @@ void main(){
   float slick=froth.b;
 
   vec4 ground=texelFetch(uTerrain,clamp(here+bend,ivec2(0),last),0),own=texelFetch(uTerrain,here,0);
-  int chart=255-int(ground.r*255.+.5),tone=chart>>5,marked=255-int(own.b*255.+.5);
+  int chart=255-int(ground.r*255.+.5),tone=chart>>4,marked=255-int(own.b*255.+.5);
   float shore=own.g*48.;
   bool land=chart==255;
   vec4 drawn=texelFetch(uMarks,here,0);
-  int code=int(drawn.r*6.375+.5),lift=code==1?-1:code==2?1:code==3?2:0;
-  bool net=code==0&&drawn.g>.25&&(chart>>4&1)==1&&!land;
+  int code=int(drawn.r*8.5+.5),high=tone<4?1:0,lift=code==1?-1-high:code==7?-2-high:code==2?1+high:code==3?2+high:0;
+  bool net=code==0&&drawn.g>.25&&(chart>>3&1)==1&&!land;
   float surge=dot(push,uSun);
   if(surge>.3) lift=max(lift,surge>.75?2:1); else if(surge<-.3&&lift<1) lift=-1;
-  if(net&&lift<=0) lift=1;
+  bool knot=drawn.g>.75;
+  if(net&&lift<=0) lift=knot?2:1;
 
   float bright=max(light.r,max(light.g,light.b));
   float band=floor(min(1.,bright*(1.+(dither-.5)*.45))*4.+.35)/4.;
   float dark=max(step(.5,mask.r),float(marked>>7));
   int level=tone+lift+int(floor(band*2.2-dark*1.35*(1.-band*.7)+.5));
   vec3 color=ramp(level);
-  if(code>3) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*(1.-band*.6));
+  if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*.5*(1.-band*.6));
 
   vec2 to=(vec2(here)-uPath.xy)/uPath.z;
   float gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.);
-  if(gild>.4&&dark<.5&&(code==2||code==3)) color=uGild[code==3?1:0];
+  int stroke=int(drawn.b*255.+.5),rank=stroke/36;
+  bool road=false;
+  if(dark<.5&&gild>.3&&code==2) color=uWarm[gild>.5?1:0];
+  else if(dark<.5&&gild>.3&&code==3) color=uWarm[gild>.55?2:1];
+  else if(dark<.5&&code==0&&rank>0&&!land&&(tone<5||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=uWarm[(stroke-rank*36)/12]; road=true; }
+  else if(dark<.5&&net&&gild>(knot?.3:.5)) color=uWarm[knot&&gild>.5?2:1];
 
   ivec2 sway=ivec2(round(sin(world.y*.13+beat*.125)),round(sin(world.x*.11+beat*.1)));
   vec4 bed=texelFetch(uBed,clamp(here+sway,ivec2(0),last),0);
-  if(bed.a>.5&&lift<=0) color=bed.rgb*mix(vec3(1.),uShade,dark*.9)*(1.+band*.5)*mix(uCool,vec3(1.),smoothstep(.1,.6,bed.g));
+  if(bed.a>.5&&lift<=0&&!road&&code<4) color=bed.rgb*mix(vec3(1.),uShade,dark*.9)*(1.+band*.5)*mix(uCool,vec3(1.),smoothstep(.1,.6,bed.g));
   else if(bed.a>.5&&net) color=ramp(7);
   vec4 drowned=texelFetch(uUnder,clamp(here+bend,ivec2(0),last),0);
   if(drowned.a>0.){
@@ -560,25 +570,31 @@ void main(){
   }
   if(band>0.) color=mix(color,light/max(bright,.001),band*.1);
 
-  int surf=0;
+  float need=texelFetch(uFroth,here,0).r,along=(world.x*.6-world.y)/9.;
+  int surf=0,strike=marked>>3&7;
   bool bare=false;
   if((marked&64)>0&&shore>0.&&shore<12.){
-    int reach=int(floor((world.x*.6-world.y)/38.)),at=int(mod(floor(uTime*6.)+float(reach*5),12.));
+    int at=int(mod(floor(uTime*6.+along),12.));
     float front=uSurf[at];
-    bool coming=at<8,holes=lace.g>.45;
+    bool coming=at<8,holes=need<.4;
     if(abs(shore-front)<.9) surf=coming?3:holes?2:0;
     else if(coming&&shore>front&&shore<front+2.6&&holes) surf=1;
-    else if(coming&&at>4&&shore<front&&shore>.5&&lace.r>.6) surf=1;
+    else if(coming&&at>4&&shore<front&&shore>.5&&need<.2) surf=1;
     bare=!coming&&shore<front&&texelFetch(uBed,here,0).a>.5;
+  }
+  float collar=0.;
+  if(strike>0&&shore>0.&&shore<8.){
+    int at=int(mod(floor(uTime*5.+along*.6),12.));
+    float hard=float(strike)/7.;
+    float ring=3.2+hard*2.6+float((at+5)%12)*.34;
+    collar=max(THICK[at]*(.6+hard*.5)*clamp((REACH[at]*(.45+hard*.75)-shore)*.5+.5,0.,1.),shore<1.9?.44+hard*.34:abs(shore-ring)<1.3?DRAIN[at]*(.5+hard*.6):0.);
   }
 
   float lapHull=0.,wash=texelFetch(uLace,(cell+ivec2(beat*3.,beat*2.))&127,0).b-.5;
   if(mask.g>.1&&surface.a<.5) lapHull=clamp((mask.g-.62+wash*.5)*2.6,0.,1.)*uWash;
-  float density=clamp(froth.r+lapHull*(.55+froth.r),0.,1.15);
-  float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+ivec2(beat*.5,beat*.25))&127,0).g,churn=fine*.75+lace.r*.25;
-  float foam=0.;
-  if(density>churn*.9+.1) foam=1.;
-  if(density>churn*1.05+.32) foam=2.;
+  float density=max(clamp(froth.r+lapHull*(.55+froth.r),0.,1.15),collar);
+  float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+ivec2(beat*.5,beat*.25))&127,0).g;
+  float foam=density>need?density-need>.3?2.:1.:0.;
   float keep=surface.a;
   if(surface.a>.5&&mask.b>.4){
     float flood=wash*2.2+(mask.b-.75)*.8+(mask.a-.5)*1.4;
@@ -587,9 +603,8 @@ void main(){
   }
   vec3 result=color;
   if(foam>0.){
-    float fresh=density-churn,mass=smoothstep(.62,.95,froth.r);
-    int at=foam>1.?(fresh>.42+mass*(.16+.3*lace.b)?2:mass>.4&&fresh<.34+.2*lace.r?0:1):(fresh>.2?1:0);
-    vec3 shade=mix(uFoamColor[at],uFoamColor[at]*uShade,dark*(1.-band*.6));
+    int at=density-need>.5?2:density-need>.16?1:0;
+    vec3 shade=mix(uFoamColor[at],uFoamColor[at]*uShade,dark*.5*(1.-band*.6));
     result=mix(shade,min(shade+light*.3,1.),band);
   } else if(surf>0) result=mix(uFoamColor[surf-1],uFoamColor[surf-1]*uShade,dark);
   else if(bare) result=texelFetch(uBed,here,0).rgb*mix(vec3(1.),uShade,dark)*.86;

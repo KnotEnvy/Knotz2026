@@ -21,7 +21,7 @@ const RULES = [
   [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
 ];
 const OWN = {
-  sector1: ['sea_marks', 'sea_net'],
+  sector1: ['sea_marks', 'sea_net', 'sea_lace', 'sea_sun'],
   sector2: ['trolley'],
   sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
   sector4: ['sea_fire', 'sea_fire_small', 'pall'],

@@ -34,7 +34,8 @@ export class Sea {
     this.glow = new Layer(256);
     this.mask = new Layer(1024);
     this.marks = new Layer(1024);
-    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks];
+    this.froth = new Layer(64);
+    this.layers = [this.terrain, this.bed, this.under, this.surface, this.glow, this.mask, this.marks, this.froth];
     for (const layer of this.layers) layer.shiftX = layer.shiftY = MARGIN;
     this.splats = new Float32Array(MAX_SPLATS * SPLAT);
     this.splatCount = 0;
@@ -88,7 +89,7 @@ export class Sea {
       'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed',
     ]);
     this.drawn = gpu.program('drawn', FULLSCREEN, DRAWN_FRAGMENT, [
-      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks',
+      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks', 'uFroth',
     ]);
     this.targets = {
       bed: gpu.target(w, h),
@@ -97,6 +98,7 @@ export class Sea {
       surface: gpu.target(w, h),
       mask: gpu.target(w, h),
       marks: gpu.target(w, h),
+      froth: gpu.target(w, h),
     };
     this.impulse = gpu.target(SIM_W, SIM_H);
     this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
@@ -154,18 +156,30 @@ export class Sea {
     });
   }
 
-  setDown({ waves, net, plan }) {
+  setDown({ waves, net, lace, sun, plan }) {
     const { scroll, across, time, marks } = this, sea = plan.sea;
     if (!sea) return;
-    const tile = net.w, light = net.at(time);
-    for (let y = wrap(FIELD_H + scroll, tile) - tile * 2; y < FIELD_H + MARGIN; y += tile) for (let x = -wrap(across, tile) - tile; x < FIELD_W + MARGIN; x += tile) marks.sprite(net, light, x, y);
-    const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from, low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h;
+    const tiled = (layer, sprite) => {
+      const frame = sprite.at(time), bottom = FIELD_H + scroll;
+      for (let y = bottom - sprite.h * Math.ceil((bottom + MARGIN) / sprite.h); y < FIELD_H + MARGIN; y += sprite.h)
+        for (let x = -wrap(across, sprite.w) - sprite.w; x < FIELD_W + MARGIN; x += sprite.w) layer.sprite(sprite, frame, x, y);
+    };
+    tiled(this.froth, lace);
+    tiled(marks, net);
+    tiled(marks, sun);
+    const list = sea.marks, [from, to] = plan.loop || [0, 0], span = to - from;
+    const low = scroll - MARGIN, high = scroll + FIELD_H + MARGIN + waves.h;
     for (let lap = 0; lap <= (span > 0 ? Math.max(0, Math.floor((high - from) / span)) : 0); lap++) {
       const least = lap ? Math.max(low - lap * span, from) : low, most = high - lap * span;
       let a = 0, b = list.length >> 2;
-      while (a < b) { const mid = a + b >> 1; if (list[mid * 4 + 1] < least) a = mid + 1; else b = mid; }
+      while (a < b) {
+        const mid = (a + b) >> 1;
+        if (list[mid * 4 + 1] < least) a = mid + 1;
+        else b = mid;
+      }
       for (let i = a * 4; i < list.length && list[i + 1] <= most; i += 4) {
-        const [name, period] = sea.kinds[list[i + 2]], frame = waves.at((time + list[i + 3] / 256 * period) % period, name, false);
+        const [name, period] = sea.kinds[list[i + 2]];
+        const frame = waves.at((time + (list[i + 3] / 256) * period) % period, name, false);
         if (frame >= 0) marks.sprite(waves, frame, list[i] - across, FIELD_H + scroll + lap * span - list[i + 1]);
       }
     }
@@ -438,7 +452,8 @@ export class Sea {
       shade: at(state.shade, dawn?.shade),
       dawn: [...rgb(dawn?.light || '#000000'), dawn?.warmth ? dawn.warmth[0] + (dawn.warmth[1] - dawn.warmth[0]) * hour : 0],
       cool: at('#ffffff', dawn?.cool),
-      gild: list(2, i => rgb(dawn?.gild[i] || '#000000')),
+      gild: list(2, i => rgb(dawn?.gild?.[i] || '#000000')),
+      warm: list(3, i => rgb(dawn?.warm?.[i] || '#000000')),
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
     };
   }
@@ -519,9 +534,11 @@ export class Sea {
     const { gpu, batch, targets: t, state } = this, gl = gpu.gl;
     gpu.into(t.marks, [0, 0, 0, 0]);
     batch.draw(this.marks, t.marks, { light });
+    gpu.into(t.froth, [1, 0, 0, 0]);
+    batch.draw(this.froth, t.froth, { light });
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks);
+    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth);
     const k = this.uniforms ||= this.colours();
     gl.uniform1f(u.uTime, this.time);
     gl.uniform1i(u.uTop, this.top);
@@ -537,7 +554,7 @@ export class Sea {
     gl.uniform3fv(u.uCool, k.cool);
     gl.uniform1f(u.uWash, state.wash);
     gl.uniform4fv(u.uPath, this.flash?.path || k.path);
-    gl.uniform3fv(u.uGild, this.flash?.gild || k.gild);
+    gl.uniform3fv(u.uWarm, k.warm);
     gl.uniform1fv(u.uSurf, SURF);
     this.flash = null;
     gpu.fill();
