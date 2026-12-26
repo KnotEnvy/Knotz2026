@@ -367,6 +367,7 @@ test('a Manta torpedo ploughs a lane through ordinary fire and keeps running; vo
   assert.deepEqual(dead, [true, true, false, false]); assert.ok(!torpedo.dead);
   const eats = game.events.filter(e => e.type === 'flakEat');
   assert.equal(eats.length, 1); assert.equal(eats[0].value, 2); assert.equal(game.stats.flakEats, 2);
+  assert.ok(Math.abs(game.player.wake - .01) < 1e-9, 'each cleared round charges a little WAKE'); assert.equal(game.score, 0, 'and pays no score');
   assert.deepEqual(at('kestrel').dead, [false, false, false, false]);
 });
 

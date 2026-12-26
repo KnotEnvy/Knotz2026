@@ -14,6 +14,7 @@ const GRAZE_REACH = 24, GRAZE_WAKE = .045, GRAZE_WAKE_CLOSE = .05;
 const CONTACT = .72;
 const FLAK_SCREEN_TIME = .3;
 const TORPEDO_BOW = 12, TORPEDO_FILL = 3;
+const BOW_WAKE = .005;
 const SHARD_CELL = 24;
 const BIG_TARGETS = new Set(["boss","bomber","turret","carrier","mini","hull","hullTurret","gunboat",
   "boxBomber","foundry","foundryBay","station","stationTurret","satellite","mirrorEscort"]);
@@ -153,11 +154,9 @@ export const collisions = {
         b.grazed=true;this.graze++;this.stats.grazes++;
         this._awardScore(Math.ceil(25*this.combo));
         this.combo=Math.min(8,this.combo+.025);this._comboClock=3;
-        const previous=p.wake;
         const near=1-Math.max(0,Math.sqrt(d2)-hitRadius)/GRAZE_REACH;
-        p.wake=Math.min(1,p.wake+GRAZE_WAKE+GRAZE_WAKE_CLOSE*Math.max(0,near));
+        this._chargeWake(GRAZE_WAKE+GRAZE_WAKE_CLOSE*Math.max(0,near));
         this._event("brush",b.x,b.y,near);
-        if(previous<.5&&p.wake>=.5)this._event("wakeReady",p.x,p.y,p.wake);
         if(this.graze%8===0)this._event("graze",p.x,p.y,this.graze);
       }
     }
@@ -208,7 +207,7 @@ export const collisions = {
     else if(e.type==="station"&&e.turretsAlive>0)amount*=STATION_ARMOR;
     if(WEAK_KIT_TYPES.has(e.type)&&this.threat<LOW_THREAT)amount*=WEAK_KIT_TURRET_BONUS;
     if(e.type!=="boss") {e.hp-=amount;return;}
-    amount*=this._bossFray(e);
+    amount*=this._bossFray(e)*(e.brittle||1);
     if(e.turretsAlive>0||e.baysAlive>0||e.escortsAlive>0)amount*=LEVIATHAN_ARMOR;
     const floor=this._bossUnlocked(e)?0:Math.max(1,Math.floor(e.maxHp*this._bossGate(e.phase))-1);
     const attempted=e.hp-amount;
@@ -251,7 +250,13 @@ export const collisions = {
         eaten++;
       }
     }
+    if(eaten)this._chargeWake(BOW_WAKE*eaten);
     this._screened(eaten,ex,ey);
+  },
+  _chargeWake(amount) {
+    const p=this.player,before=p.wake;
+    p.wake=Math.min(1,before+amount);
+    if(before<.5&&p.wake>=.5)this._event("wakeReady",p.x,p.y,p.wake);
   },
   _screened(eaten,ex,ey) {
     if(!eaten)return;
