@@ -1,0 +1,30 @@
+import { WHITE } from './core/batch.js';
+import { NIGHT, table } from './kit.js';
+
+const REPEAT = 40;
+const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+
+export function look(sprite, w) {
+  const width = Math.min(w, sprite.w), lean = clamp((w - 270) / 530, 0, 1), [phone, wide] = ['phone_view', 'wide_view'].map(name => sprite.points[name][0][0]);
+  return { x: w - width >> 1, ox: clamp(Math.round(phone + (wide - phone) * lean - width / 2), 0, sprite.w - width), width };
+}
+
+export function show(layer, sprite, index, view, { dx = 0, dy = 0, from = 0, to = sprite.w, top = 0, bottom = sprite.h, alpha = 255, flags = 0 } = {}) {
+  const f = sprite.frames[index];
+  if (!f || f.page < 0 || alpha <= 0) return;
+  const x0 = Math.max(from, view.ox - dx, f.ox), x1 = Math.min(to, view.ox - dx + view.width, f.ox + f.w), y0 = Math.max(top, f.oy), y1 = Math.min(bottom, f.oy + f.h);
+  if (x1 > x0 && y1 > y0) layer.put(view.x + x0 - view.ox + dx, y0 + dy, x1 - x0, y1 - y0, f.page, f.u + x0 - f.ox, f.v + y0 - f.oy, flags, alpha, WHITE, 0);
+}
+
+export function deepen(layer, sprite, index, view, h, { dy = 0, alpha = 255, ...rest } = {}) {
+  for (let y = sprite.h; y + dy < h; y += REPEAT) show(layer, sprite, index, view, { ...rest, top: sprite.h - REPEAT, bottom: sprite.h, dy: dy + y - sprite.h + REPEAT, alpha: typeof alpha === 'function' ? alpha(y) : alpha });
+}
+
+export function mount(layer, view, w, h) {
+  if (!view.x) return;
+  const right = view.x + view.width;
+  layer.rect(0, 0, view.x, h, NIGHT);
+  layer.rect(right, 0, w - right, h, NIGHT);
+  layer.rect(view.x - 2, 0, 1, h, table[3]);
+  layer.rect(right + 1, 0, 1, h, table[3]);
+}

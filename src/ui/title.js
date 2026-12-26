@@ -15,6 +15,7 @@ export class Title {
       h('p.act.label', {}, h('b', { text: 'Act I' }), 'Operation Long Meridian'));
   }
 
+  stock() { return [['title'], [], ['play', 'route', 'sector1']]; }
   home() { return this.begin; }
   back() {}
   paint(layer, w, high, time) { backdrop(layer, w, high, { time, still: this.shell.settings.reducedEffects, away: !this.shell.sheet }); }

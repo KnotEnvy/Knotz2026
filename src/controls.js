@@ -47,7 +47,6 @@ export class Controls {
     node.addEventListener('pointerdown', event => {
       event.preventDefault();
       node.setPointerCapture(event.pointerId);
-      this.fresh = true;
       if (SHOTS.includes(action)) this.shots.add(action);
       this.touch.add(action);
     });
@@ -57,7 +56,7 @@ export class Controls {
 
   keydown(event) {
     const action = KEYS[event.code];
-    if (!event.repeat) this.fresh = true;
+    if (!event.repeat && (action === 'fire' || event.code === 'Enter')) this.fresh = true;
     if (!action) return false;
     if (SHOTS.includes(action) && !this.held.has(event.code)) this.shots.add(action);
     this.held.add(event.code);
@@ -75,7 +74,7 @@ export class Controls {
     pad.y = reach ? y / reach * strength : 0;
     const down = new Set();
     found.buttons.forEach((button, i) => { if (button?.pressed) down.add(i); });
-    for (const i of down) if (!pad.down.has(i)) { this.fresh = true; pressed.push(BUTTONS[i] || 'other'); if (i === 1) this.shots.add('bomb'); if (i === 2) this.shots.add('roll'); }
+    for (const i of down) if (!pad.down.has(i)) { if (i === 0 || i === 7) this.fresh = true; pressed.push(BUTTONS[i] || 'other'); if (i === 1) this.shots.add('bomb'); if (i === 2) this.shots.add('roll'); }
     pad.down = down;
     const lean = Math.max(Math.abs(x), Math.abs(y)) < .45 ? null : Math.abs(x) > Math.abs(y) ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up';
     if (lean && lean !== this.stick) pressed.push(lean);
