@@ -62,6 +62,11 @@ def model(state="whole"):
     if standing:
         m.paint(ngon(0, 6.0, 6.2, 6, turn=90), "ashlar", "tower", shift=1.0, layer="super")
         m.paint(ngon(0, 6.0, 5.2, 6, turn=90), "iron", "tower", level=1, layer="super")
+    m.paint(rect(-15, -30, 15, 30), "ashlar", "deck", shift=1.4, layer="deck")
+    m.paint(rect(-15, -30, -2.0, 30), "ashlar", "deck", shift=-1, layer="deck")
+    for y in (-4.0, 16.0, 20.4):
+        for s in (1, -1):
+            m.paint([(9 * s, y), (1.4 * s, y + 2.6), (1.4 * s, y + 4.0), (9 * s, y + 1.4)], "iron", "deck", level=2, layer="deck")
     return m
 
 

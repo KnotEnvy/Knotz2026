@@ -1,6 +1,6 @@
 """The keep's gun: a hexagonal drum with a violet eye and two bladed barrels. Sixteen headings."""
 import forge
-from forge import Model, SPINE, ngon
+from forge import Model, SPINE, ngon, rect
 
 from craft import navy, squadron as sq
 
@@ -22,6 +22,7 @@ def model():
         m.slab([(3.6 * s, -16.0), (6.6 * s, -11.0), (4.0 * s, -8.0)], 3.0, 4.6, "ashlar", "blade", base=2.8, gain=3, weight=2.2, layer="guns")
         m.paint([(2.0 * s, -5.4), (7.6 * s, 1.0), (6.0 * s, 1.4), (1.4 * s, -3.8)], "ashlar", "house", shift=2.4, weight=1.6)
     m.paint([(-4.4, 4.8), (0, 7.8), (4.4, 4.8), (4.4, 6.4), (0, 9.4), (-4.4, 6.4)], "ashlar", "house", shift=2.0, weight=1.6)
+    m.paint(rect(-9, -2, 9, 12), "ashlar", "house", shift=1.4)
     return m
 
 

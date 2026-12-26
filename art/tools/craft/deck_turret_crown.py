@@ -1,4 +1,6 @@
-"""The galley's gun: a hexagonal drum, a violet eye and twin barrels set with bone blades. Sixteen headings."""
+"""The galley's gun: a dark hexagonal drum against the bone deck, a violet eye and twin barrels set with bone blades. Sixteen headings."""
+import numpy as np
+
 import forge
 from forge import Model, SPINE, ngon
 
@@ -28,6 +30,9 @@ def frames():
         r = forge.render(model(), SIZE, forge.spin(heading=k * 22.5), centre=CENTRE)
         navy.tidy(r)
         INK.edge(r)
+        # the drum stays in shadow: it sits on the galley's bone deck and has to stand off it
+        drum = np.isin(r.part, ("house", "base")) & (r.ramp == "iron")
+        r.level[drum] = np.maximum(r.level[drum] - 2, 0)
         x, y = sq.project((0, 0, 6.8), k * 22.5, CENTRE)
         INK.stamp(r, (x - 1, y - 1), ["YX", "XW"], layer="glow", only="solid")
         for x0 in (-2.6, 2.6):
