@@ -25,7 +25,7 @@ WELLS = [
     [(-40, 5360), (320, 5380), (320, 5560), (216, 5610), (196, 5760), (214, 5900), (196, 6060), (186, 6190), (206, 6320), (214, 6460), (190, 6560), (140, 6622), (92, 6560), (74, 6420), (60, 6290), (70, 6130), (84, 5980), (96, 5840), (72, 5700), (50, 5610), (-40, 5560)],
     [(84, 6680), (150, 6646), (206, 6750), (214, 6800), (220, 6940), (190, 7060), (196, 7180), (206, 7300), (184, 7400), (196, 7500), (320, 7540), (320, 7740), (-40, 7740), (-40, 7540), (56, 7490), (78, 7370), (66, 7230), (84, 7090), (58, 6960), (50, 6820)],
 ]
-CLEARED, GREAT = (6460, 7100), [(176, 6560)]
+HAND = 5470
 FORGES = [(40, 4640, 120), (232, 4900, 120), (222, 4400, 46), (246, 4690, 46), (24, 5060, 46), (135, 5240, 70)]
 
 
@@ -350,19 +350,15 @@ def picture():
     fray(out, dye, top)
     stood(out, dye, top)
     keep = slice(MARGIN, MARGIN + WIDE)
-    return out[:, keep], dye[:, keep], np.where(out >= 0, np.clip(.22 + .78 * (np.clip(top, 0, 110) / 110) ** .7, .22, 1), 0)[:, keep], np.where(boiling, out, -1)[:, keep]
+    height = np.where(top < 0, .12, np.clip(.22 + .78 * (np.clip(top, 0, 110) / 110) ** .7, .22, 1))
+    return out[:, keep], dye[:, keep], np.where(out >= 0, height, 0)[:, keep], np.where(boiling, out, -1)[:, keep]
 
 
 def stood(out, dye, top):
-    """The air cleared for the great masses drawn by hand, and each set on its foot; the last light on them takes the rose."""
-    out[TALL - FOOT - CLEARED[1]:TALL - FOOT - CLEARED[0]] = -1
-    tone, high = cumulus.mass()
-    for x, y in GREAT:
-        rows = slice(TALL - FOOT - y - cumulus.BASE, TALL - FOOT - y - cumulus.BASE + tone.shape[0])
-        cols = slice(MARGIN + x, min(SHEET.w, MARGIN + x + tone.shape[1]))
-        part = (slice(None), slice(0, cols.stop - cols.start))
-        on = tone[part] >= 0
-        out[rows, cols][on], dye[rows, cols][on], top[rows, cols][on] = tone[part][on], np.where(tone[part] >= 5, 1, 4)[on], high[part][on]
+    """The stretch of the deck drawn by hand, laid over its rows; where the last light lies on it, it takes the rose."""
+    tone, high, rose = cumulus.scene()
+    rows, cols = slice(TALL - FOOT - HAND - tone.shape[0], TALL - FOOT - HAND), slice(MARGIN, MARGIN + WIDE)
+    out[rows, cols], dye[rows, cols], top[rows, cols] = tone, np.where(rose, 1, 4), high
 
 
 def strips():
@@ -384,26 +380,6 @@ def kindled(boiling, x, y, r, half=48):
     core = np.where(fold & (near <= 2) & (d < .58), 3 - near - (d > .34), -1)
     full = np.where(fold & (near <= 3) & (d < 1.05), 3 - near - (d > .72), -1)
     return np.clip(core, -1, 3), np.clip(full, -1, 2)
-
-
-def wisp(kind, frame, frames=6, size=(125, 39)):
-    """Cloud torn off and carried: a bent heap of puffs coming apart into a few fingers down wind, loose scraps ahead of them. A lit back and an under side, no more."""
-    w, h = size
-    puffs, fingers, scraps = (
-        (((16, 13, 3), (23, 17, 5), (32, 18, 7.5), (43, 22, 9), (55, 21, 8), (65, 22, 6.5), (74, 20, 4.5), (40, 14, 5), (52, 28, 5)),
-         ([(60, 24), (80, 28), (98, 34)], [(66, 20), (84, 18), (97, 20)], [(48, 14), (62, 9), (72, 8)]), ((105, 22, 2.4), (111, 23, 1.6), (82, 9, 2))),
-        (((20, 22, 3), (26, 23, 5), (33, 20, 6.5), (42, 21, 7.5), (52, 19, 9), (62, 21, 8), (71, 20, 6), (79, 22, 4), (46, 14, 5), (57, 28, 5)),
-         ([(66, 24), (84, 30), (104, 31)], [(72, 18), (88, 15), (100, 17)], [(38, 26), (50, 33), (64, 35)]), ((108, 20, 2.2), (92, 23, 1.8), (114, 21, 1.4))),
-    )[kind]
-    turn, blow = 2 * np.pi * frame / frames, lambda x: (x / w) ** 2
-    m = Mass(Sheet(w, h, 0), kind)
-    for k, finger in enumerate(fingers):
-        m.plume([(x, y + 3 * blow(x) * np.sin(turn + k * 1.9)) for x, y in finger], (4.4, 3, .5), 5, 1.2)
-    for k, (x, y, r) in enumerate(puffs + scraps):
-        m.dome(x + 1.6 * blow(x) * np.cos(turn + k), y + 1.8 * blow(x) * np.sin(turn + k), r * (1 + .06 * np.sin(turn + k * 2)), r * 1.05, .78, 2.2, 3)
-    solid = brush.whole(m.high > .9, 4)
-    face = brush.leaning(np.where(solid, m.high, 0.0), .8)
-    return np.where(solid, np.where(brush.tidy((face > .32).astype(int), solid, 7) > 0, 4, 3), -1)
 
 
 def steam(seed, frame, frames=10, size=(37, 37)):
@@ -438,17 +414,3 @@ def abyss():
             tone[s.stroke(line, 1)] = 3 if bright > .66 and long_ > 15 else 2
             x += long_ + rng.uniform(5, 22) * (1.6 - bright)
     return tone
-
-
-def collar(size, foot, wide, seed):
-    """Cloud heaped round the foot of something that stands in the deck, seen in front of it."""
-    w, h = size
-    m, rng = Mass(Sheet(w, h, -foot[0]), seed), np.random.default_rng(seed)
-    base = h - foot[1]
-    for x, y, r in ((-.95, .05, .34), (.98, .1, .3), (-.72, -.42, .44), (.74, -.36, .5), (-.18, -.62, .58), (.36, -.78, .36), (-.5, -.86, .28)):
-        x, y, r = (v * wide * rng.uniform(.92, 1.08) for v in (x, y, r))
-        m.dome(x, base + y - 2, r, r * 1.1, .9, 1.6, 4)
-        m.dome(x - r * .3, base + y + r * .2, r * .56, r * 1.32, .9, 1.6, 4)
-    solid = m.high > .8
-    tone, _ = lighted(m.high, brush.shaded(np.where(solid, m.high, -9.0), .8, 24) > 3, solid)
-    return whole(*slanted(np.where(solid, m.high, -1), tone, tone * 0))[0]

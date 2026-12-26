@@ -40,14 +40,13 @@ def sky():
 
 def vapours():
     ramps = ("plum", "soot", "high")
-    write("wisp", [("art", [cloud.ink(t, t >= 0, ramp) for ramp in ramps for seed in (0, 1) for t in (cloudscape.wisp(seed, k) for k in range(6))])], [420] * 36, [(f"{ramp} {n}", 6 * (2 * i + n), 6 * (2 * i + n) + 5) for i, ramp in enumerate(ramps) for n in (0, 1)])
+    write("wisp", [("art", [cloud.ink(t, t >= 0, ramp) for ramp in ramps for seed in (0, 1) for t in (cumulus.wisp(seed, k) for k in range(6))])], [420] * 36, [(f"{ramp} {n}", 6 * (2 * i + n), 6 * (2 * i + n) + 5) for i, ramp in enumerate(ramps) for n in (0, 1)])
     write("steam", [("art", [cloud.ink(t, t >= 0, "soot") for seed in (1, 2, 3) for t in (cloudscape.steam(seed, k) for k in range(10))])], [100] * 30)
 
 
 def under():
-    for name, sheet in (("cloud_bank", cumulus.middle), ("cloud_low", cumulus.below)):
-        tone, solid = sheet()
-        tile(name, cloud.ink(tone, solid, cumulus.RAMP[sheet.__name__]), solid.astype(float))
+    tone, solid = cumulus.middle()
+    tile("cloud_bank", cloud.ink(tone, solid, "high"), solid.astype(float))
     sea = cloudscape.abyss()
     tile("far_sea", cloud.ink(sea, sea >= 0, "deep"), np.ones(sea.shape))
 
@@ -58,18 +57,18 @@ def raised(name, model, size, foot, heading=0):
     write(name, [("art", [r.image("hull")])] + ([("glow", [glow])] if glow[..., 3].any() else []), pivots=[("pivot", [(0, int(foot[0]), int(foot[1]))])])
 
 
-def rooted(name, model, size, foot, wide, seed):
+def rooted(name, model, size, foot):
     """Something standing in the deck, once for each hour of its cloud."""
     r = forge.render(model, size, lean=cloud.LEAN, centre=foot, relief=1.4)
-    body, glow, tone = r.image("hull"), r.image("glow"), cloudscape.collar(size, foot, wide, seed)
+    body, glow, tone = r.image("hull"), r.image("glow"), cumulus.collar(size, foot)
     glow[(body[..., 3] > 0) | (tone >= 0)] = 0
     frames = [np.where((tone >= 0)[..., None], cloud.ink(tone, tone >= 0, ramp), body) for ramp in ("plum", "soot", "high")]
     write(name, [("art", frames), ("glow", [glow] * 3)], [100] * 3, [("plum", 0, 0), ("soot", 1, 1), ("high", 2, 2)], [("pivot", [(0, *foot)])])
 
 
 def industry():
-    rooted("mooring_mast", works.mast(), (93, 183), (42, 142), 25, 2)
-    rooted("flare_stack", works.stack(), (85, 163), (42, 122), 26, 6)
+    rooted("mooring_mast", works.mast(), (93, 183), (42, 142))
+    rooted("flare_stack", works.stack(), (85, 163), (42, 122))
     raised("sky_balloon", works.balloon(), (43, 77), (21, 57))
     raised("sky_works", works.slung(), (161, 171), (80, 106), 14)
     raised("sky_liner", works.liner(), (111, 263), (55, 146))
