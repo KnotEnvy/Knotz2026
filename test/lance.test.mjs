@@ -129,3 +129,15 @@ test('destroying the source before hazard collision prevents a last-frame lance 
   assert.equal(g.player.hp, 1);
   assert.equal(g.stats.hitsTaken, 0);
 });
+test("the Crown's aimed fan leaves every aircraft more than its own width between two shots", () => {
+  for (const ship of ['kestrel', 'manta', 'wraith']) {
+    const g = arena(3, 3, ship), b = g.boss, p = g.player;
+    Object.assign(p, { x: 270, y: 740 });
+    Object.assign(b, { x: 270, y: 285 });
+    g.bullets.length = 0;
+    g._crownFire(b, 2, 206, 0);
+    const at = g.bullets.filter(q => q.kind === 'cyan').map(q => p.x + (q.vx * (p.y - q.y)) / q.vy).sort((x, y) => x - y);
+    assert.equal(at.length, 7);
+    for (let i = 1; i < 7; i++) assert.ok(at[i] - at[i - 1] - 2 * (4.5 + p.r) > 2 * p.r, ship + ' ' + i);
+  }
+});

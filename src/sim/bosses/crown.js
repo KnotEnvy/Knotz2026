@@ -1,4 +1,4 @@
-const CROWN_FINAL_FAN = 16, CROWN_FINAL_COUNTER_EVERY = 2;
+const CROWN_AIMED_FAN = 0.16, CROWN_FINAL_FAN = 16, CROWN_FINAL_COUNTER_EVERY = 2;
 const CROWN_EYE = 24, CROWN_BROW = 72, CROWN_GATE = 190;
 
 export const crown = {
@@ -19,7 +19,7 @@ export const crown = {
     } else {
       this._radial(e.x,e.y+CROWN_EYE,CROWN_FINAL_FAN,speed+20,sway,"magenta",4.6,Math.PI*.06,Math.PI*.94);
       if(salvo%CROWN_FINAL_COUNTER_EVERY===0)this._radial(e.x,e.y+CROWN_EYE,CROWN_FINAL_FAN,speed-28,-sway+.05,"amber",4.4,Math.PI*.06,Math.PI*.94);
-      if(salvo%2===0)this._spread(e.x,e.y+CROWN_BROW,p.x,p.y,7,.105,speed+95,"cyan",4.5);
+      if(salvo%2===0)this._spread(e.x,e.y+CROWN_BROW,p.x,p.y,7,CROWN_AIMED_FAN,speed+95,"cyan",4.5);
     }
   },
   _updateBossLance(boss) {
