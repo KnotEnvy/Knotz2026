@@ -245,7 +245,7 @@ export class Renderer {
       batch.draw(wide, this.wideTarget, { light: this.light });
     }
     const s = screen.scale, field = screen.field;
-    screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h });
+    screen.show(this.wideTarget, { x: field.x - x * s, y: field.y - y * s, w: w * s, h: h * s }, { x: 0, y: 0, w, h }, undefined, screen.beside());
   }
 
   scene2d(width, height, paint) {
