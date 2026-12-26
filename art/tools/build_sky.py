@@ -29,13 +29,20 @@ def inked(ramp, tone, names):
 
 
 def sky():
-    tone, ramp, height = cloudscape.strips()
+    (tone, ramp, height), hearts = cloudscape.strips()
     tile("cloudscape", inked(ramp, tone, cloudscape.RAMPS), height)
+    write("thunder", [("glow", [cloud.ink(t, t >= 0, "bolt") for pair in hearts for t in pair])], [100] * 2 * len(hearts))
+
+
+def vapours():
+    ramps = ("plum", "soot", "high")
+    write("wisp", [("art", [cloud.ink(t, t >= 0, ramp) for ramp in ramps for seed in (3, 8) for t in (cloudscape.wisp(seed, k) for k in range(6))])], [420] * 36, [(f"{ramp} {n}", 6 * (2 * i + n), 6 * (2 * i + n) + 5) for i, ramp in enumerate(ramps) for n in (0, 1)])
+    write("steam", [("art", [cloud.ink(t, t >= 0, "soot") for seed in (1, 2, 3) for t in (cloudscape.steam(seed, k) for k in range(10))])], [100] * 30)
 
 
 def under():
     tone, height = cloudscape.beneath()
-    tile("storm_deck", cloud.ink(tone, tone >= 0, "murk"), height)
+    tile("storm_deck", cloud.ink(tone, tone >= 0, "mist"), height)
     sea = cloudscape.abyss()
     tile("far_sea", cloud.ink(sea, sea >= 0, "deep"), np.ones(sea.shape))
 
@@ -118,4 +125,4 @@ def tumbling():
         hard(name, turns("wing") + turns("tank") + turns("truss"), 90, [(t, i * frames, i * frames + frames - 1) for i, t in enumerate("abc")])
 
 
-JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/atlas": instrument, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/cloudscape": sky, "sky/under": under, "sky/town": aloft_town, "sky/cranes": cranes}
+JOBS = {"orbit/earth": night_side, "orbit/ruins": ruins, "orbit/atlas": instrument, "orbit/tumbling": tumbling, "sky/industry": industry, "sky/lines": lines, "sky/moving": moving, "sky/cloudscape": sky, "sky/under": under, "sky/vapours": vapours, "sky/town": aloft_town, "sky/cranes": cranes}

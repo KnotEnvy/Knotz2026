@@ -105,6 +105,36 @@ def dreadnought(part="bow"):
     return m
 
 
+def portico(gap=36, lean=-5):
+    """Two shafts of the drowned forum under the beam they still share."""
+    m = Model()
+    for y, x in ((-gap / 2, -lean / 2), (gap / 2, lean / 2)):
+        m.slab(rect(x - 7, y - 6, x + 7, y + 6), -2, 4, "hewn", "plinth", base=3, gain=3)
+        for k in range(5):
+            m.slab(ngon(x, y, 4.8 - k * .2, 10), 4 + k * 9, 12.6 + k * 9, "hewn", "shaft", base=2.8, gain=5)
+        m.slab(rect(x - 6, y - 5.5, x + 6, y + 5.5), 49, 53, "hewn", "cap", base=3.4, gain=3)
+    a, b = -gap / 2 - 7, gap / 2 + 7
+    x = -lean / 2
+    m.slab([(x - 4, a), (x + 4, a), (-x + 4, b), (-x - 4, b)], 53, 59, "hewn", "beam", base=3, gain=3)
+    return m
+
+
+def crane():
+    """A quay crane gone to rust: four legs, a cab, the jib out over the water with its chain."""
+    m = Model()
+    for x in (-6, 6):
+        for y in (-6, 6):
+            beam(m, (x * 1.3, y * 1.3), (x, y), 1.8, 0, 22, "rust", "leg", base=2.6, gain=3)
+    m.slab(rect(-8, -8, 8, 8), 22, 25, "forged", "deck", base=2.8, gain=3)
+    m.slab(rect(-4, -6, 7, 6), 25, 35, "rust", "cab", inset=.08, base=2.6, gain=4)
+    m.slab(rect(7, -5, 14, 5), 26, 33, "forged", "weight", inset=.1, base=2.4, gain=3)
+    beam(m, (-2, -2.5), (-40, 4), 1.8, 34, 2, "rust", "jib", base=3.4, gain=3)
+    beam(m, (-2, 5.5), (-40, 5), 1.8, 34, 2, "rust", "jib", base=2.6, gain=3)
+    for k in range(4):
+        beam(m, (-9 - k * 8, -1 + k * 1.4), (-14 - k * 8, 5), 1.2, 34, 1.4, "rust", "lace", base=2.4)
+    return m
+
+
 def flame(k, frames=8, size=(15, 21)):
     """Beacon fire leaning downwind, drawn face on: tongues that climb, thin and part from the fire below them."""
     w, h = size

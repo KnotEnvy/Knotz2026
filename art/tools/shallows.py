@@ -439,10 +439,15 @@ def coded(c, tone, net):
     collar = np.where(rocks & foot, np.maximum(collar, 5), collar)
     # and on the weather face of the reef the swell breaks in one line and drains across the coral to its lee: there the
     # distance kept is the way the wave has come, from five pixels off the coral taken as one mass
+    # and where it lies: only where the mass turns its face to the weather, hardest where it meets the swell squarely,
+    # so the line dies away towards the ends of the coral and never goes round one
     swell, mass = ndimage.gaussian_filter(c.surf, 2), ndimage.gaussian_filter(c.spur.astype(float), 4) > .22
-    come = 5 + ndimage.distance_transform_edt(mass) - ndimage.distance_transform_edt(~mass)
-    reef = ~c.land & ~rocks & ~surf & ~c.creek & (c.shore > 8) & (come > 0) & (come <= 12.5) & (ndimage.distance_transform_edt(swell <= .3) <= 3)
-    hard = np.where(reef, np.clip(np.round(ndimage.maximum_filter(swell, 15) * 6.5), 1, 7), 0).astype(int)
+    out = ndimage.distance_transform_edt(~mass) - ndimage.distance_transform_edt(mass)
+    come = 5 - out
+    square = np.clip((c.facing(out, 6)[0] - .34) / .4, 0, 1)
+    hard = np.round(np.clip(ndimage.maximum_filter(swell, 15) * 6.5, 1, 7) * square).astype(int)
+    reef = ~c.land & ~rocks & ~surf & ~c.creek & (c.shore > 8) & (come > 0) & (come <= 12.5) & (ndimage.distance_transform_edt(swell <= .3) <= 3) & (hard > 0)
+    hard = np.where(reef, hard, 0)
     marks = c.wet * 128 + surf * 64 + collar * 8 + hard
     return np.dstack([np.where(c.land, 0, 255 - tone * 8 - net * 4), np.clip(np.round(np.where(reef, come, c.shore) / 48 * 255), reef, 255), 255 - marks, np.full(c.shape, 255)]).astype(np.uint8)
 

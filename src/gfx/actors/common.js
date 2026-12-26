@@ -54,10 +54,11 @@ export function put(layer, sprite, frame, x, y, flash = 0, flags = LIT) {
   if (sprite.glow) layer.frame(sprite, sprite.glow[frame], x, y);
 }
 
-export function fly(sprite, frame, e, view, { lift = 14, flags = LIT } = {}) {
+export function fly(sprite, frame, e, view, { lift = 14, flags = LIT, under = null } = {}) {
   const x = view.px(e.x), heat = hot(e), y = view.px(e.y) - (heat && !large(e) ? 1 : 0);
   if (view.sector.sea) view.sea.shadow(sprite, frame, x, y, lift);
   view.sky?.pass(sprite, frame, e, x, y, lift, flags);
+  under?.(x, y);
   put(view.air, sprite, frame, x, y, heat, flags);
   view.mounts.set(e.id, { x, y });
   looks.set(e.id, { sprite, frame, x, y, time: view.time, id: e.id });

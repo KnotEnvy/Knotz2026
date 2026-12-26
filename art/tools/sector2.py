@@ -192,7 +192,7 @@ def rail_yard():
         y.add(H.heap(k, 14, 11, 9, ramp, tone), x, at, (37, 35), tall=6)
     y.add(H.tower(13, 11, 10, seed=4), 54, 318, (21, 25), tall=6)
     for x, at in ((62, 80), (62, 170), (46, 262), (14, 262), (74, 356), (44, 356)):
-        y.lamp(x, at, .6, (4, 0))
+        y.lamp(x, at, 1.0, (4, 0))
     y.puddles(amount=.14, cell=9)
     return y.finish()
 
