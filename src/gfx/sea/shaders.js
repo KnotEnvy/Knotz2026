@@ -313,7 +313,7 @@ void main(){
   density*=1.+smallUp*.5+midUp*.95*(1.-lapHull)*step(surf,froth.r);
   vec2 along=vec2(dot(world,vec2(-uWind.y,uWind.x)),dot(world,uWind)*uStreak);
   float fine=texelFetch(uLace,(cell*ivec2(4,3)/4+uMid[2]/3)&127,0).g,streak=texelFetch(uLace,ivec2(floor(along))&127,0).g;
-  float churn=froth.r>surf?mix(fine*.75+lace.r*.25,streak*.8+lace.r*.2,uStreak<1.?1.-smoothstep(.45,.85,froth.r):0.):lace.r*.6+fine*.4;
+  float churn=froth.r>surf?mix(fine*.75+lace.r*.25,streak*.8+lace.r*.2,uStreak<1.?1.-smoothstep(.6,1.1,froth.r)*.6:0.):uStreak<1.?streak*.5+lace.b*.35+fine*.15:lace.r*.6+fine*.4;
   float foam=0.;
   if(density>churn*.9+.1) foam=1.;
   if(density>churn*1.05+.32) foam=2.;
