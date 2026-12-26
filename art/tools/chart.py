@@ -3,6 +3,7 @@
 x runs 0..270 across the playfield with a margin either side, y up the stage. Everything above `loop[0]` is drawn again one span
 below and above, so the top of the loop meets its foot.
 """
+from contextlib import contextmanager
 from functools import cached_property
 
 import numpy as np
@@ -84,6 +85,13 @@ class Chart:
     def at(self, x, y):
         """Array column and row of a stage point."""
         return x + EDGE, self.top - y
+
+    @contextmanager
+    def aside(self, start):
+        """Draw noise from a run of its own, so that what is painted afterwards keeps the shape it had."""
+        held, self.count = self.count, start
+        yield
+        self.count = held
 
     def noise(self, cell, stretch=1.0, tilt=0.0, salt=None):
         """0..1 value noise, long axis turned by tilt degrees, fading into its own foot at the head of the loop."""
