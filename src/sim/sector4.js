@@ -2,12 +2,13 @@ import { SECOND_BURST_THREAT } from './squadrons.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
 export const SECTOR_FOUR_BEATS = [
-  [1.3, 'loopL'], [2.2, 'route'], [4.2, 'loopR'], [7.2, 'riseL'], [9.5, 'sweepL'], [12, 'destroyer'], [15, 'loopR'], [18.5, 'sweepR'],
-  [24, 'scavCurtain'], [27.6, 'helix'], [30.5, 'loopL'], [33.5, 'boatLines'], [39, 'riseR'], [42.6, 'helix'], [45, 'fork'], [46, 'minefield'],
-  [50, 'sweepL'], [52.5, 'minefield'], [56.5, 'loopR'], [57.4, 'route'], [60, 'cruiser'], [65, 'riseL'], [69, 'sweepR'], [74.6, 'helix'],
-  [77.4, 'fork'], [80, 'pincerSweep'], [82.5, 'riseBoth'], [84.6, 'route'], [86, 'pincerLoop'], [89.5, 'pincerSweep'], [92, 'riseBoth'],
+  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'loopL'], [9.8, 'hookR'], [12, 'destroyer'], [15.4, 'shoeR'], [18.5, 'sweepL'],
+  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'boatLines'], [38.6, 'hookL'], [42.4, 'loopR'],
+  [44.6, 'fork'], [46, 'minefield'], [49.6, 'sweepL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
+  [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'shoeL'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
+  [86.4, 'scissor'], [87.8, 'riseBoth'], [89.2, 'pincerSweep'], [89.6, 'herald'], [90.4, 'braid'],
 ];
-export const SECTOR_FOUR_LANES = [[19, 150], [43, 385], [71, 165], [84, 375], [90, 170]];
+export const SECTOR_FOUR_LANES = [[19.6, 150], [40.6, 385], [55.4, 210], [71, 165], [85, 375]];
 export const SECTOR_FOUR_SPECS = {
   interceptor: [55, 14, 0, 260],
   gunboat: [900, 21, 52, 900],
@@ -50,6 +51,9 @@ export const sectorFour = {
         break;
       case 'helix':
         this._spawnHelix();
+        break;
+      case 'eyewall':
+        this._spawnEyewall();
         break;
       case 'minefield':
         this._spawnMinefield();
