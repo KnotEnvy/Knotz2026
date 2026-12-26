@@ -7,7 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 import aseio
-import blast
+import build_fx
 import build_world
 import forge
 import lettering
@@ -108,15 +108,12 @@ def deck_turret():
 
 
 def effects():
-    frames = blast.Blast().images()
-    plain("fx/blast_medium", frames, [40, 50, 60, 60, 70, 70, 80, 80, 90, 90, 100, 110], [("burst", 0, len(frames) - 1)], "glow")
     g = pixels.grid
     plain("fx/kestrel_shot", [g(t) for t in pixels.SHOT], [50, 50], [("fly", 0, 1)], "glow")
     plain("fx/kestrel_muzzle", [g(t) for t in pixels.MUZZLE], [33, 33], [("flash", 0, 1)], "glow", [("pivot", [(0, 4, 6)])])
     plain("fx/kestrel_flame", [g(t) for t in pixels.FLAME], [50, 50, 50], [("burn", 0, 2)], "glow", [("pivot", [(0, 2, 0)])])
     plain("fx/shot_round", [g(t) for t in pixels.ROUND], [90, 90], [("fly", 0, 1)], "glow")
     plain("fx/shot_needle", pixels.needle_frames(), [80] * 16, [("dir", 0, 15)], "glow")
-    plain("fx/pickup_power", pixels.power_frames(), [260] + [60] * 6 + [160], [("idle", 0, 7)], "glow")
 
 
 def lettering_sheets():
@@ -127,7 +124,8 @@ def lettering_sheets():
 
 
 JOBS = dict(kestrel=kestrel, scout=scout, bomber=bomber, gunboat=gunboat, deck_turret=deck_turret, effects=effects, lettering=lettering_sheets)
-JOBS.update(build_world.JOBS)
+JOBS.update({**build_world.JOBS, **build_fx.JOBS})
+
 
 def run(job):
     JOBS[job]()
