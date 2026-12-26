@@ -9,7 +9,7 @@ sys.path.append(str(Path(__file__).resolve().parent / "ui"))
 from draw import inside  # noqa: E402
 
 ALLOY, MYLAR, GLASS = 0, 1, 2
-RAMPS = ("alloy", "mylar", "vapour")
+RAMPS = ("alloy", "mylar", "vitreous")
 
 
 class Plate:
@@ -245,7 +245,7 @@ class Ring:
         self.tone[lid & ~np.roll(lid, (-1, -1), (0, 1))] = 5
         return hit
 
-    def ribs(self, a0, a1, rings, spokes):
+    def ribs(self, a0, rings, spokes):
         """The frame where the plating is gone: hoops running on past the torn end and the ribs between them."""
         for r, reach in rings:
             hit = self.span(min(a0, a0 + reach), max(a0, a0 + reach), r - .5, r + .5) & (self.tone < 0)
@@ -274,8 +274,8 @@ def gate():
         west.seam(at, whole)
     west.foil(156, 168, whole)
     west.foil(202, 212, whole)
-    west.ribs(112, 248, [(91, -11), (101, -7), (111, -13)], [(108, 90, 112), (103, 96, 112)])
-    west.ribs(248, 112, [(91, 9), (101, 13), (111, 6)], [(252, 90, 112), (257, 92, 104)])
+    west.ribs(112, [(91, -11), (101, -7), (111, -13)], [(108, 90, 112), (103, 96, 112)])
+    west.ribs(248, [(91, 9), (101, 13), (111, 6)], [(252, 90, 112), (257, 92, 104)])
     for at, half, top in ((132, 9, 4), (177, 8, 4), (222, 10, 4), (244, 6, 3)):
         west.block(at, half, 86, 117, top)
     east = Ring(ramp, tone, (151, 119), 112, 90)
@@ -285,8 +285,8 @@ def gate():
         east.seam(at, whole)
     east.foil(336, 346, whole)
     east.foil(38, 46, whole)
-    east.ribs(292, 64, [(91, -8), (101, -12), (111, -6)], [(288, 90, 112), (283, 98, 112)])
-    east.ribs(64, 292, [(91, 12), (101, 7), (111, 10)], [(68, 90, 112), (73, 90, 100)])
+    east.ribs(292, [(91, -8), (101, -12), (111, -6)], [(288, 90, 112), (283, 98, 112)])
+    east.ribs(64, [(91, 12), (101, 7), (111, 10)], [(68, 90, 112), (73, 90, 100)])
     for at, half, top in ((298, 7, 3), (323, 9, 4), (8, 8, 4), (54, 9, 4)):
         east.block(at, half, 86, 117, top)
     return ramp, tone

@@ -39,7 +39,7 @@ def atlas(r=62):
             if hole < .42:
                 continue
             land = high(j / cols, i / rows) > .53
-            m.face([at(a, c, r), at(a, d, r), at(b, d, r), at(b, c, r)], "mylar" if land else "vapour", "land" if land else "glass", base=(.9 if land else 1.1) - (.7 if hole < .5 else 0), gain=1.5 if land else 4)
+            m.face([at(a, c, r), at(a, d, r), at(b, d, r), at(b, c, r)], "mylar" if land else "vitreous", "land" if land else "glass", base=(.9 if land else 1.1) - (.7 if hole < .5 else 0), gain=1.5 if land else 4)
     m.faces += [f for f in ball(r * .8)]
     line = lambda pts, wide, ramp_, part, **kw: [m.face([at(p[0] - wide[0], p[1] - wide[1], r + .7), at(q[0] - wide[0], q[1] - wide[1], r + .7), at(q[0] + wide[0], q[1] + wide[1], r + .7), at(p[0] + wide[0], p[1] + wide[1], r + .7)], ramp_, part, **kw) for p, q in zip(pts, pts[1:])]
     for lat in (-.9, -.45, 0, .45, .9):

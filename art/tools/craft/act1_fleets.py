@@ -21,7 +21,6 @@ def squadron(craft, gunboat, suffix, livery):
     named = lambda base: f"{base}_{suffix}"
     turning = {named(n): partial(act1.turning, inked, named(n), named(n)) for n in ("scout", "wing", "ace")}
     return {**turning,
-            named("bomber"): partial(act1.states, inked, named("bomber"), named("bomber")),
             named("carrier"): partial(carrier, inked, named("carrier")),
             named("mini"): partial(act1.capital, inked, named("mini")),
             named("gunboat"): partial(gunboat, named("gunboat"), named("gunboat"), livery.colours),
@@ -30,6 +29,7 @@ def squadron(craft, gunboat, suffix, livery):
 
 
 def jobs(craft, gunboat):
-    mate = {"mate_crown": partial(act1.capital, partial(craft, colours=sq.CROWN.colours), "mate_crown"),
-            "mate_harbour": partial(act1.capital, partial(craft, colours=sq.HARBOUR.colours), "mate_harbour")}
-    return {**{name: job for suffix, livery in SQUADRONS.items() for name, job in squadron(craft, gunboat, suffix, livery).items()}, **mate}
+    harbour, crown = (partial(craft, colours=livery.colours) for livery in (sq.HARBOUR, sq.CROWN))
+    own = {"bomber_harbour": partial(act1.states, harbour, "bomber_harbour", "bomber_harbour"),
+           "mate_harbour": partial(act1.capital, harbour, "mate_harbour"), "mate_crown": partial(act1.capital, crown, "mate_crown")}
+    return {**{name: job for suffix, livery in SQUADRONS.items() for name, job in squadron(craft, gunboat, suffix, livery).items()}, **own}

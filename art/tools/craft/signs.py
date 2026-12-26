@@ -4,8 +4,6 @@ import numpy as np
 import palette
 from spray import Plate
 
-palette.RAMPS.update(palette.load("bullets"))
-
 HOT = ("ivory", 5)
 FLAMES = {"jet": [("fire", 2), ("fire", 4), ("fire", 6)],
           "jet_crown": [("violet", 1), ("violet", 2), ("violet", 4)],
@@ -16,6 +14,7 @@ WEAPONS = {"red": "scarlet", "amber": "amber", "rose": "danger", "cyan": "lime",
 STEPS = {"chrome": (3, 4, 5)}
 AIMED = ("red", "amber", "cyan", "mirror", "shard")
 ROUND = ("rose", "magenta", "void")
+CHARGED = [kind for kind in WEAPONS if kind != "shard"]
 
 
 def frame(k):
@@ -64,7 +63,7 @@ def light(rows, ramp):
 
 
 def tells():
-    return [light(rows, ramp) for ramp in WEAPONS.values() for rows in LIGHTS]
+    return [light(rows, WEAPONS[kind]) for kind in CHARGED for rows in LIGHTS]
 
 
 def inks(kind):
@@ -187,7 +186,7 @@ def jobs(plain):
             plain(f"enemies/{name}", flames(name), [70] * 96, tags, layer="glow", colours=colours)
 
     def tell():
-        tags = [(kind, n * 4, n * 4 + 3) for n, kind in enumerate(WEAPONS)]
+        tags = [(kind, n * 4, n * 4 + 3) for n, kind in enumerate(CHARGED)]
         plain("enemies/tell", tells(), [80] * len(tags) * 4, tags, layer="glow", colours=colours)
 
     def muzzles():

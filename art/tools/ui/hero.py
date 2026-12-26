@@ -7,7 +7,7 @@ import forge
 from forge import Model, SPINE, rect
 from hand import Hand
 
-LEAN = np.radians(52)
+LEAN, RELIEF = np.radians(52), 1.35
 BOX = [(-1, 0), (-.8, .8), (-.3, 1), (.3, 1), (.8, .8), (1, 0), (.6, -.4), (-.6, -.4)]
 DOME = [(-1, 0), (-.6, .8), (0, 1), (.6, .8), (1, 0)]
 
@@ -105,10 +105,10 @@ def wraith():
     return m
 
 
-def settled(model, turn, lean, relief, within=24):
+def settled(model, turn):
     """One tone to a plane: faces of a part that lie nearly the same way share the step their whole run would take,
     so a body is a few long planes and not a row of tiles."""
-    eye = np.array([0, np.sin(lean), np.cos(lean)])
+    eye = np.array([0, np.sin(LEAN), np.cos(LEAN)])
     found = []
     for f in model.faces:
         p = f.points @ turn.T
@@ -116,14 +116,14 @@ def settled(model, turn, lean, relief, within=24):
         area = np.linalg.norm(n)
         n = n / area if area > 1e-9 else np.array([0, 0, 1.0])
         n = n if n @ eye >= 0 else -n
-        lit = n * [relief, relief, 1]
+        lit = n * [RELIEF, RELIEF, 1]
         lit /= np.linalg.norm(lit)
         found.append((n, area, f.base + forge.SWING * np.tanh((lit @ forge.LIGHT - forge.LIGHT[2]) * f.gain / forge.SWING)))
     groups = []
     for index, (f, (n, area, level)) in enumerate(zip(model.faces, found)):
         key = (f.part, f.ramp, f.layer)
         for g in groups:
-            if g[0] == key and g[1] @ n / np.linalg.norm(g[1]) > np.cos(np.radians(within)):
+            if g[0] == key and g[1] @ n / np.linalg.norm(g[1]) > np.cos(np.radians(24)):
                 g[1] += n * area
                 g[2].append(index)
                 break
@@ -138,9 +138,9 @@ def settled(model, turn, lean, relief, within=24):
     return Model(faces, model.decals)
 
 
-def view(model, k, size, centre, heading, bank, relief=1.35):
+def view(model, k, size, centre, heading, bank):
     turn = forge.spin(heading=heading, bank=bank)
-    return forge.render(settled(scaled(model, k), turn, LEAN, relief), size, turn, lean=LEAN, centre=centre, relief=relief, cast=0)
+    return forge.render(settled(scaled(model, k), turn), size, turn, lean=LEAN, centre=centre, relief=RELIEF, cast=0)
 
 
 def point(p, k, centre, heading, bank):
@@ -162,10 +162,10 @@ def cockpit(h, head, glint):
     h.stamp(["ww.", ".wy"] if h.big else ["w"], glint, {"w": ("fire", 6), "y": ("amber", 4)}, parts=("canopy",))
 
 
-def emblem(h, x, y, part, colour, r=2.6, lit=0):
+def emblem(h, x, y, part, colour, lit=0):
     """The squadron's mark: a compass point in the aircraft's colour on a pale field, ringed."""
-    h.disc(x, y, r, to=("slate", 2 + lit), parts=(part,))
-    h.disc(x, y, r * .7, to=("ivory", 4 + lit), parts=(part,))
+    h.disc(x, y, 2.6, to=("slate", 2 + lit), parts=(part,))
+    h.disc(x, y, 2.6 * .7, to=("ivory", 4 + lit), parts=(part,))
     h.stamp(["..XX..", ".XXXX.", "XXXXXX", ".XXXX.", "..XX.."] if h.big else ["XX", "XX"], (x, y), {"X": colour}, space="plan", parts=(part,))
 
 

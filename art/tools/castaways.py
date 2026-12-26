@@ -7,7 +7,7 @@ from harbour import beam
 TUBE = [(np.cos(a), np.sin(a)) for a in np.arange(10) * np.pi / 5]
 
 
-def pipe(m, a, b, r, ramp, part, base=3.0, gain=4.0, ends=0, **kw):
+def pipe(m, a, b, r, ramp, part, base=3.0, gain=4.0, **kw):
     """A round bar between two points in space."""
     a, b = np.array(a, float), np.array(b, float)
     d = (b - a) / np.linalg.norm(b - a)
@@ -19,7 +19,7 @@ def pipe(m, a, b, r, ramp, part, base=3.0, gain=4.0, ends=0, **kw):
         j = (i + 1) % 10
         m.face([a + ring[i] * r, a + ring[j] * r, b + ring[j] * r, b + ring[i] * r], ramp, part, base=base, gain=gain, **kw)
     for p in (a, b):
-        m.face([p + q * r for q in ring], ramp, part + "end", base=base if not ends else ends, gain=1 if ends else gain, **kw)
+        m.face([p + q * r for q in ring], ramp, part + "end", base=base, gain=gain, **kw)
 
 
 def plating(m, ring, deck, torn=(), foot=-9):
@@ -148,7 +148,7 @@ def orion_stern():
     return m
 
 
-def fort(gun=True, seed=1):
+def fort(gun=True):
     """One of the picket's towers from the last war: a plated house on four splayed legs, left to the birds."""
     m = Model()
     for x, y in ((-9, -8), (9, -8), (9, 8), (-9, 8)):
@@ -173,7 +173,7 @@ def fort(gun=True, seed=1):
     return m
 
 
-def shaft(m, x, y, r, height, rng, sides=13, foot=True, crown=.3):
+def shaft(m, x, y, r, height, rng, sides=13, crown=.3):
     """A fluted spire of karst: undercut at the tide line, ribs running up to a broken point."""
     a = (np.arange(sides) + rng.uniform(-.22, .22, sides)) * 2 * np.pi / sides
     flute = 1 + .17 * np.where(np.arange(sides) % 2, 1, -1) * rng.uniform(.5, 1.2, sides)

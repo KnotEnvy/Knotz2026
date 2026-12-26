@@ -558,7 +558,7 @@ def arch(a, p, course, lost):
         a.px(*bar[1], c("iron", 4))
 
 
-def iron(a, p, foot):
+def iron(a, p):
     """What the gate hung on and what held the boom: pintles in the reveal, a strap of the leaf still on one, and the
     hawse with its chain going straight down into the water and then away under it towards the other pier."""
     into = p["into"]
@@ -627,7 +627,7 @@ def gate():
             rank(a, 0, SHORE + 20, STUBS, STONE["stubs"])
         foot, course, lost = pier(a, p, heat)
         arch(a, p, course, lost)
-        iron(a, p, foot)
+        iron(a, p)
     rank(a, 0, SHORE + 24, CAUSEWAY, STONE["causeway"])
     fallen(a, (236, 446), (262, 388), 13, (0, 1, 2, 5, 6, 6), 1)
     block(a, *RUBBLE[3], 0)

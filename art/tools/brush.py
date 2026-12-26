@@ -94,14 +94,6 @@ def shifted(field, right, up):
     return np.roll(field, (-up, right), (0, 1))
 
 
-def sway(line, amount, waves, phase=0.0):
-    """Bend a line to and fro across its own way."""
-    t = np.linspace(0, 1, len(line))
-    d = np.gradient(line, axis=0)
-    n = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(1e-6, np.hypot(*d.T))[:, None]
-    return line + n * (amount * np.sin(2 * np.pi * waves * t + phase))[:, None]
-
-
 def melt(a, b, k):
     """The higher of two heights with the crease between them filled."""
     if k <= 0:

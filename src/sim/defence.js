@@ -3,7 +3,7 @@ import { ORBITAL_COOL, GHOST_REST } from './arsenal.js';
 const REFLECTOR_RADIUS = 44, REFLECT_COST = 0.06;
 const WAKE_REACH = 46, TURNED_DAMAGE = 14;
 const GRAZE_REACH = 24, GRAZE_WAKE = 0.045, GRAZE_WAKE_CLOSE = 0.05, GRAZE_POINTS = 25, GRAZE_DARING = 3;
-const FLAK_SCREEN_TIME = 0.3;
+const FLAK_SCREEN_TIME = 0.3, FLAK_CHAIN = 0.02, GHOST_CHAIN = 0.05;
 const TORPEDO_BOW = 12, TORPEDO_FILL = 3, BOW_WAKE = 0.005;
 const SHARD_CELL = 24, SMASHING = 2;
 
@@ -75,7 +75,10 @@ export const defence = {
       this.stats.reflected += reflected;
       this._event('reflect', p.x, p.y, reflected);
     }
-    if (eaten) this._event('orbitalEat', p.x, p.y, eaten);
+    if (eaten) {
+      this._growChain(GHOST_CHAIN * eaten);
+      this._event('orbitalEat', p.x, p.y, eaten);
+    }
     if (reflected && p.reflector <= 0) this._event('reflectorDown', p.x, p.y, 0);
     tally.reflected = tally.eaten = 0;
   },
@@ -128,6 +131,7 @@ export const defence = {
         }
       }
     }
+    if (eaten) this._growChain(FLAK_CHAIN * eaten);
     this._screened(eaten, first);
   },
   _torpedoBow() {

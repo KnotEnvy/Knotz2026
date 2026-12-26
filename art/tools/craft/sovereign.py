@@ -9,7 +9,6 @@ import aseio
 import palette
 
 ART = palette.ART
-RAMPS = {**palette.RAMPS, **palette.load("sector6"), **palette.load("title"), **palette.load("atlas"), **palette.FLEET}
 KEY = {
     **{str(i): ("chrome", i) for i in range(6)},
     **{k: ("azure", i) for i, k in enumerate("stuvw")},
@@ -25,7 +24,7 @@ KEY = {
     **{f"c{i}": ("cloud", i) for i in range(4, 8)},
     "rf": ("reef", 3), "jg": ("jungle", 2), "ox": ("oxblood", 4),
 }
-COLOURS = [(f"{ramp} {i}", c) for ramp in sorted({r for r, _ in KEY.values()}) for i, c in enumerate(RAMPS[ramp])]
+COLOURS = [(f"{ramp} {i}", c) for ramp in sorted({r for r, _ in KEY.values()}) for i, c in enumerate(palette.RAMPS[ramp])]
 SIZE, PIVOT = (256, 220), (128, 116)
 HALF, SPRING, SILL = 36, -40, 52
 ARC, REACH = 16, 52
@@ -66,7 +65,7 @@ class Sheet:
     def put(self, x, y, key, layer="hull"):
         x, y = int(round(x)) + self.pivot[0], int(round(y)) + self.pivot[1]
         if 0 <= x < self.w and 0 <= y < self.h:
-            self.layers[layer][y, x] = (0, 0, 0, 0) if key == "-" else (*RAMPS[KEY[key][0]][KEY[key][1]], 255)
+            self.layers[layer][y, x] = (0, 0, 0, 0) if key == "-" else (*palette.RAMPS[KEY[key][0]][KEY[key][1]], 255)
 
     def lamp(self, x, y, key):
         self.put(x, y, key)
@@ -119,12 +118,12 @@ def noise(x, y, seed=0):
     return ((n ^ (n >> 16)) & 0xffff) / 65535
 
 
-def span(y, grow=0):
+def span(y):
     """Half the width of the pointed glass on one row, or less than nothing above its point."""
     if y >= SPRING:
-        return HALF + grow
+        return HALF
     rise = SPRING - y
-    return math.sqrt((REACH + grow) ** 2 - rise * rise) - ARC if rise < REACH + grow else -1
+    return math.sqrt(REACH ** 2 - rise * rise) - ARC if rise < REACH else -1
 
 
 def arch(s, grow=0, low=SILL):
@@ -133,8 +132,8 @@ def arch(s, grow=0, low=SILL):
     return (np.abs(s.x + .5) <= half) & (s.y <= low) & (rise < REACH + grow)
 
 
-def within(x, y, grow=0):
-    return y <= SILL and abs(x + .5) <= span(y, grow)
+def within(x, y):
+    return y <= SILL and abs(x + .5) <= span(y)
 
 
 def day(x, y, frame=0, sheen=None):

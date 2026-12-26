@@ -5,7 +5,7 @@ import forge
 from forge import Model, SPINE, rect
 
 
-def hull(m, outline, height, part="side", ramp="timber", deck="timber", inset=.16, layer="hull", floor=None, base=3.0):
+def hull(m, outline, height, part="side", ramp="timber", deck="timber", inset=.16, floor=None, base=3.0):
     """An open or decked small-craft hull with a wet strake under the waterline."""
     outline = np.asarray(outline, float)
     top = outline * [1, 1]

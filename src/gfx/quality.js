@@ -1,11 +1,11 @@
 const LONG = 24;
 const WINDOW = 75;
 const PAUSED = 400;
+const LOWEST = 2;
 const middle = list => [...list].sort((a, b) => a - b)[list.length >> 1];
 
 export class Quality {
-  constructor(lowest = 2) {
-    this.lowest = lowest;
+  constructor() {
     this.level = 0;
     this.locked = false;
     this.gaps = [];
@@ -32,7 +32,7 @@ export class Quality {
     this.gaps.length = 0;
     if (long > 0.2) {
       if (this.level === 0) this.first = usual;
-      if (this.level < this.lowest) {
+      if (this.level < LOWEST) {
         if (this.sinceRise < 10000) this.patience = Math.min(240000, this.patience * 2);
         this.set(this.level + 1);
       } else if (even > 0.92 && usual > this.first * 0.92) {
