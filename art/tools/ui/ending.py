@@ -164,140 +164,52 @@ FAR_CLOUD = [c("cloud", 4), c("cloud", 4), c("cloud", 4), c("cloud", 4), c("clou
 
 
 NIGHT_CLOUD = [c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 0), c("cloud", 1), c("cloud", 1), c("dawn", 0)]
-FAR_STORM = """
-195 172 c29
-196 156 c51
-196 238 c15
-197 140 s68
-197 232 s19 c7
-198 124 s85
-198 232 s24 c6
-199 110 s99
-199 232 s26 c6
-200 96 r17
-200 122 s87
-200 232 s27 c6
-201 86 r55 s67
-201 232 s26 c5
-202 74 r93 s40
-202 232 r15 s10 c3
-203 68 r139
-203 232 r23 s2
-204 80 r127
-204 232 m12 r8
-205 58 r13
-205 78 r129
-205 240 m9
-206 92 m16 r99
-207 100 m28 r79
-208 110 m9
-208 124 m24 r59
-209 136 m30 r41
-210 140 m7
-210 154 m24 r29
-211 166 m22 r19
-212 172 m6
-212 182 m25
-213 188 m19
-214 192 m4
-214 198 m9
-215 200 m7
-188 217 s2 c3
-189 215 s5 c4
-190 213 s9 c3
-191 212 s11 c3
-192 211 s13 c2 s2 c2
-193 210 s15 c1 s3 c3
-194 209 s21 c3
-195 208 s23 c3
-196 207 s3 r5 s17 c3
-197 206 s2 r9 s15 c3
-198 206 r13 s14 c3
-199 205 r17 s12 c2
-200 205 r20 s9 c2
-201 204 r23 s8 c1
-202 203 r26 s6
-203 202 r28 s4
-204 202 r22 m7 s2
-205 203 r23 m5 s4 c2
-206 202 r26 m3 s6 c3
-207 202 r28 s8 c3
-208 202 r29 s8 c2
-209 203 r29 s7 c1
-210 203 r30 s5
-211 203 r26 m6 s3 c2
-212 204 r26 m5 s5 c4
-213 204 r27 m3 s8 c5
-214 205 r28 s10 c6
-215 205 r28 s12 c6
-216 207 m4 r22 s13 c6
-217 206 m6 r21 s15 c5
-218 205 m7 r21 s15 c5
-219 204 m9 r21 s16 c4
-220 204 m10 r20 s16 c4
-221 203 m11 r21 s16 c3
-222 203 m10 r23 s15 c3
-223 203 m9 r24 s15 c2
-224 204 m8 r25 s14 c2
-225 205 m8 r25 s13 c1
-226 206 m8 r24 s12 c1
-227 207 m8 r24 s11
-228 206 m10 r23 s9
-229 204 m12 r23 s7
-230 202 m13 r24 s4
-231 201 m12 r18 m8 s3 c1
-232 200 m12 r20 m6 s5 c2
-233 199 m12 r24 m3 s6 c2
-234 199 m13 r26 s6 c1
-235 198 m15 r26 s4
-236 198 m17 r17 m7 s3 c2
-237 198 m18 r17 m6 s5 c3
-238 199 m18 r17 m3 s8 c4
-239 200 m17 r19 s10 c4
-240 201 m15 r20 s12 c3
-241 199 m15 r22 s12 c3
-242 196 m17 r24 s12 c2
-243 193 m20 r25 s11 c2
-244 191 m23 r25 s10 c1
-245 189 m27 r23 s9 c1
-246 188 m30 r22 s8
-247 187 m33 r20 s7
-248 186 m36 r17 s6
-249 186 m38 r15 s4
-250 187 m39 r12 s3
-248 176 m10
-249 170 m16
-250 166 m21
-251 164 m81
-252 168 m74
-253 172 m9
-253 186 m22
-253 214 m14
-253 232 m8
-254 190 m6
-254 204 m9
-254 222 m6
-"""
-TONE = {"m": 3, "r": 4, "s": 6, "c": 7}
+SHELF = [(142, 255, 0), (146, 251, 1), (158, 248, 1), (168, 245, 1)]
+DARK_SIDE = [(174, 240, 2), (169, 233, 2), (175, 226, 1), (179, 218, -1), (176, 212, -2)]
+UNDERSIDE = [(168, 209, 0), (150, 207, 1), (130, 205, 0), (110, 204, 0), (96, 203, 0)]
+CROWN = [(104, 201, 0), (128, 199, 1), (156, 196, 1), (182, 194, 2), (204, 191, 3), (224, 189, 3), (242, 191, 2), (256, 195, 1), (264, 200, 0)]
+LIP = [(260, 204, -1), (254, 207, -1)]
+LIT_SIDE = [(256, 212, 3), (262, 219, 3), (258, 227, 3), (264, 234, 3), (262, 242, 2), (266, 246, 1)]
+TOE = [(274, 249, 1), (280, 253, 0), (278, 255, 0)]
+CRESTS = [
+    ([(236, 216, 2), (246, 211, 3), (256, 212, 0)], [3, 7, 0], [0, 2, 0]),
+    ([(214, 232, 2), (226, 224, 3), (242, 222, 3), (256, 226, 2), (262, 232, 0)], [3, 8, 11, 8, 0], [0, 1, 2, 2, 0]),
+    ([(186, 240, 2), (198, 233, 3), (212, 234, 0)], [2, 5, 0], [0, 1, 0]),
+    ([(232, 246, 2), (244, 240, 3), (258, 241, 2), (266, 246, 0)], [2, 5, 6, 0], [0, 2, 1, 0]),
+]
+SHADED = [(178, 236, 2), (186, 230, 2), (194, 233, 0)]
+STREAKS = [(62, 203, 22), (78, 201, 14), (70, 205, 9), (48, 204, 8)]
+VEILS = [(160, 9, 6, 0), (170, 14, 13, 1), (176, 5, 13, 0), (190, 4, 8, 1), (202, 16, 13, 1), (208, 6, 13, 0), (226, 3, 10, 1), (238, 12, 13, 1), (244, 4, 13, 0), (258, 7, 7, 1)]
 
 
 def remnant(state):
-    """The storm of the title, a long way off and leaving: the same tower, lit now on the side the sun is, the anvil
-    drawn out behind it in sheets the way it goes. It keeps the warmth it had."""
-    step = np.full((H, W), -1)
-    for y, x, *runs in (line.split() for line in FAR_STORM.split("\n") if line):
-        x = int(x)
-        for tone, length in ((TONE[run[0]], int(run[1:])) for run in runs):
-            step[int(y), x:x + length] = tone
-            x += length
+    """The storm of the title, a long way off and leaving: a broad tower with two shoulders standing on a low shelf, lit
+    on the side the sun is, its anvil drawn out behind it downwind, rain hanging under it in veils. It keeps the warmth
+    it had."""
+    t = Tones(W, H)
+    whole = t.mass(4, SHELF + DARK_SIDE + UNDERSIDE + CROWN + LIP + LIT_SIDE + TOE)
+    t.cap(3, DARK_SIDE, (1, 0), whole, [16, 18, 15, 10, 7])
+    t.cap(3, UNDERSIDE, (0, -1), whole, [5, 4, 3, 2, 0])
+    t.cap(3, LIP + LIT_SIDE[:1], (0, -1), whole, [2, 3, 0])
+    t.cap(4, SHADED, (0, 1), [3], [2, 4, 0])
+    t.cap(6, CROWN, (0, 1), whole, [1, 2, 3, 4, 6, 8, 8, 6, 3])
+    t.cap(6, LIT_SIDE, (-1, .15), whole, [4, 7, 5, 8, 5, 3])
+    for crest, falls, heads in CRESTS:
+        t.cap(6, crest, (-.2, 1), whole, falls)
+        t.heads(7, [(*anchor, reach) for anchor, reach in zip(crest, heads)], (-.2, 1), whole)
+    t.heads(7, [(*anchor, reach) for anchor, reach in zip(CROWN, [0, 0, 0, 1, 2, 3, 3, 2, 0])], (0, 1), whole)
+    t.cap(6, SHELF[1:] + DARK_SIDE[:1], (0, 1), whole, [0, 1, 1, 0])
+    t.runs(4, STREAKS)
+    step = t.step
+    step[(step >= 0) & (YY > 252)] = 3
     a = Art(W, H)
     day = state == "landfall"
     for k in range(8):
         a.mask(step == k, (FAR_CLOUD if day else NIGHT_CLOUD)[k])
-    lean = (XX - (YY - 254) * .5).astype(int)
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 196) & (lean < 246), c("morning", 3) if day else c("cloud", 1))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean >= 209) & (lean < 232), c("morning", 2) if day else c("cloud", 0))
-    a.mask((YY > 254) & (YY < HORIZON) & (lean == 239), c("morning", 2) if day else c("cloud", 0))
+    lean = (XX - (YY - 255) * .5).astype(int)
+    for x, wide, long, dense in VEILS:
+        tone = (c("morning", 2) if day else c("cloud", 0)) if dense else (c("morning", 3) if day else c("cloud", 1))
+        a.mask((YY > 254) & (YY < min(HORIZON, 255 + long)) & (lean >= x) & (lean < x + wide), tone)
     return a
 
 
@@ -559,34 +471,44 @@ def cape(frame=0):
 SHORE = line([(286, 269), (536, 269), (540, 274), (566, 274), (612, 275), (640, 275), (694, 280), (696, 287), (740, 296), (790, 310), (840, 328), (880, 346)])
 FAIR = {3: c("slate", 3), 4: c("slate", 4), 5: c("morning", 4), 6: c("ivory", 4), 7: c("ivory", 5)}
 DARK = {3: c("cloud", 0), 4: c("cloud", 0), 5: c("cloud", 1), 6: c("cloud", 2), 7: c("cloud", 2)}
-CUMULUS = [  # outline from the left end of the flat base over the top; how far the cream and the pale reach in from each anchor; the lit heads
-    ([(712, 104, 0), (716, 99, 3), (722, 95, 3), (728, 90, 4), (736, 85, 3), (741, 80, 5), (751, 74, 5), (763, 71, 5), (775, 74, 3), (781, 78, 4), (790, 82, 3), (796, 87, 4),
-      (805, 91, 3), (812, 95, 3), (819, 99, 2), (824, 104, 0)],
-     [0, 10, 14, 16, 18, 18, 16, 14, 10, 8, 6, 4, 3, 2, 1, 0], [0, 16, 22, 26, 28, 28, 26, 24, 20, 16, 12, 9, 6, 4, 2, 0], [0, 2, 3, 3, 2, 4, 4, 3, 0, 2, 0, 0, 0, 0, 0, 0]),
-    ([(300, 192, 0), (303, 188, 2), (307, 186, 3), (313, 183, 3), (319, 180, 4), (327, 178, 3), (333, 180, 3), (338, 183, 2), (342, 185, 3), (348, 188, 2), (352, 192, 0)],
-     [0, 1, 2, 4, 6, 8, 8, 7, 6, 4, 0], [0, 3, 5, 8, 11, 12, 12, 10, 8, 5, 0], [0, 0, 0, 0, 2, 3, 2, 2, 2, 1.5, 0]),
-    ([(282, 240, 0), (285, 237, 2), (289, 235, 3), (295, 233, 3), (301, 234, 2), (305, 236, 2), (309, 238, 1), (311, 240, 0)],
-     [0, 1, 2, 4, 5, 4, 3, 0], [0, 2, 4, 6, 7, 6, 4, 0], [0, 0, 0, 2, 2, 1.5, 0, 0]),
-    ([(412, 250, 0), (415, 248, 2), (419, 246, 2), (424, 244, 3), (429, 245, 2), (433, 247, 2), (437, 250, 0)], [0, 1, 3, 4, 4, 3, 0], [0, 2, 5, 6, 5, 4, 0], [0, 0, 1.5, 2, 1.5, 0, 0]),
-    ([(36, 186, 0), (39, 183, 2), (43, 181, 3), (49, 178, 3), (55, 175, 4), (63, 174, 3), (69, 177, 3), (74, 180, 2), (78, 182, 3), (83, 184, 1), (86, 186, 0)],
-     [0, 1, 2, 4, 6, 8, 7, 6, 5, 3, 0], [0, 3, 5, 8, 11, 12, 11, 9, 7, 4, 0], [0, 0, 0, 0, 2, 3, 2, 2, 2, 0, 0]),
-    ([(216, 124, 0), (219, 121, 2), (223, 119, 3), (229, 116, 3), (236, 114, 3), (242, 116, 2), (246, 118, 3), (251, 120, 2), (255, 122, 1), (258, 124, 0)],
-     [0, 1, 2, 4, 6, 6, 5, 4, 2, 0], [0, 2, 4, 7, 9, 9, 8, 6, 3, 0], [0, 0, 0, 2, 3, 2, 2, 1.5, 0, 0]),
+CUMULUS = [  # over the top from the left end, back along the base; how far the pale and the cream reach in from each top anchor; the lit heads; the shade under it
+    ([(708, 103, 0), (712, 98, 2), (717, 93, 3), (722, 86, 3), (728, 79, 4), (736, 72, 4), (746, 68, 4), (756, 70, 3), (762, 76, 2), (766, 82, -1), (774, 84, 3), (784, 82, 3),
+      (794, 85, 3), (802, 90, 2), (811, 94, 3), (820, 98, 2), (830, 101, 1), (838, 104, 0)],
+     [(826, 106, 0), (806, 105, 0), (790, 107, 0), (770, 106, 0), (748, 107, 0), (728, 105, 0), (716, 106, 0)],
+     [0, 8, 14, 20, 24, 26, 24, 18, 10, 6, 10, 12, 10, 8, 6, 4, 2, 0], [0, 4, 8, 12, 15, 16, 14, 9, 4, 2, 5, 6, 5, 3, 2, 1, 0, 0],
+     [0, 2, 3, 3, 3, 4, 3, 2, 0, 0, 2, 3, 2, 0, 0, 0, 0, 0], 2),
+    ([(296, 190, 0), (302, 188, 1), (310, 186, 2), (318, 187, 1), (326, 184, 2), (336, 185, 1), (344, 183, 2), (352, 185, 2), (358, 187, 1), (366, 189, 0)],
+     [(358, 191, 0), (344, 190, 0), (330, 192, 0), (316, 191, 0), (304, 192, 0)],
+     [0, 2, 3, 3, 4, 4, 5, 4, 3, 0], [0, 0, 1, 1, 2, 2, 3, 2, 1, 0], [0, 0, 0, 0, 1.5, 0, 2, 1.5, 0, 0], 1),
+    ([(34, 186, 0), (37, 182, 2), (42, 179, 3), (48, 178, 2), (53, 181, 2), (57, 185, 0)], [(50, 187, 0), (42, 186, 0)],
+     [0, 2, 4, 5, 3, 0], [0, 1, 2, 3, 2, 0], [0, 0, 2, 2, 0, 0], 1),
+    ([(54, 189, 0), (58, 184, 2), (63, 180, 3), (70, 176, 3), (78, 175, 3), (84, 178, 3), (89, 182, 2), (93, 186, 1), (96, 189, 0)], [(86, 191, 0), (72, 190, 0), (62, 191, 0)],
+     [0, 2, 4, 7, 9, 8, 6, 3, 0], [0, 1, 2, 4, 6, 5, 4, 2, 0], [0, 0, 0, 2, 3, 2, 2, 0, 0], 1),
+    ([(214, 123, 0), (219, 121, 1), (226, 120, 2), (232, 118, 1), (237, 113, 3), (244, 109, 3), (251, 111, 3), (256, 116, 2), (260, 121, 1), (263, 124, 0)],
+     [(254, 126, 0), (240, 125, 0), (226, 126, 0)],
+     [0, 1, 2, 3, 6, 9, 8, 5, 2, 0], [0, 0, 1, 2, 4, 6, 5, 3, 1, 0], [0, 0, 0, 0, 2, 3, 2, 2, 0, 0], 1),
+    ([(280, 239, 0), (286, 237, 1), (294, 236, 1), (300, 234, 2), (306, 236, 1), (313, 238, 0)], [(304, 240, 0), (292, 239, 0)],
+     [0, 1, 2, 3, 2, 0], [0, 0, 1, 2, 1, 0], [0, 0, 0, 0, 0, 0], 1),
+    ([(410, 250, 0), (414, 247, 2), (420, 246, 1), (425, 244, 2), (431, 246, 2), (436, 249, 0)], [(428, 251, 0), (418, 250, 0)],
+     [0, 1, 2, 3, 2, 0], [0, 0, 1, 2, 1, 0], [0, 0, 0, 1.5, 0, 0], 1),
 ]
-BILLOWS = [([(742, 93, 2), (741, 87, 3), (746, 83, 0)], [1, 3, 0]), ([(768, 85, 2), (770, 80, 3), (776, 78, 0)], [1, 3, 0])]
-FRONT = [(778, 97, 3), (783, 91, 4), (792, 89, 3), (800, 92, 0)]
+SHREDS = [(284, 190, 9), (288, 188, 5), (369, 188, 8), (373, 190, 6), (317, 238, 6), (268, 238, 7), (842, 103, 9), (848, 101, 5), (200, 124, 8)]
+BILLOWS = [([(728, 92, 2), (727, 86, 3), (732, 81, 0)], [1, 3, 0]), ([(744, 84, 2), (746, 78, 3), (752, 75, 0)], [1, 3, 0])]
+FRONT = [(752, 97, 3), (760, 90, 4), (772, 88, 3), (782, 93, 0)]
 
 
 def cumulus(state):
-    """Fair-weather cloud, flat underneath: morning cream on the side the sun stands to it, cool in its shade."""
+    """Fair-weather cloud, each its own shape: morning cream on the side the sun stands to it, cool in its shade and
+    darker under its base."""
     t = Tones(W, H)
-    for shape, cream, pale, heads in CUMULUS:
-        away = (.85 if shape[0][0] > SUN[0] else -.85, .5)
-        whole = t.mass(4, shape)
-        t.cap(5, shape, away, whole, pale)
-        t.cap(6, shape, away, whole, cream)
-        t.heads(7, [(*anchor, reach) for anchor, reach in zip(shape, heads)], away, whole)
-        t.runs(3, [(shape[0][0] + 1, shape[0][1] - 1, shape[-1][0] - shape[0][0] - 2)], whole)
+    for top, base, pale, cream, heads, under in CUMULUS:
+        away = (.85 if top[0][0] > SUN[0] else -.85, .5)
+        whole = t.mass(4, top + base)
+        t.cap(5, top, away, whole, pale)
+        t.cap(6, top, away, whole, cream)
+        t.heads(7, [(*anchor, reach) for anchor, reach in zip(top, heads)], away, whole)
+        t.cap(3, top[-1:] + base + top[:1], (0, -1), whole, [0] + [under] * len(base) + [0])
+    t.runs(4, SHREDS)
     for crest, falls in BILLOWS:
         t.cap(5, crest, (-.85, -.5), [6, 7], falls)
     t.cap(5, FRONT, depths=[5, 9, 8, 0], on=[4])
@@ -680,9 +602,8 @@ def sea(frame, state, mirror):
     else:
         a.remap(NIGHT)
         a.remap(SEA_NIGHT)
-        path = spread(XX + jitter * 6, depth)
-        lamps.mask((flake >= 2) & (depth < .42) & (YY > HORIZON), c("violet", 2))
-        lamps.mask((path > .7) & (depth < .12) & (shape >= 0) & (YY > HORIZON), c("violet", 3))
+        for dy, dx, length in GLINT[:(PULSE[frame] + 5) // 6]:
+            lamps.rect(SIGNAL + dx, HORIZON + dy, length, 1, c("violet", 2) if dy < 3 else c("violet", 1))
     surf = shoal & (out < .16 + .05 * np.sin(XX / 5 + frame * 1.6)) & ((XX + frame * 3) % 19 > 4)
     a.mask(surf, c("foam", 2) if day else c("dawn", 2))
     comb = shoal & (np.abs(out - .62 - .1 * np.sin(XX / 14 + frame * 1.6)) < .05) & ((XX * 3 + frame * 5) % 43 > 17) & (XX > 690)
@@ -730,6 +651,7 @@ def glints(lamps):
 
 BEAMS = [(188, 300, 2.0), (140, 120, 5.5), (352, 230, 2.4), (20, 70, 1.6)]
 PULSE = [44, 26, 0, 26]
+GLINT = [(1, -2, 5), (2, -1, 3), (4, -3, 6), (6, -1, 4), (9, -3, 7), (12, -2, 4), (16, -4, 7), (21, -1, 5)]
 
 
 def beacon(turn, band, land):
@@ -753,21 +675,23 @@ def beacon(turn, band, land):
 
 
 def signal(turn):
-    """Far out past where the storm stood, one cold light that is not ours, standing up from under the horizon."""
+    """Far out past where the storm stood, one cold light that is not ours, standing up from under the horizon. The
+    water carries only as much of it as stands."""
     a = Art(W, H)
     tall = PULSE[turn]
-    a.rect(SIGNAL - 1, HORIZON - 1, 3, 1, c("violet", 3))
-    a.px(SIGNAL, HORIZON - 1, c("violet", 4))
+    if not tall:
+        a.rect(SIGNAL - 1, HORIZON - 1, 3, 1, c("violet", 1))
+        return a
     for k in range(tall):
         t = k / tall
         if t > .8 and k % 2:
             continue
-        a.px(SIGNAL, HORIZON - 2 - k, c("violet", 4) if t < .45 else c("violet", 3) if t < .8 else c("violet", 2))
-    if tall > 30:
-        a.rect(SIGNAL - 5, HORIZON - 1, 11, 1, c("violet", 3))
-        a.rect(SIGNAL - 2, HORIZON - 1, 5, 1, c("violet", 4))
-        a.rect(SIGNAL - 1, HORIZON - 4, 3, 3, c("violet", 3))
-        a.rect(SIGNAL, HORIZON - 12, 1, 11, c("violet", 4))
+        if t < .3:
+            a.rect(SIGNAL - 1, HORIZON - 2 - k, 3, 1, c("violet", 1))
+        a.px(SIGNAL, HORIZON - 2 - k, c("violet", 3) if t < .3 else c("violet", 2) if t < .65 else c("violet", 1))
+    a.rect(SIGNAL - (4 if tall > 30 else 2), HORIZON - 1, 9 if tall > 30 else 5, 1, c("violet", 2))
+    a.rect(SIGNAL - 1, HORIZON - 1, 3, 1, c("violet", 3))
+    a.px(SIGNAL, HORIZON - 1, c("violet", 4))
     return a
 
 
