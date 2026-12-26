@@ -43,6 +43,7 @@ HOLES = {
         [(30, 40), (30, -8), (34, -18), (30, -25), (38, -24), (47, -27), (51, -20), (51, 40)],
         [(72, 40), (72, -6), (66, -14), (64, -27), (70, -30), (80, -35), (90, -33), (96, -27), (124, 10), (124, 40)],
         [(24, -34), (30, -36), (46, -40), (58, -41), (56, -31), (40, -28), (26, -26)],
+        [(17, 40), (17, 0), (21, -5), (25, -1), (30, -6), (30, 40)],
         [(-13, -22), (-6, -26), (2, -22), (12, -27), (15, -10), (15, 9), (4, 11), (-6, 9), (-12, 10), (-10, -6)],
     ],
 }
@@ -192,6 +193,8 @@ def skin(state="intact"):
         lv[ridge] = 5 if side < 0 else 3
         shadow = (lv >= 0) & mask(arm(side)) & (x < 19 + (RY + 24) * .12) & (RY > -24) if side > 0 else np.zeros((H, W), bool)
         lv[shadow & (lv > 3)] -= 1
+    for side in (-1, 1):
+        edged(lv, mask(flip([(11, -27), (27, -30), (22, -13), (13, -9)], side)), 5 if side < 0 else 4, shade=3)
     spine = mask(body())
     for y0 in (-22, -12, -2):
         chevron = spine & (RY >= y0 + np.abs(RX) * .6) & (RY < y0 + np.abs(RX) * .6 + 1) & (np.abs(RX) > 1)
@@ -256,7 +259,7 @@ def truss():
             mid = along(SPAR, min(x, 84)) + 3
             fold = along(FOLD, min(x, 72))
             end = feather_end(x) - 2 if x < LAST else -4 - (x - LAST) * .5
-            put(iron, p(x, top), p(x, end), "h", wing)
+            put(iron, p(x, top), p(x, end), "i", wing)
             if x < 66:
                 a, b = (mid, fold) if k % 2 else (fold, mid)
                 put(iron, p(x, a), p(x + 6, b), "h", wing)
@@ -300,6 +303,9 @@ def truss():
     trough = floor & (np.abs(RX) < 2.5) & (RY > -30) & (RY < 33)
     iron[trough] = "run"
     run[trough] = (RY[trough] + 30) * .8
+    tie = trough & (YY % 6 == 1)
+    iron[tie] = "i"
+    run[tie] = -1
     return iron, run
 
 
@@ -340,11 +346,25 @@ def frames():
             sky.paint(r, x, y, "a")
         for y, x in zip(*np.nonzero(bare & (iron != ""))):
             if iron[y, x] == "run":
-                sky.paint(r, x, y, "P" if abs(x + .5 - PIVOT[0]) > 2.5 else "Q", "glow")
+                mid = abs(x + .5 - PIVOT[0])
+                sky.paint(r, x, y, "P" if mid > 2.5 else "O" if mid > 1.5 else "Q" if (y // 2) % 3 else "P", "glow")
             else:
                 sky.paint(r, x, y, iron[y, x], "damage")
+        fittings(r, lv)
         out.append(r)
     return out
+
+
+def fittings(r, lv):
+    """Where the crew are: the bridge in the back of the head, and the gun in the root of the tail."""
+    for x, key in ((-4, "P"), (-3, "Q"), (1, "P"), (2, "O")):
+        sky.paint(r, *at(x, -55), key, "glow")
+    for x in (-2, -1, 0, 3):
+        if x != 3:
+            sky.paint(r, *at(x, -55), "h" if x else "1")
+    for (x, y), key in {(-2, 36): "j", (-1, 36): "k", (0, 36): "j", (1, 36): "i", (-2, 37): "i", (-1, 37): "j", (0, 37): "i", (1, 37): "h",
+                        (-1, 38): "g", (0, 38): "g", (-1, 39): "h", (0, 39): "g"}.items():
+        sky.paint(r, *at(x, y), key, "guns")
 
 
 def jobs(craft):
