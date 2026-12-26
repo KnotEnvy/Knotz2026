@@ -976,6 +976,8 @@ def struck(r):
 
 
 PAINT = ((-20, 842, 3.5, 44), (15, 905, 4.5, 58), (43, 856, 3, 36), (-46, 934, 3.5, 42), (-9, 986, 3, 32), (22, 1004, 2.6, 26), (-70, 880, 3, 40), (72, 930, 2.6, 34))
+FRINGE = ((886, 9, 1), (910, 6, 1), (936, 14, 2), (968, 7, 1.2), (996, 13, 1.7), (1028, 8, 1))
+KEELS = (((889, 7, 1), (916, 9, 2)), ((903, 9, 1.4),))
 CHESTS = ((16, 882, 5, 8), (-46, 816, 4, 7), (-14, 950, 4, 6), (44, 926, 4, 7))
 RUSTS = ((14, 874, 24), (-48, 809, 18), (-15, 944, 20), (42, 919, 22), (32, 846, 15), (-33, 968, 17), (-80, 800, 20), (81, 868, 16), (58, 990, 14))
 _growth = []
@@ -1024,10 +1026,12 @@ def careen(r, turn, offset, along=1.0):
             if 0 <= ran < 1 and abs(x - x0 - (rough[int(s * 3) % 1100, int(x0 + 150)] - .5) * 3) < 1.7 * (1 - ran) + .45:
                 r.ramp[py, px], level = "rust", 3 if ran < .16 else 2 if ran < .6 else 1
         up = x * high
-        for root, lane, most in ((half, 12, 15), (79, 47, 11), (-82, 83, 11)) if s < 930 else ((half, 12, 15),):
+        for root, lane, most, clumps in ((half, 12, 15, FRINGE), (79, 47, 10, KEELS[0]), (-82, 83, 10, KEELS[1])) if s < 930 else ((half, 12, 15, FRINGE),):
             hang = root - up
-            reach = most * grown * max(0., min(1., (rough[int(s * 1.1) % 1100, lane] - .3) / .4)) ** 1.3 * (.6 + .8 * rough[int(s * 3.3) % 1100, lane + 5])
-            if 0 <= hang < reach + (1.2 if root == half else 0):
+            clump, long = max(((max(0., 1 - ((s - at) / spread) ** 2), by) for at, spread, by in clumps), default=(0., 1))
+            tongue = .35 + max(0., min(1., (rough[int(s * 1.1) % 1100, lane] - .3) / .4)) ** 1.3
+            reach = most * grown * clump ** .6 * tongue * long
+            if 0 <= hang < reach + (1.2 if root == half and clump > 0 else 0):
                 r.ramp[py, px], level = "weed", (2 if lit >= 2 else 1) - (1 if hang > reach * .55 else 0)
         r.level[py, px] = max(0, min(len(palette.RAMPS[r.ramp[py, px]]) - 1, level))
 
@@ -1062,10 +1066,12 @@ def sink(n):
 PLUNGE_SIZE, PLUNGE_PIVOT = (240, 176), (116, 152)
 PLUNGE_TIMES = [50] * 6 + [70] * 4 + [60] * 9 + [70] * 5
 THIN, BODY, LIT, PALE, WHITE = ("gale", 5), ("gale", 6), ("gale", 7), ("spray", 2), ("foam", 2)
+MASSES = ((-28, 19, 6, 1.0, 10.5), (40, 11, 3, .88, 9), (-78, 9, 3, .8, 8))
+STRAYS = ((74, .74, 5.5), (12, .8, 5.5), (-54, .84, 5), (92, .6, 5))
 
 
 def wall(reach=94, tall=150, seed=61):
-    """Water thrown up along the line where she went: a white foot, fingers that break into gouts at their own heights, spray carried off by the wind, then streaks and curtains coming down from the ends inward and a low second splash where they land."""
+    """A ship's volume of sea thrown up where she went: one torn sheet along the whole line, a mass left of the middle that stands over two smaller ones, loose gouts beyond, spray carried off by the wind, then streaks and curtains coming down with the mass last and a low second splash where they land."""
     import spray
     from blast import noise
     rng = np.random.default_rng(seed)
@@ -1080,33 +1086,40 @@ def wall(reach=94, tall=150, seed=61):
     hang = .5
     pull = 2 * tall / hang ** 2
     gouts = []
-    count = 10
-    for j in range(count):
-        x = -reach + 2 * reach * (j + rng.uniform(.15, .85)) / count
+
+    def throw(x, power, fat, broken, most=34, drops=11, lands=10):
         mid = 1 - (abs(x) / reach) ** 2
-        power = (.8 + .2 * mid) * rng.uniform(.88, 1.0) * (.74 if j % 3 == 1 else 1)
-        fat = rng.uniform(5.0, 8.0)
         wait = rng.uniform(0, .05) + (1 - mid) * .03
         lean = x / reach * rng.uniform(10, 34) + rng.uniform(-9, 9)
         spell = rng.uniform(.2, .28)
-        for i in range(34):
-            k = (i * 3 // 34 + rng.uniform(0, .55)) / 3
+        for i in range(most):
+            k = (i * 3 // most + rng.uniform(0, .55)) / 3 if broken else (i + rng.uniform(.1, .9)) / most
             q = (1 - .5 * k) * rng.uniform(.92, 1.0)
-            loose = k < .3
+            loose = k < (.3 if broken else .16)
             gouts.append(dict(x=x + rng.uniform(-1, 1) * fat * (.75 if loose else .3), d=rng.uniform(-3, 3), start=wait + k * spell, speed=pull * hang * power * q,
                               size=fat * (rng.uniform(.4, .75) if loose else rng.uniform(.8, 1.1)), drift=lean * q + rng.uniform(-14, 14) * (1 if loose else .3), wind=rng.uniform(20, 60) if loose else rng.uniform(0, 14),
-                              kind="gout", top=k < .16 and power > .84))
-        for i in range(11):
+                              kind="gout", top=k < .1 and power > .84))
+        for i in range(drops):
             q = rng.uniform(.9, 1.22)
             gouts.append(dict(x=x + rng.uniform(-5, 5), d=rng.uniform(-3, 3), start=wait + rng.uniform(0, .08), speed=pull * hang * power * q, size=rng.uniform(.8, 1.5), drift=lean + rng.uniform(-26, 26),
                               wind=rng.uniform(90, 190), kind="drop", top=True))
         land = wait + 2 * hang * power * .7
-        for i in range(10):
+        for i in range(lands):
             gouts.append(dict(x=x + rng.uniform(-12, 12), d=rng.uniform(-4, 5), start=land + rng.uniform(-.04, .2), speed=pull * rng.uniform(.08, .2), size=rng.uniform(2.2, 4.6), drift=rng.uniform(-30, 30),
                               wind=rng.uniform(0, 26), kind="gout", top=False))
+
+    for x, spread, count, power, fat in MASSES:
+        for j in range(count):
+            off = (j + rng.uniform(.2, .8)) / count * 2 - 1
+            throw(x + off * spread, power * (1 - .2 * off * off) * rng.uniform(.93, 1), fat * rng.uniform(.85, 1.15), False)
+    for x, power, fat in STRAYS:
+        throw(x, power * rng.uniform(.92, 1), fat, True)
+    for j in range(24):
+        x = -reach + 2 * reach * (j + rng.uniform(.2, .8)) / 24
+        throw(x, rng.uniform(.55, .66) * (.82 + .18 * (1 - (x / reach) ** 2)), rng.uniform(6, 8.5), False, 20, 3, 5)
     for i in range(30):
         x = -reach - 8 + (2 * reach + 16) * (i + rng.uniform(.2, .8)) / 30
-        gouts.append(dict(x=x, d=rng.uniform(-2, 4), start=rng.uniform(0, .05), speed=pull * rng.uniform(.04, .085), size=rng.uniform(5.5, 8), drift=rng.uniform(-6, 6), wind=0, kind="foot", top=False,
+        gouts.append(dict(x=x, d=rng.uniform(-2, 4), start=rng.uniform(0, .05), speed=pull * rng.uniform(.04, .085), size=rng.uniform(4.5, 6.5), drift=rng.uniform(-6, 6), wind=0, kind="foot", top=False,
                           again=rng.uniform(.2, .34)))
     images, now = [], 0
     for ms in PLUNGE_TIMES:
@@ -1163,23 +1176,29 @@ def wall(reach=94, tall=150, seed=61):
         high = np.clip(-p.y / 100, 0, 1)
         torn = .62 + (fray - .5) * .85 + (lace - .5) * .35
         rags = np.roll(rent, int((t - .5) * 150 * scale), axis=0)
-        rising = up > torn * (1 + high * .8 + high * (.5 + min(1, t / .5) * 1.6) * np.clip(.66 - rags, 0, 1) * 6)
-        curtain = (down > torn * 1.1) & (slits + (fray - .5) * .3 > .34) & (rags + (lace - .5) * .5 > .34) & ~rising
-        p.paint(curtain, THIN)
-        p.paint(curtain & (down > torn * 1.9) & (slits > .46), BODY)
-        p.paint(curtain & (down > torn * 3.4) & (slits > .6), LIT)
+        rising = up > torn * (1 + high * .35 + high * (.3 + min(1, t / .5) * 1.5) * np.clip(.66 - rags, 0, 1) * 4.5)
+        tear = np.clip((t - .55) / .45, 0, 1)
+        falls = (np.minimum(down, 3) > torn * (1.2 + tear * (np.clip(.66 - rags, 0, 1) * 9 + high * 2.5))) & ~rising
+        veil = (down > torn * .8) & (slits + (fray - .5) * .3 > .5) & ~rising & ~falls
+        p.paint(veil, THIN)
+        p.paint(falls, BODY)
+        whole = falls | rising
+        p.paint(falls & ~np.roll(whole, -int(1.6 * scale), axis=1), THIN)
+        p.paint(falls & np.roll(whole, -int(1.6 * scale), axis=1) & (np.roll(down, (int(2.4 * scale), int(2.4 * scale)), axis=(0, 1)) < down * .62), LIT)
         p.paint(rising, BODY)
         lee = rising & ~np.roll(rising, -int(1.6 * scale), axis=1)
         sunny = rising & (np.roll(up, (int(2.4 * scale), int(2.4 * scale)), axis=(0, 1)) < up * .62) & ~lee
+        p.paint(rising & (rags + (lace - .5) * .3 < .34) & (-p.y > 20), THIN)
         p.paint(lee, THIN)
         p.paint(sunny, LIT)
         p.paint(rising & ~lee & (-p.y < 18 + (lace - .5) * 16), PALE)
-        p.paint(rising & (crown > torn * 1.2) & ~lee, PALE)
-        p.paint(rising & (crown > torn * 2.6) & ~lee & (fray > .4), WHITE)
+        p.paint(rising & (crown > torn * 1.6) & ~lee, PALE)
+        p.paint(rising & (crown > torn * 3.0) & ~lee, WHITE)
         low = np.clip(1 - (-p.y - 3) / 14, 0, 1)
-        churn = foot + up * low * .8 > torn * 1.05
+        dense = np.minimum(up, 1.5) * low
+        churn = foot + dense * .5 > torn * 1.05
         p.paint(churn, PALE)
-        p.paint(churn & (foot + up * low * .6 > torn * 2.0) & (fray > .36), WHITE)
+        p.paint(churn & (foot + dense * .3 > torn * 1.9), WHITE)
         images.append(p.image())
     return images
 

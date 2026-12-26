@@ -58,15 +58,15 @@ export function rule(layer, kind, x, y, width) {
   for (let k = 0; k < width; k += 16) piece(layer, DIVIDER, index, 0, 0, Math.min(16, width - k), 5, x + k, y);
 }
 
-export function graticule(layer, x, y, w, h) {
-  layer.rect(0, 0, w, h, table[1]);
+export function graticule(layer, x, y, w, h, from = 0) {
+  layer.rect(from, 0, w, h, table[1]);
   const left = (((x + 24) % 48) + 48) % 48, top = (((y + 18) % 48) + 48) % 48;
-  for (let i = left; i < w; i += 48) layer.rect(i, 0, 1, h, table[2]);
-  for (let i = top; i < h; i += 48) layer.rect(0, i, w, 1, table[2]);
+  for (let i = left; i < w; i += 48) layer.rect(from + i, 0, 1, h, table[2]);
+  for (let i = top; i < h; i += 48) layer.rect(from, i, w, 1, table[2]);
   for (let i = left; i < w; i += 48)
     for (let j = top; j < h; j += 48) {
-      layer.rect(i - 2, j, 5, 1, table[3]);
-      layer.rect(i, j - 2, 1, 5, table[3]);
+      layer.rect(from + i - 2, j, 5, 1, table[3]);
+      layer.rect(from + i, j - 2, 1, 5, table[3]);
     }
 }
 

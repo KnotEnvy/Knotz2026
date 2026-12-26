@@ -28,7 +28,6 @@ export class Screen {
   constructor(canvas) {
     this.canvas = canvas;
     this.field = { x: 0, y: 0, w: 1, h: 1 };
-    this.css = { x: 0, y: 0, w: 1, h: 1 };
     this.scale = 1;
   }
 
@@ -44,28 +43,14 @@ export class Screen {
       canvas.width = wide;
       canvas.height = tall;
     }
-    if (box.scale) {
-      this.scale = box.scale;
-      this.around = { x: box.x, y: box.y, w: box.w, h: box.h };
-      const x = Math.round(box.x * box.scale), y = Math.round(box.y * box.scale), fw = Math.round(w * box.scale),
-        fh = Math.round(h * box.scale);
-      Object.assign(this.field, { x, y, w: fw, h: fh });
-      Object.assign(this.css, { x: x / ratio, y: y / ratio, w: fw / ratio, h: fh / ratio });
-      return;
-    }
-    const home = canvas.getBoundingClientRect(), room = Math.min(box.width / w, box.height / h) * ratio, whole = Math.floor(room);
-    this.scale = whole >= 1 && whole / room > 0.9 ? whole : Math.max(0.25, room);
-    const fw = Math.round(w * this.scale), fh = Math.round(h * this.scale);
-    const x = Math.round((box.left - home.left + box.width / 2) * ratio - fw / 2),
-      y = Math.round((box.top - home.top + box.height / 2) * ratio - fh / 2);
-    Object.assign(this.field, { x, y, w: fw, h: fh });
-    Object.assign(this.css, { x: home.left + x / ratio, y: home.top + y / ratio, w: fw / ratio, h: fh / ratio });
-    this.around = {
-      x: Math.ceil(x / this.scale),
-      y: Math.ceil(y / this.scale),
-      w: Math.ceil(wide / this.scale) + 1,
-      h: Math.ceil(tall / this.scale) + 1,
-    };
+    this.scale = box.scale;
+    this.around = { x: box.x, y: box.y, w: box.w, h: box.h };
+    Object.assign(this.field, {
+      x: Math.round(box.x * box.scale),
+      y: Math.round(box.y * box.scale),
+      w: Math.round(w * box.scale),
+      h: Math.round(h * box.scale),
+    });
   }
 
   beside() {

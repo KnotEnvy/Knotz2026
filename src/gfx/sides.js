@@ -1,9 +1,10 @@
 import { art, arts } from './core/atlas.js';
-import { PAD, keycap, measure, paragraph, write } from './core/text.js';
+import { PAD, keycap, measure, paragraph, wrap, write } from './core/text.js';
 import { amber, brass, graticule, ivory, neatline, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
 import { bossWarningProgress } from '../timeline.js';
-import { SECTORS, comma, sectorAt, two } from '../campaign.js';
+import { actAt, SECTORS, STAGES, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
+import { flightTime } from '../progress.js';
 import { flank, WIDE } from '../ui/layout.js';
 import { deckKey, drawDeck } from './deck.js';
 
@@ -16,28 +17,42 @@ const BADGES = arts(
   'ui/badge_',
   SECTORS.slice(1).map(s => s.badge),
 );
+const PICKUPS = ['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector'].map(name => art('fx/pickup_' + name));
+const OUTER = 128, VAST = 1020;
 const BARE = { shade: null };
 
-function chartPlate(layer, stage, x, y, progress) {
+function chartPlate(layer, stage, x, y, progress, small) {
   const [print, route, inked] = PLATES[stage] || PLATES[1], label = two(stage) + ' ' + sectorAt(stage).name,
     stop = Math.round(progress * (inked.length - 1));
   panel(layer, 'chart', x, y, 211, 267);
   place(layer, print, Math.min(stop, print.length - 1), x + 14, y + 14);
   place(layer, route, Math.min(stop, route.length - 1), x + 14, y + 14);
   if (progress > 0) place(layer, inked, stop, x + 14, y + 14);
+  if (small) {
+    write(layer, label, x + 2, y + 408, { size: 'display', depth: 2 });
+    return;
+  }
   const w = measure(label) + 10;
   layer.rect(x + 17, y + 15, w, 15, PAPER);
   layer.outline(x + 17, y + 15, w, 15, INK);
   write(layer, label, x + 22, y + 20, { ...BARE, tint: INK });
 }
 
-function stores(layer, x, y, wide, p) {
+function stores(layer, x, y, wide, p, small) {
   const tight = (232 - wide) / 20, pad = 12 - Math.round(6 * tight), pitch = 108 - Math.round(8 * tight);
   const cells = [
     ['POWER', p.level], ['ESCORTS', p.escorts], ['SIDEWINDER', p.sidewinder], ['SIGNATURE', p.signature], ['SHIELD', p.shield],
     ['REFLECTOR', Math.ceil(p.reflector || 0)],
   ];
   panel(layer, 'board', x, y, wide, 115);
+  if (small) {
+    cells.forEach(([, value], k) => {
+      const cx = x + 22 + (k % 3) * 68, cy = y + 24 + Math.floor(k / 3) * 44;
+      layer.whole(PICKUPS[k], 0, cx + 7, cy + 9);
+      write(layer, String(value || 0), cx + 21, cy + 2, { size: 'display', depth: 2, tint: value ? ivory[5] : slate[2] });
+    });
+    return;
+  }
   cells.forEach(([label, value], k) => {
     const cx = x + pad + (k % 2) * pitch, cy = y + 12 + (k >> 1) * 31;
     named(layer, label, cx, cy + 3, 66);
@@ -60,32 +75,37 @@ function drum(layer, digits, x, y, tint) {
   });
 }
 
-function instruments(layer, x, y, wide, p) {
+function instruments(layer, x, y, wide, p, small) {
   const ready = p.wake >= 0.5, resting = p.rollCooldown > 0;
   panel(layer, 'board', x, y, wide, 115);
   x -= Math.round((232 - wide) * 0.3);
   place(layer, FACE, 0, x + 10, y + 10);
   place(layer, NEEDLE, Math.round(Math.min(1, p.wake) * 32), x + 10, y + 10);
   place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 46);
-  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, {
-    tint: resting ? slate[3] : ready ? amber[3] : ivory[4],
-  });
+  const tint = resting ? slate[3] : ready ? amber[3] : ivory[4];
+  if (small) {
+    write(layer, 'ROLL', x + 132, y + 37, { size: 'display', depth: 2, tint });
+    write(layer, resting ? 'COOLING' : ready ? 'CHARGED' : 'READY', x + 132, y + 56, { size: 'display', depth: 2, tint });
+    return;
+  }
+  write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, { tint });
 }
+
+const keyRows = special => [
+  [[...'WASD'].map(keycap).join(' '), 'MOVE'],
+  [keycap('SPACE'), 'FIRE'],
+  [keycap('SHIFT'), 'FOCUS'],
+  [keycap('C'), 'ROLL'],
+  [keycap('X'), special],
+  [keycap('ESC'), 'PAUSE'],
+];
 
 function controls(layer, x, y, wide, special) {
   const right = x + wide - 15, across = wide - 27;
   panel(layer, 'paper', x, y, wide, wide < 232 ? 203 : 192);
   write(layer, 'CONTROLS', x + 12, y + 10, { ...BARE, tint: INK });
   rule(layer, 'double', x + 12, y + 20, across);
-  const rows = [
-    [[...'WASD'].map(keycap).join(' '), 'MOVE'],
-    [keycap('SPACE'), 'FIRE'],
-    [keycap('SHIFT'), 'FOCUS'],
-    [keycap('C'), 'ROLL'],
-    [keycap('X'), special],
-    [keycap('ESC'), 'PAUSE'],
-  ];
-  rows.forEach(([keys, label], k) => {
+  keyRows(special).forEach(([keys, label], k) => {
     write(layer, keys, x + 12, y + 32 + k * 17, { ...BARE, size: 'text', tint: INK });
     write(layer, label, right, y + 33 + k * 17, { ...BARE, align: 1, tint: INK_SOFT });
   });
@@ -96,6 +116,26 @@ function controls(layer, x, y, wide, special) {
     tint: INK_SOFT,
   });
   paragraph(layer, 'Graze shots to fill WAKE. Past the red mark, the roll is charged.', x + 12, y + 158, across, { ...BARE, tint: INK });
+}
+
+function phaseCard(layer, x, y, wide, { stage, boss, _transition: fallen }) {
+  const { badge, flagship, phases } = sectorAt(stage), emblem = BADGES[badge], phase = boss ? boss.phase : fallen > 0 ? 4 : 0;
+  panel(layer, 'paper', x, y, wide, 96);
+  place(layer, emblem, tagged(emblem, 'met'), x + 10, y + 9);
+  write(layer, flagship.replace(/^THE /, ''), x + 41, y + 14, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
+  rule(layer, 'pencil', x + 10, y + 39, wide - 23);
+  if (boss) {
+    wrap(phase + ' ' + phases[phase - 1], wide - 24, 'display').forEach((words, k) =>
+      write(layer, words, x + 11, y + 50 + k * 17, { ...BARE, size: 'display', tint: INK }),
+    );
+    return;
+  }
+  phases.forEach((name, k) => {
+    const cx = x + 11 + k * 34;
+    layer.outline(cx, y + 53, 26, 26, fallen > 0 ? RED : INK_SOFT);
+    write(layer, String(k + 1), cx + 13, y + 59, { ...BARE, size: 'display', align: 0.5, tint: fallen > 0 ? RED : INK_SOFT });
+    if (fallen > 0) layer.rect(cx - 2, y + 65, 30, 2, RED);
+  });
 }
 
 const filed = (game, model) => game._transition > 0 && (!model.slip || model.slip.age >= model.slip.stampAt);
@@ -110,8 +150,8 @@ function dossier(layer, x, y, wide, game, model) {
   if (!brief) write(layer, 'SECTOR ' + two(game.stage), right, y + 10, { ...BARE, align: 1, tint: INK_SOFT });
   rule(layer, 'double', x + 12, y + 20, across);
   place(layer, badge, tagged(badge, 'met'), x + 12, y + 32);
-  write(layer, title, x + 46, y + 32, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
-  write(layer, brief ? sector.hull[0] + sector.hull.slice(1).toLowerCase() : sector.hull, x + 46, y + (brief ? 49 : 51), {
+  write(layer, title, x + (wide < 170 ? 41 : 46), y + 32, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
+  write(layer, brief ? sector.hull[0] + sector.hull.slice(1).toLowerCase() : sector.hull, x + (wide < 170 ? 41 : 46), y + (brief ? 49 : 51), {
     ...BARE,
     ...(brief && { size: 'text' }),
     tint: INK_SOFT,
@@ -131,6 +171,55 @@ function dossier(layer, x, y, wide, game, model) {
   rule(layer, 'pencil', x + 12, y + 126, across);
   if (filed(game, model)) place(layer, SEAL, game.stage - 1, x + wide - 130, y + 131);
   else if (!fallen) paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
+}
+
+function voyageLog(layer, x, y, game) {
+  const here = game.stage, { practiceStage: drill } = game, pitch = 62, at = n => y + 34 + (STAGES.length - n) * pitch;
+  panel(layer, 'paper', x, y, OUTER, 422);
+  write(layer, 'ROUTE', x + 10, y + 10, { ...BARE, tint: INK });
+  write(layer, actAt(here).name, x + OUTER - 14, y + 10, { ...BARE, align: 1, tint: INK_SOFT });
+  rule(layer, 'double', x + 10, y + 20, OUTER - 24);
+  for (const n of STAGES) {
+    const top = at(n), past = !drill && n < here, now = n === here, { name, flagship, badge } = sectorAt(n), medal = BADGES[badge];
+    if (n > 1) for (let dy = 29; dy < pitch - 2; dy += 5) layer.rect(x + 21, top + dy, 1, 3, past || now ? RED : INK_FAINT);
+    place(layer, medal, tagged(medal, past || now ? 'met' : 'locked'), x + 9, top);
+    const [first, ...rest] = wrap(name, OUTER - 54, 'label'), tint = now ? RED_DEEP : past ? INK : INK_FAINT;
+    write(layer, two(n), x + 40, top + 1, { ...BARE, size: 'numeral', tint });
+    [first, ...rest].forEach((line, k) => write(layer, line, x + 40, top + 13 + k * 9, { ...BARE, tint }));
+    if (past) layer.rect(x + 57, top + 5, OUTER - 71, 1, RED);
+    if (now) write(layer, flagship, x + 40, top + 14 + (rest.length + 1) * 9, { ...BARE, size: 'text', tint: INK_SOFT });
+  }
+}
+
+function flightLog(layer, x, y, game) {
+  const { stats: s, player } = game, right = x + OUTER - 14, ship = SHIPS[player.shipId];
+  panel(layer, 'paper', x, y, OUTER, 206);
+  write(layer, 'FLIGHT LOG', x + 10, y + 10, { ...BARE, tint: INK });
+  rule(layer, 'double', x + 10, y + 20, OUTER - 24);
+  write(layer, ship.name, x + 10, y + 32, { ...BARE, size: 'display', tint: RED_DEEP });
+  rule(layer, 'pencil', x + 10, y + 53, OUTER - 24);
+  const rows = [
+    ['TIME', flightTime(game.time).replace(/\.\d$/, '')],
+    ['KILLS', s.kills],
+    ['GRAZES', s.grazes],
+    ['ROLLS', s.rolls],
+    ['HITS TAKEN', s.hitsTaken],
+    ['ACCURACY', s.shotsFired ? Math.round(Math.min(1, s.shotsHit / s.shotsFired) * 100) + '%' : '0%'],
+  ];
+  rows.forEach(([label, value], k) => {
+    write(layer, label, x + 10, y + 68 + k * 21, { ...BARE, tint: INK_SOFT });
+    write(layer, String(value), right, y + 66 + k * 21, { ...BARE, align: 1, size: 'numeral', tint: INK });
+  });
+}
+
+function keyCard(layer, x, y, special) {
+  panel(layer, 'paper', x, y, OUTER, 208);
+  write(layer, 'CONTROLS', x + 10, y + 10, { ...BARE, tint: INK });
+  rule(layer, 'double', x + 10, y + 20, OUTER - 24);
+  keyRows(special).forEach(([keys, label], k) => {
+    write(layer, keys, x + 10, y + 36 + k * 27, { ...BARE, size: 'text', tint: INK });
+    write(layer, label, x + OUTER - 14, y + 37 + k * 27, { ...BARE, align: 1, tint: INK_SOFT });
+  });
 }
 
 const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
@@ -163,10 +252,12 @@ export function sidesKey(view, { x, y, w, h }) {
     p.wake >= 0.5,
     p.rollCooldown > 0,
     model.record,
-    topped(game, model),
+    topped(game, model) && (model.small ? Math.floor(game.score) : 1),
     model.lesson,
     settle(model.leafed),
+    w >= VAST && Math.floor(game.time * 2),
     model.touch,
+    model.small,
   ].join();
 }
 
@@ -184,20 +275,28 @@ export function drawSides(layer, view, around) {
   if (w < WIDE || !game) return;
   const { gap, panel: wide } = flank(fx), left = fx - gap - wide - 1, right = fx + 270 + gap;
   panel(layer, 'paper', left + 6, fy + 18, 211, 267);
-  chartPlate(layer, game.stage, left, fy + 12, game.practiceStage || game._transition > 0 ? 1 : game.boss ? 1 : game.progress);
+  chartPlate(layer, game.stage, left, fy + 12, game.practiceStage || game._transition > 0 ? 1 : game.boss ? 1 : game.progress, model.small);
   if (sighted(game)) {
     const [dx, dy] = SPOT[game.stage] || SPOT[1], [mx, my] = (PLATES[game.stage] || PLATES[1])[0].points.flagship[0];
     place(layer, FLAG, 0, left + 14 + mx + dx, fy + 26 + my + dy);
   }
-  stores(layer, left, fy + 290, wide, game.player);
-  place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
-  instruments(layer, right, fy + 12, wide, game.player);
-  panel(layer, 'tag', right, fy + 136, wide, 19);
-  if (topped(game, model)) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
+  stores(layer, left, fy + 290, wide, game.player, model.small);
+  if (!model.small) place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
+  instruments(layer, right, fy + 12, wide, game.player, model.small);
+  const best = topped(game, model), known = best ? game.score : model.record;
+  if (!model.small || known) panel(layer, 'tag', right, fy + 136, wide, 19);
+  if (model.small) known && write(layer, comma(Math.floor(known)), right + 18, fy + 140, { ...BARE, size: 'numeral', tint: best ? RED_DEEP : INK });
+  else if (best) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
-  if (game.practiceStage) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
+  if (game.practiceStage && !model.small) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
+  if (left >= OUTER + gap && !model.small) {
+    voyageLog(layer, left - gap - OUTER, fy + 12, game);
+    flightLog(layer, right + wide + gap, fy + 12, game);
+    if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA');
+  }
   if (model.touch) {
-    if (wide > 220) dossier(layer, right, fy + 166, wide - 56, game, model);
+    if (model.small) phaseCard(layer, right, fy + 166, wide - model.thumb - 9, game);
+    else dossier(layer, right, fy + 166, wide - 56, game, model);
     return;
   }
   if (model.lesson && !sighted(game)) controls(layer, right, fy + 166, wide, SHIPS[game.player.shipId]?.special || 'NOVA');
