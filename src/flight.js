@@ -72,7 +72,7 @@ export class Flight {
 
   still(tone = '') {
     const { game, renderer } = this.shell;
-    const drawn = renderer.draw(game, 0, Object.assign(this.model, { tone })) || (renderer.page(waitPage), false);
+    const drawn = renderer.draw(game, 0, Object.assign(this.model, { tone }));
     this.readout.tone = '';
     return drawn;
   }

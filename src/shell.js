@@ -1,6 +1,7 @@
 import { margin } from './gfx/backdrop.js';
 import { shore } from './gfx/ending.js';
 import { trim } from './gfx/kit.js';
+import { waitPage } from './gfx/transitions.js';
 import { FramePacer } from './gfx/pacer.js';
 import { Controls, DIRECTIONS } from './controls.js';
 import { Flight } from './flight.js';
@@ -86,6 +87,7 @@ export class Shell {
       if (turned) this.pause();
       this.controls.anchor();
       this.repaint();
+      if (this.stale) this.renderer.page(waitPage);
     });
     this.go('title');
     this.last = performance.now();
