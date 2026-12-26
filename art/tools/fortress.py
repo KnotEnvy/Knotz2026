@@ -8,6 +8,7 @@ from scipy import ndimage
 
 import aseio
 import crown
+import ground3
 import palette
 import stage
 import structures
@@ -451,7 +452,8 @@ LIFE = [
 
 def tiles():
     c = build()
-    maps, bed, ground, glow, pieces = coded(c), c.floor(), c.ground.image(), c.glowing, []
+    ground3.write()
+    maps, bed, ground, glow, pieces = coded(c), c.floor(), ground3.lay(c.ground.image(), c.top), c.glowing, []
     for name, x, y, at in c.cells(LOOP[1]):
         h, w = maps[at].shape[:2]
         layers = [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [c.over[at]])] + ([("glow", [glow[at]])] if glow[at].any() else [])
