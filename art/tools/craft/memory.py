@@ -93,7 +93,7 @@ class Plate:
             top = z * min(rx, ry) + (lift[0] if lift else 0)
             here = (u * u + v * v <= 1) & (top > high)
             high[here] = top[here]
-            light[here] = (-u * .66 - v * .66 + z * .36 - (self.x - 40) * fall)[here]
+            light[here] = (-u * .66 - v * .66 + z * .36 - np.clip(self.x - 40, 0, None) * fall)[here]
         body = high >= 0
         if clip is not None:
             body &= clip
@@ -390,10 +390,10 @@ def skyforge():
     """SKYFORGE: one thunderhead standing out of the cloud deck into the last of the sun."""
     p = Plate("g0")
     roll = lambda x: np.round(np.sin((x + 10) / 14) * 1.6 + np.sin(x / 6) * .6)
-    p.bands(p.y < 160, [(22, "g0"), (58, "g1"), (96, "g2"), (126, "g3"), (140, "f3"), (160, "f4")], roll)
+    p.bands(p.y < 160, [(22, "g0"), (58, "g1"), (96, "g2"), (132, "g3"), (160, "f3")], roll)
     p.paint(p.oval(58, 12, 20, 1.5), "g1")
 
-    cloud, cuts = ("f4", "f3", "g3", "g2", "g1"), (.84, .6, .06, -.66)
+    cloud, cuts = ("f4", "f3", "g3", "g2", "g1"), (.9, .5, .06, -.66)
     p.mass(((50, 45, 48, 7, 4), (30, 41, 17, 6, 5), (62, 39, 22, 6, 5), (42, 35, 11, 5, 6), (8, 47, 9, 4, 3)), cloud, cuts, .004)
     p.mass(((41, 60, 15, 10, 8), (54, 63, 9, 8, 5), (29, 66, 7, 6, 5),
             (33, 80, 16, 13, 10), (51, 82, 12, 11, 7), (60, 76, 6, 5, 3), (20, 87, 7, 6, 6),
