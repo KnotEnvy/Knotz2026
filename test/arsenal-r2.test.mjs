@@ -20,7 +20,6 @@ const quiet = (ship = 'kestrel') => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();
@@ -83,7 +82,6 @@ test('sorties start at power 2; scatters and respawns still leave a bare level-1
   const game = sortie();
   const p = game.player;
   assert.equal(p.level, 2);
-  assert.equal(p.power, 2);
   assert.equal(game.stats.powerPeak, 2);
   game._beatIndex = 999;
   game._laneIndex = 999;
@@ -100,12 +98,11 @@ test('selectShip resets the airframe to a bare sortie loadout', () => {
   assert.equal(game.selectShip('kestrel'), true);
   const p = game.player;
   assert.deepEqual(
-    [p.level, p.power, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector, p.orbitals.length],
-    [2, 2, 0, 0, 0, 0, 0, 0],
+    [p.level, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector, p.orbitals.length],
+    [2, 0, 0, 0, 0, 0, 0],
   );
   assert.equal(p.shield, 0);
   assert.equal(p.maxShield, 0);
-  assert.equal(p.shieldCap, 3);
   assert.equal(p.arsenal, 1, 'the derived arsenal is re-synced');
   game.shots.length = 0;
   game._updateArsenal(1 / 60, true);
@@ -269,7 +266,6 @@ test('wiping a whole formation drops one equipment item (never power); one escap
   assert.equal(bonus[0].y, last.y);
   assert.equal(wipe.pickups.length, 1, 'the bonus is a single item at the last kill');
   assert.notEqual(wipe.pickups[0].type, 'power', 'and it is equipment, never power');
-  assert.equal(wipe.stats.squadronBonuses, 1);
 
   const spoiled = quiet();
   spoiled.stage = 4;
@@ -366,7 +362,6 @@ test('a stage advance counts uncollected salvage as lost before clearing it', ()
   }
   assert.equal(game.stage, 2);
   assert.equal(game.pickups.length, 0);
-  assert.equal(game.stats.salvageLost, parked.value);
 });
 
 test('pierce rails respect the impact cooldown instead of flooding contact cues', () => {

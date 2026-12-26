@@ -148,7 +148,7 @@ export const sectorSix = {
         Object.assign(e, { w: STATION_CLASS.w, h: STATION_CLASS.h, turrets: [], turretsAlive: 0, state: 'enter', holdUntil: 0 });
         break;
       case 'stationTurret':
-        Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0, burstClock: 0 });
+        Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0 });
         break;
       default:
         this._initSovereignEnemy(e, x, y, o);

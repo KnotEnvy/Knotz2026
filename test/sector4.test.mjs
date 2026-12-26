@@ -26,7 +26,6 @@ const quietSector4 = (ship = 'kestrel') => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();
@@ -104,7 +103,7 @@ test('drills 1-4 start at their flagship with the sector kit, and drill 4 uses t
   game.selectShip('kestrel');
   game.startDrill(4);
   const p = game.player;
-  assert.deepEqual([p.level, p.power, p.escorts, p.sidewinder, p.signature, p.shield], [25, 25, 6, 4, 4, 3]);
+  assert.deepEqual([p.level, p.escorts, p.sidewinder, p.signature, p.shield], [25, 6, 4, 4, 3]);
   assert.equal(game.boss.name, 'LEVIATHAN');
   assert.equal(game.boss.w, 210);
   assert.equal(game.boss.h, 80);
@@ -262,11 +261,11 @@ test('a scavenger steals floating salvage, drops it back when shot, and loses it
   const thief = game._enemy('scavenger', 270, 300);
   thief.carrying = { type: 'power', value: 3, life: 6 };
   thief.vy = -200;
-  const lost = game.stats.salvageLost;
+  const afloat = game.pickups.length;
   seen = step(game, 2);
   assert.equal(count(seen, 'scavengerEscape'), 1);
   assert.ok(thief.dead);
-  assert.equal(game.stats.salvageLost, lost + 3, 'escaped salvage counts as lost');
+  assert.ok(game.pickups.length <= afloat, 'and takes the salvage with it');
 });
 
 test('a scatter in sector 4 calls scavengers after the salvage', () => {
@@ -561,7 +560,6 @@ test('a Manta torpedo ploughs a lane through ordinary fire and keeps running; vo
   const eats = game.events.filter(e => e.type === 'flakEat');
   assert.equal(eats.length, 1);
   assert.equal(eats[0].value, 2);
-  assert.equal(game.stats.flakEats, 2);
   assert.ok(Math.abs(game.player.wake - 0.01) < 1e-9, 'each cleared round charges a little WAKE');
   assert.equal(game.score, 0, 'and pays no score');
   assert.deepEqual(at('kestrel').dead, [false, false, false, false]);
@@ -586,7 +584,6 @@ test('Kestrel flak eats two ordinary bullets a shot near the wing; void rounds p
   const eats = game.events.filter(e => e.type === 'flakEat');
   assert.equal(eats.length, 1, 'coalesced per frame');
   assert.equal(eats[0].value, 2);
-  assert.equal(game.stats.flakEats, 2);
   game._collide();
   assert.ok(a.dead && red1.dead && red2.dead, 'the second bullet spends it');
 
@@ -1001,9 +998,8 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   const arrival = quietSector4();
   const carrier = arrival._enemy('scavenger', 270, 300);
   carrier.carrying = { type: 'power', value: 3, life: 6 };
-  const lostBefore = arrival.stats.salvageLost;
   arrival._spawnBoss();
-  assert.equal(arrival.stats.salvageLost, lostBefore + 3);
+  assert.ok(!arrival.enemies.includes(carrier) && !arrival.pickups.length, 'a flagship arrival sweeps the carrier and its load');
   assert.equal(arrival.boss.name, 'LEVIATHAN');
 
   const escape = quietSector4();
@@ -1011,11 +1007,10 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   thief.carrying = { type: 'escort', value: 2, life: 6 };
   thief.vy = -400;
   thief.y = -29;
-  const lostEscape = escape.stats.salvageLost;
   const escaped = step(escape, 1);
   assert.ok(thief.dead);
   assert.equal(count(escaped, 'scavengerEscape'), 1);
-  assert.equal(escape.stats.salvageLost, lostEscape + 2);
+  assert.ok(!escape.pickups.length);
 
   const crown = sortie();
   crown.player.invuln = 999;
@@ -1028,7 +1023,7 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   assert.ok(runner.dead, 'everything the flagship fielded goes down with it');
   const back = crown.pickups.find(i => i.salvage && !i.dead && i.type === 'signature');
   assert.ok(back && back.value === 2 && back.life >= 5, 'the carried salvage falls back as salvage');
-  const recovered = crown.stats.salvageRecovered, lost = crown.stats.salvageLost, signature = crown.player.signature;
+  const recovered = crown.stats.salvageRecovered, signature = crown.player.signature;
   const late = crown._enemy('scavenger', 200, 420);
   late.carrying = { type: 'escort', value: 1, life: 6 };
   crown.events = [];
@@ -1037,7 +1032,6 @@ test('scavenger edge cases: stale targets, the interlude, stolen salvage across 
   step(crown, 9);
   assert.equal(crown.stage, 4);
   assert.equal(crown.stats.salvageRecovered, recovered + 3, 'both pieces are collected by the interlude');
-  assert.equal(crown.stats.salvageLost, lost);
   assert.equal(crown.player.signature, signature + 3);
 });
 

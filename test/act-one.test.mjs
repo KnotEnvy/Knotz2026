@@ -20,7 +20,6 @@ const quiet = (ship = 'kestrel', stage = 1) => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, { escorts: 0, sidewinder: 0, signature: 0, ...loadout });
-  if (loadout.level) game.player.power = loadout.level;
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();

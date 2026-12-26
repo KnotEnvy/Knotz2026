@@ -86,7 +86,6 @@ export const squadrons = {
       fireAt: IDLE,
       fired: 0,
       burstLeft: 0,
-      burstClock: 0,
     });
   },
   _updateInterceptor(e, h, p) {

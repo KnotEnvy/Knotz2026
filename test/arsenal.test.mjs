@@ -11,7 +11,7 @@ const start = (ship = 'kestrel') => {
   game._beatIndex = 999;
   game._laneIndex = 999;
   game.stageTime = -1e6;
-  game.player.level = game.player.power = 1;
+  game.player.level = 1;
   game._syncArsenal();
   return game;
 };
@@ -26,7 +26,6 @@ const give = (game, type, extra = {}) => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();
@@ -75,7 +74,6 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
   const game = start();
   for (let i = 0; i < 40; i++) give(game, 'power');
   assert.equal(game.player.level, 41);
-  assert.equal(game.player.power, 41);
 });
 
 test('every pickup type applies its contract effect and event', () => {
@@ -110,7 +108,6 @@ test('every pickup type applies its contract effect and event', () => {
 
   const manta = start('manta');
   assert.equal(manta.player.shield, 1);
-  assert.equal(manta.player.shieldCap, 3);
   give(manta, 'shield');
   assert.equal(manta.player.shield, 3, 'Manta gains two charges per pickup, up to the cap');
   assert.equal(manta.player.maxShield, 3);
@@ -281,7 +278,7 @@ test('a scatter bundles the arsenal into at most ten tokens and burns about 20% 
   assert.equal(scatter.tokens, tokens.length);
   assert.equal(scatter.burned, 2);
   assert.ok(types(game).includes('reflectorDown'), 'reflector time is lost');
-  assert.deepEqual([p.level, p.power, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector], [1, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual([p.level, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector], [1, 0, 0, 0, 0, 0]);
   for (const t of tokens) {
     const speed = Math.hypot(t.vx, t.vy);
     assert.ok(speed >= 200 && speed <= 340);
@@ -347,10 +344,6 @@ test('salvage drifts and bounces inside the field, can be recovered, and expires
     'unrecovered salvage expires',
   );
   assert.equal(expired.length, left.length);
-  assert.equal(
-    game.stats.salvageLost,
-    left.reduce((s, t) => s + t.value, 0),
-  );
 });
 
 test('losing a life scatters too, and the respawned ship is bare while the salvage keeps floating', () => {
@@ -376,14 +369,16 @@ test('salvage on screen during a sector-clear interlude homes in and is collecte
   for (const t of game.pickups) t.life = 1;
   game._killEnemy(game.boss);
   const recovered = [];
+  let expired = 0;
   for (let i = 0; i < 360 && game.stage === 1; i++) {
     p.invuln = 99;
     game.update(1 / 60, {});
     recovered.push(...game.events.filter(e => e.type === 'salvageRecover'));
+    expired += game.events.filter(e => e.type === 'salvageExpire').length;
   }
   assert.equal(game.stage, 2);
   assert.equal(game.pickups.length, 0);
-  assert.equal(game.stats.salvageLost, 0);
+  assert.equal(expired, 0);
   assert.ok(recovered.length >= 4);
   assert.equal(p.escorts, 2, 'the scattered escort pair comes back');
   assert.equal(p.sidewinder, 1);
@@ -545,7 +540,7 @@ test('two identical seeded runs with fire, hits, scatter and salvage produce ide
         mode: game.mode,
         score: game.score,
         stage: game.stage,
-        player: [p.x, p.y, p.hp, p.lives, p.level, p.power, p.escorts, p.sidewinder, p.signature, p.shield, p.reflector, p.arsenal],
+        player: [p.x, p.y, p.hp, p.lives, p.level, p.escorts, p.sidewinder, p.signature, p.shield, p.reflector, p.arsenal],
         slots: p.escortSlots.map(s => [s.x, s.y]),
         orbitals: p.orbitals.map(o => [o.x, o.y, o.cool]),
         pickups: game.pickups.map(t => [t.type, t.x, t.y, t.value, t.life]),

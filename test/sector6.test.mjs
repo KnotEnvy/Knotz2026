@@ -14,7 +14,6 @@ const sortie = (ship = 'kestrel') => {
 };
 const kit = (game, loadout) => {
   Object.assign(game.player, loadout);
-  if (loadout.level) game.player.power = loadout.level;
   if (loadout.shield != null) game.player.maxShield = Math.max(game.player.maxShield, loadout.shield);
   game._syncEscortSlots();
   game._syncOrbitals();
@@ -151,7 +150,7 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
     const p = game.player;
     assert.equal(game.stage, 6);
     assert.equal(game.practiceStage, 6);
-    assert.deepEqual([p.level, p.power, p.escorts, p.sidewinder, p.signature, p.shield], [62, 62, 6, 24, 22, 3]);
+    assert.deepEqual([p.level, p.escorts, p.sidewinder, p.signature, p.shield], [62, 6, 24, 22, 3]);
     assert.equal(game.boss.name, 'THE SOVEREIGN');
     assert.equal(game.boss.w, 200);
     assert.equal(game.boss.h, 80);
@@ -670,14 +669,12 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.deepEqual([cut.value, cut.amount, cut.quiet], ['power', value, false]);
   const back = game.pickups.find(i => i.salvage && i.type === 'power');
   assert.ok(back && back.value === value, 'the salvage drops back (salvage: true)');
-  const lost0 = game.stats.salvageLost;
   const seen = step(game, 2.2, () => {
     p.invuln = 99;
     return {};
   });
   assert.equal(count(seen, 'tetherLost'), 3);
   assert.equal(count(seen, 'sovereignGrow'), 3);
-  assert.ok(game.stats.salvageLost > lost0, 'lost for good');
   assert.equal(game.boss.weapons.length, 3);
   assert.equal(game.boss.grown, 3);
   assert.deepEqual(

@@ -32,7 +32,6 @@ const BOSS_TELL = 0.5;
 
 export const bossFrame = {
   _spawnBoss() {
-    for (const e of this.enemies) if (!e.dead && e.carrying) this.stats.salvageLost += e.carrying.value || 1;
     this.enemies = [];
     this.bullets.length = 0;
     this._scavengerCall = 0;

@@ -29,7 +29,7 @@ export const stages = {
     this.stage = stage;
     this.stageTime = this.stageGoal[stage];
     const p = this.player, kit = DRILL_LOADOUTS[stage];
-    p.level = p.power = kit.level;
+    p.level = kit.level;
     p.escorts = kit.escorts;
     p.sidewinder = kit.sidewinder;
     p.signature = kit.signature;
@@ -101,7 +101,6 @@ export const stages = {
       this._event('victory', 270, 320, this.score);
       return;
     }
-    for (const item of this.pickups) if (item.salvage && !item.dead) this.stats.salvageLost += item.value || 1;
     this.pickups.length = 0;
     this.medals.length = 0;
     this._squads.clear();

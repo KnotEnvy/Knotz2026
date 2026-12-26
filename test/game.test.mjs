@@ -133,7 +133,7 @@ test('grazing charges the storm wake and a charged roll converts nearby bullets'
   game.bullets.push({ x: p.x, y: p.y - 20, vx: 0, vy: 0, r: 5, kind: 'red', grazed: false });
   const before = game.score;
   game.update(1 / 60, { roll: true });
-  assert.ok(game.wakeConversions >= 1, 'charged roll should convert nearby fire');
+  assert.ok(game.stats.conversions >= 1, 'charged roll should convert nearby fire');
   assert.ok(game.score > before, 'converted fire should award score');
   assert.ok(p.wake < 0.5, 'charged roll should spend wake');
 });
@@ -424,7 +424,6 @@ test('a three-sector clear keeps growing power through collected flagship spoils
     }
   }
   assert.equal(game.player.level, 4);
-  assert.equal(game.player.power, game.player.level);
   assert.equal(game.player.shield, 1);
   assert.equal(game.player.sidewinder, 1);
   assert.equal(game.stats.powerPeak, 4);
@@ -454,7 +453,6 @@ test('score no longer buys power, and pickups raise power without a cap', () => 
   }
   game._collide();
   assert.equal(p.level, 16);
-  assert.equal(p.power, 16);
   assert.deepEqual(
     game.events.filter(e => e.type === 'powerUp').map(e => e.value),
     Array.from({ length: 14 }, (_, i) => i + 3),
@@ -472,7 +470,7 @@ test('selection persists into a run and three ships fire distinct primary weapon
     start(game);
     assert.equal(game.player.shipId, id);
     assert.equal(game.player.weaponType, game.selectedShip.weapon);
-    game.player.level = game.player.power = 5;
+    game.player.level = 5;
     game._fire();
     modes.push(game.shots.map(shot => shot.kind));
     if (id === 'manta') {
@@ -516,7 +514,7 @@ test('missiles home toward targets and escort rails and piercing shots damage en
   const wraith = new Game();
   wraith.selectShip('wraith');
   start(wraith);
-  wraith.player.level = wraith.player.power = 4;
+  wraith.player.level = 4;
   wraith._addEscorts(1);
   wraith._fire();
   assert.equal(wraith.shots.filter(shot => shot.kind === 'escort' && shot.style === 'rail').length, 2);
@@ -595,7 +593,7 @@ test('charged roll strikes an enemy once and reports conversion rewards', () => 
   assert.ok(struckHp < target.maxHp);
   assert.ok(game.events.some(e => e.type === 'rollStrike'));
   const converted = game.events.find(e => e.type === 'wakeConvert');
-  assert.ok(converted && converted.points > 0 && converted.resource >= 0);
+  assert.ok(converted && converted.points > 0);
   step(game, 8, {});
   assert.equal(target.hp, struckHp, 'each roll damages a given enemy once');
 });

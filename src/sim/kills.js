@@ -115,7 +115,6 @@ export const kills = {
     const squad = e.squad && this._squads.get(e.squad);
     if (!squad || ++squad.killed < squad.total) return null;
     this._squads.delete(e.squad);
-    this.stats.squadronBonuses++;
     const wipe = { value: squad.total, drops: 0, points: 0 };
     if (actOne) {
       wipe.points = ACT_ONE_SQUAD_POINTS * squad.total;

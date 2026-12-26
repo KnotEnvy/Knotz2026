@@ -103,7 +103,7 @@ export const sectorFour = {
         break;
       }
       case 'hullTurret':
-        Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0, burstClock: 0 });
+        Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0 });
         break;
       case 'scavenger':
         Object.assign(e, { targetPickupId: null, carrying: null, leaveAt: o.leaveAt ?? 9, fireAt: o.fireAt ?? 1.6 });

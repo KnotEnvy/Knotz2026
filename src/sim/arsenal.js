@@ -21,7 +21,6 @@ export const arsenal = {
   _increasePower(amount) {
     const p = this.player;
     p.level += amount;
-    p.power = p.level;
     this.stats.powerPeak = Math.max(this.stats.powerPeak, p.level);
     this._event('powerUp', p.x, p.y, p.level);
     this._syncArsenal();
@@ -108,8 +107,7 @@ export const arsenal = {
       this._awardScore(points);
       p.wake = Math.min(1, p.wake + Math.min(0.5, erased * 0.025));
       this.stats.conversions += erased;
-      this.wakeConversions += erased;
-      this.events.push({ type: 'wakeConvert', x: p.x, y: p.y, value: erased, points, resource: Math.min(0.5, erased * 0.025) });
+      this.events.push({ type: 'wakeConvert', x: p.x, y: p.y, value: erased, points });
     }
     const damage = special === 'barrier' ? 120 : special === 'storm' ? 260 : 400;
     const bossDamage = special === 'barrier' ? 100 : special === 'storm' ? 300 : 390;

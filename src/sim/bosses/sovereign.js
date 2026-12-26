@@ -74,7 +74,6 @@ export const sovereign = {
       mirrorAt: 0,
       echoAt: 5,
       aimAt: 0,
-      shardAt: 0,
       ringAt: 0,
       rowAt: 0,
       curtainAt: 0,
@@ -167,7 +166,6 @@ export const sovereign = {
     if (e.phase === 2) {
       e.mirrorAt = e.age + 2.4;
       e.aimAt = e.age + 1.6;
-      e.shardAt = e.age + 3;
     } else if (e.phase === 3) {
       e.shapes = SOVEREIGN_FRAME;
       e.ringAt = e.age + 1.2;
@@ -367,7 +365,6 @@ export const sovereign = {
       const c = e.carrying;
       e.carrying = null;
       e.dead = true;
-      this.stats.salvageLost += c.value || 1;
       this.events.push({ type: 'tetherLost', x: tx, y: ty, value: c.type, amount: c.value });
       this._sovereignGrow(boss, c.type);
     }

@@ -30,19 +30,17 @@ export const defence = {
     this._reportWards(tally);
   },
   _convert(b) {
-    const p = this.player, points = Math.round(180 * this.combo), before = p.wake;
+    const p = this.player, points = Math.round(180 * this.combo);
     b.dead = true;
     this._awardScore(points);
     p.wake = Math.min(1, p.wake + 0.025);
     this._returnFire(b, TURNED_DAMAGE + p.level * 0.5);
-    this.wakeConversions++;
     this.stats.conversions++;
     const event = this.events.find(o => o.type === 'wakeConvert');
     if (event) {
       event.value++;
       event.points += points;
-      event.resource += p.wake - before;
-    } else this.events.push({ type: 'wakeConvert', x: b.x, y: b.y, value: 1, points, resource: p.wake - before });
+    } else this.events.push({ type: 'wakeConvert', x: b.x, y: b.y, value: 1, points });
   },
   _ward(b, d2, tally) {
     const p = this.player;
@@ -60,7 +58,6 @@ export const defence = {
       o.cool = ORBITAL_COOL;
       b.dead = true;
       tally.eaten++;
-      this.stats.orbitalEats++;
       return true;
     }
     return false;
@@ -70,7 +67,6 @@ export const defence = {
     if (!ready.length) return false;
     for (const o of ready) o.cool = GHOST_REST * this._orbitalHaste();
     bar.state = 'off';
-    this.stats.orbitalEats++;
     this._event('orbitalEat', p.x, p.y, ready.length);
     return true;
   },
@@ -154,7 +150,6 @@ export const defence = {
   },
   _screened(eaten, first) {
     if (!eaten) return;
-    this.stats.flakEats += eaten;
     const existing = this.events.find(event => event.type === 'flakEat');
     if (existing) existing.value += eaten;
     else this._event('flakEat', first.x, first.y, eaten);

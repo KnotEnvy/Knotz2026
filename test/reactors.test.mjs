@@ -116,7 +116,7 @@ test('a centered firing plan leaves the optional reactors intact for every airfr
       g.selectShip(ship);
       g.startDrill(2);
       const phases = new Set();
-      Object.assign(g.player, { level: 4, power: 4, escorts: 0, sidewinder: 0, signature: 0, lives: 9 });
+      Object.assign(g.player, { level: 4, escorts: 0, sidewinder: 0, signature: 0, lives: 9 });
       g._syncEscortSlots();
       g._syncOrbitals();
       for (let frame = 0; frame < 60 * 120 && g.mode === 'playing'; frame++) {

@@ -6,7 +6,6 @@ export const SHIP_DEFS = {
     role: 'Balanced striker',
     weapon: 'spread',
     special: 'nova',
-    description: 'Wide cannons and a screen clearing nova.',
   },
   manta: {
     id: 'manta',
@@ -14,7 +13,6 @@ export const SHIP_DEFS = {
     role: 'Armored hunter',
     weapon: 'missile',
     special: 'barrier',
-    description: 'Homing missiles, layered shields, and a defensive pulse.',
   },
   wraith: {
     id: 'wraith',
@@ -22,7 +20,6 @@ export const SHIP_DEFS = {
     role: 'Precision wing',
     weapon: 'pierce',
     special: 'storm',
-    description: 'Piercing rail fire, ghost orbitals, and a conversion storm.',
   },
 };
 export const SHIELD_CAP = 3;
@@ -48,10 +45,8 @@ export const player = {
       specialType: special,
       r: HULL_RADIUS[id],
       level: SORTIE_POWER,
-      power: SORTIE_POWER,
       shield,
       maxShield: shield,
-      shieldCap: SHIELD_CAP,
       escorts: 0,
       escortSlots: [],
       sidewinder: 0,
