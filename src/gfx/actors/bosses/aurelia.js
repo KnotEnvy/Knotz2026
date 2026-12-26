@@ -11,7 +11,7 @@ const PIECE = Object.fromEntries(['yoke_l', 'yoke_r', 'stern', 'bow', 'drum_l', 
 
 const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = .5, TAU = Math.PI * 2, SIDES = [-1, 1];
 const GOLDEN = '#ffb84a', MOLTEN = '#ffd060', WHITE_HOT = '#fff0c0';
-const IRON = color('#282636'), GIRDER = color('#424152'), EDGE = color('#948f8e'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')];
+const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')];
 const BREAKUP = [
   { sprite: PIECE.yoke_l, vx: -52, vy: 12, fall: 1, burn: 1.2, sink: 1.4 },
   { sprite: PIECE.yoke_r, vx: 52, vy: 15, fall: 1.1, burn: 1, sink: 1.4 },
