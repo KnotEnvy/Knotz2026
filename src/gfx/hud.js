@@ -19,9 +19,9 @@ function marker(hud, name, x, y) {
   place(hud, MARKER, index, x, y);
 }
 
-function score(hud, game) {
+function score(hud, game, wide) {
   write(hud, String(Math.floor(game.score)).padStart(8, '0'), 5, 4, { size: 'numeral' });
-  if (game.combo < 1.05) return;
+  if (wide || game.combo < 1.05) return;
   const x = write(hud, '×' + game.combo.toFixed(1), 5, 16, { size: 'numeral', tint: amber[3] });
   write(hud, 'CHAIN', x + 4, 16, { tint: DIM });
   hud.rect(x + 4, 24, 27, 2, DROP);
@@ -70,10 +70,11 @@ function loadout(hud, p, y) {
   hud.rect(x + 9, y + 2, Math.ceil(13 * Math.min(1, (p.reflector || 0) / 6)), 3, glass[3]);
 }
 
-function vitals(hud, p, time, hurt) {
+function vitals(hud, p, time, hurt, wide) {
   const y = 438, low = p.hp <= 1 && time % .5 < .25;
   let x = write(hud, 'HULL', 5, y, { tint: low ? oxblood[5] : DIM }) + 4;
   for (let k = 0; k < p.maxHp; k++) place(hud, HULL, tagged(HULL, k < p.hp ? low ? 'hit' : 'full' : k < p.hp + hurt ? 'hit' : 'empty'), x + k * 8, y);
+  if (wide) return;
   const charged = p.wake >= .5, lit = step(p.wake, VANES), left = 264 - VANES * 5;
   write(hud, 'WAKE', left - 5, y, { align: 1, tint: DIM });
   for (let k = 0; k < VANES; k++) place(hud, VANE, tagged(VANE, k < lit ? charged ? 'charged' : 'fill' : 'empty'), left + k * 5 + (k >= VANES / 2 ? 2 : 0), y);
@@ -121,12 +122,12 @@ function tally(hud, game, slip, reduced) {
 export function drawHud(view) {
   const { game, hud, model, time, reduced } = view, p = game.player, act = bossWarningProgress(game);
   if (game.mode === 'playing' || game.mode === 'paused') {
-    score(hud, game);
+    score(hud, game, model.wide);
     stock(hud, p);
     if (game.boss) flagship(hud, game.boss, time);
     else if (!game.practiceStage) rail(hud, game);
     if (!model.wide) loadout(hud, p, game.boss ? 20 : 17);
-    vitals(hud, p, time, model.hurt || 0);
+    vitals(hud, p, time, model.hurt || 0, model.wide);
   }
   if (act >= 0) warning(view.wash, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);

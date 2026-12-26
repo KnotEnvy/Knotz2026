@@ -31,6 +31,7 @@ export class Readout {
   }
 
   reset() {
+    this.record = this.best;
     Object.assign(this, { strip: null, slip: null, hurt: 0, hurtFor: 0, hull: 0, lives: 0, unsaved: 0, batch: null, since: null, signal: '', salvage: 0, told: new Set() });
   }
 

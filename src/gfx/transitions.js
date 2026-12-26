@@ -8,7 +8,7 @@ const chart = (name, w, h, x, across) => ({ x, across, h, ...Object.fromEntries(
 const LOGO = art('ui/logo_compact'), GATE = Object.fromEntries(['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow'].map(name => [name, art('title/interlude#' + name)]));
 const BOLTS = [.9, 2.05];
 const WIDE = chart('ui/chart_route', 800, 450, 22, 126), TALL = chart('ui/chart_route_phone', 270, 284, 9, 42);
-export const CARD_TIME = 2.4;
+export const CARD_TIME = 3.4;
 export const ACT_PAGE = 3;
 
 function headline(layer, text, x, y, room, options) {

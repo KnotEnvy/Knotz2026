@@ -6,6 +6,7 @@ import { fieldArt } from './gfx/renderer.js';
 import { Readout } from './readout.js';
 
 const OUTRO = { victory: 1.4, gameover: 2 }, PATIENCE = .4;
+const SLIP_HOLD = 1, SLIP_READ = 1.2, LESSON = [6, 20];
 
 export class Flight {
   constructor(shell) {
@@ -25,7 +26,9 @@ export class Flight {
     game.selectShip(ship);
     if (this.drill) game.startDrill(this.drill);
     else { game.update(0, {}); game.update(0, { start: true }); }
-    this.lesson = !this.drill && career.ships[ship] && !Object.values(career.ships).some(record => record.sorties);
+    this.lesson = !this.drill && career.ships[ship] && !Object.values(career.ships).some(record => record.sorties) ? { age: 0, tried: new Set() } : null;
+    this.leafed = 9;
+    this.lingered = 0;
     this.readout.quiet = card;
     this.readout.update(game, 0);
     this.readout.quiet = false;
@@ -44,7 +47,7 @@ export class Flight {
 
   get model() {
     const { readout } = this, { box } = this.shell.layout;
-    return Object.assign(readout, { wide: box.wide, touch: box.coarse, sill: box.sill, lesson: this.lesson && this.shell.game.stage === 1 });
+    return Object.assign(readout, { wide: box.wide, touch: box.coarse, sill: box.sill, lesson: !!this.lesson, leafed: this.shell.settings.reducedEffects ? 9 : this.leafed });
   }
 
   setPaused(paused) {
@@ -103,15 +106,20 @@ export class Flight {
 
   fly(dt, tapped) {
     const { game, renderer, controls, settings, career } = this.shell, { stage } = game;
-    game.update(dt, controls.read(settings.autoFire));
+    const input = controls.read(settings.autoFire), slip = this.readout.slip;
+    this.teach(input, dt);
+    if (slip && !actBreak(game)) this.linger(slip, dt, tapped);
+    game.update(dt, input);
     const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE && renderer.atlas.has(['act']);
-    if (paged && tapped && left < ACT_PAGE - .3) while (game._transition > 0) game.update(1 / 60, {});
+    if (paged && tapped && left < ACT_PAGE - .3) this.depart();
     this.readout.quiet = game.stage !== stage;
     this.readout.update(game, dt);
     this.readout.quiet = false;
     if (game.boss && !game.practiceStage && markEncounter(career, game.stage)) saveProgress(career);
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };
+      this.lesson = null;
+      this.lingered = 0;
       this.shell.sweep();
       renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, {}), ['base', 'route']);
       return;
@@ -122,6 +130,31 @@ export class Flight {
     } else renderer.draw(game, dt, this.model);
     this.paged = paged;
     if (game.mode === 'victory' || game.mode === 'gameover') this.land();
+  }
+
+  depart() {
+    const { game } = this.shell;
+    while (game._transition > 0) game.update(1 / 60, {});
+  }
+
+  linger(slip, dt, tapped) {
+    const { game } = this.shell;
+    if (tapped && slip.age > SLIP_READ) { this.depart(); return; }
+    if (!(game._transition > 0) || game._transition > .1 + dt || this.lingered >= SLIP_HOLD) return;
+    game._transition += dt;
+    this.lingered += dt;
+  }
+
+  teach(input, dt) {
+    const { lesson } = this;
+    this.leafed += dt;
+    if (!lesson) return;
+    lesson.age += dt;
+    if (input.left || input.right || input.up || input.down || input.moveX || input.moveY || input.pointerActive) lesson.tried.add('move');
+    for (const name of ['fire', 'roll']) if (input[name]) lesson.tried.add(name);
+    if (lesson.age < (lesson.tried.size === 3 ? LESSON[0] : LESSON[1])) return;
+    this.lesson = null;
+    this.leafed = 0;
   }
 
   land() {
