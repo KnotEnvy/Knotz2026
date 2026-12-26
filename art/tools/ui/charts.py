@@ -1,6 +1,6 @@
 """The atlas: one printed plate for each sector, and the folded route sheet that carries all six as strips."""
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import binary_dilation, distance_transform_edt
 
 import ase
 import glyphs
@@ -130,6 +130,12 @@ def arrow(a, x, y, dx, dy, length, ink=INK_SOFT):
 
 
 def rose(a, x, y, r=12):
+    x = a.fit(x, r + 2, 18)
+    if x is None:
+        return
+    ring = np.hypot(XX - x, YY - y) < r + 2
+    a.clear(ring)
+    a.held |= ring | ((np.abs(XX - x) < 5) & (np.abs(YY - y + r + 5) < 6))
     for k, (dx, dy) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
         a.line(x, y, x + dx * (r + 1 if k == 0 else r - 3), y + dy * (r + 1 if k == 0 else r - 3), INK)
     for dx, dy in ((1, -1), (1, 1), (-1, 1), (-1, -1)):
@@ -139,6 +145,13 @@ def rose(a, x, y, r=12):
 
 
 def scale_bar(a, x, y):
+    x = a.fit(x + 16, 19, 16)
+    if x is None:
+        return
+    x -= 16
+    box = (XX >= x - 3) & (XX < x + 36) & (YY >= y - 4) & (YY < y + 10)
+    a.clear(box)
+    a.held |= box
     a.rect(x, y, 31, 1, INK)
     for k in range(4):
         a.rect(x + k * 10, y - 2, 1, 3, INK)
@@ -168,7 +181,7 @@ def coast(a, land, cut=None):
 
 def soundings(a, marks):
     for x, y, text in marks:
-        tiny(a, x, y, text, INK_FAINT)
+        a.say(x, y, text, "tiny", INK_FAINT, (6, 5))
 
 
 def plan(route, flagship=True):
@@ -201,18 +214,97 @@ def inked(route, progress):
 FULL = (0, W)
 
 
-def name(a, window, x, y, text, font, ink):
-    """A place name, nudged to sit inside the strip that will be cut from the plate, and left off where it cannot."""
-    lo, hi = window
-    width = face(font).width(text)
-    to = min(max(x, lo + 3), hi - 3 - width)
-    if to >= lo + 3 and abs(to - x) <= 14:
-        write(a, to, y, text, font, ink)
+INKED = {INK: 9, INK_SOFT: 3, RED_DEEP: 9}
+GAP = np.ones((3, 5), bool)
+
+
+def lettering(text, font):
+    """The word's own pixels and how far its cap line sits below their top."""
+    if font != "tiny":
+        return face(font).mask(text), face(font).cap_top
+    a = Art(4 * len(text) + 2, 7)
+    tiny(a, 0, 0, text, INK)
+    return a.solid(), 0
+
+
+class Plate(Art):
+    """A chart that is set last: lines go down first, then each word looks for clear paper near its place, and
+    whatever line still runs under it is broken round the letters."""
+
+    def __init__(self, window=FULL):
+        super().__init__(W, H)
+        self.window, self.words, self.held = window, [], np.zeros((H, W), bool)
+
+    def fit(self, x, reach, slack):
+        lo, hi = self.window
+        to = min(max(x, lo + reach + 2), hi - reach - 2)
+        return to if to - reach >= lo and abs(to - x) <= slack else None
+
+    def say(self, x, y, text, font, ink, slack=(16, 12)):
+        self.words.append((x, y, text, font, ink, slack))
+
+    def flat(self):
+        """Where a tint is laid, as against a line drawn on it."""
+        code = self.a.astype(np.int64) @ np.array([1 << 24, 1 << 16, 1 << 8, 1])
+        block = (code[1:, 1:] == code[:-1, 1:]) & (code[1:, 1:] == code[1:, :-1]) & (code[1:, 1:] == code[:-1, :-1])
+        flat = np.zeros((H, W), bool)
+        for dy in (0, 1):
+            for dx in (0, 1):
+                flat[dy:H - 1 + dy, dx:W - 1 + dx] |= block
+        for ink in INKED:
+            flat &= ~(self.a == ink).all(-1)
+        return flat
+
+    def clear(self, m):
+        """Take the lines out of an area and leave the tints they were printed on."""
+        flat = self.flat()
+        at = distance_transform_edt(~flat, return_distances=False, return_indices=True)
+        self.a[m] = self.a[tuple(at)][m]
+
+    def settle(self, route, title):
+        lo, hi = self.window
+        (sx, sy), (fx, fy) = route[0], route[-1]
+        self.clear((np.hypot(XX - sx, YY - sy - 4) < 6) | ((abs(XX - fx) < 6) & (abs(YY - fy + 5) < 6)))
+        cost = np.where(self.flat(), 0, .8)
+        for ink, weight in INKED.items():
+            cost[(self.a == ink).all(-1)] = weight
+        busy = near(plan(route).solid() | inked(route, 1).solid(), 2)
+        if self.window == FULL:
+            busy[:19, :title + 6] = True
+        for x, y, text, font, ink, slack in sorted(self.words, key=lambda word: word[3] == "tiny"):
+            if hi - lo < 60 and font != "tiny":
+                continue
+            glyphs_, rise = lettering(text, font)
+            m = np.pad(glyphs_, 3)
+            halo = binary_dilation(m, GAP)
+            halo = np.maximum.accumulate(halo, 1) & np.maximum.accumulate(halo[:, ::-1], 1)[:, ::-1]
+            h, w = m.shape
+            best = None
+            for dy in range(-slack[1], slack[1] + 1):
+                for dx in range(-slack[0], slack[0] + 1):
+                    x0, y0 = x + dx - 3, y + dy - rise - 3
+                    if x0 + 1 < lo + 2 or x0 + w - 1 > hi - 2 or y0 < 0 or y0 + h > H:
+                        continue
+                    part = np.s_[y0:y0 + h, x0:x0 + w]
+                    if (busy[part] & halo).any() or (self.held[part] & halo).any():
+                        continue
+                    score = (cost[part] * halo).sum() + np.hypot(dx, dy * 1.3) * 1.2
+                    if best is None or score < best[0]:
+                        best = score, x0, y0
+            if best is None:
+                continue
+            _, x0, y0 = best
+            full, ground = np.zeros((H, W), bool), np.zeros((H, W), bool)
+            full[y0:y0 + h, x0:x0 + w], ground[y0:y0 + h, x0:x0 + w] = m, halo
+            self.clear(ground)
+            self.a[full] = ink
+            self.held |= ground
+        return self
 
 
 def shallows(window=FULL):
     """Plate 01: reef lanes. A hilled cay with a light, a bank of sand that dries, an atoll, a line of rocks."""
-    a = Art(W, H)
+    a = Plate(window)
     cay = shape([(14, 44), (26, 37), (40, 40), (50, 46), (57, 56), (52, 63), (43, 60), (39, 66), (46, 73), (58, 74), (65, 83), (60, 93), (47, 97), (33, 92),
                  (23, 83), (15, 70), (10, 57)])
     islet = shape([(124, 34), (132, 28), (141, 31), (144, 38), (136, 43), (127, 40)], 1)
@@ -247,18 +339,18 @@ def shallows(window=FULL):
     for line in reefs:
         reef(a, line)
     light(a, 52, 99, (10, 120), 11)
-    soundings(a, [(84, 152, "7"), (62, 132, "9"), (120, 72, "12"), (66, 104, "5"), (70, 28, "18"), (152, 150, "14"), (158, 62, "22"), (98, 200, "8"), (12, 122, "11"),
+    soundings(a, [(84, 152, "7"), (62, 132, "9"), (120, 72, "12"), (66, 104, "5"), (70, 23, "18"), (152, 150, "14"), (158, 62, "22"), (98, 200, "8"), (12, 122, "11"),
                   (140, 176, "16"), (88, 60, "6"), (164, 222, "25")])
     rose(a, 150, 204)
-    name(a, window, 6, 112, "Lantern Cay", "text", INK_SOFT)
-    name(a, window, 116, 134, "The Needles", "text", INK_SOFT)
-    name(a, window, 20, 181, "Pearl Bank", "text", INK_SOFT)
+    a.say(6, 112, "Lantern Cay", "text", INK_SOFT)
+    a.say(116, 134, "The Needles", "text", INK_SOFT)
+    a.say(20, 181, "Pearl Bank", "text", INK_SOFT)
     return a, [(92, 222), (92, 204), (102, 186), (104, 162), (94, 138), (86, 114), (94, 90), (104, 68), (98, 46), (90, 26)]
 
 
 def storm_wall(window=FULL):
     """Plate 02: a harbour in a gale. Town and piers behind two breakwaters with lights; the front stands offshore."""
-    a = Art(W, H)
+    a = Plate(window)
     land = shape([(-6, -6), (58, -6), (63, 16), (54, 34), (58, 52), (50, 64), (30, 70), (22, 84), (22, 120), (28, 134), (46, 142), (53, 156), (44, 172), (49, 192),
                   (40, 210), (45, 242), (-6, 242)])
     front = np.array(curve([(142, -4), (150, 30), (144, 70), (153, 110), (146, 150), (155, 190), (149, 240)], 2, False))
@@ -296,19 +388,19 @@ def storm_wall(window=FULL):
         a.path([(int(x - off - (y % 60) * .05), int(y)) for x, y in front[::3]], INK_SOFT, dash=dash)
     for x, y in ((126, 34), (128, 96), (124, 160), (130, 214)):
         barb(a, x, y, -.86, .5)
-    soundings(a, [(36, 100, "4"), (56, 112, "6"), (60, 90, "5"), (96, 60, "14"), (92, 150, "17"), (70, 206, "9"), (88, 190, "12"), (104, 32, "20"), (112, 118, "19"),
+    soundings(a, [(36, 100, "4"), (56, 112, "6"), (60, 90, "5"), (96, 69, "14"), (92, 150, "17"), (70, 206, "9"), (88, 190, "12"), (106, 24, "20"), (112, 118, "19"),
                   (58, 226, "7")])
     rose(a, 20, 212, 10)
-    name(a, window, 4, 144, "Halyard", "text", INK_SOFT)
-    name(a, window, 78, 126, "The Mole", "text", INK_SOFT)
-    name(a, window, 66, 194, "Roads", "text", INK_SOFT)
-    name(a, window, 100, 8, "The Wall", "text", INK)
+    a.say(4, 144, "Halyard", "text", INK_SOFT)
+    a.say(82, 132, "The Mole", "text", INK_SOFT)
+    a.say(66, 194, "Roads", "text", INK_SOFT)
+    a.say(100, 8, "The Wall", "text", INK)
     return a, [(96, 222), (100, 200), (110, 178), (112, 152), (104, 128), (108, 104), (116, 80), (108, 56), (98, 40), (94, 26)]
 
 
 def crown(window=FULL):
     """Plate 03: the caldera. A broken ring of basalt hachured down its outer slopes, black water inside, a gate to the south."""
-    a = Art(W, H)
+    a = Plate(window)
     cx, cy = 92, 122
     yy, xx = YY + .5 - cy, XX + .5 - cx
     turn = np.degrees(np.arctan2(yy, xx)) % 360
@@ -345,14 +437,16 @@ def crown(window=FULL):
     for dx, dy in ((-2, -2), (11, -2), (-2, 9), (11, 9)):
         a.box(fort[0] + dx, fort[1] + dy, 4, 4, INK)
     a.mask(dots(near(inside([(84, 169), (101, 169), (101, 184), (84, 184)], W, H), 5), 2), INK_SOFT)
-    for x, y, tall in ((40, 104, "412"), (142, 132, "377"), (70, 76, "290")):
+    for x, y, tall, tx, ty in ((40, 104, "412", 43, 95), (142, 132, "377", 137, 136), (70, 76, "290", 65, 80)):
         a.poly([(x - 3, y + 2), (x, y - 3), (x + 4, y + 2)], INK)
-        tiny(a, x + 6, y - 2, tall, INK_SOFT)
-    soundings(a, [(20, 60, "31"), (156, 60, "28"), (16, 190, "40"), (150, 200, "36"), (88, 28, "22"), (60, 216, "19"), (126, 222, "24"), (164, 122, "33"), (8, 122, "35")])
-    rose(a, 28, 34, 11)
+        if window[0] < x < window[1]:
+            a.say(tx, ty, tall, "tiny", INK, (1, 1))
+    soundings(a, [(14, 72, "31"), (156, 60, "28"), (12, 170, "40"), (150, 200, "36"), (122, 40, "22"), (60, 216, "19"), (126, 222, "24"), (164, 122, "33"), (8, 122, "35")])
+    rose(a, 26, 214, 11)
     scale_bar(a, 136, 226)
-    name(a, window, 106, 186, "The Gate", "text", INK_SOFT)
-    name(a, window, 66, 140, "Black Water", "text", INK)
+    a.say(106, 186, "The Gate", "text", INK_SOFT)
+    a.say(60, 132, "Black", "text", INK, (3, 1))
+    a.say(60, 141, "Water", "text", INK, (3, 1))
     return a, [(92, 224), (92, 200), (92, 178), (98, 158), (106, 138), (107, 114), (104, 96), (108, 76), (105, 50), (100, 28)]
 
 
@@ -369,7 +463,7 @@ def stamp(a, rows, x, y, ink=INK):
 def monsoon(window=FULL):
     """Plate 04: the fleet's steaming order. Stations ruled round the flagship, the rain in bands across it, the
     typhoon's rings coming up from the south-west."""
-    a = Art(W, H)
+    a = Plate(window)
     cx, cy = 96, 78
     graticule(a)
     band = (((XX * .5 + YY) % 104) < 34) & (YY > 20)
@@ -400,15 +494,15 @@ def monsoon(window=FULL):
     stamp(a, SHIP, cx, cy + 34)
     a.box(cx - 2, cy + 31, 5, 6, INK)
     arrow(a, 160, 62, 0, -1, 22, INK)
-    tiny(a, 152, 68, "000", INK_SOFT)
-    tiny(a, cx + 30, cy - 4, "1", INK_SOFT)
-    tiny(a, cx + 56, cy - 4, "2", INK_SOFT)
-    soundings(a, [(14, 40, "210"), (150, 104, "186"), (60, 150, "240"), (132, 176, "224")])
+    a.say(152, 68, "000", "tiny", INK_SOFT, (5, 5))
+    a.say(cx + 30, cy - 4, "1", "tiny", INK_SOFT, (4, 5))
+    a.say(cx + 56, cy - 4, "2", "tiny", INK_SOFT, (4, 5))
+    soundings(a, [(14, 40, "210"), (150, 104, "186"), (52, 172, "240"), (132, 176, "224")])
     rose(a, 152, 210, 11)
-    name(a, window, cx - 7 - face("label").width("LEVIATHAN"), cy + 14, "LEVIATHAN", "label", INK)
-    name(a, window, 16, 120, "Screen", "text", INK_SOFT)
-    name(a, window, 104, 142, "Rain", "text", INK_SOFT)
-    name(a, window, 34, 222, "Typhoon", "text", INK)
+    a.say(cx - 7 - face("label").width("LEVIATHAN"), cy + 14, "LEVIATHAN", "label", INK)
+    a.say(16, 120, "Screen", "text", INK_SOFT)
+    a.say(104, 142, "Rain", "text", INK_SOFT)
+    a.say(34, 222, "Typhoon", "text", INK)
     return a, [(96, 224), (100, 204), (108, 184), (106, 162), (98, 142), (94, 122), (96, 108), (96, 98)]
 
 
@@ -433,7 +527,7 @@ def forge_mark(a, x, y):
 def skyforge(window=FULL):
     """Plate 05: above the weather. Cloud decks drawn like hills, by contour, with their heights; the furnaces stand
     on the highest tops and the lanes between them are ruled."""
-    a = Art(W, H)
+    a = Plate(window)
     graticule(a)
     low = scallops(70, 150, 62, 52, 11, 14, .3) | scallops(124, 74, 44, 46, 10, 12, 1.1)
     mid = scallops(62, 156, 40, 32, 8, 11, .9) | scallops(126, 70, 27, 30, 7, 10, .2) | scallops(100, 118, 14, 12, 5, 7, 2)
@@ -448,9 +542,8 @@ def skyforge(window=FULL):
     a.mask(low & shift(~low, -1, -1), LINE)
     a.mask(mid & shift(~mid, -1, -1), LINE)
     a.mask(high & shift(~high, -1, -1), TINT)
-    for x, y, text in ((16, 196, "090"), (30, 176, "180"), (40, 166, "270"), (150, 108, "090"), (142, 92, "180"), (134, 76, "270"), (92, 124, "180")):
-        a.rect(x - 1, y - 1, len(text) * 4 + 1, 7, c("ivory", 4))
-        tiny(a, x, y, text, INK)
+    for x, y, text in ((60, 206, "090"), (30, 176, "180"), (40, 166, "270"), (150, 108, "090"), (142, 92, "180"), (134, 76, "270"), (92, 124, "180")):
+        a.say(x, y, text, "tiny", INK, (4, 4))
     forges = [(52, 160), (129, 60), (100, 116)]
     a.line(forges[0][0], forges[0][1], forges[2][0], forges[2][1], INK_SOFT, dash=(4, 3))
     a.line(forges[2][0], forges[2][1], forges[1][0], forges[1][1], INK_SOFT, dash=(4, 3))
@@ -462,25 +555,25 @@ def skyforge(window=FULL):
         (x0, y0), (x1, y1) = line[-4], line[-1]
         d = np.hypot(x1 - x0, y1 - y0)
         arrow(a, x1, y1, (x1 - x0) / d, (y1 - y0) / d, 1, INK_FAINT)
-    for x, y in ((24, 100), (160, 150), (150, 222)):
+    for x, y in ((24, 100), (160, 150), (120, 220)):
         arrow(a, x, y + 6, 0, -1, 9, INK_SOFT)
         a.rect(x - 2, y + 7, 5, 1, INK_SOFT)
     a.rect(6, 24, 1, 196, INK)
     for k in range(15):
         a.rect(4, 24 + k * 14, 5 if k % 2 == 0 else 3, 1, INK)
         if k % 2 == 0:
-            tiny(a, 10, 22 + k * 14, f"{42 - k * 3:02d}", INK_SOFT)
+            a.say(11, 22 + k * 14, f"{42 - k * 3:02d}", "tiny", INK_SOFT, (0, 0))
     rose(a, 156, 204, 10)
-    name(a, window, 14, 210, "Lower Works", "text", INK_SOFT)
-    name(a, window, 132, 26, "Crucible", "text", INK_SOFT)
-    name(a, window, 110, 124, "Anvil", "text", INK_SOFT)
+    a.say(24, 222, "Lower Works", "text", INK_SOFT)
+    a.say(132, 26, "Crucible", "text", INK_SOFT)
+    a.say(110, 124, "Anvil", "text", INK_SOFT)
     return a, [(90, 224), (86, 204), (92, 182), (102, 160), (106, 136), (98, 112), (90, 90), (94, 66), (102, 46), (98, 26)]
 
 
 def meridian(window=FULL):
     """Plate 06: the edge of space. The curve of the world at the foot of the sheet with its shells of air, orbits
     ruled above it, and the zero meridian carried straight up to where the flagship keeps station."""
-    a = Art(W, H)
+    a = Plate(window)
     ex, ey, world = 89, 536, 344
     d = np.hypot(XX + .5 - ex, YY + .5 - ey)
     turn = np.degrees(np.arctan2(XX + .5 - ex, ey - YY - .5))
@@ -522,13 +615,13 @@ def meridian(window=FULL):
     a.poly([(ex - 3, 32), (ex + .5, 28), (ex + 4, 32), (ex + .5, 37)], INK)
     for dx, dy in ((0, -11), (0, 9), (-11, 0), (10, 0)):
         a.rect(ex + dx - (dy == 0), 32 + dy - (dx == 0), 3 if dy == 0 else 1, 3 if dx == 0 else 1, INK)
-    tiny(a, 126, round(ey - world) - 22, "100", INK_SOFT)
+    a.say(126, round(ey - world) - 22, "100", "tiny", INK_SOFT, (8, 4))
     scale_bar(a, 12, 226)
-    name(a, window, 100, 26, "Station", "text", INK_SOFT)
-    name(a, window, 116, round(ey - world) - 34, "Limit of air", "text", INK_SOFT)
-    name(a, window, 16, 56, "High orbit", "text", INK_SOFT)
-    name(a, window, 96, 150, "Meridian", "text", INK)
-    return a, [(84, 224), (80, 204), (86, 184), (96, 164), (100, 142), (94, 120), (87, 98), (91, 76), (89, 58), (89, 46)]
+    a.say(104, 27, "Station", "text", INK_SOFT)
+    a.say(116, round(ey - world) - 34, "Limit of air", "text", INK_SOFT)
+    a.say(16, 56, "High orbit", "text", INK_SOFT)
+    a.say(96, 150, "Meridian", "text", INK)
+    return a, [(84, 224), (80, 204), (86, 184), (96, 164), (100, 142), (94, 120), (87, 98), (91, 80), (89, 66), (89, 53)]
 
 
 PLATES = [("sector1", shallows), ("sector2", storm_wall), ("sector3", crown), ("sector4", monsoon), ("sector5", skyforge), ("sector6", meridian)]
@@ -540,6 +633,11 @@ DIM = {SAND: SAND_LO, SAND_LO: c("sand", 2), c("sand", 2): c("sand", 1), WASH: T
 CUTS = dict(wide=dict(size=(800, 450), at=(22, 104), strip=126, crop=26, head=26, foot=40),
             phone=dict(size=(270, 284), at=(9, 4), strip=42, crop=76, head=18, foot=16))
 CLIMB = [2, 3, 3, 3, 8, 15, 24]
+
+
+def printed(k, window=FULL):
+    plate, route = PLATES[k][1](window)
+    return plate.settle(route, face("label").width(f"{k + 1:02d} {SECTORS[k]}") + 14), route
 
 
 def dimmed(image):
@@ -557,13 +655,13 @@ def route_sheet(cut):
     spec = CUTS[cut]
     (w, h), (ax, ay), strip, crop, head, foot = spec["size"], spec["at"], spec["strip"], spec["crop"], spec["head"], spec["foot"]
     tall = head + H + foot
-    plates = [make((crop, crop + strip)) for _, make in PLATES]
+    plates = [printed(k, (crop, crop + strip)) for k in range(6)]
     base = ay + head + H + foot - 5
     profile = [(ax + k * strip, base - round(CLIMB[k] * foot / 56)) for k in range(7)]
 
     def panel(k, lit):
         a = Art(w, h)
-        x, y = ax + k * strip, ay + 2 * (k % 2)
+        x, y = ax + k * strip, ay
         a.rect(x, y, strip, tall, c("ivory", 4))
         art, route = plates[k]
         a.blit(art.a[:, crop:crop + strip], x, y + head)
@@ -583,14 +681,14 @@ def route_sheet(cut):
             write(a, x + strip // 2, y + 2, number, "display", RED_DEEP if lit else INK_SOFT, align="centre")
         (x0, y0), (x1, y1) = profile[k], profile[k + 1]
         for px in range(x0 + 2, x1 - 1):
-            top = round(y0 + (y1 - y0) * (px - x0) / (x1 - x0)) + 2 * (k % 2)
+            top = round(y0 + (y1 - y0) * (px - x0) / (x1 - x0))
             if px % 3 == 0:
-                a.rect(px, top + 1, 1, base + 2 * (k % 2) - top, LINE)
+                a.rect(px, top + 1, 1, base - top, LINE)
             a.rect(px, top, 1, 1, INK_SOFT)
-        a.rect(x + 2, base + 2 * (k % 2) + 1, strip - 4, 1, INK_SOFT)
+        a.rect(x + 2, base + 1, strip - 4, 1, INK_SOFT)
         if lit and cut == "wide":
-            a.poly([(x + strip - 15, y + 5), (x + strip - 5, y + 9), (x + strip - 15, y + 13)], RED)
-            a.rect(x + strip - 16, y + 4, 1, 14, INK)
+            a.poly([(x + strip - 13, y + 5), (x + strip - 3, y + 9), (x + strip - 13, y + 13)], RED)
+            a.rect(x + strip - 14, y + 4, 1, 14, INK)
         if not lit:
             a.a[...] = dimmed(a.a)
         a.rect(x, y, 1, tall, c("ivory", 2) if k else c("ivory", 5 if lit else 4))
@@ -601,12 +699,12 @@ def route_sheet(cut):
 
     sheet = Art(w, h)
     for k in range(6):
-        x, y = ax + k * strip, ay + 2 * (k % 2)
+        x, y = ax + k * strip, ay
         sheet.rect(x + 3, y + 4, strip, tall, c("table", 0))
     pencil = Art(w, h)
     for k in range(6):
         sheet.blit(panel(k, False)[0])
-        x, y = ax + k * strip, ay + 2 * (k % 2)
+        x, y = ax + k * strip, ay
         marks = plan(plates[k][1]).a[:, crop:crop + strip]
         pencil.blit(marks, x, y + head)
     lit, flown, boxes = [], [], []
@@ -616,11 +714,11 @@ def route_sheet(cut):
         boxes.append(box)
         red = Art(w, h)
         for k in range(present):
-            x, y = ax + k * strip, ay + 2 * (k % 2)
+            x, y = ax + k * strip, ay
             red.blit(inked(plates[k][1], 1).a[:, crop:crop + strip], x, y + head)
             (x0, y0), (x1, y1) = profile[k], profile[k + 1]
             for px in range(x0 + 2, x1 - 1):
-                red.rect(px, round(y0 + (y1 - y0) * (px - x0) / (x1 - x0)) + 2 * (k % 2), 1, 1, RED_DEEP)
+                red.rect(px, round(y0 + (y1 - y0) * (px - x0) / (x1 - x0)), 1, 1, RED_DEEP)
         flown.append(red.a)
     layers = [("sheet", [sheet.a] * 6), ("lit", lit), ("route", [pencil.a] * 6), ("inked", flown)]
     return layers, boxes, (ax, ay, strip * 6, tall + 2)
@@ -628,7 +726,7 @@ def route_sheet(cut):
 
 def build(save_picture):
     from kit import panel
-    plates = [(name, *make()) for name, make in PLATES]
+    plates = [(name, *printed(k)) for k, (name, _) in enumerate(PLATES)]
     page = Art(6 * 214 + 8, 276, c("table", 1))
     for n, (name, art, route) in enumerate(plates):
         pencil = plan(route)

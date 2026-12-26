@@ -8,7 +8,7 @@ import { flank, WIDE } from '../ui/layout.js';
 import { deckKey, drawDeck } from './deck.js';
 
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'), NEEDLE = art('ui/panel_wake_dial#needle');
-const LOGO = art('ui/logo_compact'), STAMP = art('ui/stamp');
+const LOGO = art('ui/logo_compact'), STAMP = art('ui/stamp'), SPOT = [0, [0, 0], [0, 0], [0, 0], [-15, 34], [4, 0], [0, 18]];
 const PLATES = [null, ...[1, 2, 3, 4, 5, 6].map(k => ['print', 'route', 'inked'].map(layer => art('ui/chart_sector' + k + '#' + layer, 178, 236)))];
 const BADGES = Object.fromEntries(['vesper', 'aurelia', 'crown', 'leviathan', 'halcyon', 'sovereign'].map(name => [name, art('ui/badge_' + name)]));
 const BARE = { shade: null };
@@ -21,9 +21,9 @@ function chartPlate(layer, stage, x, y, progress) {
   place(layer, route, Math.min(stop, route.length - 1), x + 14, y + 14);
   if (progress > 0) place(layer, inked, stop, x + 14, y + 14);
   const w = measure(label) + 10;
-  layer.rect(x + 18, y + 18, w, 15, PAPER);
-  layer.outline(x + 18, y + 18, w, 15, INK);
-  write(layer, label, x + 23, y + 23, { ...BARE, tint: INK });
+  layer.rect(x + 17, y + 15, w, 15, PAPER);
+  layer.outline(x + 17, y + 15, w, 15, INK);
+  write(layer, label, x + 22, y + 20, { ...BARE, tint: INK });
 }
 
 function stores(layer, x, y, wide, p) {
@@ -81,15 +81,17 @@ function controls(layer, x, y, wide, special) {
   paragraph(layer, 'Graze shots to fill WAKE. Past the red mark, the roll is charged.', x + 12, y + 158, across, { ...BARE, tint: INK });
 }
 
-function dossier(layer, x, y, wide, game, brief = false) {
-  const right = x + wide - 15, across = wide - 27;
-  const sector = sectorAt(game.stage), badge = BADGES[sector.badge], boss = game.boss, fallen = game._transition > 0, phase = boss ? boss.phase : fallen ? 4 : 0;
+const filed = (game, model) => game._transition > 0 && (!model.slip || model.slip.age >= model.slip.stampAt);
+
+function dossier(layer, x, y, wide, game, model) {
+  const brief = model.touch, right = x + wide - 15, across = wide - 27;
+  const sector = sectorAt(game.stage), badge = BADGES[sector.badge], boss = game.boss, title = measure(sector.flagship, 'display') > wide - 56 ? sector.flagship.replace(/^THE /, '') : sector.flagship, fallen = game._transition > 0, phase = boss ? boss.phase : fallen ? 4 : 0;
   panel(layer, 'paper', x, y, wide, brief ? 136 : 192);
   write(layer, 'FLAGSHIP FILE', x + 12, y + 10, { ...BARE, tint: INK });
   if (!brief) write(layer, 'SECTOR ' + two(game.stage), right, y + 10, { ...BARE, align: 1, tint: INK_SOFT });
   rule(layer, 'double', x + 12, y + 20, across);
   place(layer, badge, tagged(badge, 'met'), x + 12, y + 32);
-  write(layer, sector.flagship, x + 46, y + 32, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
+  write(layer, title, x + 46, y + 32, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
   write(layer, sector.hull, x + 46, y + 51, { ...BARE, tint: INK_SOFT });
   rule(layer, 'pencil', x + 12, y + 65, across);
   sector.phases.forEach((name, k) => {
@@ -101,8 +103,8 @@ function dossier(layer, x, y, wide, game, brief = false) {
   });
   if (brief) return;
   rule(layer, 'pencil', x + 12, y + 126, across);
-  if (fallen) place(layer, STAMP, tagged(STAMP, 'cleared'), x + wide - 114, y + 142);
-  else paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
+  if (filed(game, model)) place(layer, STAMP, tagged(STAMP, 'cleared'), x + wide - 114, y + 142);
+  else if (!fallen) paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
 }
 
 const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
@@ -116,7 +118,7 @@ export function sidesKey(view, { x, y, w, h }) {
   if (model?.deck && game) return base.join() + deckKey(view);
   if (w < WIDE || !game) return base.join();
   const p = game.player;
-  return [...base, game.stage, Math.round(game.progress * 16), sighted(game), game.boss?.phase, game._transition > 0, p.shipId, p.level, p.escorts, p.sidewinder, p.signature, p.shield,
+  return [...base, game.stage, Math.round(game.progress * 16), sighted(game), game.boss?.phase, game._transition > 0, filed(game, model), p.shipId, p.level, p.escorts, p.sidewinder, p.signature, p.shield,
     Math.ceil(p.reflector || 0), Math.round(p.wake * 32), p.wake >= .5, p.rollCooldown > 0, game.combo.toFixed(1), chainLeft(game), model.record, topped(game, model), model.lesson, settle(model.leafed), model.touch].join();
 }
 
@@ -131,7 +133,10 @@ export function drawSides(layer, view, around) {
   const { gap, panel: wide } = flank(fx), left = fx - gap - wide - 1, right = fx + 270 + gap;
   panel(layer, 'paper', left + 6, fy + 18, 211, 267);
   chartPlate(layer, game.stage, left, fy + 12, game.practiceStage || game._transition > 0 ? 1 : game.boss ? 1 : game.progress);
-  if (sighted(game)) place(layer, STAMP, tagged(STAMP, 'flagship'), left + 30, fy + 52);
+  if (sighted(game)) {
+    const [dx, dy] = SPOT[game.stage] || SPOT[1];
+    place(layer, STAMP, tagged(STAMP, 'flagship'), left + 30 + dx, fy + 30 + (PLATES[game.stage] || PLATES[1])[0].points.flagship[0][1] + dy);
+  }
   stores(layer, left, fy + 290, wide, game.player);
   place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
   instruments(layer, right, fy + 12, wide, game);
@@ -139,7 +144,7 @@ export function drawSides(layer, view, around) {
   if (topped(game, model)) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
-  if (model.touch) { if (wide > 220) dossier(layer, right, fy + 166, wide - 60, game, true); return; }
+  if (model.touch) { if (wide > 220) dossier(layer, right, fy + 166, wide - 56, game, model); return; }
   if (model.lesson && !sighted(game)) controls(layer, right, fy + 166, wide, SHIPS[game.player.shipId]?.special || 'NOVA');
-  else dossier(layer, right, fy + 166 + settle(model.leafed), wide, game);
+  else dossier(layer, right, fy + 166 + settle(model.leafed), wide, game, model);
 }
