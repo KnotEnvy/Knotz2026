@@ -10,6 +10,7 @@ import numpy as np
 from scipy import ndimage
 
 import aseio
+import cloudscape
 import weather
 import sea
 import sector2
@@ -42,7 +43,7 @@ def two():
         dict(sprite="coaster", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
-    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour((4220, 5300))), sector2.CHUNKS
+    return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour), sector2.CHUNKS
 
 
 def four():
@@ -75,17 +76,20 @@ def five():
     stand = lambda name, x, y, **more: dict(sprite=name, x=x, y=y, layer="stand", **more)
     hang = lambda name, x, y, **more: dict(sprite=name, x=x, y=y, layer="hang", **more)
     flock = lambda x, y, count, vx=0, vy=0: dict(sprite="crane", x=x, y=y, vx=vx, vy=vy, count=count, layer="flock")
+    wisp = lambda x, y, vx, look=0: dict(sprite="wisp", x=x, y=y, vx=vx, look=look, layer="wisp")
     life = [
+        *[wisp(*w) for w in ((96, 250, 5), (190, 470, 7, 1), (104, 700, 6, 1), (176, 1120, 8), (90, 1420, 6), (150, 1690, 7, 1), (60, 2170, 5), (110, 2790, 8, 1), (190, 2960, 6), (80, 3090, 7), (180, 3330, 5, 1), (20, 3560, 7), (170, 3760, 6), (80, 4010, 7, 1), (210, 4190, 6, 2), (100, 4540, 7, 3), (30, 4920, 6, 2), (190, 5160, 8, 3),
+                                    (90, 5420, 7, 4), (200, 5510, 6, 5), (110, 5700, 8, 5), (96, 6060, 6, 4), (120, 6400, 7, 5), (110, 6860, 6, 4), (150, 7000, 8, 5), (120, 7270, 7, 4), (70, 7590, 7, 5), (190, 7670, 5, 4))],
         flock(150, 330, 15, vx=5, vy=20),
         hang("sky_town", 140, 930, lift=70, vy=12, lamps=[[4, -96, 60, .5], [-4, -42, 34, .4], [-30, 26, 40, .3], [36, 22, 40, .3]]), flock(60, 1010, 7, vx=9, vy=30),
         *[hang("sky_balloon", x, y, lift=26) for x, y in ((228, 1580), (188, 1640), (60, 1700), (18, 1750))], hang("airship", 214, 1810, vy=9, lift=40),
         flock(40, 2400, 9, vx=12, vy=26),
         hang("sky_balloon", 60, 3470, lift=26), stand("mooring_mast", 232, 3540, look=0), hang("airship", 238, 3765, vy=5, lift=40), hang("sky_pipeline", 135, 3850, lift=34), stand("mooring_mast", 34, 4020, look=0), hang("airship", 52, 4215, vy=4, lift=40), hang("sky_balloon", 214, 4260, lift=26),
-        stand("flare_stack", 222, 4400, look=1, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1), stand("flare_stack", 246, 4690, look=1, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1), hang("sky_balloon", 92, 4960, lift=26), stand("flare_stack", 24, 5060, look=1, burn=1), hang("pipeline_severed", 135, 5240, lift=34, torn=[[-20, -6], [24, -22], [35, -13]]),
+        stand("flare_stack", 222, 4400, look=1, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1, steam=[[-24, -60], [-21, -61], [-44, 84]]), stand("flare_stack", 246, 4690, look=1, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1, steam=[[-24, -60], [-21, -61], [-44, 84]]), hang("sky_balloon", 92, 4960, lift=26), stand("flare_stack", 24, 5060, look=1, burn=1), hang("pipeline_severed", 135, 5240, lift=34, torn=[[-20, -6], [24, -22], [35, -13]]),
         hang("sky_liner", 186, 5700, lift=60, vy=5, lamps=[[0, -84, 46, .4], [-16, 0, 60, .4], [16, 30, 60, .4], [0, 78, 40, .4]]), flock(120, 5760, 15, vx=4, vy=24), flock(170, 7000, 9, vx=-5, vy=22), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, look=2, burn=1), stand("mooring_mast", 20, 6400, look=2),
         hang("sky_balloon", 34, 6850, lift=26), hang("airship", 244, 6960, vy=4, lift=40), stand("flare_stack", 32, 7190, look=2, burn=1), hang("sky_balloon", 246, 7300, lift=26), stand("mooring_mast", 236, 7430, look=2),
     ]
-    return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, storms=[dict(x=x, y=y, size=size) for x, y, size in ((172, 2440, 1), (34, 2636, .5), (140, 4830, .6))], pieces=[], life=life), {}
+    return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, storms=[dict(x=x, y=y, size=round(r / 56, 2), look=2 * k) for k, (x, y, r) in enumerate(cloudscape.HEARTS)], rain=[dict(x=150, y=2330, w=130, h=120, count=90), dict(x=126, y=4770, w=90, h=80, count=50)], pieces=[], life=life), {}
 
 
 def six():
@@ -137,6 +141,7 @@ def compose(number, pool):
         pieces.append({"chunk": name, "x": x, "y": y, **({"lamps": k["lamps"]} if k["lamps"] else {}), **k["marks"]})
         row, col = top - y - k["h"] // 2, FAR + x - k["w"] // 2
         land[row:row + k["h"], col:col + k["w"]] |= k["solid"]
+    quays = land[:, FAR:-FAR].copy()
     for e in plan["life"]:
         if e["layer"] != "air" and (e["layer"] != "sea" or "vy" not in e) and e["sprite"] in MOORED:
             w, h = MOORED[e["sprite"]]
@@ -146,6 +151,8 @@ def compose(number, pool):
         return []
     solid = land[top - plan["loop"][1]:, FAR:-FAR]
     plan = {**plan, "pieces": pieces, "lanes": stage.agreed(solid, ART / f"world/sector{number}.json")}
+    if callable(plan.get("sea")):
+        plan["sea"] = plan["sea"](quays, top, plan["loop"])
     stage.save(plan, ART / f"world/sector{number}.json")
     return plan["lanes"]
 
