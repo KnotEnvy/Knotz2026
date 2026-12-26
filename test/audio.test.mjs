@@ -79,7 +79,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const boss = /^boss|^reactor/.test(type), e = await engine({ stage: /^reactor/.test(type) ? 2 : 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorShatter: 6 }[type], boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }), game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = []; e.step(game); await e.audio.settle(); console.warn = (...a) => warnings.push(a.join(' '));
     try { send(e, game, { type, x: 200, y: 300, value: 1 }); } finally { console.warn = warn; }
     assert.deepEqual(warnings, [], type); assert.ok(e.names().length, type + ' is silent');
   }
@@ -139,7 +139,7 @@ test('the music rises with the action and settles afterwards', async () => {
 });
 
 test('each boss theme follows the boss phases, then a breath, the fanfare and the next piece in turn', async () => {
-  for (const [stage, piece, next] of [[1, 'vesper', 'sector2'], [2, 'aurelia', 'interlude']]) {
+  for (const [stage, piece, next] of [[1, 'vesper', 'sector2'], [2, 'aurelia', 'sector3']]) {
     const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), { phases, order } = MANIFEST.music[piece]; await e.run(game, 1); game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
     await e.run(game, 0.5); assert.equal(e.audio.state.piece, piece); assert.equal(e.audio.state.section, order[0]); await e.run(game, 6); assert.equal(e.audio.state.section, phases[1][0]);
     for (const phase of [2, 3]) { game.boss.phase = phase; await e.run(game, 1); assert.equal(e.audio.state.section, phases[phase][0]); }
@@ -150,7 +150,7 @@ test('each boss theme follows the boss phases, then a breath, the fanfare and th
 });
 
 test('a boss started cold from the hangar opens with its entrance even when its music arrives late', async () => {
-  for (const [stage, piece] of [[1, 'vesper'], [2, 'aurelia']]) {
+  for (const [stage, piece] of [[1, 'vesper'], [2, 'aurelia'], [3, 'crown']]) {
     const e = await engine({ screen: 'hangar', stage: 1 }), { bank } = e.audio, game = field({ stage, time: 0, stageTime: 60, practiceStage: stage, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 0 } }), has = bank.has; bank.has = keys => !keys.some(k => k.startsWith('music-' + piece)) && has.call(bank, keys);
     e.audio.setScreen('play'); game.events = [{ type: 'bossEnter', x: 270, y: 100, value: 1 }]; e.step(game); assert.ok(e.names().includes('boss.enter'), 'the arrival is heard');
     const wait = async seconds => { for (let i = 0; i < seconds * 4; i++) { game.boss.age += 0.25; await e.run(game, 0.25); } }; await wait(2.5); assert.equal(e.audio.state.piece, null); bank.has = has; await wait(0.25);

@@ -14,7 +14,7 @@ const round = (v, k = 1e4) => Math.round(v * k) / k;
 
 const GLOSS = [['pk', 340, 0.7, -2.2], ['hs', 4200, 0.7, 4]];
 function finish(name, chans) {
-  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$/.test(name)) eq(chans, ...GLOSS);
+  if (!/^(gun|ui|hit|water)\.|^boom\.(small|medium|large|huge)|^alert\.(lane|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(crown|leviathan|halcyon|sovereign|mirror)\./.test(name)) eq(chans, ...GLOSS);
   let top = 0; for (const c of chans) for (const v of c) top = Math.max(top, Math.abs(v));
   if (top > 0.89) for (const c of chans) scale(c, 0.89 / top);
   return chans;

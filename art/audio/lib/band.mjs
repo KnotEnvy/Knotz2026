@@ -42,7 +42,7 @@ export function breathe(notes, r, { v = 0.6, depth = 0.24, lag = 0.03 } = {}) {
   return notes.map((n, i) => { const height = (n.p - low) / Math.max(1, high - low), at = n.b / end, long = Math.min(1, n.full / 3); return { ...n, b: Math.max(0, n.b + lag * (0.8 * Math.sin(at * Math.PI * 2) + r.gauss() * 0.5) + (i && long === 1 ? lag * 0.6 : 0)), v: Math.max(0.16, v * (1 - depth / 2 + depth * (0.55 * height + 0.45 * long) + r.gauss() * 0.06 - (at > 0.85 ? depth * 0.35 : 0))) }; });
 }
 const ACCENT = { h: [1, 0.6, 0.84, 0.54], a: [1, 0.56, 0.8, 0.5], r: [1, 0.66, 0.88, 0.6], t: [1, 0.7, 0.9, 0.6] };
-const HIT = { X: 1, x: 0.76, o: 0.55, '-': 0.32 };
+const LILT = [1, 0.62, 0.8], HIT = { X: 1, x: 0.76, o: 0.55, '-': 0.32 };
 
 const GROUP = Object.fromEntries(Object.entries({ drums: 'kit perc metal timp hkit hperc', bass: 'bass sub hbass', chords: 'rhyL rhyR pad arp ost celli choir harp ep', lead: 'ldsyn ldgtr mutes left right horns trpts bones vlns keys' }).flatMap(([g, names]) => names.split(' ').map(n => [n, g])));
 
@@ -64,12 +64,12 @@ export class Band {
   }
   human(ms = 5) { return this.r.gauss() * ms / 1000; }
   drums(name, startBar, rows, { swing = 0, gain = 1, loose = 3 } = {}) {
-    const step = this.beat / 4;
+    const beat = this.beat;
     for (const [kind, text] of Object.entries(rows)) {
-      const hits = text.replace(/[\s|]/g, '');
+      const hits = text.replace(/[\s|]/g, ''), triple = hits.length === 12, step = beat / (triple ? 3 : 4);
       for (let i = 0; i < hits.length; i++) {
         const v = HIT[hits[i]]; if (!v) continue;
-        const vel = clamp(v * (ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
+        const vel = clamp(v * (triple ? LILT[i % 3] : ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
         this.put(name, drum(kind, vel, this.serial++), Math.max(0, t), (0.2 + 0.8 * vel) * gain, DRUM_PAN[kind] || 0);
         if (name === this.kickTrack && (kind === 'k')) this.kicks.push(Math.max(0, t));
       }

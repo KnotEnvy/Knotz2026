@@ -35,6 +35,21 @@ export const MANIFEST = {
    "seconds": 74.7,
    "bytes": 1257720
   },
+  "music-sector3": {
+   "channels": 2,
+   "seconds": 178,
+   "bytes": 2132664
+  },
+  "music-crown": {
+   "channels": 2,
+   "seconds": 62,
+   "bytes": 1079904
+  },
+  "music-actbreak": {
+   "channels": 2,
+   "seconds": 15.4,
+   "bytes": 198048
+  },
   "music-warning": {
    "channels": 2,
    "seconds": 3.8,
@@ -110,6 +125,50 @@ export const MANIFEST = {
    "seconds": 12.37,
    "rate": 24000,
    "bytes": 76704
+  },
+  "sfx-crown": {
+   "channels": 1,
+   "seconds": 6.26,
+   "bytes": 62256
+  },
+  "sfx-leviathan": {
+   "channels": 1,
+   "seconds": 12.12,
+   "bytes": 113304
+  },
+  "sfx-halcyon": {
+   "channels": 1,
+   "seconds": 8.07,
+   "bytes": 86184
+  },
+  "sfx-sovereign": {
+   "channels": 1,
+   "seconds": 7.91,
+   "bytes": 87072
+  },
+  "amb-maelstrom": {
+   "channels": 2,
+   "seconds": 24.8,
+   "rate": 24000,
+   "bytes": 200880
+  },
+  "amb-swell": {
+   "channels": 2,
+   "seconds": 24.8,
+   "rate": 24000,
+   "bytes": 231936
+  },
+  "amb-foundry": {
+   "channels": 2,
+   "seconds": 22.8,
+   "rate": 24000,
+   "bytes": 222720
+  },
+  "amb-orbit": {
+   "channels": 2,
+   "seconds": 20.8,
+   "rate": 24000,
+   "bytes": 163608
   },
   "amb-reef": {
    "channels": 2,
@@ -701,6 +760,218 @@ export const MANIFEST = {
      "rupture",
      "pressure" ]
    }
+  },
+  "sector3": {
+   "file": "music-sector3",
+   "bpm": 120,
+   "beatsPerBar": 4,
+   "stems": [
+    "core",
+    "fire" ],
+   "sections": {
+    "gate": {
+     "bars": 4,
+     "seconds": 8,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 8,
+       "full": 9.8,
+       "bytes": {
+        "core": [ 0, 117432 ],
+        "fire": [ 117432, 71424 ]
+       }
+      } ]
+    },
+    "oath": {
+     "bars": 8,
+     "seconds": 16,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 16,
+       "full": 17.8,
+       "bytes": {
+        "core": [ 188856, 203736 ],
+        "fire": [ 392592, 236160 ]
+       }
+      } ]
+    },
+    "blooms": {
+     "bars": 8,
+     "seconds": 16,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 16,
+       "full": 17.8,
+       "bytes": {
+        "core": [ 628752, 212400 ],
+        "fire": [ 841152, 117312 ]
+       }
+      } ]
+    },
+    "whirl": {
+     "bars": 8,
+     "seconds": 16,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 16,
+       "full": 17.8,
+       "bytes": {
+        "core": [ 958464, 198384 ],
+        "fire": [ 1156848, 260040 ]
+       }
+      } ]
+    },
+    "ring": {
+     "bars": 12,
+     "seconds": 24,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 16,
+       "full": 16.02,
+       "bytes": {
+        "core": [ 1416888, 197856 ],
+        "fire": [ 1614744, 251760 ]
+       }
+      },
+      {
+       "at": 16,
+       "seconds": 8,
+       "full": 9.8,
+       "bytes": {
+        "core": [ 1866504, 118824 ],
+        "fire": [ 1985328, 147336 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "gate",
+    "oath",
+    "blooms",
+    "whirl",
+    "ring" ],
+   "loop": 1
+  },
+  "crown": {
+   "file": "music-crown",
+   "bpm": 180,
+   "beatsPerBar": 4,
+   "stems": [
+    "full" ],
+   "sections": {
+    "enter": {
+     "bars": 2,
+     "seconds": 2.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 2.666666667,
+       "full": 4.166667,
+       "bytes": {
+        "full": [ 0, 70176 ]
+       }
+      } ]
+    },
+    "fall": {
+     "bars": 16,
+     "seconds": 21.333333333,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 10.666666667,
+       "full": 10.686667,
+       "bytes": {
+        "full": [ 70176, 190608 ]
+       }
+      },
+      {
+       "at": 10.666667,
+       "seconds": 10.666666667,
+       "full": 12.166667,
+       "bytes": {
+        "full": [ 260784, 210624 ]
+       }
+      } ]
+    },
+    "lance": {
+     "bars": 8,
+     "seconds": 10.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 10.666666667,
+       "full": 12.166667,
+       "bytes": {
+        "full": [ 471408, 207360 ]
+       }
+      } ]
+    },
+    "open": {
+     "bars": 16,
+     "seconds": 21.333333333,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 10.666666667,
+       "full": 10.686667,
+       "bytes": {
+        "full": [ 678768, 190944 ]
+       }
+      },
+      {
+       "at": 10.666667,
+       "seconds": 10.666666667,
+       "full": 12.166667,
+       "bytes": {
+        "full": [ 869712, 210192 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "enter",
+    "fall" ],
+   "loop": 1,
+   "phases": {
+    "1": [
+     "fall" ],
+    "2": [
+     "lance",
+     "fall" ],
+    "3": [
+     "open",
+     "lance" ]
+   }
+  },
+  "actbreak": {
+   "file": "music-actbreak",
+   "bpm": 75,
+   "beatsPerBar": 4,
+   "stems": [
+    "full" ],
+   "sections": {
+    "question": {
+     "bars": 4,
+     "seconds": 12.8,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 12.8,
+       "full": 15.4,
+       "bytes": {
+        "full": [ 0, 198048 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "question" ],
+   "loop": 0
   },
   "warning": {
    "file": "music-warning",
@@ -1423,9 +1694,105 @@ export const MANIFEST = {
     [ 0.2, 4, 12.38 ],
     [ 4.23, 4, 12.01 ],
     [ 8.26, 4, 12.26 ] ]
+  },
+  "crown.shot": {
+   "file": "sfx-crown",
+   "takes": [
+    [ 0.2, 0.6, 12.87 ],
+    [ 0.83, 0.6, 13.5 ],
+    [ 1.46, 0.6, 11.66 ],
+    [ 2.09, 0.6, 11.63 ] ]
+  },
+  "crown.gate": {
+   "file": "sfx-crown",
+   "takes": [
+    [ 2.72, 1.7, 11.17 ],
+    [ 4.45, 1.7, 10.19 ] ]
+  },
+  "leviathan.shot": {
+   "file": "sfx-leviathan",
+   "takes": [
+    [ 0.2, 0.85, 11.01 ],
+    [ 1.08, 0.85, 10.79 ],
+    [ 1.96, 0.85, 10.28 ],
+    [ 2.84, 0.85, 10.89 ] ]
+  },
+  "leviathan.broadside": {
+   "file": "sfx-leviathan",
+   "takes": [
+    [ 3.72, 2.2, 10.92 ],
+    [ 5.95, 2.2, 10.66 ] ]
+  },
+  "leviathan.turret": {
+   "file": "sfx-leviathan",
+   "takes": [
+    [ 8.18, 1.9, 11.15 ],
+    [ 10.11, 1.9, 9.6 ] ]
+  },
+  "halcyon.shot": {
+   "file": "sfx-halcyon",
+   "takes": [
+    [ 0.2, 0.42, 11.9 ],
+    [ 0.65, 0.42, 13.78 ],
+    [ 1.1, 0.42, 12.42 ],
+    [ 1.55, 0.42, 11.64 ] ]
+  },
+  "halcyon.bay": {
+   "file": "sfx-halcyon",
+   "takes": [
+    [ 2, 2, 9.93 ],
+    [ 4.03, 2, 9.75 ] ]
+  },
+  "halcyon.pulse": {
+   "file": "sfx-halcyon",
+   "takes": [
+    [ 6.06, 1.9, 9.88 ] ]
+  },
+  "sovereign.shot": {
+   "file": "sfx-sovereign",
+   "takes": [
+    [ 0.2, 0.55, 11.29 ],
+    [ 0.783333, 0.55, 11.46 ],
+    [ 1.366667, 0.55, 12.63 ],
+    [ 1.95, 0.55, 11.93 ] ]
+  },
+  "mirror.copy": {
+   "file": "sfx-sovereign",
+   "takes": [
+    [ 2.533333, 1.1, 10.27 ],
+    [ 3.666667, 1.1, 9.44 ] ]
+  },
+  "mirror.break": {
+   "file": "sfx-sovereign",
+   "takes": [
+    [ 4.8, 3, 10.34 ] ]
   }
  },
  "ambience": {
+  "maelstrom": {
+   "file": "amb-maelstrom",
+   "at": 0.5,
+   "seconds": 24,
+   "level": 15.45
+  },
+  "swell": {
+   "file": "amb-swell",
+   "at": 0.5,
+   "seconds": 24,
+   "level": 18.91
+  },
+  "foundry": {
+   "file": "amb-foundry",
+   "at": 0.5,
+   "seconds": 22,
+   "level": 14.4
+  },
+  "orbit": {
+   "file": "amb-orbit",
+   "at": 0.5,
+   "seconds": 20,
+   "level": 15.89
+  },
   "reef": {
    "file": "amb-reef",
    "at": 0.5,

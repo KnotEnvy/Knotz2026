@@ -11,7 +11,7 @@ const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
 const GUNS = new Set(['kestrel', 'manta', 'wraith']);
-const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_FILES = { 2: ['sfx-aurelia'] }, WEATHER_FILES = { 2: ['sfx-weather'] }, BOSS_LEAD = 10;
+const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_FILES = { 2: ['sfx-aurelia'], 3: ['sfx-crown'], 4: ['sfx-leviathan'], 5: ['sfx-halcyon'], 6: ['sfx-sovereign'] }, WEATHER_FILES = Object.fromEntries([2, 3, 4, 5].map(stage => [stage, ['sfx-weather']])), BOSS_LEAD = 10;
 
 export class AudioEngine {
   constructor() {

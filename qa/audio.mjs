@@ -14,7 +14,7 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
   const page = await blank();
   const result = await page.evaluate(async o => {
     const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio.js'), { MANIFEST } = await import('/src/audio/manifest.js');
-    if (o.turn) for (const p of ['sector1', 'sector2']) { const m = MANIFEST.music[p]; m.order = [...m.order.slice(o.turn), ...m.order.slice(m.loop, o.turn)]; m.loop = 0; }
+    if (o.turn) for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) { const m = MANIFEST.music[p]; m.order = [...m.order.slice(o.turn), ...m.order.slice(m.loop, o.turn)]; m.loop = 0; }
     const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil((o.seconds + o.ending) * rate), rate), audio = new AudioEngine(), game = new Game(), log = [], plays = [], states = [];
     audio.setLevels(...o.levels); audio.screen = 'hangar'; await audio.attach(ctx, { manualClock: true }); audio.setScreen('play');
     const play = audio.voices.play.bind(audio.voices);
@@ -59,6 +59,7 @@ async function record(name, { seconds, ship = 'kestrel', drill = 0, from = 0, le
 }
 
 const LEGS = {
+  'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 }, 'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
   sector1: { seconds: 62, ending: 34, seed: 11 }, 'sector1-late-wraith': { from: 34, ship: 'wraith', seconds: 28, level: 9, seed: 402, turn: 4 }, 'vesper-manta': { drill: 1, ship: 'manta', level: 2, burst: [3, 3], seconds: 60, seed: 77 },
   'sector2-manta': { stage: 2, ship: 'manta', level: 4, seconds: 73, ending: 30, seed: 31 }, 'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 }, 'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
 };

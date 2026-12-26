@@ -2,16 +2,17 @@ import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 
 const LOOKAHEAD = 0.7, WARNING_LEAD = 3.2, LAST_STAGE = 6, OPENING = 6, BREATH = 2.8, DECODE_LEAD = 6, TAIL = 2;
-export const SECTORS = { 1: { field: 'sector1', boss: 'vesper' }, 2: { field: 'sector2', boss: 'aurelia' } };
-const LEVEL = { title: -4.5, sector1: -3.8, vesper: -3.2, sector2: -3.8, aurelia: -3.2, interlude: -3, warning: -3, clear: -2.5, victory: -2.5, gameover: -3, phase: 0.5 };
+export const SECTORS = { 1: { field: 'sector1', boss: 'vesper' }, 2: { field: 'sector2', boss: 'aurelia' }, 3: { field: 'sector3', boss: 'crown' } };
+const ACT_END = 3, FINALE = 6, resting = piece => piece === 'interlude' || piece === 'actbreak', restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude');
+const LEVEL = { title: -4.5, sector1: -3.8, vesper: -3.2, sector2: -3.8, aurelia: -3.2, sector3: -3.6, crown: -3.2, actbreak: -2.5, interlude: -3, warning: -3, clear: -2.5, victory: -2.5, gameover: -3, phase: 0.5 };
 const FIELD = { calm: { core: -1, fire: -14 }, engaged: { core: 0, fire: -2.5 }, full: { core: 0.5, fire: 1.5 } };
 const MIX = {
   title: { title: { air: 0, pulse: -60 }, hangar: { air: -2.5, pulse: 0 } },
-  sector1: FIELD, sector2: FIELD,
+  sector1: FIELD, sector2: FIELD, sector3: FIELD,
 };
 export const keysOf = (piece, section, chunk = 0) => { const { file, sections } = MANIFEST.music[piece], c = sections[section].chunks[chunk]; return Object.values(c.bytes).map(([at, length]) => `${file}@${at}+${length}`); };
 const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
-export const filesFor = stage => { const s = SECTORS[stage]; return ['interlude', 'warning', 'clear', 'phase', ...(s ? [s.field, s.boss] : [])].map(p => MANIFEST.music[p].file); };
+export const filesFor = stage => { const s = SECTORS[stage]; return [restOf(stage), 'warning', 'clear', 'phase', ...(s ? [s.field, s.boss] : [])].map(p => MANIFEST.music[p].file); };
 
 class Deck {
   constructor(score, piece, mix) {
@@ -60,14 +61,14 @@ export class Score {
   needs(s) {
     const keys = new Set(), want = list => { for (const k of list) keys.add(k); }, sector = SECTORS[s.stage], playing = this.deck?.piece;
     for (const d of [this.deck, this.stinger, ...this.leaving]) if (d) { for (const p of d.parts) want(p.keys); if (d.next && (d.parts.at(-1)?.end ?? 0) - this.now < DECODE_LEAD) want(d.keys(d.next)); }
-    if (s.outcome) { if (this.ended !== s.outcome) want(opening(s.outcome)); if (playing !== 'interlude') want(opening('interlude')); return keys; }
+    if (s.outcome) { if (this.ended !== s.outcome) want(opening(s.outcome)); if (playing !== this.after(s)) want(opening(this.after(s))); return keys; }
     if (s.screen === 'title' || s.screen === 'hangar') { if (playing !== 'title') want(opening('title')); want(opening(SECTORS[1].field)); return keys; }
     if (s.boss || s.warning >= 0) {
       if (sector) { const { phases, order } = MANIFEST.music[sector.boss], next = phases[Math.min(3, (s.bossPhase || 0) + 1)]; if (s.boss) want(keysOf(sector.boss, next[0])); if (playing !== sector.boss) want(keysOf(sector.boss, order[0])); if (s.boss && this.phase !== s.bossPhase) want(keysOf(sector.boss, phases[s.bossPhase][0])); }
       want(opening('phase')); want(opening(s.practice || s.stage >= LAST_STAGE ? 'victory' : 'clear')); if (!s.boss) want(opening('warning')); return keys;
     }
-    if (s.interlude >= 0) { want(opening('interlude')); if (this.wasBoss) want(opening('clear')); }
-    if (s.still && playing !== 'interlude') want(opening('interlude'));
+    if (s.interlude >= 0) { want(opening(restOf(s.stage))); if (this.wasBoss) want(opening('clear')); }
+    if (s.still && !resting(playing)) want(opening('interlude'));
     if (sector) { if (playing !== sector.field) want(opening(sector.field)); if (s.near) { want(opening('warning')); want(opening(sector.boss)); } } else if (playing !== 'interlude') want(opening('interlude'));
     return keys;
   }
@@ -87,12 +88,13 @@ export class Score {
     if (want === this.level) this.quiet = t; else if (up ? t - this.levelSince > 1.6 : t - this.quiet > 2.4) { this.level = want; this.levelSince = this.quiet = t; }
     this.deck.blend(MIX[this.deck.piece]?.[this.level], this.deck.boundary(t, up ? 1 : 4), up ? 0.05 : 0.35);
   }
-  drift(at, t) { if (this.deck?.piece !== 'interlude' && t >= this.rest && this.loaded('interlude')) this.to('interlude', at, { fade: 0.4 }); }
+  after(s) { return s.outcome === 'victory' && !s.practice && s.stage >= FINALE && MANIFEST.music.ending ? 'ending' : 'interlude'; }
+  drift(at, t, piece = 'interlude') { if (this.deck?.piece !== piece && t >= this.rest && this.loaded(piece)) this.to(piece, at, { fade: 0.4 }); }
   update(s, t) {
     const at = t + 0.012, playing = this.deck?.piece; this.now = t;
     if (s.outcome) {
       if (this.ended !== s.outcome) { if (this.loaded(s.outcome)) { this.to(null, t, { fade: 0.25 }); this.stinger?.stop(t, 0.2); this.sting(s.outcome, at); this.ended = s.outcome; this.rest = t + MANIFEST.music[s.outcome].sections.all.seconds + 0.4; } }
-      else this.drift(at, t);
+      else this.drift(at, t, this.after(s));
     } else if (s.screen === 'title' || s.screen === 'hangar') {
       const mix = MIX.title[s.screen]; this.ended = null; this.phase = 0; this.rest = 0;
       if (playing !== 'title') { if (this.loaded('title')) { this.stinger?.stop(t, 0.3); this.to('title', at, { mix, fade: 0.4 }); } else if (this.deck) this.to(null, t, { fade: 0.4 }); }
@@ -114,9 +116,10 @@ export class Score {
       return;
     }
     if (this.wasBoss && s.interlude >= 0) {
-      if (this.deck && playing !== 'interlude' && !this.cleared) { this.to(null, t, { fade: 0.16 }); this.cued = t + BREATH - Math.min(BREATH, s.interlude * s.interludeLength); this.cleared = true; }
-      if (this.cued && t >= this.cued - 0.02) { this.sting('clear', Math.max(at, this.cued)); this.rest = this.cued + MANIFEST.music.clear.sections.all.seconds + 0.2; this.cued = null; }
-      if (this.cleared && !this.cued) this.drift(at, t); return;
+      const act = s.stage === ACT_END, breath = act ? BREATH - 0.6 : BREATH;
+      if (this.deck && !resting(playing) && !this.cleared) { this.to(null, t, { fade: 0.16 }); this.cued = t + breath - Math.min(breath, s.interlude * s.interludeLength); this.cleared = true; }
+      if (this.cued && t >= this.cued - 0.02) { this.sting('clear', Math.max(at, this.cued)); this.rest = this.cued + (act ? 2.2 : MANIFEST.music.clear.sections.all.seconds + 0.2); this.cued = null; }
+      if (this.cleared && !this.cued) this.drift(at, t, restOf(s.stage)); return;
     }
     this.wasBoss = this.cleared = false; this.phase = 0;
     if (s.warning >= 0) {
@@ -126,9 +129,9 @@ export class Score {
       else if (Math.abs(t - this.deck.parts[0]?.start - offset) > 0.12) { this.to('warning', at, { fade: 0.02, offset }); this.deck.next = null; }
       return;
     }
-    if (!sector) { if (playing && playing !== 'interlude') this.to(null, t, { fade: 0.4 }); this.drift(at, t); return; }
-    if (s.still && s.stage > 1) { if (playing !== 'interlude' && playing !== sector.field && t >= this.rest - 1.3) this.loaded('interlude') && this.to('interlude', at, { fade: 0.3 }); return; }
-    if (playing === 'interlude' && this.loaded(sector.field)) { this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t); return; }
+    if (!sector) { if (playing && !resting(playing)) this.to(null, t, { fade: 0.4 }); this.drift(at, t); return; }
+    if (s.still && s.stage > 1) { if (!resting(playing) && playing !== sector.field && t >= this.rest - 1.3) this.loaded('interlude') && this.to('interlude', at, { fade: 0.3 }); return; }
+    if (resting(playing) && this.loaded(sector.field)) { this.begin(sector.field, this.deck.boundary(t, this.deck.data.beatsPerBar), t); return; }
     if (playing !== sector.field) { if (t < this.rest) return; if (this.loaded(sector.field)) this.begin(sector.field, at, t); else if (this.deck) this.to(null, t, { fade: 0.4 }); }
     else this.steer(s, t);
   }

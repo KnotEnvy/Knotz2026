@@ -2,7 +2,7 @@ import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 import { panOf } from './voices.js';
 
-const PLACES = { 1: 'reef', 2: 'harbour' }, LAIRS = { 2: 'furnace' };
+const PLACES = { 1: 'reef', 2: 'harbour', 3: 'maelstrom', 4: 'swell', 5: 'foundry', 6: 'orbit' }, LAIRS = { 2: 'furnace' };
 const SHIP = { kestrel: 1, manta: 0.8, wraith: 1.2 };
 export const placeFiles = (stage, boss = false) => [PLACES[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
 

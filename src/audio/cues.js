@@ -34,6 +34,10 @@ export const CUES = {
 
   'alert.boss': { level: -13.5, bus: 'alert', max: 1, duck: { gun: [-6, 2.9], enemy: [-6, 2.9], combat: [-4, 2.9], ambience: [-8, 3] } }, 'alert.lane': { level: -14, bus: 'alert', max: 1, gap: 8, duck: alarm }, 'alert.charge': { level: -15.5, bus: 'alert', max: 1, gap: 8, duck: { music: [-4, 0.7, 0.3], gun: [-5, 0.7] } },
   'reactor.open': { level: -9.5, bus: 'combat', max: 1, duck: { gun: [-4, 0.4] } }, 'reactor.break': { level: -10, bus: 'combat', max: 1, duck: { music: [-7, 0.7, 1], gun: [-7, 0.6], enemy: [-6, 0.6], ambience: [-6, 0.8] } }, 'aurelia.shot': { level: -20, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 },
+  'crown.shot': { level: -20, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 }, 'crown.gate': { level: -13.5, bus: 'combat', max: 1, gap: 1, jitter: 0.05 },
+  'leviathan.shot': { level: -19, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 }, 'leviathan.broadside': { level: -10.5, bus: 'combat', max: 1, gap: 0.5, jitter: 0.04, duck: heavy }, 'leviathan.turret': { level: -11, bus: 'combat', max: 2, gap: 0.2, jitter: 0.05, duck: heavy },
+  'halcyon.shot': { level: -21, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 }, 'halcyon.bay': { level: -10, bus: 'combat', max: 1, gap: 0.3, jitter: 0.05, duck: heavy }, 'halcyon.pulse': { level: -11, bus: 'combat', max: 1, gap: 0.5, duck: heavy },
+  'sovereign.shot': { level: -20.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 }, 'mirror.copy': { level: -13, bus: 'combat', max: 1, gap: 1, jitter: 0.04 }, 'mirror.break': { level: -9, bus: 'combat', max: 1, duck: heavy },
   thunder: { level: -24, bus: 'ambience', max: 2, gap: 1, jitter: 0.12 },
   'beam.fire': { level: -11, bus: 'combat', max: 2, gap: 0.1, duck: heavy }, 'boss.enter': { level: -11, bus: 'combat', max: 1, duck: { ambience: [-8, 1.5, 1.5] } }, 'boss.phase': { level: -9, bus: 'combat', max: 1, duck: { music: [-4, 0.3, 0.5], gun: [-7, 0.5], enemy: [-7, 0.6] } }, 'boss.guard': { level: -16, bus: 'combat', max: 1, gap: 1, jitter: 0.05 }, 'boss.open': { level: -15.5, bus: 'combat', max: 1, gap: 1, jitter: 0.05 },
 };
