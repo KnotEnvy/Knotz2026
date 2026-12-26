@@ -132,7 +132,7 @@ JOBS = {
     **build_yards.JOBS,
     **build_ocean.JOBS,
     **build_sky.JOBS,
-    **act1.jobs(craft),
+    **act1.jobs(craft, plain),
     **act1_fleets.jobs(craft, gunboat),
     **monsoon.jobs(craft),
     **leviathan.jobs(craft),

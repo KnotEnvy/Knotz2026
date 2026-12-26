@@ -1,229 +1,213 @@
-"""BASTION gunship, nose down the screen: a slab-armoured hull and ring mount, one great twin-cannon sponson against a lighter single gun."""
+"""GRAPNEL, sector 1's mid-boss, bow down the screen: an anchor that flies. A long shank with a carrier's striped deck, a stock across the
+stern carrying two funnels and the engines, and two great arms sweeping back from the bow to gun flukes. Deck doors part over the mortar."""
 import numpy as np
-from scipy import ndimage
 
 import forge
+from scipy import ndimage
 from forge import Model, SPINE, ngon, rect
 
 from craft import navy
 
-SIZE = (73, 71)
-CENTRE = (36.5, 36)
-HEADING = 180
+SIZE = (109, 107)
+CENTRE = (54.5, 53)
+POSES = 3
 ARMOUR = [(-1, 0), (-.9, .7), (-.55, 1), (.55, 1), (.9, .7), (1, 0), (.7, -.4), (-.7, -.4)]
-HEAVY_X, LIGHT_X = 23.5, -25.0
-MOUNT = (0, -1.0)
+ARM = [(6, 42, 28, 2.0, 5.4), (17, 40, 24, 2.0, 5.8), (27, 35, 16, 2.0, 6.0), (35, 29, 6, 2.0, 5.8), (41, 22, -6, 2.0, 5.0), (46, 12, -19, 2.0, 4.0), (50, -4, -29, 2.0, 2.6), (52.5, -17, -31, 2.0, 1.2)]
+POD_X = 39.5
 
 
 def model():
     m = Model()
-    hull = [(-4.5, -30), (4.5, -30), (11.5, -20), (12.5, 13), (8.5, 21), (-8.5, 21), (-12.5, 13), (-11.5, -20)]
-    m.slab(hull, 0, 7, "oxblood", "hull", inset=.14, base=3.4, gain=4.2)
-    m.slab([(-3.5, -27.5), (3.5, -27.5), (8.2, -19), (8.2, -14), (-8.2, -14), (-8.2, -19)], 7, 8.6, "oxblood", "prow",
-           inset=.12, base=3.6, gain=4)
-    m.slab([(-9, 11), (9, 11), (7, 18.5), (-7, 18.5)], 7, 9, "steel", "deck", inset=.16, base=3.4, gain=4)
-
-    for x in (-6.8, 6.8):
-        m.loft([(9.0, x, 4.6, 3.6, 4.2), (13, x, 4.6, 5.2, 6.4), (23, x, 4.4, 5.0, 6.0), (27, x, 4.4, 3.8, 4.4)],
-               "oxblood", "engine", profile=ARMOUR, base=3.4, gain=4.2)
-        m.loft([(26.6, x, 4.4, 3.4, 3.8), (30.2, x, 4.4, 2.7, 3.0)], "steel", "nozzle", profile=ARMOUR, base=2.8, gain=3)
-
-    m.slab([(10, -7), (18, -9), (18, 9), (10, 11)], 1, 5, "steel", "root", inset=.08, base=2.8, gain=3.6)
-    box = [(17, -13), (20.5, -16), (27.5, -16), (31, -12), (31, 10), (27.5, 14), (20.5, 14), (17, 10)]
-    m.slab(box, 0, 8, "oxblood", "heavy", inset=.13, base=3.4, gain=4.2)
-    m.slab([(19.4, -10), (28.6, -10), (28.6, 8), (19.4, 8)], 8, 9.4, "steel", "heavytop", inset=.14, base=3.4, gain=4)
-    for x in (HEAVY_X - 3.4, HEAVY_X + 3.4):
-        m.loft([(-28.5, x, 4, 1.9, 2.2), (-15, x, 4, 2.2, 2.6)], "steel", "cannon", profile=SPINE, base=3.4, gain=3.8, layer="guns", weight=1.5)
-        m.loft([(-31.8, x, 4, 2.7, 2.8), (-28.2, x, 4, 2.7, 2.8)], "steel", "brake", profile=SPINE, base=2.8, gain=3.6, layer="guns")
-    m.slab(rect(HEAVY_X - 6.4, -18.4, HEAVY_X + 6.4, -13.4), 2, 8, "steel", "mantlet", inset=.14, base=3.0, gain=3.8)
-    m.slab([(-10, -4), (-22, -1), (-22, 6), (-10, 7)], 1.4, 4.6, "oxblood", "strut", inset=.1, base=2.8, gain=3.8)
-    m.loft([(-15, LIGHT_X, 3.6, 2.2, 2.6), (-11, LIGHT_X, 3.4, 4.2, 5.2), (8, LIGHT_X, 3.4, 4.4, 5.4), (15, LIGHT_X, 3.4, 2.4, 3.0)],
-           "oxblood", "light", profile=ARMOUR, base=3.4, gain=4.2)
-    m.loft([(-27.5, LIGHT_X, 4, 1.4, 1.8), (-14, LIGHT_X, 4, 1.9, 2.4)], "steel", "rifle", profile=SPINE, base=3.6, gain=3.6, layer="guns", weight=1.6)
-    m.loft([(-31, LIGHT_X, 4, 2.3, 2.5), (-27.2, LIGHT_X, 4, 2.3, 2.5)], "steel", "brake", profile=SPINE, base=2.8, gain=3.6, layer="guns")
-    m.slab(ngon(LIGHT_X, 3.0, 5.0, 10), 8, 11.4, "steel", "drum", inset=.2, base=3.4, gain=4)
-    m.fin(9.0, 17.0, LIGHT_X, 6, 5.0, "oxblood", "fin", sweep=3.0, thick=1.7, mirror=False, base=3.2, gain=3.2)
-    m.fin(8.0, 17.0, 29.2, 5, 5.0, "oxblood", "fin", sweep=3.0, thick=1.7, mirror=False, base=3.2, gain=3.2)
-
-    m.paint([(-9, -20.6), (0, -26), (9, -20.6), (9, -18), (0, -23.4), (-9, -18)], "ivory", "prow", "hull", shift=-.3)
-    m.paint(rect(16, 9.6, 33, 12.4), "ivory", "heavy", shift=-.3)
-    m.paint(rect(-32, -10.6, -18, -8.0), "ivory", "light", shift=-.3)
-    m.paint(rect(-14, 14.6, 14, 17.2), "ivory", "engine", shift=-.4)
+    m.wing(ARM, "oxblood", "arm", crest=.42, base=3.2, gain=7.5)
+    m.loft([(-41, 0, 0, 8.5, 6.5), (-33, 0, 0, 12, 8), (12, 0, 0, 12, 8), (34, 0, 0, 8.5, 7), (45, 0, 0, 3, 4.5), (48, 0, 0, 1, 2)], "oxblood", "shank",
+           profile=ARMOUR, base=3.4, gain=4.4)
+    m.slab([(-7.5, -30), (7.5, -30), (7.5, 12), (5.5, 21), (-5.5, 21), (-7.5, 12)], 8, 9.2, "steel", "deck", inset=.04, base=2.7, gain=3)
+    m.slab([(-6.5, 22), (6.5, 22), (5, 36), (-5, 36)], 7, 10.6, "oxblood", "house", inset=.22, base=3.6, gain=4.4)
+    m.slab(rect(-27, -46, 27, -36.5), 1.5, 6.5, "oxblood", "stock", inset=.1, base=3.3, gain=4.4)
+    for x in (-6.5, 6.5):
+        m.slab(ngon(x, -40.5, 5.0, 8, ry=5.4, turn=22.5), 6.5, 14, "steel", "funnel", inset=.14, base=3.3, gain=4.2)
+    for x in (-25.5, 25.5):
+        m.loft([(-51, x, 2.2, 3.2, 3.6), (-47, x, 2, 5, 5.6), (-37, x, 2, 5.2, 5.8), (-31, x, 2, 3.2, 4)], "oxblood", "engine", profile=ARMOUR, base=3.4, gain=4.2)
+        m.loft([(-53.4, x, 2.6, 3.4, 3.6), (-50.6, x, 2.6, 3.8, 4)], "steel", "nozzle", profile=ARMOUR, base=2.6, gain=3)
+    for side in (-1, 1):
+        x = POD_X * side
+        m.loft([(-1, x, 3.6, 3.4, 4), (4, x, 3.4, 5.6, 6.2), (17, x, 3.4, 5.6, 6.2), (22, x, 3.6, 4, 4.6)], "oxblood", "pod", profile=ARMOUR, base=3.5, gain=4.4)
+        for gx in (x - 2.4, x + 2.4):
+            m.loft([(20, gx, 5.2, 1.5, 1.9), (31.5, gx, 5.2, 1.3, 1.7)], "steel", "barrel", profile=SPINE, base=3.4, gain=3.6, layer="guns", weight=1.5)
+            m.loft([(31, gx, 5.0, 1.9, 2.2), (33.6, gx, 5.0, 1.9, 2.2)], "steel", "brake", profile=SPINE, base=2.6, gain=3.4, layer="guns", weight=1.3)
+    m.paint(rect(-60, 3.2, 60, 6.0), "ivory", "pod", shift=-.3)
+    m.paint(rect(-12.5, -27.5, 12.5, -24.5), "ivory", "shank", shift=-.3)
+    m.paint([(-13, 24), (0, 31), (13, 24), (13, 27), (0, 34), (-13, 27)], "ivory", "shank", "house", shift=-.3)
+    for side in (-1, 1):
+        m.paint([(side * 44, -9), (side * 53, -15), (side * 53, -11), (side * 44, -5)], "ivory", "armR" if side > 0 else "armL", shift=-.2)
+    m.paint(rect(-60, -40, 0, 60), "oxblood", "armL", shift=.7)
+    m.paint(rect(0, -40, 60, 60), "oxblood", "armR", shift=-.7)
+    m.paint(rect(-13, -22, 13, 18), "oxblood", "shank", shift=-.25)
     return navy.deepen(m, .4)
 
 
-def render():
-    r = forge.render(model(), SIZE, forge.spin(heading=HEADING), centre=CENTRE)
-    navy.tidy(r)
-    navy.lift_edges(r)
-    return r
+def at(x, y, z=0.0):
+    return navy.project((x, y, z), 0, CENTRE)
 
 
-RING = (36, 35)
-LAUNCHER = ["444444444443",
-            "4..........1",
-            "4.233.233..1",
-            "4.201.201..1",
-            "4.311.311..1",
-            "4..........1",
-            "4.233.233..1",
-            "4.201.201..1",
-            "4.311.311..1",
-            "4..........1",
-            "311111111111"]
-BRIDGE = [".44444444433.",
-          "4cCc4Ncc4NNn2",
-          "3NNN3NNN3nnn1",
-          ".22222222111."]
-GRILLE = ["4444444",
-          "0000000",
-          "3333332",
-          "0000000",
-          "3333332",
-          "0000000"]
-VENT = ["4444", "0001", "3332", "0001", "2221"]
-RIVETS = [(28, 25), (44, 25), (28, 45), (44, 45), (30, 19), (42, 19), (31, 56), (41, 56)]
-SLICES = {"turret": RING, "gun_l": (9, 65), "gun_l2": (16, 65), "gun_r": (61, 64), "nozzle_l": (29, 4), "nozzle_r": (42, 4)}
+DECK_Z = 9.2
+TUBES = ["232.232",
+         "2d1.2d1",
+         "111.111",
+         ".......",
+         "232.232",
+         "2d1.2d1",
+         "111.111",
+         ".......",
+         "232.232",
+         "2d1.2d1",
+         "111.111"]
+LEAF = ["4444444",
+        "4333332",
+        "43a3a32",
+        "433a332",
+        "4333332",
+        "4333332",
+        "4322232",
+        "4333332",
+        "4333332",
+        "43a3a32",
+        "433a332",
+        "4333332",
+        "3222221"]
+OPENING = (0, 2, 5)
 
 
-def disc(r, centre, radius, shade, layer="hull", inner=0.0):
-    """Every pixel between two radii, shaded by shade(unit dx, unit dy, distance)."""
-    cx, cy = centre
-    for y in range(int(cy - radius - 1), int(cy + radius + 2)):
-        for x in range(int(cx - radius - 1), int(cx + radius + 2)):
-            d = float(np.hypot(x - cx, y - cy))
-            if inner <= d <= radius:
-                k = shade((x - cx) / (d or 1), (y - cy) / (d or 1), d)
-                if k:
-                    navy.paint(r, x, y, k, layer)
+def doors(r, pose):
+    """The mortar bay under the deck and its two sliding leaves; pose 0 shut, 1 ajar, 2 open."""
+    x, y = at(-7, -10, DECK_Z)
+    gap = OPENING[pose]
+    if gap:
+        navy.stamp(r, (x, y), ["1" * 14] + ["0" * 14] * 12, only="solid")
+        navy.stamp(r, (x + 4, y + 1), TUBES)
+        if pose == 2:
+            for row in (2, 6, 10):
+                for col in (5, 9):
+                    navy.paint(r, x + col, y + row, "A", "glow")
+        for col in range(x + 7 - gap, x + 7 + gap):
+            navy.paint(r, col, y + 13, "5")
+    navy.stamp(r, (x - gap, y), LEAF, only="solid")
+    navy.stamp(r, (x + 7 + gap, y), LEAF, only="solid")
+    for row in range(1, 12, 2):
+        navy.paint(r, x + 6 - gap, y + row, "a")
+        navy.paint(r, x + 7 + gap, y + row, "a")
+    if gap:
+        for row in range(0, 13):
+            navy.paint(r, x + 6 - gap + 1, y + row, "0") if gap < 2 else None
 
 
-def ring_mount(r):
-    """The turret seat: a lipped ring, a sunken floor, the gear teeth and the pivot the turret drops onto."""
-    towards = lambda x, y: -(x + y) * .7071
-    disc(r, RING, 11.6, lambda x, y, d: "k" if towards(x, y) < -.2 else None, inner=10.6)
-    disc(r, RING, 10.6, lambda x, y, d: "5" if towards(x, y) > .7 else "4" if towards(x, y) > .1 else "3" if towards(x, y) > -.6 else "2")
-    disc(r, RING, 8.6, lambda x, y, d: "0" if towards(x, y) > .25 and d > 6.2 else "2" if towards(x, y) < -.55 and d > 6.8 else "1")
-    cx, cy = RING
-    for dx, dy in ((0, -7), (5, -5), (7, 0), (5, 5), (0, 7), (-5, 5), (-7, 0), (-5, -5)):
-        navy.paint(r, cx + dx, cy + dy, "3")
-    disc(r, RING, 3.2, lambda x, y, d: "4" if towards(x, y) > .4 else "3" if towards(x, y) > -.5 else "2")
-    navy.paint(r, cx, cy, "0")
-    for dx, dy in ((-10, -4), (-4, -10), (4, -10), (10, -4), (10, 4), (-10, 4), (-4, 10), (4, 10)):
-        navy.paint(r, cx + dx, cy + dy, "1")
+def plate(r, part, body, lit, shade):
+    """Give a flat part a floor, a lit lip on its upper-left edge and a dark one on its lower-right."""
+    on = r.part == part
+    for y, x in zip(*np.nonzero(on)):
+        up = not on[y - 1, x] or not on[y, x - 1]
+        down = not on[y + 1, x] or not on[y, x + 1]
+        navy.paint(r, x, y, lit if up and not down else shade if down and not up else body)
 
 
-def drum(r, centre):
-    towards = lambda x, y: -(x + y) * .7071
-    disc(r, (centre[0] + 1, centre[1] + 1), 5.6, lambda x, y, d: "1")
-    disc(r, centre, 5.4, lambda x, y, d: "5" if towards(x, y) > .75 else "4" if towards(x, y) > 0 else "3" if towards(x, y) > -.6 else "2")
-    disc(r, centre, 3.0, lambda x, y, d: "2" if towards(x, y) > 0 else "3")
-    navy.paint(r, centre[0], centre[1], "0")
-    navy.paint(r, centre[0] - 1, centre[1] - 1, "5")
+def ribs(r):
+    """Plate seams across each arm and a spar seam along it."""
+    for side in (-1, 1):
+        name = "armR" if side > 0 else "armL"
+        for x, low, high, z, t in ARM[1:6]:
+            for px, py in navy.line(at(side * x, low, z + 1), at(side * x, high, z + 1)):
+                if r.part[py, px] == name and navy.solid(r, px, py - 1) and navy.solid(r, px, py + 1):
+                    r.level[py, px] = max(0, r.level[py, px] - 1)
+        for (xa, la, ha, za, ta), (xb, lb, hb, zb, tb) in zip(ARM, ARM[1:]):
+            a, b = at(side * xa, la + (ha - la) * .74, za + ta * .5), at(side * xb, lb + (hb - lb) * .74, zb + tb * .5)
+            for px, py in navy.line(a, b):
+                if r.part[py, px] == name and (px + py) % 6:
+                    r.level[py, px] = max(0, r.level[py, px] - 1)
 
 
 def details(r):
-    # armour seams and lit lips on the big plates
-    for y, k in ((23, "j"), (24, "o"), (47, "j"), (48, "o")):
-        navy.stamp(r, (26, y), [k * 21], only="solid")
-    for x in (29, 43):
-        navy.stamp(r, (x, 17), ["j"] * 6, only="solid")
-        navy.stamp(r, (x, 50), ["j"] * 7, only="solid")
-    for x, y in RIVETS:
-        navy.paint(r, x, y, "p" if x < 36 else "r")
-        navy.paint(r, x + 1, y + 1, "j")
-    navy.stamp(r, (33, 17), GRILLE)
-    ring_mount(r)
-    navy.stamp(r, (30, 50), BRIDGE, layer="canopy")
-    for x in (27, 45):
-        navy.stamp(r, (x, 50), ["Y", "y"], layer="glow")
-    # heavy sponson: launcher box, bolts, feed belt into the hull
-    navy.stamp(r, (9, 29), LAUNCHER)
-    for x, y in ((8, 27), (21, 27), (8, 42), (21, 42)):
-        navy.paint(r, x, y, "5")
-        navy.paint(r, x + 1, y + 1, "1")
-    navy.stamp(r, (21, 31), ["ya", "11", "ya", "11", "ya", "11", "ya"])
-    navy.stamp(r, (9, 44), ["jjjjjjjjjjjj"], only="solid")
-    # light outrigger: drum magazine, feed, vent
-    navy.stamp(r, (47, 33), ["444444", "yayaya", "111111"], only="solid")
-    drum(r, (55, 33))
-    navy.stamp(r, (59, 24), VENT, only="solid")
-    navy.stamp(r, (59, 39), ["jjjjj"], only="solid")
-    # cooling jacket on the long gun, clamp bands on the twins
-    navy.stamp(r, (58, 46), ["554432",
-                             "544321",
-                             "500021",
-                             "544321",
-                             "500021",
-                             "544321",
-                             "433211",
-                             ".1111."])
-    for x in (8, 15):
-        for y in (51, 58):
-            navy.stamp(r, (x, y), ["55443", "11111"], only="solid")
-    # exhausts
-    for x in (28, 41):
-        navy.stamp(r, (x, 5), ["2332", "1001"], only="solid")
-        navy.stamp(r, (x, 3), [".ee.", "eHHf"], layer="glow")
-    navy.paint(r, 6, 22, "Y", "glow")
-    navy.paint(r, 63, 24, "f", "glow")
+    plate(r, "deck", "2", "4", "1")
+    ribs(r)
+    x, y = at(-7.5, -30, DECK_Z)
+    # flight deck: a bone threshold bar, the centre line, tie-downs
+    navy.stamp(r, (x + 2, y + 2), ["ttttttttttt", "ggggggggggg"], only="solid")
+    navy.stamp(r, (x + 7, y + 6), ["w", "w", "w", ".", ".", "w", "w", "w", ".", ".", "w", "w"], only="solid")
+    for dx in (3, 11):
+        for dy in (7, 12):
+            navy.stamp(r, (x + dx, y + dy), ["3", "1"], only="solid")
+    fx, fy = at(-7.5, 6, DECK_Z)
+    navy.stamp(r, (fx + 1, fy), [".............", ".............", "...t.....t...", "....t...t....", ".....t.t.....", "......t......", ".............", "....34443....", "....32221...."], only="solid")
+    for side in (-1, 1):
+        for k in range(4):
+            px, py = at(side * 11.6, -20 + k * 9, 3.6)
+            navy.paint(r, px, py, "y", "glow")
+            navy.paint(r, px, py + 1, "j")
+    # funnels: soot mouths and a bone band
+    for fxm in (-6.5, 6.5):
+        cx, cy = at(fxm, -40.5, 12.5)
+        navy.stamp(r, (cx - 3, cy - 3), ["..111..", ".10001.", "1000001", "1000001", "1000001", ".10001.", "..111.."], only="solid")
+        bx, by = at(fxm, -35.6, 9)
+        navy.stamp(r, (bx - 4, by), ["tttttttt"], only="solid")
+    # bridge glass
+    hx, hy = at(-4, 30, 10.6)
+    navy.stamp(r, (hx, hy), ["cCccNNnn", "NNNNnnnn"], layer="canopy", only="solid")
+    # shoulder seams down the shank, hatch hinges, stock rivets
+    for side in (-1, 1):
+        sx, sy = at(side * 9.5, -30, 6)
+        for row in range(0, 50, 1):
+            if row % 9 != 4:
+                navy.paint(r, sx, sy + row, "j" if side > 0 else "m") if navy.solid(r, sx, sy + row) and r.ramp[sy + row, sx] == "oxblood" else None
+        for px in (14, 20):
+            qx, qy = at(side * px, -41, 6.5)
+            navy.paint(r, qx, qy, "p" if side < 0 else "r")
+            navy.paint(r, qx + 1, qy + 1, "j")
+    # engine fire at the stern, running lamps on the flukes
+    for xm in (-25.5, 25.5):
+        nx, ny = at(xm, -53.4, 4.4)
+        navy.stamp(r, (nx - 1, ny - 2), [".ee.", "eHHe"], layer="glow")
+    for side in (-1, 1):
+        lx, ly = at(side * 51, -27, 3.4)
+        navy.paint(r, lx, ly, "Y", "glow")
 
 
-BLOWN = ["..XxXX...",
-         ".Xx00xXX.",
-         "Xx0200x0X",
-         "x000x2000",
-         "x02000x0x",
-         "Xx00200xX",
-         ".Xx0x0xX.",
-         "..XXxxX.."]
-GASH = [".XX.X.",
-        "Xx0xX.",
-        "x0200x",
-        "x00x0X",
-        "Xx200x",
-        ".x00xX",
-        "..XxX."]
+BLOWN = ["..XxXX...", ".Xx00xXX.", "Xx0200x0X", "x000x2000", "x02000x0x", "Xx00200xX", ".Xx0x0xX.", "..XXxxX.."]
+GASH = [".XX.X.", "Xx0xX.", "x0200x", "x00x0X", "Xx200x", ".x00xX", "..XxX."]
 SPLIT = ["XX....", "x0X...", ".x0X..", "..x0XX", "...x0x", "....xX"]
+SCORCH = [".xX.x..", "xXxXXx.", "XxXxXXx", ".XXxXx.", "..xX..."]
+FIRES = {"fire_1": (-42, 6, 6), "fire_2": (6.5, -40.5, 14), "fire_3": (30, 24, 6), "fire_4": (-3, 14, 9.2), "fire_5": (-20, -41, 6.5)}
 
 
 def scars(r):
-    """Everything the guns have torn open, without the fire."""
-    navy.breach(r, (10, 31), BLOWN)
-    navy.breach(r, (58, 26), GASH)
-    navy.breach(r, (25, 10), GASH)
-    navy.breach(r, (43, 40), SPLIT)
-    navy.breach(r, (36, 57), SPLIT)
-    navy.stamp(r, (33, 50), ["n.Cn..n", ".n..n..", "n....n."], layer="canopy", only="solid")
-    for x, y in ((6, 16), (7, 16), (6, 17), (7, 17), (6, 18), (7, 18), (6, 19), (64, 42), (65, 42), (65, 43), (64, 41), (65, 41), (46, 8), (46, 9), (45, 8)):
-        navy.paint(r, x, y, "-")
+    """Half health: the port fluke shot away, a funnel gone, the deck and starboard arm opened up."""
+    h, w = r.ramp.shape
+    tx, ty = at(-50, -12, 3)
+    for y in range(h):
+        for x in range(0, tx + 9):
+            if navy.solid(r, x, y) and y < ty + (x * 5 + y * 3) % 4 - (x - 1) * .9 + 6:
+                navy.paint(r, x, y, "-")
+    for y in range(h):
+        for x in range(0, tx + 10):
+            if navy.solid(r, x, y) and not navy.solid(r, x, y - 1) and y < ty + 12:
+                navy.paint(r, x, y, "x" if (x + y) % 3 else "0", "damage")
+    for point, radius in (((27, 20, 6), 9), ((-23, -42, 6.5), 7), ((-8, 2, 5), 8), ((8, 32, 5), 6), ((-34, 28, 6), 7), ((40, -4, 5), 6)):
+        navy.scorch(r, at(*point), radius)
+    cx, cy = at(6.5, -40.5, 14)
+    navy.stamp(r, (cx - 4, cy - 4), ["-----....", "-XxXX-...", "Xx00xXX..", "x0200x0X.", "x000x200x", "Xx02000xX", ".Xx0x0xX.", "..XXxxX.."], layer="damage")
+    navy.breach(r, at(27, 20, 6), BLOWN)
+    navy.breach(r, at(-23, -44, 6.5), GASH)
+    navy.breach(r, at(-12, -2, 5), SPLIT)
+    navy.breach(r, at(-6, 9, DECK_Z), GASH)
+    navy.breach(r, at(-5, -27, DECK_Z), SCORCH)
+    navy.breach(r, at(8, 30, 5), SPLIT)
+    navy.breach(r, at(-33, 27, 6), SCORCH)
 
 
-def fires(r, k):
-    navy.stamp(r, (12, 29), navy.FLAMES[k], layer="glow")
-    navy.stamp(r, (25, 7), navy.FLAMES[(k + 2) % 3], layer="glow")
-    navy.stamp(r, (59, 23), navy.LICKS[(k + 1) % 3], layer="glow")
-    navy.stamp(r, (44, 38), navy.LICKS[k], layer="glow")
-    navy.stamp(r, (38, 54), navy.LICKS[(k + 2) % 3], layer="glow")
-
-
-# five pieces, each a jagged outline in sprite pixels; together they cover the whole hull
-PIECES = {
-    "engines": [(23, 0), (49, 0), (49, 21), (45, 23), (42, 20), (39, 24), (35, 21), (31, 25), (27, 21), (23, 24)],
-    "heavy": [(0, 0), (23, 0), (23, 24), (25, 29), (22, 33), (25, 38), (22, 43), (24, 48), (23, 71), (0, 71)],
-    "light": [(49, 0), (73, 0), (73, 71), (49, 71), (48, 48), (50, 42), (47, 37), (50, 31), (47, 26), (49, 21)],
-    "core": [(23, 24), (27, 21), (31, 25), (35, 21), (39, 24), (42, 20), (45, 23), (49, 21), (47, 26), (50, 31), (47, 37), (50, 42),
-             (48, 48), (44, 46), (40, 50), (36, 46), (31, 50), (27, 47), (24, 48), (22, 43), (25, 38), (22, 33), (25, 29)],
-    "prow": [(24, 48), (27, 47), (31, 50), (36, 46), (40, 50), (44, 46), (48, 48), (49, 71), (23, 71)],
-}
-
-
-def wreck(whole, name):
-    """One piece cut from the battered hull: charred where it parted, a few embers still alight."""
+def cut(whole, outline):
+    """One piece of the battered ship: charred where it parted, a few embers still alight."""
     r = navy.clone(whole)
     h, w = r.ramp.shape
     yy, xx = np.mgrid[0:h, 0:w] + .5
-    keep = forge.inside(np.array(PIECES[name], float), xx, yy)
+    keep = forge.inside(np.array(outline, float), xx, yy)
     was = r.ramp != ""
     r.ramp[~keep] = ""
     r.layer[~keep] = ""
@@ -234,16 +218,11 @@ def wreck(whole, name):
         navy.paint(r, x, y, "x" if n % 3 else "0", "damage")
         if n % 7 == 2:
             navy.paint(r, x, y, "f" if n % 2 else "E", "glow")
-    for y, x in zip(*np.nonzero(r.ramp != "")):
-        if r.ramp[y, x] == "oxblood" and (x * 3 + y * 5) % 23 < 7:
-            r.level[y, x] = max(0, r.level[y, x] - 1)
-    navy.tidy(r, 1)
     navy.trim(r)
     label, count = ndimage.label(r.ramp != "", structure=np.ones((3, 3)))
     for n in range(1, count + 1):
-        speck = label == n
-        if speck.sum() < 8:
-            r.ramp[speck] = r.layer[speck] = ""
+        if (label == n).sum() < 10:
+            r.ramp[label == n] = r.layer[label == n] = ""
     return r
 
 
@@ -252,15 +231,34 @@ def pivot(r):
     return int(round(xs.mean())), int(round(ys.mean()))
 
 
+PIECES = {
+    "arm_l": [(0, 30), (22, 30), (26, 50), (30, 62), (36, 70), (42, 78), (46, 90), (40, 100), (0, 100)],
+    "arm_r": [(109, 30), (87, 30), (84, 50), (79, 62), (73, 70), (68, 78), (63, 90), (68, 100), (109, 100)],
+    "stock": [(14, 0), (95, 0), (95, 22), (70, 22), (66, 26), (60, 22), (54, 27), (48, 22), (42, 25), (38, 22), (14, 22)],
+    "aft": [(38, 22), (42, 25), (48, 22), (54, 27), (60, 22), (66, 26), (70, 22), (72, 50), (66, 54), (60, 49), (54, 55), (48, 50), (42, 54), (36, 50)],
+    "bow": [(36, 50), (42, 54), (48, 50), (54, 55), (60, 49), (66, 54), (72, 50), (79, 62), (73, 70), (68, 78), (63, 90), (58, 107), (50, 107), (46, 90), (42, 78), (36, 70), (30, 62)],
+}
+SLICES = {"gun_l": (-39.5, 34, 5), "gun_r": (39.5, 34, 5), "heavy": (0, -4, DECK_Z), "nozzle_l": (-25.5, -53, 4), "nozzle_r": (25.5, -53, 4),
+          "smoke_l": (-6.5, -40.5, 14), "smoke_r": (6.5, -40.5, 14), **FIRES}
+
+
+def render():
+    r = forge.render(model(), SIZE, centre=CENTRE)
+    navy.tidy(r)
+    navy.lift_edges(r)
+    return r
+
+
 def frames():
-    level = render()
-    details(level)
-    out = [level]
-    for k in range(3):
-        r = navy.clone(level)
-        scars(r)
-        fires(r, k)
-        out.append(r)
-    battered = navy.clone(level)
-    scars(battered)
-    return out + [wreck(battered, name) for name in PIECES]
+    base = render()
+    details(base)
+    hurt = navy.clone(base)
+    out = []
+    for whole in (base, hurt):
+        for pose in range(POSES):
+            r = navy.clone(whole)
+            doors(r, pose)
+            if whole is hurt:
+                scars(r)
+            out.append(r)
+    return out + [cut(out[POSES], outline) for outline in PIECES.values()]

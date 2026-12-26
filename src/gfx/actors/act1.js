@@ -1,10 +1,9 @@
 import { art } from '../core/atlas.js';
-import { LIT, WHITE } from '../core/batch.js';
 import { actor } from '../registry.js';
-import { fly, heading, hot } from './common.js';
+import { fly, heading } from './common.js';
 import { gunboat } from './gunboat.js';
 
-const squadron = suffix => Object.fromEntries(['scout', 'wing', 'ace', 'bomber', 'carrier', 'mini', 'mini_turret']
+const squadron = suffix => Object.fromEntries(['scout', 'wing', 'ace', 'bomber', 'carrier']
   .map(name => [name, art(`enemies/${name}${suffix}`)]));
 const RED = squadron('');
 const FLEETS = { 2: squadron('_harbour'), 3: squadron('_crown') };
@@ -26,9 +25,3 @@ actor('ace', turning('ace', 15));
 actor('bomber', heavy('bomber'));
 actor('carrier', heavy('carrier'));
 actor('turret', gunboat);
-actor('mini', (e, view) => {
-  const { mini, mini_turret: gun } = of(view);
-  const frame = state(mini, e), at = fly(mini, frame, e, view, { lift: 20 }), [mx, my] = mini.point('turret', frame);
-  const p = view.game.player, aim = Math.atan2(p.x - e.x, e.y - p.y);
-  view.air.sprite(gun, gun.dir(aim), at.x + mx, at.y + my, LIT, WHITE, hot(e));
-});

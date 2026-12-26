@@ -62,6 +62,16 @@ export const ACT_ONE_LANES = [
 ];
 export const ACT_ONE_HP = {scout:[18,36,60],wing:[26,50,84],ace:[50,85,150],bomber:[85,250,600],
   turret:[115,420,760],carrier:[150,650,1100],mini:[450,2000,3200]};
+const part = (x,y,w,h) => [x,y,w,h];
+export const MID_BOSS = [null,
+  {r:46,guns:[[-79,62],[79,62]],heavy:[0,-13],
+    shapes:[part(0,2,26,94),part(0,-84,66,22),part(-40,68,40,22),part(40,68,40,22),part(-78,30,24,38),part(78,30,24,38),part(-100,-24,14,40),part(100,-24,14,40)]},
+  {r:44,guns:[[-63,-31],[63,-31]],heavy:[0,65],
+    shapes:[part(0,-72,50,30),part(-63,-76,14,28),part(63,-76,14,28),part(0,-20,20,18),part(0,72,46,20),
+      part(-30,-24,18,26),part(30,-24,18,26),part(-48,20,18,26),part(48,20,18,26),part(-62,64,18,26),part(62,64,18,26)]},
+  {r:40,guns:[[-31,-57],[31,-57]],heavy:[0,21],
+    shapes:[part(0,-48,14,56),part(0,-88,38,14),part(0,32,50,44),part(0,88,14,28)]}];
+const MID_BOSS_ECHO = .3;
 const EDGE = 26, FLANK_LEAD = .7, HOVER = .06;
 const LANE_OPEN = 68, LANE_WARN = .8, GATE_BEAT = 1.05;
 const ACT_ONE_STAGE_PACE = [0, 1.15, 1.1, 1];
@@ -225,6 +235,7 @@ export const actOne = {
     if(hovering)e.holdFor-=h;
     e.y+=e.vy*h*(hovering?HOVER:1);
     e.angle=Math.atan2(e.vx+(e.age>e.turnAt?e.turnVx:0)+e.amp*e.freq*Math.cos(e.age*e.freq+e.phase),e.vy)*.35;
+    if(e.echo&&e.age>=e.echo.at)this._midBossEcho(e);
     if(e.age>=e.fireAt&&e.y<680&&this._mayFire(e,p)) {
       this._enemyFire(e,p);
       e.fireAt=e.age+e.fireRate*(this.stage<ACT_TWO_STAGE?ACT_ONE_STAGE_PACE[this.stage]*this._actOnePace():1-(this.stage-1)*.08);
@@ -243,10 +254,35 @@ export const actOne = {
     else if(e.type==="ace") this._spread(e.x,e.y+20,p.x,p.y,big?5:3,big?.085:.1,speed+75,"cyan",4);
     else if(e.type==="turret") this._spread(e.x,e.y+15,p.x,p.y,big?7:small?3:5,big?.18:.22,speed-35,"magenta",5);
     else if(e.type==="carrier") this._radial(e.x,e.y,big?12:small?7:9,speed-35,e.age*.7,"amber",5);
-    else if(e.type==="mini") {
-      this._radial(e.x,e.y,big?16:small?9:12,speed-15,e.age*.5,"magenta",5);
-      this._spread(e.x,e.y+20,p.x,p.y,big?5:3,.12,speed+25,"red",5);
+    else if(e.type==="mini") this._midBossFire(e,p,speed,big,small);
+  },
+  _midBossFire(e,p,speed,big,small) {
+    const {guns,heavy:[hx,hy]}=MID_BOSS[this.stage]||MID_BOSS[1],x=e.x+hx,y=e.y+hy;
+    e.volley=(e.volley||0)+1;
+    if(e.volley%2) {
+      const both=big||this.stage>1;
+      e.gun=both?2:(e.volley>>1)%2;
+      guns.forEach(([gx,gy],i)=>{if(both||i===e.gun)this._spread(e.x+gx,e.y+gy,p.x,p.y,big?5:3,.12,speed+25,"red",5);});
+      return;
     }
+    const count=big?16:small?9:12,turn=e.age*.5,step=Math.PI/count;
+    if(this.stage===2) {
+      const from=-.15*Math.PI,to=1.15*Math.PI,n=count-1;
+      this._radial(x,y,n,speed-15,0,"amber",5,from,to+(to-from)/(n-1));
+      e.echo={at:e.age+MID_BOSS_ECHO,count:n-1,speed:speed-40,offset:(to-from)/(n-1)/2,kind:"amber",from,to};
+    } else if(this.stage===3) {
+      const way=e.volley%4?1:-1;
+      this._radial(x,y,count,speed-15,way*turn,"magenta",5);
+      e.echo={at:e.age+MID_BOSS_ECHO,count,speed:speed-50,offset:-way*turn+step,kind:"rose",from:0,to:Math.PI*2};
+    } else {
+      this._radial(x,y,count,speed-15,turn,"magenta",5);
+      e.echo={at:e.age+MID_BOSS_ECHO,count,speed:speed-15,offset:turn+step,kind:"magenta",from:0,to:Math.PI*2};
+    }
+  },
+  _midBossEcho(e) {
+    const o=e.echo,[hx,hy]=(MID_BOSS[this.stage]||MID_BOSS[1]).heavy;
+    e.echo=null;
+    this._radial(e.x+hx,e.y+hy,o.count,o.speed,o.offset,o.kind,5,o.from,o.to);
   },
   _actOnePace() { return ACT_ONE_PACE_BASE/(1+ACT_ONE_PACE_K*this.threat); },
   _beatDrops(drops) { return drops?.wraith&&this.player.shipId==="wraith"?{...drops,...drops.wraith}:drops; },
