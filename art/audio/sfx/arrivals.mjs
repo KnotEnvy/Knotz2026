@@ -7,28 +7,40 @@ import { bubbles } from './shape.mjs';
 const j = (r, k) => 1 + r.bi() * k;
 const over = (from, to, lead, tail) => t => ease((t - from) / lead) * (1 - ease((t - to) / tail));
 
+const landing = (p, r, at, gain, base, tau = 0.2) => {
+  smack(p, r, 0.005, 350, 8500, 2.4 * gain, at);
+  p.tone(fall(170, 44, 0.045), t => ease(t / 0.002) * (0.65 * exp(t, 0.13) + 0.35 * exp(t, 0.36)), { gain: 2 * gain, at, wave: 2.6 });
+  p.ring([[1, 0.5, 1.2], [1.49, 0.5, 1], [2.32, 0.42, 0.7], [3.71, 0.34, 0.44], [5.9, 0.22, 0.25], [9.1, 0.12, 0.14]].map(([m, g, k]) => [base * m * j(r, 0.02), g, tau * k, r() * TAU]), { gain: 1.5 * gain, at });
+  p.hiss(t => ease(t / 0.01) * exp(t, 0.16), [['hp', 70, 0.6], ['lp', 900, 0.6]], { gain: 1.6 * gain, at, colour: 'pink' });
+};
 function dropIn(r) {
-  const p = new Patch(2.5, r), hit = 1.2, wind = grain(r, 24, 0.4);
-  p.hiss(t => swell(hit, 1.2, 0.02)(t) * wind(t), null, { gain: 1, sweep: ['bp', glide(3200, 900, hit), 0.5] });
-  for (const [m, g] of [[1, 0.4], [1.5, 0.3], [2.02, 0.2], [3.98, 0.14]]) p.tone(t => m * (188 - 70 * ease(t / hit)), t => swell(hit, 0.9, 0.02)(t) * (0.7 + 0.3 * Math.sin(TAU * 23 * t)), { gain: g * 0.7, wave: 3 });
-  smack(p, r, 0.005, 600, 9500, 2.2, hit);
-  p.tone(fall(150, 50, 0.03), pop(0.14), { gain: 1.1, at: hit, wave: 2, len: 0.7 });
-  splash(p, r, 1.7, hit);
-  p.hiss(t => hump(0.06, 0.24)(t), [['hp', 1500, 0.6], ['lp', 9500, 0.6]], { gain: 1.2, at: hit + 0.02 });
-  for (let t = hit + 0.12, d = 0.034; t < 2.05; t += d * j(r, 0.2), d *= 1.09) clank(p, r, t, 0.5 * exp(t - hit, 0.8), 620 * j(r, 0.14), 0.024);
-  return p.drive(1.5).room('field', 0.2).eq(['hp', 60, 0.7], ['hs', 3000, 0.7, 2], ['lp', 10000, 0.6]).out(0.5);
+  const p = new Patch(2.5, r), hit = 1.02, wind = grain(r, 24, 0.4), up = swell(hit, 1.3, 0.02);
+  let beat = 0;
+  p.tone(t => 96 - 34 * ease(t / hit), t => up(t) * (0.55 + 0.45 * Math.sin(TAU * (beat += (17 + 22 * t) / 48000))), { gain: 1.1, wave: 6 });
+  for (const [m, g] of [[2.01, 0.5], [3.02, 0.4], [4.98, 0.24]]) p.tone(t => m * (104 - 38 * ease(t / hit)), up, { gain: g * 0.7, wave: 3 });
+  p.hiss(t => up(t) * wind(t), null, { gain: 1.3, sweep: ['bp', glide(2600, 560, hit), 0.35] });
+  landing(p, r, hit, 1, 131, 0.17);
+  splash(p, r, 1.7, hit + 0.02);
+  for (let t = hit + 0.1, d = 0.036; t < 1.62; t += d * j(r, 0.2), d *= 1.05) clank(p, r, t, 0.6 * exp(t - hit, 0.9), 480 * j(r, 0.14), 0.026);
+  for (const [at, base, gain] of [[1.66, 236, 0.9], [1.84, 208, 1.1]]) {
+    anvil(p, r, at, 1.1 * gain, base, 0.14);
+    p.tone(fall(150, 58, 0.03), pop(0.09), { gain: gain, at, len: 0.5, wave: 2 });
+  }
+  return p.drive(1.8).room('field', 0.2).eq(['hp', 42, 0.7], ['hs', 3000, 0.7, 1], ['lp', 10000, 0.6]).out(0.4);
 }
 function railIn(r) {
-  const p = new Patch(2.2, r), stop = 1.5, slip = grain(r, 53, 0.1), roll = grain(r, 15, 0.3), up = over(0, stop, 0.25, 0.05);
-  p.hiss(t => up(t) * roll(t), [['hp', 90, 0.6], ['pk', 380, 0.8, 4], ['lp', 1700, 0.6]], { gain: 1.4, colour: 'pink' });
-  for (let t = 0.05, d = 0.085; t < stop - 0.05; t += d, d *= 1.07) { clank(p, r, t, 0.55 * up(t), 380 * j(r, 0.05), 0.03); clank(p, r, t + 0.03, 0.4 * up(t), 455 * j(r, 0.05), 0.025); }
-  for (const m of [1, 1.41, 2.27]) p.tone(t => m * (1900 - 700 * ease((t - 0.7) / 0.8)) * (1 + 0.02 * slip(t)), t => over(0.6, stop, 0.3, 0.04)(t) * slip(t), { gain: 0.24 / m, wave: 3 });
-  p.clicks(80, over(0.5, stop, 0.3, 0.1), { gain: 0.5, lo: 2600, hi: 8500, tau: 0.0014 });
-  anvil(p, r, stop, 1.1, 236, 0.18);
-  smack(p, r, 0.003, 700, 9000, 1.4, stop);
-  p.tone(fall(160, 60, 0.03), pop(0.1), { gain: 1, at: stop, len: 0.5, wave: 2 });
-  p.hiss(t => ease(t / 0.02) * exp(t, 0.2), null, { gain: 1, at: stop + 0.1, len: 0.6, sweep: ['bp', glide(5800, 2400, 0.5), 0.4] });
-  return p.drive(1.5).room('field', 0.16).eq(['hp', 80, 0.7], ['hs', 3000, 0.7, 1], ['lp', 10000, 0.6]).out(0.35);
+  const p = new Patch(2.45, r), stop = 0.78, drop = 1.08, slip = grain(r, 53, 0.1), roll = grain(r, 15, 0.3), up = over(0, stop, 0.25, 0.05);
+  p.hiss(t => up(t) * roll(t), [['hp', 44, 0.6], ['pk', 130, 0.8, 6], ['lp', 1100, 0.6]], { gain: 2.2, colour: 'pink' });
+  p.tone(t => 58 + 5 * Math.sin(TAU * 7 * t), up, { gain: 0.7, wave: 5 });
+  for (let t = 0.05, d = 0.09; t < stop - 0.05; t += d, d *= 1.05) { clank(p, r, t, 0.75 * up(t), 250 * j(r, 0.05), 0.045); clank(p, r, t + 0.032, 0.55 * up(t), 310 * j(r, 0.05), 0.035); }
+  for (const m of [1, 1.41, 2.27]) p.tone(t => m * (1250 - 520 * ease((t - 0.3) / 0.48)) * (1 + 0.02 * slip(t)), t => over(0.3, stop, 0.2, 0.04)(t) * slip(t), { gain: 0.3 / m, wave: 3 });
+  anvil(p, r, stop, 0.9, 236, 0.1);
+  for (let t = stop + 0.09; t < drop - 0.05; t += 0.055) clank(p, r, t, 0.9, 720 + 900 * (t - stop), 0.016);
+  landing(p, r, drop, 1.7, 98, 0.5);
+  p.hiss(t => ease(t / 0.03) * exp(Math.max(0, t - 0.15), 0.35) * roll(t), [['hp', 50, 0.6], ['lp', 520, 0.6]], { gain: 1.8, at: drop + 0.02, colour: 'pink' });
+  anvil(p, r, drop, 1.3, 196, 0.2);
+  p.hiss(t => ease(t / 0.02) * exp(t, 0.28), null, { gain: 1.4, at: drop + 0.07, len: 0.85, sweep: ['bp', glide(4800, 1500, 0.7), 0.3] });
+  return p.drive(1.8).room('field', 0.16).eq(['hp', 42, 0.7], ['hs', 3000, 0.7, 0], ['lp', 10000, 0.6]).out(0.35);
 }
 function standUp(r) {
   const p = new Patch(2.2, r), set = 1.3, arc = grain(r, 150, 0), up = swell(set, 1.3, 0.03);
@@ -71,7 +83,12 @@ function shortCircuit(r) {
 }
 
 function lockBursts(r) {
-  const p = new Patch(3.6, r, 2), seethe = grain(r, 23, 0.3), gulp = grain(r, 7, 0.35), up = t => 0.25 + 0.75 * ease((t - 0.2) / 1.1);
+  const p = new Patch(3.6, r, 2), honk = t => ease(t / 0.018) * (1 - ease((t - 0.25) / 0.05));
+  for (const [at, k] of [[0.16, 1], [0.52, 1], [0.88, 0.94]]) for (const [f, pan] of [[311, -0.35], [330, 0.35], [466, 0]]) {
+    p.tone(t => k * f * (0.94 + 0.06 * ease(t / 0.05)) * (1 + 0.012 * Math.sin(TAU * 29 * t)), honk, { gain: 1.15, at, len: 0.4, pan, wave: 9 });
+    p.fm(k * f * 3, 1, 2.2, honk, { gain: 0.4, at, len: 0.4, pan });
+  }
+  const seethe = grain(r, 23, 0.3), gulp = grain(r, 7, 0.35), up = t => 0.25 + 0.75 * ease((t - 0.2) / 1.1);
   for (const [at, gain, pan] of [[0.0001, 1.3, -0.5], [0.11, 1, 0.5], [0.3, 1.5, 0]]) {
     p.hiss(t => (1 - exp(t, 0.0002)) * (0.75 * exp(t, 0.0022) + 0.25 * exp(t, 0.014)), [['hp', 900, 0.5], ['lp', 10500, 0.6]], { gain: 1.6 * gain, at, len: 0.2, pan });
     p.metal(22, 420, 5200, 0.12, { gain: gain * 0.8, at, len: 0.9, pan });
@@ -99,9 +116,12 @@ function remembered(r) {
     const dop = t => k * (1.05 - 0.1 * ease((t - 0.9) / 0.8));
     for (const [m, g] of [[2, 0.4], [3, 0.34], [4, 0.26], [6, 0.12]]) p.tone(t => 82 * m * dop(t), t => pass(t) * (0.8 + 0.2 * Math.sin(TAU * (0.9 + 0.2 * k) * t + m)), { gain: g * 0.5, pan });
   }
-  p.hiss(t => pass(t) * breath(t), null, { gain: 0.8, wide: true, sweep: ['bp', t => 900 + 1300 * pass(t), 0.5] });
+  const climb = t => ease(t / 0.9) ** 1.4 * (1 - ease((t - 1.5) / 1.1));
+  for (const [k, pan] of [[1, -0.35], [1.013, 0.35]]) for (const [m, g] of [[1, 1], [2, 0.5], [3, 0.26]]) p.tone(t => k * m * (41 + 41 * ease(t / 1.7)), t => climb(t) * (0.8 + 0.2 * Math.sin(TAU * 5.5 * t)), { gain: g * 0.9, pan, wave: 1.6 });
+  p.hiss(t => climb(t) * breath(t + 1), [['hp', 60, 0.6]], { gain: 1, wide: true, colour: 'pink', sweep: ['lp', t => 140 + 420 * ease(t / 1.5), 0.2] });
+  p.hiss(t => pass(t) * breath(t), null, { gain: 0.6, wide: true, sweep: ['bp', t => 900 + 1300 * pass(t), 0.5] });
   p.hiss(t => pass(t) ** 2, [['hp', 4200, 0.6], ['lp', 9500, 0.6]], { gain: 0.24, wide: true });
-  return p.room('hall', 0.7).eq(['hp', 150, 0.7], ['lp', 9500, 0.6]).out(0.9);
+  return p.room('hall', 0.6).eq(['hp', 38, 0.7], ['lp', 9500, 0.6]).out(0.9);
 }
 const c = (n, make, bank) => ({ n, make, bank });
 export default {

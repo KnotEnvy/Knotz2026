@@ -13,7 +13,7 @@ const SHOT = {
   violet: 'shot.heavy',
   void: 'shot.heavy',
 };
-const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|shield\.(up|restore)|reflector\.up)/;
+const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/;
 
 export class Events {
   constructor(voices) {
@@ -51,7 +51,11 @@ export class Events {
     return now;
   }
   play(name, options) {
-    if ((this.falling?.parts.length || this.has('bossDown')) && BRIGHT.test(name)) options = { ...options, gain: (options?.gain ?? 0) - 11 };
+    if ((this.falling || this.has('bossDown')) && BRIGHT.test(name)) {
+      const held = !this.falling || this.falling.quiet > 0;
+      if (held && !RARE.test(name)) return null;
+      options = { ...options, gain: (options?.gain ?? 0) - (held ? 14 : 9) };
+    }
     return this.voices.play(name, this.now, options);
   }
   dispatch(events, game, t) {
@@ -73,6 +77,7 @@ export class Events {
       return;
     }
     const { x, parts } = this.falling, now = s.interlude * s.interludeLength;
+    if (now > this.falling.quiet) this.falling.quiet = 0;
     while (parts.length && parts[0][0] <= now) {
       const [, name, gain = 0, side, rate] = parts.shift();
       const sweep = Array.isArray(side) ? side.map(d => d / 300) : null;

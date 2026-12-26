@@ -8,7 +8,8 @@ const LOOKAHEAD = 0.7, OPENING = 6, BREATH = 2.9, CHORD = 2.2, ACT_CHORD = 3.9, 
 export const SECTORS = Object.fromEntries(STAGES.map(stage => [stage, { field: 'sector' + stage, boss: BOOK[stage].badge }]));
 const finale = s => s.practice || s.stage >= CAMPAIGN_STAGES;
 const ACT_END = ACT_TWO_STAGE - 1, resting = piece => piece === 'interlude' || piece === 'actbreak',
-  restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude');
+  restOf = stage => (stage === ACT_END ? 'actbreak' : 'interlude'),
+  fanfare = stage => (stage > 1 ? 'clear' + stage : 'clear');
 const LEVEL = {
   title: -4.5,
   sector1: -4.6,
@@ -28,6 +29,10 @@ const LEVEL = {
   interlude: -3,
   warning: -3,
   clear: -2.5,
+  clear2: -2.5,
+  clear3: -2.5,
+  clear4: -2.5,
+  clear5: -2.5,
   dawn: -2,
   victory: -2.5,
   gameover: -3,
@@ -46,7 +51,7 @@ const opening = piece => keysOf(piece, MANIFEST.music[piece].order[0]);
 export const filesFor = stage => {
   const s = SECTORS[stage];
   return [
-    ...(stage >= CAMPAIGN_STAGES ? ['dawn', 'victory', 'ending'] : [restOf(stage), 'clear']),
+    ...(stage >= CAMPAIGN_STAGES ? ['dawn', 'victory', 'ending'] : [restOf(stage), fanfare(stage)]),
     'warning',
     'phase',
     ...(s ? [s.field, s.boss] : []),
@@ -220,7 +225,7 @@ export class Score {
         if (s.boss && this.phase !== s.bossPhase) want(keysOf(sector.boss, phases[s.bossPhase][0]));
       }
       want(opening('phase'));
-      want(opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : 'clear'));
+      want(opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : fanfare(s.stage)));
       if (!s.boss) want(opening('warning'));
       return keys;
     }
@@ -231,7 +236,7 @@ export class Score {
     }
     if (s.interlude >= 0) {
       want(opening(restOf(s.stage)));
-      if (this.wasBoss) want(opening('clear'));
+      if (this.wasBoss) want(opening(fanfare(s.stage)));
     }
     if (s.card && !resting(playing)) want(opening('interlude'));
     if (sector) {
@@ -358,8 +363,8 @@ export class Score {
       }
       if (finale(s)) return;
       if (this.cued && now >= breath) {
-        this.sting('clear', at);
-        this.rest = at + (act ? 2.4 : MANIFEST.music.clear.sections.all.seconds + 0.2);
+        this.sting(fanfare(s.stage), at);
+        this.rest = at + (act ? 2.4 : MANIFEST.music[fanfare(s.stage)].sections.all.seconds + 0.2);
         this.cued = false;
       }
       if (this.cleared && !this.cued) this.drift(at, t, restOf(s.stage));

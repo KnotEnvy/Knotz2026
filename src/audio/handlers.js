@@ -17,6 +17,7 @@ const PICKUP = {
   signature: 'pick.weapon',
   reflector: 'reflector.up',
 };
+const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -4, rate: 0.86 } };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
 const HEAVY_WAVE = new Set(['bomber', 'mini', 'turret', 'destroyer', 'cruiser', 'foundry1', 'foundry2', 'gate']);
 const p = (name, extra) => (c, e) => c.play(name, { x: e.x, ...extra });
@@ -156,7 +157,7 @@ export const HANDLERS = {
   bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }),
   bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }),
   bossDown: (c, e, g) => {
-    c.play('boom.boss', { x: e.x });
+    c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
   },
   plateCrack: (c, e, g) => {

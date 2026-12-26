@@ -54,48 +54,49 @@ const travel = (p, x, gain, at, from, to) => {
     p.c[1][s + i] += x[i] * gain * Math.sin(a);
   }
 };
-function complain(r, from, to, len) {
+function complain(r, from, to, len, floor = 210) {
   const p = new Patch(len + 0.5, r), rub = grain(r, 43, 0), stick = grain(r, 97, 0), body = t => ease(t / 0.12) * (1 - ease((t - len * 0.6) / (len * 0.4))), pitch = t => from * (to / from) ** (t / len);
   const bite = t => body(t) * (0.08 + 0.92 * rub(t) ** 1.6) * (0.35 + 0.65 * stick(t));
   for (const [m, gain, q] of [[1, 1.3, 0.8], [2.01, 1.5, 0.84], [3.03, 1.3, 0.86], [4.98, 1.1, 0.88], [7.1, 0.8, 0.88]])
     p.hiss(bite, null, { gain, sweep: ['bp', t => m * pitch(t) * (1 + 0.05 * (stick(t) - 0.5)), q] });
   p.clicks(130, bite, { gain: 1.1, lo: 1300, hi: 7500, tau: 0.0016 });
   p.hiss(t => bite(t) * stick(t), [['hp', 1800, 0.6], ['lp', 8500, 0.6]], { gain: 1.4 });
-  return p.drive(2.2).eq(['hp', 210, 0.8], ['hp', 180, 0.7], ['hs', 1800, 0.7, 2]).out(0.3)[0];
+  return p.drive(2.2).eq(['hp', floor, 0.8], ['hp', floor * 0.86, 0.7], ['hs', 1800, 0.7, floor < 100 ? -4 : 2]).out(0.3)[0];
 }
-function girder(r) {
-  const p = new Patch(0.9, r), k = j(r, 0.14);
-  smack(p, r, 0.0012, 1500, 11000, 2);
-  p.metal(30, 800 * k, 6500, 0.13, { gain: 1.3 });
-  p.tone(t => k * (2600 - 1500 * ease(t / 0.12)), pop(0.05), { gain: 0.4, len: 0.3 });
-  clank(p, r, 0.12, 0.9, 690 * k, 0.05);
-  clank(p, r, 0.24, 0.6, 520 * k, 0.05);
-  return p.drive(1.4).eq(['hp', 260, 0.7]).out(0.3)[0];
-}
+const frame = (p, r, at, gain, pan, k = 1) => {
+  smack(p, r, 0.004, 260, 5200, 1.5 * gain, at);
+  p.tone(fall(165 * k, 52 * k, 0.045), t => ease(t / 0.002) * exp(t, 0.17), { gain: 1.5 * gain, at, len: 1, pan: pan * 0.4, wave: 2.6 });
+  p.ring([[138, 0.5, 0.26], [211, 0.5, 0.22], [347, 0.42, 0.16], [562, 0.34, 0.1], [934, 0.24, 0.06], [1610, 0.14, 0.03]].map(([f, g, tau]) => [f * k * j(r, 0.05), g, tau, r() * TAU]), { gain: 1.2 * gain, at, len: 1.2, pan });
+  p.hiss(t => ease(t / 0.01) * exp(t, 0.12), [['hp', 90, 0.6], ['lp', 900, 0.6]], { gain: 1.1 * gain, at, len: 0.7, pan, colour: 'pink' });
+};
 function roll(r) {
-  const len = 5.6, p = new Patch(len, r, 2), gulp = grain(r, 13, 0.1), sheet = grain(r, 44, 0.1), froth = grain(r, 21, 0.3);
-  for (const [at, span, pan, top] of [[0.0001, 1.9, -0.55, 4200], [1.1, 2, -0.15, 3400]]) {
-    p.hiss(t => ease(t / 0.25) * (1 - ease((t - span * 0.5) / (span * 0.5))) * (0.4 + 0.6 * gulp(t)), null, { gain: 1.5, at, len: span, pan, sweep: ['bp', glide(top, 1500, span), 0.25] });
-    p.hiss(t => ease(t / 0.2) * (1 - ease((t - span * 0.5) / (span * 0.5))) * froth(t), [['hp', 200, 0.7], ['lp', 1700, 0.6]], { gain: 1.9, at, len: span, pan, colour: 'pink' });
+  const len = 5.9, over = 4.75, p = new Patch(len, r, 2), gulp = grain(r, 9, 0.2), flutter = grain(r, 26, 0.35), froth = grain(r, 21, 0.3), scrape = grain(r, 38, 0.05), sheet = grain(r, 44, 0.1);
+  const grow = t => (0.16 + 0.84 * ease((t - 0.5) / (over - 0.5)) ** 1.3) * (1 - ease((t - over - 0.1) / 0.5)), last = t => ease((t - over + 0.5) / 0.4) * (1 - ease((t - over - 0.15) / 0.75));
+  p.hiss(t => grow(t) * (0.6 + 0.4 * gulp(t)), [['hp', 36, 0.6], ['lp', 210, 0.6]], { gain: 2.6, colour: 'brown', wide: true });
+  p.hiss(t => ease((t - 1.1) / 1.4) * grow(t) * flutter(t), null, { gain: 3.1, colour: 'pink', wide: true, sweep: ['bp', t => 230 + 1150 * ease((t - 1) / (over - 1)) ** 1.5, 0.15] });
+  p.hiss(t => ease((t - 0.1) / 0.3) * (1 - 0.6 * ease((t - 1.6) / 1)) * grow(t + 1.2) * froth(t), [['hp', 160, 0.6], ['lp', 1900, 0.6]], { gain: 1.4, colour: 'pink', wide: true });
+  for (const [from, to, at, span, a, b, gain] of [[94, 66, 0.1, 1.9, 0.5, -0.2, 1.1], [71, 112, 1.35, 1.9, -0.6, 0.3, 1.35], [118, 57, 2.95, 2.4, 0.4, -0.3, 1.7]]) travel(p, complain(r, from, to, span, 58), gain, at, a, b);
+  for (const [from, to, at, span, a, b, gain] of [[262, 186, 0.5, 1.5, 0.7, 0.1, 0.45], [226, 330, 2.1, 1.3, -0.7, 0.1, 0.55], [310, 148, 3.3, 1.5, 0.6, -0.3, 0.65]]) travel(p, complain(r, from, to, span), gain, at, a, b);
+  for (const [i, at] of [0.32, 1.05, 1.68, 2.24, 2.72, 3.14, 3.5, 3.82, 4.1, 4.34, 4.56, 4.76].entries()) frame(p, r, at, 0.62 + 0.085 * i, (i % 2 ? 0.7 : -0.7) * j(r, 0.3), 1.12 - 0.022 * i);
+  for (const [at, span, from, to, gain] of [[1.2, 0.85, -0.8, 0.5, 0.7], [2.1, 0.8, 0.8, -0.5, 0.85], [3.05, 0.85, -0.7, 0.7, 1], [3.9, 0.76, 0.8, -0.4, 1.1]]) {
+    const slide = new Patch(span + 0.3, r), rub = t => ease(t / 0.15) * (0.4 + 0.6 * t / span) * (1 - ease((t - span) / 0.03));
+    slide.hiss(t => rub(t) * scrape(t + at), null, { gain: 2, sweep: ['bp', glide(420, 980, span), 0.35] });
+    slide.hiss(t => rub(t) * scrape(t + at) ** 2, [['hp', 1200, 0.6], ['lp', 5200, 0.6]], { gain: 0.7 });
+    travel(p, slide.c[0], gain * 1.3, at, from, to);
+    for (const [k, base] of [[0, 330], [0.06, 520], [0.13, 410], [0.23, 640], [0.31, 470]]) clank(p, r, at + span + k, gain * (1.1 - 1.8 * k), base * j(r, 0.1), 0.06);
+    p.hiss(t => ease(t / 0.004) * exp(t, 0.07), [['hp', 200, 0.6], ['lp', 3800, 0.6]], { gain: 1.5 * gain, at: at + span, len: 0.4, pan: to, colour: 'pink' });
   }
-  p.hiss(t => ease((t - 1.5) / 0.9) * (1 - ease((t - 3.6) / 1.5)) * sheet(t), [['hp', 1800, 0.6], ['lp', 6500, 0.6]], { gain: 0.45, wide: true });
-  for (const [at, span, pan] of [[0.2, 1, 0.65], [1.25, 0.8, -0.6], [2.2, 1.1, 0.4], [3.4, 0.9, 0.75]])
-    p.hiss(t => ease(t / 0.03) * exp(t, span * 0.34), null, { gain: 0.5, at, len: span, pan, sweep: ['bp', glide(6800, 3200, span), 0.55] });
-  travel(p, complain(r, 262, 186, 1.8), 1, 0.35, 0.6, -0.3);
-  travel(p, complain(r, 226, 318, 1.5), 0.9, 2, -0.7, 0.2);
-  travel(p, complain(r, 284, 158, 1.9), 1, 3.35, 0.7, -0.2);
-  for (const [at, gain, pan] of [[0.55, 1, -0.7], [1.45, 0.9, 0.55], [2.45, 0.8, -0.35], [3.2, 0.7, 0.7], [4.2, 0.5, -0.6]]) p.add(girder(r), gain * 1.35, at, pan);
-  for (let t = 0.05; t < 4.9; t += -Math.log(1 - r()) / (11 * exp(t, 2.4) + 1.6)) {
-    const f = 2100 + 2600 * r(), gain = 0.7 + 0.8 * r(), pan = r.bi() * 0.9;
-    p.ring([[f, 0.6, 0.008], [f * 1.71, 0.5, 0.005], [f * 0.43, 0.4, 0.012]], { gain, at: t, len: 0.1, pan });
-    p.hiss(pop(0.0008, 0.0001), [['hp', 2500, 0.6]], { gain, at: t, len: 0.02, pan });
+  for (let t = 0.05; t < over; t += -Math.log(1 - r()) / (3 + 9 * (t / over) ** 2)) {
+    const f = 1500 + 2400 * r();
+    p.ring([[f, 0.6, 0.008], [f * 1.71, 0.5, 0.005], [f * 0.43, 0.5, 0.014]], { gain: 0.5 + 0.7 * r(), at: t, len: 0.1, pan: r.bi() * 0.9 });
   }
-  for (const [at, len, pan, top] of [[0.9, 0.5, 0.5, 5400], [2.0, 0.6, -0.6, 4600], [3.05, 0.5, 0.35, 5800], [3.9, 0.6, -0.2, 4200]])
-    p.hiss(t => ease(t / 0.012) * exp(Math.max(0, t - len * 0.5), len * 0.2) * sheet(t) ** 1.5, null, { gain: 2, at, len: len * 1.8, pan, sweep: ['bp', glide(top, top * 0.36, len), 0.5] });
-  bubbles(p, r, 40, { at: 0.6, spread: 4.6, lo: 320, hi: 1100, gain: 0.16 });
-  p.drive(1.3).room('field', 0.16).eq(['hp', 140, 0.7], ['hs', 4200, 0.7, -5]);
-  lift(p.c, t => -21 - 0.8 * t - 7 * ease((t - 4.1) / 1.3));
-  return p.out(0.5);
+  for (const [at, span, pan, top] of [[1.75, 0.8, 0.6, 3600], [2.7, 0.9, -0.6, 3100], [3.4, 0.9, 0.2, 3900]])
+    p.hiss(t => ease(t / 0.02) * exp(Math.max(0, t - span * 0.5), span * 0.25) * sheet(t), null, { gain: 1.5, at, len: span * 1.7, pan, sweep: ['bp', glide(top, top * 0.32, span), 0.35] });
+  p.hiss(t => last(t) * gulp(t + 2), null, { gain: 2.4, wide: true, colour: 'pink', sweep: ['bp', t => 1300 - 1080 * ease((t - over) / 0.8), 0.35] });
+  bubbles(p, r, 34, { at: 4, spread: 1.6, lo: 130, hi: 520, gain: 0.3 });
+  p.drive(1.6).room('field', 0.14).eq(['hp', 38, 0.7], ['hs', 3600, 0.7, -2.5]);
+  lift(p.c, t => (t < 0.9 ? -19 : t < over ? -19 + 7.5 * ((t - 0.9) / (over - 0.9)) ** 0.8 : -11.5 - 16 * ease((t - over) / 0.8)), 0.2);
+  return p.out(0.35);
 }
 function close(r) {
   const p = new Patch(6.6, r, 2), up = 0.7, seethe = grain(r, 21, 0.3), rain = grain(r, 60, 0.15), gulp = grain(r, 8, 0), turn = grain(r, 5, 0.3), boil = swell(up - 0.1, 1.3, 0.08);
