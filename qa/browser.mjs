@@ -3,11 +3,9 @@ import { CAMPAIGN_STAGES } from '../src/game.js';
 import { engine, origin, session } from './session.mjs';
 
 const { browser, report, file, open, run } = await session('current', { details: { stagedCaptures: [] } });
-async function fresh(options = {}, adaptLayout = false) {
-  const p = await open(
-    { viewport: { width: 1440, height: 900 }, ...options },
-    adaptLayout && 'window.__qaLayoutGame=game;window.__qaLayoutRenderer=renderer;',
-  );
+const LAYOUT = 'window.__qaLayoutGame=game;window.__qaLayoutRenderer=renderer;';
+async function fresh(options = {}, hooks) {
+  const p = await open({ viewport: { width: 1440, height: 900 }, ...options }, hooks);
   await p.goto(origin);
   await p.locator('#enterHangarButton').waitFor();
   return p;
@@ -27,7 +25,7 @@ async function options(p, opener, tab = 'sound') {
 }
 const parts = {
   async desktop() {
-    const p = await fresh({}, true);
+    const p = await fresh({}, LAYOUT);
     await p.screenshot({ path: file('title.png') });
     await p.locator('#enterHangarButton').click();
     await p.screenshot({ path: file('hangar.png') });
@@ -55,14 +53,12 @@ const parts = {
     assert.equal(await p.evaluate(() => document.activeElement.id), 'pauseManualButton');
     await p.locator('#resumeButton').click();
     assert.equal(await p.evaluate(() => document.activeElement.id), 'game');
-    const xBefore = await p.evaluate(() => window.__game?.player.x);
+    const xBefore = await p.evaluate(() => __qaLayoutGame.player.x);
     await p.keyboard.down('ArrowLeft');
     await p.waitForTimeout(200);
     await p.keyboard.up('ArrowLeft');
-    if (xBefore !== undefined) {
-      assert.ok((await p.evaluate(() => __game.player.x)) < xBefore);
-      report.checks.movedAfterManual = true;
-    }
+    assert.ok((await p.evaluate(() => __qaLayoutGame.player.x)) < xBefore);
+    report.checks.movedAfterManual = true;
     report.checks.manualFocusAndFreeze = true;
     const muted = () => p.evaluate(() => localStorage.getItem('2026-muted'));
     await p.keyboard.press('KeyM');
@@ -104,54 +100,57 @@ const parts = {
     await p.locator('#setting-reducedEffects').uncheck();
     await p.locator('#optionsDoneButton').click();
     report.checks.preferencesPersist = true;
+    await p.close();
+  },
+  async bosses() {
+    const p = await fresh({}, 'window.__qaGame=game;window.__qaAtlas=renderer.atlas;');
     await p.locator('#enterHangarButton').click();
-    await takeOff(p, 'click');
-    const hooks = await p.evaluate(() => !!window.__game);
-    if (hooks) {
+    await takeOff(p);
+    for (let stage = 1; stage <= CAMPAIGN_STAGES; stage++) {
+      await p.evaluate(stage => {
+        const g = __qaGame;
+        g.reset();
+        g._start();
+        g.stage = stage;
+        g.stageTime = 30;
+        g.scroll = 3500;
+        g._beatIndex = g._laneIndex = 99;
+      }, stage);
+      await p.waitForFunction(stage => __qaAtlas.has(['play', 'sector' + stage]), stage);
+      await p.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
       await p.evaluate(() => {
-        window.__game.player.invuln = 999;
+        const g = __qaGame;
+        g.player.invuln = 999;
+        g.player.level = g.player.power = 3;
+        g._spawnBoss();
+        Object.assign(g.boss, { age: 24, phase: 3, hp: g.boss.maxHp * 0.3, fireAt: 24 });
       });
       await p.keyboard.down('Space');
-      await p.waitForTimeout(8000);
+      await p.waitForTimeout(2300);
       await p.keyboard.up('Space');
-      await p.screenshot({ path: file('combat-live.png') });
-      for (let stage = 1; stage <= CAMPAIGN_STAGES; stage++) {
-        await p.evaluate(stage => {
-          const g = __game;
-          g.reset();
-          g._start();
-          g.stage = stage;
-          g.stageTime = 30;
-          g.scroll = 3500;
-          g._beatIndex = 99;
-          g._laneIndex = 99;
-          g.player.invuln = 999;
-          g._spawnBoss();
-          g.boss.age = 24;
-          g.boss.phase = 3;
-          g.boss.hp = g.boss.maxHp * 0.3;
-          g.boss.fireAt = 24;
-          g.player.level = 3;
-          g.player.power = 3;
-        }, stage);
-        await p.keyboard.down('Space');
-        await p.waitForTimeout(2300);
-        await p.keyboard.up('Space');
-        await p.locator('#game').screenshot({ path: file(`boss-${stage}-staged.png`) });
-        report.stagedCaptures.push(await p.evaluate(() => ({ stage: __game.stage, bullets: __game.bullets.length, mode: __game.mode })));
-      }
-      await p.locator('#pauseButton').click();
-      await p.locator('#retryPauseButton').click();
-      await p.evaluate(final => {
-        localStorage.removeItem('2026-high-score');
-        __game.stage = final;
-        __game._advanceStage();
-      }, CAMPAIGN_STAGES);
-      await p.waitForTimeout(300);
-      const scores = await p.evaluate(() => ({ actual: __game.score, saved: Number(localStorage.getItem('2026-high-score')) }));
-      assert.equal(scores.actual, scores.saved);
-      report.checks.endScoreFlush = scores;
-    } else report.checks.noPublicHooks = true;
+      await p.locator('#game').screenshot({ path: file(`boss-${stage}-staged.png`) });
+      const staged = await p.evaluate(() => ({
+        stage: __qaGame.stage,
+        bullets: __qaGame.bullets.length,
+        mode: __qaGame.mode,
+        boss: __qaGame.boss?.name,
+      }));
+      assert.equal(staged.mode, 'playing');
+      assert.ok(staged.boss, 'the flagship of sector ' + stage + ' must still be up');
+      report.stagedCaptures.push(staged);
+    }
+    await p.locator('#pauseButton').click();
+    await p.locator('#retryPauseButton').click();
+    await p.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
+    await p.evaluate(final => {
+      localStorage.removeItem('2026-high-score');
+      __qaGame.stage = final;
+      __qaGame._advanceStage();
+    }, CAMPAIGN_STAGES);
+    await p.waitForFunction(() => localStorage.getItem('2026-high-score') !== null);
+    const scores = await p.evaluate(() => ({ actual: __qaGame.score, saved: Number(localStorage.getItem('2026-high-score')) }));
+    assert.equal(scores.actual, scores.saved);
+    report.checks.endScoreFlush = scores;
     await p.close();
   },
   async touch() {
@@ -173,7 +172,7 @@ const parts = {
     report.checks.mobile = layout;
     await mobile.close();
     for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 }, { width: 844, height: 390 }]) {
-      const device = await fresh({ viewport, hasTouch: true, isMobile: true }, true);
+      const device = await fresh({ viewport, hasTouch: true, isMobile: true }, LAYOUT);
       await device.locator('#enterHangarButton').tap();
       await takeOff(device, 'tap');
       const bounds = await device.locator('#gameFrame').boundingBox();
@@ -343,7 +342,7 @@ const parts = {
     }
   },
   async rewards() {
-    const reward = await fresh({}, true);
+    const reward = await fresh({}, LAYOUT);
     await reward.locator('#enterHangarButton').click();
     await reward.locator('[data-ship="wraith"]').click();
     await takeOff(reward, 'click');
