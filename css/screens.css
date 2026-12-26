@@ -164,6 +164,7 @@
 [data-touch=true][data-wide=true] #touchPause{left:calc(var(--fx) + 270px + var(--gap) + var(--panel) - 50px);right:auto;top:calc(var(--fy) + 166px);width:50px}
 [data-sill=true] .triggers{left:calc(var(--fx) + 5px);right:auto;width:260px;--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 8px,64px);bottom:auto;top:calc(var(--fy) + 451px + (var(--below) - var(--bottom) - var(--pad))/2);grid-template-columns:repeat(3,1fr);gap:7px}
 [data-sill=true] .touch{height:var(--pad)}
+[data-sill=true][data-deck=false] .triggers .touch{gap:2px}
 [data-sill=true] #touchPause{left:calc(var(--fx) + 268px - max(34px,var(--thumb)));right:auto;top:calc(var(--fy) + 26px);width:max(34px,var(--thumb));height:var(--thumb)}
 [data-sill=true][data-margin=true] #touchPause{left:calc(var(--fx) + 277px);top:calc(var(--fy) + 6px)}
 [data-deck=true] .triggers{--pad:clamp(var(--thumb),var(--below) - var(--bottom) - 44px,84px);top:calc(var(--fy) + 488px + (var(--below) - var(--bottom) - 42px - var(--pad))/2)}

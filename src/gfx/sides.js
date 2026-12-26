@@ -184,7 +184,7 @@ export function sidesKey(view, { x, y, w, h }) {
 export function drawSides(layer, view, around) {
   const { x: fx, y: fy, w, h } = around, { game, model } = view;
   graticule(layer, fx - 265, fy, w, h);
-  neatline(layer, w, h);
+  if (!model?.deck || !game) neatline(layer, w, h);
   layer.rect(fx - 3, fy - 3, 276, 456, NIGHT);
   layer.outline(fx - 2, fy - 2, 274, 454, brass[2]);
   if (model?.deck && game) {

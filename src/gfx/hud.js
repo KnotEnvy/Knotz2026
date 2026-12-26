@@ -167,15 +167,15 @@ function naming(hud, { key, text, note, age }, { deck, wide, touch }, reduced) {
   if (low && wide) return;
   const beside = !low && touch && !deck && !wide, at = key === 'lives' ? 14 : 20;
   const w = measure(text) + measure(note, 'text') + 18, over = low ? (deck ? 15 + slot * 43 : 9 + slot * 30) : deck ? 211 : 257;
-  const y = low ? (deck ? 432 : 407) : deck ? 7 : beside ? 27 : key === 'lives' ? 19 : 29,
+  const y = low ? (deck ? 431 : 406) : deck ? 7 : beside ? 27 : key === 'lives' ? 19 : 29,
     x = Math.max(3, Math.min((beside ? 233 : 267) - w, over - (w >> 1)));
   const open = reduced || age >= 0.12, half = open ? 0 : age < 0.06 ? 6 : 2;
-  hud.rect(x, y + half, w, 13 - half * 2, NIGHT);
-  hud.outline(x, y + half, w, 13 - half * 2, brass[3]);
+  hud.rect(x, y + half, w, 14 - half * 2, NIGHT);
+  hud.outline(x, y + half, w, 14 - half * 2, brass[3]);
   if (beside) {
     hud.rect(230, at, 1, y - at, brass[3]);
     hud.rect(230, at, key === 'lives' ? 22 : 18, 1, brass[3]);
-  } else for (let k = 0; k < 4; k++) hud.rect(over - 3 + k, low ? y + 12 + k : y - k, 7 - k * 2, 1, brass[3]);
+  } else for (let k = 0; k < 4; k++) hud.rect(over - 3 + k, low ? y + 13 + k : y - k, 7 - k * 2, 1, brass[3]);
   if (!open) return;
   const next = write(hud, text, x + 6, y + 4, { tint: brass[4] });
   write(hud, note, next + 6, y + 4, { size: 'text', tint: BRIGHT });
