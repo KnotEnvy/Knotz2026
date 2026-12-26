@@ -51,7 +51,7 @@ vec3 below(ivec2 p,vec3 s){
     if(deep.a>.5) col=deep.rgb;
     bolt*=.4;
   }
-  float level=floor(bolt*(.55+c.a*.75)*5.+bayer(p)*.5)/5.;
+  float level=floor(bolt*(.55+c.a*.75)*5.+.25)/5.;
   col=mix(col,uBolt*min(1.,dot(col,vec3(1.1,1.3,.9))+.12),min(level,1.));
   vec2 far=mask(p-ivec2(13,21));
   if(far.x>.5&&(p.x+p.y&1)==0) col*=uShade;
@@ -87,7 +87,7 @@ void main(){
       if(shadow.x>.5) col*=uShade;
     }
     glow=.4+(1.-min(1.,high*1.6))*.7;
-    float under=floor(s.b*max(0.,1.-high*3.)*4.+bayer(p)*.5)/4.;
+    float under=floor(s.b*max(0.,1.-high*3.)*4.+.25)/4.;
     col=mix(col,uBolt,under*.6);
   } else {
     int wall=0;
@@ -101,10 +101,10 @@ void main(){
     }
   }
   vec3 lamp=texelFetch(uLight,p>>1,0).rgb;
-  lamp=floor(lamp*4.+bayer(p)*.45+.1)/4.;
+  lamp=floor(lamp*(3.2+c.a*1.6)+.3)/4.;
   col=col*uAmbient+lamp*(glow*.42+.06)+lamp*col*.6;
   float heat=s.g*(glow+.25)+(c.a-.5)*.25*step(.02,s.g);
-  int fire=int(floor(heat*4.6+bayer(p)*.4));
+  int fire=int(floor(heat*4.6+.2));
   if(fire>0) col=mix(col,uFire[min(fire,4)-1],fire==1?.4:.72);
   if(!uVeil){
     vec4 w=tile(uWisp,p+uWispAt);
