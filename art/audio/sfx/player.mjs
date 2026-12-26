@@ -1,5 +1,5 @@
 import { Patch, exp, fall, hump, pop } from './kit.mjs';
-import { hz, mixPan, secs } from '../lib/dsp.mjs';
+import { hz } from '../lib/dsp.mjs';
 import { note } from '../lib/band.mjs';
 import { bell, epiano, marimba, pluckSynth } from '../instruments/keys.mjs';
 import { brass } from '../instruments/winds.mjs';
@@ -44,9 +44,9 @@ function scatter(r) { const p = new Patch(1.1, r, 2); for (let i = 0; i < 14; i+
 function convert(r) { const p = new Patch(0.4, r); const k = hz([81, 83, 86, 88][Math.floor(r() * 4)]); p.fm(t => k * (0.5 + 0.5 * Math.min(1, t / 0.05)), 2, t => 1.4 * exp(t, 0.05), pop(0.07, 0.004), { gain: 0.6 }); p.hiss(hump(0.04, 0.05), [['bp', 1700, 0.8]], { gain: 0.7 }); p.tone(fall(300, 180, 0.03), pop(0.03), { gain: 0.4 }); return tidy(p, 0.14); }
 function graze(r) { const p = new Patch(0.2, r), k = 1 + r.bi() * 0.1; p.hiss(hump(0.028, 0.026), [['hp', 900, 0.7]], { gain: 1.3, sweep: ['bp', t => k * (1500 + 1900 * Math.min(1, t / 0.05)), 0.6] }); p.ring([[1568 * k, 0.12, 0.03]], { at: 0.02 }); return p.eq(['lp', 7500, 0.6]).out(0.05); }
 function critical(r) {
-  const p = new Patch(1.05, r);
-  for (const [at, g, f] of [[0, 1, 494], [0.21, 0.8, 392]]) { p.ring([[f, 0.6, 0.17], [f * 2.01, 0.42, 0.12], [f * 2.76, 0.34, 0.09], [f * 4.07, 0.2, 0.05], [f * 5.43, 0.1, 0.03]], { gain: 0.8 * g, at: at + 0.0001 }); p.hiss(pop(0.003, 0.0006), [['hp', 700, 0.6], ['lp', 3600, 0.6]], { gain: 0.35 * g, at: at + 0.0001, len: 0.02 }); }
-  return p.drive(1.7).eq(['hp', 340, 0.8], ['pk', 1400, 0.8, 4], ['lp', 3300, 0.8]).room('close', 0.3).out(0.12);
+  const p = new Patch(0.85, r);
+  for (const [at, g, f] of [[0, 1, 74], [0.19, 0.72, 66]]) { p.tone(t => f * (1 + 1.1 * exp(t, 0.016)), pop(0.07, 0.002), { gain: 1.1 * g, at: at + 0.0001, len: 0.5, wave: 2.6 }); p.hiss(pop(0.028, 0.002), [['hp', 140, 0.6], ['lp', 720, 0.6]], { gain: 0.9 * g, at: at + 0.0001, len: 0.2, colour: 'pink' }); p.metal(20, 240, 1300, 0.09, { gain: 0.35 * g, at: at + 0.0001, len: 0.4 }); }
+  return p.drive(2.6).room('close', 0.2).eq(['hp', 95, 0.8], ['pk', 420, 0.6, 7], ['lp', 3000, 0.6]).out(0.15);
 }
 function extend(r) { const p = new Patch(1.9, r, 2); phrase(p, 'A4 D5 E5 A5 D6 F#6', { step: 0.085, gain: 0.55, body: 0.6, spread: 0.45 }); for (const [m, at] of [[69, 0], [74, 0.085], [76, 0.17], [81, 0.255]]) { const b = brass({ kind: 'trumpets', p: m, dur: at > 0.2 ? 0.6 : 0.07, v: 0.9, r, attack: 0.015 }); p.add(b, 0.75, at + 0.0001); } thunk(p, 0.6); return tidy(p, 0.18); }
 function squadron(r) { const p = new Patch(1.1, r, 2); phrase(p, 'D5 A5 D6', { step: 0.07, gain: 0.5, body: 0.65, spread: 0.4 }); for (const m of [62, 69, 74]) p.add(brass({ kind: 'trumpets', p: m, dur: 0.16, v: 1, r, attack: 0.012, stab: 0.3 }), 0.6, 0.0001); for (const m of [66, 69, 74]) p.add(brass({ kind: 'trumpets', p: m, dur: 0.3, v: 1, r, attack: 0.012, stab: 0.4 }), 0.6, 0.14); thunk(p, 0.6); return tidy(p, 0.16); }

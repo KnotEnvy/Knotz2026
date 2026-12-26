@@ -1,28 +1,5 @@
-import { SR, TAU, Drift, Ladder, OnePole, Osc, Svf, clamp, eq, exp, fadeEdges, hz, modal, noise, saturate, secs, shape } from '../lib/dsp.mjs';
+import { SR, TAU, Drift, Ladder, Osc, Svf, eq, exp, fadeEdges, hz, modal, noise, secs, shape } from '../lib/dsp.mjs';
 
-export function leadLine(notes, seconds, { r, detune = 6, cutoff = 1500, open = 3600, res = 0.22, glide = 0.028, sub = 0.35, pulse = 0.4, vibrato = 0.006, drive = 1.3 } = {}) {
-  const n = secs(seconds), out = [new Float32Array(n), new Float32Array(n)];
-  for (let c = 0; c < 2; c++) {
-    const a = new Osc(r()), b = new Osc(r()), s = new Osc(r()), lad = new Ladder(), drift = new Drift(r, 1.5, 0.0009), k = Math.pow(2, (c ? 1 : -1) * detune / 1200), gk = 1 - Math.exp(-1 / (glide * SR));
-    let at = 0, f = 0, target = 0, start = 0, end = 0, vel = 1, amp = 0, env = 0, vp = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / SR;
-      while (at < notes.length && t >= notes[at].t) {
-        const q = notes[at++]; target = hz(q.p); if (!f || q.t > end + 0.06) f = target * (q.scoop ? Math.pow(2, -q.scoop / 12) : 1);
-        if (q.t > end - 0.004 || q.pick) env = Math.min(1, env * 0.4 + 0.75); start = q.t; end = q.t + q.d; vel = q.v ?? 0.9;
-      }
-      f += gk * (target - f);
-      const on = t < end; amp += ((on ? vel : 0) - amp) * (on ? 0.0035 : 0.0007); env *= on ? 0.99997 : 0.9998;
-      vp += 5.6 / SR; const vib = clamp((t - start - 0.18) / 0.3, 0, 1) * Math.sin(TAU * vp) * vibrato;
-      const q = f * (1 + vib + drift.step());
-      if (!f || (amp < 0.0002 && !on)) continue;
-      const x = a.saw(q * k) * 0.55 + b.saw(q / k * 1.0007) * 0.4 + s.pulse(q * 0.5, pulse) * sub * 0.5;
-      out[c][i] = lad.step(x * drive, cutoff * (0.5 + 0.5 * vel) + open * env + q * 0.8, res) * amp;
-    }
-    eq(out[c], ['hp', 140, 0.7]);
-  }
-  return out;
-}
 export function pad({ p, dur, v = 0.7, r, attack = 0.5, release = 0.7, cutoff = 1500, motion = 500, voices = 6, spread = 11 }) {
   const n = secs(dur + release * 5), out = [new Float32Array(n), new Float32Array(n)], f0 = hz(p);
   for (let k = 0; k < voices; k++) {

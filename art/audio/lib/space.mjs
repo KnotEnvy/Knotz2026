@@ -131,4 +131,3 @@ export function monoBelow(chans, f = 130) {
   for (let i = 0; i < l.length; i++) { const m = (l[i] + r[i]) / 2; l[i] = m + side[i]; r[i] = m - side[i]; }
   return chans;
 }
-export const airLoss = f => clamp(f, 200, 18000);

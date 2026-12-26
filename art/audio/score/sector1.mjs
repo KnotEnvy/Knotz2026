@@ -1,4 +1,4 @@
-import { line, note, rootNear, shift, voice } from '../lib/band.mjs';
+import { line, rootNear, shift, voice } from '../lib/band.mjs';
 import { swellCymbal } from '../instruments/drums.mjs';
 import { THEME_A, THEME_A2, COUNTER_A, CHORUS, SOAR } from './motif.mjs';
 import { rig, STEM_CHAIN } from './rig.mjs';
@@ -78,23 +78,22 @@ function verse2(b) {
 }
 function chorus(b) {
   for (let i = 0; i < 16; i++) {
-    b.drums('kit', i, i === 15 || i === 7 ? FILL_L : i % 4 === 3 ? { ...RIDE2, s: '....X.......X.xx' } : i % 2 ? RIDE2 : RIDE1);
-    b.drums('perc', i, { a: 'x.o.x.o.x.o.x.o.', t: '....x.......x...', p: 'X.....x...x.....', ...(i > 7 ? (i % 2 ? slitB : slitA) : {}) });
+    b.drums('kit', i, i === 15 || i === 7 ? FILL_L : i % 4 === 3 ? { ...RIDE2, r: '', s: '....X.......X.xx' } : { ...(i % 2 ? RIDE2 : RIDE1), ...(i < 8 ? { r: '' } : {}) });
+    b.drums('perc', i, { ...(i > 7 ? { a: 'x.o.x.o.x.o.x.o.' } : {}), p: 'X.....x...x.....', ...(i > 11 ? (i % 2 ? slitB : slitA) : {}) });
     if (i % 4 === 0) b.drums('kit', i, i % 8 ? { c: 'x...............' } : { C: 'X...............', c: 'x...............' });
   }
   b.bass('bass', 0, line(BASS_B));
   b.sub('sub', 0, LIFT.map((c, i) => ({ b: i * 4, d: 3.8, p: rootNear(c, 35), v: 0.8 })));
   b.power('rhy', 0, powers(LIFT, 'a3 a3 a2'));
-  b.chords('pad', 'pad', 0, LIFT.map(c => [c, 4]), { low: 59, attack: 0.05, release: 0.3, cutoff: 2600, v: 0.75 });
-  b.play('pluck', 'arp', 0, arpNotes(LIFT, '0.2.4.3.2.1.4.2.', 57, 0.62), { scatter: 0.6 });
-  const m = line(CHORUS); b.lead('ldsyn', 0, m, { open: 3000 }); b.guitarLead('ldgtr', 0, m, { pan: 0.1 });
-  b.play('strings', 'vlns', 0, m, { attack: 0.06 });
+  b.chords('pad', 'pad', 0, LIFT.map(c => [c, 4]), { low: 52, count: 3, attack: 0.08, release: 0.3, cutoff: 1150, v: 0.7 });
+  const m = line(CHORUS); const again = shift(m.filter(n => n.b >= 32), -32); b.lead('ldsyn', 0, m, { open: 3000 }); b.guitarLead('ldgtr', 8, again, { pan: 0.1 });
+  b.play('strings', 'vlns', 12, shift(again.filter(n => n.b >= 16), -16, 0, 0.9), { attack: 0.06 });
   b.play('strings', 'celli', 0, line(`G3:4 B3:2 D4:2 | C#4:4 E4:4 | A3:4 C#4:4 | D4:3 C#4:3 B3:2 | B3:4 D4:4 | E4:3 C#4:3 A3:2 | D4:3 C#4:3 B3:2 | A3:8
     | G3:4 B3:2 D4:2 | C#4:4 E4:4 | F#4:3 E4:3 C#4:2 | D4:4 F#4:4 | G4:3 F#4:3 D4:2 | F4:3 D4:3 Bb3:2 | E4:3 G4:3 C4:2 | D4:4 A3:4`), { kind: 'celli', attack: 0.06 });
   b.play('brass', 'horns', 0, line(`D4:8 | E4:3 C#4:5 | A3:4 C#4:4 | D4:4 F#4:4 | G4:8 | E4:4 A4:4 | A4:4 F#4:4 | A3:2 D4:2 E4:2 A4:2
     | D4:4 G4:4 | E4:4 A4:4 | F#4:3 C#5:5 | D5:4 B4:4 | B4:8 | D5:3 Bb4:3 F4:2 | E5:3 C5:3 G4:2 | A3:3 D4:3 E4:2`), { kind: 'horns' });
   b.play('brass', 'trpts', 7, line("A4:2 D5:2 E5:2 A5:2^"), { kind: 'trumpets' });
-  b.play('brass', 'trpts', 12, line('B4:2 D5:2 G5:4 | F5:3 F5:3 D5:2 | G5:3 G5:3 C6:2 | F#5:3 A5:3 F#5:2'), { kind: 'trumpets', vel: 0.95 });
+  b.play('brass', 'trpts', 12, line('B4:2 D5:2 G5:4 | F5:3 F5:3 D5:2 | G5:3 G5:3 C6:2 | F#5:3 A5:3 F#5:2'), { kind: 'trumpets', vel: 0.72 });
   b.play('brass', 'bones', 12, line('G3:8 | Bb3:8 | C4:8 | D4:8'), { kind: 'trombones', vel: 0.8 });
 }
 function reef(b) {
@@ -124,8 +123,8 @@ function soar(b) {
     b.drums('perc', i, { p, ...(i % 2 ? slitB : slitA) }); if (i % 8 === 0) b.drums('kit', i, { C: 'X...............' }); else if (i % 4 === 0) b.drums('kit', i, { c: 'x...............' });
   }
   const m = line(SOAR), root = c => rootNear(c, 35);
-  b.lead('ldsyn', 0, m, { open: 2600, vibrato: 0.008 }); b.play('brass', 'horns', 0, shift(m, 0, -12), { kind: 'horns', attack: 0.07 }); b.play('strings', 'vlns', 0, m, { attack: 0.12, release: 0.3 });
-  b.guitarLead('ldgtr', 8, shift(m.filter(n => n.b >= 32), -32), { pan: 0.12 }); b.play('brass', 'trpts', 8, shift(m.filter(n => n.b >= 32), -32, 0, 0.85), { kind: 'trumpets', attack: 0.06 });
+  b.lead('ldsyn', 0, m, { open: 2600, vibrato: 0.008 }); b.play('brass', 'horns', 0, shift(m, 0, -12), { kind: 'horns', attack: 0.07 }); b.play('strings', 'vlns', 8, shift(m.filter(n => n.b >= 32), -32, 0, 0.9), { attack: 0.12, release: 0.3 });
+  b.guitarLead('ldgtr', 12, shift(m.filter(n => n.b >= 48), -48), { pan: 0.12 }); b.play('brass', 'trpts', 14, shift(m.filter(n => n.b >= 56), -56, 0, 0.85), { kind: 'trumpets', attack: 0.06 });
   b.play('strings', 'celli', 0, line(`F#3:4 A3:4 | D4:4 A3:4 | B3:4 D4:4 | A3:6 F#3:2 | G3:4 B3:4 | D4:4 E4:4 | D4:4 B3:4 | C#4:4 E4:4
     | F#3:4 A3:4 | D4:4 F#4:4 | G4:4 D4:4 | E4:4 C#4:4 | D4:4 F4:4 | E4:4 G4:4 | F#4:3 E4:3 D4:2 | A3:8`), { kind: 'celli', attack: 0.1, release: 0.25 });
   b.bass('bass', 0, SKY.flatMap((c, i) => [[0, 1.4, 0, 1], [1.5, 0.45, 0, 0.7], [2, 0.95, 7, 0.8], [3, 0.45, 12, 0.72], [3.5, 0.45, i % 2 ? 7 : 0, 0.76]].map(([q, d, k, v]) => ({ b: i * 4 + q, d, p: root(c) + k, v }))));

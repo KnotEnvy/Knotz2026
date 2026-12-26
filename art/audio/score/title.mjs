@@ -1,3 +1,4 @@
+import { punchUp } from '../lib/dsp.mjs';
 import { breathe, line, rootNear, shift } from '../lib/band.mjs';
 import { arpNotes, slitA, slitB, riser } from './sector1.mjs';
 import { MOTIF } from './motif.mjs';
@@ -8,11 +9,13 @@ function setup(b) {
   b.track('keys', { stem: 'air', gain: -2.5, eq: [['hp', 60, 0.7], ['pk', 260, 0.8, 1], ['pk', 2600, 0.8, -2.5], ['lp', 5200, 0.6]], send: { hall: -9, plate: -15 } });
   b.track('ep', { stem: 'air', gain: -14, send: { plate: -11, echo: -14 } });
   b.track('hbass', { stem: 'pulse', gain: -2, eq: [['pk', 85, 0.9, 3], ['pk', 260, 0.9, -1.5], ['pk', 1700, 0.7, -6], ['lp', 3400, 0.6]], comp: { threshold: -20, ratio: 3, attack: 0.012, release: 0.12, makeup: 3 } });
-  b.track('hperc', { stem: 'pulse', gain: -7, send: { kit: -12, hall: -20 } });
+  b.track('hperc', { stem: 'pulse', gain: -7, fx: x => punchUp(x, { amount: 0.5 }), send: { kit: -12, hall: -20 } });
+  b.track('hkit', { stem: 'pulse', gain: -5.5, fx: x => punchUp(x, { amount: 0.75 }), eq: [['pk', 66, 1, 1.5], ['lp', 9000, 0.6]], send: { kit: -9, hall: -19 } });
   b.track('harp', { stem: 'pulse', gain: -6, send: { echo: -10, plate: -15 } });
 }
 function pulse(b, chords, lift = 0) {
   for (let i = 0; i < chords.length; i++) b.drums('hperc', i, { ...(i % 2 ? slitB : slitA), a: 'x.o.x.o.x.o.x.o.', x: lift ? '....X.......X...' : '............x...', p: i % 2 ? 'x.........x..o..' : 'X.....o...x.....', ...(lift ? { h: 'x.-.x.-.x.-.x.-.' } : {}) });
+  if (lift) for (let i = 0; i < chords.length; i++) b.drums('hkit', i, i === chords.length - 1 ? { k: 'X.......x.x.....', S: '........X.......', 3: '............x.o.', 2: '..........o.....' } : { k: i % 2 ? 'X.....x...x.....' : 'X.........x.....', S: '........X.......', g: '......-......-o.' });
   b.bass('hbass', 0, chords.flatMap((c, i) => { const p = rootNear(c, 33); return [[0, 1.4, 0], [1.5, 0.45, 0], [2, 0.9, 7], [3, 0.45, 12], [3.5, 0.45, 7]].map(([q, d, k], j) => ({ b: i * 4 + q, d, p: p + k, v: j ? 0.72 : 0.92 })); }));
   b.play('pluck', 'harp', 0, arpNotes(chords, '0.2.1.3.2.4.1.3.', 62, 0.6), { scatter: 0.6, cutoff: 420, open: 2600 });
 }
