@@ -1,6 +1,7 @@
 """VESPER, strike carrier of the dawn lagoon: a twin-hulled flying boat with an arrow wing, nose toward the player."""
 import numpy as np
 
+from craft import cracks
 from sculpt import FLEET, Model, Palette, Pose, Sheet, colour, develop, layers, rasterise, retouch
 from sculpt.canvas import blank
 
@@ -448,4 +449,4 @@ def build():
             s.point(name, *pixel(*at))
     for i, name in enumerate(("phase1", "phase2", "phase3")):
         s.tag(name, i, i)
-    return [s, lights(pal, lit), burn(pal, lit), *breakup(pal, lit)]
+    return [s, lights(pal, lit), burn(pal, lit), *breakup(pal, lit), cracks.sheet(pal, "vesper_cracks", lit, pixel, cracks.VESPER)]

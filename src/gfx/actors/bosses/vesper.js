@@ -3,7 +3,7 @@ import { LIT, WHITE, rgba } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
 import { blast, embers, flotsam, muzzle, slick, smoulder, splash } from '../../fx/combat.js';
 
-const HULL = art('bosses/vesper', 98, 56);
+const HULL = art('bosses/vesper', 98, 56), CRACKS = art('bosses/vesper_cracks');
 const MAIN = art('bosses/vesper_turret'), SIDE = art('bosses/vesper_side_turret');
 const CORE = art('bosses/vesper_core'), CHARGE = art('bosses/vesper_charge'), FLAME = art('bosses/vesper_engine');
 const LAMPS = art('bosses/vesper_lights'), BURN = art('bosses/vesper_burn'), KEEL = art('bosses/vesper_wreck');
@@ -212,6 +212,8 @@ actor('boss:VESPER', (b, view) => {
   if (b.phase === 1) for (let n = 1; n <= 4; n++) { const [rx, ry] = HULL.point('rack_' + n, 0); low.sprite(SCOUT, SCOUT.dir(Math.PI), x + rx, y + ry, LIT); }
   air.sprite(HULL, frame, x, y, LIT, WHITE, flare(b, .1));
   if (HULL.glow) air.frame(HULL, HULL.glow[frame], x, y);
+  const cracks = b.plate?.cracks || 0;
+  if (cracks) air.whole(CRACKS, frame * 3 + (cracks > 1 ? 2 : (1 + b.phase) % 2), x, y, LIT);
   deck(s, b, view, x, y, frame);
   engines(s, b, view, x, y, frame, coming);
   burning(view, x, y, frame);
