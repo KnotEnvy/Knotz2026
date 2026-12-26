@@ -50,7 +50,7 @@ export const ACT_ONE_BEATS = [
     [63, 'scissor', { recover: 1 }],
     [65, 'relay', { heavy: ['bomb'] }],
     [66.2, 'climb', { recover: 1 }],
-    [67.4, 'herald'],
+    [66.8, 'herald'],
   ],
   [
     [1.2, 'curtain'],
@@ -109,6 +109,7 @@ const ACT_ONE_STAGE_PACE = [0, 1.15, 1.1, 1];
 const ACT_ONE_PACE_BASE = 1.45, ACT_ONE_PACE_K = 1.3, ACT_ONE_SPEED = 0.12;
 const ACT_ONE_GATES = { ace: 0.4, carrier: 0.45, wing: 0.5, turret: 0.5, mini: 0.5, bomber: 0.55, scout: 0.6 };
 const ACT_ONE_SMALL = 0.12;
+const AMBER_GUNS = new Set(['wing', 'carrier']);
 
 export const actOne = {
   _updateActOneEnemy(e, h, p) {
@@ -129,7 +130,7 @@ export const actOne = {
     }
     if (e.type === 'mini') this._midBossStep(e, h);
     if (e.echo && e.age >= e.echo.at) this._midBossEcho(e);
-    if (e.age >= e.fireAt && e.y < 680 && this._mayFire(e, p)) {
+    if (e.age >= e.fireAt && e.y < 680 && this._mayFire(e, p) && !(AMBER_GUNS.has(e.type) && this._routeOut())) {
       this._enemyFire(e, p);
       e.fireAt =
         e.age + e.fireRate * (this.stage < ACT_TWO_STAGE ? ACT_ONE_STAGE_PACE[this.stage] * this._actOnePace() : 1 - (this.stage - 1) * 0.08);

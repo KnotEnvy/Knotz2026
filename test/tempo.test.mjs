@@ -313,3 +313,22 @@ test('the chain climbs ever slower and tops out at 9.9', () => {
   kills(99);
   assert.equal(game.combo, 9.9);
 });
+
+test('no craft fires amber while a medal route is out', () => {
+  const game = new Game();
+  game.update(0, { start: true });
+  Object.assign(game, { _beatIndex: 999, _laneIndex: 999, stageTime: 20 });
+  const wing = game._enemy('wing', 120, 200, { vy: 0, fireAt: 0.1 });
+  const run = seconds => {
+    for (let i = 0; i < seconds * 60; i++) {
+      game._reserveAt = Infinity;
+      game.update(1 / 60, {});
+    }
+  };
+  game._layRoute('fork');
+  run(1);
+  assert.equal(game.bullets.length, 0);
+  game.medals.length = 0;
+  run(0.1);
+  assert.ok(game.bullets.length > 0 && !wing.dead && game.bullets.every(b => b.kind === 'amber'));
+});
