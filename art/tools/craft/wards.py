@@ -135,19 +135,18 @@ def glint():
     rows = {"shield": SHIELD, "mirror": MIRROR}
     sheet = Sheet("fx", "ward_glint", 7, 7, PAL)
     for inks in rows.values():
-        for size in (0, 1, 2):
+        for reach in (3, 2):
             img = np.zeros((7, 7, 4), np.uint8)
-            reach = (1, 3, 2)[size]
             for d in range(1, reach + 1):
                 for x, y in ((3 - d, 3), (3 + d, 3), (3, 3 - d), (3, 3 + d)):
-                    img[y, x] = (*rgb(*inks[4 if d == 1 and size == 1 else 3 if d < reach else 2]), 255)
-            if size == 1:
+                    img[y, x] = (*rgb(*inks[4 if d == 1 and reach == 3 else 3 if d < reach else 2]), 255)
+            if reach == 3:
                 for x, y in ((2, 2), (4, 4), (2, 4), (4, 2)):
                     img[y, x] = (*rgb(*inks[2]), 255)
             img[3, 3] = (*rgb(*inks[4]), 255)
             sheet.frame({"glow": img}, 70)
-    sheet.tag("shield", 0, 2)
-    sheet.tag("mirror", 3, 5)
+    sheet.tag("shield", 0, 1)
+    sheet.tag("mirror", 2, 3)
     return sheet
 
 
