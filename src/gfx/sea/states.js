@@ -55,9 +55,10 @@ export const typhoon = {
   strength: [.52, .4, 0, 2.4], streak: .3, sun: [-.2, .95], depthNoise: .05, shoal: [.05, 0],
   ramp: ['#081317', '#0c1d22', '#132b30', '#1c3d41', '#295253', '#3e6e6a', '#619086', '#93b5a2'],
   level: [4.6, 2.35],
-  foam: ['#6f918a', '#a8c0b4', '#e2ead8'], spark: '#f2f6dc', shade: '#6d8494',
-  glint: [0, 0], shore: [1.8, 34, 8, 15], caustic: [0, 0],
-  caps: [1.72, .34], fade: [.017, .006], cloud: { speed: .1, cover: 1.4, dark: .9 }, wash: 1.5, rain: [.75, 1.9],
+  foam: ['#4f736f', '#86a69c', '#c6d4c6'], spark: '#f2f6dc', shade: '#6d8494',
+  glint: [0, 0], shore: [1.4, 22, 6, 7], caustic: [0, 0],
+  mountain: { length: 190, heading: 1.36, speed: 26, height: 1.25, breaks: .7 },
+  caps: [2.9, .12], fade: [.009, .007], cloud: { speed: .1, cover: 1.4, dark: .9 }, wash: 1.5, rain: [.8, 1.9, .42, .5],
 };
 
 export const states = { lagoon, harbour, maelstrom, typhoon };

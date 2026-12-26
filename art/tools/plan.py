@@ -1,4 +1,4 @@
-"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3]
+"""Lay a sector out from its chunks: python art/tools/plan.py [2] [3] [4]
 
 Pieces are named with the stage height of their south edge. Writes art/world/sectorN.json, with each chunk's lamps and lively spots as offsets from its centre.
 """
@@ -9,13 +9,15 @@ from functools import partial
 import numpy as np
 from scipy import ndimage
 
+import aseio
 import sector2
 import sector3
 import stage
 from palette import ART
 
 FAR = 900
-MOORED = {"coaster": (28, 116), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "buoy_green": (10, 10)}
+MOORED = {"coaster": (28, 116), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "buoy_green": (10, 10),
+          "tanker": (54, 240), "tanker_bow": (60, 130), "tanker_stern": (60, 120), "lightship": (24, 86)}
 
 
 def two():
@@ -57,10 +59,41 @@ def three():
     return dict(sector=3, width=270, length=4920, loop=[4380, 5460], speed=60, pieces=pieces, life=life), sector3.CHUNKS
 
 
-PLANS = {2: two, 3: three}
+def four():
+    """Open sea. Chapters: the lightship, the supply line, the big seas, the battle, the drowned rig, the black water where LEVIATHAN waits."""
+    ship = lambda name, x, y, vy, **more: dict(sprite=name, x=x, y=y, vy=vy, layer="convoy", **more)
+    adrift = lambda x, y, *names: [dict(sprite=f"crate_{n}", x=x + (k * 23) % 47 - 14, y=y + k * 21, layer="adrift") for k, n in enumerate(names)]
+    burning = lambda x, y, reach, count: dict(sprite="sea_fire", x=x, y=y, reach=reach, count=count, layer="fire")
+    spout = lambda x, y, vx=0: dict(sprite="waterspout", x=x, y=y, vx=vx, layer="spout")
+    birds = lambda tag, x, y, vx, vy, count: dict(sprite="petrel", tag=tag, x=x, y=y, vx=vx, vy=vy, count=count, layer="air")
+    pieces = [("rig", 3760, 206)]
+    life = [
+        dict(sprite="buoy_red", x=62, y=70, layer="sea"), dict(sprite="lightship", x=206, y=360, layer="lightship"), dict(sprite="buoy_red", x=78, y=590, layer="sea"), birds("ne", 20, 300, 44, 8, 5),
+        ship("tanker", 22, 860, 13), ship("tanker", 250, 1080, 11), ship("barge", 236, 1330, 13, tow=1), ship("tug", 236, 1385, 13), ship("tanker", 20, 1480, 10), ship("barge_ore", 52, 1700, 14, tow=1), ship("barge", 52, 1778, 14, tow=1), ship("tug", 52, 1834, 14),
+        ship("tanker", 252, 1700, 12), birds("nw", 240, 1500, -40, 8, 4),
+        spout(232, 2400, 3), birds("ne", -10, 2520, 52, 10, 6), spout(34, 2900, -2),
+        *adrift(80, 2960, "red", "tin"), *adrift(196, 3080, "teal", "red", "tin"), burning(214, 3130, 30, 3), ship("tanker_stern", 226, 3230, 0, ablaze=[[-10, -30], [12, -14], [-22, -8]]), burning(170, 3300, 34, 4),
+        ship("tanker_bow", 52, 3420, 0, ablaze=[[-4, 24], [-20, 12]]), burning(66, 3330, 30, 4), *adrift(120, 3400, "tin", "teal", "red"), burning(24, 3540, 22, 2), dict(sprite="workboat", x=138, y=3560, layer="sea"),
+        *adrift(70, 3900, "red", "teal"), birds("nw", 250, 4120, -44, 6, 5), dict(sprite="buoy_green", x=66, y=4280, layer="sea"), ship("tanker", 18, 4420, 9), spout(246, 4560, -3), *adrift(196, 4840, "tin", "red"),
+        spout(30, 5060, 2), birds("ne", 10, 5150, 46, 10, 5),
+        *adrift(60, 5300, "red", "tin", "teal"), spout(226, 5480), burning(330, 5650, 30, 4), *adrift(300, 5700, "tin", "red"), spout(460, 5760), *adrift(170, 5900, "teal", "tin"), burning(90, 6010, 26, 3), spout(80, 6120), *adrift(420, 6060, "red", "red", "teal"),
+    ]
+    return dict(sector=4, width=270, length=5700, loop=[5160, 6240], speed=60, pieces=pieces, life=life), {"rig": None}
+
+
+PLANS = {2: two, 3: three, 4: four}
+
+
+def drawn(name):
+    """A piece built from a model instead of a yard: only its picture is known."""
+    depth = aseio.read(ART / f"world/{name}.aseprite", "depth")[0]
+    h, w = depth.shape[:2]
+    return name, dict(home=0, h=h, w=w, solid=depth[..., 3] > 0, lamps=[], marks={})
 
 
 def survey(chunks, name):
+    if not chunks()[name]:
+        return drawn(name)
     y = chunks()[name]()
     local = lambda x, at: [int(x - y.x0 - y.w // 2), int(at - y.h // 2)]
     dry = ndimage.distance_transform_edt(y.depth >= 250)
@@ -85,7 +118,7 @@ def compose(number, pool):
         row, col = top - y - k["h"] // 2, FAR + x - k["w"] // 2
         land[row:row + k["h"], col:col + k["w"]] |= k["solid"]
     for e in plan["life"]:
-        if e["layer"] == "sea" and "vy" not in e and e["sprite"] in MOORED:
+        if e["layer"] != "air" and (e["layer"] != "sea" or "vy" not in e) and e["sprite"] in MOORED:
             w, h = MOORED[e["sprite"]]
             land[top - e["y"] - h // 2:top - e["y"] + h // 2, FAR + e["x"] - w // 2:FAR + e["x"] + w // 2] = True
     solid = land[top - plan["loop"][1]:, FAR:-FAR]
