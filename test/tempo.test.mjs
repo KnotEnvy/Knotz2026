@@ -132,8 +132,7 @@ test('gunboats sail inside the water of sectors 1 to 4', () => {
 test('squadrons pay in medals that fly home and grow with the chain', () => {
   const pay = combo => {
     const game = flying(), squad = game._newSquad();
-    let last = null;
-    for (let i = 0; i < 5; i++) last = game._enemy('scout', 200 + i * 20, 300, { squad });
+    for (let i = 0; i < 5; i++) game._enemy('scout', 200 + i * 20, 300, { squad });
     game.combo = combo;
     for (const e of game.enemies) game._killEnemy(e);
     const medals = game.medals.length, tiers = [];

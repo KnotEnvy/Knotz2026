@@ -244,24 +244,33 @@ def spout(k, frames=12, size=(79, 189)):
     return image
 
 
-def blaze(k, frames=8, size=(37, 41), seed=0):
-    """Oil burning on water: a low bed of fire with tongues lying downwind."""
+def blaze(k, frames=8, size=(41, 25), seed=0):
+    """Oil burning on water, seen from above: a low ragged patch lying along the swell, hot in a few places, dark water in its
+    slits, and short tongues licking down the wind."""
     w, h = size
     y, x = np.mgrid[0:h, 0:w] + .5
-    t, field = k / frames, np.zeros((h, w))
-    spots = ((.24, .72, 5, .55), (.45, .8, 6.4, .95), (.66, .72, 6, .75), (.82, .82, 4.4, .45), (.4, .9, 5, .4), (.62, .92, 5, .45))
-    for n, (cx, cy, wide, tall) in enumerate(spots):
-        foot, reach = h * cy, h * .72 * tall * (.8 + .2 * np.sin(TAU * (t + n * .31 + seed * .2)))
-        up = (foot - y) / reach
-        mid = w * cx + np.maximum(up, 0) ** 1.3 * 5 + np.sin(TAU * (up * 1.2 - t + n * .37)) * 1.7 * np.clip(up, 0, 1)
-        body = 1 - np.abs(x - mid) / (wide * np.clip(1.02 - up, .02, 1) ** .7)
-        rise = np.where((up >= 0) & (up < 1), body * (1 - .5 * up), 0)
-        bed = 1 - np.hypot((x - w * cx) / (wide * 1.25), (y - foot) / 3.6)
-        field = np.maximum(field, np.maximum(rise, bed))
-    gap = np.sin(TAU * ((h - y) / 13 - t) + x * .5) > .88
+    t, cx, cy = k / frames, w * .46, h * .4
+    lie, wind = (.949, -.316), (.42, .91)
+    u, v = (x - cx) * lie[0] + (y - cy) * lie[1], (y - cy) * lie[0] - (x - cx) * lie[1]
+    a, b = w * .4, h * .25
+    turn = np.arctan2(v / b, u / a)
+    edge = 1 + .16 * np.sin(3 * turn + TAU * t + seed) + .1 * np.sin(5 * turn - 2 * TAU * t + seed * 1.7) + .07 * np.sin(8 * turn + TAU * t + seed * .6)
+    field = 1 - np.hypot(u / a, v / b) / edge
+    for n, (along, reach) in enumerate(((-.58, .75), (-.2, 1.1), (.22, .9), (.6, .7))):
+        long = h * .38 * reach * (.65 + .35 * np.sin(TAU * (t + n * .29 + seed * .13)))
+        px, py = x - cx - lie[0] * along * a, y - cy - lie[1] * along * a
+        run = (px * wind[0] + py * wind[1]) / long
+        off = px * wind[1] - py * wind[0] + np.sin(TAU * (run * .8 - t + n * .37)) * 1.2 * np.clip(run, 0, 1)
+        lick = (1 - np.abs(off) / (3.6 * np.clip(1 - run, .02, 1) ** .7)) * (1 - .5 * run)
+        field = np.maximum(field, np.where((run >= 0) & (run < 1), lick * .78, 0))
+    hot = np.zeros((h, w))
+    for n, along in enumerate((-.42, .04, .46)):
+        hot = np.maximum(hot, 1 - np.hypot(u - along * a, (v + .6) * 1.5) / (b * (.62 + .2 * np.sin(TAU * (t + n * .4 + seed * .3)))))
+    slit = np.sin(TAU * (v / 5.5 + t) + u * .35 + seed) > .9
     image = np.zeros((h, w, 4), np.uint8)
-    for low, step in ((.08, 1), (.26, 2), (.44, 3), (.64, 4)):
-        sheet(image, (field > low) & ~(gap & (y < h * .6)), "fire", step)
+    for low, step in ((.05, 1), (.26, 2), (.5, 3)):
+        sheet(image, (field > low + .22 * slit) & ~(slit & (field < .34)), "fire", step)
+    sheet(image, (hot > .34) & (field > .5) & ~slit, "fire", 4)
     return image
 
 

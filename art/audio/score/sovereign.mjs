@@ -1,6 +1,6 @@
 import { DOOM, MIRROR, MIRROR_LOW, THEME_A2, VILLAIN } from './motif.mjs';
 import { arpNotes, FILL_L, RIDE1, RIDE2 } from './sector1.mjs';
-import { BOSS, DRIVE, beats, boss, crash, drumTimp, each, from, line, powers, riser, shift, under, until } from './common.mjs';
+import { BOSS, DRIVE, beats, boss, crash, drumTimp, each, line, powers, riser, shift, under, until } from './common.mjs';
 
 const HUNT = { k: 'X.xX..x.X.xX..x.', s: '....X.......X...', h: 'x...x...x...x...' }, PRESS = { k: 'X...X...X...X...', s: '....x.......x..-', m: '..x...x...x...x.' }, FALLS = { k: 'X.....X.....X...', S: '........X.......', 4: 'X..x..x.X..x..x.' }, WINGS = { k: 'X.....x.X.x.....', s: '....X.......X...', m: 'x.x.x.x.x.x.x.x.' };
 const DARK = { k: 'X.x.x.x.X.x.x.x.', S: '....X.......X...', b: 'x...x...x...x...' }, DARK2 = { k: 'X.xxX.x.X.xxX.x.', S: '....X.......X..x', b: 'x...x...x...x...' };
