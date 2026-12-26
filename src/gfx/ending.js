@@ -7,7 +7,7 @@ const SCENE = Object.fromEntries(LAYERS.map(name => [name, art('title/ending#' +
 const FLIGHT = ['hull', 'glow'].map(name => art('title/ending_flight#' + name));
 const WIDE = [[0, -140, 468], [3.2, 292, 338], [6.5, 336, 330], [11, 588, 356]], TALL = [[0, -110, 520], [3.2, 92, 376], [6.5, 106, 370], [11, 128, 362]];
 const BOB = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
-const SOFT = 176, BAND = 8, SIGNAL = 44;
+const SOFT = 176, BAND = 8, SIGNAL = 44, RECORD = 430;
 export const shore = w => look(SCENE.sky, w).x;
 export const NIGHTFALL = 3.2;
 export const LIGHT = NIGHTFALL + 1.4;
@@ -40,7 +40,9 @@ function night(layer, view, h, age, still, options) {
 }
 
 export function ending(layer, w, h, clock, dusk, { still = false } = {}) {
-  const view = look(SCENE.sky, w), fall = still ? dusk >= 0 ? 1 : 0 : dusk / NIGHTFALL;
+  const view = look(SCENE.sky, w), clear = SCENE.glow.points.signal[0][0] - RECORD;
+  if (w >= 700) view.ox = Math.max(0, Math.min(view.ox, clear));
+  const fall = still ? dusk >= 0 ? 1 : 0 : dusk / NIGHTFALL;
   if (fall < 1) day(layer, w, h, view, clock, still);
   if (fall >= 1) night(layer, view, h, dusk, still);
   else if (fall > 0) {
