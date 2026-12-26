@@ -103,39 +103,49 @@ def project(point, turn, centre):
 
 
 def burst(r, at, size, seed):
-    """Hand-ragged hole: black middle, charred lip, one ember and a torn plate edge catching the light."""
+    """A hit that burned in the wind: a ragged tear with a lit forward lip, then char, ash and dying embers dragged aft."""
     rng = np.random.default_rng(seed)
     x0, y0 = at
-    spokes = np.where(np.arange(11) % 2, rng.uniform(.4, .8, 11), rng.uniform(.95, 1.4, 11))
-    for n in range(-size + 1, size, 2):
-        for y in range(y0, y0 + size + 3 + int(rng.integers(0, size + 3))):
-            if navy.solid(r, x0 + n, y) and r.layer[y, x0 + n] != "glow":
-                shade(r, x0 + n, y, -1, 1)
-                if n % 3 == 0 and navy.solid(r, x0 + n + 1, y):
-                    shade(r, x0 + n + 1, y, -1, 1)
-    for y in range(y0 - size - 1, y0 + size + 2):
-        for x in range(x0 - size - 1, x0 + size + 2):
-            if not navy.solid(r, x, y) or r.layer[y, x] == "glow":
+    reach = size // 2 + 1
+    for n in range(-reach, reach + 1):
+        x, run = x0 + n, int(size * (3.8 - 2.6 * abs(n) / reach) * rng.uniform(.55, 1.3))
+        for step in range(run):
+            y = y0 + step
+            if step % 5 == 4 and rng.random() < .5:
+                x += int(rng.integers(-1, 2))
+            if not navy.solid(r, x, y) or r.layer[y, x] == "glow" or (step > run * .72 and step % 2):
                 continue
-            dx, dy = x - x0, y - y0
-            a = (np.arctan2(dy, dx) / (2 * np.pi)) % 1 * 11
-            i = int(a) % 11
-            reach = size * (spokes[i] * (1 - (a % 1)) + spokes[(i + 1) % 11] * (a % 1))
-            d = np.hypot(dx, dy * 1.15)
-            if d <= reach * .55:
-                paint(r, x, y, "0", "damage")
-            elif d <= reach * .8:
-                paint(r, x, y, "x", "damage")
-            elif d <= reach:
-                paint(r, x, y, "5" if dx + dy < -size * .5 else "X", "damage")
-    paint(r, x0 + 1, y0, "k", "damage")
-    paint(r, x0 - 1, y0 + 1, "1", "damage")
+            roll = rng.random()
+            if roll < .05 and step > size:
+                paint(r, x, y, "o" if step < run * .5 else "k", "damage")
+            elif roll < .17:
+                paint(r, x, y, "Z" if step < run * .4 else "z", "damage")
+            elif step < run * .45 and n % 2 == 0:
+                paint(r, x, y, "x" if step > size else "0", "damage")
+            else:
+                shade(r, x, y, -2 if step < run * .6 else -1, 0)
+    half = max(2, int(size * .65))
+    for n in range(-half, half + 1):
+        top = y0 - int(rng.integers(1, size // 2 + 2)) + abs(n) // 2
+        low = y0 + int((size + 2) * rng.uniform(.35, 1.0) * (1 - .6 * abs(n) / half))
+        for y in range(top, low + 1):
+            if navy.solid(r, x0 + n, y) and r.layer[y, x0 + n] != "glow":
+                paint(r, x0 + n, y, ("5" if n <= 0 else "3") if y == top else "0", "damage")
+    for dx, dy, key in ((1, 2, "k"), (-1, 3, "o"), (0, 1, "k")):
+        if navy.solid(r, x0 + dx, y0 + dy):
+            paint(r, x0 + dx, y0 + dy, key, "damage")
 
 
 def fire(r, at, k, small=False):
-    """One of three flickering tongues, standing on at."""
-    rows = (navy.LICKS if small else navy.FLAMES)[k % 3]
-    navy.stamp(r, (at[0] - len(rows[0]) // 2, at[1] - len(rows) + 2), rows, layer="glow")
+    """One of three flickering tongues, rooted at at and laid aft by the wind."""
+    rows = (LICKS if small else FLAMES)[k % 3]
+    navy.stamp(r, (at[0] - len(rows[0]) // 2, at[1] - 2), rows, layer="glow")
+
+
+FLAMES = [[".fEf.", "fEhHf", "eHhEe", ".EHe.", "feEf.", ".ef..", "..f.."],
+          [".fEe.", "eHhEf", "fEhHe", ".eHEf", ".fEe.", "..fe.", "...f."],
+          [".eEf.", "fHhEf", "eEhHf", "feHe.", ".eEf.", ".fe..", ".f..."]]
+LICKS = [["fEf", "eHe", "fE.", ".e.", ".f."], ["eEf", "fHe", ".Ef", ".ef", "..f"], ["fEe", "eHf", "eE.", "f..", "..."]]
 
 
 def piece(whole, polygon, seed):

@@ -1,6 +1,7 @@
 """The big hulls' shared structure and wear: flared sides, raised forecastle, funnels, superstructure, deck plating and rain."""
 import numpy as np
 
+import forge
 from craft import monsoon, navy
 
 
@@ -9,7 +10,11 @@ def _ring(deckline):
     return side + [(-x, y) for x, y in side[:0:-1]]
 
 
-def hull(m, deckline, Y, deck, flare, bow_back, stern_back=1.0):
+DECKS = ("deck", "fcsl")
+OUTBOARD = ("", "side", "belt", "keel", "fcsl_wall")
+
+
+def hull(m, deckline, Y, deck, flare, bow_back, stern_back=1.0, knuckle=False, plate=3.0):
     """A flared hull under a flat deck; deckline runs from the stem down the starboard side, in pixels from mid-ship."""
     top = [(x, Y(y)) for x, y in deckline]
 
@@ -20,16 +25,20 @@ def hull(m, deckline, Y, deck, flare, bow_back, stern_back=1.0):
         return out
 
     rows = [[(*p, -2.0) for p in _ring(water(flare * .97))], [(*p, 1.0) for p in _ring(water(flare))], [(*p, deck) for p in _ring(top)]]
+    skins = [("keel", 1.0, 2), ("side", 2.7, 3.6)]
+    if knuckle:
+        rows.insert(2, [(*p, deck * .62) for p in _ring(water(1 + (flare - 1) * .3))])
+        skins = [("keel", 1.0, 2), ("belt", 1.9, 3.6), ("side", 3.3, 3.6)]
     n = len(rows[0])
     for i in range(n):
         j = (i + 1) % n
-        m.face([rows[0][i], rows[0][j], rows[1][j], rows[1][i]], "gunmetal", "keel", base=1.0, gain=2, layer="hull")
-        m.face([rows[1][i], rows[1][j], rows[2][j], rows[2][i]], "gunmetal", "side", base=2.7, gain=3.6, layer="hull")
+        for (part, base, gain), low, high in zip(skins, rows, rows[1:]):
+            m.face([low[i], low[j], high[j], high[i]], "gunmetal", part, base=base, gain=gain, layer="hull")
     for (ax, ay), (bx, by) in zip(top, top[1:]):
-        m.face([(ax, ay, deck), (bx, by, deck), (-bx, by, deck), (-ax, ay, deck)], "gunmetal", "deck", base=3.0, gain=2.4, layer="deck")
+        m.face([(ax, ay, deck), (bx, by, deck), (-bx, by, deck), (-ax, ay, deck)], "gunmetal", "deck", base=plate, gain=2.4, layer="deck")
 
 
-def forecastle(m, deckline, Y, deck, high, aft):
+def forecastle(m, deckline, Y, deck, high, aft, plate=3.2):
     """The deck stepped up from the stem to aft, so the break throws a shadow across the waist."""
     points = [p for p in deckline if p[1] < aft]
     (ax, ay), (bx, by) = points[-1], deckline[len(points)]
@@ -40,7 +49,44 @@ def forecastle(m, deckline, Y, deck, high, aft):
         a, b = ring[i], ring[(i + 1) % len(ring)]
         m.face([(*a, deck), (*b, deck), (*b, high), (*a, high)], "gunmetal", "fcsl_wall", base=2.6, gain=3.8, layer="hull")
     for (ax, ay), (bx, by) in zip(top, top[1:]):
-        m.face([(ax, ay, high), (bx, by, high), (-bx, by, high), (-ax, ay, high)], "gunmetal", "fcsl", base=3.2, gain=2.4, layer="deck")
+        m.face([(ax, ay, high), (bx, by, high), (-bx, by, high), (-ax, ay, high)], "gunmetal", "fcsl", base=plate, gain=2.4, layer="deck")
+
+
+def sponson(m, cx, y, radius, low, high, plate):
+    """A round gun platform jutting out over a hull too fine to seat the gun."""
+    ring = forge.ngon(cx, y, radius, 16)
+    for i in range(len(ring)):
+        a, b = ring[i], ring[(i + 1) % len(ring)]
+        m.face([(*a, low), (*b, low), (*b, high), (*a, high)], "gunmetal", "belt", base=2.6, gain=3.8, layer="hull")
+    m.face([(*p, high) for p in ring], "gunmetal", "fcsl", base=plate, gain=2.4, layer="deck")
+
+
+def dress(r, mid, planked, plates, glints):
+    """The weather deck: plate in quiet tones, planking between the rows in planked, a pale sheer edge and wet glints.
+    All positions are pixels from mid-ship."""
+    mx, my = mid
+    bare = lambda x, y: navy.solid(r, x, y) and r.layer[y, x] == "deck" and r.part[y, x] in DECKS
+    outboard = lambda x, y: not navy.solid(r, x, y) or r.part[y, x] in OUTBOARD
+    for x0, y0, x1, y1, tone in plates:
+        for y in range(my + y0, my + y1 + 1):
+            for x in range(mx + x0, mx + x1 + 1):
+                if bare(x, y):
+                    monsoon.shade(r, x, y, -1 if y == my + y1 or x == mx + x1 else tone, 1)
+    for y0, y1 in planked:
+        for y in range(my + y0, my + y1 + 1):
+            for x in range(r.ramp.shape[1]):
+                if (x - mx) % 4 == 2 and (y + 5 * x) % 13 > 1 and bare(x, y):
+                    monsoon.shade(r, x, y, -1, 1)
+    edge = [(x, y) for y in range(r.ramp.shape[0]) for x in range(r.ramp.shape[1]) if bare(x, y)]
+    for x, y in edge:
+        if outboard(x - 1, y) or outboard(x, y - 1):
+            r.level[y, x] = 5 if (y + x) % 17 else 6
+        elif outboard(x + 1, y) or outboard(x, y + 1):
+            r.level[y, x] = 3
+    for x, y in glints:
+        for n, level in enumerate((4, 5, 4)):
+            if bare(mx + x + n, my + y - n):
+                r.level[my + y - n, mx + x + n] = level
 
 
 def _tube(m, cx, y0, y1, z0, z1, rx0, ry0, rx1, ry1, ramp, part, n=12, cap=True, **kw):
@@ -70,21 +116,6 @@ def turned(model, degrees):
     spin = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
     for f in model.faces:
         f.points = f.points @ spin.T
-
-
-def plating(r, at, patches, seams, half):
-    """Calm deck plate: a few cross seams, a centre line and patches of darker wet sheen."""
-    for dy in seams:
-        for dx in range(-half, half + 1):
-            x, y = at(dx, dy)
-            if navy.solid(r, x, y) and r.part[y, x] in ("deck", "fcsl") and r.layer[y, x] == "deck":
-                monsoon.shade(r, x, y, -1, 1)
-    for dx, dy in patches:
-        x0, y0 = at(dx, dy)
-        for y in range(y0 - 3, y0 + 4):
-            for x in range(x0 - 4, x0 + 5):
-                if navy.solid(r, x, y) and r.part[y, x] in ("deck", "fcsl") and r.layer[y, x] == "deck" and abs(x - x0 + (y - y0)) + abs(y - y0) <= 4:
-                    monsoon.shade(r, x, y, -1, 2)
 
 
 def weather(r, on, deckline, deck, streaks, rust):
