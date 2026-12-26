@@ -38,7 +38,7 @@ export class Flight {
   }
 
   stock(paused) {
-    const { game } = this.shell, { stage } = game, sector = 'sector' + stage, soon = [], later = [],
+    const { game } = this.shell, stage = this.card?.stage ?? game.stage, sector = 'sector' + stage, soon = [], later = [],
       last = stage === STAGES.length || game.practiceStage;
     if (this.card) return [['route'], ['play', sector], later];
     if (!last) (game._transition > 0 ? soon : later).push('sector' + (stage + 1), 'route', ...(stage + 1 === ACT_TWO_STAGE ? ['act'] : []));
