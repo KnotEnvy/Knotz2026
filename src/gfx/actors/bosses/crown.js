@@ -18,7 +18,7 @@ const BURST = art('bosses/crown_burst'), SHARD = art('bosses/crown_shard');
 const PIECE = arts('bosses/crown_piece_', ['iris', 'arc_n', 'arc_ne', 'arc_nw', 'arc_e', 'arc_w', 'arc_s']);
 
 const LIFT = 30, ARRIVE = 2.8, WAKE = 2.1, HALF = 12, OPEN = 34, SHUT = 26, FLOOR = 450, SIDES = [-1, 1];
-const PRISMS = 12, FACET = [6, 10, 14], NECK = 40, TILE = 64;
+const PRISMS = 14, FACET = [6, 10, 14], NECK = 40, TILE = 64;
 const MURK = [150, 140, 200], LAMP = '#8a62e8', PALE = '#d0bcff', ROSE = '#ff2c8a', WHITE_HOT = '#fff0ff', MOON = '#fff0dc';
 const BREAKUP = [
   { sprite: PIECE.iris, vx: 0, vy: 16, at: 0, fall: 0.7, burn: 0.5, sink: 1.2, size: 2 },
