@@ -1,12 +1,19 @@
 export const LEVIATHAN_HP = 145000;
 const LEVIATHAN_TURRET_HP = 1800;
 const LEVIATHAN_SWAY = 20;
+const HEART_Y = -22;
+const WALL = [[-330,38,150,30],[-230,38,150,30],[-150,38,120,30]];
+const BLOCKS = [[-230,-22,120,78],[-70,-84,110,18],[70,-84,110,18],[176,-22,84,78],[150,30,50,38],[84,36,30,34]];
+export const LEVIATHAN_SHAPES = {
+  shut: [...WALL,[-30,38,120,30],[20,38,100,30],...BLOCKS],
+  open: [...WALL,[-44,38,18,30],[44,38,18,30],[0,HEART_Y,33,31],...BLOCKS],
+};
 
 export const leviathan = {
   _rigLeviathan(boss) {
-    Object.assign(boss,{leviathan:true,turrets:[],turretsAlive:0,broadside:0,broadsideSide:1,core:0,
+    Object.assign(boss,{leviathan:true,shapes:LEVIATHAN_SHAPES.shut,turrets:[],turretsAlive:0,broadside:0,broadsideSide:1,core:0,
       wallAt:0,wallRowAt:Infinity,wallGap:270,torpedoAt:0,voidAt:0,spiralAt:0,scavAt:0,curtainAt:0,curtainGap:150});
-    const deck=[[-150,-10,"triple"],[-62,24,"fan"],[62,24,"flak"],[150,-10,"broadside"]];
+    const deck=[[-176,-22,"triple"],[-84,32,"fan"],[84,32,"flak"],[168,-22,"broadside"]];
     deck.forEach(([ox,oy,gun],i)=>this._enemy("hullTurret",boss.x+ox,boss.y+oy,
       {parent:boss,ox,oy,gun,hp:LEVIATHAN_TURRET_HP,fireAt:4+i*.45,drop:"power",bonusDrops:1,value:3000}));
   },
@@ -18,7 +25,7 @@ export const leviathan = {
   },
   _leviathanEnterPhase(e) {
     if(e.phase===2){e.wallAt=e.age+1.5;e.torpedoAt=e.age+2.6;e.voidAt=e.age+3.4;}
-    else if(e.phase===3){e.spiralAt=e.age+1.2;e.voidAt=e.age+2.6;e.scavAt=e.age+2;e.curtainAt=0;this._event("coreExposed",e.x,e.y,3);}
+    else if(e.phase===3){e.shapes=LEVIATHAN_SHAPES.open;e.spiralAt=e.age+1.2;e.voidAt=e.age+2.6;e.scavAt=e.age+2;e.curtainAt=0;this._event("coreExposed",e.x,e.y,3);}
   },
   _leviathanFire(e,h) {
     const p=this.player;
@@ -58,8 +65,8 @@ export const leviathan = {
       if(e.age>=e.spiralAt) {
         const spin=e.age*1.05;
         for(let k=0;k<2;k++) {
-          this._bullet(e.x,e.y+18,spin+k*Math.PI,152,"magenta",4.5);
-          this._bullet(e.x,e.y+18,-spin+k*Math.PI+.5,152,"cyan",4.5);
+          this._bullet(e.x,e.y+HEART_Y,spin+k*Math.PI,152,"magenta",4.5);
+          this._bullet(e.x,e.y+HEART_Y,-spin+k*Math.PI+.5,152,"cyan",4.5);
         }
         e.spiralAt=e.age+(desperate?.3:.15)*this._bossPace();
       }
@@ -80,6 +87,6 @@ export const leviathan = {
     }
   },
   _broadsideRow(e,lo,hi,gap) {
-    for(let x=lo;x<=hi;x+=22)if(Math.abs(x-gap)>56)this._bullet(x,e.y+62,Math.PI/2,this._vel(150),"rose",5);
+    for(let x=lo;x<=hi;x+=22)if(Math.abs(x-gap)>56)this._bullet(x,e.y+74,Math.PI/2,this._vel(150),"rose",5);
   },
 };

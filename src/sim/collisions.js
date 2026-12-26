@@ -41,7 +41,8 @@ export const collisions = {
           continue;
         }
         const dx=shot.x-e.x,dy=shot.y-e.y;
-        const hit=e.w ? dx*dx/(e.w*e.w)+dy*dy/(e.h*e.h)<1 :
+        const hit=e.shapes ? e.shapes.some(([ox,oy,w,h])=>(dx-ox)*(dx-ox)/(w*w)+(dy-oy)*(dy-oy)/(h*h)<1) :
+          e.w ? dx*dx/(e.w*e.w)+dy*dy/(e.h*e.h)<1 :
           dx*dx+dy*dy<((shot.hitR||shot.r)+e.r*.78)**2;
         if(!hit)continue;
         if(e.turretsAlive>0||e.baysAlive>0||e.gunnersAlive>0||e.escortsAlive>0) {
