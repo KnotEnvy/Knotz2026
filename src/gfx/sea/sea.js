@@ -364,7 +364,7 @@ export class Sea {
     gl.uniform2f(u.uWind, Math.cos(state.wind), Math.sin(state.wind));
     gl.uniform4f(u.uStroke, state.chop.cover, state.rollers.cover, state.shoal[0], state.shoal[1]);
     gl.uniform2iv(u.uMid, this.moved);
-    gl.uniform3fv(u.uAmbient, ambient);
+    gl.uniform3fv(u.uAmbient, state.land || ambient);
     gl.uniform3fv(u.uHull, hull);
     gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
     const eye = state.eye;

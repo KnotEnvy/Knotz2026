@@ -278,16 +278,19 @@ void main(){
   vec4 ground=texelFetch(uTerrain,clamp(here+bend,ivec2(0),textureSize(uTerrain,0)-1),0);
   float shore=texelFetch(uTerrain,here,0).g*48.;
   float depth=ground.r;
+  float lumen=0.;
   if(uEye.w>0.){
-    vec2 to=world-uEye.xy; float r=length(to*vec2(1.,1.18));
-    depth=max(depth,0.);
-    float hole=clamp(1.-r/uEye.z,0.,1.),swirl=atan(to.y,to.x),wind=log(r+14.)*4.6-uTime*1.5;
-    float arm=sin(swirl*2.+wind+midUp*1.2)*.5+.5,vein=sin(swirl*5.+wind*2.1+midUp*2.)*.5+.5;
-    float band=smoothstep(uEye.z*2.,uEye.z*.45,r)*smoothstep(uEye.z*.16,uEye.z*.34,r)*uEye.w;
-    slope+=vec2(-to.y,to.x)/max(r,8.)*(arm-.4)*band*1.3;
-    froth.r=max(froth.r,band*max(smoothstep(.62,1.,arm)*.95,smoothstep(.8,1.,vein)*.62));
-    air=max(air,band*smoothstep(.35,1.,arm)*.6);
-    depth=1.+hole*.45;
+    vec2 to=(world-uEye.xy)*vec2(1.,1.12); float r=length(to);
+    if(r<uEye.z*2.6){
+      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+9.)*3.4-uTime*(.34+.5/(reach+.35)),wander=midUp*.5+smallUp*.25;
+      float arm=fract((turn*2.+wind*2.)/6.2831853+wander*.12),thread=fract((turn*5.+wind*3.4)/6.2831853+wander*.2);
+      float ring=smoothstep(2.6,1.5,reach)*smoothstep(.13,.3,reach)*uEye.w;
+      float edge=1.-smoothstep(0.,.10+.05/reach,abs(arm-.5)),hair=1.-smoothstep(0.,.05+.03/reach,abs(thread-.5));
+      slope+=vec2(-to.y,to.x)/max(r,8.)*(smoothstep(0.,.5,arm)-smoothstep(.5,.62,arm)*1.2-.3)*ring*1.5;
+      lumen=ring*max(edge*(1.15-reach*.3),hair*(.62-reach*.16));
+      air=max(air,ring*edge*.5);
+      depth=mix(depth,1.+.5*smoothstep(1.1,.05,reach),smoothstep(2.4,1.2,reach)*uEye.w);
+    }
   }
   depth+=midUp*uDepthNoise*(1.-depth);
   int marked=marks(ground.b);
@@ -434,6 +437,7 @@ void main(){
     float live=froth.r*.9+(air*.6+min(.5,abs(raised)*1.4))*(.25+lace.b*1.1)+max(0.,surf)*.5;
     live+=smoothstep(uBloom.y,uBloom.y+.35,midUp+smallUp*.6+gust*.12)*.55*uBloom.z;
     live*=uBloom.x;
+    live=max(live,lumen*(.75+lace.b*.55));
     if(live>churn*.85+.12) result=mix(result,uBloomColor[live>churn*.7+.52?1:0],foam>1.?.35:.85);
   }
   float sheet=1.;

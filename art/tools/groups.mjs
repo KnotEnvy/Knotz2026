@@ -9,7 +9,7 @@ const RULES = [
 ];
 const OWN = {
   sector2: ['trolley'],
-  sector3: ['beacon_fire', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
+  sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
   sector4: ['sea_fire', 'sea_fire_small', 'pall'],
   sector5: ['cloud_deck', 'storm_deck', 'far_sea', 'cloud_wisps', 'far_ship', 'slag', 'gas_flare'],
   sector6: ['night_earth', 'orbit_weather', 'debris_far', 'debris_mid', 'debris_near'],

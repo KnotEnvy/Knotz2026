@@ -1,5 +1,6 @@
 import { art, layout } from '../core/atlas.js';
-import { SILHOUETTE, rgba } from '../core/batch.js';
+import { LIT, SILHOUETTE, rgba, color } from '../core/batch.js';
+import { particleRamp } from '../fx/effects.js';
 import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
 import { lightningAt } from '../../timeline.js';
@@ -7,25 +8,30 @@ import { surge } from './place.js';
 import { along, drawStage } from './stage.js';
 
 const STAGE = layout('world/sector3');
-const FIRE = art('world/beacon_fire');
+const FIRE = art('world/beacon_fire'), BRIDGE = art('world/crown_bridge');
 const HULLS = [art('world/wreck_bow'), art('world/wreck_stern')];
 const JELLIES = [art('world/jelly_small'), art('world/jelly'), art('world/jelly_large'), art('world/jelly_small'), art('world/jelly')];
-const NIGHT = rgba(7, 5, 15, 255);
+const STEAM = particleRamp('#8c8f94', '#5f6872', '#3d4754', '#242e3b');
+const NIGHT = rgba(4, 6, 12, 255), MOON = color('#9fb0c8');
+const EMBERS = ['#fff2b0', '#ffc94a', '#fb8a1e'].map(color);
 const TAU = Math.PI * 2;
-const half = piece => (piece.sprite.h >> 1) + 60;
 const HOLD = [150, 350], CRAWL = 1.5;
-const eye = states.maelstrom.eye;
-let split = null;
+const SPAN = { x: 135, y: 4576, lift: 60 };
+const HOURS = [[0, 0], [560, 0], [980, 1], [4420, 1], [4800, .62]];
+const half = piece => (piece.sprite.h >> 1) + 60;
+const sea = states.maelstrom, { eye } = sea;
+let own = null;
 
-function beacon(view, x, y, i) {
-  const { sea, light, time } = view, flicker = .82 + .1 * Math.sin(time * 13 + i) + .08 * Math.sin(time * 29 + i * 3);
-  sea.glow.frame(FIRE, FIRE.glow[FIRE.at(time + i * .3)], x, y);
-  light.add(x, y - 4, 84, '#ff8a34', flicker * .55);
-  light.add(x, y - 2, 34, '#ffc26a', flicker * .4);
+function hour(scroll) {
+  const i = Math.max(1, HOURS.findIndex(([at]) => at > scroll)), [a, from] = HOURS.at(i - 1 || 0), [b, to] = HOURS[i] || HOURS.at(-1);
+  return scroll >= HOURS.at(-1)[0] ? HOURS.at(-1)[1] : from + (to - from) * Math.max(0, scroll - a) / (b - a);
 }
 
-function ember(view, x, y, i) {
-  view.light.add(x, y, 46, '#7d4cff', .42 + .12 * Math.sin(view.time * 1.7 + i * 2 + x));
+function beacon(view, { x, power }, y, i) {
+  const flicker = .82 + .1 * Math.sin(view.time * 13 + i) + .08 * Math.sin(view.time * 29 + i * 3);
+  view.sea.glow.frame(FIRE, FIRE.glow[FIRE.at(view.time + i * .3)], x, y - 6);
+  view.light.add(x, y + 26, 120, '#ff7a2c', flicker * .5 * power, 1.2);
+  view.light.add(x, y - 4, 44, '#ffc26a', flicker * .45 * power);
 }
 
 function swarm(view, e, x, y) {
@@ -38,35 +44,70 @@ function swarm(view, e, x, y) {
 }
 
 function whirl(view, e, x, y) {
-  const { sea, time } = view, { boss } = view.game;
-  if (e.hulls && boss && !boss.dead && y > HOLD[0] && y < HOLD[1]) view.steer(CRAWL, 0);
-  eye.x = x;
-  eye.y = y;
-  eye.radius = e.radius;
+  const { time } = view;
+  Object.assign(eye, { x, y, radius: e.radius });
   for (let i = 0; i < e.hulls; i++) {
-    const r = e.radius * (.82 + (i % 3) * .2), w = .62 * (e.radius / r) ** 1.5, a = time * w + i * TAU / e.hulls, sprite = HULLS[i % 2];
-    const hx = x + Math.cos(a) * r, hy = y + Math.sin(a) * r * .85;
-    sea.vessel(sprite, sprite.dir(a + Math.PI), Math.round(hx), Math.round(hy), { vx: -Math.sin(a) * r * w, vy: Math.cos(a) * r * w, wash: 1, wake: .7, reach: .6 });
+    const r = e.radius * (.62 + (i % 3) * .24), w = .5 * (e.radius / r) ** 1.5, a = time * w + i * TAU / e.hulls, sprite = HULLS[i % 2];
+    const hx = x + Math.cos(a) * r, hy = y + Math.sin(a) * r * .88;
+    view.sea.vessel(sprite, sprite.dir(a + Math.PI), Math.round(hx), Math.round(hy), { vx: -Math.sin(a) * r * w, vy: Math.cos(a) * r * w, wash: 1, wake: .7, reach: .6 });
   }
+  view.light.add(x, y, e.radius * 2.2, '#1f8f98', .3);
 }
 
-const OWN = { swarm, eye: whirl };
+function hold(view, e, x, y) {
+  const { boss } = view.game;
+  if (boss && !boss.dead && y > HOLD[0] && y < HOLD[1]) view.steer(CRAWL, 0);
+}
+
+function pour(view) {
+  const { sea: water, fx, light, scroll, time, dt } = view;
+  for (const [x, lip, foot, wet] of STAGE.falls) {
+    const top = 450 + scroll - lip, base = 450 + scroll - foot;
+    if (base < -20 || top > 460) continue;
+    const drop = base - top;
+    for (let k = 0; k < 2; k++) {
+      const at = (time * (34 + x % 5 * 4) + x * 17 + k * drop * .5) % drop;
+      water.glow.rect(x, Math.round(top + at), 1, Math.min(4, Math.ceil(drop - at)), EMBERS[(x + k) % 3]);
+    }
+    if (wet && fx.random() < dt * 2.6) fx.particle(x + fx.random(-3, 3), base + 2, fx.random(2, 9), fx.random(-16, -6), fx.random(1.2, 2.8), STEAM, { size: fx.random() < .5 ? 3 : 2, drag: .3, sea: true });
+    if (wet && x % 4 === 0) water.splat(x, base + 3, 5, 3, { foam: .16, up: .05 * Math.sin(time * 9 + x) });
+  }
+  STAGE.race.forEach(([x, y], i) => {
+    const at = 450 + scroll - y;
+    light.add(x, at, 96, '#ff6a1e', .34 + .05 * Math.sin(time * 2.3 + i * 1.7));
+    if (i) {
+      const [px, py] = STAGE.race[i - 1], k = (time * .55 + i * .37) % 1;
+      for (let n = 0; n < 3; n++) { const t = (k + n / 3) % 1; water.glow.rect(Math.round(px + (x - px) * t + Math.sin(n * 3 + i) * 2), Math.round(450 + scroll - py + (py - y) * t), 2, 2, EMBERS[n]); }
+    }
+  });
+}
+
+function span(view) {
+  const y = 450 + view.scroll - SPAN.y;
+  if (y < -90 || y > 540) return;
+  view.sea.shadow(BRIDGE, 0, SPAN.x, y + 14, SPAN.lift);
+  view.low.sprite(BRIDGE, 0, SPAN.x, y, LIT, MOON);
+}
+
+const OWN = { swarm, eye: whirl, hold };
 
 sector(3, {
-  sea: states.maelstrom, pace: 60, ambient: [.5, .48, .76], lightning: [.7, .68, .95],
+  sea, pace: 60, ambient: [.5, .48, .76], lightning: [.7, .74, .95],
   draw(view) {
-    split ||= { ground: { ...STAGE, life: STAGE.life.filter(e => !OWN[e.layer]) }, own: STAGE.life.filter(e => OWN[e.layer]) };
+    own ||= { ground: { ...STAGE, life: STAGE.life.filter(e => !OWN[e.layer]) }, life: STAGE.life.filter(e => OWN[e.layer]), fires: STAGE.fires.map(([x, y, power]) => ({ x, y, power })) };
     eye.y = 2000;
-    drawStage(split.ground, view);
-    for (const { item, y } of along(split.own, STAGE.loop, view.scroll, e => (e.radius || 40) * 2 + 40)) {
+    const { reduced, scroll, time } = view, strike = reduced ? null : lightningAt(time, 3), dark = strike && strike.age >= .12 && strike.age < .155;
+    view.sea.daybreak(hour(scroll));
+    drawStage(own.ground, view);
+    for (const { item, y } of along(own.life, STAGE.loop, scroll, e => (e.radius || 40) * 2 + 60)) {
       const seen = Math.max(0, y + 60) / 60;
       OWN[item.layer](view, item, Math.round(item.x + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen));
     }
-    const strike = view.reduced ? null : lightningAt(view.time, 3), dark = strike && strike.age >= .12 && strike.age < .155;
-    for (const { item, y } of along(STAGE.pieces, STAGE.loop, view.scroll, half)) {
-      item.fire?.forEach(([dx, dy], i) => beacon(view, item.x + dx, y + dy, i));
-      item.violet?.forEach(([dx, dy], i) => ember(view, item.x + dx, y + dy, i));
-      surge(view, item.sprite, item.x, y, 5);
+    pour(view);
+    own.fires.forEach((fire, i) => { const y = 450 + scroll - fire.y; if (y > -120 && y < 540) beacon(view, fire, Math.round(y), i); });
+    span(view);
+    for (const { item, y } of along(STAGE.pieces, STAGE.loop, scroll, half)) {
+      surge(view, item.sprite, item.x, y, 3);
       if (dark) view.sea.surface.sprite(item.sprite, 0, item.x, y, SILHOUETTE, NIGHT);
     }
   },

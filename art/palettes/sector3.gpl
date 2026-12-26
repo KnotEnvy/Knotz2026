@@ -33,3 +33,39 @@ Columns: 7
  22  40  52	kelp 0
  36  66  68	kelp 1
  58  98  86	kelp 2
+  7  10  18	crag 0
+ 16  23  34	crag 1
+ 27  38  52	crag 2
+ 42  57  73	crag 3
+ 64  83 100	crag 4
+109 133 148	crag 5
+180 203 210	crag 6
+ 14  13  20	hewn 0
+ 29  27  38	hewn 1
+ 48  45  56	hewn 2
+ 73  68  80	hewn 3
+105  98 106	hewn 4
+149 140 138	hewn 5
+208 198 180	hewn 6
+  9  10  18	forged 0
+ 20  22  31	forged 1
+ 35  39  51	forged 2
+ 58  64  78	forged 3
+ 92 102 116	forged 4
+154 166 174	forged 5
+ 22  10  16	scorch 0
+ 44  17  22	scorch 1
+ 81  30  27	scorch 2
+134  51  29	scorch 3
+198  90  34	scorch 4
+245 154  62	scorch 5
+ 90  15  22	magma 0
+160  31  24	magma 1
+222  74  22	magma 2
+251 138  30	magma 3
+255 201  74	magma 4
+255 242 176	magma 5
+  8  20  32	drown 0
+ 14  34  48	drown 1
+ 22  54  69	drown 2
+ 35  80  92	drown 3
