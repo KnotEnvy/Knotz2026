@@ -60,6 +60,16 @@ export const MANIFEST = {
    "seconds": 71.28,
    "bytes": 1166496
   },
+  "music-sector5": {
+   "channels": 2,
+   "seconds": 144.2,
+   "bytes": 1917360
+  },
+  "music-halcyon": {
+   "channels": 2,
+   "seconds": 61.64,
+   "bytes": 1069584
+  },
   "music-warning": {
    "channels": 2,
    "seconds": 3.8,
@@ -1162,6 +1172,187 @@ export const MANIFEST = {
     "3": [
      "core",
      "broadside" ]
+   }
+  },
+  "sector5": {
+   "file": "music-sector5",
+   "bpm": 160,
+   "beatsPerBar": 4,
+   "stems": [
+    "core",
+    "fire" ],
+   "sections": {
+    "lift": {
+     "bars": 4,
+     "seconds": 6,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 6,
+       "full": 7.42,
+       "bytes": {
+        "core": [ 0, 89976 ],
+        "fire": [ 89976, 75144 ]
+       }
+      } ]
+    },
+    "works": {
+     "bars": 16,
+     "seconds": 24,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 12,
+       "full": 12.02,
+       "bytes": {
+        "core": [ 165120, 166608 ],
+        "fire": [ 331728, 190560 ]
+       }
+      },
+      {
+       "at": 12,
+       "seconds": 12,
+       "full": 13.24,
+       "bytes": {
+        "core": [ 522288, 176784 ],
+        "fire": [ 699072, 204912 ]
+       }
+      } ]
+    },
+    "above": {
+     "bars": 8,
+     "seconds": 12,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 12,
+       "full": 13.8,
+       "bytes": {
+        "core": [ 903984, 181056 ],
+        "fire": [ 1085040, 100944 ]
+       }
+      } ]
+    },
+    "heroic": {
+     "bars": 16,
+     "seconds": 24,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 12,
+       "full": 12.02,
+       "bytes": {
+        "core": [ 1185984, 165216 ],
+        "fire": [ 1351200, 184704 ]
+       }
+      },
+      {
+       "at": 12,
+       "seconds": 12,
+       "full": 13.64,
+       "bytes": {
+        "core": [ 1535904, 179088 ],
+        "fire": [ 1714992, 202368 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "lift",
+    "works",
+    "above",
+    "heroic" ],
+   "loop": 1
+  },
+  "halcyon": {
+   "file": "music-halcyon",
+   "bpm": 180,
+   "beatsPerBar": 4,
+   "stems": [
+    "full" ],
+   "sections": {
+    "enter": {
+     "bars": 2,
+     "seconds": 2.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 2.666666667,
+       "full": 4.166667,
+       "bytes": {
+        "full": [ 0, 67440 ]
+       }
+      } ]
+    },
+    "glide": {
+     "bars": 16,
+     "seconds": 21.333333333,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 10.666666667,
+       "full": 10.686667,
+       "bytes": {
+        "full": [ 67440, 186240 ]
+       }
+      },
+      {
+       "at": 10.666667,
+       "seconds": 10.666666667,
+       "full": 11.806667,
+       "bytes": {
+        "full": [ 253680, 209520 ]
+       }
+      } ]
+    },
+    "bays": {
+     "bars": 8,
+     "seconds": 10.666666667,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 10.666666667,
+       "full": 12.166667,
+       "bytes": {
+        "full": [ 463200, 211872 ]
+       }
+      } ]
+    },
+    "eclipse": {
+     "bars": 16,
+     "seconds": 21.333333333,
+     "chunks": [
+      {
+       "at": 0,
+       "seconds": 10.666666667,
+       "full": 10.686667,
+       "bytes": {
+        "full": [ 675072, 183264 ]
+       }
+      },
+      {
+       "at": 10.666667,
+       "seconds": 10.666666667,
+       "full": 12.166667,
+       "bytes": {
+        "full": [ 858336, 211248 ]
+       }
+      } ]
+    }
+   },
+   "order": [
+    "enter",
+    "glide" ],
+   "loop": 1,
+   "phases": {
+    "1": [
+     "glide" ],
+    "2": [
+     "bays",
+     "glide" ],
+    "3": [
+     "eclipse",
+     "bays" ]
    }
   },
   "warning": {
