@@ -1,13 +1,10 @@
 import { LASER_WARN } from '../hazards.js';
+import { part, standing } from '../shapes.js';
 
 export const HALCYON_HP = 240000;
 const HALCYON_BAY_HP = 1800, HALCYON_SWAY = 24;
 const HALCYON_BAY_RANK = 2.6, HALCYON_BAY_RANK_FROM = 0.7, HALCYON_BAY_RANK_FULL = 0.84;
-const HALCYON_MERCY_FLOOR = 0.55, HALCYON_MERCY_LOW = 30, HALCYON_MERCY_FULL = 100;
 const HALCYON_LAUNCH = 6;
-const HALCYON_EASE_SPAWN = 0.35, HALCYON_EASE_LIVE = 0.08;
-export const HALCYON_EASE_FROM = 0.84,
-  HALCYON_EASE_SPAN = 0.24;
 const HALCYON_LATTICE_CYCLE = 2.9;
 const HALCYON_HANGAR = 4.2;
 const LASER_GAP = 56;
@@ -18,19 +15,18 @@ const EMP_LEAD = 0.6;
 const HALCYON_TAIL = 76;
 const HALCYON_BAYS = [[-123, 10], [0, 42], [123, 10]];
 const HALCYON_TIPS = [[240, 20], [232, 48], [216, 68], [198, 76], [178, 70]];
-const HALCYON_SHAPES = [[0, -4, 32, 128], [-124, -20, 120, 60], [124, -20, 120, 60], [-196, 12, 44, 60], [196, 12, 44, 60]];
+const HALCYON_PARTS = [
+  part(0, -4, 30, 128), part(-90, -36, 80, 44), part(90, -36, 80, 44), part(-148, -44, 34, 34), part(148, -44, 34, 34),
+  part(-90, 10, 58, 24, 3), part(90, 10, 58, 24, 3), part(-182, -28, 34, 38, 3), part(182, -28, 34, 38, 2), part(-198, 22, 40, 48, 3), part(198, 22, 40, 48, 2),
+];
 
 export const halcyon = {
-  _halcyonMercy() {
-    const f = (this.player.arsenal - HALCYON_MERCY_LOW) / (HALCYON_MERCY_FULL - HALCYON_MERCY_LOW);
-    return HALCYON_MERCY_FLOOR + (1 - HALCYON_MERCY_FLOOR) * this._clamp(Number.isFinite(f) ? f : 0, 0, 1);
-  },
   _rigHalcyon(boss) {
     const rank =
       1 + (HALCYON_BAY_RANK - 1) * this._clamp((this.threat - HALCYON_BAY_RANK_FROM) / (HALCYON_BAY_RANK_FULL - HALCYON_BAY_RANK_FROM), 0, 1);
     Object.assign(boss, {
       halcyon: true,
-      shapes: HALCYON_SHAPES,
+      shapes: standing(HALCYON_PARTS, 1),
       easeThreat: this.threat,
       bays: [],
       baysAlive: 0,
@@ -75,6 +71,7 @@ export const halcyon = {
   },
   _halcyonEnterPhase(e) {
     this._clearHazards();
+    e.shapes = standing(HALCYON_PARTS, e.phase);
     e.hangarAt = e.age + 2;
     if (e.phase === 2) {
       e.latticeAt = e.age + 1.6;
@@ -88,12 +85,8 @@ export const halcyon = {
       e.curtainAt = 0;
     }
   },
-  _halcyonPace() {
-    const ease = t => this._clamp((HALCYON_EASE_FROM - t) / HALCYON_EASE_SPAN, 0, 1);
-    return this._bossPace() * (1 + HALCYON_EASE_SPAWN * ease(this.boss?.easeThreat ?? this.threat) + HALCYON_EASE_LIVE * ease(this.threat));
-  },
   _halcyonFire(e, h) {
-    const p = this.player, pace = this._halcyonPace();
+    const p = this.player, pace = this._latePace(0.35, 0.08);
     if (e.phase >= 2) e.lattice = Math.min(1, e.lattice + h / 1.2);
     if (e.phase === 3) e.eclipse = Math.min(1, e.eclipse + h / 1.5);
     if (e.age < 3.6) return;
@@ -156,7 +149,7 @@ export const halcyon = {
     const side = bay.ox < 0 ? 1 : bay.ox > 0 ? -1 : boss.launches % 2 ? 1 : -1;
     boss.launches++;
     this._spawnSquadron('loop', side, 3, { x0: bay.x, y0: bay.y + 8, loopY: bay.y + 230, loopR: 62, stagger: 0.24, bonus: false });
-    bay.launch = HALCYON_LAUNCH * this._halcyonPace();
+    bay.launch = HALCYON_LAUNCH * this._latePace(0.35, 0.08);
   },
   _halcyonLattice(e, isVoid) {
     const p = this.player, frame = ++e.frame, kind = e.latticeKind++ % 3, bars = [], top = e.y + e.h * 0.7;
@@ -177,18 +170,7 @@ export const halcyon = {
       add('h', y, g + LASER_GAP, 540);
       for (const x of [g - 175, g + 175]) if (x > 20 && x < 520) add('v', x, top, 900);
     }
-    bars[0].lead = true;
-    bars[0].count = bars.length;
-    this.events.push({
-      type: 'laserWarn',
-      x: bars[0].orient === 'v' ? bars[0].pos : 270,
-      y: bars[0].orient === 'h' ? bars[0].pos : 450,
-      orient: bars[0].orient,
-      pos: bars[0].pos,
-      value: isVoid,
-      count: bars.length,
-      bars: bars.map(b => ({ orient: b.orient, pos: b.pos, from: b.from, to: b.to })),
-    });
+    this._warnLasers(bars);
   },
   _halcyonHangar(e, pace) {
     if (e.age < e.hangarAt) return;
@@ -211,8 +193,8 @@ export const halcyon = {
     const emp = {
       id: ++this._hazardId,
       kind: 'emp',
-      x: this._clamp(p.x + (p.vx || 0) * EMP_LEAD, 70, 470),
-      y: this._clamp(p.y + (p.vy || 0) * EMP_LEAD, 300, 780),
+      x: this._clamp(p.x + p.vx * EMP_LEAD, 70, 470),
+      y: this._clamp(p.y + p.vy * EMP_LEAD, 300, 780),
       r: this._empRadius(),
       charge: 0,
       chargeTime: EMP_CHARGE,

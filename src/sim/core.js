@@ -1,5 +1,5 @@
 import { INTERLUDE, SCROLL_RATE } from './constants.js';
-import { SHIP_DEFS, SHIELD_CAP, SORTIE_POWER, HULL_RADIUS } from './player.js';
+import { SHIP_DEFS, SORTIE_POWER } from './player.js';
 import { ROLL_MAGNET_TIME } from './pickups.js';
 import { PATH_HZ, PATH_SIZE } from './echoes.js';
 
@@ -28,27 +28,12 @@ export const core = {
     this.player = {
       x: 270,
       y: 750,
-      r: HULL_RADIUS[this.shipId],
       hp: 4,
       maxHp: 4,
       lives: 3,
       bombs: 2,
-      power: SORTIE_POWER,
-      level: SORTIE_POWER,
-      shipId: this.shipId,
-      weaponType: this.selectedShip.weapon,
-      specialType: this.selectedShip.special,
-      shield: this.shipId === 'manta' ? 1 : 0,
-      maxShield: this.shipId === 'manta' ? 1 : 0,
-      shieldCap: SHIELD_CAP,
-      escorts: 0,
-      escortSlots: [],
-      sidewinder: 0,
-      reflector: 0,
-      signature: 0,
-      orbitals: [],
+      ...this._airframe(),
       arsenal: 0,
-      magnetBoost: 0,
       focus: false,
       invuln: 0,
       roll: 0,
@@ -208,7 +193,7 @@ export const core = {
     const p = this.player, rolling = p.roll > 0;
     p.invuln = Math.max(0, p.invuln - h);
     p.roll = Math.max(0, p.roll - h);
-    p.magnetBoost = Math.max(0, (p.magnetBoost || 0) - h);
+    p.magnetBoost = Math.max(0, p.magnetBoost - h);
     if (rolling && p.roll <= 0) p.magnetBoost = ROLL_MAGNET_TIME;
     p.rollCooldown = Math.max(0, p.rollCooldown - h);
     p.firePulse = Math.max(0, p.firePulse - 6 * h);

@@ -83,23 +83,6 @@ const WAVES = {
     }
     return [lead, null];
   },
-  flotilla(s) {
-    const { xs, step } = this._berths(3), boats = [];
-    for (let i = 0; i < 3; i++) boats.push(this._enemy('turret', xs[i], -50 - i * step, { fireAt: 1.2 + i * 0.35, fireRate: 2.2 }));
-    const squad = this._newSquad();
-    let lead = null;
-    for (let i = 0; i < 8 + s; i++) {
-      const side = i % 2 ? 1 : -1,
-        e = this._enemy('scout', 270 + side * (58 + (i >> 1) * 36), -150 - (i >> 1) * 46, {
-          amp: side * 26,
-          phase: i * 0.4,
-          fireAt: i % 4 ? 99 : 1.9,
-          squad,
-        });
-      if (!i) lead = e;
-    }
-    return [lead, boats[1]];
-  },
   wheel() {
     const hub = this._enemy('carrier', 270, -150, { vy: 120, fireAt: 2.4, fireRate: 2.6, hold: [215, 4] }),
       squad = this._newSquad(), n = 9;
@@ -149,21 +132,6 @@ const WAVES = {
       if (!i) lead = e;
     }
     return [lead, pair[0]];
-  },
-  split(s) {
-    const squad = this._newSquad();
-    for (let i = 0; i < 8 + s; i++) {
-      const x = 46 + i * (448 / (7 + s));
-      this._enemy('scout', x, -25 - Math.abs(i - (7 + s) / 2) * 32, {
-        amp: (x < 270 ? 1 : -1) * 27,
-        phase: i * 0.28,
-        fireAt: 1.35 + i * 0.065,
-        squad,
-      });
-    }
-    const lead = this._enemy('wing', 100, -115, { vx: 55, amp: 20, fireAt: 1.65, squad });
-    this._enemy('wing', 440, -115, { vx: -55, amp: -20, fireAt: 1.65, squad });
-    return [lead, null];
   },
   wing(s) {
     let lead;
@@ -355,13 +323,6 @@ export const waves = {
   _spawnPattern(pattern) {
     return WAVES[pattern].call(this, this.stage);
   },
-  _spawnDrift(drops) {
-    const left = this._range(75, 175), right = 540 - left, squad = this._newSquad();
-    this._enemy('scout', left, -26, { amp: 24, phase: this._rand() * 3, fireAt: 99, squad });
-    const lead = this._enemy('scout', 270, -72, { amp: this._range(-22, 22), fireAt: 1.85, fireRate: 3.6, squad });
-    this._enemy('scout', right, -46, { amp: -24, phase: this._rand() * 3, fireAt: 99, squad });
-    this._authorDrops(lead, null, drops);
-  },
   _spawnFlank(drops) {
     const y = 310 + this._range(-30, 35);
     this._tell(EDGE, y + 30, 1, 0, 1);
@@ -392,7 +353,7 @@ export const waves = {
     if (lead && drops.lead) lead.drop = drops.lead;
     if (lead && drops.rescue) lead.rescue = true;
     if (lead && drops.recover) lead.recover = true;
-    if (heavy && drops.heavy) heavy.drop = drops.heavy.length === 1 ? drops.heavy[0] : [...drops.heavy];
+    if (heavy && drops.heavy) heavy.drop = drops.heavy[0];
   },
   _courseFile(type, course, side, n, { squad = 0, gap = 0.17, wait = null, y = 0, fall = 0, fireAt = 1.2, every = 3, fireRate = 2.8 } = {}) {
     const { x: x0, y: y0 } = COURSES[course], x = side > 0 ? x0 : 540 - x0, low = y0 > 900, beside = x0 < 0 && y0 >= 0;

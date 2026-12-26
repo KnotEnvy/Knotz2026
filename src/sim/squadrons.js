@@ -11,7 +11,6 @@ const SQUADS = {
   sweepR: [['sweep', -1, 6, 190]],
   riseBoth: [['rise', 1, 5], ['rise', -1, 5]],
   pincerSweep: [['sweep', 1, 6, 140], ['sweep', -1, 6, 250]],
-  pincerLoop: [['loop', 1, 5], ['loop', -1, 5]],
   skimL: [['skim', 1, 6]],
   skimR: [['skim', -1, 6]],
   hookL: [['hook', 1, 6]],
@@ -53,7 +52,7 @@ export const squadrons = {
     const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
     const [left, right, top] = START[path], x0 = o.x0 ?? (side > 0 ? left : right), y0 = o.y0 ?? top;
     const beside = x0 < 0 || x0 > 540, low = y0 > 900;
-    const craft = [], late = o.wait ?? (beside || low ? SIDE_LEAD : 0);
+    const craft = [], late = beside || low ? SIDE_LEAD : 0;
     if (low) this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
     else if (beside && y0 > 0) this._tell(side > 0 ? 26 : 514, y0, side, 0, 0.9);
     for (let i = 0; i < count; i++)
@@ -97,7 +96,7 @@ export const squadrons = {
     const early = this.threat >= SECOND_BURST_THREAT;
     if (this._interceptorReady(e, early, p) && !e.hidden && y < p.y - 120 && this._mayFire(e, p)) {
       e.fired++;
-      e.wide = e.fired === 1 && early;
+      e.wide = e.fired === 1 && early && !(e.ring && e.id % 2);
       const rounds = 1 + Math.round(3 * this._volley());
       this._load(e, e.wide ? Math.min(3, rounds) : rounds);
       e.extraAt = e.fired === 2 && early ? e.age + 0.85 : 0;
@@ -114,7 +113,7 @@ export const squadrons = {
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
     if (e.path === 'loop') return first ? y > (early ? 20 : 40) : y >= e.loopY - 4 && e.vy < 0;
     if (COURSES[e.path]) return x > 20 && x < 520 && y > 30 && e.age > (first ? 0.5 : 2);
-    if (e.path === 'eye') return e.age > (first ? 2.2 : 4.6);
+    if (e.path === 'eye') return !e.loose && e.age > RINGS.eye.closes && y < 60 && e.fired < (this.threat < LOW_THREAT ? 2 : 1);
     if (e.path === 'helix') return first ? y > 120 : e.vy < 0 && y < 340;
     if (!first) return e.side > 0 ? x > 330 : x < 210;
     return early ? x > 0 && x < 540 : x > 40 && x < 500;

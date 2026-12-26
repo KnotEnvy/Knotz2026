@@ -18,7 +18,6 @@ const DRILL_LOADOUTS = [
   { level: 62, escorts: 6, sidewinder: 24, signature: 22, shield: 3 },
 ];
 const ROUTES = { route: 'weave', fork: 'fork', plumb: 'plumb', herald: 'herald' };
-const SHARED = new Set(['curtain', 'drift', 'flank']);
 export const STAGE_BEATS = [null, ...ACT_ONE_BEATS, SECTOR_FOUR_BEATS, SECTOR_FIVE_BEATS, SECTOR_SIX_BEATS];
 const LANE_BEATS = [null, ...ACT_ONE_LANES, SECTOR_FOUR_LANES, [], []];
 
@@ -49,7 +48,6 @@ export const stages = {
     this.scroll = this.stageTime * SCROLL_RATE(stage);
     this.events = [];
     this._spawnBoss();
-    return true;
   },
   _advance(h) {
     if (this._transition > 0) {
@@ -80,32 +78,26 @@ export const stages = {
       this._layRoute(ROUTES[pattern]);
       return;
     }
-    if (this.stage < ACT_TWO_STAGE) this._hpScale = this._actOneMercy();
-    if (this.stage >= ACT_TWO_STAGE && !SHARED.has(pattern)) this._spawnActTwoBeat(pattern, drops);
-    else if (pattern === 'drift') this._spawnDrift(drops);
-    else if (pattern === 'flank') this._spawnFlank(drops);
-    else this._spawnWave(pattern, drops);
-    this._hpScale = 1;
-    this._event('wave', 270, 0, pattern);
-  },
-  _spawnActTwoBeat(pattern, drops) {
     if (this.stage === 6) this._spawnSectorSixBeat(pattern, drops);
     else if (this.stage === 5) this._spawnSectorFiveBeat(pattern, drops);
-    else this._spawnSectorFourBeat(pattern);
+    else if (this.stage === 4) this._spawnSectorFourBeat(pattern);
+    else {
+      this._hpScale = this._actOneMercy();
+      if (pattern === 'flank') this._spawnFlank(drops);
+      else this._spawnWave(pattern, drops);
+      this._hpScale = 1;
+    }
+    this._event('wave', 270, 0, pattern);
   },
   _advanceStage() {
-    if (this.practiceStage) {
+    if (this.practiceStage || this.stage >= CAMPAIGN_STAGES) {
       this.mode = 'victory';
+      if (!this.practiceStage) {
+        this.score += this.player.lives * 5000 + this.player.bombs * 1500 + this.player.hp * 1000;
+        this.best = Math.max(this.best, this.score);
+      }
       this._finishRun('victory');
-      this._event('victory', 270, 320, this.score);
-      return;
-    }
-    if (this.stage >= CAMPAIGN_STAGES) {
-      this.mode = 'victory';
-      this.score += this.player.lives * 5000 + this.player.bombs * 1500 + this.player.hp * 1000;
-      this.best = Math.max(this.best, this.score);
-      this._finishRun('victory');
-      if (this.stage === 6) this._event('actTwoComplete', 270, 320, 2);
+      if (!this.practiceStage) this._event('actTwoComplete', 270, 320, 2);
       this._event('victory', 270, 320, this.score);
       return;
     }
