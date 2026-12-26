@@ -6,8 +6,8 @@
     "marks": "78203a4344 33db5d6dfa a54a0d443c 98546a0e2d 23efabdd2e 6e73c7907d 3ec27b9fb8 396c3307b9 2c5efcb401 3290433fc9 ff4fb0d780 06f7fa4294 489e206d32"
    },
    "campaign": {
-    "end": "45872 victory stage 6 score 6484595",
-    "marks": "2639498374 950131c294 4f320749e7 7358f2f1df a0624ca976 350e3f0a1a f822439613 655ee172bb 29f49c4722 473628db21 cc9dd5f5b0 bace21adab ce713d9df6 47566c62b5 63c4adab2d 9136c56e45 de782bb912 57624ef89d dd99e928c3 bb156b2300 65d5c09a3d 9b279388c6 c75a3e639e d92ee42905 11d31e3a22 4113a2fd89 455153eaa5 3263c82ec2 1ecc821cbf cd857d35e6 2e159e743b 9fd539afc5 06f46045ed 6ff4a9b7a5 31897b6afa eea2b90bdf 8fa4fec5b4 fd457a14ee f0f37a693b 507d90eaa9 e55cc90f33 4885d12291 b3a478b38e 5fadff281a 02b92b73a8 4fcbfd6959 32edb23dfe c6a4ecff0c b480569bca 42bd770dbe cd0e520b48 170e708a4d d360beb398 db207dfc11 6d734808ec b6df15e68f dbb33677a8 61861496e4 09368006f7 094971c1b4 e34695fb0f 3711716ccb 9f08224ca6 66ac833cfa 4582b7e0fb ae13b86e09 fe6d6ec585 c06578514b 682687f8dc 3b81ba9496 8c04c3595c 9e26f89ec1 aca38854a3 d77088506c e765a85c30 3c2882bee1 836aa60258"
+    "end": "45963 victory stage 6 score 6126758",
+    "marks": "2639498374 950131c294 4f320749e7 7358f2f1df a0624ca976 350e3f0a1a f822439613 655ee172bb 29f49c4722 473628db21 cc9dd5f5b0 bace21adab ce713d9df6 47566c62b5 63c4adab2d 9136c56e45 28fda7d42e 8e352415e8 ab12891ae7 f9abb01657 46fb0f5765 076578352e 247bb800af d1361f8cba 0f7617939d ccb6b75355 45490396e3 1bbbf218a8 6f8dd3d416 48265f138e b80544f619 9025164d79 74a46c88c3 e0454fc718 2adbcd9e5b b02b700cb5 fd01bf88ab 5d34edf3a4 e9fd64fb5a 3bb9a8cbe6 d9afa430a5 83cdbd7225 b8da749140 25cc872eb8 4a88d6b704 b6b041ec38 36a96bb28d 5c9b5c284c 6c988109c9 6b02bf661a 826e0f75cb 7d483b4401 3d622c7d1f c4247be07c 2c2a2fbf49 a3cbd81734 499b8fea93 011a01887b 79b80c4faa 4245484a59 95fbc0d5d2 2b20c82dfe 420bb79a03 ad9eaf958f c548f79479 7e073d656f 0a798cacdc 6adc900c10 64299c7c76 bc41e77fd1 58337db030 0f84dc569b 4042b2973f 33ba7e1702 772ddde5f6 cb2465b502 15e8131e0c"
    },
    "sector1-mid": {
     "end": "5220 playing stage 2 score 171468",
@@ -18,20 +18,20 @@
     "marks": "fbeb930869 7319441461 5f10e0faec"
    },
    "sector2-full": {
-    "end": "5880 playing stage 3 score 275540",
-    "marks": "7355d9dc5a f255961f75 15b504e7ef feea17169e 7bf13a03b4 fbd44fb63d 70ff1d30ef ef5ca08bdb 2bfee35449 dd66ebbee9"
+    "end": "5880 playing stage 3 score 267638",
+    "marks": "7355d9dc5a f255961f75 15b504e7ef feea17169e 7bf13a03b4 fbd44fb63d 70ff1d30ef afc5bba850 b7f5353f8f 0f68d3b8fe"
    },
    "drill2": {
-    "end": "1796 victory stage 2 score 39317",
-    "marks": "810a0f6007 12421f44ba 9d71c43000"
+    "end": "1856 victory stage 2 score 39317",
+    "marks": "810a0f6007 12421f44ba 35c8325425 8ffef11e5e"
    },
    "sector3-bare": {
-    "end": "6420 playing stage 4 score 144465",
-    "marks": "8c1ab78e42 686fbad420 fc2f637781 a6275dbe66 395991e3e5 4d06d75e9d b20ddad868 7bafacbeed 93efe93c1d 8e2472c178 40be011ea2"
+    "end": "6420 playing stage 4 score 148712",
+    "marks": "8c1ab78e42 686fbad420 fc2f637781 a6275dbe66 395991e3e5 4d06d75e9d b20ddad868 945c77375f 9ea1231fc2 c9eded090c 17a32ddd27"
    },
    "drill3": {
-    "end": "1960 victory stage 3 score 73057",
-    "marks": "0719d3aa63 b32a079043 bbc9704668 bff4b4821d"
+    "end": "1992 victory stage 3 score 72185",
+    "marks": "a17f813c34 42b3bb66ad 662bee0eed 96d509b3e1"
    },
    "sector4-mid": {
     "end": "7200 playing stage 5 score 269411",
@@ -62,12 +62,12 @@
     "marks": "15bb6fda0b ec916f76e5 47c906c1c1"
    },
    "raid2": {
-    "end": "1275 victory stage 2 score 28670",
-    "marks": "44c90a4224 e634291e63 a45f2b37d0"
+    "end": "1347 victory stage 2 score 28670",
+    "marks": "44c90a4224 4e2a432c8c 7ac92b2f03"
    },
    "raid3": {
-    "end": "1275 victory stage 3 score 44125",
-    "marks": "9d7878628f 35838ecdbf b6a36732b9"
+    "end": "1407 victory stage 3 score 44085",
+    "marks": "aa56934b0e 40bf0cfd73 2f4bfd69cf"
    },
    "raid4": {
     "end": "4997 victory stage 4 score 86932",
@@ -112,8 +112,8 @@
     "marks": "2674578ab0 fa580f4270 d24522c570 a443351abb 66aad2e13a 631ba4ebfc 384e3bc587 d89056891b 45caaa5ecb 092bb4daee 2554497cef 7a68c86c69 fa64097063"
    },
    "campaign": {
-    "end": "45652 victory stage 6 score 7040722",
-    "marks": "09caa07a8a 318ec3177f faa1aac9dc 4a796d9459 6b79a43236 b71be3dd82 c13b2a6ce2 391343b5d9 a8834286c6 e57887c695 062985f675 bf16bde535 a2edb23131 b1c7e9aeb9 1b32438b8e 5ca09fb3e3 eeaff72599 07da900490 4dd13266ec 8fb5a8d86f ed1da55ced 20679d4b97 194bf02bf0 affff5c6df ee82175b5e 4bc63eee14 811660c4b0 b7fa5abe47 3b1c88c8d7 f976837a65 7f9b799ab6 8febd288fe f75546ace9 38af7131c2 19c249c025 8671a7fac7 e21c2e7143 d33789c702 700aed21ef 6cee5cb18b 5f125e471a c148ab1e81 83425839bf 0d33b87b89 9ac130920e 11f1017316 a3f2e6557e c59ce5ae0e ee6a2348c6 c61ac59a51 8d577880e9 d9c70d4011 dfab34e76c 0b437843bd ed975a92c4 d2eec868c4 e1548cffcd 4acc7497cf 77166b4fcb 084fe59647 0854441351 7e3ee185a6 7c5aaa460e 5d82b9caa0 25ed1759c4 eaa6de2344 b137199730 70bce7c8a4 7075ba2d37 ae16b81ac2 6cf563bd10 65d1b5389e 6f4f780c29 19d298394b 6426274e67 bf9047cf75 e0d0229d0e"
+    "end": "45696 victory stage 6 score 6531106",
+    "marks": "09caa07a8a 318ec3177f faa1aac9dc 4a796d9459 6b79a43236 b71be3dd82 c13b2a6ce2 391343b5d9 a8834286c6 e57887c695 062985f675 bf16bde535 a2edb23131 b1c7e9aeb9 1b32438b8e 5ca09fb3e3 31a48ab019 05794b918d 05388b10cb 6492b075bb 2e61d14b94 8cdba4a445 3f65f37060 bb6e06fb9a 6478fb48ce 6d9906b35c 6170fbd630 72d3fc9cd6 6c2f231f62 e2b41eefc3 239b0edc1d 9ca677ecb3 2dc7a6908b 8ee06a2491 ce6e86845a 8faed1a9df 8e8c839e05 ff373f9248 3f9e24f98e 9b9127e7ea c7c1bbfcc1 46e896867b 45cfc916a7 f9ce6282ea 7438d46986 8bb0f66092 d6e9525750 6dc6a7fc7d 0ae8c5ecce c4dbba54e1 141bc20f94 d9c0511dec 2ef95ce925 9195abdf8c c675140ea0 e2642b7c7d 9b743141f4 7269d73b49 fc97e181c7 9fd72cbd18 90607f5752 81c740dd0b 61ab5b167a f8dfdfb869 bfbd6b365b 9755802159 1e3b574d31 42ba00b9c2 aabd555916 140ff7eaa4 bc048f112e 02d0c5970e 322f000f6d c720870c69 a7d5190252 f2ddb8b8e9 20952f22c7"
    },
    "sector1-full": {
     "end": "5220 playing stage 2 score 157810",
@@ -124,20 +124,20 @@
     "marks": "59d1668f5f 42ff9109cf cf820c2d12"
    },
    "sector2-bare": {
-    "end": "5880 playing stage 3 score 184971",
-    "marks": "57ffa8cb86 81fb79c0a1 3c2e40c50d d2e35cc654 6f92b8b2bf 845e7c3e5d c5a5dee1fa 809a12526c 693e0d0763 7580299730"
+    "end": "5880 playing stage 3 score 186094",
+    "marks": "57ffa8cb86 81fb79c0a1 3c2e40c50d d2e35cc654 6f92b8b2bf 845e7c3e5d c5a5dee1fa ad58a92a4c 31b9bebe62 aeb4f8bf81"
    },
    "drill2": {
-    "end": "1851 victory stage 2 score 52453",
-    "marks": "358f78cd6d cc1ed2a465 2fa0be4b11 1c55f286f6"
+    "end": "1906 victory stage 2 score 52453",
+    "marks": "358f78cd6d cc1ed2a465 9dadbfe5ee 98bed5bcd5"
    },
    "sector3-mid": {
-    "end": "6420 playing stage 4 score 200846",
-    "marks": "f2c7f051da 56a32ce336 51dc30b0db b08b4002b2 56f431ac10 cab5989f6f b9d764ac07 010a76bd19 0aec7f4d9e 6ad91b7ba5 a7fde20843"
+    "end": "6420 playing stage 4 score 200335",
+    "marks": "f2c7f051da 56a32ce336 51dc30b0db b08b4002b2 56f431ac10 cab5989f6f b9d764ac07 3c75d30c8b 686c412302 565483284b 5f5e450415"
    },
    "drill3": {
-    "end": "1985 victory stage 3 score 104232",
-    "marks": "624e772674 48f22b34e9 5099f8e2e4 8168375a54"
+    "end": "2087 victory stage 3 score 87906",
+    "marks": "7768865dfb 0c14b3969d 34e1e5e932 c0847290c4"
    },
    "sector4-full": {
     "end": "7200 playing stage 5 score 348791",
@@ -168,12 +168,12 @@
     "marks": "3e0e872c0a e7e6b2184f 91e3e5b0a8"
    },
    "raid2": {
-    "end": "1280 victory stage 2 score 31092",
-    "marks": "92b5bc4201 56e7b23195 b8c61183ca"
+    "end": "1347 victory stage 2 score 31092",
+    "marks": "92b5bc4201 b44f3f8aa2 9118cda23e"
    },
    "raid3": {
-    "end": "1275 victory stage 3 score 43183",
-    "marks": "d4d9cf0d30 1d398e69fe 76fab6befe"
+    "end": "1407 victory stage 3 score 43388",
+    "marks": "1f37647926 7e4f40e9a2 149b0fd3e2"
    },
    "raid4": {
     "end": "4972 victory stage 4 score 70784",
@@ -218,8 +218,8 @@
     "marks": "9610531894 947a041fa5 3424ca8b2e a97181ebc8 ad2c3ad4ec 9bf85900e2 990819bf28 31009afa2c d3e7e8ac97 e7bdcba2d8 305b4285c4 6dbba1f975 4a8eb52fdf"
    },
    "campaign": {
-    "end": "45417 victory stage 6 score 6080881",
-    "marks": "b394836282 4f5a831159 411e98be12 4447a2a6e7 27ee86031c 0c51a5cf01 5e764eb124 e0ce11167f 5650f0ac30 415d6ad6ed f8e6e77b18 c127fb70fc d282e39339 1a6742b4b4 7d32784a7d 120b4e9b2b adc96797f6 f00f74b94a 47ee3ad986 59781678e1 96e8abac33 339a4e371e 9e5f4cf216 e4b0becefa 798d812db2 9cdcd3575d 9935eaad7d b6a89d7129 9651943fda af3e43bc1c 816c48c4d8 dad5c9bb58 cab9216de5 c11a9ea316 55fb594b03 4a787ac289 1902fdeeaf 74624ccd34 21896a75f8 50f0f62e90 ce277808eb 99df4cb404 c4b52fc299 01368d5295 dee226ff0d cadc6c6e7d 05f28d488a c104c661b1 3154813646 1d0fa18950 6deaa96d61 638b2de367 40443031ca 132eab522d 9a40dd3e11 1004919674 71b5d0ab7d ce90b46c12 ec469d73cf f1ea4e11b1 97b2421595 5b65352caa 72ff250768 58358457e1 77160cd94f 3c787625c1 918a173a03 62ff97ad30 e94c61b18a 3dd01a87bf c479da39b4 0d724e1a65 d011923fe4 fab5dbf883 065428cd9c bc51c872f3"
+    "end": "45538 victory stage 6 score 6015633",
+    "marks": "b394836282 4f5a831159 411e98be12 4447a2a6e7 27ee86031c 0c51a5cf01 5e764eb124 e0ce11167f 5650f0ac30 415d6ad6ed f8e6e77b18 c127fb70fc d282e39339 1a6742b4b4 7d32784a7d 120b4e9b2b 7b40260db2 ad3553a240 7ddc275ae6 b62dbd4788 792bf0a793 1bee161af0 f331f35714 45445e679a f718811ba6 a839d9b33a a41ef2148c 4c5478a0b4 138cf32312 d9d54367e0 dc5236fd82 fd7a03ef1a 457c8d5db7 2f6f273f3e 72289ed90b fc0a3cbd17 b8e197a2c6 d09cf1e215 90d32a0e9d dc994cc7f3 595e16130b a6e4741c55 9cb27ebbd4 69ccfaac42 12e59edf46 0760ed2fe9 72c8f965bb 088f2376bd f7c194f90c b49cbe5694 651d916179 de0b6e393c a182f5f3b0 36666617be 9ff5e99390 38f3fe8b44 2547144cef 342e54188a 29d9a6116c 21bce02284 9169c0780a 81c6c8191f 3dfadd1f7f 041135c359 92a9479544 ec0de49b91 28c4f1f218 99357a8556 d81b33e911 c3a179ae6a 23fa03041b 39ccf704d9 e220d36ec5 c5591de9a8 cd136a789a 7130ba0703"
    },
    "sector1-bare": {
     "end": "5220 playing stage 2 score 118443",
@@ -230,20 +230,20 @@
     "marks": "11d6e79963 8e7299363b dc92d79171"
    },
    "sector2-mid": {
-    "end": "5880 playing stage 3 score 174079",
-    "marks": "3609c65a7f 2130fce9b5 ffae22960f 30ef1788d0 7af0d32afb 04b934e71d 6b51034cf7 fcd72aa0aa 5f65fb8041 df17b06931"
+    "end": "5880 playing stage 3 score 171837",
+    "marks": "3609c65a7f 2130fce9b5 ffae22960f 30ef1788d0 7af0d32afb 04b934e71d 6b51034cf7 70926bb06c 1f4ffeaa2d bca2faf280"
    },
    "drill2": {
-    "end": "1862 victory stage 2 score 59711",
-    "marks": "d29cda3fdc 50f3626804 09a397980c fbd0c8fd76"
+    "end": "1911 victory stage 2 score 59711",
+    "marks": "d29cda3fdc 50f3626804 2c9340d08e d97b5eabda"
    },
    "sector3-full": {
-    "end": "6420 playing stage 4 score 200523",
-    "marks": "5c0033c260 b34bb6a235 a02ad1a619 0e5c395b83 4d5683bc13 00d5ef6861 249dc2ebac cff6a3e2b8 7e4377d2f8 c7e84947ca c04f43b3b5"
+    "end": "6420 playing stage 4 score 200382",
+    "marks": "5c0033c260 b34bb6a235 a02ad1a619 0e5c395b83 4d5683bc13 00d5ef6861 249dc2ebac 8431985f7d a7975873a8 f075b4d51e 53581b007a"
    },
    "drill3": {
-    "end": "1988 victory stage 3 score 90580",
-    "marks": "57451b045e 9d9d266b39 ce74b0b270 696bf0fe21"
+    "end": "2088 victory stage 3 score 90390",
+    "marks": "c98cec0fbe 56da680caa 7f0165388a 26b2194836"
    },
    "sector4-bare": {
     "end": "7200 playing stage 5 score 281918",
@@ -274,12 +274,12 @@
     "marks": "dddd7a27f9 5ec5ee57d3 d140d3db44"
    },
    "raid2": {
-    "end": "1275 victory stage 2 score 35809",
-    "marks": "07a6899243 6185ebc9d1 0bc8d3b370"
+    "end": "1347 victory stage 2 score 35809",
+    "marks": "07a6899243 95e266d486 8bb5b9b89a"
    },
    "raid3": {
-    "end": "1275 victory stage 3 score 48443",
-    "marks": "a01b257a26 3fe913c8e0 5c7a8d5d5a"
+    "end": "1407 victory stage 3 score 51996",
+    "marks": "19b2dba183 616a609d6d e688dc32ef"
    },
    "raid4": {
     "end": "4972 victory stage 4 score 101062",

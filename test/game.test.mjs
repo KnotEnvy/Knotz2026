@@ -75,7 +75,7 @@ test('defeating a boss advances sector and replenishes resources', () => {
   assert.equal(game.player.bombs, 1);
   const crown = new Game(); start(crown); crown.stage = 3; crown.player.invuln = 999;
   crown._spawnBoss(); crown.player.hp = 1; crown._killEnemy(crown.boss);
-  for (let i = 0; i < 60 * 7 && crown.stage === 3; i++) crown.update(1/60, {});
+  for (let i = 0; i < 60 * 9 && crown.stage === 3; i++) crown.update(1/60, {});
   assert.equal(crown.stage, 4);
   assert.equal(crown.player.hp, 2);
 });

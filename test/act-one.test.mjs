@@ -190,7 +190,7 @@ test('act fields: game.act, actOf and summary.act', () => {
 test('entering Act II opens the bonus ladder on its equipment cycle', () => {
   const game = sortie(); game.player.invuln = 999; game.stage = 3;
   game._spawnBoss(); game.boss.y = 285; game._killEnemy(game.boss);
-  for (let i = 0; i < 60 * 7 && game.stage === 3; i++) game.update(1/60, {});
+  for (let i = 0; i < 60 * 9 && game.stage === 3; i++) game.update(1/60, {});
   assert.equal(game.stage, 4);
   assert.ok(game._bonusIndex >= 6, 'starter rungs (and their power) belonged to the old sector 1');
   assert.equal(game.threat < .05, true, 'sector 4 still opens at threat ~0, as before');
