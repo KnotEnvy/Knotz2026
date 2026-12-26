@@ -1,7 +1,7 @@
 import { keep } from './lists.js';
 import { PATH_HZ } from './echoes.js';
 
-export const SHADE = { rises: 0.7, passes: 0.5, looks: 0.42, ahead: 190 };
+const SHADE = { rises: 0.7, passes: 0.5, looks: 0.42, ahead: 190 };
 const LEAP = 3600, LAG = 0.14, WALL = 54, FLOOR = 780, SWITCH = 7;
 const FLIGHTS = {
   one: { copies: 1.5, apart: 0, wings: [[1]], reach: [150], low: 14 },
