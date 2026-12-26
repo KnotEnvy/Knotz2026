@@ -20,7 +20,8 @@
 .plate-wraith-wide{width:150px;height:124px;margin:-57px 0 0 -67px;background:url(../assets/ui/plate-wraith-wide.png) 0 0/150px 124px}
 .plate-wraith-phone{width:96px;height:80px;margin:-37px 0 0 -43px;background:url(../assets/ui/plate-wraith-phone.png) 0 0/96px 80px}
 .cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}@keyframes cursor{to{background-position-x:-16px}}
-.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 266px no-repeat}
+.badge-focus{width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus 0.6s steps(2) infinite}@keyframes badge-focus{to{background-position-x:-60px}}
+.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 278px no-repeat}
 .grade-s{width:68px;height:68px;background-position:0px 0px}
 .grade-a{width:68px;height:68px;background-position:-70px 0px}
 .grade-b{width:68px;height:68px;background-position:-140px 0px}
@@ -53,12 +54,14 @@
 .switch-on{width:26px;height:14px;background-position:0px -252px}
 .switch-off-focus{width:26px;height:14px;background-position:-28px -252px}
 .switch-on-focus{width:26px;height:14px;background-position:-56px -252px}
-.ribbon-gold{width:23px;height:10px;background-position:-84px -252px}
-.ribbon-teal{width:23px;height:10px;background-position:-109px -252px}
-.ribbon-paper{width:23px;height:10px;background-position:-134px -252px}
-.ribbon-hot{width:23px;height:10px;background-position:-159px -252px}
-.icon-roll{width:13px;height:9px;background-position:-184px -252px}
-.icon-bomb{width:13px;height:9px;background-position:-199px -252px}
-.icon-pause{width:13px;height:9px;background-position:-214px -252px}
-.pip-full{width:8px;height:7px;background-position:-229px -252px}
-.pip-empty{width:8px;height:7px;background-position:-239px -252px}
+.icon-roll{width:18px;height:14px;background-position:-84px -252px}
+.icon-nova{width:18px;height:14px;background-position:-104px -252px}
+.icon-barrier{width:18px;height:14px;background-position:-124px -252px}
+.icon-storm{width:18px;height:14px;background-position:-144px -252px}
+.icon-pause{width:18px;height:14px;background-position:-164px -252px}
+.ribbon-gold{width:23px;height:10px;background-position:-184px -252px}
+.ribbon-teal{width:23px;height:10px;background-position:-209px -252px}
+.ribbon-paper{width:23px;height:10px;background-position:0px -268px}
+.ribbon-hot{width:23px;height:10px;background-position:-25px -268px}
+.pip-full{width:8px;height:7px;background-position:-50px -268px}
+.pip-empty{width:8px;height:7px;background-position:-60px -268px}

@@ -1,9 +1,11 @@
 import { readDrillRecords, markEncounter, recordDrill, recordFlight, saveProgress } from './progress.js';
+import { ACT_TWO_STAGE, STAGES } from './campaign.js';
 import { actBreak } from './timeline.js';
-import { ACT_PAGE, actPage, CARD_TIME, sectorCard } from './gfx/transitions.js';
+import { ACT_PAGE, actPage, CARD_TIME, sectorCard, waitPage } from './gfx/transitions.js';
+import { fieldArt } from './gfx/renderer.js';
 import { Readout } from './readout.js';
 
-const OUTRO = { victory: 1.4, gameover: 2 };
+const OUTRO = { victory: 1.4, gameover: 2 }, PATIENCE = .4;
 
 export class Flight {
   constructor(shell) {
@@ -31,6 +33,15 @@ export class Flight {
     if (firing) controls.hold('Space');
   }
 
+  stock(paused) {
+    const { game } = this.shell, { stage } = game, sector = 'sector' + stage, soon = [], later = [], last = stage === STAGES.length || game.practiceStage;
+    if (this.card) return [['route'], ['play', sector], later];
+    if (!last) (game._transition > 0 ? soon : later).push('sector' + (stage + 1), 'route', ...(stage + 1 === ACT_TWO_STAGE ? ['act'] : []));
+    else if (!game.practiceStage) (game.boss || game._transition > 0 || this.outro ? soon : later).push('ending');
+    if (paused || game.mode === 'gameover' || (game.practiceStage && this.outro)) soon.push('title');
+    return [['play', sector], soon, later];
+  }
+
   get model() {
     const { readout } = this, { box } = this.shell.layout;
     return Object.assign(readout, { wide: box.wide, touch: box.coarse, sill: box.sill, lesson: this.lesson && this.shell.game.stage === 1 });
@@ -46,13 +57,15 @@ export class Flight {
 
   still(tone = '') {
     const { game, renderer } = this.shell;
-    renderer.draw(game, 0, Object.assign(this.model, { tone }));
+    const drawn = renderer.draw(game, 0, Object.assign(this.model, { tone }));
     this.readout.tone = '';
+    return drawn;
   }
 
   frame(dt, elapsed) {
     const { game, controls, audio } = this.shell, tapped = controls.tapped();
     if (this.card) this.showCard(elapsed, tapped);
+    else if (!this.shell.renderer.ready(fieldArt(game.stage))) this.hold(elapsed);
     else if (this.outro) this.close(dt, elapsed, tapped);
     else this.fly(dt, tapped);
     audio.update(game, dt);
@@ -60,14 +73,29 @@ export class Flight {
     if (this.finished) { game.events = []; this.finished = false; }
   }
 
+  hold(elapsed) {
+    this.held = (this.held || 0) + elapsed;
+    if (this.held < PATIENCE) return;
+    this.held = 0;
+    this.card = { stage: this.shell.game.stage, age: 0 };
+  }
+
   showCard(elapsed, tapped) {
     const { card, shell } = this, { renderer, settings } = shell;
+    if (!renderer.ready(['base', 'route'])) {
+      card.held = (card.held || 0) + elapsed;
+      if (card.held > PATIENCE) renderer.page(waitPage);
+      return;
+    }
+    const ready = renderer.atlas.has(fieldArt(card.stage));
     card.age += elapsed;
     const step = Math.floor(card.age * 20);
-    if (step !== card.step) renderer.page((layer, w, h) => sectorCard(layer, w, h, card.stage, card.age, { still: settings.reducedEffects, touch: shell.layout.box.coarse }));
+    if (step !== card.step) renderer.page((layer, w, h) => sectorCard(layer, w, h, card.stage, card.age, { still: settings.reducedEffects, touch: shell.layout.box.coarse, waiting: !ready && card.age > CARD_TIME }));
     card.step = step;
-    if (card.age < CARD_TIME && !(tapped && card.age > .2)) return;
+    card.skip ||= tapped && card.age > .2;
+    if (!ready || (card.age < CARD_TIME && !card.skip)) return;
     this.card = null;
+    this.held = 0;
     shell.controls.shots.clear();
     shell.sweep();
     this.still();
@@ -76,7 +104,7 @@ export class Flight {
   fly(dt, tapped) {
     const { game, renderer, controls, settings, career } = this.shell, { stage } = game;
     game.update(dt, controls.read(settings.autoFire));
-    const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE;
+    const left = Number(game._transition) || 0, paged = actBreak(game) && left <= ACT_PAGE && renderer.atlas.has(['act']);
     if (paged && tapped && left < ACT_PAGE - .3) while (game._transition > 0) game.update(1 / 60, {});
     this.readout.quiet = game.stage !== stage;
     this.readout.update(game, dt);
@@ -85,12 +113,12 @@ export class Flight {
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };
       this.shell.sweep();
-      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, {}));
+      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, {}), ['base', 'route']);
       return;
     }
     if (paged) {
       if (!this.paged) this.shell.sweep();
-      renderer.page((layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects }));
+      renderer.page((layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.box.top }), ['base', 'act']);
     } else renderer.draw(game, dt, this.model);
     this.paged = paged;
     if (game.mode === 'victory' || game.mode === 'gameover') this.land();

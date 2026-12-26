@@ -1,0 +1,28 @@
+export const UNITS = { base: 0, play: 1, sector1: 2, sector2: 3, sector3: 2, sector4: 3, sector5: 2, sector6: 3, title: 4, route: 5, act: 6, ending: 6 };
+
+const RULES = [
+  [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'],
+  [/^ui\/chart_route/, 'route'], [/^ui\/chart_sector(\d)/, 'sector$1'], [/^ui\//, 'base'],
+  [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
+  [/^enemies\/(cruiser|destroyer|launch|scavenger)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber)$/, 'sector5'], [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'],
+  [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'], [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
+];
+const OWN = {
+  sector2: ['trolley'],
+  sector3: ['beacon_fire', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
+  sector4: ['sea_fire', 'sea_fire_small', 'pall'],
+  sector5: ['cloud_deck', 'storm_deck', 'far_sea', 'cloud_wisps', 'far_ship', 'slag', 'gas_flare'],
+  sector6: ['night_earth', 'orbit_weather', 'debris_far', 'debris_mid', 'debris_near'],
+};
+
+export function grouping(layouts) {
+  const homes = new Map(), at = (name, group) => { if (!homes.has(name)) homes.set(name, new Set()); homes.get(name).add(group); };
+  for (const { name, plan } of layouts) for (const s of [...plan.pieces.map(p => p.chunk), ...(plan.life || []).map(e => e.sprite)]) at('world/' + s, name.split('/')[1]);
+  for (const [group, names] of Object.entries(OWN)) for (const name of names) at('world/' + name, group);
+  return name => {
+    const own = homes.get(name);
+    if (own) return own.size === 1 ? [...own][0] : 'play';
+    const rule = RULES.find(([test]) => test.test(name));
+    return rule ? rule[0].exec(name)[0].replace(rule[0], rule[1]) : 'play';
+  };
+}

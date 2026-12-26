@@ -149,7 +149,6 @@ export class Clouds {
     const { plan } = this.options, map = chart(plan, plan.loop[1]);
     this.map = gpu.texture(map.w, map.h, { data: map.data });
     this.stirTarget = gpu.target(w >> 1, h >> 1);
-    this.textures = this.tiles.map(({ relief }) => gpu.texture(relief.w, relief.h, { data: relief.data }));
     const o = this.options, flat = list => new Float32Array(list.flatMap(rgb));
     this.colors = { wall: flat(o.wall), stormWall: flat(o.stormWall), fire: flat(o.fire), shade: rgb(o.shade), rim: rgb(o.rim), dim: rgb(o.dim), bolt: rgb(o.bolt), haze: rgb(o.haze), soot: rgb(o.soot) };
   }
@@ -227,7 +226,7 @@ export class Clouds {
     const { gpu, colors: k, offsets: o, maskTarget, stirTarget } = this, gl = gpu.gl;
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.program, ...this.textures, maskTarget, stirTarget, light, this.map, this.deepTarget);
+    const u = gpu.use(this.program, ...this.tiles.map(tile => tile.relief), maskTarget, stirTarget, light, this.map, this.deepTarget);
     ['uDeckAt', 'uStormAt', 'uSeaAt', 'uWispAt', 'uDeckOn', 'uStormOn'].forEach((name, i) => gl.uniform2i(u[name], o[i * 2], o[i * 2 + 1]));
     gl.uniform4fv(u.uCover, this.cover);
     gl.uniform3f(u.uMapAt, this.view.scroll + 450 + MARGIN, ...this.options.plan.loop);

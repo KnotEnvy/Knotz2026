@@ -87,6 +87,13 @@ export class Gpu {
     return texture;
   }
 
+  leaf(texture, layer, image) {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture.id);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, texture.w, texture.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  }
+
   target(w, h, options) {
     const gl = this.gl, texture = this.texture(w, h, options);
     texture.fbo = gl.createFramebuffer();

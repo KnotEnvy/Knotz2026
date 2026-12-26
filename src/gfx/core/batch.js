@@ -7,6 +7,7 @@ export const LIT = 8;
 export const ADD = 16;
 export const LAMP = 32;
 export const SCATTER = 64;
+export const GRID = 128;
 
 export const WHITE = 0xffffffff;
 export function rgba(r, g, b, a = 255) { return (r | g << 8 | b << 16 | a << 24) >>> 0; }
@@ -14,6 +15,7 @@ export function color(hex, a = 255) {
   const n = parseInt(hex.slice(1), 16);
   return rgba(n >> 16, n >> 8 & 255, n & 255, a);
 }
+const SHEETS = Array.from({ length: 7 }, (_, i) => 'uSheet' + i);
 const HOLLOW = color('#ff2bd6'), HOLLOW_DARK = color('#5a1250');
 
 const VERTEX = `
@@ -43,7 +45,7 @@ float bayer(ivec2 p){
   return (float(v)+.5)/16.;
 }`;
 const FRAGMENT = BAYER + `
-uniform sampler2DArray uAtlas;
+${SHEETS.map(name => `uniform sampler2DArray ${name};`).join('\n')}
 uniform sampler2D uLight;
 uniform sampler2D uMirror;
 uniform vec3 uAmbient;
@@ -56,6 +58,12 @@ flat in vec4 vTint;
 flat in vec4 vFlash;
 in vec2 vAt;
 out vec4 oColor;
+vec4 sheet(int page,ivec2 at){
+  ivec3 spot=ivec3(at,page&15);
+  page>>=4;
+${SHEETS.map((name, i) => `  if(page==${i}) return texelFetch(${name},spot,0);`).join('\n')}
+  return vec4(0.);
+}
 void main(){
   uint flags=vInfo.y;
   ivec2 at=ivec2(vAt);
@@ -71,11 +79,11 @@ void main(){
   else {
     ivec2 from=at;
     if((flags&${FLIP}u)!=0u) from.x=vBox.x-1-at.x;
-    c=texelFetch(uAtlas,ivec3(vSource+from,int(vInfo.x)),0);
+    c=sheet(int(vInfo.x),vSource+from);
   }
   if(c.a<.004) discard;
   if((flags&${SILHOUETTE}u)!=0u){ oColor=vTint; return; }
-  if(alpha<1.&&(flags&${SCATTER}u)==0u&&alpha<=bayer(at)) discard;
+  if(alpha<1.&&(flags&${SCATTER}u)==0u&&alpha<=bayer((flags&${GRID}u)!=0u?ivec2(gl_FragCoord.xy):at)) discard;
   if((flags&${SCATTER}u)!=0u) c.a*=alpha;
   c.rgb*=vTint.rgb;
   c.a*=vTint.a;
@@ -95,6 +103,8 @@ void main(){
   c.rgb=mix(c.rgb,vFlash.rgb,vFlash.a);
   oColor=vec4(c.rgb*c.a,(flags&${ADD}u)!=0u?0.:c.a);
 }`;
+
+export const absent = new Set();
 
 export class Layer {
   constructor(capacity = 256) { this.count = 0; this.shiftX = 0; this.shiftY = 0; this.alloc(capacity); }
@@ -122,6 +132,7 @@ export class Layer {
   frame(sprite, frame, x, y, flags = 0, tint = WHITE, flash = 0, alpha = 255) {
     if (!frame) return;
     const left = flags & FLIP ? x + sprite.px - frame.ox - frame.w : x - sprite.px + frame.ox, top = y - sprite.py + frame.oy;
+    if (frame.page < -1) { absent.add(sprite.name); return; }
     if (frame.page < 0) {
       if (flags & SILHOUETTE) { this.put(left, top, frame.w, frame.h, 0, 0, 0, SOLID | SILHOUETTE, 255, tint, 0); return; }
       this.put(left, top, frame.w, frame.h, 0, 0, 0, SOLID, alpha, HOLLOW_DARK, flash);
@@ -181,7 +192,7 @@ export class Batch {
     const gl = gpu.gl;
     this.gpu = gpu;
     this.atlas = atlas;
-    this.program = gpu.program('sprite', VERTEX, FRAGMENT, ['uAtlas', 'uLight', 'uMirror']);
+    this.program = gpu.program('sprite', VERTEX, FRAGMENT, [...SHEETS, 'uLight', 'uMirror']);
     this.vao = gl.createVertexArray();
     this.buffer = gl.createBuffer();
     this.size = 0;
@@ -207,7 +218,7 @@ export class Batch {
   draw(layer, target, { origin = 0, originY = origin, light, ambient = [1, 1, 1], blend = 'over', hard = 0, gloss = 0, mirror = light }) {
     if (!layer.count) return;
     const gl = this.gpu.gl, at = layer.offset;
-    const u = this.gpu.use(this.program, this.atlas.texture, light, mirror);
+    const u = this.gpu.use(this.program, ...this.atlas.units, light, mirror);
     gl.uniform1f(u.uHard, hard);
     gl.uniform1f(u.uGloss, gloss);
     gl.uniform2f(u.uSize, target.w, target.h);

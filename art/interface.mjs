@@ -14,7 +14,7 @@ const TILES = { rule: ['ui/divider', ['pencil', 'double', 'route']], fill: ['ui/
 const SPRITES = { badge: null, pip: ['ui/pip', ['full', 'empty']], ribbon: ['ui/ribbon', ['gold', 'teal', 'paper', 'hot']], knob: ['ui/slider_knob', ['rest', 'focus']],
   switch: ['ui/toggle', ['off', 'on', 'off_focus', 'on_focus']], stamp: ['ui/stamp', ['cleared', 'lost', 'new_record', 'paused']],
   grade: ['ui/stamp_grade', ['grade_s', 'grade_a', 'grade_b', 'grade_c', 'grade_d']], clip: ['ui/clip'], logo: ['ui/logo_compact', ['dark']] };
-const TOUCH = { x: 8, y: 7, w: 13, h: 9, sink: 3 };
+const TOUCH = { x: 8, y: 7, w: 13, h: 9, sink: 3 }, EMBLEM = [6, 5, 18, 14];
 
 const scratch = await mkdtemp(join(tmpdir(), 'storm-atlas-interface-')), wanted = new Map();
 const want = (name, only) => wanted.set(name + (only ? '#' + only : ''), { name: name + (only ? '#' + only : ''), path: join(art, name + '.aseprite'), only });
@@ -23,7 +23,7 @@ for (const id of [...Object.keys(AIRCRAFT), ...FLAGSHIPS]) want('ui/badge_' + id
 for (const id of Object.keys(AIRCRAFT)) want('title/plate_' + id);
 for (const name of Object.values(AIRCRAFT)) for (const layer of ['hull', 'glow']) want(name, layer);
 for (const layer of ['sky', 'storm', 'rain', 'fleet', 'sea', 'scud', 'glow']) want('title/scene', layer);
-for (const name of ['ui/hud_touch', 'ui/cursor', 'ui/logo', 'ui/icon', 'ui/icon_small']) want(name);
+for (const name of ['ui/hud_touch', 'ui/cursor', 'ui/badge_focus', 'ui/logo', 'ui/icon', 'ui/icon_small']) want(name);
 
 const blank = (w, h) => ({ w, h, data: Buffer.alloc(w * h * 4) });
 function blit(to, from, x = 0, y = 0) {
@@ -62,7 +62,7 @@ function vector({ w, h, data }) {
   const body = [...paths].map(([c, d]) => `<path fill="#${(c >>> 8).toString(16).padStart(6, '0')}" d="${d}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>\n`;
 }
-const MARK = 0x749cacff, SEA = 0xc6dedaff, RULE = 0xa2c4caff, RED = 0xd85440ff, PAPER = 0xeee2c4ff, HALO = 0xf0d682ff;
+const MARK = 0x749cacff, SEA = 0xc6dedaff, RULE = 0xa2c4caff, RED = 0xd85440ff, PAPER = 0xeee2c4ff;
 function dot(image, x, y, colour) { if (x >= 0 && y >= 0 && x < image.w && y < image.h) image.data.writeUInt32BE(colour, (y * image.w + x) * 4); }
 function round(size, paint) {
   const image = blank(size, size), r = size / 2;
@@ -79,8 +79,7 @@ function faceless(image, sink) {
   for (let y = 0; y < TOUCH.h; y++) for (let x = 0; x < TOUCH.w; x++) dot(image, TOUCH.x + x, TOUCH.y + sink + y, face);
   return image;
 }
-function cutout(image) {
-  const face = image.data.readUInt32BE(0);
+function cutout(image, face) {
   for (let i = 0; i < image.data.length; i += 4) if (image.data.readUInt32BE(i) === face) image.data.writeUInt32BE(0, i);
   return image;
 }
@@ -89,7 +88,6 @@ const DRAWN = {
   'stop-done': () => tick(round(13, d => d < 6.2 ? RED : 0)),
   'stop-here': () => round(13, d => d < 1.8 || (d < 6.6 && d > 4.4) ? RED : 0),
   'stop-ahead': () => round(13, d => d < 6 && d > 4.8 ? MARK : 0),
-  halo: () => { const image = blank(35, 35); for (let k = 0; k < 9; k++) for (const [x, y] of [[k, 0], [0, k], [34 - k, 0], [34, k], [k, 34], [0, 34 - k], [34 - k, 34], [34, 34 - k]]) for (const [u, v] of [[0, 0], [x < 17 ? 1 : -1, y < 17 ? 1 : -1]]) dot(image, x + u, y + v, HALO); return image; },
 };
 const save = (path, image) => writeFile(join(root, 'assets', path), encodePng(image.w, image.h, image.data));
 
@@ -143,6 +141,7 @@ try {
     await still(`plate-${id}-${cut}`, await tagged(name, cut), await slice(name, 'pivot', k));
   }
   await strips('cursor', [await raw('ui/cursor', 0), await raw('ui/cursor', 1)], .6);
+  await strips('badge-focus', [await raw('ui/badge_focus', 0), await raw('ui/badge_focus', 1)], .6);
   for (const [name, draw] of Object.entries(DRAWN)) await save(`ui/${name}.png`, grow(draw(), SCALE));
   await save('ui/wordmark.png', grow(await raw('ui/logo', 0), SCALE));
   for (const id of Object.keys(AIRCRAFT)) packed.push(['badge-' + id, await raw('ui/badge_' + id, 0)]);
@@ -152,7 +151,8 @@ try {
     if (key === 'stamp') image = crop(image, 0, 0, ...box([image]).slice(2));
     packed.push([state ? `${key}-${state.replace(/^grade_/, '').replaceAll('_', '-')}` : key, image]);
   }
-  for (const icon of ['roll', 'bomb', 'pause']) packed.push(['icon-' + icon, cutout(crop(await tagged('ui/hud_touch', icon), TOUCH.x, TOUCH.y, TOUCH.w, TOUCH.h))]);
+  const plain = await tagged('ui/hud_touch', 'pause'), face = plain.data.readUInt32BE((TOUCH.y * plain.w + TOUCH.x - 1) * 4);
+  for (const icon of ['roll', 'nova', 'barrier', 'storm', 'pause']) packed.push(['icon-' + icon, cutout(crop(await tagged('ui/hud_touch', icon), ...EMBLEM), face)]);
   packed.sort((a, b) => b[1].h - a[1].h || b[1].w - a[1].w);
   let x = 0, y = 0, tall = 0;
   const places = packed.map(([name, image]) => {

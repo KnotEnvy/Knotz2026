@@ -49,9 +49,11 @@ export class Hangar {
 
   describe(n) {
     const { career, drills, ship } = this.shell, met = n <= career.bossSeen, record = drills[ship + '-' + n];
+    this.aim = met ? n : 0;
     setText(this.note, !n ? 'Meet a flagship to practise against it.' : !met ? 'Not met yet. Reach sector ' + n + '.' : record ? 'Best ' + flightTime(record.bestTime) + ', ' + plural(record.fewestHits, 'hit') + '.' : 'Unranked. Arrival loadout.');
   }
 
+  stock() { return [[], ['title', 'route', 'play', 'sector' + (this.aim || 1)], []]; }
   enter() { this.show(); }
   home() { return this.cards[SHIP_ORDER.indexOf(this.shell.ship)]; }
   back() { this.shell.audio.ui('back'); this.shell.turn('title'); }

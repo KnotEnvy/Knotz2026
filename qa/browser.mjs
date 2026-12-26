@@ -147,7 +147,13 @@ async terminal(){
    else{g.player.hp=1;g.player.lives=1;g.player.invuln=0;g.bullets.push({x:g.player.x,y:g.player.y,vx:0,vy:0,r:5,kind:'red'});}
   },[outcome,CAMPAIGN_STAGES]);
   await terminal.waitForFunction(()=>__qaTerminalGame.summary);await terminal.waitForTimeout(650);await terminal.keyboard.press('Enter');
-  await terminal.locator('#endScreen').waitFor({state:'visible',timeout:1000});assert.ok(await terminal.locator('#retryButton').isVisible());
+  await terminal.locator('#endScreen').waitFor({state:'visible',timeout:1000});
+  if(outcome==='victory'){
+   assert.equal(await terminal.locator('#retryButton').isVisible(),false,'the landfall comes before the results');
+   await terminal.waitForTimeout(1300);await terminal.keyboard.press('Enter');
+   if(await terminal.locator('#endScreen').getAttribute('data-phase')!=='results'){assert.equal(await terminal.locator('#retryButton').isVisible(),false,'one press must not skip the ending');await terminal.keyboard.press('Enter');}
+  }
+  assert.ok(await terminal.locator('#retryButton').isVisible());
   if(terminalAudioReady)await terminal.waitForFunction(outcome=>__qaTerminalAudio.score.ended===outcome,outcome==='victory'?'victory':'gameover',{timeout:8000});
   const record=await terminal.evaluate(()=>({score:__qaTerminalGame.score,saved:Number(localStorage.getItem('2026-high-score')),mode:__qaTerminalGame.mode}));
   const cues=await terminal.evaluate(()=>({...__qaTerminalCues,music:__qaTerminalAudio.score?.ended}));
