@@ -42,6 +42,8 @@ i[class]{display:block;pointer-events:none}
 .key:active>span{transform:translateY(2px)}
 
 .paper,.chart{background:linear-gradient(var(--cream),var(--cream)) 0 0/calc(100% - 4px) calc(100% - 4px) no-repeat border-box}
+.track{background:linear-gradient(#1a223e,#1a223e) 2px 1px/calc(100% - 4px) calc(100% - 2px) no-repeat border-box}
+.tag{background:linear-gradient(#e8d4a2fe,#e8d4a2fe) 4px 1px/calc(100% - 8px) calc(100% - 5px) no-repeat border-box}
 .touch{display:grid;place-content:center;justify-items:center;gap:5px;min-width:30px;color:var(--ivory);touch-action:none}
 .touch:active{color:var(--dim)}
 .touch:active{border-width:10px 9px 9px 8px;border-image:url(../assets/ui/touch-down.png) 40 36 36 32 fill stretch}
