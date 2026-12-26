@@ -21,7 +21,7 @@ const LOADOUT = [
   ['reflector', 'reflector'],
 ];
 const TONES = { plain: [slate[2], ivory[4]], alert: [oxblood[4], ivory[5]], gain: [glass[2], glass[3]], prize: [brass[3], brass[5]] };
-const SHADE = [192, 184, 168, 132, 76, 36];
+const SHADE = [224, 216, 204, 168, 96, 40];
 const step = (value, count) => Math.round(value * count);
 
 function marker(hud, name, x, y) {
@@ -171,14 +171,14 @@ export function drawHud(view) {
     else if (!game.practiceStage) rail(hud, game);
     if (model.wide) hullBar(hud, p, time, model.hurt || 0, 5, 17);
     else if (!model.deck) {
-      shade(view.plate, 450, 6, -1);
+      shade(hud, 450, 6, -1);
       chain(hud, game, 5, 16);
       arsenal(hud, p, 5, 425, 30);
       hullBar(hud, p, time, model.hurt || 0, 5, 438);
       wakeBar(hud, p, 265, 438);
     }
   }
-  if (act >= 0) warning(view.plate, game, act, reduced);
+  if (act >= 0) warning(hud, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
   else if (model.strip) strip(hud, model.strip, 28, reduced);
 }
