@@ -43,12 +43,10 @@ export const SECTOR_FIVE_SPECS = {
   foundryBay: [900, 18, 0, 1800],
   drone: [DRONE_HP, 9, 0, 120],
 };
-const SECTOR_FIVE_FULL = 0.85;
 export const FOUNDRY_CLASSES = {
   small: { hp: 9000, w: 112, h: 62, vy: 34, value: 14000, bayHp: 1100, turretHp: 1400 },
   large: { hp: 11000, w: 150, h: 84, vy: 30, value: 26000, bayHp: 1300, turretHp: 1600 },
 };
-export const FOUNDRY_ARMOR = 0.35;
 const BAY_CYCLE = 3;
 const BAY_OPEN = 0.45;
 const BOX_LEAD = 1.2;
@@ -58,73 +56,54 @@ const MAIN_GUN_SHOTS = new Set(['shot', 'lance', 'pierce']);
 const ACE_WIDE_THREAT = 0.7;
 export const VOID_BATTERY_WIDE_THREAT_S5 = 0.75;
 
+const FLAK_ROWS = [[-120, FLAK_WARN], [0, FLAK_WARN + 0.35], [120, FLAK_WARN + 0.7]];
+export const ACE_PAIR = [150, 390],
+  ACE_WING = [80, 175, 270, 365, 460];
+const BOX_SLOTS = [[0, 0], [-74, 56], [74, 56], [0, 112]];
+
 export const sectorFive = {
-  _sectorFive(full) {
-    if (this.stage !== 5 || this.boss) return 1;
-    return 1 + (full - 1) * this._clamp((this.threat - LOW_THREAT * 0.5) / (SECTOR_FIVE_FULL - LOW_THREAT * 0.5), 0, 1);
-  },
   _spawnSectorFiveBeat(pattern, drops) {
     const p = this.player, lead = drops?.lead;
-    const squads = {
-      loopL: ['loop', 1, 6],
-      loopR: ['loop', -1, 6],
-      riseL: ['rise', 1, 6],
-      riseR: ['rise', -1, 6],
-      sweepL: ['sweep', 1, 6, { y0: 150 }],
-      sweepR: ['sweep', -1, 6, { y0: 190 }],
-    };
-    const pairs = {
-      riseBoth: [['rise', 1, 5], ['rise', -1, 5]],
-      pincerSweep: [['sweep', 1, 6, { y0: 140 }], ['sweep', -1, 6, { y0: 250 }]],
-      pincerLoop: [['loop', 1, 5], ['loop', -1, 5]],
-    };
-    if (squads[pattern] || pairs[pattern]) {
-      let first = null;
-      for (const [path, side, n, o] of pairs[pattern] || [squads[pattern]]) {
-        const craft = this._spawnSquadron(path, side, n, o);
-        first ??= craft[0];
-      }
-      this._tagDrop(first, lead);
-      return true;
+    if (this._spawnSquads(pattern, lead)) return;
+    switch (pattern) {
+      case 'acePair':
+        this._spawnAces(ACE_PAIR, lead);
+        break;
+      case 'aceWing':
+        this._spawnAces(ACE_WING, lead, 0.3, !!drops?.rescue);
+        this._queueFlak([[1.6, 0, 2]]);
+        break;
+      case 'boxClimb':
+        this._spawnBox(true, p.x, 3, lead);
+        break;
+      case 'boxClimb4':
+        this._spawnBox(true, p.x, 4, lead);
+        break;
+      case 'boxDive':
+        this._spawnBox(false, p.x, 3, lead);
+        break;
+      case 'flakCorridor':
+        this._spawnFlakSet(FLAK_ROWS);
+        this._spawnDroneDrift(6);
+        break;
+      case 'flakGauntlet':
+        this._spawnFlakSet(FLAK_ROWS);
+        break;
+      case 'flakPair':
+        this._queueFlak([[0, 0, 2], [1.2, -125, 2]]);
+        break;
+      case 'foundry1':
+        this._spawnFoundry('small', 200, [[-74, 6], [0, 32], [74, 6]], [], drops);
+        break;
+      case 'foundry2':
+        this._spawnFoundry('large', 270, [[-104, 0], [-36, 36], [36, 36], [104, 0]], [[-62, -46, 'void'], [62, -46, 'void']], drops);
     }
-    if (pattern === 'acePair') this._spawnAces([150, 390], lead);
-    else if (pattern === 'aceWing') {
-      this._spawnAces([80, 175, 270, 365, 460], lead, 0.3, !!drops?.rescue);
-      this._queueFlak([[1.6, 0, 2]]);
-    } else if (pattern === 'boxClimb') this._spawnBox(true, p.x, 3, lead);
-    else if (pattern === 'boxClimb4') this._spawnBox(true, p.x, 4, lead);
-    else if (pattern === 'boxDive') this._spawnBox(false, p.x, 3, lead);
-    else if (pattern === 'flakCorridor') {
-      this._spawnFlakSet([[-120, FLAK_WARN], [0, FLAK_WARN + 0.35], [120, FLAK_WARN + 0.7]]);
-      this._spawnDroneDrift(6);
-    } else if (pattern === 'flakGauntlet')
-      this._spawnFlakSet([[-120, FLAK_WARN], [0, FLAK_WARN + 0.35], [120, FLAK_WARN + 0.7]]);
-    else if (pattern === 'flakPair')
-      this._queueFlak([[0, 0, 2], [1.2, -125, 2]]);
-    else if (pattern === 'foundry1')
-      this._spawnFoundry('small', 200, [[-74, 6], [0, 32], [74, 6]], [], drops);
-    else if (pattern === 'foundry2')
-      this._spawnFoundry('large', 270, [[-104, 0], [-36, 36], [36, 36], [104, 0]], [[-62, -46, 'void'], [62, -46, 'void']], drops);
-    else return false;
-    return true;
   },
   _spawnBox(climb, cx, count = 3, lead = null) {
     const box = this._newSquad(), xs = [];
     cx = this._clamp(cx, 130, 410);
     this._tell(cx, climb ? 874 : 26, 0, climb ? -1 : 1, BOX_LEAD, 120);
-    const slots =
-      count >= 4
-        ? [
-            [0, 0],
-            [-74, 56],
-            [74, 56],
-            [0, 112],
-          ]
-        : [
-            [0, 0],
-            [-74, 56],
-            [74, 56],
-          ];
+    const slots = BOX_SLOTS.slice(0, count);
     slots.forEach(([dx, dy], i) => {
       const x = cx + dx, y = climb ? 925 + dy : -40 - dy, oy = climb ? 24 : -24;
       const e = this._enemy('boxBomber', x, y, {
@@ -188,159 +167,152 @@ export const sectorFive = {
     if (this._cueReady('droneLaunch', 0.25)) this.events.push({ type: 'droneLaunch', x: bay.x, y: bay.y, count: n });
   },
   _initSectorFiveEnemy(e, x, y, o) {
-    if (e.type === 'boxBomber') {
-      Object.assign(e, { box: o.box, climb: !!o.climb, gunners: [], gunnersAlive: 0, hidden: true, lead: !!o.lead, angle: o.climb ? Math.PI : 0 });
-    } else if (e.type === 'tailGunner' || e.type === 'foundryBay') {
-      Object.assign(e, { parentId: o.parent.id, ox: o.ox, oy: o.oy, x: o.parent.x + o.ox, y: o.parent.y + o.oy, angle: o.parent.angle || 0 });
-      if (e.type === 'tailGunner') {
-        Object.assign(e, { aim: Math.PI / 2, burstLeft: 0, burstClock: 0, hidden: true });
-        o.parent.gunners.push(e.id);
-        o.parent.gunnersAlive++;
-      } else {
-        Object.assign(e, { launch: o.launch ?? 2, open: 0 });
-        o.parent.bays.push(e.id);
-        o.parent.baysAlive++;
+    switch (e.type) {
+      case 'boxBomber':
+        Object.assign(e, { box: o.box, climb: !!o.climb, gunners: [], gunnersAlive: 0, hidden: true, lead: !!o.lead, angle: o.climb ? Math.PI : 0 });
+        break;
+      case 'tailGunner':
+        Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, burstClock: 0, hidden: true });
+        this._board(e, o);
+        break;
+      case 'foundryBay':
+        Object.assign(e, { angle: o.parent.angle || 0, launch: o.launch ?? 2, open: 0 });
+        this._board(e, o);
+        break;
+      case 'skyAce':
+        Object.assign(e, {
+          lane: x,
+          hoverY: o.hoverY ?? 220,
+          leaveAt: o.leaveAt ?? 7,
+          dodge: 0,
+          dodgeDir: 1,
+          dodgeCool: o.dodgeCool ?? 0.6,
+          burstLeft: 0,
+          burstClock: 0,
+          fireAt: o.fireAt ?? 1.1,
+          fireRate: o.fireRate ?? 1.7,
+        });
+        break;
+      case 'foundry': {
+        const { w, h } = FOUNDRY_CLASSES[o.foundryClass];
+        Object.assign(e, {
+          foundryClass: o.foundryClass,
+          large: o.foundryClass === 'large',
+          w,
+          h,
+          bays: [],
+          baysAlive: 0,
+          turrets: [],
+          turretsAlive: 0,
+        });
+        break;
       }
-    } else if (e.type === 'skyAce') {
-      Object.assign(e, {
-        lane: x,
-        hoverY: o.hoverY ?? 220,
-        leaveAt: o.leaveAt ?? 7,
-        dodge: 0,
-        dodgeDir: 1,
-        dodgeCool: o.dodgeCool ?? 0.6,
-        burstLeft: 0,
-        burstClock: 0,
-        fireAt: o.fireAt ?? 1.1,
-        fireRate: o.fireRate ?? 1.7,
-      });
-    } else if (e.type === 'foundry') {
-      const c = FOUNDRY_CLASSES[o.foundryClass] || FOUNDRY_CLASSES.small;
-      Object.assign(e, {
-        foundryClass: o.foundryClass || 'small',
-        large: o.foundryClass === 'large',
-        w: c.w,
-        h: c.h,
-        bays: [],
-        baysAlive: 0,
-        turrets: [],
-        turretsAlive: 0,
-      });
-    } else if (e.type === 'drone') {
-      Object.assign(e, { dive: !!o.dive, drift: !!o.drift, fireAt: o.fireAt ?? 0.75, fired: false });
+      case 'drone':
+        Object.assign(e, { dive: !!o.dive, drift: !!o.drift, fireAt: o.fireAt ?? 0.75, fired: false });
     }
   },
   _updateSectorFiveEnemy(e, h, p) {
-    const t = e.type;
-    if (t === 'boxBomber') {
-      if (e.age < 0) return;
-      e.y += e.vy * h;
-      e.hidden = e.climb ? e.y > 905 : e.y < -34;
-    } else if (t === 'tailGunner') {
-      const parent = this._enemyById(e.parentId);
-      if (!parent || parent.dead) {
-        this._loseChild(e, parent);
+    switch (e.type) {
+      case 'boxBomber':
+        return this._updateBoxBomber(e, h);
+      case 'tailGunner':
+        return this._updateTailGunner(e, h, p);
+      case 'skyAce':
+        return this._updateAce(e, h, p);
+      case 'foundry':
+        e.y += e.vy * h;
         return;
-      }
-      e.x = parent.x + e.ox;
-      e.y = parent.y + e.oy;
-      e.hidden = parent.hidden;
-      e.angle = parent.angle;
-      if (e.age < 0 || e.hidden) return;
-      this._slewAim(e, p, h, 3);
-      if (e.age >= e.fireAt && e.y < p.y - 90 && this._mayFire(e, p)) {
-        e.burstLeft = 2 + Math.round(this._volley());
-        e.burstClock = 0;
-        e.round = this._voidVolley();
-        e.fireAt = e.age + e.fireRate * this._pace();
-        this._event('gunnerFire', e.x, e.y, e.burstLeft);
-      }
-      if (e.burstLeft > 0 && (e.burstClock -= h) <= 0) {
-        this._spread(e.x, e.y, p.x, p.y, this.threat > 0.55 ? 2 : 1, 0.12, this._vel(270), e.round || 'red', 4.6);
-        e.burstLeft--;
-        e.burstClock = 0.12;
-      }
-    } else if (t === 'skyAce') {
-      e.hidden = e.age < 0;
-      if (e.hidden) return;
-      e.dodgeCool = Math.max(0, e.dodgeCool - h);
-      const leaving = e.age >= e.leaveAt;
-      if (e.dodge > 0) {
-        e.dodge = Math.max(0, e.dodge - h);
-        e.lane = this._clamp(e.lane + e.dodgeDir * ACE_DODGE_SPEED * h, 50, 490);
-      } else if (e.dodgeCool <= 0 && e.y > 30 && !leaving) this._aceLook(e);
-      const ox = e.x, oy = e.y;
-      e.y = leaving ? e.y - 300 * h : e.y + this._clamp(e.hoverY - e.y, -250 * h, 250 * h);
-      e.x += (e.lane + e.amp * Math.sin(e.age * e.freq + e.phase) - e.x) * Math.min(1, h * (e.dodge > 0 ? 14 : 6));
-      const vx = (e.x - ox) / h;
-      e.vx = vx;
-      e.vy = (e.y - oy) / h;
-      e.angle = leaving ? Math.PI + this._clamp(vx / 500, -0.5, 0.5) : this._clamp(-vx / 500, -0.6, 0.6);
-      if (!leaving && e.dodge <= 0 && e.age >= e.fireAt && e.y < p.y - 150 && this._mayFire(e, p)) {
-        e.burstLeft = 2 + Math.round(2 * this._volley());
-        e.burstClock = 0;
-        e.fireAt = e.age + e.fireRate * this._pace();
-      }
-      if (e.burstLeft > 0 && (e.burstClock -= h) <= 0) {
-        const speed = this._vel(310), lead = Math.hypot(p.x - e.x, p.y - e.y) / speed;
-        const tx = this._clamp(p.x + (p.vx || 0) * lead, 20, 520), ty = p.y + this._clamp((p.vy || 0) * lead, -80, 80);
-        const round = e.burstLeft === 1 && this._voidAware() ? 'void' : 'cyan';
-        this._spread(e.x, e.y + 12, tx, ty, this.threat > ACE_WIDE_THREAT ? 3 : 1, 0.07, speed, round, 4.4);
-        e.burstLeft--;
-        e.burstClock = 0.09;
-      }
-    } else if (t === 'foundry') {
-      e.y += e.vy * h;
-    } else if (t === 'foundryBay') {
-      const parent = this._enemyById(e.parentId);
-      if (!parent || parent.dead) {
-        this._loseChild(e, parent);
-        return;
-      }
-      e.x = parent.x + e.ox;
-      e.y = parent.y + e.oy;
-      e.angle = parent.angle || 0;
-      if (parent.type === 'boss' && parent.age < 3.6) return;
-      e.launch -= h;
-      e.open = e.launch < BAY_OPEN ? Math.min(1, 1 - e.launch / BAY_OPEN) : Math.max(0, e.open - h * 2.5);
-      if (e.launch <= 0) {
-        if (parent.type === 'boss') this._halcyonLaunch(e, parent);
-        else if (e.y > 20 && e.y < 600) {
-          this._launchDrones(e, 2 + (this._volley() > 0.7 ? 1 : 0));
-          e.launch = BAY_CYCLE * this._pace();
-        } else e.launch = 0.25;
-      }
-    } else if (t === 'drone') {
-      const k = Math.min(1, h * 2.4);
-      if (e.dive) {
-        if (e.age < 0.42) {
-          e.vx += (0 - e.vx) * k;
-          e.vy += (40 - e.vy) * k;
-        } else {
-          if (e.heading === undefined) e.heading = Math.atan2(p.y - e.y, p.x - e.x);
-          e.speed = Math.min(380, (e.speed || 120) + h * 560);
-          e.vx = Math.cos(e.heading) * e.speed;
-          e.vy = Math.sin(e.heading) * e.speed;
-        }
-      } else {
-        if (!e.fired || e.drift || e.age < e.peelAt) {
-          e.vx += (0 - e.vx) * k * 0.5;
-          e.vy += ((e.drift ? 72 : 60) - e.vy) * k;
-        } else {
-          const dir = e.x < 270 ? -1 : 1;
-          e.vx += (dir * 240 - e.vx) * k;
-          e.vy += (-30 - e.vy) * k;
-        }
-        if (!e.fired && e.age >= e.fireAt && e.y < p.y - 140 && this._mayFire(e, p)) {
-          e.fired = true;
-          e.peelAt = e.age + 0.45;
-          this._aimed(e.x, e.y + 6, p.x, p.y, this._vel(240), 'rose', 4.2);
-        }
-      }
-      e.x += e.vx * h;
-      e.y += e.vy * h;
-      e.angle = Math.atan2(-e.vx, e.vy);
+      case 'foundryBay':
+        return this._updateFoundryBay(e, h);
+      case 'drone':
+        return this._updateDrone(e, h, p);
     }
+  },
+  _updateBoxBomber(e, h) {
+    if (e.age < 0) return;
+    e.y += e.vy * h;
+    e.hidden = e.climb ? e.y > 905 : e.y < -34;
+  },
+  _updateTailGunner(e, h, p) {
+    const parent = this._aboard(e);
+    if (!parent) return;
+    e.hidden = parent.hidden;
+    e.angle = parent.angle;
+    if (e.age < 0 || e.hidden) return;
+    e.aim = this._turnTowards(e.aim, e, p, 3 * h);
+    if (e.age >= e.fireAt && e.y < p.y - 90 && this._mayFire(e, p)) {
+      this._load(e, 2 + Math.round(this._volley()));
+      e.round = this._voidVolley();
+      e.fireAt = e.age + e.fireRate * this._pace();
+      this._event('gunnerFire', e.x, e.y, e.burstLeft);
+    }
+    this._runBurst(e, h, 0.12, () => this._spread(e.x, e.y, p.x, p.y, this.threat > 0.55 ? 2 : 1, 0.12, this._vel(270), e.round || 'red', 4.6));
+  },
+  _updateAce(e, h, p) {
+    e.hidden = e.age < 0;
+    if (e.hidden) return;
+    e.dodgeCool = Math.max(0, e.dodgeCool - h);
+    const leaving = e.age >= e.leaveAt;
+    if (e.dodge > 0) {
+      e.dodge = Math.max(0, e.dodge - h);
+      e.lane = this._clamp(e.lane + e.dodgeDir * ACE_DODGE_SPEED * h, 50, 490);
+    } else if (e.dodgeCool <= 0 && e.y > 30 && !leaving) this._aceLook(e);
+    const ox = e.x, oy = e.y;
+    e.y = leaving ? e.y - 300 * h : e.y + this._clamp(e.hoverY - e.y, -250 * h, 250 * h);
+    e.x += (e.lane + e.amp * Math.sin(e.age * e.freq + e.phase) - e.x) * Math.min(1, h * (e.dodge > 0 ? 14 : 6));
+    e.vx = (e.x - ox) / h;
+    e.vy = (e.y - oy) / h;
+    e.angle = leaving ? Math.PI + this._clamp(e.vx / 500, -0.5, 0.5) : this._clamp(-e.vx / 500, -0.6, 0.6);
+    if (!leaving && e.dodge <= 0 && e.age >= e.fireAt && e.y < p.y - 150 && this._mayFire(e, p)) {
+      this._load(e, 2 + Math.round(2 * this._volley()));
+      e.fireAt = e.age + e.fireRate * this._pace();
+    }
+    this._runBurst(e, h, 0.09, () => {
+      const speed = this._vel(310), [tx, ty] = this._leadPlayer(e, speed),
+        round = e.burstLeft === 1 && this._voidAware() ? 'void' : 'cyan';
+      this._spread(e.x, e.y + 12, tx, ty, this.threat > ACE_WIDE_THREAT ? 3 : 1, 0.07, speed, round, 4.4);
+    });
+  },
+  _updateFoundryBay(e, h) {
+    const parent = this._aboard(e);
+    if (!parent) return;
+    const deck = parent.type === 'boss';
+    e.angle = parent.angle || 0;
+    if (deck && parent.age < 3.6) return;
+    e.launch -= h;
+    e.open = e.launch < BAY_OPEN ? Math.min(1, 1 - e.launch / BAY_OPEN) : Math.max(0, e.open - h * 2.5);
+    if (e.launch > 0) return;
+    if (deck) this._halcyonLaunch(e, parent);
+    else if (e.y > 20 && e.y < 600) {
+      this._launchDrones(e, 2 + (this._volley() > 0.7 ? 1 : 0));
+      e.launch = BAY_CYCLE * this._pace();
+    } else e.launch = 0.25;
+  },
+  _updateDrone(e, h, p) {
+    const k = Math.min(1, h * 2.4);
+    if (e.dive && e.age >= 0.42) {
+      e.heading ??= Math.atan2(p.y - e.y, p.x - e.x);
+      e.speed = Math.min(380, (e.speed || 120) + h * 560);
+      e.vx = Math.cos(e.heading) * e.speed;
+      e.vy = Math.sin(e.heading) * e.speed;
+    } else if (e.dive) {
+      e.vx += (0 - e.vx) * k;
+      e.vy += (40 - e.vy) * k;
+    } else if (!e.fired || e.drift || e.age < e.peelAt) {
+      e.vx += (0 - e.vx) * k * 0.5;
+      e.vy += ((e.drift ? 72 : 60) - e.vy) * k;
+    } else {
+      e.vx += ((e.x < 270 ? -1 : 1) * 240 - e.vx) * k;
+      e.vy += (-30 - e.vy) * k;
+    }
+    if (!e.dive && !e.fired && e.age >= e.fireAt && e.y < p.y - 140 && this._mayFire(e, p)) {
+      e.fired = true;
+      e.peelAt = e.age + 0.45;
+      this._aimed(e.x, e.y + 6, p.x, p.y, this._vel(240), 'rose', 4.2);
+    }
+    e.x += e.vx * h;
+    e.y += e.vy * h;
+    e.angle = Math.atan2(-e.vx, e.vy);
   },
   _aceLook(e) {
     for (const s of this.shots) {

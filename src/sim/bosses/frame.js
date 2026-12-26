@@ -34,7 +34,6 @@ const BOSS_SHAPES = [
   [[0, 0, 116, 116], [0, 146, 20, 40]],
 ];
 const BOSS_TELL = 0.5;
-export const LEVIATHAN_ARMOR = 0.25;
 
 export const bossFrame = {
   _spawnBoss() {

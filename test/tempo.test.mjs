@@ -239,7 +239,7 @@ test('reserves never fly into the breath before a boss', () => {
     game.stage = stage;
     game.stageTime = game.stageGoal[stage] - 20;
     game._reserveAt = 0;
-    game._spawnPatrol = game._spawnSquadron = () => {
+    game._spawnPattern = game._spawnSquadron = () => {
       called.push(game.stageTime);
     };
     for (let f = 0; f < 60 * 19; f++) {

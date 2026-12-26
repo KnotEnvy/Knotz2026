@@ -38,13 +38,9 @@ export const projectiles = {
   },
   _steerBullet(b, h) {
     b.homing -= h;
-    const p = this.player;
-    const speed = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx);
-    let diff = Math.atan2(p.y - b.y, p.x - b.x) - a;
-    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    const na = a + this._clamp(diff, -b.turn * h, b.turn * h);
-    b.vx = Math.cos(na) * speed;
-    b.vy = Math.sin(na) * speed;
+    const speed = Math.hypot(b.vx, b.vy), angle = this._turnTowards(Math.atan2(b.vy, b.vx), b, this.player, b.turn * h);
+    b.vx = Math.cos(angle) * speed;
+    b.vy = Math.sin(angle) * speed;
   },
   _updateShots(h) {
     for (const shot of this.shots) {

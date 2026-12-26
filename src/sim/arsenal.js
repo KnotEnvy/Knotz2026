@@ -1,3 +1,4 @@
+import { keep } from './lists.js';
 import { SHIELD_CAP } from './player.js';
 
 const STREAM_CEILING = 8;
@@ -91,11 +92,7 @@ export const arsenal = {
     this._hold('bomb');
     const erased = this.bullets.length;
     this.bullets.length = 0;
-    if (this.hazards.length) {
-      let w = 0;
-      for (const hz of this.hazards) if (hz.kind === 'emp') this.hazards[w++] = hz;
-      this.hazards.length = w;
-    }
+    keep(this.hazards, hz => hz.kind === 'emp');
     if (this.boss?.lance) {
       this.boss.lance.cancelled = true;
       this.boss.lance.active = false;

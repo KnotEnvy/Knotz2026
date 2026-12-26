@@ -18,7 +18,7 @@ const DRILL_LOADOUTS = [
 ];
 const ROUTES = { route: 'weave', fork: 'fork' };
 export const STAGE_BEATS = [null, ...ACT_ONE_BEATS, SECTOR_FOUR_BEATS, SECTOR_FIVE_BEATS, SECTOR_SIX_BEATS];
-export const LANE_BEATS = [null, ...ACT_ONE_LANES, SECTOR_FOUR_LANES, [], []];
+const LANE_BEATS = [null, ...ACT_ONE_LANES, SECTOR_FOUR_LANES, [], []];
 
 export const stages = {
   startDrill(stage) {
@@ -49,8 +49,25 @@ export const stages = {
     this._spawnBoss();
     return true;
   },
-  _stageBeats() {
-    return STAGE_BEATS[this.stage];
+  _advance(h) {
+    if (this._transition > 0) {
+      this._transition -= h;
+      if (this._transition <= 0) this._advanceStage();
+    } else if (!this.boss) {
+      if (this.stageTime >= this.stageGoal[this.stage]) this._spawnBoss();
+      else this._callBeats(h);
+    }
+  },
+  _callBeats(h) {
+    const beats = STAGE_BEATS[this.stage], lanes = LANE_BEATS[this.stage];
+    while (this.stageTime >= beats[this._beatIndex]?.[0]) {
+      const [, pattern, drops] = beats[this._beatIndex];
+      this._spawnStageBeat(pattern, this._beatDrops(drops));
+      this._beatIndex++;
+    }
+    if (this._heldBeat) this._releaseHeldBeat();
+    this._callReserves(h, beats);
+    while (this.stageTime >= lanes[this._laneIndex]?.[0]) this._markLane([lanes[this._laneIndex++][1]]);
   },
   _spawnStageBeat(pattern, drops) {
     if (ROUTES[pattern]) {
@@ -66,9 +83,9 @@ export const stages = {
     this._event('wave', 270, 0, pattern);
   },
   _spawnActTwoBeat(pattern, drops) {
-    if (this.stage === 5 && this._spawnSectorFiveBeat(pattern, drops)) return;
-    if (this.stage === 6 && this._spawnSectorSixBeat(pattern, drops)) return;
-    this._spawnSectorFourBeat(pattern);
+    if (this.stage === 6) this._spawnSectorSixBeat(pattern, drops);
+    else if (this.stage === 5) this._spawnSectorFiveBeat(pattern, drops);
+    else this._spawnSectorFourBeat(pattern);
   },
   _advanceStage() {
     if (this.practiceStage) {
@@ -178,7 +195,6 @@ export const stages = {
       bossesDefeated: s.bossesDefeated,
       reactorsBroken: s.reactorsBroken,
     };
-    this._event('summary', 270, 320, grade);
-    this.events[this.events.length - 1].summary = this.summary;
+    this._event('summary', 270, 320, grade).summary = this.summary;
   },
 };

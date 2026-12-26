@@ -1,5 +1,5 @@
 import { MAX_ESCORTS } from '../arsenal.js';
-import { SALVAGE_LIFE, SALVAGE_GRACE, SALVAGE_BOUNDS } from '../pickups.js';
+import { SALVAGE_LIFE } from '../pickups.js';
 import { RESCUE_THREAT_S6 } from '../threat.js';
 import { HALCYON_EASE_FROM, HALCYON_EASE_SPAN } from './halcyon.js';
 
@@ -117,8 +117,7 @@ export const sovereign = {
   },
   _sovereignCopy(e) {
     e.copied = true;
-    this._event('mirrorCopy', e.x, e.y, e.style);
-    Object.assign(this.events[this.events.length - 1], { escorts: e.escorts.length, band: this._mirrorBand(), ship: e.ship });
+    Object.assign(this._event('mirrorCopy', e.x, e.y, e.style), { escorts: e.escorts.length, band: this._mirrorBand(), ship: e.ship });
   },
   _sovereignEnterPhase(e) {
     this._clearHazards();
@@ -278,31 +277,17 @@ export const sovereign = {
   },
   _initSovereignEnemy(e, x, y, o) {
     if (e.type === 'mirrorEscort') {
-      Object.assign(e, {
-        parentId: o.parent.id,
-        slot: o.slot,
-        side: o.side,
-        rank: o.rank,
-        ox: o.ox,
-        oy: o.oy,
-        style: o.style,
-        x: o.parent.x + o.ox,
-        y: o.parent.y + o.oy,
-      });
-      o.parent.escorts.push(e.id);
-      o.parent.escortsAlive++;
+      Object.assign(e, { slot: o.slot, side: o.side, rank: o.rank, style: o.style });
+      this._board(e, o);
     } else if (e.type === 'tether') {
       Object.assign(e, { parentId: o.parent.id, carrying: o.carrying, progress: 0, x0: x, y0: y, bow: o.bow || 0, ox: o.ox || 0 });
     }
   },
   _updateMirrorEscort(e, p) {
-    const parent = this._enemyById(e.parentId);
-    if (!parent || parent.dead) {
-      this._loseChild(e, parent);
-      return;
-    }
-    e.x = parent.x + e.ox + Math.sin(e.age * 1.7 + e.slot) * 6;
-    e.y = parent.y + e.oy + Math.cos(e.age * 1.3 + e.slot) * 4;
+    const parent = this._aboard(e);
+    if (!parent) return;
+    e.x += Math.sin(e.age * 1.7 + e.slot) * 6;
+    e.y += Math.cos(e.age * 1.3 + e.slot) * 4;
     e.angle = parent.angle || 0;
     if (parent.age >= 3.6 && e.age >= e.fireAt && e.y < p.y - 140) {
       this._mirrorEscortFire(e, p);
@@ -360,23 +345,8 @@ export const sovereign = {
     }
   },
   _cutTether(e, quiet = false) {
-    const c = e.carrying;
-    if (!c) return;
-    e.carrying = null;
-    this.pickups.push({
-      id: ++this._pickupId,
-      x: this._clamp(e.x, SALVAGE_BOUNDS.left, SALVAGE_BOUNDS.right),
-      y: this._clamp(e.y, SALVAGE_BOUNDS.top, SALVAGE_BOUNDS.bottom),
-      r: 18,
-      type: c.type,
-      age: SALVAGE_GRACE,
-      vx: 0,
-      vy: 60,
-      salvage: true,
-      value: c.value,
-      life: Math.max(5, c.life || 0),
-    });
-    this.events.push({ type: 'tetherCut', x: e.x, y: e.y, value: c.type, amount: c.value, quiet });
+    const c = this._spillCarried(e);
+    if (c) this.events.push({ type: 'tetherCut', x: e.x, y: e.y, value: c.type, amount: c.value, quiet });
   },
   _sovereignGrow(boss, type) {
     boss.grown++;

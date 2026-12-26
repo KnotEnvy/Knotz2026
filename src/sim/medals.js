@@ -1,3 +1,5 @@
+import { keep } from './lists.js';
+
 const BURST = 0.32, PULL = 2600, SPEED = 1150, REACH = 26, MOST = 16;
 const POINTS = [0, 50, 100, 200, 400];
 const ROUTE_SPEED = 165, ROUTE_GAP = 46, ROUTE_REACH = 62, ROUTE_TIER = 3, ROUTE_PRIZE = 150;
@@ -37,37 +39,37 @@ export const medals = {
     return m.y < 930;
   },
   _updateMedals(h) {
-    const p = this.player;
-    let w = 0;
-    for (const m of this.medals) {
+    keep(this.medals, m => {
       m.age += h;
-      if (m.laid) {
-        if (this._driftMedal(m, h)) this.medals[w++] = m;
-        continue;
+      return m.laid ? this._driftMedal(m, h) : this._pullMedal(m, h);
+    });
+  },
+  _pullMedal(m, h) {
+    const p = this.player;
+    if (m.age < BURST) {
+      const k = 1 - 3.4 * h;
+      m.vx *= k;
+      m.vy *= k;
+    } else {
+      const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1;
+      if (d < REACH) {
+        this._takeMedal(m);
+        return false;
       }
-      if (m.age < BURST) {
-        const k = 1 - 3.4 * h;
-        m.vx *= k;
-        m.vy *= k;
-      } else {
-        const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1;
-        if (d < REACH) {
-          this._awardScore(POINTS[m.tier]);
-          this._event('medal', m.x, m.y, m.tier);
-          if (m.route && --m.route.left === 0) {
-            this._awardScore(ROUTE_PRIZE * m.route.total);
-            this._event('routeBonus', m.x, m.y, m.route.total);
-          }
-          continue;
-        }
-        const speed = Math.min(SPEED, (m.age - BURST) * PULL + 120);
-        m.vx = (dx / d) * speed;
-        m.vy = (dy / d) * speed;
-      }
-      m.x += m.vx * h;
-      m.y += m.vy * h;
-      this.medals[w++] = m;
+      const speed = Math.min(SPEED, (m.age - BURST) * PULL + 120);
+      m.vx = (dx / d) * speed;
+      m.vy = (dy / d) * speed;
     }
-    this.medals.length = w;
+    m.x += m.vx * h;
+    m.y += m.vy * h;
+    return true;
+  },
+  _takeMedal(m) {
+    this._awardScore(POINTS[m.tier]);
+    this._event('medal', m.x, m.y, m.tier);
+    if (m.route && --m.route.left === 0) {
+      this._awardScore(ROUTE_PRIZE * m.route.total);
+      this._event('routeBonus', m.x, m.y, m.route.total);
+    }
   },
 };

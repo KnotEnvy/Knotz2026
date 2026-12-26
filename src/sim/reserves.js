@@ -23,7 +23,7 @@ export const reserves = {
     this._quiet = 0;
     this._reserveAt = t + REST;
     const deck = DECKS[this.stage], card = deck[this._reserveCard++ % deck.length];
-    if (typeof card === 'string') this._spawnPatrol(card);
+    if (typeof card === 'string') this._spawnPattern(card);
     else this._spawnSquadron(card[0], card[1], 5, { bonus: false, rescue: false, y0: card[0] === 'sweep' ? 170 : undefined });
   },
 };

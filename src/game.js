@@ -2,7 +2,6 @@ import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP }
 import { core } from './sim/core.js';
 import { tempo } from './sim/tempo.js';
 import { reserves } from './sim/reserves.js';
-import { patrols } from './sim/patrols.js';
 import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
 import { player, SHIP_IDS } from './sim/player.js';
@@ -11,13 +10,23 @@ import { pickups } from './sim/pickups.js';
 import { projectiles } from './sim/projectiles.js';
 import { hazards } from './sim/hazards.js';
 import { collisions } from './sim/collisions.js';
+import { hits } from './sim/hits.js';
+import { defence } from './sim/defence.js';
 import { kills } from './sim/kills.js';
 import { enemies } from './sim/enemies.js';
 import { threat } from './sim/threat.js';
 import { stages, STAGE_BEATS } from './sim/stages.js';
 import { actOne } from './sim/act-one.js';
+import { waves } from './sim/waves.js';
+import { lanes } from './sim/lanes.js';
+import { midBoss } from './sim/mid-boss.js';
+import { mercy } from './sim/mercy.js';
+import { squadrons } from './sim/squadrons.js';
+import { scavengers } from './sim/scavengers.js';
 import { sectorFour } from './sim/sector4.js';
 import { sectorFive } from './sim/sector5.js';
+import { echoes } from './sim/echoes.js';
+import { satellites } from './sim/satellites.js';
 import { sectorSix } from './sim/sector6.js';
 import { bossFrame } from './sim/bosses/frame.js';
 import { vesper } from './sim/bosses/vesper.js';
@@ -56,7 +65,6 @@ Object.assign(
   core,
   tempo,
   reserves,
-  patrols,
   waters,
   medals,
   player,
@@ -65,13 +73,23 @@ Object.assign(
   projectiles,
   hazards,
   collisions,
+  hits,
+  defence,
   kills,
   enemies,
   threat,
   stages,
   actOne,
+  waves,
+  lanes,
+  midBoss,
+  mercy,
+  squadrons,
+  scavengers,
   sectorFour,
   sectorFive,
+  echoes,
+  satellites,
   sectorSix,
   bossFrame,
   vesper,

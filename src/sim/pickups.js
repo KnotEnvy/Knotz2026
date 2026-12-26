@@ -7,7 +7,7 @@ export const SALVAGE_LIFE = 9;
 const SALVAGE_MAX_TOKENS = 10;
 export const SALVAGE_GRACE = 0.8;
 const SALVAGE_BURST = [200, 340];
-export const SALVAGE_BOUNDS = { left: 24, right: 516, top: 70, bottom: 860 };
+const SALVAGE_BOUNDS = { left: 24, right: 516, top: 70, bottom: 860 };
 const SALVAGE_MAGNET = 84;
 const SALVAGE_MAGNET_FOCUS = 130;
 const PICKUP_MAGNET = 130;
@@ -37,7 +37,7 @@ export const pickups = {
       if (entry.recovery) {
         item.recovery = true;
         if (entry.value > 1) item.value = entry.value;
-        Object.assign(this.events[this.events.length - 1], { recovery: true, amount: entry.value || 1 });
+        Object.assign(this.events.at(-1), { recovery: true, amount: entry.value || 1 });
       }
     });
   },
@@ -149,7 +149,7 @@ export const pickups = {
       this.stats.salvageRecovered += value;
       this.events.push({ type: 'salvageRecover', x: item.x, y: item.y, value: item.type, amount: value });
     } else this._event('pickup', item.x, item.y, reported);
-    if (item.tag) this.events[this.events.length - 1].tag = item.tag;
+    if (item.tag) this.events.at(-1).tag = item.tag;
   },
   _scatterArsenal(x, y) {
     const p = this.player;
@@ -217,8 +217,12 @@ export const pickups = {
     return tokens.length;
   },
   _releaseCarried(e) {
+    const c = this._spillCarried(e);
+    if (c) this._event('scavengerDrop', e.x, e.y, c.type);
+  },
+  _spillCarried(e) {
     const c = e.carrying;
-    if (!c) return;
+    if (!c) return null;
     e.carrying = null;
     this.pickups.push({
       id: ++this._pickupId,
@@ -233,6 +237,6 @@ export const pickups = {
       value: c.value,
       life: Math.max(5, c.life || 0),
     });
-    this._event('scavengerDrop', e.x, e.y, c.type);
+    return c;
   },
 };

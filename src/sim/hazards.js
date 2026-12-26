@@ -1,3 +1,5 @@
+import { keep } from './lists.js';
+
 export const FLAK_WARN = 1;
 const FLAK_GAP = 80, FLAK_STEP = 26, FLAK_SPEED = 120, FLAK_TTL = 0.55;
 export const LASER_WARN = 0.9;
@@ -15,37 +17,47 @@ export const hazards = {
       const q = this._flakQueue.shift();
       if (!this.boss && this._transition <= 0) this._spawnFlakBand(this._clamp(p.y + q.dy, 300, 800), q.gaps);
     }
-    let write = 0;
-    for (const hz of this.hazards) {
+    keep(this.hazards, hz => {
       hz.age += h;
-      let keep = true;
-      if (hz.kind === 'lane') keep = this._updateLane(hz);
-      else if (hz.kind === 'flakBand') {
-        if (hz.state === 'mark' && hz.age >= hz.warn) this._burstFlakBand(hz);
-        else if (hz.state === 'burst' && hz.age >= hz.warn + 0.5) keep = false;
-      } else if (hz.kind === 'laser') {
-        if (hz.rotating && hz.state === 'fire') hz.angle = hz.angle0 + hz.sweep * Math.min(hz.on, hz.age - hz.warn);
-        if (hz.state === 'off' || (hz.ownerId && this._ownerGone(hz.ownerId))) keep = false;
-        else if (hz.state === 'warn' && hz.age >= hz.warn) {
-          hz.state = 'fire';
-          if (hz.lead)
-            this.events.push({
-              type: 'laserFire',
-              x: hz.orient === 'v' ? hz.pos : hz.rotating ? hz.pivotX : 270,
-              y: hz.orient === 'h' ? hz.pos : hz.rotating ? hz.pivotY : 450,
-              count: hz.count || 1,
-              value: hz.void,
-              ...(hz.rotating ? { rotating: true } : hz.mirror ? { mirror: true } : {}),
-            });
-        } else if (hz.state === 'fire' && hz.age >= hz.warn + hz.on) hz.state = 'off';
-      } else if (hz.kind === 'emp') {
-        hz.charge = Math.min(1, hz.age / hz.chargeTime);
-        if (hz.state === 'charge' && hz.age >= hz.chargeTime) this._empPulse(hz);
-        else if (hz.state === 'pulse' && hz.age >= hz.chargeTime + EMP_SHOW) keep = false;
-      }
-      if (keep) this.hazards[write++] = hz;
-    }
-    this.hazards.length = write;
+      if (hz.kind === 'lane') return this._updateLane(hz);
+      if (hz.kind === 'flakBand') return this._updateFlakBand(hz);
+      if (hz.kind === 'laser') return this._updateLaser(hz);
+      return this._updateEmp(hz);
+    });
+  },
+  _updateFlakBand(band) {
+    if (band.state === 'mark' && band.age >= band.warn) this._burstFlakBand(band);
+    return band.state !== 'burst' || band.age < band.warn + 0.5;
+  },
+  _updateLaser(bar) {
+    if (bar.rotating && bar.state === 'fire') bar.angle = bar.angle0 + bar.sweep * Math.min(bar.on, bar.age - bar.warn);
+    if (bar.state === 'off' || (bar.ownerId && this._ownerGone(bar.ownerId))) return false;
+    if (bar.state === 'warn' && bar.age >= bar.warn) {
+      bar.state = 'fire';
+      if (bar.lead) this._laserCue(bar);
+    } else if (bar.state === 'fire' && bar.age >= bar.warn + bar.on) bar.state = 'off';
+    return true;
+  },
+  _laserCue(bar) {
+    this.events.push({
+      type: 'laserFire',
+      x: bar.orient === 'v' ? bar.pos : bar.rotating ? bar.pivotX : 270,
+      y: bar.orient === 'h' ? bar.pos : bar.rotating ? bar.pivotY : 450,
+      count: bar.count || 1,
+      value: bar.void,
+      ...(bar.rotating ? { rotating: true } : bar.mirror ? { mirror: true } : {}),
+    });
+  },
+  _updateEmp(emp) {
+    emp.charge = Math.min(1, emp.age / emp.chargeTime);
+    if (emp.state === 'charge' && emp.age >= emp.chargeTime) this._empPulse(emp);
+    return emp.state !== 'pulse' || emp.age < emp.chargeTime + EMP_SHOW;
+  },
+  _tell(x, y, dx, dy, life = 0.9, spread = 0) {
+    this.tells.push({ x, y, dx, dy, age: 0, life, spread });
+  },
+  _updateTells(h) {
+    keep(this.tells, t => (t.age += h) < t.life);
   },
   _clearHazards() {
     this.hazards.length = 0;
@@ -160,8 +172,6 @@ export const hazards = {
     return !o || o.dead;
   },
   _dropOwnedHazards(id) {
-    let w = 0;
-    for (const hz of this.hazards) if (hz.ownerId !== id) this.hazards[w++] = hz;
-    this.hazards.length = w;
+    keep(this.hazards, hz => hz.ownerId !== id);
   },
 };

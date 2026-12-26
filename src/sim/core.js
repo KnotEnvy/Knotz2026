@@ -1,13 +1,10 @@
 import { INTERLUDE, SCROLL_RATE } from './constants.js';
 import { SHIP_DEFS, SHIELD_CAP, SORTIE_POWER, HULL_RADIUS } from './player.js';
 import { ROLL_MAGNET_TIME } from './pickups.js';
-import { THREAT_RISE, THREAT_FALL } from './threat.js';
-import { STAGE_BEATS, LANE_BEATS } from './stages.js';
-import { PATH_HZ, PATH_SIZE } from './sector6.js';
+import { PATH_HZ, PATH_SIZE } from './echoes.js';
 
 const TICK = 1 / 120;
-const FIRE_GAP = 0.105,
-  FIRE_GAP_FOCUS = 0.092;
+const FIRE_GAP = 0.105, FIRE_GAP_FOCUS = 0.092;
 const ROLL_BUFFER = 0.22;
 
 export const core = {
@@ -182,8 +179,31 @@ export const core = {
     this.scroll += h * SCROLL_RATE(this.stage);
     this._hitAudioClock = Math.max(0, this._hitAudioClock - h);
     this.flash = Math.max(0, this.flash - 2.2 * h);
-    const p = this.player;
-    const rolling = p.roll > 0;
+    this._coolPlayer(h);
+    const open = this._targets();
+    if (open) this._comboClock -= h;
+    if (open && this._comboClock <= 0 && this.combo > 1) this.combo = Math.max(1, this.combo - h * 0.9);
+    this._movePlayer(h, input);
+    if (this.stage === 6) this._recordPath();
+    this._pullTrigger(h, input, open);
+    this._advance(h);
+    this._easeThreat(h);
+    this._answerScavengerCall();
+    if (this.mode !== 'playing') return;
+    this._updateEnemies(h);
+    this._updateTells(h);
+    this._updateHazards(h);
+    this._updateBullets(h);
+    this._applyReactorCover();
+    this._updateShots(h);
+    this._updatePickups(h);
+    this._updateMedals(h);
+    this._collide();
+    this._cleanup();
+    this._enforceShotBudget();
+  },
+  _coolPlayer(h) {
+    const p = this.player, rolling = p.roll > 0;
     p.invuln = Math.max(0, p.invuln - h);
     p.roll = Math.max(0, p.roll - h);
     p.magnetBoost = Math.max(0, (p.magnetBoost || 0) - h);
@@ -195,11 +215,8 @@ export const core = {
       p.rollReady = true;
       this._event('rollReady', p.x, p.y);
     }
-    const open = this._targets();
-    if (open) this._comboClock -= h;
-    if (open && this._comboClock <= 0 && this.combo > 1) this.combo = Math.max(1, this.combo - h * 0.9);
-    this._movePlayer(h, input);
-    if (this.stage === 6) this._recordPath();
+  },
+  _pullTrigger(h, input, open) {
     this._fireClock -= h;
     this._missileClock = Math.max(0, this._missileClock - h);
     this._sidewinderClock = Math.max(0, this._sidewinderClock - h);
@@ -207,49 +224,11 @@ export const core = {
     const firing = !!input.fire && this._transition <= 0 && (open || !this._heralding());
     if (firing && this._fireClock <= 0) {
       this._fire();
-      this._fireClock = (p.focus ? FIRE_GAP_FOCUS : FIRE_GAP) * this._fireStretch();
+      this._fireClock = (this.player.focus ? FIRE_GAP_FOCUS : FIRE_GAP) * this._fireStretch();
     }
     if (firing) this._fireSupport();
     if (!input.fire) this._fireClock = Math.min(0, this._fireClock);
     this._updateArsenal(h, firing);
-    if (this._transition > 0) {
-      this._transition -= h;
-      if (this._transition <= 0) this._advanceStage();
-    } else if (!this.boss && this.stageTime >= this.stageGoal[this.stage]) this._spawnBoss();
-    else if (!this.boss) {
-      const beats = STAGE_BEATS[this.stage];
-      while (this._beatIndex < beats.length && this.stageTime >= beats[this._beatIndex][0]) {
-        this._spawnStageBeat(beats[this._beatIndex][1], this._beatDrops(beats[this._beatIndex][2]));
-        this._beatIndex++;
-      }
-      if (this._heldBeat) this._releaseHeldBeat();
-      this._callReserves(h, beats);
-      const lanes = LANE_BEATS[this.stage];
-      while (this._laneIndex < lanes.length && this.stageTime >= lanes[this._laneIndex][0]) {
-        this._markLane([lanes[this._laneIndex][1]]);
-        this._laneIndex++;
-      }
-    }
-    {
-      const want = this._threatTarget(), rate = want > this.threat ? THREAT_RISE : THREAT_FALL;
-      this.threat += this._clamp(want - this.threat, -rate * h, rate * h);
-    }
-    if (this._scavengerCall && this.time >= this._scavengerCall) {
-      this._scavengerCall = 0;
-      if (this._transition <= 0 && !this.boss) this._launchScavengers(2, null, false, this._scavengerFlank ? this._salvageHeight() : null);
-    }
-    if (this.mode !== 'playing') return;
-    this._updateEnemies(h);
-    if (this.tells.length) this._updateTells(h);
-    if (this.hazards.length || this._flakQueue.length || p.empTime > 0) this._updateHazards(h);
-    this._updateBullets(h);
-    this._applyReactorCover();
-    this._updateShots(h);
-    this._updatePickups(h);
-    if (this.medals.length) this._updateMedals(h);
-    this._collide();
-    this._cleanup();
-    this._enforceShotBudget();
   },
   _rand() {
     this._seed = (Math.imul(1664525, this._seed) + 1013904223) >>> 0;
@@ -262,7 +241,9 @@ export const core = {
     return Math.max(a, Math.min(b, v));
   },
   _event(type, x, y, value) {
-    this.events.push({ type, x, y, value });
+    const event = { type, x, y, value };
+    this.events.push(event);
+    return event;
   },
   _eventCoalesced(type, x, y, value) {
     const existing = this.events.find(event => event.type === type && event.value === value);
@@ -270,9 +251,7 @@ export const core = {
       existing.count = (existing.count || 1) + 1;
       return existing;
     }
-    const event = { type, x, y, value, count: 1 };
-    this.events.push(event);
-    return event;
+    return Object.assign(this._event(type, x, y, value), { count: 1 });
   },
   _cueReady(name, gap) {
     if ((this._cue[name] ?? -Infinity) > this.time - gap) return false;
