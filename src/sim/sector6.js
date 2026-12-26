@@ -196,7 +196,7 @@ export const sectorSix = {
     const entering=e.dir>0?e.x<70:e.x>470;
     if(!e.anchored){e.x+=e.vx*(entering?3:1)*h;e.y=e.baseY+Math.sin(e.age*.9)*6;}
     e.angle=Math.atan2(-e.vx,0);
-    if(!e.anchored&&e.age>=e.fireAt&&e.x>50&&e.x<490&&Math.abs(p.x-e.x)<240&&p.y-e.y>260) {
+    if(!e.anchored&&e.age>=e.fireAt&&!this.hazards.some(hz=>hz.rotating)&&e.x>50&&e.x<490&&Math.abs(p.x-e.x)<240&&p.y-e.y>260) {
       this._satelliteSweep(e,p);e.fireAt=e.age+e.fireRate*this._pace();
     }
   },
