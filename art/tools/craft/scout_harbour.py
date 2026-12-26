@@ -9,7 +9,7 @@ INK = sq.HARBOUR
 FLOAT_X = 10.6
 LAMPS = {"port": (-FLOAT_X, -10.0, 3.0), "starboard": (FLOAT_X, -10.0, 3.0)}
 NOZZLES = {"nozzle": (0, 11.4, 1.8)}
-ANCHORS = dict(NOZZLES)
+ANCHORS = {"nose": (0, -11.2, 2.4), **NOZZLES}
 
 
 def model():
