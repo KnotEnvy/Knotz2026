@@ -7,14 +7,16 @@ import { comma, sectorAt, two } from '../campaign.js';
 const DROP = slate[0], BRIGHT = ivory[5], DIM = ivory[3];
 const ICONS = art('ui/hud_icons'), LIFE = art('ui/hud_life'), BOMB = art('ui/hud_bomb'), MARKER = art('ui/hud_marker'),
   HULL = art('ui/hud_hull');
-const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_hazard'), STAMP = art('ui/stamp');
+const VANE = art('ui/hud_wake'), BAR = art('ui/hud_boss'), HAZARD = art('ui/hud_hazard'), SEAL = art('ui/stamp_cleared'), HEAD = art('ui/letterhead');
+const PLACES = [1, 2, 3, 4, 5, 6].map(n => art('ui/place_sector' + n));
 const PRESS = [
     [-0.1, -14],
     [-0.05, -6],
     [0, 0],
     [0.07, -9],
   ],
-  LOW = 200;
+  LOW = 182,
+  LANDFALL = 84;
 const VANES = 16, CELL = 38, BAND = 150;
 const LOADOUT = [
   ['power', 'level'], ['escort', 'escorts'], ['sidewinder', 'sidewinder'], ['signature', 'signature'], ['shield', 'shield'],
@@ -141,22 +143,47 @@ function tally(hud, game, slip, reduced) {
   const age = slip.age, rows = slip.rows, drop = reduced || age > 0.7 ? 0 : age > 0.65 ? 2 : age > 0.6 ? -40 : -300,
     since = age - slip.stampAt, press = reduced ? -1 : PRESS.findLastIndex(([at]) => since >= at),
     jolt = press === 2 ? 2 : press === 3 && since < 0.11 ? 1 : 0;
-  const low = game.stage === 6, x = 36, y = (low ? LOW - drop : 96 + drop) + jolt, h = 70 + rows.length * 13,
-    ink = [x + 92, y + h - 38];
+  const low = game.stage === 6, x = 36, y = (low ? LOW - drop : 88 + drop) + jolt, h = 126 + rows.length * 13,
+    ink = [x + 74, y + h - 61], stage = game.stage - 1;
   panel(hud, 'paper', x, y, 201, h);
   write(hud, 'SECTOR ' + two(game.stage), x + 12, y + 12, { tint: INK_SOFT, shade: null });
   write(hud, sectorAt(game.stage).name, x + 186, y + 12, { tint: INK, shade: null, align: 1 });
-  rule(hud, 'double', x + 12, y + 22, 174);
+  place(hud, HEAD, stage, x + 11, y + 25);
+  rule(hud, 'double', x + 12, y + 58, 174);
   rows.forEach(([label, value], k) => {
     if (age < 1 + k * 0.14 && !reduced) return;
-    write(hud, label, x + 12, y + 34 + k * 13, { tint: INK_SOFT, shade: null });
-    write(hud, typeof value === 'number' ? comma(value) : value, x + 186, y + 32 + k * 13, { tint: INK, shade: null, align: 1, size: 'numeral' });
+    write(hud, label, x + 12, y + 69 + k * 13, { tint: INK_SOFT, shade: null });
+    write(hud, typeof value === 'number' ? comma(value) : value, x + 186, y + 67 + k * 13, { tint: INK, shade: null, align: 1, size: 'numeral' });
   });
-  if (since >= (reduced ? 0 : PRESS[3][0])) place(hud, STAMP, tagged(STAMP, 'cleared'), ...ink);
+  if (since >= (reduced ? 0 : PRESS[3][0])) place(hud, SEAL, stage, ...ink);
   if (press < 0 || since > 0.12) return;
   const lift = PRESS[press][1];
-  if (lift) hud.rect(ink[0] - 2 - (lift >> 1), ink[1] + 1, 97, 28, NIGHT, 90);
-  panel(hud, 'board', ink[0] - 4, ink[1] - 2 + lift, 101, 34);
+  if (lift) hud.rect(ink[0] - 2 - (lift >> 1), ink[1] + 3, SEAL.w, SEAL.h - 4, NIGHT, 90);
+  panel(hud, 'board', ink[0] - 3, ink[1] - 1 + lift, SEAL.w + 6, SEAL.h + 3);
+}
+
+function naming(hud, { key, text, note, age }, { deck, wide, touch }, reduced) {
+  const slot = LOADOUT.findIndex(([, name]) => name === key), low = slot >= 0;
+  if (low && wide) return;
+  const beside = !low && touch && !deck && !wide, at = key === 'lives' ? 14 : 20;
+  const w = measure(text) + measure(note, 'text') + 18, over = low ? (deck ? 15 + slot * 43 : 9 + slot * 30) : deck ? 211 : 257;
+  const y = low ? (deck ? 432 : 407) : deck ? 7 : beside ? 27 : key === 'lives' ? 19 : 29,
+    x = Math.max(3, Math.min((beside ? 233 : 267) - w, over - (w >> 1)));
+  const open = reduced || age >= 0.12, half = open ? 0 : age < 0.06 ? 6 : 2;
+  hud.rect(x, y + half, w, 13 - half * 2, NIGHT);
+  hud.outline(x, y + half, w, 13 - half * 2, brass[3]);
+  if (beside) {
+    hud.rect(230, at, 1, y - at, brass[3]);
+    hud.rect(230, at, key === 'lives' ? 22 : 18, 1, brass[3]);
+  } else for (let k = 0; k < 4; k++) hud.rect(over - 3 + k, low ? y + 12 + k : y - k, 7 - k * 2, 1, brass[3]);
+  if (!open) return;
+  const next = write(hud, text, x + 6, y + 4, { tint: brass[4] });
+  write(hud, note, next + 6, y + 4, { size: 'text', tint: BRIGHT });
+}
+
+function landfall(hud, { stage, age }, reduced) {
+  const name = PLACES[stage - 1], [from, to] = name.tag('hold'), end = name.length - 1, frame = reduced ? from : name.at(age, [0, end], false);
+  if (reduced ? age < name.spans(0, end) / 1000 : frame >= 0) place(hud, name, reduced ? Math.min(from + 1, to) : frame, 0, LANDFALL);
 }
 
 export function drawHud(view) {
@@ -180,5 +207,9 @@ export function drawHud(view) {
   }
   if (act >= 0) warning(hud, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced);
-  else if (model.strip) strip(hud, model.strip, 28, reduced);
+  else {
+    if (model.naming) naming(hud, model.naming, model, reduced);
+    if (model.beat) landfall(hud, model.beat, reduced);
+    if (model.strip) strip(hud, model.strip, 28, reduced);
+  }
 }

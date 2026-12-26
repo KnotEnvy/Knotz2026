@@ -9,7 +9,8 @@ import { deckKey, drawDeck } from './deck.js';
 
 const DRUM = art('ui/panel_drum'), LAMP = art('ui/panel_lamp'), FACE = art('ui/panel_wake_dial#face'),
   NEEDLE = art('ui/panel_wake_dial#needle');
-const LOGO = art('ui/logo_compact'), STAMP = art('ui/stamp'), SPOT = [0, [0, 0], [0, 0], [0, 0], [-15, 34], [4, 0], [0, 18]];
+const LOGO = art('ui/logo_compact'), FLAG = art('ui/stamp_flagship'), SEAL = art('ui/stamp_cleared'),
+  SPOT = [0, [-68, -4], [-68, -4], [-68, -4], [10, 14], [-68, -4], [-68, -14]];
 const PLATES = [null, ...[1, 2, 3, 4, 5, 6].map(k => ['print', 'route', 'inked'].map(layer => art('ui/chart_sector' + k + '#' + layer)))];
 const BADGES = arts(
   'ui/badge_',
@@ -137,7 +138,7 @@ function dossier(layer, x, y, wide, game, model) {
   });
   if (brief) return;
   rule(layer, 'pencil', x + 12, y + 126, across);
-  if (filed(game, model)) place(layer, STAMP, tagged(STAMP, 'cleared'), x + wide - 114, y + 142);
+  if (filed(game, model)) place(layer, SEAL, game.stage - 1, x + wide - 130, y + 131);
   else if (!fallen) paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
 }
 
@@ -196,8 +197,8 @@ export function drawSides(layer, view, around) {
   panel(layer, 'paper', left + 6, fy + 18, 211, 267);
   chartPlate(layer, game.stage, left, fy + 12, game.practiceStage || game._transition > 0 ? 1 : game.boss ? 1 : game.progress);
   if (sighted(game)) {
-    const [dx, dy] = SPOT[game.stage] || SPOT[1];
-    place(layer, STAMP, tagged(STAMP, 'flagship'), left + 30 + dx, fy + 30 + (PLATES[game.stage] || PLATES[1])[0].points.flagship[0][1] + dy);
+    const [dx, dy] = SPOT[game.stage] || SPOT[1], [mx, my] = (PLATES[game.stage] || PLATES[1])[0].points.flagship[0];
+    place(layer, FLAG, 0, left + 14 + mx + dx, fy + 26 + my + dy);
   }
   stores(layer, left, fy + 290, wide, game.player);
   place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
