@@ -17,7 +17,7 @@ const RULES = [
   [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'], [/^ui\/chart_route/, 'route'],
   [/^ui\/(?:chart|place)_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
   [/^enemies\/(cruiser|destroyer|launch|scavenger)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber)$/, 'sector5'],
-  [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
+  [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether)$/, 'sector6'], [/^aircraft\/shade_/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
   [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
 ];
 const OWN = {

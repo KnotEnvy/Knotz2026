@@ -127,6 +127,7 @@ def jobs(craft):
     for ship in ("kestrel", "manta", "wraith"):
         out[f"echo_{ship}"] = lambda s=ship: echo().echo(s).save()
         out[f"mirror_{ship}"] = lambda s=ship: echo().mirror(s).save()
+        out[f"shade_{ship}"] = lambda s=ship: importlib.import_module("craft.shade").shade(s).save()
     layers = ["hull", "damage", "markings", "glow"]
     out["satellite"] = lambda: craft("satellite", "enemies", [190] * 12 + [100] * 3, [("tumble", 0, 11), ("wreck", 12, 14)], layers)
     out["station"] = lambda: craft("station", "enemies", [220] * 4 + [90] * 3 + [100] * 3,
