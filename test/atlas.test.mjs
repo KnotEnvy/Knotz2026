@@ -2,23 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Game } from '../src/game.js';
-import { Atlas } from '../src/gfx/core/atlas.js';
+import { art, Atlas } from '../src/gfx/core/atlas.js';
 import { Layer } from '../src/gfx/core/batch.js';
 import { fieldArt, Renderer } from '../src/gfx/renderer.js';
 import { states } from '../src/gfx/sea/states.js';
 
 const data = JSON.parse(await readFile(new URL('../assets/atlas/atlas.json', import.meta.url), 'utf8'));
+const Sprite = Object.getPrototypeOf(art('enemies/tell'));
 const SHIPS = ['kestrel', 'manta', 'wraith'];
 
 for (let stage = 1; stage <= 6; stage++)
-  test('sector ' + stage + ' only draws pictures that are loaded for it', () => {
+  test('sector ' + stage + ' only draws pictures that are loaded for it and asks for no tag or point they lack', () => {
     new Atlas('file:///').read(data);
-    const drawn = new Map(), { frame } = Layer.prototype,
+    const drawn = new Map(), lacking = new Set(), { frame } = Layer.prototype, { tag, point } = Sprite,
       renderer = Object.assign(new Renderer({}), { gpu: {}, atlas: { has: () => true, want() {} }, compose() {} }),
       game = new Game({ seed: 7 });
     Layer.prototype.frame = function (sprite, cut, ...rest) {
       if (cut) drawn.set(sprite.name, sprite.group);
       return frame.call(this, sprite, cut, ...rest);
+    };
+    Sprite.tag = function (name) {
+      if (typeof name === 'string' && !this.tags[name]) lacking.add(this.name + ' ' + name);
+      return tag.call(this, name);
+    };
+    Sprite.point = function (name, cut) {
+      if (!this.points[name]) lacking.add(this.name + ' . ' + name);
+      return point.call(this, name, cut);
     };
     renderer.sea.prepare(states);
     game.selectShip(SHIPS[stage % 3]);
@@ -45,12 +54,14 @@ for (let stage = 1; stage <= 6; stage++)
       }
     } finally {
       Layer.prototype.frame = frame;
+      Object.assign(Sprite, { tag, point });
     }
     assert.ok(drawn.size > 40);
     assert.deepEqual(
       [...drawn].filter(([, group]) => group && !fieldArt(stage).includes(group)),
       [],
     );
+    assert.deepEqual([...lacking], []);
   });
 
 test('groups that can be on screen together never share a texture unit', () => {
