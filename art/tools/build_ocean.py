@@ -54,8 +54,17 @@ def lost():
     write("liner_lost", [("depth", [depth]), ("seabed", [keep(r.image(), ~dry)]), ("ground", [keep(r.image("hull") + r.image("deck") + r.image("super"), dry)]), ("glow", [keep(r.image("glow"), dry)])], hidden=("depth",))
 
 
+WHALES = {
+    "whale": dict(), "whale_calf": dict(size=.7, lash=1.4, frame=(41, 67)), "whale_turn": dict(bend=46, heading=-30, frame=(75, 91)), "whale_round": dict(bend=-38, heading=36, frame=(75, 91)),
+    "whale_sound": dict(bend=14, heading=-4, pitch=-30, frame=(55, 81)),
+}
+
+
 def whales():
-    write("whale", [("under", [forge.render(ocean.whale(k * np.pi / 4), (45, 91), forge.spin(14), cast=0).image() for k in range(8)])], [190] * 8, [("swim", 0, 7)])
+    for name, pose in WHALES.items():
+        pose = dict(pose)
+        frame, turn = pose.pop("frame", (45, 91)), forge.spin(pose.pop("heading", 14), 0, pose.pop("pitch", 0))
+        write(name, [("under", [forge.render(ocean.whale(k * np.pi / 4, **pose), frame, turn, cast=0).image() for k in range(8)])], [190] * 8, [("swim", 0, 7)])
 
 
 def darkened(image):

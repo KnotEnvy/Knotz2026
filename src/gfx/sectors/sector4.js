@@ -127,15 +127,17 @@ const BLOW = 6.5;
 OWN.whale = (view, e, x, y) => {
   const { sea: water, fx, dt, time } = view, beat = (time + e.x * 0.13) % BLOW;
   water.under.sprite(e.sprite, e.sprite.at(time + e.x * 0.3), x, y);
+  if (!e.blow) return;
+  const bx = x + e.blow[0], by = y + e.blow[1];
   if (beat < 0.5)
     for (let n = 0; n < 2; n++)
       if (fx.random() < dt * 40)
-        fx.particle(x + 7 + fx.random(-2, 2), y - 32, fx.random(-4, 12), fx.random(-20, -4), fx.random(0.5, 1.1), FOAM, {
+        fx.particle(bx + fx.random(-2, 2), by, fx.random(-4, 12), fx.random(-20, -4), fx.random(0.5, 1.1), FOAM, {
           drag: 1.4,
           sea: true,
           size: fx.random() < 0.4 ? 2 : 1,
         });
-  if (beat < 1.4) water.splat(x + 7, y - 28, 8, 6, { foam: dt * 1.6, up: 0.04 });
+  if (beat < 1.4) water.splat(bx, by + 4, 8, 6, { foam: dt * 1.6, up: 0.04 });
 };
 const last = ['spout'];
 

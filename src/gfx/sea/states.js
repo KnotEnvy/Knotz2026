@@ -34,6 +34,7 @@ export const lagoon = {
     cool: '#9a9cd2',
     warm: ['#d98684', '#f2aa72', '#ffe09a'],
     path: [30, 20, 250, 0.8, 0.15],
+    lane: [50, 0, 0.12, 44],
   },
 };
 

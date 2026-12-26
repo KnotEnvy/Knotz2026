@@ -18,14 +18,14 @@ import stage
 from palette import ART
 
 FAR = 900
-MOORED = {"coaster": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "log_raft": (30, 88), "net_boom": (92, 12), "buoy_green": (10, 10),
+MOORED = {"coaster": (28, 116), "coaster_light": (28, 116), "liner": (34, 198), "barge": (22, 58), "barge_ore": (22, 58), "tug": (18, 34), "workboat": (10, 26), "buoy_red": (10, 10), "log_raft": (30, 88), "net_boom": (92, 12), "buoy_green": (10, 10),
           "tanker": (54, 240), "freighter": (42, 190), "dock": (64, 152), "barque": (28, 170), "tanker_bow": (60, 130), "tanker_stern": (60, 120), "lightship": (24, 86)}
 
 
 def two():
     pieces = [("mole_drowned", 100), ("mole_east", 250), ("mole_light", 330, 52), ("terminal", 800), ("terminal_east", 960), ("pier", 1500), ("rail_yard", 1560),
               ("fuel_farm", 1980), ("sub_pens", 2140), ("dry_dock", 2520), ("arsenal", 2960),
-              ("basin_west", 3680), ("basin_east", 3680), ("lock", 3496), ("basin_slip", 4220), ("basin_liner", 4220), ("basin_west", 4760), ("basin_east", 4760)]
+              ("basin_west", 3680), ("basin_east", 3680), ("lock", 3496), ("basin_slip", 4220), ("basin_liner", 4220), ("basin_west_bare", 4760), ("basin_east_bare", 4760)]
     crane = lambda side, y: dict(sprite=f"gantry_{side}", x=62 if side == "east" else 212, y=y, layer="tall", lift=26, run=[18, 52], turn=1 if side == "east" else -1)
     life = [
         dict(sprite="buoy_red", x=196, y=150, layer="sea"), dict(sprite="buoy_green", x=112, y=60, layer="sea"), dict(sprite="buoy_green", x=108, y=720, layer="sea"), dict(sprite="buoy_red", x=210, y=710, layer="sea"),
@@ -40,7 +40,7 @@ def two():
         dict(sprite="gull", tag="se", x=30, y=2940, vx=40, vy=-6, count=5, layer="air"), dict(sprite="tug", x=106, y=3100, layer="sea"),
         dict(sprite="workboat", x=214, y=3230, layer="sea"), dict(sprite="buoy_red", x=202, y=3408, layer="sea"), dict(sprite="buoy_green", x=68, y=3408, layer="sea"), dict(sprite="net_boom", x=26, y=3422, layer="sea"), dict(sprite="net_boom", x=246, y=3422, layer="sea"),
         dict(sprite="tug", x=55, y=3900, layer="sea"), dict(sprite="workboat", x=214, y=4020, layer="sea"),
-        dict(sprite="coaster", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
+        dict(sprite="coaster_light", x=25, y=4578, layer="sea"), dict(sprite="liner", x=238, y=4514, layer="sea"), dict(sprite="tug", x=55, y=4374, layer="sea"), dict(sprite="workboat", x=218, y=4722, layer="sea"), dict(sprite="workboat", x=219, y=4758, layer="sea"), dict(sprite="barge", x=58, y=5020, layer="sea"),
         dict(sprite="gull", tag="ne", x=40, y=4930, vx=36, vy=4, count=3, layer="air"),
     ]
     return dict(sector=2, width=270, length=4380, loop=[4220, 5300], speed=60, pieces=pieces, life=life, sea=sea.harbour), sector2.CHUNKS
@@ -55,7 +55,8 @@ def four():
     spout = lambda x, y, vx=0: dict(sprite="waterspout", x=x, y=y, vx=vx, layer="spout")
     birds = lambda tag, x, y, vx, vy, count: dict(sprite="petrel", tag=tag, x=x, y=y, vx=vx, vy=vy, count=count, layer="air")
     boats = lambda *spots: [dict(sprite="skiff", x=x, y=y, layer="adrift") for x, y in spots]
-    whales = lambda *spots: [dict(sprite="whale", x=x, y=y, vx=2, vy=9, layer="whale") for x, y in spots]
+    pod = dict(whale=(2, 9, [7, -32]), whale_calf=(2, 9, [6, -23]), whale_turn=(-5, 8, [-15, -28]), whale_round=(6, 8, [17, -28]), whale_sound=(0, 6, None))
+    whales = lambda *spots: [dict(sprite=name, x=x, y=y, vx=pod[name][0], vy=pod[name][1], layer="whale", **(dict(blow=pod[name][2]) if pod[name][2] else {})) for name, x, y in spots]
     pieces = [("rig", 3760, 206), ("liner_lost", 4310, 21)]
     life = [
         dict(sprite="buoy_red", x=62, y=70, layer="sea"), dict(sprite="lightship", x=206, y=360, layer="lightship"), dict(sprite="buoy_red", x=78, y=590, layer="sea"), birds("ne", 20, 300, 44, 8, 5),
@@ -64,9 +65,9 @@ def four():
         spout(232, 2400, 3), birds("ne", -10, 2520, 52, 10, 6), spout(34, 2900, -2),
         *adrift(80, 2960, "red", "tin"), *adrift(196, 3080, "teal", "red", "tin"), burning(214, 3130, 30, 3), ship("tanker_stern", 226, 3230, 0, ablaze=[[-10, -30], [12, -14], [-22, -8]]), burning(170, 3300, 34, 4),
         ship("tanker_bow", 52, 3420, 0, ablaze=[[-4, 24], [-20, 12]]), burning(66, 3330, 30, 4), *adrift(120, 3400, "tin", "teal", "red"), burning(24, 3540, 22, 2), dict(sprite="workboat", x=138, y=3560, layer="sea"),
-        *adrift(70, 3900, "red", "teal"), birds("nw", 250, 4120, -44, 6, 5), dict(sprite="buoy_green", x=66, y=4280, layer="sea"), *boats((92, 4352), (118, 4400), (150, 4378)), *[dict(sprite="skiff_moored", x=x, y=y, layer="adrift") for x, y in ((96, 4440), (112, 4506))], *whales((176, 4760), (212, 4700), (222, 4830)), spout(250, 4960, -3), lost("timber_a", 58, 4890), lost("capsized", 88, 5085), lost("life_raft", 134, 5050), lost("life_raft", 146, 5082),
+        *adrift(70, 3900, "red", "teal"), birds("nw", 250, 4120, -44, 6, 5), dict(sprite="buoy_green", x=66, y=4280, layer="sea"), *boats((92, 4352), (118, 4400), (150, 4378)), *[dict(sprite="skiff_moored", x=x, y=y, layer="adrift") for x, y in ((96, 4440), (112, 4506))], *whales(("whale", 176, 4760), ("whale_calf", 199, 4772), ("whale_turn", 226, 4850)), spout(250, 4960, -3), lost("timber_a", 58, 4890), lost("capsized", 88, 5085), lost("life_raft", 134, 5050), lost("life_raft", 146, 5082),
         birds("ne", 10, 5150, 46, 10, 5),
-        lost("timber_b", 66, 5320), lost("life_raft", 108, 5352), spout(226, 5480), burning(330, 5650, 30, 4), *adrift(300, 5700, "tin", "red"), spout(460, 5760), lost("timber_a", 176, 5905), burning(90, 6010, 26, 3), *whales((60, 6060), (96, 6130)), ship("tanker_stern", 410, 5470, 0, ablaze=[[-10, -30], [12, -14]]), lost("capsized", 414, 6070), lost("life_raft", 372, 6040),
+        lost("timber_b", 66, 5320), lost("life_raft", 108, 5352), spout(226, 5480), burning(330, 5650, 30, 4), *adrift(300, 5700, "tin", "red"), spout(460, 5760), lost("timber_a", 176, 5905), burning(90, 6010, 26, 3), *whales(("whale_sound", 60, 6060), ("whale_round", 104, 6140)), ship("tanker_stern", 410, 5470, 0, ablaze=[[-10, -30], [12, -14]]), lost("capsized", 414, 6070), lost("life_raft", 372, 6040),
     ]
     return dict(sector=4, width=270, length=5700, loop=[5160, 6240], speed=60, pieces=pieces, life=life, sea=sea.typhoon), {"rig": None, "liner_lost": None}
 
