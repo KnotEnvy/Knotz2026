@@ -562,45 +562,61 @@ def gate():
 
 HULL = [(262, 440), (268, 432), (300, 428), (352, 421), (392, 411), (410, 404), (415, 408), (405, 425), (394, 440)]
 FLAMES = [(322, 425, 17), (341, 421, 11), (301, 429, 8), (371, 410, 5)]
-PLUME = [  # x, y, rx, ry, how much of the fire still reaches it
-    (323, 414, 9, 9, 3), (335, 408, 8, 8, 3), (318, 402, 11, 10, 3), (329, 393, 12, 11, 3), (316, 384, 13, 12, 2), (325, 372, 14, 13, 2), (311, 362, 15, 13, 2),
-    (318, 348, 16, 14, 2), (304, 338, 17, 14, 1), (308, 322, 17, 14, 1), (292, 314, 18, 14, 1),
-    (290, 298, 18, 13, 1), (272, 292, 18, 12, 1), (254, 282, 17, 12, 0), (236, 284, 15, 9, 0), (218, 275, 15, 9, 0), (200, 278, 12, 6, 0), (184, 269, 10, 5, 0), (169, 272, 6, 3, 0),
-    (148, 265, 8, 3, 0), (137, 264, 4, 2, 0), (118, 260, 5, 2, 0),
-    (276, 318, 12, 8, 1), (261, 318, 10, 6, 0), (247, 316, 8, 4, 0), (236, 314, 5, 2, 0), (220, 311, 4, 2, 0),
-    (303, 281, 13, 11, 0), (289, 268, 11, 9, 0), (274, 260, 9, 6, 0), (260, 256, 6, 3, 0), (247, 254, 3, 2, 0),
+PLUME = [  # each strand of the smoke from where it starts: x, y, rx, ry, how much of the fire still reaches it
+    [(323, 414, 9, 9, 3), (335, 408, 8, 8, 3), (318, 402, 11, 10, 3), (329, 393, 12, 11, 3), (316, 384, 13, 12, 2), (325, 372, 14, 13, 2), (311, 362, 15, 13, 2),
+     (318, 348, 16, 14, 2), (304, 338, 17, 14, 1), (308, 322, 17, 14, 1), (292, 314, 18, 14, 1),
+     (290, 298, 18, 13, 1), (272, 292, 18, 12, 1), (254, 282, 17, 12, 0), (236, 284, 15, 9, 0), (218, 275, 15, 9, 0), (200, 278, 12, 6, 0), (184, 269, 10, 5, 0), (169, 272, 6, 3, 0),
+     (148, 265, 8, 3, 0), (137, 264, 4, 2, 0), (118, 260, 5, 2, 0)],
+    [(276, 318, 12, 8, 1), (261, 318, 10, 6, 0), (247, 316, 8, 4, 0), (236, 314, 5, 2, 0), (220, 311, 4, 2, 0)],
+    [(303, 281, 13, 11, 0), (289, 268, 11, 9, 0), (274, 260, 9, 6, 0), (260, 256, 6, 3, 0), (247, 254, 3, 2, 0)],
 ]
 REEK = [(c("smoke", 0), c("smoke", 1), c("smoke", 2), c("smoke", 2)), (c("smoke", 0), c("smoke", 1), c("oxblood", 1), c("oxblood", 2)),
         (c("smoke", 0), c("smoke", 1), c("oxblood", 2), c("oxblood", 3)), (c("smoke", 0), c("oxblood", 1), c("oxblood", 3), c("fire", 2))]
 
 
-def plume():
+TURNS = (2, 4, 6, 8, 10, 12, 14)
+
+
+def plume(state=0):
     """Smoke that begins in the fire, is red underneath for as long as the fire can reach it, and is pulled apart
-    downwind. One mass, lit as one: the fire from below, and what dusk comes through the gate on the side turned to it."""
-    from scipy.ndimage import gaussian_filter
-    height, heat = np.zeros((H, W)), np.zeros((H, W), int)
-    for x, y, rx, ry, warm in PLUME:
-        dome = np.sqrt(np.clip(1 - ((XX - x) / rx) ** 2 - ((YY - y) / ry) ** 2, 0, 1)) * min(rx, ry)
-        heat = np.where(dome > height, warm, heat)
-        height = np.maximum(height, dome)
-    body = height > 0
-    gy, gx = np.gradient(gaussian_filter(height, 1.6))
-    long = np.sqrt(gx * gx + gy * gy + 1)
-    under, side = (-.2 * gx - .92 * gy + .33) / long, (-.86 * gx + .1 * gy + .5) / long
+    downwind. One mass under one light: dark along the back it turns to us, lit along its underside by the fire
+    and, once clear of it, by what dusk comes through the gate, with a few billows turning over inside it. Four
+    states carry every billow on to the place of the next."""
+    t = state / 4
+    mass, heat, girth = np.zeros((H, W), bool), np.zeros((H, W), int), np.zeros((H, W))
+    turns = np.zeros((H, W), bool)
+    for strand in PLUME:
+        first, last, before = strand[0], strand[-1], strand[-2]
+        seed = (first[0], first[1] + 2, first[2] * .6, first[3] * .6, first[4])
+        gone = (2 * last[0] - before[0], 2 * last[1] - before[1], last[2] * .4, last[3] * .4, last[4])
+        run = [seed] + strand + [gone]
+        for n, (here, there) in enumerate(zip(run, run[1:])):
+            x, y, rx, ry = (here[k] + (there[k] - here[k]) * t for k in range(4))
+            ball = lambda dx, dy: ((XX + .5 - x - dx) / rx) ** 2 + ((YY + .5 - y - dy) / ry) ** 2 <= 1
+            body = ball(0, 0)
+            mass |= body
+            heat[body] = (here if t < .5 else there)[4]
+            girth[body] = min(rx, ry)
+            turns &= ~body
+            if strand is PLUME[0] and n in TURNS:
+                turns |= body & ~ball(-.45 * ry * .26, -.9 * ry * .26) & (XX > x + rx * .1)
     a = Art(W, H)
     for level, (top, flat, low, hot) in enumerate(REEK):
-        here = body & (heat == level)
-        light = under if level else side
+        lx, ly = (.45, .9) if level else (.95, .3)
+        here = mass & (heat == level)
         a.mask(here, flat)
-        a.mask(here & (under < -.28), top)
-        a.mask(here & (light > (.62, .74, .68, .56)[level]), low)
-        a.mask(here & (light > (.86, .9, .88, .8)[level]), hot)
+        a.mask(here & turns, low)
+        for thick, back, under, rim in (((girth >= 9), 5, 7, 2 if level else 0), ((girth < 9) & (girth >= 4), 2, 2, 0)):
+            a.mask(here & thick & ~shift(mass, -round(lx * back), -round(ly * back)), top)
+            a.mask(here & thick & ~shift(mass, round(lx * under), round(ly * under)), low)
+            if rim:
+                a.mask(here & thick & ~shift(mass, round(lx * rim), round(ly * rim)), hot)
     return a
 
 
 def wreck(state):
     """One of the gate's own pickets, on the stones where the chain put her, burning down to the water."""
-    a, lamps = plume(), Art(W, H)
+    a, lamps = plume(state), Art(W, H)
     hull = inside(HULL, W, H)
     a.mask(hull, c("iron", 0))
     a.mask(hull & ~shift(hull, 0, 1), c("iron", 2))
