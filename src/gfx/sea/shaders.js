@@ -308,8 +308,10 @@ void main(){
     float d=crest.x+midUp*.07+smallUp*.03;
     back=crest.y*uRoll.z*(d<0.?smoothstep(-.44,-.05,d):1.-smoothstep(0.,.05,d));
     front=crest.y*uRoll.z*smoothstep(-.01,.05,d)*(1.-smoothstep(.09,.36,d));
+  }
+  if(uPath.w>0.&&(uRoll.z>0.||uMount.y>0.)){
     vec2 to=(vec2(here)-uPath.xy)/uPath.z;
-    gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.)*(.55+back*.8);
+    gild=uPath.w*clamp(1.08-length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2)),0.,1.)*(.55+(uMount.y>0.?peak*.6:back)*.8);
   }
   float flat_=smoothstep(.12,.42,depth);
   float level=mix(uLevel.x,uLevel.y,clamp(depth,0.,1.)-shoal*uStroke.z*flat_-uStroke.w*flat_)-max(0.,depth-1.)*5.;

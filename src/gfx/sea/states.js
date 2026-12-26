@@ -77,7 +77,12 @@ export const typhoon = {
   foam: ['#4f736f', '#86a69c', '#c6d4c6'], spark: '#f2f6dc', shade: '#6d8494',
   lustre: .45, glint: [0, 0], shore: [1.4, 22, 6, 7], caustic: [0, 0],
   mountain: { length: 190, heading: 1.36, speed: 26, height: 1.25, breaks: .7 },
-  roll: null, dawn: null,
+  roll: null,
+  dawn: {
+    ramp: ['#0b1614', '#13221d', '#1f342b', '#33493a', '#53634a', '#7c835e', '#a5a276', '#cbc295'],
+    foam: ['#747c66', '#b4b08c', '#efe4be'], spark: '#fff0c4', shade: '#6f7c86', cool: '#ffffff',
+    light: '#c08a4e', warmth: [.46, 0], gild: ['#7f6c46', '#b8965e'], path: [90, 150, 330, .74, 0],
+  },
   caps: [2.9, .12], fade: [.009, .014], cloud: { speed: .1, cover: 1.4, dark: .9 }, wash: 1.5, rain: [.8, 1.9, .42, .5],
 };
 

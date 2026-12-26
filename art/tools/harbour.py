@@ -385,6 +385,42 @@ def coaster(length=112, beam_=26, seed=4, loaded=True):
     return m
 
 
+def liner(length=196, beam_=33):
+    """The evening boat, still lit for passengers who never boarded: black hull, white tiers, two raked funnels, boats swung in."""
+    m = Model()
+    h, b = length / 2, beam_ / 2
+    side = [(0, -h), (b * .34, -h + 12), (b * .66, -h + 28), (b * .9, -h + 48), (b, -h + 72), (b, h - 34), (b * .86, h - 14), (b * .5, h - 3)]
+    ring = np.array(side + [(0, h)] + [(-x, y) for x, y in side[:0:-1]])
+    n = len(ring)
+    for i in range(n):
+        j = (i + 1) % n
+        m.face([(*ring[i] * [.95, .99], -2), (*ring[j] * [.95, .99], -2), (*ring[j] * [.97, 1], 1), (*ring[i] * [.97, 1], 1)], "redlead", "keel", base=1.4, gain=2)
+        m.face([(*ring[i] * [.97, 1], 1), (*ring[j] * [.97, 1], 1), (*ring[j], 9), (*ring[i], 9)], "slate", "side", base=1.2, gain=2.4)
+        m.face([(*ring[i], 9), (*ring[j], 9), (*ring[j] * [.93, .985], 9.4), (*ring[i] * [.93, .985], 9.4)], "ivory", "rail", base=2, gain=1.4)
+    m.face([(*p * [.93, .985], 8.6) for p in ring], "timber", "deck", base=1.6, gain=1.4, layer="deck")
+    tiers = ((-h + 46, h - 22, b - 3.4, 8.6, 14), (-h + 54, h - 34, b - 5.4, 14, 19), (-h + 60, h - 52, b - 8, 19, 23.4))
+    for k, (y0, y1, half, z0, z1) in enumerate(tiers):
+        m.slab([(0, y0 - 5), (half * .7, y0 - 2), (half, y0 + 4), (half, y1), (-half, y1), (-half, y0 + 4), (-half * .7, y0 - 2)], z0, z1, "ivory", f"tier{k}", inset=.02, base=1.5 + k * .3, gain=2.4, layer="super")
+        for y in np.arange(y0 + 6, y1 - 4, 5.2):
+            if (int(y * 7) + k) % 5:
+                m.face([(half + .1, y, z0 + 1.4), (half + .1, y + 2.6, z0 + 1.4), (half + .1, y + 2.6, z0 + 3.6), (half + .1, y, z0 + 3.6)], "sodium", "pane", base=2, gain=0, layer="glow", weight=1.6)
+        for x in np.arange(-half + 2, half - 2, 3.6):
+            m.face([(x, y1 + .1, z0 + 1.4), (x + 2, y1 + .1, z0 + 1.4), (x + 2, y1 + .1, z0 + 3.6), (x, y1 + .1, z0 + 3.6)], "sodium", "pane", base=2, gain=0, layer="glow", weight=1.8)
+    m.slab(rect(-b + 2, -h + 58, b - 2, -h + 65), 19, 25, "ivory", "wing", inset=.03, base=2.2, gain=3, layer="super")
+    for y in np.arange(-h + 78, h - 42, 13):
+        for x in (-1, 1):
+            m.slab([(x * (b - 5.6) - 1.3, y + 1.6), (x * (b - 5.6), y), (x * (b - 5.6) + 1.3, y + 1.6), (x * (b - 5.6) + 1.3, y + 8), (x * (b - 5.6), y + 9.6), (x * (b - 5.6) - 1.3, y + 8)], 19, 21.4, "ochre", "boat", base=2.6, gain=3, layer="super", weight=1.3)
+    for y in (-h + 84, -h + 118):
+        m.loft([(y - 5.6, 0, 23.4, 2.6, 13), (y - 3, 0, 23.4, 4, 13), (y + 3.4, 0, 23.4, 4, 13), (y + 6, 0, 23.4, 2.6, 13)], "redlead", "funnel", base=2.9, gain=4, layer="super")
+        m.slab(rect(-3, y - 3.6, 3, y + 4), 36.2, 37.2, "slate", "cap", base=1.2, gain=2, layer="super")
+    m.slab(rect(-4, -h + 134, 4, -h + 141), 23.4, 25, "puddle", "skylight", base=2.4, gain=2, layer="super")
+    for y in (-h + 30, h - 16):
+        m.slab(rect(-.8, y, .8, y + 1.6), 8.6, 30, "ochre", "mast", base=3.4, gain=2, layer="super", weight=1.6)
+    for x in (-5, 3):
+        m.slab(rect(x, -h + 32, x + 2.4, -h + 38), 8.6, 10.6, "slate", "winch", base=2.4, gain=3, layer="deck")
+    return m
+
+
 def tug():
     """Broad and low, tyres all round, wheelhouse forward and a towing deck aft."""
     m = Model()

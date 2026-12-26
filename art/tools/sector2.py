@@ -339,5 +339,59 @@ def basin_east():
     return y.finish()
 
 
+def basin_slip():
+    """Between two runs of plain quay: a berth cut back into the yard, and the town's gas on a round pier head."""
+    y = Yard(-24, 74, 540, seed=107)
+    y.deck(rect(-30, -20, 40, 560), tone=2, face=7, joint=(20, 20), fenders=0)
+    y.deck(y.disc(34, 330, 27, 1.06), tone=2, face=7, joint=(20, 20), fenders=0)
+    y.flat(rect(22, -20, 39, 80), "concrete", 3)
+    y.flat(rect(22, 372, 39, 560), "concrete", 3)
+    y.line([(21.5, -20), (21.5, 80)], "concrete", 4)
+    y.line([(21.5, 372), (21.5, 560)], "concrete", 4)
+    y.rails([(31, -20), (31, 74)], 4.4)
+    y.rails([(31, 380), (31, 560)], 4.4)
+    y.flat(rect(26, 74, 37, 78), "redlead", 3)
+    y.cut([(4, 104), (12, 96), (40, 96), (40, 272), (12, 272), (4, 264)])
+    y.add(H.shed(56, 26, 8, 5, "brick", lights=3, seed=71), 4, 40, (49, 77), heading=90, tall=8)
+    y.add(H.shed(110, 20, 7, 4, "tin", lights=6, seed=73), -12, 180, (43, 131), heading=90, tall=7)
+    y.add(H.silo(20, 17, "brick", True), 34, 332, (47, 61), tall=13)
+    y.add(H.silo(9, 9, "tin", False), 0, 306, (23, 31), tall=8)
+    y.add(H.silo(9, 9, "tin", True), 0, 330, (23, 31), tall=8)
+    y.add(H.tower(24, 24, 13, seed=15), 2, 366, (35, 47), tall=8)
+    y.add(H.shed(70, 30, 9, 5, "brick", lights=4, bays=2, seed=79), 2, 440, (53, 91), heading=90, tall=9)
+    y.add(H.chimney(5, 30), 14, 492, (17, 51), tall=20)
+    y.mark("smoke", (14, 461))
+    y.add(H.boxes(2, 2, 77, tall=2), 2, 520, (35, 45), tall=6)
+    y.add(H.wagon("tank", "teal"), 31, 402, (11, 23), tall=3)
+    y.add(H.wagon("tank", "tin"), 31, 420, (11, 23), tall=3)
+    y.add(H.truck(load="ochre"), 30, 288, (15, 33), tall=4)
+    for x, at in ((20, 30), (0, 118), (0, 236), (54, 312), (54, 350), (20, 408), (20, 500)):
+        y.lamp(x, at, .9, (4, 0))
+    y.puddles(amount=.2)
+    return y.finish()
+
+
+def basin_liner():
+    """The passenger berth: the quay stands back, and the evening boat lies where it was."""
+    y = Yard(196, 294, 540, seed=109)
+    y.deck([(230, -20), (300, -20), (300, 560), (230, 560), (230, 424), (257, 404), (257, 86), (230, 66)], tone=2, face=7, joint=(20, 20), fenders=0)
+    y.flat([(231, -20), (246, -20), (246, 60), (231, 60)], "concrete", 3)
+    y.flat(rect(258, 90, 266, 400), "concrete", 3)
+    y.flat([(231, 430), (246, 430), (246, 560), (231, 560)], "concrete", 3)
+    y.line([(266.5, 90), (266.5, 400)], "concrete", 4)
+    y.add(H.shed(50, 30, 9, 6, "brick", lights=3, seed=83), 268, 34, (53, 71), heading=90, tall=9)
+    y.add(H.shed(178, 22, 10, 5, "teal", lights=12, seed=89), 283, 226, (47, 199), heading=90, tall=10)
+    y.add(H.tower(24, 24, 22, seed=21, clock=True), 280, 340, (39, 61), tall=14)
+    y.add(H.shed(40, 28, 8, 5, "tin", lights=3, seed=91), 280, 382, (49, 61), heading=90, tall=8)
+    y.add(H.silo(13, 11, "tin", True), 262, 452, (31, 41), tall=9)
+    y.add(H.boxes(2, 3, 93, tall=2, sparse=0), 268, 500, (33, 53), tall=6)
+    for at in (130, 170, 262, 300):
+        y.add(H.truck(load=None if at % 4 else "ivory"), 262, at, (15, 33), tall=3)
+    for x, at in ((250, 30), (262, 104), (262, 150), (262, 214), (262, 280), (262, 330), (262, 390), (250, 440), (250, 516)):
+        y.lamp(x, at, .9, (-4, 0))
+    y.puddles(rect(196, 12, 300, 528), amount=.2)
+    return y.finish()
+
+
 CHUNKS = dict(mole_light=mole_light, mole_east=mole_east, mole_drowned=mole_drowned, terminal=terminal, terminal_east=terminal_east, pier=pier, fuel_farm=fuel_farm, rail_yard=rail_yard,
-              dry_dock=dry_dock, sub_pens=sub_pens, arsenal=arsenal, lock=lock, basin_west=basin_west, basin_east=basin_east)
+              dry_dock=dry_dock, sub_pens=sub_pens, arsenal=arsenal, lock=lock, basin_west=basin_west, basin_east=basin_east, basin_slip=basin_slip, basin_liner=basin_liner)

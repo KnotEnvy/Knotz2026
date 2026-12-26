@@ -4,6 +4,7 @@ from functools import partial
 import numpy as np
 
 import forge
+import harbour
 import life
 import ocean
 import palette
@@ -37,6 +38,19 @@ def rig():
     write("rig", [("depth", [depth]), ("seabed", [keep(r.image(), ~dry)]), ("ground", [keep(r.image("hull") + r.image("super"), dry)]), ("glow", [keep(r.image("glow"), dry)])], hidden=("depth",))
 
 
+def lost():
+    """The second evening boat, on her beam ends with her lights still burning."""
+    r = forge.render(harbour.liner().moved(0, 0, -3), (121, 235), forge.spin(9, 58, 4), centre=(60, 118), relief=1.4)
+    dry = (r.ramp != "") & (r.height >= 0)
+    keep = lambda image, on: np.where(on[..., None], image, 0).astype(np.uint8)
+    depth = np.dstack([np.where(dry & (r.height < 3), 255, np.where(dry, 1, 0))] * 3 + [np.where(dry, 255, 0)]).astype(np.uint8)
+    write("liner_lost", [("depth", [depth]), ("seabed", [keep(r.image(), ~dry)]), ("ground", [keep(r.image("hull") + r.image("deck") + r.image("super"), dry)]), ("glow", [keep(r.image("glow"), dry)])], hidden=("depth",))
+
+
+def whales():
+    write("whale", [("under", [forge.render(ocean.whale(k * np.pi / 4), (45, 91), forge.spin(14), cast=0).image() for k in range(8)])], [190] * 8, [("swim", 0, 7)])
+
+
 def darkened(image):
     """Oil smoke at night: every tone two steps down its ramp."""
     out = image.copy()
@@ -54,4 +68,4 @@ def weather():
     write("pall", [("art", puffs)], [150] * 16, [("a", 0, 7), ("b", 8, 15)])
 
 
-JOBS = {**{f"ocean/{n}": partial(ship, n) for n in SHIPS}, "ocean/rig": rig, "ocean/weather": weather}
+JOBS = {**{f"ocean/{n}": partial(ship, n) for n in SHIPS}, "ocean/rig": rig, "ocean/lost": lost, "ocean/whales": whales, "ocean/weather": weather}

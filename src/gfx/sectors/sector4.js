@@ -20,9 +20,12 @@ const WEATHER = [
   { at: 2200, height: 1.45, breaks: .6, rain: 1, fall: .7 },
   { at: 2950, height: 1.2, breaks: .74, rain: .7, fall: .4 },
   { at: 3700, height: 1.25, breaks: .68, rain: .9, fall: .55 },
-  { at: 4700, height: 1.5, breaks: .58, rain: 1, fall: .8 },
+  { at: 4300, height: 1.05, breaks: .78, rain: .2, fall: .12 },
+  { at: 4640, height: 1.15, breaks: .74, rain: .3, fall: .2 },
+  { at: 5000, height: 1.5, breaks: .58, rain: 1, fall: .8 },
   { at: 5500, height: 1.2, breaks: .72, rain: .9, fall: .6 },
 ];
+const BREAK = [3900, 4240, 4640, 5020], GLOOM = [.66, .76, .8], COPPER = [.92, .8, .62], ambient = [...GLOOM];
 const wrap = (v, n) => ((v % n) + n) % n;
 let split = null;
 
@@ -33,6 +36,9 @@ function weather(scroll) {
   mountain.breaks = mix('breaks');
   sea.rain[0] = mix('rain');
   sea.rain[3] = mix('fall');
+  const open = Math.max(0, Math.min(1, (scroll - BREAK[0]) / (BREAK[1] - BREAK[0]), (BREAK[3] - scroll) / (BREAK[3] - BREAK[2])));
+  GLOOM.forEach((v, i) => { ambient[i] = v + (COPPER[i] - v) * open; });
+  return open;
 }
 
 function spindrift(view) {
@@ -86,13 +92,20 @@ const OWN = {
     low.sprite(e.sprite, e.sprite.at(time), x, y - 74, LIT);
   },
 };
+const BLOW = 6.5;
+OWN.whale = (view, e, x, y) => {
+  const { sea: water, fx, dt, time } = view, beat = (time + e.x * .13) % BLOW;
+  water.under.sprite(e.sprite, e.sprite.at(time + e.x * .3), x, y);
+  if (beat < .5) for (let n = 0; n < 2; n++) if (fx.random() < dt * 40) fx.particle(x + 7 + fx.random(-2, 2), y - 32, fx.random(-4, 12), fx.random(-20, -4), fx.random(.5, 1.1), FOAM, { drag: 1.4, sea: true, size: fx.random() < .4 ? 2 : 1 });
+  if (beat < 1.4) water.splat(x + 7, y - 28, 8, 6, { foam: dt * 1.6, up: .04 });
+};
 const last = ['spout'];
 
 sector(4, {
-  sea, pace: 60, ambient: [.66, .76, .8], lightning: [.75, .88, .92],
+  sea, pace: 60, ambient, lightning: [.75, .88, .92],
   draw(view) {
     split ||= { ground: { ...STAGE, pieces: [], life: STAGE.life.filter(e => !OWN[e.layer]) }, own: STAGE.life.filter(e => OWN[e.layer]).sort((a, b) => last.includes(a.layer) - last.includes(b.layer)) };
-    weather(view.scroll);
+    view.sea.daybreak(1 - weather(view.scroll));
     for (const { item, y } of along(STAGE.pieces, 0, view.scroll, piece => piece.sprite.h)) {
       view.sea.ground(item.sprite, 0, item.x - view.across, y);
       surge(view, item.sprite, item.x - view.across, y, 5);
