@@ -7,6 +7,10 @@ Columns: 7
  11  17  34	night 2
  17  26  47	night 3
  28  42  66	night 4
+ 19  32  54	floe 0
+ 30  48  74	floe 1
+ 46  71  98	floe 2
+ 72 101 127	floe 3
  16  24  47	vapour 0
  25  37  70	vapour 1
  38  56  95	vapour 2

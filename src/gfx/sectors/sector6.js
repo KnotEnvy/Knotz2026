@@ -11,28 +11,29 @@ const WRECKAGE = [
   { sprite: art('world/debris_near'), count: 3, pace: 1.5, spin: 3, tint: '#dce4ee' },
 ];
 const HOURS = [
-  { at: 0, top: -74, aurora: 0, dawn: 0, litter: 0 },
-  { at: 1150, top: -70, aurora: .2, dawn: 0, litter: 0 },
-  { at: 1900, top: 6, aurora: .5, dawn: 0, litter: .1 },
-  { at: 2500, top: 70, aurora: 1, dawn: 0, litter: .2 },
-  { at: 3300, top: 98, aurora: 1, dawn: 0, litter: .6 },
-  { at: 4400, top: 122, aurora: .7, dawn: .06, litter: 1 },
-  { at: 5500, top: 138, aurora: .5, dawn: .22, litter: .7 },
-  { at: 6300, top: 146, aurora: .4, dawn: .42, litter: .4 },
-  { at: 10500, top: 150, aurora: .22, dawn: 1, litter: .4 },
+  { at: 0, top: -74, radius: 400, air: 1.25, thin: 0, aurora: 0, dawn: 0, litter: 0 },
+  { at: 1500, top: -68, radius: 400, air: 1.25, thin: 0, aurora: .15, dawn: 0, litter: 0 },
+  { at: 2300, top: 14, radius: 396, air: 1.2, thin: 0, aurora: .6, dawn: 0, litter: .1 },
+  { at: 2900, top: 78, radius: 390, air: 1.1, thin: 0, aurora: 1, dawn: 0, litter: .3 },
+  { at: 3900, top: 112, radius: 378, air: 1, thin: .1, aurora: 1, dawn: .02, litter: .8 },
+  { at: 4700, top: 142, radius: 356, air: .9, thin: .25, aurora: .6, dawn: .24, litter: 1 },
+  { at: 5400, top: 176, radius: 332, air: .75, thin: .45, aurora: .3, dawn: .4, litter: .5 },
+  { at: 6300, top: 232, radius: 300, air: .6, thin: .97, aurora: .1, dawn: .46, litter: .2 },
+  { at: 10500, top: 240, radius: 290, air: .55, thin: .97, aurora: .05, dawn: 1, litter: .2 },
 ];
+const KEYS = Object.keys(HOURS[0]).slice(1);
 const NIGHT = [.86, .9, 1], DAY = [1, .95, .9], ambient = [...NIGHT];
 const SHADE = color('#c4cae0');
 
 function hour({ scroll }, now) {
   const next = HOURS.findIndex(h => h.at > scroll), b = HOURS[next < 0 ? HOURS.length - 1 : next], a = next > 0 ? HOURS[next - 1] : b;
   const k = b === a ? 0 : (scroll - a.at) / (b.at - a.at), ease = k * k * (3 - 2 * k);
-  for (const key of ['top', 'aurora', 'dawn', 'litter']) now[key] = a[key] + (b[key] - a[key]) * ease;
+  for (const key of KEYS) now[key] = a[key] + (b[key] - a[key]) * ease;
   for (let i = 0; i < 3; i++) ambient[i] = NIGHT[i] + (DAY[i] - NIGHT[i]) * now.dawn;
 }
 
 const orbit = new Orbit(TILES, WRECKAGE, {
-  radius: 390, middle: 168, sunward: -96, pace: [.22, .3], ambient: [1, 1, 1], plan: STAGE, hour,
+  middle: 168, sunward: -96, pace: [[.26, .03, 6300], [.29, .02, 6300]], ambient: [1, 1, 1], plan: STAGE, hour,
   stars: ['#56628c', '#7f8fbc', '#b8c8ee', '#ffe2b8'],
   curtain: ['#6ae8b0', '#30b898', '#3074b0', '#40409c', '#32266c'],
   air: ['#fff6e0', '#8fd4ff', '#3f82d6', '#234a92', '#152a5c'],
@@ -45,7 +46,9 @@ function dead(view, e) {
   const lap = e.y >= from ? Math.max(0, Math.round((scroll + 225 - e.y) / span)) : 0, y = Math.round(225 + (scroll + 225 - e.y - lap * span) * e.pace);
   if (y < -reach || y > 450 + reach) return;
   const frame = e.sprite.length > 1 ? e.sprite.at(time + (e.roll || 0) * .7) : 0;
-  low.sprite(e.sprite, frame, Math.round(e.x - orbit.lean * e.pace * 5), y, LIT, SHADE);
+  const x = Math.round(e.x - orbit.lean * e.pace * 5);
+  low.sprite(e.sprite, frame, x, y, LIT, SHADE);
+  if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y);
 }
 
 sector(6, {

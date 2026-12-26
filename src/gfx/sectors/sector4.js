@@ -61,7 +61,7 @@ function flame(view, x, y, i, small = false) {
 
 const OWN = {
   convoy(view, e, x, y) {
-    const { sea: water, light, flow } = view, at = water.vessel(e.sprite, e.sprite.at(view.time * .7 + e.x), x, y, { vx: flow.across, vy: -(e.vy || 0) - 14, wash: .9, reach: .35, awash: LADEN });
+    const { sea: water, light, flow } = view, at = water.vessel(e.sprite, e.sprite.at(view.time * .7 + e.x), x, y, { vx: flow.across, vy: -(e.vy || 0) - 14, wash: .9, reach: .35, awash: e.sprite.h > 230 ? LADEN : 0 });
     y += at.y;
     const bow = y - (e.sprite.h >> 1) + 10;
     if (view.dt && bow > -20 && bow < 440 && water.ridge(x + 8 + view.across, bow - 10 - view.scroll) > .8 && view.fx.random() < view.dt * 5) view.fx.breaker(x + view.fx.random(-12, 12), bow);
