@@ -300,7 +300,7 @@ void main(){
   if(uEye.w>0.){
     vec2 to=(world-uEye.xy)*vec2(1.,1.12); float r=length(to);
     if(r<uEye.z*2.6){
-      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+16.)*2.3-uTime*(.26+.42/(reach+.4)),wander=midUp*.55+smallUp*.3;
+      float reach=r/uEye.z,turn=atan(to.y,to.x),wind=log(r+16.)*2.3-uTime*.55,wander=midUp*.55+smallUp*.3;
       float phase=(turn*2.+wind*2.)/6.2831853+wander*.11,arm=fract(phase),lesser=mod(floor(phase),2.),thread=fract((turn*7.+wind*5.)/6.2831853+wander*.22);
       float ring=smoothstep(2.5,1.4,reach)*smoothstep(.12,.32,reach)*uEye.w,swellUp=.5+.5*sin(turn*3.+wind*.7+r*.03);
       vec4 torn=texelFetch(uLace,ivec2(floor(vec2((turn+wind)*20.3718,reach*52.+lesser*31.)))&127,0);
