@@ -5,10 +5,10 @@ import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
 
-const WARN = color('#ff5548'), HOT = color('#ffffff'), FLAK = color('#ffb63c');
+const WARN = color('#ff5548'), HOT = color('#ffffff');
 const EMP = art('bosses/halcyon_emp');
 
-const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, UNDER_HUD = 28, COMMIT = 0.26, BURST = 33, TICKS = 38,
+const GLINT = [color('#ff2c8a'), color('#ff92c4'), color('#fff4f8')], WARMUP = 0.28, COMMIT = 0.26, BURST = 33, TICKS = 38,
   EMBER = color('#8c2f3c'), SOOT = color('#2a1030'), FLARE = color('#ffc0a0');
 
 function chevron(layer, x, y, dx, dy, tint) {
@@ -49,16 +49,6 @@ function flak(h, view) {
     if (gap) low.rect(to - 1, y - 2, 1, 5, HOT);
     from = view.px(gap + h.gapW / 2);
   }
-}
-
-function lane(h, view) {
-  if (h.age > h.warn + 0.1) return;
-  const { gap = -999 } = h.rows[0], tall = 2 + Math.floor(Math.min(1, h.age / h.warn) * 7), on = h.age % 0.16 < 0.1;
-  for (let x = 24; x <= 516; x += 28) if (Math.abs(x - gap) > h.open) view.over.rect(view.px(x), UNDER_HUD, 1, on ? tall : tall - 2, FLAK);
-  const left = view.px(gap - h.open), right = view.px(gap + h.open);
-  for (const x of [left, right]) view.over.rect(x, UNDER_HUD, 1, 11, HOT);
-  view.over.rect(left, UNDER_HUD, 4, 1, HOT);
-  view.over.rect(right - 3, UNDER_HUD, 4, 1, HOT);
 }
 
 function warmups(view) {
@@ -214,10 +204,6 @@ actor('hazards', (list, view) => {
   warmups(view);
   lasers(list, view);
   for (const h of list) {
-    if (h.kind === 'lane') {
-      lane(h, view);
-      continue;
-    }
     if (h.kind === 'flakBand') {
       if (h.state === 'mark') flak(h, view);
     } else if (h.kind === 'emp') crackle(h, view);
