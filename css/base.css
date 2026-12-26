@@ -64,7 +64,7 @@ i[class]{display:block;pointer-events:none}
 
 .hints{display:flex;gap:12px;color:var(--dim)}
 .hints i{display:none!important}
-.hints,.lit{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+.hints{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 [data-hand=pad] .hints b{display:none}
 [data-hand=pad] .hints i{display:inline!important}
 [data-touch=true] .hints{display:none}
