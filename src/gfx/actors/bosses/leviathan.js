@@ -1,81 +1,142 @@
 import { art } from '../../core/atlas.js';
 import { rgba, color } from '../../core/batch.js';
 import { actor, effect } from '../../registry.js';
-import { FOAM, SPARK, FIRE as EMBERS } from '../../fx/effects.js';
+import { FOAM, SPARK, CYAN } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris, flotsam, slick } from '../../fx/combat.js';
-import { lost } from '../common.js';
 import { lightningAt } from '../../../timeline.js';
+import { LEVIATHAN_BERTHS } from '../../../sim/bosses/leviathan.js';
 
 const STEAM = 60;
-const KEEL = -11;
-const HULL = art('bosses/leviathan');
-const LIGHTS = art('bosses/leviathan_lights');
-const PORTS = art('bosses/leviathan_ports');
-const GATE = art('bosses/leviathan_gate');
+const LENGTH = 1060;
+const PARTS = [
+  ['stern', 0, -14, 232],
+  ['aft', 233, 232, 490],
+  ['cross', 491, 490, 562],
+  ['fore', 563, 562, 736],
+  ['bow', 737, 736, 1066],
+].map(([name, anchor, from, to]) => ({ name, sprite: art('bosses/leviathan_' + name), anchor, from, to }));
 const HEART = art('bosses/leviathan_heart');
 const ARC = art('bosses/leviathan_arc');
 const STORM_GLOW = art('bosses/leviathan_storm');
-const WRECK = art('bosses/leviathan_wreck');
 const RUIN = art('bosses/leviathan_ruin');
 const FLAME = art('bosses/leviathan_fire');
 const RADAR = art('bosses/leviathan_radar');
+const SINK = art('bosses/leviathan_sink');
 
-const STATE = ['intact', 'hurt', 'ruin'];
-const HEART_AT = [0, -11];
-const STEM = [131, -11];
-const FUNNELS = [[-124, -41], [-104, -41]];
-const LENSES = [[-19, 11], [19, 11]];
-const TUBES = [[-48, 34], [48, 34]];
-const QUAY = [-44, -32, -20, -8, 4, 16, 28, 40];
+const HEART_AT = 778;
+const PIVOT = 880;
+const CRACK = 0.6;
+const ROLL = 5.6;
+const SLIDE = 290;
+const LISTS = 0.22;
+const QUAY = 802;
+const BRIDGE = 500;
+const FUNNELS = [[-30, 158], [-30, 183]];
+const LENSES = [[-74, 127], [78, 127]];
+const TUBES = [[-48, 494], [48, 494]];
+const AERIALS = [[38, 172, 1], [41, 839, 3]];
 const EARTHS = [[-48, -16], [48, -16], [-51, 13], [51, 13]];
+const SCREWS = [-52, -20, 20, 52];
+const BAYS = [...Array(17).keys()].filter(bay => bay % 5 !== 3 && bay !== 8);
+const SIDES = [[0, 50], [5, 64], [14, 74], [26, 80], [118, 80], [130, 100], [498, 100], [502, 140], [540, 140], [554, 100], [880, 100], [930, 96], [975, 84],
+  [1012, 64], [1038, 42], [1052, 22], [1060, 5]];
 const FIRES = [
   [],
-  [[-124, -43, 0], [-74, 18, 0], [-121, 0, 1], [46, -52, 0], [72, 12, 1]],
-  [
-    [-124, -43, 0], [-74, 18, 0], [-121, 0, 1], [46, -52, 0], [72, 12, 1], [-10, -52, 0], [-104, -43, 0], [104, -8, 0], [-100, 14, 1], [114, -24, 1],
-    [90, 12, 0],
-  ],
+  [[-30, 150, 0], [40, 176, 0], [-62, 108, 1], [20, 66, 1]],
+  [[-52, 512, 0], [30, 516, 0], [-118, 520, 1], [122, 512, 0], [86, 524, 1]],
 ];
-const WOUNDS = [
-  [],
-  [[40, -56, 2], [-124, -41, 1], [-72, 27, 2], [-121, 2, 1], [72, 13, 0]],
-  [[-8, -43, 2], [120, -18, 2], [-104, -41, 1], [104, -6, 1], [-100, 16, 0], [90, 14, 1]],
-];
-const PIECES = [
-  ['west', -30, 26, -3, 6, 0.6, 1.5], ['east', 30, 26, 4, 7, 0.8, 1.5], ['north', 0, -31, 1, -5, 1.1, 1.8], ['stern', -110, 0, -9, 2, 1.5, 2],
-  ['bow', 96, 0, 12, -2, 1.9, 2.1],
-];
-const INRUSH = [[0, 16, 0, -1], [-56, -15, 1, 0], [56, -15, -1, 0]];
-const BAYS = [...Array(17).keys()].filter(bay => bay % 5 !== 3 && bay !== 8);
-const SODIUM = color('#ffa860'), COLD = color('#cfe0e8'), BEAM = color('#cfe8da'), STORM = color('#8ff0c4'),
-  VOID = color('#8a3cff'), RED = color('#ff5548'), REFLECT = color('#e88a3a');
+const HURTS = [[0.26, 41, 840, 0], [0.2, -84, 786, 0], [0.14, -40, 824, 1], [0.09, 86, 700, 0], [0.05, 84, 770, 1]];
+const SODIUM = color('#ffa860'), COLD = color('#cfe0e8'), BEAM = color('#cfe8da'), STORM = color('#8ff0c4'), VOID = color('#8a3cff'), RED = color('#ff5548'),
+  REFLECT = color('#e88a3a'), STRUCK = color('#fff0d8'), BELLY = color('#96302c'), BOOT = color('#3c1a26'), SEA = color('#1c4a5a'), SPRAY = color('#bfe4d8');
 const memo = new WeakMap();
 
-const flank = sx => (sx <= 56 ? 31 : sx <= 78 ? 31 - (sx - 56) * 0.14 : sx <= 96 ? 28 - (sx - 78) * 0.44 : 20 - (sx - 96) * 0.75);
-const ported = sx => Math.abs(sx) >= 26 && (sx < 28 || sx > 56) && (sx > -57 || sx < -29);
+const beam = s => {
+  for (let i = 1; i < SIDES.length; i++)
+    if (s <= SIDES[i][0]) {
+      const [a, wa] = SIDES[i - 1], [b, wb] = SIDES[i];
+      return wa + ((wb - wa) * (s - a)) / (b - a);
+    }
+  return 0;
+};
 
 function recall(b, view) {
   let m = memo.get(b);
-  if (!m) memo.set(b, (m = { phase: 1, since: -9, bursts: [], wave: 0, arc: null, arcAt: 0, strike: 0 }));
+  if (!m) memo.set(b, (m = { phase: 1, since: -9, bursts: [], crew: new Map(), arc: null, arcAt: 0, along: b.along / 2, rate: 0 }));
   if (m.phase !== b.phase) {
     m.phase = b.phase;
     m.since = view.time;
-    WOUNDS[b.phase - 1].forEach(([dx, dy, size], i) => m.bursts.push({ at: view.time + i * 0.14, dx, dy, size }));
+    FIRES[b.phase - 1].forEach(([dx, s, small], i) => m.bursts.push({ at: view.time + 0.1 + i * 0.16, dx, s, size: small ? 1 : 2 }));
   }
+  const along = b.along / 2;
+  if (view.dt > 0) m.rate = (along - m.along) / view.dt;
+  m.along = along;
   return m;
 }
 
-function wounds(m, at, view) {
-  m.bursts = m.bursts.filter(w => {
-    if (view.time < w.at) return true;
-    blast(view, at.x + w.dx, at.y + w.dy, w.size);
-    debris(view, at.x + w.dx, at.y + w.dy, 3 + w.size * 3, 110);
-    return false;
-  });
+function hull(b, m, ship, view) {
+  const { sea } = view, lit = b.phase === 3 ? 'dim' : 'lights', since = view.time - m.since;
+  let dark = b.age < 1.7 || (b.phase > 1 && since < 0.7 && Math.floor(since * 19) % 3 === 0);
+  if (b.phase === 3 && since > 1.1 && Math.floor(view.time * 7.3) % 9 === 0) dark = true;
+  for (const part of PARTS) {
+    const top = ship.y(part.to), low = ship.y(part.from);
+    if (low < -4 || top > 454) continue;
+    const y = ship.y(part.anchor);
+    sea.vessel(part.sprite, part.sprite.tag(part.name === 'cross' && b.phase === 3 && since > 0.3 ? 'wreck' : 'intact')[0], ship.x, y, { wake: 0, reach: 0, wash: 0.8 });
+    if (dark || (part.name === 'stern' && b.phase > 1)) continue;
+    const tag = b.age < 2.5 || (b.phase === 1 && b.age < 2.9 && Math.floor(b.age * 22) % 2) ? 'dim' : part.name === 'cross' && b.phase === 3 ? null : lit;
+    if (tag) sea.glow.frame(part.sprite, part.sprite.glow[part.sprite.tag(tag)[0]], ship.x, y);
+  }
 }
 
-function heart(b, m, at, view) {
-  const x = at.x + HEART_AT[0], y = at.y + HEART_AT[1], t = view.time, { sea, light, fx } = view;
+function heel(k, x, at, along, view) {
+  const { sea, fx } = view, red = 1 + Math.round(2 * k), t = view.time;
+  for (let py = 0; py < 450; py++) {
+    const s = along + at(along) - py, half = s > 2 && s < LENGTH - 2 ? Math.round(beam(s)) : 0;
+    if (!half) continue;
+    const lap = Math.round(k * (2.5 + 2 * Math.sin(s * 0.11 + t * 2.1) + 1.2 * Math.sin(s * 0.37 - t * 3.4)));
+    sea.surface.rect(x + half + 1, py, red, 1, BELLY);
+    sea.surface.rect(x + half + 1 + red, py, 1, 1, BOOT);
+    if (lap < 1) continue;
+    sea.surface.rect(x - half - 1, py, lap, 1, SEA, 190);
+    if ((Math.floor(s) * 7 + Math.floor(t * 6)) % 5 === 0) sea.surface.rect(x - half - 1 + lap, py, 1, 1, SPRAY, 200);
+  }
+  for (let i = 0; i < 3; i++) {
+    const py = fx.random(450), s = along + at(along) - py;
+    if (s > 2 && s < LENGTH - 2) sea.splat(x - beam(s) - 3, py, 2, fx.random(2, 5), { foam: 0.5 * view.dt * 30, air: 0.4 * view.dt * 30 });
+  }
+}
+
+function lamps(b, ship, view) {
+  const { light } = view;
+  if (b.age < 2.5) return;
+  const glow = (dx, s, radius, tint, power) => {
+    const y = ship.y(s);
+    if (y > -radius && y < 450 + radius) light.add(ship.x + dx, y, radius, tint, power);
+  };
+  if (b.phase === 1) {
+    for (let dx = -84; dx <= 84; dx += 42) glow(dx, 199, 20, SODIUM, 0.3);
+    for (const dx of [-60, 0, 60]) glow(dx, 122, 22, SODIUM, 0.26);
+  }
+  if (b.phase < 3) for (let dx = -60; dx <= 60; dx += 40) glow(dx, 528, 19, SODIUM, 0.32);
+  for (let s = 250; s < 740; s += 56) {
+    glow(-75, s, 15, COLD, 0.22);
+    glow(75, s + 28, 15, COLD, 0.22);
+  }
+  if (b.phase === 3) return;
+  for (let dx = -44; dx <= 44; dx += 22) glow(dx, QUAY - 4, 19, SODIUM, 0.34);
+  glow(41, 826, 30, SODIUM, 0.3);
+}
+
+function aerials(b, ship, view) {
+  for (const [dx, s, until] of AERIALS) {
+    const y = ship.y(s);
+    if (b.phase <= until && y > -12 && y < 462) view.sea.surface.sprite(RADAR, RADAR.at(view.time, 'turn'), ship.x + dx, y);
+  }
+}
+
+function heart(b, m, ship, view) {
+  const x = ship.x, y = ship.y(HEART_AT), t = view.time, { sea, light, fx } = view;
+  if (y < -60 || y > 510) return;
   if (b.phase < 3 || b.core < 0.12) {
     const beat = b.phase === 1 ? 2.6 : b.phase === 2 ? 1.4 : 0.3, k = (t % beat) / beat;
     const pulse = Math.max(0, 1 - k * 3.2) + Math.max(0, 1 - Math.abs(k - 0.2) * 8) * 0.6;
@@ -84,8 +145,7 @@ function heart(b, m, at, view) {
     return;
   }
   if (b.core < 1) {
-    const [from, to] = HEART.tag('rise'),
-      frame = from + Math.min(to - from, Math.floor(((b.core - 0.12) / 0.88) * (to - from + 1)));
+    const [from, to] = HEART.tag('rise'), frame = from + Math.min(to - from, Math.floor(((b.core - 0.12) / 0.88) * (to - from + 1)));
     sea.under.sprite(STORM_GLOW, 0, x, y, 0, rgba(255, 255, 255, 255 * b.core));
     sea.vessel(HEART, frame, x, y, { wake: 0, wash: 0.3, reach: 0.5 });
     sea.splat(x, y, 18, 17, { ring: 4, foam: 0.5, up: 0.12, air: 0.4 });
@@ -118,76 +178,60 @@ function heart(b, m, at, view) {
   }
 }
 
-function harbour(b, at, view) {
-  if (b.phase === 3 || b.age < 2.9) return;
+function harbour(b, ship, view) {
+  const y = ship.y(QUAY) + 8;
+  if (b.phase === 3 || b.age < 2.9 || y < 0 || y > 450) return;
   const t = view.time, { glow } = view.sea;
-  for (const bay of BAYS) {
-    if (b.phase === 2 && bay > 11) continue;
-    const x = at.x - 48 + bay * 6;
+  for (const bay of BAYS)
     for (let row = 0; row < 5; row++) {
       if ((bay * 7 + row * 3 + Math.floor(t * 5 + bay * 0.37)) % 4 > 1) continue;
-      glow.rect(x + ((row + Math.floor(t * 3 + bay)) % 3) - 1, at.y - 24 + row * 2, row < 2 ? 2 : 1, 1, REFLECT, 190 - row * 34);
+      glow.rect(ship.x - 48 + bay * 6 + ((row + Math.floor(t * 3 + bay)) % 3) - 1, y + row * 2, row < 2 ? 2 : 1, 1, REFLECT, 190 - row * 34);
+    }
+}
+
+function tells(b, ship, view) {
+  const { light, sea } = view;
+  if (b.age < 3.4) return;
+  if (b.phase === 1) {
+    const lead = b.fireAt - b.age;
+    if (lead > 0 && lead < 0.6) {
+      const k = 1 - lead / 0.6;
+      light.add(ship.x, ship.y(34), 26 + k * 20, SODIUM, 0.5 + k * 0.5);
+      for (const dx of [-12, -4, 4, 12]) sea.glow.rect(ship.x + dx, ship.y(31), 1, 1, SODIUM);
+    }
+  } else {
+    const lead = b.voidAt - b.age;
+    if (lead > 0 && lead < 0.6) {
+      const k = 1 - lead / 0.6;
+      light.add(ship.x, b.phase === 2 ? ship.y(BRIDGE - 5) : ship.y(HEART_AT - 14), 30 + k * 22, VOID, 0.5 + k * 0.5);
     }
   }
-}
-
-function gate(b, at, view) {
-  const { sea, light } = view, lead = (b.phase === 1 ? b.fireAt : b.voidAt) - b.age;
-  let frame = GATE.tag('shut')[0];
-  if (b.phase === 3) {
-    const [from, to] = GATE.tag('open');
-    frame = from + Math.min(to - from, Math.floor(b.core * (to - from + 1)));
-  } else if (b.age > 3.4 && lead > 0 && lead < 0.6) frame = GATE.tag('hot')[0];
-  sea.surface.sprite(GATE, frame, at.x, at.y);
-  if (GATE.glow[frame]) sea.glow.frame(GATE, GATE.glow[frame], at.x, at.y);
-  if (b.age > 3.4 && lead > 0 && lead < 0.6)
-    light.add(at.x, at.y + (b.phase === 3 ? 20 : 33), 30 + (1 - lead / 0.6) * 22, b.phase === 1 ? SODIUM : VOID, 0.5 + (1 - lead / 0.6) * 0.5);
-}
-
-function ports(b, at, view) {
-  const desperate = b.phase === 3 && b.guard, open = desperate ? 1 : b.broadside, { sea, light } = view;
-  if (open < 0.05) return;
-  for (const [tag, side] of [['west', -1], ['east', 1]]) {
-    const [first] = PORTS.tag(tag), salvo = b.wallAt - b.age, second = b.wallRowAt - b.age, curtain = b.curtainAt - b.age;
-    const hot =
-      open >= 1 &&
-      (desperate
-        ? curtain < 0.4
-        : (salvo > 0 && salvo < 0.75 && -b.broadsideSide === side) || (second > 0 && second < 0.5 && b.broadsideSide === side));
-    const lead = desperate ? curtain : -b.broadsideSide === side ? salvo : second;
-    const frame = first + (hot ? (lead < 0.3 ? 4 : 3) : open >= 1 ? 2 : open > 0.5 ? 1 : 0);
-    sea.surface.sprite(PORTS, frame, at.x, at.y);
-    if (PORTS.glow[frame]) sea.glow.frame(PORTS, PORTS.glow[frame], at.x, at.y);
-    if (hot)
-      for (let sx = side < 0 ? -126 : 34; sx <= (side < 0 ? -30 : 112); sx += 32)
-        light.add(at.x + sx, at.y + flank(sx) + 6, 30, SODIUM, lead < 0.3 ? 1 : 0.6);
+  if (b.phase === 2) {
+    const salvo = b.wallAt - b.age, second = b.wallRowAt - b.age;
+    for (const side of [-1, 1]) {
+      const lead = -b.broadsideSide === side ? salvo : second;
+      if (b.broadside < 1 || !(lead > 0 && lead < (lead === salvo ? 0.75 : 0.5))) continue;
+      for (let dx = 20; dx <= 132; dx += 28) light.add(ship.x + side * dx, ship.y(BRIDGE - 6), 26, SODIUM, lead < 0.3 ? 1 : 0.6);
+    }
+    const lead = b.torpedoAt - b.age;
+    if (lead > 0 && lead < 0.75 && view.time % 0.14 > 0.07)
+      for (const [dx, s] of TUBES) {
+        sea.glow.rect(ship.x + dx - 1, ship.y(s), 3, 2, RED);
+        light.add(ship.x + dx, ship.y(s), 20, RED, 0.8);
+      }
+  }
+  if (b.phase === 3 && b.guard) {
+    const lead = b.curtainAt - b.age;
+    if (lead < 0.4) for (let dx = -120; dx <= 120; dx += 40) light.add(ship.x + dx, 30, 34, STORM, lead < 0.15 ? 0.9 : 0.5);
   }
 }
 
-function lights(b, m, at, view) {
-  const t = view.time, since = t - m.since, { sea, light } = view;
-  let tag = b.phase === 3 ? 'ruin' : b.phase === 2 ? 'hurt' : b.age < 1.7 ? null : b.age < 2.5 ? 'dim' : 'on';
-  if (b.phase === 1 && b.age >= 2.5 && b.age < 2.9 && Math.floor(b.age * 22) % 2) tag = 'dim';
-  if (b.phase > 1 && since < (b.phase === 3 ? 1.1 : 0.5) && ((b.phase === 3 && since < 0.7) || Math.floor(since * 19) % 3)) tag = null;
-  if (b.phase === 3 && since > 1.1 && Math.floor(t * 7.3) % 9 === 0) tag = null;
-  if (!tag) return;
-  sea.glow.frame(LIGHTS, LIGHTS.glow[LIGHTS.tag(tag)[0]], at.x, at.y);
-  if (tag === 'dim' || tag === 'ruin') return;
-  for (const sx of QUAY) if (b.phase === 1 || sx < 24) light.add(at.x + sx, at.y - 26, 19, SODIUM, 0.36);
-  for (let sx = -156; sx < 56; sx += 44) light.add(at.x + sx, at.y + 23, 17, COLD, 0.26);
-  light.add(at.x + 40, at.y - 42, b.phase === 1 ? 34 : 20, SODIUM, 0.34);
-  light.add(at.x - 140, at.y - 30, 44, SODIUM, 0.2);
-  light.add(at.x + STEM[0] - 3, at.y + STEM[1], 13, COLD, 0.5);
-  if (b.phase === 1 && t % 1.6 < 0.22) light.add(at.x + 40, at.y - 71, 14, RED, 0.9);
-}
-
-function searchlights(b, at, view) {
-  if (b.phase === 3 || b.age < 2) return;
+function searchlights(b, ship, view) {
+  if (b.phase !== 1 || b.age < 2) return;
   const p = view.game.player, px = view.px(p.x), py = view.px(p.y);
-  LENSES.forEach(([dx, dy], i) => {
+  LENSES.forEach(([dx, s], i) => {
     if (b.age < 2 + i * 0.45) return;
-    const x = at.x + dx, y = at.y + dy, want = Math.atan2(py - y, px - x),
-      angle = want + (i ? -1 : 1) * (0.3 + 0.26 * Math.sin(b.age * 0.7 + i * 2.4));
+    const x = ship.x + dx, y = ship.y(s), want = Math.atan2(py - y, px - x), angle = want + (i ? -1 : 1) * (0.3 + 0.26 * Math.sin(b.age * 0.7 + i * 2.4));
     const far = Math.min(250, Math.hypot(px - x, py - y) * 1.04);
     for (let n = 1; n <= 6; n++) view.light.add(x + (Math.cos(angle) * n * far) / 7.5, y + (Math.sin(angle) * n * far) / 7.5, 9 + n * 4, BEAM, 0.6);
     view.light.add(x + Math.cos(angle) * far, y + Math.sin(angle) * far, 40, BEAM, 0.9);
@@ -195,11 +239,13 @@ function searchlights(b, at, view) {
   });
 }
 
-function ruins(b, at, view) {
+function ruins(b, m, ship, view) {
   const { sea, fx, light } = view;
+  for (const e of view.game.enemies) if (e.parentId === b.id && e.type === 'hullTurret') m.crew.set(e.id, e);
   let n = 0;
-  for (const { x, y } of lost(b, at, view.game)) {
-    const frame = n++ % RUIN.length;
+  for (const e of m.crew.values()) {
+    const frame = n++ % RUIN.length, x = ship.x + Math.round(e.ox / 2), y = ship.y(LEVIATHAN_BERTHS[1] / 2 - e.home / 2);
+    if (!e.dead || y < -20 || y > 470) continue;
     sea.surface.sprite(RUIN, frame, x, y);
     sea.glow.frame(RUIN, RUIN.glow[frame], x, y);
     light.add(x, y, 22, SODIUM, 0.3 + 0.1 * Math.sin(view.time * 13 + n));
@@ -207,178 +253,245 @@ function ruins(b, at, view) {
   }
 }
 
-function burning(b, at, view) {
-  const { sea, fx, light } = view, t = view.time;
-  FIRES[b.phase - 1].forEach(([dx, dy, small], i) => {
-    const frame = FLAME.at(t + i * 0.37, small ? 'small' : 'big');
-    sea.glow.frame(FLAME, FLAME.glow[frame], at.x + dx, at.y + dy);
-    if (!small) light.add(at.x + dx, at.y + dy, 26, SODIUM, 0.38 + 0.12 * Math.sin(t * 17 + i * 2));
-    if (fx.random() < view.dt * (small ? 2.2 : 4.5)) smoulder(view, at.x + dx + fx.random(-2, 2), at.y + dy - 3, small, true);
+function burning(b, m, ship, view) {
+  const { sea, fx, light } = view, t = view.time, hp = b.hp / b.maxHp;
+  const flame = (dx, s, small, i) => {
+    const x = ship.x + dx, y = ship.y(s);
+    if (y < -10 || y > 460) return;
+    sea.glow.frame(FLAME, FLAME.glow[FLAME.at(t + i * 0.37, small ? 'small' : 'big')], x, y);
+    if (!small) light.add(x, y, 26, SODIUM, 0.38 + 0.12 * Math.sin(t * 17 + i * 2));
+    if (fx.random() < view.dt * (small ? 1.6 : 3.2)) smoulder(view, x + fx.random(-2, 2), y - 3, small, true);
+  };
+  for (let phase = 1; phase < b.phase; phase++) FIRES[phase].forEach(([dx, s, small], i) => flame(dx, s, small, i + phase * 5));
+  HURTS.forEach(([below, dx, s, small], i) => {
+    if (hp >= below) return;
+    if (!m['hurt' + i]) {
+      m['hurt' + i] = true;
+      m.bursts.push({ at: t, dx, s, size: small ? 1 : 2 });
+    }
+    flame(dx, s, small, i + 20);
+  });
+  m.bursts = m.bursts.filter(w => {
+    if (t < w.at) return true;
+    const x = ship.x + w.dx, y = ship.y(w.s);
+    if (y > -30 && y < 480) {
+      blast(view, x, y, w.size);
+      debris(view, x, y, 3 + w.size * 3, 110);
+    }
+    return false;
   });
 }
 
-function funnels(b, at, view) {
+function funnels(b, ship, view) {
   const { fx } = view;
-  FUNNELS.forEach(([dx, dy], i) => {
-    if (b.phase > 1 + i) return;
-    if (fx.random() < view.dt * 7) smoulder(view, at.x + dx + fx.random(-3, 3), at.y + dy + fx.random(-2, 2), false, true);
-  });
+  if (b.phase > 1) return;
+  for (const [dx, s] of FUNNELS) {
+    const y = ship.y(s);
+    if (y > -8 && y < 460 && fx.random() < view.dt * 7) smoulder(view, ship.x + dx + fx.random(-3, 3), y + fx.random(-2, 2), false, true);
+  }
 }
 
-function bow(b, m, at, view) {
-  const { sea, fx } = view, x = at.x + STEM[0], y = at.y + STEM[1], k = view.dt * 30;
-  sea.splat(x + 3, y, 5, 6, { up: 0.26 * k, foam: 0.8 * k, air: 0.5 * k });
+function wake(b, m, ship, view) {
+  const { sea, fx } = view, k = view.dt * 30, stern = ship.y(0) + 8, way = Math.min(2.2, (STEAM + Math.max(0, m.rate)) / STEAM);
+  if (stern > -30 && stern < 470) {
+    for (const dx of SCREWS) {
+      sea.splat(ship.x + dx + fx.random(-5, 5), stern + fx.random(0, 9), fx.random(4, 7), fx.random(3, 6), { foam: 0.55 * k * way, air: 0.6 * k, up: 0.1 * k });
+      if (fx.random() < view.dt * 22 * way)
+        fx.particle(ship.x + dx + fx.random(-6, 6), stern + fx.random(-1, 4), fx.random(-16, 16), fx.random(20, 70), fx.random(0.3, 0.7), FOAM, { drag: 1.4, sea: true });
+    }
+    for (const side of [-1, 1]) sea.splat(ship.x + side * (60 + fx.random(0, 10)), stern - 8 + fx.random(0, 6), 3, 4, { foam: 0.5 * k * way, up: 0.05 * k, air: 0.3 * k });
+  }
+  for (let i = 0; i < 6; i++) {
+    const s = m.along - 327 + fx.random(0, 450);
+    if (s < 4 || s > LENGTH - 2) continue;
+    const side = fx.random() < 0.5 ? -1 : 1, bow = s > 880;
+    sea.splat(ship.x + side * (beam(s) + 3 + fx.random(0, 3)), ship.y(s), bow ? 4 : 2, bow ? 4 : fx.random(2, 5), {
+      foam: (bow ? 0.7 : fx.random() < 0.35 ? 0.3 : 0) * k * way,
+      air: (bow ? 0.5 : 0.3) * k,
+      up: (bow ? 0.14 : 0.03) * k,
+    });
+  }
   for (const side of [-1, 1]) {
-    const back = fx.random(4, 46);
-    sea.splat(x - back, y + side * (4 + back * 0.58), 3, 3, { foam: 0.5 * k, up: 0.06 * k, air: 0.2 * k });
+    const y = ship.y(556);
+    if (y > -10 && y < 460) sea.splat(ship.x + side * (112 + fx.random(0, 26)), y - fx.random(0, 4), 4, 3, { foam: 0.5 * k * way, air: 0.4 * k, up: 0.08 * k });
   }
-  if (fx.random() < view.dt * 26)
-    fx.particle(x - fx.random(0, 10), y + fx.random(-6, 6), fx.random(-60, -24), fx.random(-26, 26), fx.random(0.25, 0.6), FOAM, { drag: 1.2 });
-  const aft = fx.random(-160, 110);
-  sea.splat(at.x + aft, at.y + flank(Math.max(56, aft)) + fx.random(6, 12), fx.random(2, 5), 2, {
-    air: 0.3 * k,
-    foam: fx.random() < 0.3 ? 0.2 * k : 0,
-    up: 0.03 * k,
-  });
-  const swell = sea.at(x, y).h;
-  if (swell > m.wave + 0.25 && view.time > (m.broke || 0) + 1.3 && swell > 0.5) {
-    m.broke = view.time;
-    fx.breaker(x - 2, y + 1);
-    for (let i = 0; i < 26; i++)
-      fx.particle(x - fx.random(0, 12), y + fx.random(-9, 9), fx.random(-118, -30), fx.random(-46, 46), fx.random(0.45, 1), FOAM, {
-        size: fx.random() < 0.35 ? 2 : 1,
-        drag: 1.5,
-      });
-  }
-  m.wave = swell;
-}
-
-function tubes(b, at, view) {
-  const lead = b.torpedoAt - b.age;
-  if (b.phase !== 2 || lead < 0 || lead > 0.75 || view.time % 0.14 < 0.07) return;
-  for (const [dx, dy] of TUBES) {
-    view.sea.glow.rect(at.x + dx - 1, at.y + dy, 3, 2, RED);
-    view.light.add(at.x + dx, at.y + dy, 20, RED, 0.8);
+  const stem = ship.y(LENGTH);
+  if (stem > -20 && stem < 460) sea.splat(ship.x, stem - 3, 6, 5, { up: 0.26 * k, foam: 0.8 * k, air: 0.5 * k });
+  if (b.phase > 1 && fx.random() < view.dt * 2.5) {
+    const s = b.phase === 2 ? fx.random(20, 190) : fx.random(480, 560), y = ship.y(s);
+    if (y > 0 && y < 450) sea.splat(ship.x + (fx.random() < 0.5 ? -1 : 1) * (beam(s) + fx.random(4, 14)), y, fx.random(5, 9), fx.random(6, 12), { oil: 0.7 });
   }
 }
 
 actor('boss:LEVIATHAN', (b, view) => {
-  view.steer(0, STEAM);
-  const m = recall(b, view), x = view.px(b.x), y = view.px(b.y), frame = HULL.tag(STATE[b.phase - 1])[0];
-  const flash = b.flash > 0.04 ? rgba(255, 250, 232, Math.min(1, b.flash) * 30) : 0;
-  const bob = view.sea.vessel(HULL, frame, x, y + KEEL, { wake: 0, reach: 0.25, flash });
-  const at = { x, y: y + bob.y };
-  view.mounts.set(b.id, at);
-  heart(b, m, at, view);
-  gate(b, at, view);
-  ports(b, at, view);
-  ruins(b, at, view);
-  if (b.phase < 3) view.sea.surface.sprite(RADAR, RADAR.at(view.time, 'turn'), at.x - 45, at.y - 58);
-  lights(b, m, at, view);
-  harbour(b, at, view);
-  burning(b, at, view);
-  funnels(b, at, view);
-  searchlights(b, at, view);
-  tubes(b, at, view);
-  bow(b, m, at, view);
-  wounds(m, at, view);
+  const m = recall(b, view), x = view.px(b.x), y = view.px(b.y), ship = { x, y: s => y - Math.round(s - m.along) };
+  view.steer(STEAM + Math.max(0, m.rate), 0);
+  view.mounts.set(b.id, { x, y });
+  hull(b, m, ship, view);
+  if (b.phase === 3 && b.hp < b.maxHp * LISTS) heel(1 - b.hp / (b.maxHp * LISTS), x, ship.y, m.along, view);
+  heart(b, m, ship, view);
+  ruins(b, m, ship, view);
+  aerials(b, ship, view);
+  lamps(b, ship, view);
+  harbour(b, ship, view);
+  burning(b, m, ship, view);
+  funnels(b, ship, view);
+  searchlights(b, ship, view);
+  tells(b, ship, view);
+  wake(b, m, ship, view);
 });
+
+for (const type of ['bossCoreHit', 'bossArmorHit'])
+  effect(type, (e, view, x, y) => {
+    if (view.game.boss?.leviathan) view.light.flash(x, y, 24, STRUCK, 0.09, 0.9);
+  });
 
 effect('broadside', (e, view) => {
   const b = view.game.boss, at = b && view.mounts.get(b.id);
   if (!at) return;
-  for (let sx = -159; sx <= 112; sx += 11) {
-    if (!ported(sx) || sx * e.value < 0) continue;
-    const x = at.x + sx, y = at.y + flank(sx) + 9;
-    view.fx.burst(x, y, 2, 46, 0.22, SPARK);
-    if (view.fx.random() < 0.4) smoulder(view, x, y + 2, true, true);
+  const y = at.y - (BRIDGE - 8 - b.along / 2);
+  for (let dx = 6; dx <= 128; dx += 11) {
+    view.fx.burst(at.x + e.value * dx, y, 2, 46, 0.22, SPARK);
+    if (view.fx.random() < 0.4) smoulder(view, at.x + e.value * dx, y + 2, true, true);
   }
-  view.light.flash(at.x + e.value * 70, at.y + 34, 110, '#ffb070', 0.2, 1);
+  view.light.flash(at.x + e.value * 70, y, 110, '#ffb070', 0.2, 1);
 });
 
 effect('torpedoLaunch', (e, view) => {
   const b = view.game.boss, at = b && b.leviathan && view.mounts.get(b.id);
-  if (at) for (const [dx, dy] of TUBES) splash(view, at.x + dx, at.y + dy + 4, 1);
+  if (at) for (const [dx, s] of TUBES) splash(view, at.x + dx, at.y - (s - 6 - b.along / 2), 1);
 });
 
-effect('coreExposed', (e, view, x, y) => {
-  const hx = x + HEART_AT[0], hy = y + HEART_AT[1];
-  view.fx.ring(hx, hy, { from: 6, to: 30, life: 1.1, foam: 1, up: 0.3, width: 5 });
-  view.light.flash(hx, hy, 150, STORM, 1.2, 1.4);
+effect('coreExposed', (e, view) => {
+  view.fx.after(1.1, v => {
+    const b = v.game.boss, at = b && b.leviathan && v.mounts.get(b.id);
+    if (!at) return;
+    const hy = at.y - (HEART_AT - b.along / 2);
+    v.fx.ring(at.x, hy, { from: 6, to: 30, life: 1.1, foam: 1, up: 0.3, width: 5 });
+    v.light.flash(at.x, hy, 150, STORM, 1.2, 1.4);
+  });
 });
+
+function overload(view, x, hy, k) {
+  const { sea, light, fx } = view, n = Math.floor(view.time * 24) % 8;
+  sea.under.sprite(STORM_GLOW, 2, x, hy);
+  sea.vessel(HEART, HEART.at(view.time * 2, 'open'), x, hy, { wake: 0, wash: 0.3, reach: 0.5 });
+  sea.glow.frame(ARC, ARC.glow[n], x, hy);
+  light.add(x, hy, 90 + 110 * k, STORM, 0.8 + k);
+  if (fx.random() < view.dt * 30) fx.burst(x + EARTHS[n % 4][0], hy + EARTHS[n % 4][1], 4, 90, 0.3, SPARK);
+}
+
+function crack(view, x, hy) {
+  const { fx, light } = view;
+  blast(view, x, hy, 2);
+  blast(view, x - 62, hy + 6, 1);
+  blast(view, x + 62, hy - 4, 1);
+  splash(view, x, hy, 2);
+  light.flash(x, hy, 260, STORM, 1.1, 2);
+  fx.ring(x, hy, { from: 14, to: 170, life: 1.6, foam: 0.8, up: 0.3, width: 6 });
+  fx.burst(x, hy, 46, 300, 1, CYAN, { drag: 1.3 });
+  slick(view, x, hy + 34, 2, 8);
+}
+
+function release(view, x, hy, g) {
+  const { sea, light, fx } = view;
+  sea.under.sprite(STORM_GLOW, 0, x, hy + Math.round(g * 12), 0, rgba(255, 255, 255, 255 * (1 - g)));
+  light.add(x, hy, 100 + 150 * g, STORM, 0.7 * (1 - g) * (Math.floor(view.time * 17) % 3 ? 1 : 0.5));
+  if (fx.random() > view.dt * 10 * (1 - g)) return;
+  const a = fx.random(6.28), r = 30 + 150 * g, ax = x + Math.cos(a) * r, ay = hy + Math.sin(a) * r * 0.8;
+  light.flash(ax, ay, 30, STORM, 0.15, 0.5);
+  fx.burst(ax, ay, 3, 60, 0.25, CYAN);
+}
+
+function afterpart(view, x, at, t) {
+  const { sea, fx } = view, broke = t >= CRACK, k = Math.max(0, Math.min(1, (t - CRACK - 0.1) / 2.8)), front = broke ? 420 + 330 * k * k * (3 - 2 * k) : -99;
+  for (const part of PARTS) {
+    const top = at(part.to), low = at(part.from);
+    if ((broke && part.name === 'bow') || low < -4 || top > 454) continue;
+    const frame = part.sprite.tag(part.name === 'cross' ? 'wreck' : 'intact')[0], y = at(part.anchor);
+    if (front <= part.from) {
+      sea.vessel(part.sprite, frame, x, y, { wake: 0, reach: 0, wash: 0.8 });
+      continue;
+    }
+    const cut = part.sprite.frames[frame], dry = Math.max(0, Math.min(cut.h, at(front) - top)), deep = Math.max(0, Math.min(1, (front - part.from) / 260));
+    sea.under.frame(part.sprite, cut, x + 2, y + Math.round(deep * 10), 0, rgba(120, 150, 170, 255 * (1 - deep)));
+    if (dry > 1) sea.surface.frame(part.sprite, { ...cut, h: dry }, x, y, 0, rgba(190, 180, 176));
+  }
+  if (!broke || k >= 1) return;
+  const line = at(front), n = view.dt * 30;
+  for (let i = 0; i < 5; i++)
+    sea.splat(x + fx.random(-104, 104), line + fx.random(-3, 3), fx.random(4, 9), 3, { foam: 0.7 * n, up: 0.2 * n, air: 0.6 * n });
+  if (line < 456 && fx.random() < view.dt * 40)
+    fx.particle(x + fx.random(-100, 100), line, fx.random(-14, 14), fx.random(-50, -10), fx.random(0.3, 0.6), FOAM, { fall: 120, sea: true });
+  FIRES[2].forEach(([dx, s], i) => {
+    if (s > front + 4 && at(s) < 456) sea.glow.frame(FLAME, FLAME.glow[FLAME.at(view.time + i * 0.37, 'big')], x + dx, at(s));
+  });
+}
+
+function forepart(view, state, x, at, t) {
+  const { sea, fx } = view, [first, last] = SINK.tag('roll'), u = (t - CRACK) / ROLL, y = at(PIVOT), n = view.dt * 30;
+  if (u >= 1) return false;
+  const frame = first + Math.min(last - first, Math.floor((last - first + 1) * u ** 1.15)), cut = SINK.frames[frame];
+  sea.vessel(SINK, frame, x, y, { wake: 0, reach: 0 });
+  const left = x - SINK.px + cut.ox, top = y - SINK.py + cut.oy;
+  state.spot = [left + cut.w / 2, top + cut.h / 2];
+  for (let i = 0; i < 3; i++) {
+    const side = fx.random() < 0.6;
+    sea.splat(side ? left + cut.w + fx.random(-5, 2) : left + fx.random(cut.w), side ? top + fx.random(cut.h) : top + cut.h + fx.random(-3, 3), fx.random(3, 7), fx.random(3, 6), {
+      foam: 0.6 * n,
+      up: 0.15 * n,
+      air: 0.7 * n,
+    });
+  }
+  if (u > 0.2 && u < 0.8 && fx.random() < view.dt * 60)
+    fx.particle(left + fx.random(cut.w * 0.5), top + fx.random(cut.h), fx.random(-34, -6), fx.random(10, 50), fx.random(0.3, 0.6), FOAM, { fall: 130, sea: true });
+  if (u < 0.3 && fx.random() < view.dt * 8) smoulder(view, x + fx.random(-56, 56), at(HEART_AT + 8) + fx.random(-4, 4), false, true);
+  if (u < 0.4 && fx.random() < view.dt * 3.5) blast(view, x + fx.random(-80, 80), at(fx.random(700, 860)), fx.random() < 0.3 ? 1 : 0);
+  return true;
+}
+
+function closing(view, state, x, y, c) {
+  const { sea, fx } = view, [cx, cy] = state.spot, n = view.dt * 30;
+  if (c < 0.7) {
+    const r = 30 * (1 - c / 0.7) + 6;
+    sea.under.frame(SINK, SINK.frames[SINK.tag('roll')[1]], x + 2, y + 6 + Math.round(c * 14), 0, rgba(120, 150, 170, 255 * (1 - c / 0.7)));
+    sea.splat(cx + fx.random(-6, 6), cy + fx.random(-5, 5), r, r * 0.8, { up: 0.5 * n, foam: 0.9 * n, air: n });
+    return;
+  }
+  if (!state.closed) {
+    state.closed = true;
+    splash(view, cx, cy, 2);
+    slick(view, cx - 4, cy + 8, 2, 9);
+    flotsam(view, cx, cy + 4, 4, 42);
+  }
+  if (fx.random() < view.dt * 10 * Math.max(0.12, 1 - (c - 0.7) / 2.2)) {
+    const r = fx.random(1.5, 4);
+    sea.splat(cx + fx.random(-34, 30), cy + fx.random(-26, 30), r, r, { air: 0.9, up: 0.06, foam: 0.3 });
+  }
+  if (fx.random() < view.dt * 5) sea.splat(cx + fx.random(-46, 40), cy + fx.random(-30, 40), fx.random(6, 12), fx.random(5, 10), { oil: 0.6 });
+}
 
 effect('bossDown', (e, view, x, y) => {
   if (e.value !== 4) return;
-  const cored = e.core > 0.5;
-  view.light.flash(x + HEART_AT[0], y + HEART_AT[1], 210, STORM, 0.9, 1.8);
-  view.fx.wreck({
-    x,
-    y: y + KEEL,
-    way: STEAM,
-    blown: new Set(),
-    draw(w, v) {
-      const t = w.age, { sea, fx, light } = v, r = (a, b) => fx.random(a, b);
-      w.way *= Math.exp(-v.dt / 1.6);
-      v.steer(0, w.way);
-      const ox = w.x, oy = w.y, broken = t > 0.5, ease = 1 - (1 - Math.min(1, Math.max(0, t - 0.5) / 2)) ** 2;
-      const hx = ox + HEART_AT[0], hy = oy + HEART_AT[1] - KEEL;
-      if (broken && t < 3.6) {
-        const fade = Math.max(0, 1 - (t - 0.5) / 3);
-        sea.under.sprite(HEART, HEART.tag('deep')[0], hx, hy + Math.round((t - 0.5) * 4), 0, rgba(255, 255, 255, 220 * fade));
-        light.add(hx, hy + (t - 0.5) * 4, 44, STORM, 0.4 * fade);
+  const state = { age: 0, way: STEAM, broke: false, closed: false, spot: [x, y] }, along = e.along / 2;
+  const sink = v => {
+    const t = (state.age += v.dt), pan = Math.min(1, t / 3), shift = Math.round(SLIDE * pan * pan * (3 - 2 * pan));
+    const sx = x - Math.round(26 * Math.min(1, t / 6)), at = s => y - Math.round(s - along) + shift, hy = at(HEART_AT);
+    state.way *= Math.exp(-v.dt / 1.4);
+    v.steer(state.way, 0);
+    afterpart(v, sx, at, t);
+    if (t < CRACK) heel(1, sx, at, along, v);
+    if (t < CRACK) overload(v, sx, hy, t / CRACK);
+    else {
+      if (!state.broke) {
+        state.broke = true;
+        crack(v, sx, hy);
       }
-      let afloat = false;
-      for (const [tag, cx, cy, vx, vy, start, seconds] of PIECES) {
-        const [first, last] = WRECK.tag(tag), going = (t - start) / seconds;
-        if (going >= 1) continue;
-        afloat = true;
-        const stage = Math.max(0, Math.min(last - first, Math.floor(going * (last - first + 1))));
-        const slide = tag === 'bow' && going > 0.55 ? Math.round((going - 0.55) * 22) : 0;
-        const px = ox + Math.round(vx * ease) - slide, py = oy + Math.round(vy * ease);
-        if (going > 0)
-          sea.under.sprite(WRECK, first, px + Math.round(going * 3), py + Math.round(going * 6), 0, rgba(120, 150, 170, 200 * (1 - going)));
-        sea.vessel(WRECK, first + stage, px, py, { wake: 0, wash: 0.5, reach: 0.25 });
-        light.add(px + cx, py + cy - KEEL, 40, SODIUM, 0.4 * (1 - Math.max(0, going)) * (0.8 + 0.2 * Math.sin(t * 15 + cx)));
-        if (going > 0 && !w.blown.has(tag)) {
-          w.blown.add(tag);
-          blast(v, px + cx, py + cy - KEEL, 1);
-          flotsam(v, px + cx, py + cy - KEEL, 4, 28);
-          slick(v, px + cx, py + cy - KEEL, 2, 5);
-        }
-        if (fx.random() < v.dt * 1.5 * (1 - Math.max(0, going))) blast(v, px + cx + r(-30, 30), py + cy - KEEL + r(-10, 10), 0);
-        if (going > 0) {
-          if (fx.random() < v.dt * 16)
-            sea.splat(px + cx + r(-34, 34), py + cy - KEEL + r(-12, 12), r(2, 4), 2, { air: 0.5, foam: fx.random() < 0.35 ? 0.3 : 0, up: 0.08 });
-          if (fx.random() < v.dt * 5) smoulder(v, px + cx + r(-28, 28), py + cy - KEEL + r(-12, 6), fx.random() < 0.5, true);
-          if (fx.random() < v.dt * 8)
-            fx.particle(px + cx + r(-28, 28), py + cy - KEEL + r(-10, 10), r(-20, 20), r(-50, -14), r(0.3, 0.7), EMBERS, { size: 2 });
-        }
-      }
-      if (!broken) {
-        if (cored) {
-          sea.under.sprite(STORM_GLOW, 2, hx, hy);
-          sea.vessel(HEART, HEART.at(t * 2.2, 'open'), hx, hy, { wake: 0, wash: 0.3, reach: 0.5 });
-          for (let i = 0; i < 4; i++) if (fx.random() < 0.5) sea.glow.frame(ARC, ARC.glow[i * 2 + Math.floor(r(0, 2))], hx, hy);
-          light.add(hx, hy, 120, STORM, 1);
-        }
-      } else if (!w.burst) {
-        w.burst = true;
-        blast(v, hx, hy, 2);
-        splash(v, hx, hy, 2);
-        fx.ring(hx, hy, { from: 10, to: 84, life: 1.4, foam: 0.3, up: 0.3, width: 5 });
-        light.flash(hx, hy, 240, STORM, 1.1, 2, true);
-      } else if (t < 2.6) {
-        for (const [dx, dy, ax, ay] of INRUSH) {
-          if (fx.random() > v.dt * 46) continue;
-          const spread = r(-7, 7), speed = r(50, 95);
-          fx.particle(hx + dx - ay * spread, hy + dy + ax * spread, ax * speed, ay * speed, r(0.3, 0.6), FOAM, {
-            size: fx.random() < 0.4 ? 2 : 1,
-            drag: 2,
-          });
-          sea.splat(hx + dx + ax * r(4, 30), hy + dy + ay * r(4, 22), 3, 2, { air: 0.5, foam: 0.2, up: 0.1 });
-        }
-      }
-      return afloat || t < 3.6;
-    },
-  });
+      if (t < CRACK + 2.5) release(v, sx, hy, (t - CRACK) / 2.5);
+      if (!forepart(v, state, sx, at, t)) closing(v, state, sx, at(PIVOT), t - CRACK - ROLL);
+    }
+    if (t < 8.9) v.fx.after(0, sink);
+  };
+  view.light.flash(x, y - (HEART_AT - along), 210, STORM, 0.9, 1.8);
+  view.fx.after(0, sink);
 });
