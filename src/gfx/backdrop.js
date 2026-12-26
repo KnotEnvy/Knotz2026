@@ -1,6 +1,6 @@
 import { art, arts } from './core/atlas.js';
 import { NIGHT } from './kit.js';
-import { deepen, hover, look, mount, show } from './picture.js';
+import { deepen, drift, hover, look, mount, show } from './picture.js';
 
 const LAYERS = ['sky', 'storm', 'rain', 'fleet', 'sea', 'glow', 'scud'];
 const SCENE = arts('title/scene#', LAYERS);
@@ -8,7 +8,7 @@ const FLIGHT = ['slot_wraith', 'slot_manta', 'hero_kestrel'].map(name => ({
   name,
   layers: ['trail', 'hull', 'glow'].map(layer => art('title/' + name + '#' + layer)),
 }));
-const CLEAR = 44;
+const CLEAR = 44, WIND = 2;
 
 export const margin = w => look(SCENE.sky, w).x;
 
@@ -33,7 +33,8 @@ export function backdrop(layer, w, h, { time = 0, still = false, strike = false,
   for (const name of LAYERS) {
     const sprite = SCENE[name],
       frame = lit >= 0 && (!still || name === 'glow') ? lit : name === 'sea' || name === 'glow' ? wave : 0;
-    show(layer, sprite, Math.min(frame, sprite.length - 1), view);
+    if (name === 'scud') drift(layer, sprite, 0, view, Math.floor(clock * WIND));
+    else show(layer, sprite, Math.min(frame, sprite.length - 1), view);
   }
   deepen(layer, SCENE.sea, wave, view, h);
   if (away)
