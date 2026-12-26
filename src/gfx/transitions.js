@@ -31,7 +31,9 @@ function voyage(layer, { sheet, route, inked, lit, x: from, across, h }, stage, 
     strip(route);
     if (k < here) strip(inked, k === here - 1 ? h - rise : 0);
   }
-  piece(layer, lit, here, from + here * across, 0, across, h, at(here), level(here) - (still || age > .12 ? 0 : 3));
+  const top = level(here) - (still || age > .12 ? 0 : 3), card = (sx, sy, w, h, dx = sx) => piece(layer, lit, here, from + here * across + sx, sy, w, h, at(here) + dx, top + sy);
+  card(0, 0, across, h);
+  if (sheet === WIDE.sheet) { card(109, 106, 13, 19, 111); card(109, 106, 1, 19, 110); }
   if (folded) fold(layer, first ? 1 : 6, first ? left : at(first + fit), y + 104);
   return left;
 }

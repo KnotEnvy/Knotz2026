@@ -170,8 +170,8 @@ async rewards(){
   await reward.evaluate(position=>{
    __qaLayoutRenderer.reset();const g=__qaLayoutGame;g._start();Object.assign(g.player,position);
    const opening=g.events,pick=value=>({type:'pickup',value,...position});let frame=0;
-   g.update=dt=>{g.events=[opening,[pick('escort')],[pick('escort')]][frame++]||[];g.time+=dt;};
-  },position);await reward.waitForTimeout(300);
+   g.update=dt=>{g.events=[opening,[pick('escort')],[pick('escort')]][frame++]||[];g.time+=dt;g.staged=frame;};g.staged=0;
+  },position);await reward.waitForFunction(()=>__qaLayoutGame.staged>5);
   const labels=await reward.evaluate(()=>__qaLayoutRenderer.words.filter(w=>w.text==='ESCORTS').map(w=>({...w})));
   assert.equal(labels.length,1,'a pickup is named once, the first time');
   for(const label of labels)assert.ok(label.x>=0&&label.x+label.w<=270&&label.y<450,'reward labels must stay inside the field');
