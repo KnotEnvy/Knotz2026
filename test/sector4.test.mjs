@@ -78,8 +78,8 @@ test('the campaign runs the Crown, an ACT II interlude, sector 4, then LEVIATHAN
   game.events = [];
   game._killEnemy(game.boss);
   assert.equal(count(game.events, 'actTwo'), 0);
-  assert.equal(game._transition, 10.2);
-  const climb = step(game, 10.7);
+  assert.equal(game._transition, 10.8);
+  const climb = step(game, 11.5);
   assert.equal(game.mode, 'playing');
   assert.equal(game.stage, 5);
   assert.equal(game.summary, null);
@@ -97,7 +97,7 @@ test('drills 1-4 start at their flagship with the sector kit, and drill 4 uses t
     game.events = [];
     game._killEnemy(game.boss);
     assert.equal(count(game.events, 'actTwo'), 0, 'drills never play the act break');
-    step(game, 10.7);
+    step(game, 11.5);
     assert.equal(game.mode, 'victory');
   }
   const game = new Game();
