@@ -8,7 +8,7 @@ SS = 4
 WIND = np.array((.53, -.85))
 LIGHT = np.array((-.7, -.7))
 SMOKE = 10
-COOLED = 3
+COOLED = 3.5
 
 
 def noise(size, cell, seed):
@@ -115,7 +115,7 @@ class Blast:
             mass += np.maximum(0, r - np.hypot(xx - c[0] - LIGHT[0] * shift, yy - c[1] - LIGHT[1] * shift)) ** 2 * inside
             hot = np.where(inside, np.maximum(hot, heat), hot)
             on |= inside
-        drop = 1.2 + 2 * np.clip((hot - COOLED) / 3, 0, 1)
+        drop = .9 + 2.3 * np.clip((hot - COOLED) / 3, 0, 1)
         field = np.where(on, hot - drop * np.maximum(0, 1 - np.sqrt(mass) / self.deep) ** 1.5, -9.0)
         burning = field > -5
         colour[burning] = np.clip(np.floor(field[burning]), 1, 6)
