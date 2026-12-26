@@ -317,7 +317,7 @@ function thunderhead(r) {
   }
   clear(p).drive(1.25);
   p.room('sky', 0.14).eq(['hp', 44, 0.7], ['hs', 4200, 0.7, -6]);
-  lift(p.c, t => (t < 0.7 ? -10.5 - 9 * t : t < bolt - 0.03 ? -36 : -7.6 - 4.8 * Math.min(1.2, t - bolt) - 2.2 * Math.max(0, t - bolt - 1.2)), 0.08);
+  lift(p.c, t => (t < 0.7 ? -10.5 - 9 * t : t < bolt - 0.03 ? -36 : -7.6 - 4.2 * Math.min(1.2, t - bolt) - 1.1 * Math.max(0, t - bolt - 1.2)), 0.08);
   land(p, r, 0.0001, 0.62, { from: 150, to: 46, tau: 0.3 });
   land(p, r, bolt, 1.05, { from: 130, to: 37, tau: 0.75 });
   p.hiss(t => ease(t / 0.0015) * (0.6 * exp(t, 0.05) + 0.4 * exp(t, 0.3)) * sheet(t), [['hp', 1100, 0.5], ['lp', 9500, 0.6]], { gain: 1.9, at: bolt, len: 1.4, wide: true });

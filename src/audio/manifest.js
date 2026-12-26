@@ -53,7 +53,7 @@ export const MANIFEST = {
   "sfx-rod": {"channels":1,"seconds":12.41,"rate":24000,"bytes":73248},
   "sfx-gull": {"channels":1,"seconds":5.6,"rate":24000,"bytes":41088},
   "sfx-dropforge-wide": {"channels":2,"seconds":3.91,"rate":32000,"bytes":47448},
-  "sfx-halcyon-wide": {"channels":2,"seconds":11.3,"rate":32000,"bytes":147528},
+  "sfx-halcyon-wide": {"channels":2,"seconds":11.3,"rate":32000,"bytes":147636},
   "sfx-sovereign-wide": {"channels":2,"seconds":11.02,"rate":32000,"bytes":123732},
   "sfx-place": {"channels":1,"seconds":36.33,"rate":24000,"bytes":236976},
   "amb-downpour": {"channels":2,"seconds":6.3,"rate":16000,"bytes":72648},

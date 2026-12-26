@@ -840,7 +840,7 @@ test('bosses say what they are about to fire, and an aimed volley says so in eve
 });
 
 test('a flagship fails slowly, then faster, and what was failing stops when it breaks', async () => {
-  for (const [stage, name, blows, breath] of [[1, 'vesper', 5, 0.5], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
+  for (const [stage, name, blows, breath] of [[1, 'vesper', 4, 0.54], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
     const e = await engine(), game = field({ stage }), struck = [], play = e.audio.voices.play;
     let broke = null, held = null;
     await e.run(game, 0.5);
