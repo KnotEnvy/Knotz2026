@@ -2,9 +2,10 @@ import { chartTable } from '../gfx/kit.js';
 import { flightTime } from '../progress.js';
 import { comma, plural, SECTORS, STAGES, two } from '../campaign.js';
 import { SHIPS, SHIP_IDS } from '../ships.js';
+import { route } from './route.js';
 import { h, hints, icon, key, line, restart, setText } from './dom.js';
 
-const METERS = ['speed', 'fire', 'hull'];
+const METERS = ['speed', 'fire', 'hull'], ARMS = ['guns', 'signature', 'special'];
 
 export class Hangar {
   constructor(shell) {
@@ -15,10 +16,14 @@ export class Hangar {
     this.role = h('p.label.role');
     this.number = h('p.label.number');
     this.text = h('p.text.lines');
-    this.special = h('b', { id: 'specialName' });
     this.portraits = ['wide', 'phone'].map(cut => h('i', { 'aria-hidden': 'true', 'data-cut': cut }));
     this.pips = Object.fromEntries(METERS.map(name => [name, Array.from({ length: 5 }, () => icon('pip-empty'))]));
     this.meters = METERS.map(name => h('div', { role: 'img' }, h('span.label', { text: name }), this.pips[name]));
+    this.arms = ARMS.map(name => h('figure', { 'data-arm': name }, icon('arms-kestrel-' + name), h('b.label', { text: name }), h('span.text')));
+    this.sorties = h('p.label');
+    this.route = route();
+    this.farthest = h('p.text');
+    this.drilled = h('p.text');
     this.best = h('p.text', { id: 'shipRecord' });
     this.note = h('p.text', { id: 'drillNote', role: 'status' });
     this.go = key('launchButton', 'Launch', () => this.launch(0));
@@ -35,10 +40,10 @@ export class Hangar {
       this.role,
       this.name,
       h('div.roundel', {}, this.portraits),
-      this.text,
       line('pencil'),
       h('div.ratings', {}, this.meters),
-      h('p.special.label', {}, 'Special', this.special),
+      this.text,
+      h('div.arms', {}, this.arms),
     );
     this.root = h(
       'section',
@@ -55,6 +60,7 @@ export class Hangar {
           h('div.cards', { role: 'radiogroup', 'aria-label': 'Aircraft' }, this.cards),
           cycle('Next aircraft', '▶', 1),
         ),
+        h('div.logbook.paper', {}, h('h3.label', { text: 'Logbook' }), this.sorties, line('double'), this.route.root, this.farthest, this.drilled),
         this.plate,
         h('div.best.tag', {}, this.best),
         h('div.drills', {}, h('h3.label', { text: 'Flagship drills' }), this.note, h('div.range', {}, this.badges)),
@@ -109,7 +115,7 @@ export class Hangar {
     setText(
       this.note,
       !n
-        ? 'Meet a flagship to practise against it.'
+        ? 'Practise against one you have met.'
         : !met
           ? 'Not met yet. Reach sector ' + n + '.'
           : record
@@ -161,7 +167,12 @@ export class Hangar {
     setText(this.role, ship.role);
     setText(this.name, ship.name);
     setText(this.text, ship.text);
-    setText(this.special, ship.special);
+    this.arms.forEach((arm, k) => {
+      const [face, label, use] = arm.children;
+      face.className = 'art arms-' + id + '-' + ARMS[k];
+      if (k === 2) setText(label, ship.special);
+      setText(use, ship.arms[k]);
+    });
     for (const portrait of this.portraits) portrait.className = `plate-${id}-${portrait.dataset.cut}`;
     METERS.forEach((name, i) => {
       this.meters[i].setAttribute('aria-label', name + ' ' + ship[name] + ' of 5');
@@ -169,6 +180,12 @@ export class Hangar {
         pip.className = 'art pip-' + (k < ship[name] ? 'full' : 'empty');
       });
     });
+    const flown = SHIP_IDS.reduce((sum, name) => sum + career.ships[name].sorties, 0), cleared = Math.max(...SHIP_IDS.map(name => career.ships[name].bestClears));
+    const done = STAGES.filter(n => SHIP_IDS.some(name => drills[name + '-' + n])).length;
+    setText(this.sorties, plural(flown, 'sortie', 'sorties'));
+    this.route.set(cleared, Math.min(STAGES.length, cleared + 1));
+    setText(this.farthest, cleared === STAGES.length ? 'Every sector cleared.' : 'Next to clear: ' + SECTORS[cleared + 1].name);
+    setText(this.drilled, 'Flagships beaten in drills: ' + done + ' of ' + STAGES.length);
     this.best.replaceChildren(
       ...(record.sorties
         ? [

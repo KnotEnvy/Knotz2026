@@ -1,15 +1,14 @@
-import { PAD } from '../gfx/core/text.js';
-import { h, icon, key, line } from './dom.js';
+import { h, icon, key, line, setText } from './dom.js';
 import { keyTable } from './options.js';
+import { stores } from './stores.js';
 
 const PAGES = [
-  ['The keys', ['On a touch screen, drag anywhere to fly. The guns fire while your finger is down.'], 'keys'],
+  ['The keys', ['On a touch screen, drag anywhere to fly. The guns fire while your finger is down.', 'A gamepad works too, with the buttons shown here.'], 'keys'],
   [
     'Flying',
     [
       'Only the small core of the aircraft can be hit, so pass the wings through gaps you would not dare to fly.',
       'FOCUS slows you down for narrow gaps. ROLL goes the way you are moving, and nothing touches you while you turn.',
-      'The hull is repaired between sectors. A special comes back too.',
     ],
     'flying',
   ],
@@ -28,26 +27,13 @@ const PAGES = [
       'Fallen aircraft leave these, and they stack.',
       'A hit scatters part of the arsenal over the field. Fly through it to catch it again. From Act II, scavengers try to carry it off.',
       'Violet shots cannot be reflected. The rest can.',
+      'The hull is repaired between sectors. A special comes back too.',
     ],
     'stores',
   ],
 ];
 
 const PLATED = new Set(['flying', 'wake']);
-const STORES = [
-  ['power', 'Stronger guns'],
-  ['escort', 'Wingmen'],
-  ['sidewinder', 'Homing missiles'],
-  ['signature', 'A second gun'],
-  ['shield', 'Stops one hit'],
-  ['reflector', 'Turns shots back'],
-];
-const stores = () =>
-  h(
-    'ul.stores',
-    {},
-    STORES.map(([name, use]) => h('li', {}, icon('pickup-' + name), h('b.label', { text: name }), h('span.text', { text: use }))),
-  );
 
 export class Manual {
   constructor(shell) {
@@ -61,7 +47,7 @@ export class Manual {
         h('p.text.lines', { text: lines[0] }),
         extra === 'stores' && stores(),
         lines.slice(1).map(text => h('p.text.lines', { text })),
-        extra === 'keys' && [line('pencil'), keyTable(PAD)],
+        extra === 'keys' && [line('pencil'), keyTable()],
       ),
     );
     this.drag = this.leaves[0].querySelector('p');
@@ -82,6 +68,7 @@ export class Manual {
     this.leaves.forEach((leaf, k) => {
       leaf.hidden = k !== this.order[page];
     });
+    setText(this.next.firstChild, page < PAGES.length - 1 ? 'Next page' : 'First page');
     this.count.textContent = 'Page ' + (page + 1) + ' of ' + PAGES.length;
     if (!silent) this.shell.audio.ui('select');
   }
@@ -89,7 +76,6 @@ export class Manual {
   enter() {
     const touch = this.shell.layout.box.coarse, [keys, flying] = this.leaves;
     this.order = touch ? [1, 2, 3, 0] : [0, 1, 2, 3];
-    this.root.classList.toggle('touch', touch);
     (touch ? flying : keys).firstChild.after(this.drag);
     this.turn(0, true);
   }

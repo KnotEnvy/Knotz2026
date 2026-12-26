@@ -2,6 +2,7 @@ import { actAt, sectorAt, two } from '../campaign.js';
 import { h, icon, key, line, setText } from './dom.js';
 import { route } from './route.js';
 import { slider, sound } from './inputs.js';
+import { stores } from './stores.js';
 
 export class PauseBoard {
   constructor(shell) {
@@ -45,6 +46,7 @@ export class PauseBoard {
           this.advice,
         ),
       ),
+      stores(),
     );
   }
 

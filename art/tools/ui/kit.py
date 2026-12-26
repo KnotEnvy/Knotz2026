@@ -1,4 +1,4 @@
-"""Menu kit: chart paper, the instrument board, keys, sliders, switches, tabs, rules, stamps and enamel badges."""
+"""Menu kit: chart paper, the instrument board, keys, sliders, switches, rules, stamps and enamel badges."""
 import numpy as np
 
 import ase
@@ -179,19 +179,6 @@ def toggle(on, focus=False):
     a.rect(x + 1, 9, 7, 1, c("ivory", 2))
     for k in (3, 5):
         a.rect(x + k, 5, 1, 3, c("ivory", 2))
-    return a
-
-
-def tab(active):
-    """Index tab on a sheet: the active one runs into the page below it."""
-    a = Art(24, 16)
-    body = rounded(24, 16, 3, "ab")
-    y = 0 if active else 2
-    a.mask(body[:16 - y], PAPER if active else PAPER_LO, 0, y)
-    a.mask((body & ~shift(body, 0, 1))[:16 - y], PAPER_HI if active else PAPER, 0, y)
-    a.mask((body & ~shift(body, -1, 0))[:16 - y], PAPER_LO if active else PAPER_EDGE, 0, y)
-    if not active:
-        a.rect(0, 15, 24, 1, PAPER_EDGE)
     return a
 
 
@@ -476,7 +463,6 @@ def build():
     save("slider_fill", [fill])
     save("slider_knob", knobs, states(["rest", "focus"]))
     save("toggle", [toggle(False), toggle(True), toggle(False, True), toggle(True, True)], states(["off", "on", "off_focus", "on_focus"]))
-    save("tab", [tab(True), tab(False)], states(["active", "idle"]), [("body", [(0, 0, 0, 24, 16)], (6, 5, 12, 6), None)])
     arrow = grid(CURSOR)
     nudged = np.zeros_like(arrow)
     nudged[:, 1:] = arrow[:, :-1]
