@@ -214,9 +214,9 @@ def crane(r, hurt):
 
 
 def aa(r, x, s, aim=0):
-    """An anti-aircraft mounting in its tub: danger ring, splinter wall, twin barrels, ready-use boxes and a layer."""
+    """An anti-aircraft mounting in its tub: a worn grey ring, splinter wall, twin barrels, ready-use boxes and a layer. Amber rings are kept for the guns that can kill."""
     px, py = L.P(x, s)
-    monsoon.disc(r, (px, py), 7.4, lambda t, d: "O" if int((t + 1) * 9) % 2 else "k", layer="markings", inner=6.5)
+    monsoon.disc(r, (px, py), 7.4, lambda t, d: "4" if int((t + 1) * 9) % 2 else "2", layer="markings", inner=6.5)
     monsoon.disc(r, (px + 1, py + 1), 5.6, "1", layer="deck", inner=3.4)
     monsoon.disc(r, (px, py), 5.2, lambda t, d: "6" if d > 4 and t > .3 else "4" if d > 4 and t > -.4 else "2" if d > 4 else "1", layer="super")
     L.rows(r, x - 1, s + 1, ["564", "543", "321"], "super")
