@@ -32,6 +32,7 @@ const HERO_LIGHT = 0.84;
 export const fieldArt = stage => ['base', 'play', 'sector' + stage];
 const HELD = 0.3;
 const MOST_LOSSES = 3;
+const LONGEST_LOSS = 4000;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
 export class Renderer {
@@ -51,7 +52,7 @@ export class Renderer {
     this.showHitbox = false;
     this.lost = false;
     this.losses = 0;
-    this.failed = () => {};
+    this.trouble = () => {};
     this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
     this.view = {
@@ -86,8 +87,10 @@ export class Renderer {
     this.gpu = new Gpu(this.canvas);
     this.canvas.addEventListener('webglcontextlost', event => {
       this.lost = true;
-      if (++this.losses > MOST_LOSSES) this.failed();
-      else event.preventDefault();
+      clearTimeout(this.waiting);
+      if (++this.losses > MOST_LOSSES) return this.trouble(true);
+      event.preventDefault();
+      this.waiting = setTimeout(() => this.trouble(true), LONGEST_LOSS);
     });
     this.canvas.addEventListener('webglcontextrestored', () => this.restore());
     this.atlas = new Atlas(new URL('../../assets/atlas/', import.meta.url));
@@ -104,6 +107,8 @@ export class Renderer {
   }
 
   restore() {
+    clearTimeout(this.waiting);
+    this.trouble(false);
     this.gpu.reset();
     if (this.atlas?.none) this.atlas.recover();
     if (this.batch) this.build();
@@ -148,7 +153,7 @@ export class Renderer {
   }
 
   check() {
-    if (!this.lost && !this.gpu.answers()) this.failed();
+    if (!this.lost && !this.gpu.answers()) this.trouble(true);
   }
 
   fit(box = this.layout.field) {
