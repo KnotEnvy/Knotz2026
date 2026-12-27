@@ -110,7 +110,7 @@ export const hits = {
   _blast(e, shot, stopped) {
     const { radius, share } = BLAST[shot.kind];
     for (const other of this.enemies) {
-      if (other === e || other.dead || Math.hypot(other.x - shot.x, other.y - shot.y) >= radius) continue;
+      if (other === e || other.dead || other.phasing || Math.hypot(other.x - shot.x, other.y - shot.y) >= radius) continue;
       this._damageEnemy(other, shot.damage * share);
       if (other.hp <= 0) this._killEnemy(other);
     }

@@ -243,7 +243,8 @@ const WAVES = {
     return [this._runTorch(), null];
   },
   fireboat() {
-    return [this._callFireboat(), null];
+    const boat = this._callFireboat();
+    return [boat, boat];
   },
   convoy(s) {
     const { xs, step } = this._berths(3, 80), boat = this._callFireboat(xs[1]);

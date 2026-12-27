@@ -133,7 +133,8 @@ export const sectorFour = {
   },
   _updateTorpedo(e, h, p) {
     e.speed = Math.min(185, e.speed + h * 70);
-    if (e.age < 5.5) e.heading = this._turnTowards(e.heading, e, p, 1.05 * h);
+    if (e.deep) e.phasing = e.age < e.deep;
+    if (!e.phasing && e.age < 5.5) e.heading = this._turnTowards(e.heading, e, p, 1.05 * h);
     e.vx = Math.cos(e.heading) * e.speed;
     e.vy = Math.sin(e.heading) * e.speed;
     e.x += e.vx * h;

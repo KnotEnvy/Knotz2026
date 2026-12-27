@@ -28,8 +28,8 @@ export const ACT_ONE_BEATS = [
   [
     [1.2, 'vee'],
     [3, 'wing', { heavy: ['power'], wraith: { heavy: ['signature'] } }],
-    [6.6, 'fireboat', { rescue: 1 }],
-    [9.5, 'turret', { heavy: ['signature'], wraith: { heavy: ['power'] } }],
+    [6.6, 'shoeR', { rescue: 1 }],
+    [9.5, 'fireboat', { heavy: ['signature'], wraith: { heavy: ['power'] } }],
     [12.2, 'traffic'],
     [15.6, 'mini', { heavy: ['power'] }],
     [20.4, 'ace', { recover: 1 }],

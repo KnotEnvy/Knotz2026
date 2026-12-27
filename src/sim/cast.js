@@ -12,7 +12,7 @@ const LODGINGS = { 1: [[0, 190], [170, 110], [70, 280]], 2: [[-120, 150], [120, 
 const FIREBOAT = { speed: 80, seen: 30, swing: 0.4, tank: 3, sip: 1.4, rise: 0.18, gasp: 0.42, rest: 1.7, low: 440, aim: 0.65, rounds: 3, gap: 0.16, shot: 200, turn: 1.1, wide: 150, chain: 1.5, medals: 4 };
 const ARCH = { top: 38, root: 16, reach: 92, lean: 68, drop: 72, over: 10, under: 14 };
 const PERISCOPE = { hull: 2600, par: 37, from: 960, run: 300, ease: 3, near: 14, sway: 120, off: [125, 155, 95, 185, 65, 215, 245, 275, 305, 335, 365], berth: 44, abreast: 90, rows: [290, 220, 330], rank: 70, clear: 230, under: 1.3, patience: 3, drift: 44, breach: 0.5, open: 0.22,
-  lie: 1.7, tubes: [0.15, 0.85], beat: 0.5, dive: 0.72, shut: 0.3, dives: 3, sound: 1.3, astern: 66, splay: 0.32, launch: 72, medals: 3 };
+  lie: 1.7, tubes: [0.15, 0.85], beat: 0.5, dive: 0.72, shut: 0.3, dives: 3, sound: 1.3, astern: 66, splay: 1.3, launch: 72, deep: 0.9, chain: 1, medals: 3 };
 export const CAST = {
   angler: { update: '_updateAngler' },
   torch: { update: '_updateTorch', fall: '_douse' },
@@ -286,6 +286,7 @@ export const cast = {
   _updatePeriscope(e, h, p) {
     const P = PERISCOPE, t = e.age - e.since;
     if (e.age < 0) return;
+    if (e.state !== 'leave') this._comboClock = Math.max(this._comboClock, P.chain);
     if (e.state === 'leave') {
       e.vy = Math.max(-P.run, e.vy - P.run * h);
       e.y += e.vy * h;
@@ -326,7 +327,8 @@ export const cast = {
     const P = PERISCOPE;
     e.loosed++;
     if (!this._mayFire(e, p)) return;
-    for (const side of [-1, 1]) this._enemy('torpedoEnemy', e.x + side * 10, e.y + P.astern, { heading: Math.PI / 2 - side * P.splay, speed: P.launch });
+    for (const side of [-1, 1])
+      Object.assign(this._enemy('torpedoEnemy', e.x + side * 10, e.y + P.astern, { heading: Math.PI / 2 - side * P.splay, speed: P.launch }), { deep: P.deep, phasing: true });
     this._eventCoalesced('torpedoLaunch', e.x, e.y + P.astern, 'enemy');
   },
   _rattle(e, amount) {

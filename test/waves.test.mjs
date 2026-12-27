@@ -459,10 +459,10 @@ test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garriso
 });
 
 test('THE FIREBOAT swings her hose, holds the wall for three seconds and is dry by herself; she fires only while dry, and drinks shorter the next time', () => {
-  const game = flying(2, 6.6), seen = [];
-  game._spawnWave('fireboat', { rescue: 1 });
+  const game = flying(2, 9.5), seen = [];
+  game._spawnWave('fireboat', { rescue: 1, heavy: ['signature'] });
   const [boat] = game.enemies;
-  assert.ok(boat.afloat && boat.rescue);
+  assert.ok(boat.afloat && boat.rescue && boat.drop === 'signature');
   watch(game, 9, t => {
     if (boat.state !== seen.at(-1)?.[0]) seen.push([boat.state, t]);
     if (boat.state === 'hose' || boat.state === 'swing') assert.ok(!boat.burstLeft, 'no shot while the water stands');
@@ -475,7 +475,7 @@ test('THE FIREBOAT swings her hose, holds the wall for three seconds and is dry 
 });
 
 test('the fireboat fires one burst of three at the pilot, only when her tank is dry', () => {
-  const game = flying(2, 6.6), boat = game._callFireboat(270, 100), shots = new Map();
+  const game = flying(2, 9.5), boat = game._callFireboat(270, 100), shots = new Map();
   watch(game, 5, () => {
     for (const b of game.bullets) if (!shots.has(b)) shots.set(b, boat.state);
   });
@@ -484,7 +484,7 @@ test('the fireboat fires one burst of three at the pilot, only when her tank is 
 
 test("the fireboat's wall stops ordinary shots and holds the chain; missiles, sidewinders, torpedoes and rails pass, and it is open at both sides and beneath", () => {
   const met = (dx, over = {}, lean = 0) => {
-    const game = flying(2, 6.6), boat = game._callFireboat(270, 200);
+    const game = flying(2, 9.5), boat = game._callFireboat(270, 200);
     game.player.x = 270 + lean * 200;
     watch(game, 2, () => {});
     assert.equal(boat.state, 'hose');
@@ -570,6 +570,23 @@ test('the periscope hit on the surface sounds the alarm, gives half a second and
   assert.ok(Math.abs(under - hit - 0.5) < 0.06, 'a beat of half a second: ' + (under - hit).toFixed(2));
   assert.equal(loosed, 1);
   assert.equal(sub.maxHp - sub.hp, 100);
+});
+
+test("the periscope's torpedoes run deep at first, where no blast reaches them, one to each side, then come up and turn on the pilot; she holds his chain while she hunts", () => {
+  const { game, pack: [sub] } = submarine(), out = new Map();
+  game.combo = 4;
+  watch(game, 5, () => {
+    for (const e of game.enemies) {
+      if (e.type !== 'torpedoEnemy') continue;
+      if (!out.has(e)) game._blast(sub, { x: e.x, y: e.y, kind: 'missile', damage: 1e4 }, false);
+      if (e.phasing) out.set(e, e.x - sub.x);
+      else assert.ok(e.age >= e.deep);
+    }
+  });
+  const [left, right] = [...out.values()];
+  assert.ok(left < -35 && right > 35, 'one to each side: ' + [left, right].map(Math.round));
+  assert.ok([...out.keys()].slice(0, 2).every(e => e.hp > 0 && !e.phasing), 'whole, and up');
+  assert.ok(game.combo > 3.9, 'nothing to shoot, nothing lost: ' + game.combo.toFixed(2));
 });
 
 test('two periscopes never come up over each other or under a ship, wherever the pilot is', () => {

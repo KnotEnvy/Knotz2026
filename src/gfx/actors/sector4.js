@@ -86,8 +86,10 @@ actor('mine', (e, view) => {
 actor('torpedoEnemy', (e, view) => {
   const x = view.px(e.x), y = view.px(e.y), tail = e.heading + Math.PI, frame = TORPEDO.dir(e.heading + Math.PI / 2);
   if (view.sector.sea) {
-    view.sea.under.sprite(TORPEDO, frame, x, y);
-    view.sea.splat(x + Math.cos(tail) * 12, y + Math.sin(tail) * 12, 2.4, 2.4, { foam: 0.55, air: 0.3, up: 0.03 });
+    const up = e.deep && !e.phasing, size = up ? 3.4 : 2.4;
+    (up ? view.low : view.sea.under).sprite(TORPEDO, frame, x, y);
+    view.sea.splat(x + Math.cos(tail) * 12, y + Math.sin(tail) * 12, size, size, { foam: up ? 0.9 : 0.55, air: 0.3, up: up ? 0.1 : 0.03 });
+    if (up && e.age - e.deep < view.dt) view.fx.ring(x, y, { from: 4, to: 18, life: 0.5, foam: 0.7, up: 0.12 });
   } else view.air.sprite(TORPEDO, frame, x, y);
 });
 
