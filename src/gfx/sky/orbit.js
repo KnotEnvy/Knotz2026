@@ -98,7 +98,7 @@ void main(){
   ivec2 at=ivec2(floor(vec2(from.x*(1.+turn*turn*.4),deep-${FAR}.*turn*turn*turn)));
   vec4 land=tile(uEarth,at+uEarthAt),sky=tile(uWeather,at+uWeatherAt);
   vec3 col=land.rgb;
-  float lamp=land.a;
+  float lamp=1.-land.a;
   bool cloudy=sky.a>uThin;
   if(cloudy) col=sky.rgb;
   else if(tile(uWeather,at+uWeatherAt-ivec2(2,3)).a>uThin||tile(uWeather,at+uWeatherAt-ivec2(9,12)).a>max(uThin,.82)) col*=.5;

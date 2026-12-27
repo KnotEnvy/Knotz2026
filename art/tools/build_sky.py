@@ -117,7 +117,7 @@ def moving():
 
 def night_side():
     ramp, tone, lamp = earth.ground()
-    tile("night_earth", inked(ramp, tone, ("night", "soil", "floe", "ember")), lamp)
+    tile("night_earth", inked(ramp, tone, ("night", "soil", "floe", "ember")), 1 - lamp)
     ramp, tone, height = weather.weather()
     tile("orbit_weather", inked(ramp, np.maximum(tone, 0), ("vapour", "ember", "boreal")), height)
 
