@@ -68,7 +68,7 @@ FOLD = ["................",
         "................",
         "................",
         "................"]
-LENS = {"off": "aaaaa", "thread": "01210", "swell": "12321", "charge": "23432", "beat": "34443", "fire": "34443", "burn": "44444"}
+LENS = {"off": "aaaaa", "thread": "01210", "swell": "12321", "charge": "23332", "beat": "12321", "fire": "34443", "burn": "44444"}
 HEAT, PLUG, FACE = "23432", "gffeeddcc", "zyyxxxwwv"
 RAMPS = {"rose": "danger", "void": "violet"}
 STATES = (("off", FOLD), ("off", HALF), ("thread", OPEN), ("swell", OPEN), ("charge", OPEN), ("beat", OPEN), ("fire", OPEN), ("burn", OPEN))

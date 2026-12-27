@@ -113,8 +113,8 @@ function paint(view, g, state, step) {
   if (g.kind === 'sweep') leaning(layer, kind.lean, state, step, g);
   else lengths(layer, kind, state, step, g);
   if (g.level || state === 'break' || !kind.light?.length) return;
-  const hot = state === 'snap' || state === 'full' || state === 'charge';
-  layer.sprite(kind.light, kind.light.tag(hot ? 'flare' : 'mote')[0] + (hot ? Math.floor(view.time * 14) % 3 : state === 'swell' ? 1 : 0), g.x, Math.round(g.y));
+  const hot = state === 'snap' || state === 'full', glint = state === 'thread' ? 0 : state === 'swell' ? 1 : 1 + (step & 1);
+  layer.sprite(kind.light, kind.light.tag(hot ? 'flare' : 'mote')[0] + (hot ? Math.floor(view.time * 14) % 3 : glint), g.x, Math.round(g.y));
 }
 
 function crew(g) {

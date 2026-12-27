@@ -49,30 +49,31 @@ class Strip:
                 for dx in range(lo, hi + 1):
                     self.put(r, dx, ink)
 
-    def marks(self, ink, on, off):
+    def marks(self, ink, on, off, inset=0):
         """Motes on the two edges of the deadly band, so its width is known before it burns."""
-        for dx in (self.lo, self.hi):
+        for dx in (self.lo + inset, self.hi - inset):
             self.band(dx, dx, ink, runs(self.rng, self.length, on, off))
 
     def thread(self, state, frame):
-        centre = (self.lo + self.hi) // 2
-        reach = ("thread", "swell", "charge").index(state)
-        for dx in (centre - reach - 1, centre + reach + 1):
+        """The warning stays a thin line in colour to its last tick, where it trembles and its motes close in: white is the beam's."""
+        centre, reach = (self.lo + self.hi) // 2, 2 if state == "charge" else 1
+        for dx in (centre - reach, centre + reach):
             self.band(dx, dx, BACKING)
         if state == "thread":
-            self.band(centre, centre, "warm")
-            self.band(centre, centre, "hot", runs(self.rng, self.length, (2, 4), (4, 9)))
-            self.marks("body", (1, 2), (5, 9))
+            self.band(centre, centre, "deep")
+            self.band(centre, centre, "body", runs(self.rng, self.length, (2, 4), (4, 9)))
+            self.marks("deep", (1, 2), (5, 9))
         elif state == "swell":
-            self.band(centre - 1, centre + 1, "body")
-            self.band(centre, centre, "hot")
+            self.band(centre, centre, "body")
             self.band(centre, centre, "warm", runs(self.rng, self.length, (1, 2), (5, 9)))
-            self.marks("warm", (1, 3), (4, 7))
+            self.marks("body", (1, 3), (4, 7))
         else:
-            self.band(centre - 2, centre + 2, "body")
-            self.band(centre - 1, centre + 1, "warm" if frame else "hot")
-            self.band(centre, centre, "hot")
-            self.marks("hot" if frame else "warm", (3, 6), (2, 3))
+            shaken = runs(self.rng, self.length, (2, 5), (2, 5))
+            for r in range(self.length):
+                at = centre + ((1 if frame else -1) if shaken[r] else 0)
+                self.put(r, at, "warm")
+                self.put(r, at + (-1 if frame else 1), "body")
+            self.marks("warm", (2, 4), (2, 4), frame)
 
     def burn(self, snap=False):
         s, lo, hi = self.style, self.lo, self.hi
@@ -190,8 +191,8 @@ def flare(style, frame, seed, size=25):
     return p.image()
 
 
-MOTES = (((2, 2, "warm"), (1, 1, "deep"), (2, 3, "deep")),
-         ((2, 2, "hot"), (1, 1, "body"), (1, 2, "deep"), (3, 2, "body"), (2, 3, "body"), (3, 4, "deep")),
+MOTES = (((2, 2, "body"), (1, 1, "deep"), (2, 3, "deep")),
+         ((2, 2, "warm"), (1, 1, "body"), (1, 2, "deep"), (3, 2, "body"), (2, 3, "body"), (3, 4, "deep")),
          ((2, 2, "body"), (1, 1, "deep"), (3, 3, "deep")),
          ((1, 2, "deep"), (2, 2, "body")),
          ((0, 2, "deep"), (1, 2, "body"), (2, 2, "warm"), (3, 2, "hot"), (1, 3, "deep")),
@@ -290,19 +291,16 @@ class Breath:
         img = self.blank()
         level = ("thread", "swell", "charge").index(state)
         for r in range(LONG):
-            mid = self.wander[r] if level < 2 else 0
+            mid = self.wander[r] if level < 2 else self.wander[(r + frame * 7) % LONG]
             if level == 0:
                 self.put(img, r, mid, "body" if self.heart[(r + frame * 3) % LONG] else "deep")
             elif level == 1:
-                self.put(img, r, mid, "hot" if self.heart[(r + frame * 3) % LONG] else "warm")
+                self.put(img, r, mid, "warm" if self.heart[(r + frame * 3) % LONG] else "body")
                 if self.core[1][r] > 1:
-                    self.put(img, r, mid + (1 if self.wander[r] <= 0 else -1), "body")
+                    self.put(img, r, mid + (1 if self.wander[r] <= 0 else -1), "deep")
             else:
-                self.put(img, r, 0, "hot")
-                for side in (-1, 1):
-                    self.put(img, r, side, "warm")
-                    if frame % 2 or self.core[side][(r + frame * self.FLOW) % LONG] > 1:
-                        self.put(img, r, side * 2, "body")
+                self.put(img, r, mid, "warm")
+                self.put(img, r, mid + (1 if frame % 2 else -1), "body")
             lit = np.nonzero(img[r, :, 3])[0]
             for x in (lit[0] - 1, lit[-1] + 1):
                 img[r, x] = (*rgb(*BACKING), 255)
@@ -313,7 +311,7 @@ class Breath:
                 step = (frame + (0, 2, 1, 3)[n % 4] + (side > 0)) % 4
                 edge = side * self.half
                 if step == 0:
-                    self.put(img, at, edge, ("warm", "hot", "hot")[level])
+                    self.put(img, at, edge, ("body", "warm", "warm")[level])
                     if level:
                         self.put(img, at - 1, edge, "body")
                 elif step == 1:
