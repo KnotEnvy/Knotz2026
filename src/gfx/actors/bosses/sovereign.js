@@ -5,6 +5,7 @@ import { blast, scrap } from '../../fx/combat.js';
 import { FIRE, SPARK, STEEL, VIOLET } from '../../fx/effects.js';
 import { actor, effect } from '../../registry.js';
 import { SHIP_IDS } from '../../../ships.js';
+import { interludeLength } from '../../../timeline.js';
 import { hot } from '../common.js';
 
 const HULL = art('bosses/sovereign');
@@ -44,10 +45,10 @@ const BLANK = 0.1, FLOOD = 0.9, FAR = 430, RIM = 5, BLEACH = [[0.2, 0.75], [0.32
 const GRAVITY = 150, TIPS = 0.4, GLASS_FALLS = 190;
 const PARTS = [
   ['hood', -17, -78, 0.15, -26, -46, -10, 0, [[-17, 33, 'lick', 0], [8, -10, 'streamer', 0.1], [28, -22, 'lick', 0.3]]],
-  ['wpier', -111, 34, 0.3, -44, -12, 8, 0, [[-7, -66, 'lick', 0], [40, -40, 'streamer', 0.15], [-7, 0, 'blaze', 0.4]]],
-  ['west', -48, -31, 0.4, -34, -22, -9, 2, [[0, 17, 'fringe', 0], [-6, -34, 'streamer', 0.2], [8, -8, 'lick', 0.35]]],
-  ['east', 54, -21, 0.55, 38, -30, 8, 0, [[0, 23, 'fringe', 0], [4, -34, 'blaze', 0.2], [-12, -6, 'lick', 0.4]]],
-  ['epier', 111, 40, 0.7, 40, -18, -8, 1, [[6, -54, 'streamer', 0], [-32, -30, 'lick', 0.2], [4, 4, 'blaze', 0.45]]],
+  ['wpier', -111, 34, 0.3, -44, -12, 8, 0, [[-7, -22, 'lick', 0], [40, -66, 'streamer', 0.15], [-7, 0, 'blaze', 0.4]]],
+  ['west', -48, -31, 0.4, -34, -22, -9, 2, [[0, 17, 'fringe', 0], [9, -34, 'streamer', 0.2], [8, -8, 'lick', 0.35]]],
+  ['east', 54, -21, 0.55, 38, -30, 8, 0, [[0, 23, 'fringe', 0], [4, -27, 'blaze', 0.2], [-12, -6, 'lick', 0.4]]],
+  ['epier', 111, 40, 0.7, 40, -18, -8, 1, [[6, -54, 'streamer', 0], [-31, -54, 'lick', 0.2], [4, 4, 'blaze', 0.45]]],
   ['wbase', -51, 22, 0.85, -12, 0, 6, 0, [[0, -36, 'fringe', 0], [-8, 4, 'lick', 0.3], [8, 24, 'lick', 0.5]]],
   ['ebase', 52, 30, 1, 14, 0, -6, 0, [[0, -30, 'fringe', 0], [10, 2, 'streamer', 0.25], [-8, 20, 'lick', 0.5]]],
   ['foot', -25, 67, 1.15, -8, 6, 7, 1, [[28, -6, 'blaze', 0], [-10, -8, 'fringe', 0.2], [-34, -8, 'lick', 0.4]]],
@@ -497,7 +498,7 @@ effect('mirrorShatter', (e, view, x, y) => {
     x,
     y,
     draw(w, v) {
-      const after = w.age - BREAK, game = v.game, won = game.mode === 'victory';
+      const game = v.game, won = game.mode === 'victory', after = interludeLength(game) - Math.max(0, game._transition) - BREAK;
       if ((game.mode !== 'playing' && !won) || game.stage !== 6) return false;
       if (after < 0) {
         failing(w, v, weapons, still);
