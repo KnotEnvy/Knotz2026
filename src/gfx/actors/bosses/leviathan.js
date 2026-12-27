@@ -1,12 +1,13 @@
 import { CELL, art } from '../../core/atlas.js';
 import { rgba, color } from '../../core/batch.js';
-import { noise } from '../../core/math.js';
+import { ease, noise } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { FOAM, SPARK } from '../../fx/effects.js';
 import { blast, smoulder, splash, debris } from '../../fx/combat.js';
 import { lightningAt } from '../../../timeline.js';
 import { BOSS_WARNING_LEAD } from '../../../sim/constants.js';
 import { hot } from '../common.js';
+import { muster } from './common.js';
 import { LEVIATHAN_BERTHS, leviathanAt } from '../../../sim/bosses/leviathan.js';
 
 export const STEAM = 60;
@@ -55,19 +56,17 @@ const SODIUM = color('#ffa860'), BEAM = color('#cfe8da'), VOID = color('#8a3cff'
 const FLASHES = [[0.9, 0.5, 4], [2.2, 0.6, 2]];
 const STROKE = [[0.05, 0, 1], [0.1, 2, 0.3], [0.17, 0, 0.85], [0.27, 1, 0.6], [0.37, 2, 0.42], [0.48, 3, 0.26], [0.6, 4, 0.12]];
 const UNSEEN = { age: 0, phase: 1 }, ASLEEP = { tower: 0, since: 0, rate: 0, along: LEVIATHAN_BERTHS[1] / 2 };
-const memo = new WeakMap();
-
 const beam = s => {
   const i = Math.max(1, SIDES.findIndex(([at]) => s <= at)), [a, wa] = SIDES[i - 1], [b, wb] = SIDES[i];
   return wa + ((wb - wa) * (s - a)) / (b - a);
 };
 
+const afloat = b => ({
+  since: -9, along: b.along / 2, rate: 0, bursts: [], crew: new Map(), broadsides: { [-1]: -9, 1: -9 }, arc: null, arcAt: 0, hurt: false, tower: 0, gantry: RAIL[1], laden: true,
+});
+
 function recall(b, view) {
-  let m = memo.get(b);
-  if (!m) {
-    m = { phase: 1, since: -9, along: b.along / 2, rate: 0, bursts: [], crew: new Map(), fired: { [-1]: -9, 1: -9 }, arc: null, arcAt: 0 };
-    memo.set(b, Object.assign(m, { hurt: false, tower: 0, gantry: RAIL[1], laden: true }));
-  }
+  const m = muster(b, afloat);
   if (m.phase !== b.phase) {
     m.phase = b.phase;
     m.since = view.time;
@@ -116,7 +115,7 @@ function gallery(b, m, ship, view) {
   if (b.phase !== 2 || y < -60 || y > 500) return;
   const salvo = b.wallAt - b.age, second = b.wallRowAt - b.age;
   for (const side of [-1, 1]) {
-    const mine = b.broadsideSide === side, lead = b.broadside < 1 ? 9 : mine ? second : salvo, since = view.time - m.fired[side];
+    const mine = b.broadsideSide === side, lead = b.broadside < 1 ? 9 : mine ? second : salvo, since = view.time - m.broadsides[side];
     const step = since < 0.1 ? 4 : since < 0.75 || (lead > 0 && lead < 0.25) ? 3 : since < 0.9 || (lead > 0 && lead < 0.5) ? 2 : since < 1.05 || (lead > 0 && lead < 0.8) ? 1 : 0;
     if (!step) continue;
     const frame = part.sprite.tag(side < 0 ? 'west' : 'east')[0] + step - 1;
@@ -159,7 +158,7 @@ function walls(b, m, ship, view) {
   const beat = t % 10, down = beat < 3.5 ? 0 : beat < 4.7 ? (beat - 3.5) / 0.4 : beat < 7.3 ? 3 : beat < 8.5 ? 3 - (beat - 7.3) / 0.4 : 0;
   if (onto(m.tower ? WORK.tag('jam')[0] : WORK.tag('lift')[0] + Math.round(down), ...LIFT) && m.tower) ablaze(view, ship.x + LIFT[0], ship.y(LIFT[1]) - 2, true, 50);
   if (m.tower < 2) {
-    const run = t % 16, k = Math.min(1, (run < 8 ? run : run - 8) / 6), e = k * k * (3 - 2 * k);
+    const run = t % 16, k = Math.min(1, (run < 8 ? run : run - 8) / 6), e = ease(k);
     m.gantry = Math.round(run < 8 ? RAIL[1] + (RAIL[2] - RAIL[1]) * e : RAIL[2] - (RAIL[2] - RAIL[1]) * e);
     m.laden = run < 7 || run >= 15;
   }
@@ -415,7 +414,7 @@ actor('boss:LEVIATHAN', (b, view) => {
 effect('broadside', (e, view) => {
   const b = view.game.boss, at = b && view.mounts.get(b.id);
   if (!at) return;
-  memo.get(b).fired[e.value] = view.time;
+  muster(b, afloat).broadsides[e.value] = view.time;
   const y = at.y - (BRIDGE - 8 - b.along / 2);
   for (let dx = 61; dx <= 128; dx += 11) {
     view.fx.burst(at.x + e.value * dx, y, 2, 46, 0.22, SPARK);

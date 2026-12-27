@@ -1,5 +1,6 @@
 import { art } from '../core/atlas.js';
 import { FLIP, LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
+import { octant } from '../core/math.js';
 import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
 
@@ -38,11 +39,9 @@ function afterimages(craft, frame, p, x, y, view) {
     roll.ghosts.push({ frame, x, y, age: 0 });
     if (roll.ghosts.length > GHOSTS) roll.ghosts.shift();
   }
-  if (!rolling) {
-    if (roll.live) {
-      fx.burst(x, y, p.wake > 0.2 ? 12 : 7, 70, 0.26, CYAN, { drag: 3 });
-      roll.since = GHOST_GAP;
-    }
+  if (!rolling && roll.live) {
+    fx.burst(x, y, p.wake > 0.2 ? 12 : 7, 70, 0.26, CYAN, { drag: 3 });
+    roll.since = GHOST_GAP;
   }
   roll.live = rolling;
   roll.ghosts = roll.ghosts.filter(g => {
@@ -153,12 +152,11 @@ effect(['reflectorUp', 'reflect'], () => {
 effect('rollReady', () => {
   roll.glint = READY;
 });
-const eighth = (dx, dy) => EIGHTHS[(Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8];
-effect(['shieldHit', 'shieldBreak'], (e, view, x, y) => {
-  const p = view.game.player, side = eighth(e.x - p.x || 0, e.y - p.y || -1);
+effect(['shieldHit', 'shieldBreak'], (e, view) => {
+  const p = view.game.player;
   if (e.type === 'shieldBreak')
     for (const [i, tag] of ['n', 'se', 'sw'].entries()) view.fx.play(SHIELD, 0, 0, { tag, layer: 'hero', follow: p, delay: i * 0.05 });
-  else view.fx.play(SHIELD, 0, 0, { tag: side, layer: 'hero', follow: p });
+  else view.fx.play(SHIELD, 0, 0, { tag: EIGHTHS[octant(e.x - p.x || 0, e.y - p.y || -1)], layer: 'hero', follow: p });
 });
 effect('reflect', (e, view) => {
   const n = Math.min(3, e.value || 1), first = Math.floor(view.fx.random(8));

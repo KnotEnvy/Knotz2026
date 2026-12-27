@@ -1,5 +1,6 @@
 import { art } from '../../core/atlas.js';
 import { rgba } from '../../core/batch.js';
+import { clamp, ease } from '../../core/math.js';
 import { effect } from '../../registry.js';
 import { blast, smoulder, splash } from '../../fx/combat.js';
 import { CYAN, FOAM, SPARK } from '../../fx/effects.js';
@@ -46,7 +47,7 @@ function release(view, x, hy, g) {
 }
 
 function afterpart(view, x, ahead, t) {
-  const { sea, fx } = view, broke = t >= CRACK, k = Math.max(0, Math.min(1, (t - CRACK - 0.1) / 2.8)), front = broke ? 420 + 330 * k * k * (3 - 2 * k) : -99;
+  const { sea, fx } = view, broke = t >= CRACK, k = clamp((t - CRACK - 0.1) / 2.8), front = broke ? 420 + 330 * ease(k) : -99;
   const apart = Math.min(1, Math.max(0, t - CRACK) / 1.6), astern = Math.round(38 * apart * (2 - apart)), at = s => ahead(s) + astern;
   for (const part of PARTS) {
     const top = at(part.to), low = at(part.from);
@@ -57,7 +58,7 @@ function afterpart(view, x, ahead, t) {
       sea.vessel(part.sprite, frame, x, y, { wake: 0, reach: 0, wash: 0.8 });
       continue;
     }
-    const cut = part.sprite.frames[frame], dry = Math.max(0, Math.min(cut.h, at(front) - top)), deep = Math.max(0, Math.min(1, (front - part.from) / 260));
+    const cut = part.sprite.frames[frame], dry = Math.max(0, Math.min(cut.h, at(front) - top)), deep = clamp((front - part.from) / 260);
     sea.under.frame(part.sprite, cut, x + 2, y + Math.round(deep * 10), 0, rgba(120, 150, 170, 255 * (1 - deep)));
     if (dry > 1) sea.surface.frame(part.sprite, { ...cut, h: dry }, x, y, 0, rgba(190, 180, 176));
   }
@@ -167,7 +168,7 @@ effect('bossDown', (e, view, x, y) => {
   const state = { age: 0, way: STEAM, broke: false, closed: false, spot: [x, y] }, along = e.along / 2;
   const sink = v => {
     if (v.game.stage !== 4) return;
-    const t = (state.age += v.dt), pan = Math.max(0, Math.min(1, (t - CRACK - HOLD) / 2.6)), shift = Math.round(SLIDE * pan * pan * (3 - 2 * pan));
+    const t = (state.age += v.dt), shift = Math.round(SLIDE * ease(clamp((t - CRACK - HOLD) / 2.6)));
     const sx = x - Math.round(26 * Math.min(1, t / 6)), at = s => y - Math.round(s - along) + shift, hy = at(HEART_AT);
     state.way *= Math.exp(-v.dt / 1.4);
     v.steer(state.way, 0);

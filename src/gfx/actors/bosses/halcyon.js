@@ -50,7 +50,7 @@ function drip(view, x, y, heavy = false, warm = true) {
     drag: 0,
   });
   if (warm && fx.random() < (heavy ? 0.5 : 0.2))
-    fx.after(life, v => v.sky?.stirs.flash(x + LIFT * FALL[0], y + LIFT, heavy ? 30 : 20, HEAT, 0.5, heavy ? 0.8 : 0.5, true));
+    fx.after(life, v => v.sky.stirs.flash(x + LIFT * FALL[0], y + LIFT, heavy ? 30 : 20, HEAT, 0.5, heavy ? 0.8 : 0.5, true));
 }
 
 function shed(view, x, y, count, reach = 60) {
@@ -76,7 +76,7 @@ function bays(b, view, at) {
     const frame =
       first +
       (!e ? 6 : open >= 1 ? 5 : open > 0.02 ? 2 + Math.min(2, Math.floor(open * 3)) : b.age > 3.6 && e.launch < 1.1 && (time * 7) % 2 < 1.2 ? 1 : 0);
-    view.sky?.shadow(BAYS, frame, at.x, at.y, at.lift);
+    view.sky.shadow(BAYS, frame, at.x, at.y, at.lift);
     air.sprite(BAYS, frame, at.x, at.y, LIT, WHITE, e ? hot(e) : 0);
     air.frame(BAYS, BAYS.glow[frame], at.x, at.y);
     if (e && open > 0.1) light.add(at.x + ox, at.y + oy, 34, FURNACE, open * 0.6);
@@ -122,13 +122,10 @@ function tells(b, view, at, pose) {
 function weather(b, view, at) {
   const { light, sky, fx, dt } = view, calm = clamp((b.age - 1.2) / 2.5) * (1 - (b.eclipse || 0)), burn = b.eclipse || 0;
   light.add(at.x - 34, at.y - 24, 150, SUN, 0.22 * calm);
-  if (sky) {
-    for (const [dx, dy, r] of [[-70, 34, 46], [0, 52, 50], [70, 34, 46]])
-      sky.stirs.add(at.x + dx, at.y + dy, r, PART, 0.16 * calm);
-    if (burn)
-      for (const dx of [-80, -28, 28, 80])
-        sky.stirs.add(at.x + dx + LIFT * FALL[0], at.y + LIFT, 54, HEAT, (0.34 + Math.sin(view.time * 3 + dx) * 0.06) * burn);
-  }
+  for (const [dx, dy, r] of [[-70, 34, 46], [0, 52, 50], [70, 34, 46]]) sky.stirs.add(at.x + dx, at.y + dy, r, PART, 0.16 * calm);
+  if (burn)
+    for (const dx of [-80, -28, 28, 80])
+      sky.stirs.add(at.x + dx + LIFT * FALL[0], at.y + LIFT, 54, HEAT, (0.34 + Math.sin(view.time * 3 + dx) * 0.06) * burn);
   const wounds = WOUNDS[b.phase - 1];
   if (wounds.length && fx.random() < dt * (b.phase === 3 ? 26 : 16)) {
     const [dx, dy] = wounds[Math.floor(fx.random(wounds.length))];
@@ -139,7 +136,7 @@ function weather(b, view, at) {
 
 function feather(view, t) {
   const { air, sky } = view, k = view.reduced ? 1.6 : t - LOOSE;
-  if (k < 0 || t > BOSS_WARNING_LEAD + 1 || !sky) return;
+  if (k < 0 || t > BOSS_WARNING_LEAD + 1) return;
   const x = Math.round(184 + Math.sin(k * 2.4) * 15 + k * 2), y = Math.round(198 + k * 58 - Math.cos(k * 4.8) * 5);
   const frame = view.reduced ? 0 : Math.floor((k / 1.3) * 8) % 8, lift = Math.max(2, Math.round(46 - k * 15)),
     under = clamp((k - 2.9) / 0.6);
@@ -153,7 +150,6 @@ function feather(view, t) {
 actor('herald:5', (t, view) => {
   const { sky } = view, k = (t - SWEEP[0]) / (SWEEP[1] - SWEEP[0]), pose = GLIDE[Math.floor(t / BEAT) % GLIDE.length];
   heralded = view.time;
-  if (!sky) return;
   if (k > 0) {
     const y = view.reduced ? 300 : Math.round(526 - k * 610);
     sky.shadow(HULL, HULL.tag('intact')[0] + pose, 135, y, 0);
@@ -168,12 +164,10 @@ actor('boss:HALCYON', (b, view) => {
   const stoops = b.age < 5 && Math.abs(view.time - b.age - heralded) < 0.5, coming = Math.max(0, 1 - b.age / 3.4);
   const depth = stoops ? 0 : Math.max(0, rising(b.age, 4.5, 0.85, 0));
   if (stoops) at.lift = Math.round(LIFT + coming * coming * HIGH);
-  if (sky) {
-    sky.shadow(HULL, frame, x, y, at.lift);
-    sky.sink(HULL, frame, x, y, depth);
-    if (depth > 0.02) sky.wash(b.id, x + 10, y + 13, 57, 0.14);
-    if (stoops) feather(view, BOSS_WARNING_LEAD + b.age);
-  }
+  sky.shadow(HULL, frame, x, y, at.lift);
+  sky.sink(HULL, frame, x, y, depth);
+  if (depth > 0.02) sky.wash(b.id, x + 10, y + 13, 57, 0.14);
+  if (stoops) feather(view, BOSS_WARNING_LEAD + b.age);
   air.sprite(HULL, frame, x, y, LIT, WHITE, hot(b));
   air.frame(HULL, HULL.glow[frame], x, y);
   view.mounts.set(b.id, at);
@@ -205,17 +199,15 @@ effect('bayDown', (e, view, x, y) => {
   if (e.value !== 'boss') return;
   shed(view, x, y, 7, 50);
   for (let k = 0; k < 16; k++) view.fx.after(k * 0.04, v => drip(v, x + v.fx.random(-7, 7), y + v.fx.random(-4, 6), k % 3 === 0));
-  view.sky?.stirs.flash(x + LIFT * FALL[0], y + LIFT, 50, HEAT, 1.2, 0.8, true);
+  view.sky.stirs.flash(x + LIFT * FALL[0], y + LIFT, 50, HEAT, 1.2, 0.8, true);
 });
 
 function furnace(view, x, y) {
   const { fx, sky, light } = view;
-  if (sky) {
-    sky.stirs.flash(x, y, 54, PART, 1.5, 0.85, true);
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * Math.PI * 2 + fx.random(-0.3, 0.3), far = fx.random(34, 78);
-      fx.after(k % 3 * 0.06, v => v.sky.stirs.flash(x + Math.cos(a) * far, y + Math.sin(a) * far * 0.7, fx.random(18, 34), PART, fx.random(0.5, 1.6), fx.random(0.45, 0.75), true));
-    }
+  sky.stirs.flash(x, y, 54, PART, 1.5, 0.85, true);
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * Math.PI * 2 + fx.random(-0.3, 0.3), far = fx.random(34, 78);
+    fx.after(k % 3 * 0.06, v => v.sky.stirs.flash(x + Math.cos(a) * far, y + Math.sin(a) * far * 0.7, fx.random(18, 34), PART, fx.random(0.5, 1.6), fx.random(0.45, 0.75), true));
   }
   fx.play(GLOW.large, x, y + 10, { layer: 'low' });
   light.flash(x, y, 240, '#ffb060', 0.45, 2);
@@ -259,8 +251,8 @@ effect('wingBreak', (e, view, x, y) => {
         const slide = Math.max(0, t - start * 0.5), frame = first + Math.min(steps - 1, Math.floor(fall * 1.6 * steps));
         const px = Math.round(w.x + vx * slide + (LIFT - lift) * FALL[0]),
           py = Math.round(w.y + vy * slide + (LIFT - lift) * FALL[1]);
-        v.sky?.shadow(WRECK, frame, px, py, lift);
-        v.sky?.sink(WRECK, frame, px, py, sunk);
+        v.sky.shadow(WRECK, frame, px, py, lift);
+        v.sky.sink(WRECK, frame, px, py, sunk);
         const dim = sunk * 0.8, tint = rgba(...DUSK.map(c => 255 - (255 - c) * dim), 255);
         v.air.sprite(WRECK, frame, px, py, LIT, tint);
         v.air.frame(WRECK, WRECK.glow[frame], px, py, 0, rgba(255, 255 - 90 * dim, 255 - 150 * dim, 255));

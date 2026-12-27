@@ -1,6 +1,6 @@
 import { art } from '../../core/atlas.js';
 import { LIT, WHITE, rgba } from '../../core/batch.js';
-import { clamp } from '../../core/math.js';
+import { clamp, ease } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, muzzle, smoulder, splash } from '../../fx/combat.js';
 import { FOAM, SMOKE, VIOLET } from '../../fx/effects.js';
@@ -189,7 +189,7 @@ function sheds(view, x, y, lift, power) {
 
 actor('boss:THE CROWN', (b, view) => {
   const s = (king = muster(b, court)), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
-  const up = clamp((b.age - BREACH) / (ARRIVE - BREACH)), lift = Math.round(LIFT * up * up * (3 - 2 * up)), eye = spot(HULL, x, y, 'eye');
+  const up = clamp((b.age - BREACH) / (ARRIVE - BREACH)), lift = Math.round(LIFT * ease(up)), eye = spot(HULL, x, y, 'eye');
   while (s.phase < b.phase) turned(s, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y, eye);
   if (b.age < BREACH) {

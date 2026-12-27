@@ -1,5 +1,6 @@
 import { art, arts } from './core/atlas.js';
 import { GRID, color } from './core/batch.js';
+import { ease } from './core/math.js';
 import { deepen, drift, hover, look, mount, SHALLOW, show } from './picture.js';
 
 const LAYERS = ['sky', 'cirrus', 'storm', 'cloud', 'coast', 'sea', 'shore', 'glow'];
@@ -23,8 +24,8 @@ function along(path, t) {
   const next = path.findIndex(p => p[0] > t);
   if (next < 0) return path.at(-1).slice(1);
   const [a, b] = [path[next - 1], path[next]], k = (t - a[0]) / (b[0] - a[0]),
-    ease = next === 1 ? 1 - (1 - k) ** 2 : k * k * (3 - 2 * k);
-  return [1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * ease));
+    way = next === 1 ? 1 - (1 - k) ** 2 : ease(k);
+  return [1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * way));
 }
 
 const frameIn = (sprite, name, clock, step) => {

@@ -1,3 +1,5 @@
+import { ease } from '../core/math.js';
+
 export const TILE = 256;
 export const LACE = 128;
 
@@ -78,7 +80,6 @@ function holes(seed, count, small, large) {
 function soft(seed, grid) {
   const rnd = random(seed), lattice = Float32Array.from({ length: grid * grid }, rnd), out = new Float32Array(LACE * LACE),
     step = LACE / grid;
-  const ease = t => t * t * (3 - 2 * t);
   for (let y = 0; y < LACE; y++)
     for (let x = 0; x < LACE; x++) {
       const i = Math.floor(x / step), j = Math.floor(y / step), u = ease(x / step - i), v = ease(y / step - j),

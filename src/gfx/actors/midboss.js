@@ -73,7 +73,6 @@ const SHIPS = {
 
 const crews = new WeakMap();
 const afloat = new Set();
-const of = view => SHIPS[view.game.stage] || SHIPS[1];
 
 function crew(e, ship, game) {
   let s = crews.get(e);
@@ -109,14 +108,13 @@ function tumble(p, hull, frame, v) {
     p.y += (p.vy + 70 * k) * dt + v.slide * k;
     const px = Math.round(p.x), py = Math.round(p.y), lift = Math.round(LIFT * (1 - k * k));
     if (k < 1) {
-      if (v.sector.sea) v.sea.shadow(hull, frame, px, py, lift);
+      v.sea.shadow(hull, frame, px, py, lift);
       put(lift > 8 ? v.air : v.low, hull, frame, px, py);
       if (fx.random() < dt * 16) smoulder(v, px + mx + fx.random(-5, 5), py + my + fx.random(-5, 5), fx.random() < 0.4);
       return true;
     }
-    if (v.sector.airless) return false;
     if (!wet(v, px + mx, py + my)) {
-      blast(v, px + mx, py + my, 0, !!v.sector.sea);
+      blast(v, px + mx, py + my, 0, true);
       return false;
     }
     splash(v, px + mx, py + my, p.sinks ? 2 : 1);
@@ -177,7 +175,7 @@ function arriving(e, s, ship, view) {
 }
 
 actor('mini', (e, view) => {
-  const ship = of(view), s = crew(e, ship, view.game), hull = s.hull, { light, fx, time, dt } = view;
+  const ship = SHIPS[view.game.stage], s = crew(e, ship, view.game), hull = s.hull, { light, fx, time, dt } = view;
   const volley = e.volley || 0, lead = e.fireAt - e.age, hurt = e.hurt || 0;
   if (volley !== s.volley) {
     s.volley = volley;
@@ -252,7 +250,7 @@ function breakUp(view, ship, s) {
       for (const p of parts) {
         const frame = first + p.piece;
         if (w.age < p.at) {
-          if (v.sector.sea) v.sea.shadow(hull, frame, x, y, LIFT);
+          v.sea.shadow(hull, frame, x, y, LIFT);
           put(v.air, hull, frame, x, y);
           live = true;
           continue;
@@ -290,5 +288,5 @@ effect('explode', (e, view, x, y) => {
     return;
   }
   afloat.delete(s);
-  breakUp(view, SHIPS[s.stage] || SHIPS[1], s);
+  breakUp(view, SHIPS[s.stage], s);
 });

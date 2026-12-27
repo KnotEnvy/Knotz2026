@@ -1,10 +1,11 @@
 import { art } from '../core/atlas.js';
 import { LIT, WHITE, struck, strikes } from '../core/batch.js';
+import { octant } from '../core/math.js';
 
 const WATCH = art('fx/watch'), BREATH = [0, 0, 0, 0, 1, 2, 2, 1], SOON = 0.22;
 
 const pulses = new WeakMap();
-const FLASH = { small: { every: 0.16, lasts: 0.06, light: 0.7, heavy: 1 }, big: { every: 0.34, lasts: 0.03, light: 0.8, heavy: 1 } };
+const FLASH = { small: { every: 0.16, lasts: 0.06, light: 0.7 }, big: { every: 0.34, lasts: 0.03, light: 0.8 } };
 const large = e => !!e.w || e.r >= 25;
 
 export function hot(e) {
@@ -21,7 +22,7 @@ export function hot(e) {
   if (!(e.flash > 0.04)) return 0;
   if (age < pulse.at || age - pulse.at >= kind.every) {
     pulse.at = age;
-    pulse.power = e.flash > 0.85 ? kind.heavy : kind.light;
+    pulse.power = e.flash > 0.85 ? 1 : kind.light;
   }
   return age - pulse.at < kind.lasts ? struck(pulse.power) : 0;
 }
@@ -103,14 +104,13 @@ export function lost(parent, at, game) {
 
 export function watch(view, x, y, { seed = 0, large = false, lead = 9, layer = view.air } = {}) {
   const name = large ? 'large' : 'small';
-  if (!WATCH.frames.length) return;
   if (lead >= 0 && lead < SOON) {
     layer.sprite(WATCH, WATCH.tag(name + '_flare')[0] + (Math.floor(view.time * 20) & 1), x, y);
     view.light.add(x, y, large ? 20 : 13, '#ff8a3c', 0.6);
     return;
   }
   const p = view.game.player, dx = view.px(p.x) - x, dy = view.px(p.y) - y;
-  const gaze = Math.hypot(dx, dy) < 10 ? 0 : 1 + ((Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8);
+  const gaze = Math.hypot(dx, dy) < 10 ? 0 : 1 + octant(dx, dy);
   const breath = BREATH[Math.floor(((view.time * 0.8 + seed * 0.37) % 1) * 8)];
   layer.sprite(WATCH, WATCH.tag(name)[0] + gaze * 3 + breath, x, y);
   view.light.add(x, y, large ? 14 : 9, '#ff6a2c', 0.22 + breath * 0.14);

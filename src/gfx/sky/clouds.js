@@ -1,6 +1,6 @@
 import { FULLSCREEN } from '../core/gl.js';
 import { Layer, BAYER, FLIP, SILHOUETTE, rgba, color } from '../core/batch.js';
-import { wrap } from '../core/math.js';
+import { clamp, ease, wrap } from '../core/math.js';
 import { Lights } from '../core/lights.js';
 import { lightningAt } from '../../timeline.js';
 
@@ -14,10 +14,6 @@ const rgb = hex => {
 const hash = n => {
   const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
   return x - Math.floor(x);
-};
-const ease = v => {
-  const t = Math.min(1, Math.max(0, v));
-  return t * t * (3 - 2 * t);
 };
 
 const FRAGMENT =
@@ -270,4 +266,4 @@ export class Clouds {
   }
 }
 
-export const rising = (age, seconds, from, to) => from + (to - from) * ease(age / seconds);
+export const rising = (age, seconds, from, to) => from + (to - from) * ease(clamp(age / seconds));

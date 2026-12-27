@@ -1,6 +1,6 @@
 import { art, arts } from '../../core/atlas.js';
 import { FLIP, LIT, SILHOUETTE, rgba } from '../../core/batch.js';
-import { TAU, clamp } from '../../core/math.js';
+import { TAU, clamp, ease } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, embers, flotsam, muzzle, smoulder, splash } from '../../fx/combat.js';
 import { put } from '../common.js';
@@ -229,7 +229,7 @@ actor('boss:VESPER', (b, view) => {
   const s = (ship = muster(b, crew)), { sea, air, low } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
   const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 40);
   s.dives ??= Math.abs(view.time - b.age - heralded) < 0.5;
-  const dive = s.dives && coming > 0, near = 1 - coming, close = near * near * (3 - 2 * near);
+  const dive = s.dives && coming > 0, close = ease(1 - coming);
   while (s.phase < b.phase) turned(s, b, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y, frame);
   if (!s.settled && b.age >= ARRIVE) {
