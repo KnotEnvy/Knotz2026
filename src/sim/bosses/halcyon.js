@@ -31,6 +31,7 @@ export const halcyon = {
       easeThreat: this.threat,
       bays: [],
       baysAlive: 0,
+      bared: false,
       lattice: 0,
       eclipse: 0,
       latticeAt: 0,
@@ -101,7 +102,8 @@ export const halcyon = {
         for (const side of [-1, 1])
           this._halcyonFan(e, side, fan, this._vel(175), side * 0.2 + Math.sin(e.age * 0.8) * 0.1, Math.PI * 0.22, Math.PI * 0.78);
         if (bare || salvo % 2 === 0) this._spread(e.x, e.y + HALCYON_TAIL, p.x, p.y, 3, AIMED_FAN, this._vel(255), 'red', 4.8);
-        e.fireAt = e.age + (bare ? 1.3 : 1.7) * pace;
+        e.fireAt = e.age + (bare ? (e.bared ? 1.3 : 2.6) : 1.7) * pace;
+        e.bared = bare;
         this._event('bossShot', e.x, e.y);
       }
     } else if (e.phase === 2) {

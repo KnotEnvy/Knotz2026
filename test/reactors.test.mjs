@@ -65,6 +65,18 @@ test('reactor destruction rewards once and opens local projectile cover without 
   assert.equal(b.reactor.side, 1);
   assert.equal(b.reactor.broken, undefined);
 });
+test('Aurelia dies in the tick her last reactor takes the last of her strength', () => {
+  const g = arena(2, 3), b = g.boss, r = b.reactor;
+  b.age = 60;
+  b.hp = b.maxHp * 0.03;
+  assert.ok(g._bossUnlocked(b));
+  shotAt(g, r.x, r.y, 999);
+  assert.equal(r.broken, true);
+  assert.equal(g.boss, null);
+  assert.ok(b.dead && g._transition > 0);
+  for (const type of ['reactorBreak', 'bossDown']) assert.equal(g.events.filter(e => e.type === type).length, 1, type);
+  assert.equal(g.stats.bossesDefeated, 1);
+});
 test('cover clears newly arriving fire for its fixed duration, freezes while paused, and restores normal collision afterwards', () => {
   const g = arena(), b = g.boss, r = b.reactor;
   b.age = r.opensAt;

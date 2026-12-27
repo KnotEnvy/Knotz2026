@@ -29,6 +29,8 @@ const SOVEREIGN_COURT = [
   ],
   SOVEREIGN_COPY_DROP = 22;
 const SOVEREIGN_WEST = [-110, 2, 22, 130], SOVEREIGN_EAST = [112, 29, 24, 118];
+const THEFT_RESTS = [0.8, 0.9, 1.9, 1.9, 3.2, 1.6], ANSWER_BAR = 3;
+const ANSWER_REACH = [70, 150], ANSWER_TURN = 0.95, ANSWER_GAP = [54, 42], ANSWER_STEP = 24;
 const SOVEREIGN_GLASS = [[0, -36, 76, 144], [0, 112, 100, 24], SOVEREIGN_WEST, SOVEREIGN_EAST];
 const SOVEREIGN_MAST = [[-78, -100, 9, 40], [-62, -144, 13, 22], [-40, -166, 18, 14], [-10, -186, 18, 10]];
 const SOVEREIGN_FRAME = [[0, SOVEREIGN_EYE, 56, 56], [-110, 26, 22, 106], SOVEREIGN_EAST, ...SOVEREIGN_MAST];
@@ -74,6 +76,8 @@ export const sovereign = {
       mirrorAt: 0,
       echoAt: 5,
       aimAt: 0,
+      volley2: 0,
+      answer: null,
       ringAt: 0,
       rowAt: 0,
       curtainAt: 0,
@@ -152,9 +156,9 @@ export const sovereign = {
     e.x = 270 + Math.sin(Math.max(0, e.age - 3.4) * 0.28) * SOVEREIGN_SWAY;
     e.angle = Math.sin(e.age * 0.5) * 0.015;
   },
-  _sovereignGlass(e) {
+  _sovereignGlass(e, x = this.player.x) {
     const p = this.player, sill = e.y + SOVEREIGN_SILL;
-    return [e.x + this._clamp((p.x - e.x) * 0.3, -56, 56), this._clamp(sill - 48 - (p.y - sill) * 0.22, e.y - 130, e.y + 70)];
+    return [e.x + this._clamp((x - e.x) * 0.3, -56, 56), this._clamp(sill - 48 - (p.y - sill) * 0.22, e.y - 130, e.y + 70)];
   },
   _sovereignCopy(e) {
     e.copied = true;
@@ -168,6 +172,7 @@ export const sovereign = {
       e.aimAt = e.age + 1.6;
     } else if (e.phase === 3) {
       e.shapes = SOVEREIGN_FRAME;
+      e.answer = null;
       e.ringAt = e.age + 1.2;
       e.rowAt = e.age + 2.2;
       e.mirrorAt = e.age + 3.4;
@@ -213,18 +218,26 @@ export const sovereign = {
       }
     } else if (e.phase === 2) {
       if (e.age >= e.mirrorAt) {
-        const k = (e.volley2 = (e.volley2 || 0) + 1);
-        if (k % 3 === 1) this._sovereignMirror(e);
+        const k = e.volley2++ % THEFT_RESTS.length;
+        if (k === ANSWER_BAR) e.answer = { gap: 270 + (this._rand() < 0.5 ? -1 : 1) * this._range(...ANSWER_REACH), turnAt: 0 };
+        if (k % 3 === 0) this._sovereignMirror(e);
         else if (k % 3 === 2) {
+          this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= e.voidFrom);
+          this._event('bossShot', e.x, e.y);
+        } else if (e.answer) {
+          this._sovereignAnswer(e);
+          Object.assign(e.answer, { gap: 540 - e.answer.gap, turnAt: e.age + ANSWER_TURN });
+        } else {
           const from = this.bullets.length;
           for (const side of [-1, 1])
             this._radialShards(e.x + side * SOVEREIGN_PORT[0], e.y + SOVEREIGN_PORT[1], 7, this._vel(150), Math.PI / 2 + side * 0.42, 0.12);
           this._own(from);
-        } else {
-          this._mixedSpread(e.x, e.y + SOVEREIGN_EYE, e.rank >= 0.75 ? 5 : 3, e.rank >= e.voidFrom);
-          this._event('bossShot', e.x, e.y);
         }
-        e.mirrorAt = e.age + (1.1 - 0.35 * e.rank) * pace;
+        e.mirrorAt = e.age + (1.1 - 0.35 * e.rank) * THEFT_RESTS[k] * pace;
+      }
+      if (e.answer?.turnAt && e.age >= e.answer.turnAt) {
+        this._sovereignAnswer(e);
+        e.answer = null;
       }
       this._sovereignGrown(e, pace);
     } else {
@@ -287,6 +300,12 @@ export const sovereign = {
       for (const x of xs) bars.push(this._mirrorRail(x, e.y + SOVEREIGN_SILL + 34, 1, 0.22, e.id, frame));
       this._warnLasers(bars);
     }
+    this._event('bossShot', e.x, e.y);
+  },
+  _sovereignAnswer(e) {
+    const { gap } = e.answer, [wide, tight] = ANSWER_GAP, half = wide + (tight - wide) * e.rank;
+    for (const side of [-1, 1])
+      for (let x = gap + side * half; x > 8 && x < 532; x += side * ANSWER_STEP) this._bullet(x, e.y + SOVEREIGN_SILL + 30, Math.PI / 2, this._vel(185), 'mirror', 4.8);
     this._event('bossShot', e.x, e.y);
   },
   _sovereignShardRow(e, gaps) {

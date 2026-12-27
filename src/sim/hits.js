@@ -143,7 +143,8 @@ export const hits = {
   },
   _armor(e) {
     const { armor } = PLATING[e.type];
-    return e.sovereign ? 1 - (1 - armor) * (e.escortsAlive / e.escortCount) : armor;
+    const crew = e.sovereign ? e.escortsAlive / e.escortCount : e.leviathan ? e.turretsAlive / e.turrets.length : 1;
+    return 1 - (1 - armor) * crew;
   },
   _damageEnemy(e, amount) {
     if (e.type === 'boss') {

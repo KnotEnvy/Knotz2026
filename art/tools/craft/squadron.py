@@ -86,9 +86,9 @@ class Livery:
 HARBOUR = Livery(
     [("gunmetal", 0, "0123456"), ("steel", 0, "abcdef"), ("oxblood", 0, "jkmrop"), ("ochre", 0, "qwxyz"), ("sodium", 0, "GHIJK"),
      ("fire", 1, "MOPQR"), ("glass", 0, "nNvV"), ("jade", 2, "TUW"), ("smoke", 0, "sStu")],
-    {"gunmetal": (6, 2, 3), "oxblood": (5, 1, 3), "ochre": (4, 1, 2), "steel": (5, 2, 3)},
-    ("gunmetal", "ochre", "sodium"),
-    {"gunmetal": (1, 3, 4, 5, 5, 6, 6), "steel": (1, 3, 4, 5, 5, 5), "ochre": (1, 2, 3, 4, 4), "oxblood": (1, 2, 3, 4, 5, 5)})
+    {"gunmetal": (6, 2, 3), "oxblood": (5, 1, 3), "ochre": (4, 1, 2), "steel": (5, 2, 3), "brick": (4, 1, 2)},
+    ("gunmetal", "ochre", "sodium", "brick"),
+    {"gunmetal": (1, 3, 4, 5, 5, 6, 6), "steel": (1, 3, 4, 5, 5, 5), "ochre": (1, 2, 3, 4, 4), "oxblood": (1, 2, 3, 4, 5, 5), "brick": (1, 2, 3, 4, 4)})
 
 CROWN = Livery(
     [("iron", 0, "012345"), ("ashlar", 0, "abcdef"), ("lamp", 0, "VWXY"), ("fire", 1, "MOPQR"), ("smoke", 0, "sStu"), ("biolum", 2, "xyz")],

@@ -22,6 +22,7 @@ export const SHIP_DEFS = {
     special: 'storm',
   },
 };
+export const BERTH = { x: 270, y: 750 };
 export const SHIELD_CAP = 3;
 export const MAX_BOMBS = 4;
 export const SORTIE_POWER = 2;
@@ -186,8 +187,7 @@ export const player = {
       } else {
         p.hp = p.maxHp;
         p.shield = p.maxShield = p.shipId === 'manta' ? 1 : 0;
-        p.x = 270;
-        p.y = 750;
+        Object.assign(p, BERTH);
         p.invuln = 3.2;
         this.bullets = this.bullets.filter(b => Math.hypot(b.x - p.x, b.y - p.y) > 190);
         this._syncArsenal();

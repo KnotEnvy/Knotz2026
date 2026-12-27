@@ -126,26 +126,26 @@ def gantry(reach=62, back=26, span=24):
     half = span / 2
     for x in (-14, 10):
         for y in (-half, half):
-            m.slab(rect(x - 2, y - 2, x + 2, y + 2), 0, 27, "ochre", "leg", base=2.4, gain=3.4)
+            m.slab(rect(x - 2, y - 2, x + 2, y + 2), 0, 27, "ochre", "leg", base=1.7, gain=3.4)
             m.slab(rect(x - 3.4, y - 3, x + 3.4, y + 3), 0, 3, "steel", "bogie", base=2, gain=3)
-        beam(m, (x, -half), (x, half), 3.4, 26, 4, "ochre", "portal", base=3)
+        beam(m, (x, -half), (x, half), 3.4, 26, 4, "ochre", "portal", base=2.2)
     for y in (-half, half):
-        beam(m, (-14, y), (10, y), 2.6, 12, 3, "ochre", "sill", base=2.2)
+        beam(m, (-14, y), (10, y), 2.6, 12, 3, "ochre", "sill", base=1.6)
     for y in (-4.4, 4.4):
-        beam(m, (-back, y), (reach, y), 3.2, 30, 5, "ochre", "boom", base=3.3, gain=3.4, weight=1.2)
+        beam(m, (-back, y), (reach, y), 3.2, 30, 5, "ochre", "boom", base=2.5, gain=3.4, weight=1.2)
     for k, x in enumerate(np.arange(-back + 2, reach + 1, 9)):
-        beam(m, (x, -4), (x, 4), 1.8, 31, 2.6, "ochre", "tie", base=2.2, gain=3)
+        beam(m, (x, -4), (x, 4), 1.8, 31, 2.6, "ochre", "tie", base=1.6, gain=3)
         if x + 9 <= reach:
-            beam(m, (x, -4 if k % 2 else 4), (x + 9, 4 if k % 2 else -4), 1.3, 31, 1.6, "ochre", "lace", base=1.7, gain=2, weight=1.1)
+            beam(m, (x, -4 if k % 2 else 4), (x + 9, 4 if k % 2 else -4), 1.3, 31, 1.6, "ochre", "lace", base=1.2, gain=2, weight=1.1)
     m.slab(rect(-back - 3, -7, -back + 15, 7), 34, 43, "tin", "house", inset=.06, base=3.3, gain=3)
     for x in (-back + 1, -back + 6, -back + 11):
         m.paint(rect(x - 2, -7, x - 1, 7), "tin", "house", shift=-1, layer="hull")
     m.slab(rect(-back + 2, -3, -back + 8, 3), 43, 45, "concrete", "fan", base=2, gain=3)
-    m.slab(rect(-3, -2.4, 0, 2.4), 34, 52, "ochre", "mast", base=3, gain=3)
+    m.slab(rect(-3, -2.4, 0, 2.4), 34, 52, "ochre", "mast", base=2.2, gain=3)
     for y in (-1.6, 1.6):
-        m.face([(-1.5, y - .5, 51), (-1.5, y + .5, 51), (reach * .72, y * 2.6 + .5, 35.4), (reach * .72, y * 2.6 - .5, 35.4)], "ochre", "stay", base=3.8, gain=1, weight=1.8)
-    m.paint(rect(reach - 9, -8, reach, 8), "ivory", "boom", level=3, layer="markings")
-    m.paint(rect(reach - 6, -8, reach - 3, 8), "redlead", "boom", level=2, layer="markings")
+        m.face([(-1.5, y - .5, 51), (-1.5, y + .5, 51), (reach * .72, y * 2.6 + .5, 35.4), (reach * .72, y * 2.6 - .5, 35.4)], "ochre", "stay", base=3, gain=1, weight=1.8)
+    m.paint(rect(reach - 9, -8, reach, 8), "ivory", "boom", level=2, layer="markings")
+    m.paint(rect(reach - 6, -8, reach - 3, 8), "redlead", "boom", level=1, layer="markings")
     m.slab(ngon(reach - 1, 0, 1.3, 5), 35, 36.6, "scarlet", "beacon", base=3, gain=0, layer="glow", weight=2)
     return m
 

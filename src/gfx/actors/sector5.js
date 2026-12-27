@@ -2,7 +2,7 @@ import { art } from '../core/atlas.js';
 import { LIT, rgba } from '../core/batch.js';
 import { blast } from '../fx/combat.js';
 import { actor, actorFor, effect } from '../registry.js';
-import { fly, hot, lost, mounted, put } from './common.js';
+import { fly, hot, lost, mounted, put, watch } from './common.js';
 import { charge, exhaust, flight, leaning, wound } from './life.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
@@ -14,7 +14,7 @@ const FOUNDRY = { small: art('enemies/foundry_small'), large: art('enemies/found
 const BAY = art('enemies/foundry_bay');
 const BATTERY = art('enemies/foundry_turret');
 const PUFF = art('fx/smoke');
-const ACE_ROLL = 0.42, LIFT = 28, DUSK = [48, 40, 84], FALLS = 2.8;
+const ACE_ROLL = 0.42, LIFT = 28, DUSK = [48, 40, 84], FALLS = 2.8, WATCH = { large: [0, -36], small: [24, -22] };
 
 const smoke = (view, x, y, speed = 0.7) => view.fx.play(PUFF, x, y, { layer: 'air', vx: view.fx.random(-4, 8), vy: view.fx.random(-26, -14), speed });
 
@@ -58,7 +58,8 @@ actor('drone', (e, view) => {
 actor('foundry', (e, view) => {
   const sprite = e.large ? FOUNDRY.large : FOUNDRY.small, worn = e.hp < e.maxHp * 0.5;
   const frame = sprite.at(e.age, worn ? 'damaged' : 'level');
-  const at = fly(sprite, frame, e, view, { lift: 28 });
+  const at = fly(sprite, frame, e, view, { lift: 28 }), [wx, wy] = e.large ? WATCH.large : WATCH.small;
+  watch(view, at.x + wx, at.y + wy, { seed: e.id, large: true });
   view.mounts.get(e.id).foundry = true;
   for (const { type, x, y } of lost(e, at, view.game)) {
     const [mount, tag] = type === 'foundryBay' ? [BAY, 'destroyed'] : [BATTERY, 'stump'];

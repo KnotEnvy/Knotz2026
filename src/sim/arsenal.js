@@ -15,7 +15,8 @@ export const ORBITAL_COOL = 0.6,
 const ORBITALS_SHOWN = 6;
 const BOLTS = [[2, 30, 25], [3, 22, 14], [4, 14, 7], [5, 10, 4], [3, 10, 2], [2, 8, 0]];
 const CRESCENTS = [[2, 38, 25], [3, 24, 14], [4, 13, 5], [3, 13, 3], [2, 13, 0]], RAILS = [[2, 24, 14], [3, 12, 6], [2, 18, 3], [1, 0, 0]];
-const HEFT_STRETCH = [1, 1.1, 1.3, 1.6];
+const BATTERIES = { spread: BOLTS, missile: CRESCENTS, pierce: RAILS };
+const HEFT_STRETCH = [1, 1.1, 1.3, 1.6], LIGHT_STRETCH = 9 / 13, LIGHT_STRETCH_FOCUS = 2 / 3;
 const FLAK_REACH = 0.5;
 export function overpowerGrowth(over) {
   return over > 0 ? 1.6 * Math.log1p(over / 6) : 0;
@@ -137,6 +138,8 @@ export const arsenal = {
     return l >= 25 ? 3 : l >= 14 ? 2 : l >= 7 ? 1 : 0;
   },
   _fireStretch() {
+    const p = this.player, [, , full] = BATTERIES[p.weaponType].at(-3);
+    if (p.level < full) return p.focus ? LIGHT_STRETCH_FOCUS : LIGHT_STRETCH;
     return HEFT_STRETCH[this._heft()];
   },
   _battery(sizes) {

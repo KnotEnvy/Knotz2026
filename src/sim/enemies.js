@@ -1,4 +1,4 @@
-import { ACT_TWO_STAGE, BOSS_WARNING_LEAD, FIELD_TOP } from './constants.js';
+import { ACT_TWO_STAGE, BOSS_WARNING_LEAD, CEASEFIRE, FIELD_TOP } from './constants.js';
 import { LOW_THREAT } from './threat.js';
 import { ACT_ONE_HP } from './act-one.js';
 import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
@@ -149,10 +149,10 @@ export const enemies = {
     return this.enemies.some(e => !e.dead && !e.hidden && this._inSight(e));
   },
   _heralding() {
-    return !!this.boss || this.stageTime >= this.stageGoal[this.stage] - BOSS_WARNING_LEAD;
+    return !!this.boss || this.stageTime >= this.stageGoal[this.stage] - BOSS_WARNING_LEAD - CEASEFIRE;
   },
   _mayFire(e, p) {
-    return e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
+    return (this.boss || !this._heralding()) && e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
   },
   _enemyById(id) {
     for (const e of this.enemies) if (e.id === id) return e;

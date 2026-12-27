@@ -49,6 +49,7 @@ export const aurelia = {
     if(previousWake<.5&&this.player.wake>=.5)this._event('wakeReady',this.player.x,this.player.y,this.player.wake);
     this._event('reactorBreak',r.x,r.y,r.side);
     this._damageEnemy(boss,boss.maxHp*REACTOR_TOLL);
+    if(boss.hp<=0)this._killEnemy(boss);
     this._applyReactorCover();
   },
   _applyReactorCover() {

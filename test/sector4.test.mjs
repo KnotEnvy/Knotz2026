@@ -339,7 +339,7 @@ test('interceptor squadrons announce themselves, fly scripted paths, melt and pa
   assert.ok(riser.dead || riser.y < 700, 'it climbs up past the ship');
 });
 
-test('LEVIATHAN: deck turrets armor the core x0.25, then broadside, then the monsoon engine', () => {
+test('LEVIATHAN: four deck turrets armor the hull x0.25, then broadside, then the monsoon engine', () => {
   const game = new Game();
   game.selectShip('manta');
   game.startDrill(4);
@@ -349,7 +349,7 @@ test('LEVIATHAN: deck turrets armor the core x0.25, then broadside, then the mon
   assert.deepEqual(guns, ['triple', 'fan', 'flak', 'broadside']);
   const hp = boss.hp;
   game._damageEnemy(boss, 400);
-  assert.equal(hp - boss.hp, 100, 'core x0.25 while a deck turret lives');
+  assert.equal(hp - boss.hp, 100, 'x0.25 while all four stand');
   const events = [], phases = [];
   let turretsDown = 0, drops = 0;
   for (let f = 0; f < 60 * 120 && game.mode === 'playing'; f++) {
@@ -393,7 +393,32 @@ test('LEVIATHAN holds a bare ship about twice as long than the reference kit', (
     game.update(1 / 60, tracker(game));
   }
   assert.equal(game.mode, 'victory');
-  assert.ok(game.time >= 125 && game.time <= 200, 'bare kill time ' + game.time.toFixed(1));
+  assert.ok(game.time >= 115 && game.time <= 200, 'bare kill time ' + game.time.toFixed(1));
+});
+
+test('each deck gun of LEVIATHAN opens the hull and brings the end of the watch nearer; the last one ends it', () => {
+  const hit = [0.25, 0.4375, 0.625, 0.8125, 1], bare = new Game();
+  bare.startDrill(4);
+  const { boss } = bare, unlock = bare._bossUnlockAt(boss), gate = boss.maxHp * 0.8;
+  for (let down = 0; down < 4; down++) {
+    const before = boss.hp;
+    bare._damageEnemy(boss, 100);
+    assert.equal(before - boss.hp, 100 * hit[down], down + ' guns down');
+    bare._killEnemy(bare.enemies.find(e => e.type === 'hullTurret' && !e.dead));
+    assert.ok(bare._bossUnlockAt(boss) < unlock - down, 'sooner with ' + (down + 1));
+  }
+  assert.ok(boss.hp < gate && boss.hp > gate - 2, 'the last gun takes what is left of the watch: ' + boss.hp);
+  const lazy = new Game();
+  lazy.startDrill(4);
+  const [spared, ...others] = lazy.enemies.filter(e => e.type === 'hullTurret');
+  step(lazy, 6);
+  for (const gun of others) lazy._killEnemy(gun);
+  for (let f = 0; f < 60 * 30 && lazy.boss.phase === 1; f++) {
+    lazy.player.invuln = 9;
+    lazy._damageEnemy(lazy.boss, 2600 / 60);
+    lazy.update(1 / 60, {});
+  }
+  assert.ok(!spared.dead && lazy.boss.phase === 2 && lazy.boss.age < 21, 'one gun left alone does not hold the ship: ' + lazy.boss.age.toFixed(1));
 });
 
 test('phase 3 launches scavengers at floating salvage', () => {
@@ -970,7 +995,7 @@ test('a bomb damages LEVIATHAN in every phase, through the deck armor rule', () 
   };
   assert.equal(bomb(), 97.5, 'phase 1 with deck turrets alive: 390 x 0.25');
   for (const t of game.enemies.filter(e => e.type === 'hullTurret')) game._killEnemy(t, false, true);
-  for (const phase of [1, 2, 3]) {
+  for (const phase of [2, 3]) {
     boss.phase = phase;
     assert.equal(bomb(), 390, 'phase ' + phase + ' with the deck cleared');
   }

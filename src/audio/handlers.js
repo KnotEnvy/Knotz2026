@@ -44,14 +44,23 @@ function pickup(c, e) {
   c.play(PICKUP[e.value] ?? 'pick.score', { x: e.x });
 }
 
-const struck = (name, grip, every) => (c, e, g, t) => {
+const FRESH = 0.7;
+const struck = (name, grip, every, first) => (c, e, g, t) => {
   c.trigger.touch(t, grip);
+  const fresh = first && t - (c.touched.get(name) ?? -9) > FRESH;
+  c.touched.set(name, t);
+  if (fresh) {
+    c.due.set(name, t + 1.6 * every);
+    c.play(name, { x: e.x, ...first });
+    return;
+  }
   if (t < (c.due.get(name) ?? 0)) return;
   const worn = c.tire('hit', 0.18, 1.1);
   c.due.set(name, t + every * (0.6 + 1.6 * c.random() + worn));
   c.play(name, { x: e.x, gain: -7 * worn });
 };
-const steel = struck('hit.armour', 0.6, 0.17), deflect = struck('leviathan.deflect', 0.6, 0.2);
+const steel = struck('hit.armour', 0.6, 0.17), deflect = struck('leviathan.deflect', 0.6, 0.2, { gain: 2.5, vary: 0 }),
+  hurt = struck('hit.core', 0.75, 0.17, { gain: 2.5, vary: 0, rate: 0.8 }), bites = other => (c, e, g, t) => (e.value === 'hullTurret' && g.stage === 4 && g.boss ? hurt : other)(c, e, g, t);
 function drain(c, e, g, t) {
   const plate = g.boss?.plate;
   if (!plate) return (g.stage === 4 ? deflect : steel)(c, e, g, t);
@@ -87,7 +96,10 @@ function slip(c, g) {
 }
 
 const BOSS_SHOT = Object.fromEntries(STAGES.slice(1).map(stage => [stage, BOOK[stage].badge + '.shot']));
-const locking = (c, e) => c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) }),
+const locking = (c, e) => {
+    c.play('alert.lines', { x: e.x, rate: 0.7 });
+    c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) });
+  },
   home = (stage, name, other) => (c, e, g, t) => {
     if (c.falling || c.has('bossDown')) return;
     if (g.boss && g.stage === stage) c.play(name, { x: e.x });
@@ -98,6 +110,11 @@ const answer = name => (c, e, g, t) => {
   if (!c.once('answer')) return;
   if (t - (c.answered ?? -9) > CYCLE) c.answers = 0;
   c.answered = t;
+  if (g.stage === 6 && e.count > 3) {
+    c.play(name, { x: e.x, take: 0, gain: -1, cut: 0.13 });
+    c.play(name, { x: e.x, take: 3, gain: 0.5, delay: 0.11 });
+    return;
+  }
   const turns = g.stage === 6 && g.boss.phase < 2 ? UNBROKEN : ANSWERS, [take, gain] = turns[c.answers++ % turns.length];
   c.play(name, { x: e.x, take, gain });
 };
@@ -115,11 +132,11 @@ export const HANDLERS = {
   reflect: p('reflect'),
   orbitalEat: weary('intercept'),
   flakEat: weary('intercept'),
-  chipHit: struck('hit.chip', 0.45, 0.16),
-  railHit: struck('hit.rail', 0.45, 0.16),
+  chipHit: bites(struck('hit.chip', 0.45, 0.16)),
+  railHit: bites(struck('hit.rail', 0.45, 0.16)),
   missileHit: p('hit.missile'),
   bossArmorHit: drain,
-  bossCoreHit: struck('hit.core', 0.75, 0.17),
+  bossCoreHit: hurt,
   rollStrike: p('roll.strike'),
   explode,
   squadronBonus: p('squadron', { x: 270, delay: 0.09 }),
@@ -154,6 +171,7 @@ export const HANDLERS = {
   roll: (c, e) => c.has('wakeRoll') || c.play('roll', { x: e.x }),
   wakeRoll: p('roll.wake'),
   wakeConvert: (c, e) => c.play('convert', { x: e.x, gain: c.chain ? -3.5 : 0, rate: step(c.chain++) }),
+  ceasefire: p('convert', { x: 270 }),
   bomb: (c, e) => c.play('bomb.' + (e.value === 'barrier' || e.value === 'storm' ? e.value : 'nova'), { x: 270 }),
   wave: (c, e) => {
     const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = (c.wing = -c.wing);

@@ -151,22 +151,23 @@ export class Mixer {
     this.set(this.master.gain, muted ? 0 : 1, t, 0.015);
   }
   duck(spec, t) {
-    for (const [name, [db, hold, release = 0.35]] of Object.entries(spec)) {
-      this.groups.get(name)?.holds.push({ db, until: t + hold, release });
+    for (const [name, [db, hold, release = 0.35, attack = 0.007]] of Object.entries(spec)) {
+      this.groups.get(name)?.holds.push({ db, until: t + hold, release, attack });
     }
     this.tick(t);
   }
   tick(t) {
     for (const [name, g] of this.groups) {
       if (name === 'ui' || (!g.holds.length && !g.target)) continue;
-      let release = 0.3, target = 0;
+      let release = 0.3, attack = 0.007, target = 0;
       for (const h of g.holds) {
-        if (h.until > t) target = Math.min(target, h.db);
-        else release = Math.max(release, h.release);
+        if (h.until > t) {
+          if (h.db < target) ({ db: target, attack } = h);
+        } else release = Math.max(release, h.release);
       }
       g.holds = g.holds.filter(h => h.until > t);
       if (target === g.target) continue;
-      this.set(g.node.gain, (g.level ?? amp)(target), t, target < g.target ? 0.007 : release / 3);
+      this.set(g.node.gain, (g.level ?? amp)(target), t, target < g.target ? attack : release / 3);
       g.target = target;
     }
   }
