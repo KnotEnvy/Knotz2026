@@ -35,6 +35,8 @@ jobs:
         run: npm ci
       - name: Install browser
         run: npx playwright install --with-deps chromium
+      - name: Install ffmpeg for the sound checks
+        run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Check JavaScript syntax
         run: |
           for file in $(find src scripts art -name '*.js' -o -name '*.mjs') server.mjs; do
