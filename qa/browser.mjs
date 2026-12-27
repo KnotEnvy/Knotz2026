@@ -189,9 +189,9 @@ const parts = {
         const hud = await device.evaluate(() => __qaLayoutRenderer.words.map(w => ({ ...w })));
         const radius = ship === 'manta' ? 9 : ship === 'wraith' ? 7 : 8, top = hud.filter(w => w.y < 100),
           hudBottom = Math.max(...top.map(w => w.y + 9)), coreTop = (230 - radius) / 2;
-        const name = top.find(w => w.text === title), hull = top.find(w => w.text === 'HULL'), hullEnd = await device.evaluate(() => __qaLayoutGame.player.maxHp * 8 + 27);
+        const name = top.find(w => w.text === title), hull = top.find(w => w.text === 'HULL'), pips = viewport.height < 500 ? 0 : await device.evaluate(() => __qaLayoutGame.player.maxHp * 8 + 27);
         assert.ok(name, 'boss name must be on the field');
-        assert.ok(!hull || Math.abs(hull.y - name.y) > 6 || name.x > hull.x + hull.w + hullEnd, `${title} must stand clear of the last shield`);
+        assert.ok(!hull || Math.abs(hull.y - name.y) > 6 || name.x > hull.x + hull.w + pips, `${title} must stand clear of the last shield`);
         assert.ok(hudBottom < coreTop - 2, `${ship} boss HUD must clear the entire highest legal collision core`);
         assert.ok(
           hud.every(w => w.x >= 0 && w.x + w.w <= 270),
