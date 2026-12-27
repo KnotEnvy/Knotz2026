@@ -7,7 +7,7 @@ const reward = { gun: [-7, 0.24], enemy: [-5, 0.2], combat: [-4, 0.16] }, notice
   sight = { gun: [-4, 0.32], enemy: [-3, 0.25] };
 const entrance = { music: [-6, 1.3, 0.7], gun: [-6, 1.3], enemy: [-5, 1.2], combat: [-3, 1.2] };
 const ending = { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 1.6, 1.4] };
-export const GROUPS = { reward: { most: 2, hush: 4 }, blast: { shorten: 0.3 } };
+export const GROUPS = { reward: { most: 3, hush: 4 }, blast: { shorten: 0.3 } };
 const GROUPED = [
   [/^(pick\.(?!life)|power\.up|salvage\.get|shield\.(up|restore)|reflector\.up|convert|drop)/, 'reward'],
   [/^(boom\.(medium|large|huge|boss)|bomb|reactor\.break|water\.large|plate\.break)/, 'blast'],
@@ -225,7 +225,7 @@ export const CUES = {
   'plate.break': { level: -10, bus: 'player', max: 1, duck: heavy },
   sluice: { level: -10.5, bus: 'alert', max: 1, duck: { music: [-7, 1.2, 0.8], gun: [-7, 1.2], enemy: [-5, 1.2] } },
   fuse: { level: -21, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06 },
-  signal: { level: -21, bus: 'ambience', max: 1, gap: 5, duck: { melody: [-16, 1.7, 1.6] } },
+  signal: { level: -21, bus: 'ambience', max: 1, gap: 5 },
   shades: { level: -20, bus: 'ambience', max: 1, gap: 1 },
   gull: { level: -23, bus: 'ambience', max: 2, gap: 0.8, jitter: 0.06, vary: 5 },
   thunder: { level: -24, bus: 'ambience', max: 2, gap: 0.2, jitter: 0.12 },
