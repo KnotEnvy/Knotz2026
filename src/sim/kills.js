@@ -1,5 +1,6 @@
 import { ACT_TWO_STAGE, ACT_TWO_INTERLUDE, interludeAfter } from './constants.js';
 import { ACT_TWO_TYPES, CHILD_TYPES, CREWS } from './enemies.js';
+import { CAST } from './cast.js';
 
 const DROP_CHANCE = { wing: 0.03, turret: 0.18, gunboat: 0.16, hullTurret: 0.08, tailGunner: 0.06, skyAce: 0.1, satellite: 0.1, stationTurret: 0.06 };
 const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06 };
@@ -33,7 +34,7 @@ export const kills = {
     if (e.type === 'boss') this._fallBoss(e);
     else if (silent) this._fallSilent(e);
     else this._fall(e);
-    this._event('explode', e.x, e.y, e.type).angle = e.angle || 0;
+    Object.assign(this._event('explode', e.x, e.y, e.type), { angle: e.angle || 0, afloat: !!e.afloat, vx: e.vx, vy: e.vy, state: e.state });
     if (!this.practiceStage && !bomb && this.score > this.best) this.best = this.score;
   },
   _fallBoss(e) {
@@ -102,6 +103,7 @@ export const kills = {
     if (e.quay) this._lightQuay(e);
     if (e.leads && e.ring) this._breakArm(e);
     if (ACT_TWO_TYPES.has(e.type)) this._actTwoKill(e);
+    if (CAST[e.type]?.fall) this[CAST[e.type].fall](e);
   },
   _rollDrops(e, actOne) {
     const drops = e.drop ? [].concat(e.drop) : [];

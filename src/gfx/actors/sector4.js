@@ -6,7 +6,7 @@ import { charge, exhaust, firing, flight, leaning, wash, wound } from './life.js
 import { pickup } from './pickups.js';
 
 const INTERCEPTOR = art('enemies/interceptor');
-const INTERCEPTORS = { 5: art('enemies/foundry_interceptor'), 6: art('enemies/mirror_interceptor') };
+const INTERCEPTORS = { 5: art('enemies/foundry_interceptor'), 6: art('enemies/mirror_scout') };
 const LAUNCH = art('enemies/launch');
 const LAUNCH_GUN = art('enemies/turret_launch');
 const DESTROYER = art('enemies/destroyer');

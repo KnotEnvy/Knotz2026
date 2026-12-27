@@ -1,5 +1,6 @@
 import { CHILD_TYPES } from './enemies.js';
 import { LOW_THREAT } from './threat.js';
+import { CAST } from './cast.js';
 
 const PLATING = {
   mini: { by: ['braced'], armor: 0 },
@@ -152,6 +153,7 @@ export const hits = {
     }
     if (this._armored(e)) amount *= this._armor(e);
     if (WEAK_KIT_TYPES.has(e.type) && this.threat < LOW_THREAT) amount *= WEAK_KIT_TURRET_BONUS;
+    if (CAST[e.type]?.hurt) amount = this[CAST[e.type].hurt](e, amount);
     e.hp -= amount;
   },
   _damageBoss(e, amount) {

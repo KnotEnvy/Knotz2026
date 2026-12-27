@@ -233,6 +233,15 @@ const WAVES = {
     const wake = this._courseFile('scout', 'shoe', -1, 6 + s, { squad: this._newSquad(), wait: 1.6, fireAt: 0.8 });
     return [wake[1], boat];
   },
+  angler() {
+    return [this._moorAnglers(1)[0], null];
+  },
+  anglers() {
+    return [this._moorAnglers(2)[0], null];
+  },
+  torch() {
+    return [this._runTorch(), null];
+  },
   ambush() {
     for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, out);
   },
@@ -333,8 +342,9 @@ const WAVES = {
 export const waves = {
   _spawnWave(pattern, drops) {
     this.wave++;
-    const [lead, heavy] = this._spawnPattern(pattern) || [];
+    const before = this._id, [lead, heavy] = this._spawnPattern(pattern) || [];
     this._authorDrops(lead, heavy, drops);
+    if (drops?.garrison) this._muster(before, lead, heavy);
   },
   _spawnPattern(pattern) {
     return WAVES[pattern].call(this, this.stage);

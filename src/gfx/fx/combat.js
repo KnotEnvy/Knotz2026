@@ -2,7 +2,7 @@ import { art, arts } from '../core/atlas.js';
 import { LIT, rgba } from '../core/batch.js';
 import { wrap } from '../core/math.js';
 import { lastLook } from '../actors/common.js';
-import { effect } from '../registry.js';
+import { deathFor, effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, GOLD, SAND, CYAN } from './effects.js';
 
 const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_large')], POP = art('fx/pop');
@@ -240,8 +240,8 @@ export function flotsam(view, x, y, count, reach) {
 }
 
 const ROLLS = ['dir', 'right', 'dir', 'left'];
-function crash(view, type, x, y, vx, vy) {
-  const { fx } = view, sprite = (GARRISONS[view.game.stage] || FALLING)[type];
+export function crash(view, sprite, x, y, vx, vy, landed = null) {
+  const { fx } = view;
   fx.wreck({
     x,
     y,
@@ -275,6 +275,7 @@ function crash(view, type, x, y, vx, vy) {
       if (wet(v, px, py)) {
         splash(v, px, py, 1);
         flotsam(v, px, py, 2, 9);
+        landed?.(v, px, py);
       } else {
         v.fx.play(BLAST[0], px, py, { sea: true, tag: 'burst_b' });
         for (let i = 0; i < 6; i++) v.fx.after(0.3 + i * 0.5, (q, sx, sy) => smoulder(q, sx, sy, true, true), px, py);
@@ -292,14 +293,15 @@ export function muzzle(view, x, y, vx, vy, kind) {
 }
 
 effect('explode', (e, view, x, y) => {
-  const type = e.value, { fx } = view;
-  if (type === 'boss' || type === 'mini' || (type === 'turret' && view.sector.sea)) return;
+  const type = e.value, { fx } = view, own = deathFor(type);
+  if (own) own(e, view, x, y);
+  if (own || type === 'boss' || type === 'mini' || (type === 'turret' && view.sector.sea)) return;
   const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view), look = lastLook(x, y, view.time);
   const falls = (view.sector.sea || view.sky) && FALLING[type] && fx.random() < 0.38;
   if (!size && look && !view.sector.airless) pop(view, x, y, kind);
   else blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
   if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: 0.07 });
-  if (falls) crash(view, type, x, y, fx.random(-30, 30), 24);
+  if (falls) crash(view, (GARRISONS[view.game.stage] || FALLING)[type], x, y, fx.random(-30, 30), 24);
   else if (look && look.sprite.w < 48 && (!size || fx.random() < 0.5)) fling(view, look, x, y);
 });
 const BROADSIDE_TOLL = [

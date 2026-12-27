@@ -177,7 +177,7 @@ def turning(craft, name, module, tags=(("dir", 0, 15),), layers=("hull", "canopy
 
 
 def interceptor(craft, name):
-    """The same dart in each later fleet's own paint."""
+    """The same dart in the fleet's paint and in the skyforge's."""
     importlib.import_module("craft.interceptor").LIVERY = name
     act1.turning(craft, name, "interceptor")
 
@@ -215,7 +215,7 @@ def jobs(craft):
            "cruiser": lambda: hull(craft, "cruiser"),
            "launch": lambda: launch(craft),
            "turret_launch": lambda: turning(craft, "turret_launch", "turrets", KIND="launch"),
-           **{name: partial(interceptor, craft, name) for name in ("interceptor", "foundry_interceptor", "mirror_interceptor")},
+           **{name: partial(interceptor, craft, name) for name in ("interceptor", "foundry_interceptor")},
            "scavenger": lambda: scavenger(craft),
            "mine": lambda: craft("mine", "enemies", [220] * 8, [("level", 0, 3), ("armed", 4, 7)],
                                  ["waterline", "hull", "markings", "glow"]),

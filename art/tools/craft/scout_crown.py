@@ -34,14 +34,14 @@ LAMP = [".00.",
         ".00."]
 
 
-def finish(r, k):
+def finish(r, k, ink=INK):
     heading = k * 22.5
-    navy.trim(r, keep=("iron",))
+    navy.trim(r, keep=("iron", "chrome"))
     x, y = sq.project(CORE, heading, CENTRE)
-    INK.stamp(r, (x - 2, y - 2), LAMP, layer="glow", only="solid")
+    ink.stamp(r, (x - 2, y - 2), LAMP, layer="glow", only="solid")
     x, y = sq.project(NOZZLES["nozzle"], heading, CENTRE)
     if k in (13, 14, 15, 0, 1, 2, 3):
-        INK.paint(r, x, y, "W", "glow")
+        ink.paint(r, x, y, "W", "glow")
 
 
 def frames():

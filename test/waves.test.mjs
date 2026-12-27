@@ -366,3 +366,237 @@ test("no jet circles: sector 5's squadrons and HALCYON's hangar come in, turn, p
       assert.ok(low[0][0] - start[1] > 250 && low[0][0] < 560 && low[0][1] < 60, `${name} passes level at y ${low[0][0]}`);
     }
 });
+test('THE ANGLER lies at his buoy, takes off away from the pilot, goes down one flank in view and climbs back where the arrow said', () => {
+  for (const px of [80, 270, 470]) {
+    const game = flying(1, 6.2), seen = [], shots = new Set();
+    game.player.x = px;
+    const [man] = game._moorAnglers(1);
+    let marked = null, lifted = null, gone = 0;
+    watch(game, 14, t => {
+      if (man.state !== seen.at(-1)) seen.push(man.state);
+      if (man.state === 'moored' || man.state === 'scramble') assert.ok(man.afloat && Math.abs(man.vx) < 1e-9, 'he lies with the ground');
+      if (man.afloat) return;
+      lifted ??= { x: man.x, y: man.y, px: game.player.x };
+      marked ??= game.tells.find(m => m.dy < 0)?.x;
+      if (!man.dead) assert.ok(man.x > 0 && man.x < 540 && man.y < 900, `in view at ${t.toFixed(2)}: ${man.x.toFixed(0)},${man.y.toFixed(0)}`);
+      if (man.y > game.player.y - 100) assert.ok(Math.abs(man.x - game.player.x) > 60, 'he passes clear of the pilot: ' + (man.x - game.player.x).toFixed(0));
+      if (man.state === 'pass' && man.y > 780) assert.ok(Math.abs(man.x - marked) < 12, `he climbs at the arrow: ${man.x.toFixed(0)} against ${marked}`);
+      for (const b of game.bullets) shots.add(b);
+      if (man.dead && !gone) gone = t;
+    });
+    assert.deepEqual(seen, ['moored', 'scramble', 'run', 'out', 'round', 'pass'], 'at ' + px);
+    assert.ok(Math.sign(lifted.x - man.baseX) === Math.sign(man.baseX - px || 1), 'the run leaves the line of fire');
+    assert.ok(lifted.y < 420, 'he is off the water well above the pilot: ' + lifted.y.toFixed(0));
+    assert.equal(shots.size, 3, 'one burst of three');
+    assert.ok(gone && gone < 9, 'gone over the top after ' + gone);
+  }
+});
+
+test('THE ANGLER shot at wakes at once, cannot be flown into on the water, and sunk there never fires', () => {
+  const game = flying(1, 6.2), [man] = game._moorAnglers(1);
+  watch(game, 0.5, () => {});
+  assert.equal(man.state, 'moored');
+  game._damageEnemy(man, 10);
+  watch(game, 0.1, () => {});
+  assert.equal(man.state, 'scramble');
+  Object.assign(game.player, { x: man.x, y: man.y, invuln: 0 });
+  game._meetCraft();
+  assert.equal(game.stats.hitsTaken, 0);
+  game.player.y = 800;
+  game._damageEnemy(man, 1e4);
+  game._killEnemy(man);
+  const fall = game.events.find(e => e.type === 'explode');
+  assert.deepEqual([fall.value, fall.afloat, fall.state], ['angler', true, 'scramble']);
+  watch(game, 6, () => assert.equal(game.bullets.length, 0));
+});
+
+test('THE TORCH-BEARER comes in at the arrow, runs for the beacon that rides the ground, never fires, and lights it as the garrison is due', () => {
+  for (const [wave, all] of [['pincer', 6], ['colonnade', 10]]) {
+    const game = flying(3, 46.85);
+    game._spawnWave('torch');
+    const man = game.enemies.find(e => e.type === 'torch'), mark = game.tells[0], seen = [];
+    let entered = null, lit = null;
+    assert.ok(mark.dx === -man.side && Math.abs(mark.x - 270) > 240, 'an arrow at the edge he comes over');
+    watch(game, 2.8, t => {
+      if (man.state !== seen.at(-1)) seen.push(man.state);
+      if (man.state === 'run') entered ??= { t, y: man.y };
+      if (man.state === 'away') lit ??= { t, far: Math.hypot(man.x - man.bx, man.y - man.by) };
+      assert.equal(game.bullets.length, 0);
+      assert.ok(Math.abs(man.by - (-30 + 120 * (t + FRAME))) < 1e-6, 'the beacon rides the ground');
+    });
+    assert.deepEqual(seen, ['wait', 'run', 'away']);
+    assert.ok(Math.abs(entered.y - mark.y) < 12, `he enters at the arrow: ${entered.y.toFixed(0)} against ${mark.y}`);
+    assert.ok(Math.abs(lit.t - 2.75) < 0.05 && lit.far < 30, `lit at ${lit.t.toFixed(2)} from ${lit.far.toFixed(0)} away`);
+    assert.equal(game._garrison, 'lit');
+    game._spawnWave(wave, { garrison: 1 });
+    assert.equal(game.enemies.filter(e => !e.dead && e.type !== 'torch').length, all, wave + ' comes whole');
+    watch(game, 2, () => {});
+    assert.ok(!game.enemies.includes(man), 'and he is gone over the top');
+  }
+});
+
+test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garrison comes a third smaller with its leader and its squadron count right', () => {
+  for (const [wave, left] of [['pincer', 4], ['colonnade', 7]]) {
+    const game = flying(3, 46.85);
+    game._spawnWave('torch');
+    const man = game.enemies.find(e => e.type === 'torch');
+    watch(game, 1.1, () => {});
+    assert.ok(man.phasing, 'out of reach while he waits beyond the edge');
+    watch(game, 0.9, () => {});
+    game._killEnemy(man);
+    assert.deepEqual([game.medals.length, game._garrison], [3, 'doused']);
+    assert.ok(game.events.some(e => e.type === 'torch' && e.value === 'doused' && e.bx === man.bx));
+    watch(game, 0.8, () => {});
+    const before = game._id;
+    game._spawnWave(wave, { garrison: 1, rescue: 1 });
+    const craft = game.enemies.filter(e => e.id > before && !e.dead);
+    assert.equal(craft.length, left, wave);
+    assert.ok(craft.some(e => e.rescue), 'the leader that carries the drop is kept');
+    if (craft[0].squad) assert.equal(game._squads.get(craft[0].squad).total, left);
+    game._spawnWave(wave, { garrison: 1 });
+    assert.equal(game.enemies.filter(e => e.id > before + left + 3 && !e.dead).length > left, true, 'the next garrison is whole again');
+  }
+});
+
+test('the hermit sits in a piece of wreck that takes every blow for him; blown out, he bolts bare for the next piece, never the same kind twice, and with none left he runs off', () => {
+  const game = flying(6, 20);
+  game._spawnSectorSixBeat('hermit');
+  const he = game.enemies.find(e => e.type === 'hermit'), kinds = [];
+  assert.equal(game.enemies.length, 1);
+  assert.equal(he.husks.length, 2);
+  for (let home = 0; home < 3; home++) {
+    watch(game, 0.8, () => {});
+    assert.ok(he.shell && !kinds.includes(he.shell), 'a new kind of shell: ' + he.shell);
+    kinds.push(he.shell);
+    game._damageEnemy(he, 1e6);
+    assert.deepEqual([he.dead, he.shell, he.state, he.phasing, he.hp > 0], [undefined, null, 'start', true, true]);
+    assert.ok(game.events.some(e => e.type === 'hermit' && e.value === 'start' && e.shell === kinds[home]));
+    game._damageEnemy(he, 1e6);
+    assert.equal(he.hp, he.maxHp, 'nothing reaches him while he starts');
+    let bare = 0;
+    watch(game, 1.4, () => (bare += he.shell || he.dead ? 0 : FRAME));
+    assert.ok(bare > 0.45 && bare < 1.3, 'bare for ' + bare.toFixed(2) + ' s');
+  }
+  assert.ok(he.dead && he.state === 'flee');
+  assert.equal(game.stats.kills, 0);
+});
+
+test('caught bare the hermit pays his value and four medals, and the wreck he never reached drifts on', () => {
+  const game = flying(6, 20);
+  game._spawnSectorSixBeat('hermit');
+  const he = game.enemies.find(e => e.type === 'hermit');
+  watch(game, 0.8, () => {});
+  game._damageEnemy(he, 1e6);
+  watch(game, 0.4, () => {});
+  assert.equal(he.state, 'run');
+  const before = game.score;
+  game._damageEnemy(he, he.hp);
+  game._killEnemy(he);
+  assert.ok(game.score - before >= he.value);
+  assert.equal(game.medals.length, 4);
+  const adrift = game.events.find(e => e.type === 'hermit' && e.value === 'adrift'), fall = game.events.find(e => e.type === 'explode');
+  assert.equal(adrift.husks.length, 2);
+  assert.deepEqual([fall.value, fall.state], ['hermit', 'run']);
+});
+
+test('the hermit looks out for 0.45 s before every volley, and two hermits never run for the same piece', () => {
+  const game = flying(6, 20);
+  game._spawnSectorSixBeat('hermits');
+  const pair = game.enemies.filter(e => e.type === 'hermit');
+  assert.equal(pair.length, 2);
+  assert.equal(pair[0].husks, pair[1].husks);
+  assert.notEqual(pair[0].shell, pair[1].shell);
+  let shots = 0, peeked = 0, volleys = 0;
+  watch(game, 5, () => {
+    if (game.bullets.length > shots) {
+      volleys++;
+      assert.ok(peeked >= 0.44, 'a volley after ' + peeked.toFixed(2) + ' s of looking');
+    }
+    shots = game.bullets.length;
+    peeked = pair.some(e => e.state === 'peek') ? peeked + FRAME : 0;
+  });
+  assert.ok(volleys >= 3);
+  const again = flying(6, 20);
+  again._spawnSectorSixBeat('hermits');
+  const two = again.enemies.filter(e => e.type === 'hermit');
+  watch(again, 1, () => {});
+  for (const e of two) again._damageEnemy(e, 1e6);
+  watch(again, 0.45, () => {});
+  assert.ok(two[0].to && two[1].to && two[0].to !== two[1].to);
+  assert.equal(two[0].husks.length, 1);
+});
+
+const puffer = (x, y) => {
+  const game = flying(5, 20);
+  game._spawnSectorFiveBeat('puffer', { at: [x] });
+  const [he] = game.enemies;
+  watch(game, 1.8, () => {});
+  he.y = y;
+  return { game, he };
+};
+
+test('the puffer swells one size at a time however hard he is hit, and left alone he sighs flat again', () => {
+  const { game, he } = puffer(270, 300), sizes = [he.size];
+  assert.deepEqual([he.state, he.size, he.dead], ['calm', 0, undefined]);
+  watch(game, 0.9, () => {
+    if (he.size < 3) game._damageEnemy(he, he.maxHp * 0.1);
+    if (he.size !== sizes.at(-1)) sizes.push(he.size);
+  });
+  assert.deepEqual(sizes, [0, 1, 2, 3]);
+  const wide = he.r;
+  let sighing = 0;
+  watch(game, 3, () => (sighing += he.state === 'sigh' ? FRAME : 0));
+  assert.deepEqual([he.state, he.size, he.hp], ['calm', 0, he.maxHp]);
+  assert.ok(sighing > 0.6 && he.r < wide * 0.7);
+});
+
+test('overfed he strains for 0.9 s, never toward the player, and nothing hurries him', () => {
+  for (const above of [false, true]) {
+    const { game, he } = puffer(270, 420);
+    Object.assign(game.player, { x: 300, y: above ? 250 : 600 });
+    game._damageEnemy(he, 1e6);
+    assert.deepEqual([he.state, he.hp], ['strain', 1]);
+    const far = () => Math.hypot(he.x - game.player.x, he.y - game.player.y);
+    let last = far(), strained = 0;
+    watch(game, 1.2, () => {
+      if (he.dead) return;
+      strained += FRAME;
+      game._damageEnemy(he, 1e6 * (strained > 0.5 && strained < 0.52));
+      assert.ok(far() >= last - 1e-6, 'drifts ' + (last - far()).toFixed(2) + ' closer');
+      last = far();
+    });
+    assert.ok(he.dead && Math.abs(strained - 0.9) < 0.03, strained.toFixed(2));
+    assert.equal(game.stats.kills, 1);
+  }
+});
+
+test('his burst takes what flies inside the ring, turns the shots there to medals, and costs the player a hit only inside it', () => {
+  for (const [away, hit] of [[110, 1], [130, 0]]) {
+    const { game, he } = puffer(270, 420);
+    game._damageEnemy(he, 1e6);
+    while (he.age - he.since < 0.88) watch(game, FRAME, () => {});
+    const near = game._enemy('interceptor', he.x + 90, he.y, { path: 'scissor', plain: true }), far = game._enemy('interceptor', he.x - 200, he.y, { path: 'scissor', plain: true });
+    for (const e of [near, far]) e.hidden = false;
+    game.bullets.length = 0;
+    game._radial(he.x, he.y + 60, 8, 0, 0, 'amber', 4);
+    game._radial(he.x, he.y + 200, 8, 0, 0, 'amber', 4);
+    Object.assign(game.player, { x: he.x, y: he.y + away, invuln: 0 });
+    const taken = game.stats.hitsTaken;
+    game._killEnemy(he);
+    assert.deepEqual([near.dead, !!far.dead], [true, false]);
+    assert.deepEqual([game.bullets.length, game.medals.length], [8, 8]);
+    assert.equal(game.stats.hitsTaken - taken, hit);
+  }
+});
+
+test('one burst sets off the next puffer', () => {
+  const game = flying(5, 20);
+  game._spawnSectorFiveBeat('puffer', { at: [200, 300] });
+  const [a, b] = game.enemies;
+  watch(game, 2.4, () => {});
+  game._damageEnemy(a, 1e6);
+  watch(game, 1.1, () => {});
+  assert.deepEqual([a.dead, b.dead, b.state], [true, undefined, 'strain']);
+  watch(game, 0.9, () => {});
+  assert.equal(b.dead, true);
+});

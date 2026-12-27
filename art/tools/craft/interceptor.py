@@ -12,8 +12,6 @@ LIVERIES = {
                         nozzle=("amber", 2), canopy="glass"),
     "foundry_interceptor": dict(hull="enamel", engine="smoke", lift=-.5, band=("fire", 3), probe=("smoke", 0), tip=("smoke", 1), edge=("enamel", 5),
                                 nozzle=("fire", 4), canopy="glass"),
-    "mirror_interceptor": dict(hull="chrome", engine="chrome", lift=-.3, band=("violet", 2), probe=("chrome", 1), tip=("chrome", 5), edge=("chrome", 5),
-                               nozzle=("chrome", 5), canopy="chrome"),
 }
 LIVERY = "interceptor"
 

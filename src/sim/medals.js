@@ -37,8 +37,14 @@ export const medals = {
     if (!this.bullets.length) return;
     for (const e of this.enemies) if (e.burstLeft) e.burstLeft = 0;
     this._event('ceasefire', 270, 300, this.bullets.length).shots = this.bullets.map(({ x, y }) => [x, y]);
-    for (const { x, y } of this.bullets) this.medals.push({ x, y, vx: 0, vy: 0, age: TURNED, tier: 1 });
-    this.bullets.length = 0;
+    this._turnToMedals(() => true);
+  },
+  _turnToMedals(which) {
+    keep(this.bullets, b => {
+      if (!which(b)) return true;
+      this.medals.push({ x: b.x, y: b.y, vx: 0, vy: 0, age: TURNED, tier: 1 });
+      return false;
+    });
   },
   _routeOut() {
     return this.medals.some(m => m.laid);

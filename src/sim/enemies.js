@@ -5,6 +5,7 @@ import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
 import { SECTOR_FIVE_SPECS, FOUNDRY_CLASSES } from './sector5.js';
 import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
 import { SOVEREIGN_SPECS } from './bosses/sovereign.js';
+import { CAST, CAST_SPECS } from './cast.js';
 
 const UPDATES = {
   interceptor: '_updateInterceptor', gunboat: '_updateGunboat', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
@@ -27,6 +28,7 @@ const SPECS = {
   ...SECTOR_FIVE_SPECS,
   ...SECTOR_SIX_SPECS,
   ...SOVEREIGN_SPECS,
+  ...CAST_SPECS,
 };
 const ACT_TWO_HP_SCALE = [1, 1, 1, 1, 1, 2.2, 3.1];
 const POPCORN_HP_SCALE = [1, 1, 1, 1, 1, 1.35, 1.6];
@@ -63,6 +65,7 @@ export const enemies = {
       e.burstCooldown = Math.max(0, (e.burstCooldown || 0) - h);
       if (e.type === 'boss') this._updateBoss(e, h);
       else if (e.lays) this._layRow(e, h);
+      else if (CAST[e.type]) this[CAST[e.type].update](e, h, p);
       else if (!UPDATES[e.type]) this._updateActOneEnemy(e, h, p);
       else if (!e.dead) this[UPDATES[e.type]](e, h, p);
     }
@@ -73,7 +76,7 @@ export const enemies = {
     const hp = late
       ? (o.hp || baseHp) * (o.noScale ? 1 : this._actTwoScale(type))
       : this.stage < ACT_TWO_STAGE
-        ? ACT_ONE_HP[type][this.stage - 1] * this._hpScale
+        ? (ACT_ONE_HP[type]?.[this.stage - 1] ?? baseHp) * this._hpScale
         : baseHp * (1 + (this.stage - 1) * 0.22);
     const e = {
       id: ++this._id,
