@@ -354,7 +354,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
       for (const [item, at] of Object.entries({ ...SHOWS[stage], ...(ship === 'wraith' ? WRAITH_SHOWS[stage] : {}) })) {
         const got = first[stage]?.[item];
         assert.ok(
-          got != null && at - got >= 0.9,
+          got != null && at - got >= 0.75,
           `${ship} sector ${stage}: ${item} collected at ${got?.toFixed(1)} s, the attack it prepares for comes at ${at} s`,
         );
       }

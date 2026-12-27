@@ -66,7 +66,9 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
   const volley = (level, ship = 'wraith') => shots(level, ship).reduce((sum, s) => sum + s.damage, 0);
   assert.ok(volley(14) > volley(8), 'Wraith volley damage still grows with power');
   for (const level of [10, 13, 14, 20]) {
-    const base = (12 + 7 * 1.6) * (1 + (level - 8) * 0.06) * start('wraith')._fireStretch.call({ _heft: () => (level >= 14 ? 2 : 1) });
+    const game = start('wraith');
+    kit(game, { level });
+    const base = (12 + 7 * 1.6) * (1 + (level - 8) * 0.06) * game._fireStretch();
     assert.ok(Math.abs(volley(level) - 3 * base) < 1e-9, 'level ' + level + ' pays back its slower cadence in damage');
   }
   const spread = shots(14, 'wraith').map(s => s.x - shots(14, 'wraith')[0].x);
@@ -74,6 +76,35 @@ test('power is uncapped and keeps adding damage past the stream ceiling', () => 
   const game = start();
   for (let i = 0; i < 40; i++) give(game, 'power');
   assert.equal(game.player.level, 41);
+});
+
+test('the two smallest batteries fire faster and lighter for the same damage a second, focused or not', () => {
+  for (const [ship, full] of [['kestrel', 4], ['manta', 5], ['wraith', 6]])
+    for (const focus of [false, true]) {
+      const run = level => {
+        const game = start(ship), seen = { volleys: 0, damage: 0 }, fire = game._fire;
+        kit(game, { level });
+        game.player.focus = focus;
+        game._fire = () => {
+          const from = game.shots.length;
+          fire.call(game);
+          seen.volleys++;
+          for (const s of game.shots.slice(from)) if (/shot|lance|pierce/.test(s.kind)) seen.damage += s.damage;
+        };
+        game._fireClock = 0;
+        for (let i = 0; i < 1200; i++) game._pullTrigger(1 / 120, { fire: true }, true);
+        return seen;
+      };
+      const light = run(full - 1), next = run(full);
+      assert.ok(light.volleys > next.volleys * 1.4, `${ship}: ${light.volleys} volleys against ${next.volleys}`);
+      const game = start(ship);
+      kit(game, { level: full - 1 });
+      game.player.focus = focus;
+      const stretch = game._fireStretch();
+      game._fire();
+      const volley = game.shots.filter(s => /shot|lance|pierce/.test(s.kind)).reduce((sum, s) => sum + s.damage, 0);
+      assert.ok(Math.abs(light.damage / ((volley / stretch) * next.volleys) - 1) < 0.015, `${ship}: the same damage a second`);
+    }
 });
 
 test('every pickup type applies its contract effect and event', () => {

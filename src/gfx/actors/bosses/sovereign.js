@@ -34,7 +34,7 @@ const DAY = '#cfe6e2', DUSK = '#8a5ad8', DAWN = '#ffe6bc', ALARM = '#ff5a8c', JE
 const SUNRISE = ['#e08058', '#f6b46e', '#ffe2aa'].map(c => color(c));
 const GHOST = ['#4a2a9a', '#8a5ad8', '#e4d8ff'].map(c => color(c)), SHADE = color('#44548e'), MIRRORED = color('#8e96cc'),
   BEYOND = color('#6e7cae'), CORE = [-66, 77];
-const FOUND = 3.4, SCAN = 0.9;
+const FOUND = 3.4, SCAN = 0.9, SHOWN = 1.1;
 const WIPE = 0.45, DRIFT_PACE = 5, DRIFT_MOST = 18;
 const DANCERS = 5, SHAPES = 'abcac', RING = [100, 34], PACE = 0.26, TILT = -16;
 const DRIFT = [[0, 7, -52], [1, 2.2, -72]];
@@ -120,6 +120,15 @@ function reflection(b, view, x, y, bottom) {
   within(air, sprite, frame, rx + 2 - split * 1.5, ry + (split ? 0 : 2), x, y, { flags: SILHOUETTE, tint: SHADE, bottom });
   within(air, sprite, frame, rx + split, ry, x, y, look);
   return { x: rx, y: ry };
+}
+
+function route(b, view, x, y) {
+  const { gap, turnAt } = b.answer, lead = (turnAt || b.mirrorAt) - b.age;
+  if (lead > SHOWN) return;
+  const [gx] = view.game._sovereignGlass(b, gap), rx = view.px(gx), ry = y + EYE, sprite = ECHO[b.ship] || ECHO.kestrel, frame = sprite.dir(Math.PI);
+  within(view.air, sprite, frame, rx + 2, ry + 2, x, y, { flags: SILHOUETTE, tint: SHADE });
+  within(view.air, sprite, frame, rx, ry, x, y, SHOWN - lead < 0.12 ? { flags: SILHOUETTE } : { tint: WHITE });
+  view.light.add(rx, ry, 34, DAY, 0.9);
 }
 
 function dancer(n, time, grown) {
@@ -251,14 +260,15 @@ actor('boss:THE SOVEREIGN', (b, view) => {
     light.add(x, y + 120, 110, DAY, 0.3);
     return;
   }
-  const next = ((b.volley2 || 0) + 1) % 3, lead = mirror < 0.55 ? mirror : 9;
+  const next = (b.volley2 + 1) % 3, lead = mirror < 0.55 ? mirror : 9;
   air.sprite(VAULT, 0, x, y);
   eye(b, view, x, y, lead < 9 && next !== 2 ? stage(lead, 0.55) : -1);
   ghosts(b, view, x, y);
   air.sprite(GLASS, GLASS.tag('theft')[0], x, y, 0, WHITE, flash);
   if (lead < 9 && next === 1) flare(view, x, y + EYE, lead, 0.55);
+  if (b.answer) route(b, view, x, y);
   body(b, view, x, y, 'theft', flash);
-  if (lead < 9 && next === 2)
+  if (lead < 9 && next === 2 && !b.answer)
     for (const [px, py] of PORTS) {
       air.frame(TELL, TELL.glow[TELL.tag('port')[0] + (lead < 0.25 ? 1 : 0)], x + px, y + py);
       light.add(x + px, y + py, 22, ALARM, 0.8);
