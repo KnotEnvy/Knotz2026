@@ -1,4 +1,5 @@
-import { BOSS_WARNING_LEAD, lightningAt } from '../timeline.js';
+import { lightningAt } from '../timeline.js';
+import { BOSS_WARNING_LEAD } from '../sim/constants.js';
 import { sectorAt } from '../campaign.js';
 import { CAMPAIGN_STAGES } from '../game.js';
 import { ENTRY } from './score.js';

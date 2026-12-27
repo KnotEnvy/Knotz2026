@@ -21,14 +21,12 @@ export const satellites = {
     if (e.hidden) return;
     const laser = e.laserId ? this.hazards.find(hz => hz.id === e.laserId) : null;
     if (laser && laser.state !== 'off') e.anchored = true;
+    else if (laser && e.returnPass && this.threat >= ELITE_THREAT && !this.boss) this._satelliteReturn(e, laser);
     else {
-      if (laser && e.returnPass && this.threat >= ELITE_THREAT && !this.boss) this._satelliteReturn(e, laser);
-      else {
-        if (e.laserId) this._restSatellites();
-        e.anchored = false;
-        e.laserId = 0;
-        e.returnPass = false;
-      }
+      if (e.laserId) this._restSatellites();
+      e.anchored = false;
+      e.laserId = 0;
+      e.returnPass = false;
     }
     const entering = e.dir > 0 ? e.x < 70 : e.x > 470;
     if (!e.anchored) {
@@ -60,7 +58,8 @@ export const satellites = {
     let endX = startX + sd * SAT_SPAN;
     endX = sd > 0 ? Math.min(endX, limit) : Math.max(endX, limit);
     const rate = SAT_SWEEP_LOW + (SAT_SWEEP - SAT_SWEEP_LOW) * this._clamp((this.threat - 0.6) / 0.24, 0, 1);
-    let a0 = Math.atan2(dy, startX - pivotX), a1 = Math.atan2(dy, endX - pivotX);
+    const a0 = Math.atan2(dy, startX - pivotX);
+    let a1 = Math.atan2(dy, endX - pivotX);
     const yl = Math.min(860, p.y + 80);
     const xl = pivotX + ((yl - pivotY) * Math.cos(a1)) / Math.sin(a1);
     if (sd > 0 ? xl > limit : xl < limit) a1 = Math.atan2(yl - pivotY, limit - pivotX);

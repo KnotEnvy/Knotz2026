@@ -22,12 +22,7 @@ const TETHER_TIME = 2.9, SOVEREIGN_WEAPONS_MAX = 4;
 const SOVEREIGN_STATION = 464;
 const SOVEREIGN_EYE = 30, SOVEREIGN_SILL = 104, SOVEREIGN_PORT = [110, 4], SOVEREIGN_MUZZLE = 70;
 const SOVEREIGN_SOCKETS = [[-44, 132], [44, 132], [-100, 132], [100, 132]];
-const SOVEREIGN_COURT = [
-    [178, 36],
-    [184, -92],
-    [184, 160],
-  ],
-  SOVEREIGN_COPY_DROP = 22;
+const SOVEREIGN_COURT = [[178, 36], [184, -92], [184, 160]], SOVEREIGN_COPY_DROP = 22;
 const SOVEREIGN_WEST = [-110, 2, 22, 130], SOVEREIGN_EAST = [112, 29, 24, 118];
 const THEFT_RESTS = [0.8, 0.9, 1.9, 1.9, 3.2, 1.6], ANSWER_BAR = 3;
 const ANSWER_REACH = [70, 150], ANSWER_TURN = 0.95, ANSWER_GAP = [54, 42], ANSWER_STEP = 24;
@@ -262,9 +257,7 @@ export const sovereign = {
         }
         this._sovereignGrown(e, pace);
       } else if (e.age >= e.curtainAt) {
-        e.curtainGap = this._clamp(e.curtainGap + (this._rand() < 0.5 ? -1 : 1) * this._range(40, 80), 70, 230);
-        this._sovereignShardRow(e, [e.curtainGap, e.curtainGap + 240]);
-        e.curtainAt = e.age + 0.85;
+        this._sovereignShardRow(e, this._curtainGaps(e, 0.85));
         this._event('bossShot', e.x, e.y);
       }
     }

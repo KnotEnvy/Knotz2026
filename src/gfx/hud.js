@@ -2,7 +2,8 @@ import { art, arts } from './core/atlas.js';
 import { color } from './core/batch.js';
 import { measure, write } from './core/text.js';
 import { amber, brass, glass, ivory, NIGHT, oxblood, panel, place, rule, slate, tagged, INK, INK_SOFT } from './kit.js';
-import { actBreak, bossWarningProgress, interludeProgress, BOSS_WARNING_LEAD } from '../timeline.js';
+import { actBreak, bossWarningProgress, interludeProgress } from '../timeline.js';
+import { BOSS_WARNING_LEAD } from '../sim/constants.js';
 import { comma, sectorAt, two } from '../campaign.js';
 
 const DROP = slate[0], BRIGHT = ivory[5], DIM = ivory[3];

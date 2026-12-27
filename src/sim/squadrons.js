@@ -159,7 +159,7 @@ export const squadrons = {
         HELIX.depth * w * Math.cos(w * t),
       ];
     }
-    if (e.turnX != null) {
+    if (e.turnX !== undefined) {
       const tt = ((e.turnX - e.x0) * s) / v;
       if (t > tt) {
         const ut = this._clamp(((e.turnX - e.x0) * s) / 620, 0, 1), yt = e.y0 + 150 * Math.sin(Math.PI * ut), R = 46,
