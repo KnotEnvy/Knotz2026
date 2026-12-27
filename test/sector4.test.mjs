@@ -1,52 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP } from './support/steady.js';
+import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP, count, kit, quietSector, seeker, sortie, step } from './support/steady.js';
 import { actBreak } from '../src/timeline.js';
 import { LEVIATHAN_BERTHS } from '../src/sim/bosses/leviathan.js';
 import { readProgress, markEncounter, recordFlight, readDrillRecords, recordDrill, drillClearTier } from '../src/progress.js';
 
 const REFERENCE = { level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 };
-const sortie = (ship = 'kestrel') => {
-  const game = new Game();
-  game.selectShip(ship);
-  game.update(0, { start: true });
-  game.update(1 / 60, {});
-  return game;
-};
-const quietSector4 = (ship = 'kestrel') => {
-  const game = sortie(ship);
-  game.stage = 4;
-  game.stageTime = 0;
-  game._beatIndex = 999;
-  game._laneIndex = 999;
-  game.stageGoal = [...game.stageGoal];
-  game.stageGoal[4] = 1e9;
-  game.player.invuln = 999;
-  return game;
-};
-const kit = (game, loadout) => {
-  Object.assign(game.player, loadout);
-  game._syncEscortSlots();
-  game._syncOrbitals();
-  game._syncArsenal();
-};
-const step = (game, seconds, input = {}) => {
-  const seen = [];
-  for (let i = 0; i < Math.round(seconds * 60) && game.mode === 'playing'; i++) {
-    game.update(1 / 60, input);
-    seen.push(...game.events);
-  }
-  return seen;
-};
-const count = (events, type) => events.filter(e => e.type === type).length;
+const quietSector4 = ship => quietSector(4, ship);
 const tracker = game => {
-  const p = game.player;
-  for (const i of game.pickups)
-    if (!i.dead && i.y > 240 && Math.hypot(i.x - p.x, i.y - p.y) < 300) return { fire: true, pointerActive: true, pointerX: i.x, pointerY: i.y };
-  let tx = game.boss ? game.boss.x : p.x, turret = null;
-  for (const e of game.enemies) if (e.type === 'hullTurret' && !e.dead && (!turret || Math.abs(e.x - p.x) < Math.abs(turret.x - p.x))) turret = e;
-  if (turret) tx = turret.x;
-  return { fire: true, pointerActive: true, pointerX: tx, pointerY: 700 };
+  const { x } = game.player, guns = game.enemies.filter(e => e.type === 'hullTurret' && !e.dead);
+  return seeker(game, guns.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]);
 };
 
 test('the campaign runs the Crown, an ACT II interlude, sector 4, then LEVIATHAN hands over to sector 5', () => {

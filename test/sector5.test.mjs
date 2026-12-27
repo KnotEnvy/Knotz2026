@@ -1,76 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CAMPAIGN_STAGES, STAGE_BEATS } from './support/steady.js';
+import { Game, CAMPAIGN_STAGES, STAGE_BEATS, count, kit, pilot, quietSector, seeker, sortie, step } from './support/steady.js';
 import { readProgress, markEncounter, recordDrill, drillClearTier } from '../src/progress.js';
 
 const REFERENCE5 = { level: 43, escorts: 6, sidewinder: 12, signature: 12, shield: 3 };
 const REFERENCE4 = { level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 };
-const sortie = (ship = 'kestrel') => {
-  const game = new Game();
-  game.selectShip(ship);
-  game.update(0, { start: true });
-  game.update(1 / 60, {});
-  return game;
-};
-const kit = (game, loadout) => {
-  Object.assign(game.player, loadout);
-  if (loadout.shield != null) game.player.maxShield = Math.max(game.player.maxShield, loadout.shield);
-  game._syncEscortSlots();
-  game._syncOrbitals();
-  game._syncArsenal();
-};
-const quietSector5 = (ship = 'kestrel', loadout = REFERENCE5) => {
-  const game = sortie(ship);
-  game.stage = 5;
-  game.stageTime = 0;
-  game._beatIndex = 999;
-  game._laneIndex = 999;
-  game.stageGoal = [...game.stageGoal];
-  game.stageGoal[5] = 1e9;
-  kit(game, loadout);
-  game.threat = game._threatTarget();
-  game.player.invuln = 999;
-  return game;
-};
-const step = (game, seconds, input = {}) => {
-  const seen = [];
-  for (let i = 0; i < Math.round(seconds * 60) && game.mode === 'playing'; i++) {
-    game.update(1 / 60, typeof input === 'function' ? input(game) : input);
-    seen.push(...game.events);
-  }
-  return seen;
-};
-const count = (events, type) => events.filter(e => e.type === type).length;
-const tracker = game => {
-  const p = game.player;
-  for (const i of game.pickups)
-    if (!i.dead && i.y > 240 && Math.hypot(i.x - p.x, i.y - p.y) < 300) return { fire: true, pointerActive: true, pointerX: i.x, pointerY: i.y };
-  let tx = game.boss ? game.boss.x : p.x;
-  const bay = game.enemies.find(e => e.type === 'foundryBay' && !e.dead && e.parentId === game.boss?.id);
-  if (bay) tx = bay.x;
-  return { fire: true, pointerActive: true, pointerX: tx, pointerY: 700 };
-};
-const engaged = game => {
-  const p = game.player;
-  let tx = p.x, ty = 700, pick = null, best = 1e9;
-  for (const i of game.pickups) {
-    if (i.dead || i.y < 160 || i.y > 860) continue;
-    const d = Math.hypot(i.x - p.x, i.y - p.y);
-    if (d < 300 && d < best) {
-      best = d;
-      pick = i;
-    }
-  }
-  if (pick) {
-    tx = pick.x;
-    ty = Math.max(230, Math.min(820, pick.y + 10));
-  } else {
-    let low = null;
-    for (const e of game.enemies) if (!e.dead && e.y > -10 && e.y < 640 && (!low || e.y > low.y)) low = e;
-    if (low) tx = low.x;
-  }
-  return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
-};
+const quietSector5 = (ship, loadout = REFERENCE5) => quietSector(5, ship, loadout);
+const tracker = game =>
+  seeker(game, game.enemies.find(e => e.type === 'foundryBay' && !e.dead && e.parentId === game.boss?.id));
 
 test('LEVIATHAN hands over to sector 5 once it has gone down; HALCYON hands over to sector 6', () => {
   assert.equal(CAMPAIGN_STAGES, 6);
@@ -120,7 +57,7 @@ test('sector 5 has no lane sweeps and authors 100 s of beats before HALCYON', ()
   let peak = 0;
   for (let f = 0; f < 60 * 101 && !game.boss; f++) {
     game.player.invuln = 99;
-    game.update(1 / 60, engaged(game));
+    game.update(1 / 60, pilot(game));
     events.push(...game.events);
     peak = Math.max(peak, game.bullets.length);
   }
@@ -927,7 +864,7 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
     for (let f = 0; f < 60 * 60 && !game.boss; f++) {
       game.player.invuln = 99;
       const aces = game.enemies.filter(e => e.type === 'skyAce').length, bullets = game.bullets.length;
-      game.update(1 / 60, engaged(game));
+      game.update(1 / 60, pilot(game));
       for (const e of game.events) {
         if (e.type === 'pickup' && e.tag) got[e.tag] ??= game.stageTime;
         if (e.type === 'flakBurst') flak.push(game.stageTime);

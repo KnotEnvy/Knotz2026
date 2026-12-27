@@ -1,57 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from './support/steady.js';
+import { Game, give, kit, pilot, quiet, sortie, types } from './support/steady.js';
 
 const SHIPS = ['kestrel', 'manta', 'wraith'];
-const sortie = (ship = 'kestrel') => {
-  const game = new Game();
-  game.selectShip(ship);
-  game.update(0, { start: true });
-  game.update(1 / 60, {});
-  assert.equal(game.mode, 'playing');
-  return game;
-};
-const quiet = (ship = 'kestrel') => {
-  const game = sortie(ship);
-  game._beatIndex = 999;
-  game._laneIndex = 999;
-  game.stageTime = -1e6;
-  return game;
-};
-const kit = (game, loadout) => {
-  Object.assign(game.player, loadout);
-  game._syncEscortSlots();
-  game._syncOrbitals();
-  game._syncArsenal();
-};
-const give = (game, type, extra = {}) => {
-  const p = game.player;
-  game.events = [];
-  game.pickups.push({ x: p.x, y: p.y, r: 16, type, age: 0, vy: 0, ...extra });
-  game._collide();
-};
-const types = game => game.events.map(e => e.type);
-const pilot = game => {
-  const p = game.player;
-  let tx = p.x, ty = 700, pick = null, best = 1e9;
-  for (const i of game.pickups) {
-    if (i.dead || i.y < 160 || i.y > 860) continue;
-    const d = Math.hypot(i.x - p.x, i.y - p.y);
-    if (d < 300 && d < best) {
-      best = d;
-      pick = i;
-    }
-  }
-  if (pick) {
-    tx = pick.x;
-    ty = Math.max(230, Math.min(820, pick.y + 10));
-  } else {
-    let low = null;
-    for (const e of game.enemies) if (!e.dead && e.y > -10 && e.y < 640 && (!low || e.y > low.y)) low = e;
-    if (low) tx = low.x;
-  }
-  return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
-};
 const duel = (ship, stage, loadout) => {
   const game = new Game();
   game.selectShip(ship);
