@@ -1,18 +1,16 @@
 import { FIELD_TOP } from './constants.js';
-import { SECOND_BURST_THREAT } from './squadrons.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
 export const SECTOR_FOUR_BEATS = [
   [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15.4, 'shoeR'], [18.5, 'sweepL'],
-  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'boatLines'], [38.6, 'hookL'], [42.4, 'swoopR'],
+  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'periscope'], [38.6, 'hookL'], [42.4, 'swoopR'],
   [44.6, 'fork'], [46, 'minefield'], [49.6, 'sweepL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
-  [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'shoeL'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
+  [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'wolfpack'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
   [85.6, 'scissor'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
 ];
 export const SECTOR_FOUR_LANES = [[19.6, 150], [40.6, 385], [55.4, 210], [71, 165], [85, 375]];
 export const SECTOR_FOUR_SPECS = {
   interceptor: [55, 14, 0, 260],
-  gunboat: [900, 21, 52, 900],
   hullTurret: [1100, 16, 0, 1500],
   scavenger: [45, 11, 0, 450],
   mine: [120, 13, 50, 180],
@@ -47,8 +45,9 @@ export const sectorFour = {
         this._spawnWave('curtain');
         this._launchScavengers(4, null, true);
         break;
-      case 'boatLines':
-        this._spawnBoatLines();
+      case 'periscope':
+      case 'wolfpack':
+        this._hunt(pattern === 'periscope' ? 1 : 2).forEach((e, i) => Object.assign(e, { rescue: true, drop: i ? null : 'power' }));
         break;
       case 'helix':
         this._spawnHelix();
@@ -59,21 +58,6 @@ export const sectorFour = {
       case 'minefield':
         this._spawnMinefield();
     }
-  },
-  _spawnBoatLines() {
-    const berths = this._berths(2, 52, 125).xs;
-    for (let i = 0; i < 3; i++)
-      for (const side of [-1, 1])
-        this._enemy('gunboat', berths[side < 0 ? 0 : 1], -30 - i * 125, {
-          vx: side * -3,
-          amp: side * 14,
-          freq: 0.8,
-          phase: i,
-          fireAt: 0.9 + i * 0.3 + (side > 0 ? 0.45 : 0),
-          fireRate: 1.8,
-          rescue: true,
-          drop: i === 2 && side < 0 ? 'power' : null,
-        });
   },
   _spawnMinefield() {
     const first = this.stageTime < 50;
@@ -118,20 +102,6 @@ export const sectorFour = {
         e.pen = o.pen || 0;
         e.angle = e.heading - Math.PI / 2;
     }
-  },
-  _updateGunboat(e, h, p) {
-    e.y += e.vy * h;
-    e.x = e.baseX + e.vx * e.age + e.amp * Math.sin(e.age * e.freq + e.phase);
-    if (e.age >= e.fireAt && e.y < 560 && this._mayFire(e, p)) {
-      this._load(e, 2 + Math.round(2 * this._volley()));
-      e.fireAt = e.age + e.fireRate * this._pace();
-      e.followAt = this.threat >= SECOND_BURST_THREAT ? e.age + 0.9 : 0;
-    }
-    if (e.followAt > 0 && e.age >= e.followAt && e.y < 560) {
-      e.followAt = 0;
-      this._load(e, 2);
-    }
-    this._runBurst(e, h, 0.14, () => this._spread(e.x, e.y + 12, p.x, p.y, 3, 0.1, this._vel(255), this._voidVolley(), 4.6));
   },
   _updateHull(e, h) {
     e.y += e.vy * h;

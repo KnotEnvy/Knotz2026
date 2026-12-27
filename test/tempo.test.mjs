@@ -99,23 +99,23 @@ test('every sector starts its scroll at the first chart', () => {
   assert.ok(game.scroll < SCROLL_RATE(2) * 0.1);
 });
 
-test('gunboats sail inside the water of sectors 1 to 4', () => {
+test('boats and submarines sail inside the water of sectors 1 to 4', () => {
   for (let stage = 1; stage <= 4; stage++)
     for (const [at, pattern] of STAGE_BEATS[stage]) {
-      if (!/turret|flotilla|gunboats/.test(pattern)) continue;
+      if (!/turret|flotilla|fireboat|convoy|periscope|wolfpack/.test(pattern)) continue;
       const game = flying();
       game.stage = stage;
       game.stageTime = at;
       game.scroll = at * SCROLL_RATE(stage);
       game._spawnStageBeat(pattern, {});
-      const boats = game.enemies.filter(e => e.type === 'turret' || e.type === 'gunboat');
+      const boats = game.enemies.filter(e => /turret|fireboat|periscope/.test(e.type));
       assert.ok(boats.length, stage + pattern);
       for (let f = 0; f < 60 * 12; f++) {
         game.player.invuln = 9;
         game.update(FRAME, {});
         game.enemies = game.enemies.filter(e => boats.includes(e));
         for (const e of boats)
-          if (!e.dead && e.y > 0 && e.y < 860) {
+          if (!e.dead && !e.phasing && e.y > 0 && e.y < 860) {
             const [left, right] = game._channel(
               (game.scroll * 60) / SCROLL_RATE(stage) + 450 - e.y / 2,
               (game.scroll * 60) / SCROLL_RATE(stage) + 450 - e.y / 2,

@@ -1,6 +1,6 @@
 import { art } from '../core/atlas.js';
 import { actor, death, effect } from '../registry.js';
-import { FLIP, WHITE } from '../core/batch.js';
+import { FLIP, WHITE, rgba } from '../core/batch.js';
 import { fly, heading, hot, put, sail } from './common.js';
 import { charge, flight, leaning, wash, wound } from './life.js';
 import { blast, crash, flotsam, scrap, smoulder, splash, wet } from '../fx/combat.js';
@@ -15,6 +15,8 @@ const DASH = 1.5, SWING = 0.72;
 const HERMIT = art('enemies/mirror_hermit'), HUSK = art('enemies/mirror_husk');
 const FIREBOAT = art('enemies/fireboat_harbour'), MONITOR = art('enemies/monitor_harbour'), JET = art('enemies/jet_harbour'), HOSE = art('enemies/hose_harbour');
 const RISE = 0.18, FLOW = 22, FLAIL = 1.7, GOING = 3.2;
+const SUB = art('enemies/periscope'), GLASS = art('enemies/periscope_mast'), VEE = art('enemies/periscope_wake');
+const DEEP = [rgba(104, 176, 164, 200), rgba(70, 126, 120, 200), rgba(40, 80, 80, 200)];
 const MOUTH = { tank: 3, dish: 1, panel: 0 }, PEEK = 5, ADRIFT = 75;
 
 function adrift(view, x, y, tag, life = 99) {
@@ -307,6 +309,79 @@ death('fireboat', (e, view, x, y) => {
       if (w.age < FLAIL + 0.9) v.low.whole(HOSE, HOSE.at(w.age, 'whip'), px + mx, py + my + bob);
       if (v.fx.random() < v.dt * (k < 0 ? 5 : 16)) v.sea.splat(px + v.fx.random(-12, 12), py + v.fx.random(-24, 28), 4, 3, { foam: 0.6, air: 0.7, up: 0.12 });
       if (k < 0.5 && v.fx.random() < v.dt * 9) fx.play(MONITOR, px + v.fx.random(-7, 7), py - v.fx.random(0, 14), { tag: 'steam', vy: -12, vx: 6, sea: true });
+      return true;
+    },
+  });
+});
+
+function boil(view, x, y, wide, long, rate) {
+  const { sea, fx, dt } = view;
+  if (fx.random() < dt * rate) sea.splat(x + fx.random(-wide, wide), y + fx.random(-long, long), 4, 3.4, { foam: 0.8, air: 0.7, up: 0.14 });
+}
+
+function stalk(e, view, t) {
+  const { sea, fx, dt, game } = view, x = view.px(e.x), y = view.px(e.y), [tx, ty] = SUB.point('tower', 0), gx = x + tx, gy = y + ty;
+  const grown = Math.min(1, t / 0.2), going = e.state === 'leave' && t > 0.6, look = Math.sign(Math.round((game.player.x - e.x) / 90)) + 1;
+  sea.under.frame(SUB, SUB.frames[SUB.at(e.age + e.seed, 'level')], x + 2, y + 6, 0, DEEP[going ? (t > 0.95 ? 2 : 1) : 0]);
+  if (e.hp < e.maxHp * 0.5 && fx.random() < dt * 12) sea.splat(x + fx.random(-5, 5), y + fx.random(0, 30), 5, 6, { oil: 0.2 });
+  if (going) return { x, y };
+  view.low.whole(VEE, grown < 1 ? VEE.tag('grow')[0] + (grown > 0.5 ? 1 : 0) : VEE.at(view.time, 'run'), gx, gy);
+  view.low.whole(GLASS, grown < 1 ? GLASS.tag('low')[grown > 0.5 ? 0 : 1] : GLASS.tag('look')[0] + look * 2 + (Math.floor(view.time * 9) & 1), gx, gy);
+  for (const side of [-1, 1]) if (fx.random() < dt * 14) sea.splat(gx + side * fx.random(20, 27), gy + fx.random(40, 54), 4, 3, { foam: 0.7, air: 0.4, up: 0.08 });
+  return { x, y };
+}
+
+actor('periscope', (e, view) => {
+  const t = e.age - e.since, { fx, dt } = view;
+  if (e.state === 'stalk' || e.state === 'leave') return e.age < 0 ? undefined : stalk(e, view, t);
+  const tag = e.state === 'breach' ? 'rise' : e.state === 'lie' ? 'level' : 'dive', played = SUB.at(t, tag, false);
+  const frame = e.state === 'beat' ? SUB.at(t, 'alarm') : tag === 'level' ? SUB.at(e.age + e.seed, 'level') : played < 0 ? SUB.tag(tag)[1] : played;
+  const at = sail(SUB, frame, e, view, { reach: 0.5, wake: tag === 'level' ? 1 : 0.3 });
+  if (tag === 'rise') boil(view, at.x, at.y - 14, 9, 22, 50);
+  else if (e.state === 'dive') boil(view, at.x, at.y, 9, 12, 60);
+  else if (e.state === 'beat') {
+    if (frame === SUB.tag('alarm')[1]) view.light.add(at.x, at.y - 8, 34, '#ff5a3c', 0.9);
+    for (const side of [-1, 1]) {
+      boil(view, at.x + side * 9, at.y, 2, 24, 30);
+      if (fx.random() < dt * 60) fx.particle(at.x + side * 7, at.y + fx.random(-22, 24), side * fx.random(16, 40), -fx.random(14, 34), fx.random(0.25, 0.4), FOAM, { drag: 2, fall: 110, sea: true });
+    }
+  } else charge(view, SUB, frame, e, at.x, at.y, 'amber');
+  if (e.hp < e.maxHp * 0.5 && e.state !== 'dive' && fx.random() < dt * 9) smoulder(view, at.x + fx.random(-4, 4), at.y + fx.random(-4, 12), fx.random() < 0.7);
+  return at;
+});
+
+effect('periscope', (e, view, x, y) => {
+  const { fx } = view;
+  if (e.value === 'breach') fx.ring(x, y - 12, { from: 6, to: 40, life: 0.8, foam: 0.8, up: 0.16 });
+  else if (e.value === 'lie') {
+    for (const [dx, dy] of [[-12, -22], [13, -16], [-13, 4], [12, 10]]) splash(view, x + dx, y + dy);
+    fx.ring(x, y, { from: 10, to: 44, life: 0.7, foam: 0.6, up: 0.14 });
+  } else if (e.value === 'dive') {
+    for (const side of [-1, 1]) splash(view, x + side * 9, y - 26);
+    fx.ring(x, y - 8, { from: 8, to: 40, life: 0.9, foam: 0.6, up: 0.12 });
+  }
+});
+
+death('periscope', (e, view, x, y) => {
+  const { fx } = view;
+  blast(view, x, y + 14, 1, true, scrap(view));
+  splash(view, x, y + 26, 2);
+  flotsam(view, x, y, 2, 12);
+  fx.wreck({
+    x,
+    y,
+    sea: true,
+    stays: true,
+    draw(w, v) {
+      const px = Math.round(w.x), py = Math.round(w.y), frame = SUB.at(w.age, 'end', false);
+      if (frame < 0) {
+        boil(v, px, py + 8, 7, 5, 26);
+        return w.age < 4;
+      }
+      v.sea.vessel(SUB, frame, px, py, { wake: 0, reach: 0.4 });
+      boil(v, px, py + 14, 9, 5, 44);
+      if (v.fx.random() < v.dt * 10) v.sea.splat(px + v.fx.random(-9, 9), py + v.fx.random(6, 26), 7, 7, { oil: 0.2 });
+      if (v.fx.random() < v.dt * 8) smoulder(v, px + v.fx.random(-4, 4), py + v.fx.random(-10, 8), true, true);
       return true;
     },
   });

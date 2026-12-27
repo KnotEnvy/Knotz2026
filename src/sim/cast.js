@@ -1,3 +1,4 @@
+import { SCROLL_RATE } from './constants.js';
 import { SMALL_SHOTS } from './projectiles.js';
 
 const GROUND = 120;
@@ -10,13 +11,16 @@ const KINDS = Object.keys(SHELLS);
 const LODGINGS = { 1: [[0, 190], [170, 110], [70, 280]], 2: [[-120, 150], [120, 185], [0, 70], [-215, 215], [215, 240]] };
 const FIREBOAT = { speed: 80, seen: 30, swing: 0.4, tank: 3, sip: 1.4, rise: 0.18, gasp: 0.42, rest: 1.7, low: 440, aim: 0.65, rounds: 3, gap: 0.16, shot: 200, turn: 1.1, wide: 150, chain: 1.5, medals: 4 };
 const ARCH = { top: 38, root: 16, reach: 92, lean: 68, drop: 72, over: 10, under: 14 };
+const PERISCOPE = { hull: 2600, par: 37, from: 960, run: 300, ease: 3, near: 14, sway: 120, off: [125, 155, 95, 185, 65, 215, 245, 275, 305, 335, 365], berth: 44, abreast: 90, rows: [290, 220, 330], rank: 70, clear: 230, under: 1.3, patience: 3, drift: 44, breach: 0.5, open: 0.22,
+  lie: 1.7, tubes: [0.15, 0.85], beat: 0.5, dive: 0.72, shut: 0.3, dives: 3, sound: 1.3, astern: 66, splay: 0.32, launch: 72, medals: 3 };
 export const CAST = {
   angler: { update: '_updateAngler' },
   torch: { update: '_updateTorch', fall: '_douse' },
   hermit: { update: '_updateHermit', hurt: '_crack', fall: '_evict' },
   fireboat: { update: '_updateFireboat', fall: '_sinkFireboat' },
+  periscope: { update: '_updatePeriscope', hurt: '_rattle', fall: '_sinkPeriscope' },
 };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 17, 0, 3000], fireboat: [950, 21, FIREBOAT.speed, 2000] };
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 17, 0, 3000], fireboat: [950, 21, FIREBOAT.speed, 2000], periscope: [PERISCOPE.hull, 18, PERISCOPE.drift, 3200] };
 
 export const cast = {
   _moorAnglers(n) {
@@ -254,5 +258,82 @@ export const cast = {
   },
   _sinkFireboat(e) {
     this._payMedals(e, FIREBOAT.medals);
+  },
+  _hunt(n) {
+    const P = PERISCOPE, p = this.player, way = p.x < 270 ? 1 : -1, hp = P.hull * this._mettle(P.par);
+    return Array.from({ length: n }, (_, i) => {
+      const e = Object.assign(this._enemy('periscope', 270, P.from, { fireAt: Infinity, delay: i * 1.7 }), { side: i % 2 ? -way : way });
+      return Object.assign(e, { x: this._beside(e), hp, maxHp: hp, state: 'stalk', since: 0, rank: i, dives: 0, loosed: 0, struck: false, afloat: true, phasing: true, bare: true });
+    });
+  },
+  _beside(e) {
+    const P = PERISCOPE, px = this.player.x, at = (this.scroll * 60) / SCROLL_RATE(this.stage) + 450 - e.y / 2, [left, right] = this._channel(at - 40, at + 220);
+    const low = Math.max(60, left * 2 + 30), high = Math.min(480, right * 2 - 30), mate = this._mate(e), ship = this.enemies.find(o => o.type === 'hull' && !o.dead);
+    const free = x => (!ship || Math.abs(x - ship.x) >= ship.w + P.berth) && (!mate || Math.abs(x - mate.x) >= P.abreast || (!e.rank && mate.phasing));
+    const clear = x => x >= low && x <= high && free(x);
+    e.hemmed = !free(e.x);
+    for (const side of [e.side, -e.side])
+      for (const off of P.off)
+        if (clear(px + side * off)) {
+          e.side = side;
+          return px + side * off;
+        }
+    return this._clamp(px + e.side * P.off[0], low, high);
+  },
+  _mate(e) {
+    return this.enemies.find(o => o !== e && o.type === 'periscope' && !o.dead);
+  },
+  _updatePeriscope(e, h, p) {
+    const P = PERISCOPE, t = e.age - e.since;
+    if (e.age < 0) return;
+    if (e.state === 'leave') {
+      e.vy = Math.max(-P.run, e.vy - P.run * h);
+      e.y += e.vy * h;
+      if (t >= P.sound) e.dead = true;
+    } else if (e.state === 'stalk') {
+      const row = Math.max(110, Math.min(P.rows[e.dives] + e.rank * P.rank, p.y - P.clear)), x = this._beside(e);
+      e.vx = this._clamp((x - e.x) * P.ease, -P.sway, P.sway);
+      e.vy = this._clamp((row - e.y) * P.ease, -P.run, P.run);
+      e.x += e.vx * h;
+      e.y += e.vy * h;
+      if (Math.abs(e.y - row) > P.near || t < P.under || (Math.abs(e.x - x) > P.near && t < P.patience)) return;
+      if (e.hemmed) {
+        if (t > P.patience * 2) this._turn(e, 'leave', false);
+        return;
+      }
+      Object.assign(e, { vx: 0, vy: P.drift, loosed: 0, struck: false });
+      this._turn(e, 'breach');
+    } else {
+      e.y += P.drift * h;
+      if (e.state === 'breach') {
+        e.phasing = t < P.open;
+        if (t >= P.breach) this._turn(e, 'lie');
+      } else if (e.state === 'dive') {
+        e.phasing = t >= P.shut;
+        if (t < P.dive) return;
+        if (!this._mate(e)) e.side = -e.side;
+        this._turn(e, ++e.dives < P.dives ? 'stalk' : 'leave', false);
+      } else {
+        const tubes = e.state === 'lie' ? P.tubes.length : 1;
+        if (e.loosed < tubes && t >= P.tubes[e.loosed]) this._loose(e, p);
+        e.fireAt = e.loosed < tubes ? e.since + P.tubes[e.loosed] : Infinity;
+        if (e.state === 'lie' && e.struck) this._turn(e, 'beat');
+        else if (t >= P[e.state]) this._turn(e, 'dive');
+      }
+    }
+  },
+  _loose(e, p) {
+    const P = PERISCOPE;
+    e.loosed++;
+    if (!this._mayFire(e, p)) return;
+    for (const side of [-1, 1]) this._enemy('torpedoEnemy', e.x + side * 10, e.y + P.astern, { heading: Math.PI / 2 - side * P.splay, speed: P.launch });
+    this._eventCoalesced('torpedoLaunch', e.x, e.y + P.astern, 'enemy');
+  },
+  _rattle(e, amount) {
+    e.struck = true;
+    return amount;
+  },
+  _sinkPeriscope(e) {
+    this._payMedals(e, PERISCOPE.medals);
   },
 };

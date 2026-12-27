@@ -3,7 +3,7 @@ import { SALVAGE_GRACE } from './pickups.js';
 import { ACT_TWO_TYPES, CHILD_TYPES } from './enemies.js';
 
 const CONTACT = 0.72;
-const NO_CONTACT_TYPES = new Set(['gunboat', 'hull', 'hullTurret', 'foundry', 'foundryBay', 'tailGunner', 'station', 'stationTurret', 'tether']);
+const NO_CONTACT_TYPES = new Set(['hull', 'hullTurret', 'foundry', 'foundryBay', 'tailGunner', 'station', 'stationTurret', 'tether']);
 const LONG_TYPES = new Set(['hull', 'foundry', 'station']);
 const ESCAPE_TYPES = new Set(['interceptor', 'scavenger', 'torpedoEnemy', 'boxBomber', 'skyAce', 'drone', 'echo']);
 

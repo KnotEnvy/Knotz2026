@@ -102,15 +102,6 @@ def broadside(m):
     m.slab(rect(-3.4, 5.6, 3.4, 9.6), 5.8, 7.4, "gunmetal", "locker", inset=.12, base=4.4, gain=3.6)
 
 
-def launch(m):
-    m.slab(ngon(0, 0, 5.4, 10), 0, 1.4, "gunmetal", "base", base=1.6, gain=3, layer="hull")
-    m.slab([(-3, -3.6), (3, -3.6), (5, -.6), (4, 3.6), (-4, 3.6), (-5, -.6)], 1.4, 5, "gunmetal", "house", inset=.2, base=4.5, gain=3.6)
-    for x in (-1.8, 1.8):
-        _tube(m, x, -3, x, -11.4, 3.6, .8, 1.1, "barrel", base=5.0, weight=2.6)
-        _tube(m, x, -10.6, x, -12.2, 3.6, 1.1, 1.3, "muzzle", base=1.8)
-    m.paint(rect(-6, 1, 6, 2.8), "amber", "house", level=2)
-
-
 def model():
     m = Model()
     globals()[KIND](m)

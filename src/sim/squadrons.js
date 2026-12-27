@@ -31,7 +31,7 @@ const EYEWALL = {
   again: 0.8,
 };
 const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
-export const SECOND_BURST_THREAT = 0.65;
+const SECOND_BURST_THREAT = 0.65;
 const SIDE_LEAD = 0.45;
 const AIM = 0.35, IDLE = 999;
 

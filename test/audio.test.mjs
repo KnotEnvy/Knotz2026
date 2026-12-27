@@ -1235,7 +1235,7 @@ test('each sector is named once in its own material, and the deck answers what i
     e.step(game, 0.2);
   }
   assert.ok(count('water.small') > 10 && count('water.small') < 35 && !count('hull.quench'), 'most small craft leave a half that falls in the sea');
-  send(e, game, { type: 'explode', x: 200, y: 300, value: 'gunboat' });
+  send(e, game, { type: 'explode', x: 200, y: 300, value: 'periscope' });
   assert.equal(count('hull.quench'), 1);
 });
 

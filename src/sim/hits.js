@@ -10,8 +10,8 @@ const PLATING = {
   boss: { by: ['turretsAlive', 'baysAlive', 'escortsAlive'], armor: 0.25 },
 };
 const BIG_TARGETS = new Set([
-  'boss', 'bomber', 'turret', 'carrier', 'mini', 'hull', 'hullTurret', 'gunboat', 'boxBomber', 'foundry', 'foundryBay', 'station', 'stationTurret',
-  'satellite', 'mirrorEscort', 'fireboat',
+  'boss', 'bomber', 'turret', 'carrier', 'mini', 'hull', 'hullTurret', 'boxBomber', 'foundry', 'foundryBay', 'station', 'stationTurret',
+  'satellite', 'mirrorEscort', 'fireboat', 'periscope',
 ]);
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;

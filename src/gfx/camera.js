@@ -1,7 +1,7 @@
 import { effect } from './registry.js';
 
 const BEAT = 0.034, SWING = [1, -0.65, 0.45, -0.25, 0.12], LIMIT = 7;
-const HEAVY = { bomber: 1, carrier: 2, boxBomber: 2, turret: 1, gunboat: 1, fireboat: 1, satellite: 2, mini: 3, hull: 4, foundry: 4, station: 5 };
+const HEAVY = { bomber: 1, carrier: 2, boxBomber: 2, turret: 1, fireboat: 1, periscope: 1, satellite: 2, mini: 3, hull: 4, foundry: 4, station: 5 };
 
 export class Camera {
   constructor() {

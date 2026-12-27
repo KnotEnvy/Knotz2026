@@ -35,7 +35,7 @@ const SIZE = {
   hull: 2,
 };
 const SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
-const AFLOAT = new Set(['gunboat', 'hull', 'mine', 'torpedoEnemy']);
+const AFLOAT = new Set(['hull', 'mine', 'torpedoEnemy']);
 const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];

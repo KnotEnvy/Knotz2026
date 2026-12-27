@@ -4,8 +4,8 @@ import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite']), HUGE = new Set(['mini', 'station', 'foundry']),
-  MEDIUM = new Set(['ace', 'turret', 'gunboat', 'fireboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
-const SINKS = new Set(['turret', 'gunboat', 'fireboat']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
+  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
+const SINKS = new Set(['turret', 'fireboat', 'periscope']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const PICKUP = {
   power: 'pick.power',
   shield: 'pick.shield',
@@ -279,6 +279,8 @@ export const HANDLERS = {
     c.play(e.value === 'start' ? 'mirror.break' : e.value === 'home' ? 'plate.hit' : 'plate.crack', { x: e.x, ...(e.value === 'start' ? { rate: 1.2 } : e.value === 'home' ? { rate: 0.7, gain: -2 } : { rate: 1.5, gain: -8 }) }),
   fireboat: (c, e) =>
     e.value === 'hiss' ? c.play('water.small', { x: e.x, gain: -5, rate: 1.4 }) : c.play(e.value === 'hose' ? 'water.large' : e.value === 'dry' ? 'hull.quench' : 'plate.hit', { x: e.x, ...(e.value === 'hose' ? { gain: -3 } : { rate: 0.8 }) }),
+  periscope: (c, e) =>
+    c.play(e.value === 'beat' ? 'alert.dive' : e.value === 'lie' ? 'water.small' : 'water.large', { x: e.x, ...(e.value === 'beat' ? { rate: 1.4, gain: 3 } : e.value === 'dive' ? { rate: 0.75, gain: -3 } : { gain: -1 }) }),
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 
