@@ -1,4 +1,4 @@
-export const FIELD = { w: 270, h: 450 };
+const FIELD = { w: 270, h: 450 };
 export const WIDE = 720;
 const TOUCH_SILL = 44;
 const SPARE = 0.8, SNUG = 0.92;

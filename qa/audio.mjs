@@ -289,8 +289,8 @@ async function decoding() {
         const ctx = new OfflineAudioContext(1, 1, rate),
           b = await ctx.decodeAudioData(await (await fetch('/assets/audio/' + a.file + '.mp3')).arrayBuffer()),
           d = b.getChannelData(0), start = Math.round((findStart(d, rate) + a.at) * rate), n = Math.round(a.seconds * rate);
-        let jump = 0, usual = 0, drift = 0, energy = 0;
-        jump = Math.abs(d[start] - d[start + n - 1]);
+        const jump = Math.abs(d[start] - d[start + n - 1]);
+        let usual = 0, drift = 0, energy = 0;
         for (let i = 1; i < 2000; i++) {
           usual = Math.max(usual, Math.abs(d[start + i] - d[start + i - 1]));
           drift += (d[start + i] - d[start + n + i]) ** 2;

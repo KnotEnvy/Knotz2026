@@ -1368,7 +1368,6 @@ test('a stage beyond the score gets the interlude instead of bare wind', async (
   }
   assert.deepEqual(seen, []);
   assert.equal(e.audio.state.piece, 'interlude');
-  assert.ok(Number.isFinite(e.audio.state.barPhase));
   assert.ok(e.names().includes('gun.kestrel'));
   for (const stage of Object.keys(SECTORS)) for (const file of filesFor(stage)) assert.ok(MANIFEST.files[file]);
 });

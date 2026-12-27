@@ -18,5 +18,5 @@ test('every simulation method has one owner and is installed on Game', async () 
       }
     }
   }
-  assert.ok(owners.size > 0);
+  assert.ok(owners.size > 300);
 });

@@ -1,15 +1,14 @@
 .page{position:absolute;left:calc((var(--w) - var(--page))/2);top:calc((var(--h) - 450px)/2);width:var(--page);height:450px;--page:min(var(--w),800px)}
 
-#titleScreen{color:var(--ivory)}
-#titleScreen{--mount:var(--title-mount)}
+#titleScreen{color:var(--ivory);--mount:var(--title-mount)}
 #endScreen{--mount:var(--shore-mount)}
 #stage[data-wide=true]>#titleScreen,#stage[data-wide=true]>#endScreen{left:max(var(--left),var(--mount));right:max(var(--right),var(--mount));bottom:var(--bottom)}
 .wordmark{position:absolute;left:34px;top:16px;width:250px;height:108px;background:url(../assets/ui/wordmark.png) 0 0/250px 108px}
 .motto{position:absolute;left:40px;top:121px;color:var(--cream);letter-spacing:1px}
-.motto,.act,.entry,#endScreen header,.coda{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+.motto,.act,.entry,#endScreen header,.coda{text-shadow:var(--outline)}
 .menu{position:absolute;left:38px;top:calc(var(--h) - 154px);display:grid;justify-items:start}
 .entry{position:relative;height:22px;padding:4px 10px 4px 14px;color:var(--dim);font:16px/14px "Atlas Display";text-transform:uppercase}
-.entry[data-main]{height:30px;padding-bottom:12px;text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 1px 0 var(--night),1px 2px 0 var(--night),2px 2px 0 var(--night)}
+.entry[data-main]{height:30px;padding-bottom:12px;text-shadow:var(--outline),2px 1px 0 var(--night),1px 2px 0 var(--night),2px 2px 0 var(--night)}
 .entry .cursor{position:absolute;left:0;top:7px;visibility:hidden}
 .entry:focus{color:var(--ivory)}
 .entry:focus .cursor{visibility:visible}
@@ -33,7 +32,7 @@
 #hangarScreen .logo-dark{position:absolute;left:16px;top:10px}
 #hangarScreen header{position:absolute;left:18px;top:42px;color:var(--ivory);display:grid;gap:6px}
 #hangarScreen header p{color:var(--dim)}
-#hangarScreen header,.drills h3,.drills .label,#drillNote,#hangarScreen .hints{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+#hangarScreen header,.drills h3,.drills .label,#drillNote,#hangarScreen .hints{text-shadow:var(--outline)}
 .logbook{position:absolute;left:16px;top:318px;width:219px;height:87px}
 .logbook>*{position:absolute}
 .logbook h3{left:4px;top:5px}
@@ -61,7 +60,7 @@
 .plate .number{left:6px;top:6px;color:var(--soft)}
 .plate .role{right:6px;top:6px}
 .plate h3{left:6px;top:17px;color:var(--deep)}
-.roundel{left:62px;top:40px;width:145px;height:145px;border-radius:0;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
+.roundel{left:62px;top:40px;width:145px;height:145px;background:url(../assets/ui/roundel.png) 0 0/145px 145px}
 .roundel i{position:absolute;left:73px;top:73px}
 .roundel [data-cut=phone]{display:none}
 .plate .rule-pencil{left:6px;right:6px;top:193px}
@@ -70,7 +69,7 @@
 .arms figure{width:74px;display:grid;gap:4px}
 .arms .text{color:var(--soft)}
 .ratings{left:6px;top:203px;display:grid;gap:6px}
-.ratings div{display:flex;gap:0;height:7px}
+.ratings div{display:flex;height:7px}
 .ratings .label{width:44px;color:var(--soft)}
 .plate.dealt{animation:land .1s steps(1,end)}
 .best{position:absolute;left:270px;top:386px;width:295px;height:19px}
@@ -201,7 +200,7 @@
 [data-over] #pauseButton{opacity:.4}
 [data-over] .touch,[data-over] .touch[data-lit] .label{color:var(--faint)}
 
-.pause-board{position:absolute;left:calc(var(--fx) + 28px);top:max(var(--fy) + 10px,var(--fy) + 32px)}
+.pause-board{position:absolute;left:calc(var(--fx) + 28px);top:calc(var(--fy) + 32px)}
 .pause-board .paper{position:relative;width:217px;padding:10px 8px 10px;display:grid;gap:4px}
 .pause-board .clip{position:absolute;left:81px;top:-14px}
 .pause-board .stamp-paused{margin:0 0 2px}
@@ -274,9 +273,8 @@
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}
 #endScreen header p{color:var(--cream)}
-#endScreen:not([data-phase=""]) header p,.landing p{font:16px/6px "Atlas Label";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
-#endScreen:not([data-phase=""]) header p,.landing p{color:var(--night)!important;text-shadow:none!important}
-[data-wide=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal;width:min(400px,var(--w) - 420px);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night)}
+#endScreen:not([data-phase=""]) header p,.landing p{font:16px/6px "Atlas Label";text-transform:uppercase;color:var(--night)!important;text-shadow:none!important}
+[data-wide=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal;width:min(400px,var(--w) - 420px);text-shadow:var(--outline),2px 2px 0 var(--night)}
 #endHeading{letter-spacing:1px}
 .record{position:absolute;width:343px;padding:8px 7px 7px 10px;height:max-content}
 .record>#endEyebrow{position:absolute;right:7px;top:8px;color:var(--soft)}
@@ -312,10 +310,10 @@
 [data-outcome=defeat] #flightAdvice{margin:5px 0 7px}
 [data-wide=false] [data-outcome=victory] #flightAdvice{display:none}
 .landing{position:absolute;display:grid;gap:8px;justify-items:center;text-align:center;color:var(--ink)}
-.landing h2{color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night);white-space:normal;font:16px/32px "Atlas Titling"}
+.landing h2{color:var(--ivory);text-shadow:var(--outline),2px 2px 0 var(--night);white-space:normal;font:16px/32px "Atlas Titling"}
 [data-wide=true] .landing{left:76px;width:348px;top:28px}
 [data-wide=false] .landing{left:calc(var(--w)/2 - 132px);width:264px;top:calc(var(--top) + 20px)}
-.skip{position:absolute;right:36px;bottom:16px;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+.skip{position:absolute;right:36px;bottom:16px;color:var(--ivory);text-shadow:var(--outline)}
 [data-wide=false] .skip{left:0;right:0;bottom:calc(var(--bottom) + 24px);text-align:center}
 #endScreen:not([data-phase=words]) .landing,#endScreen:is([data-phase=day],[data-phase=words]) :is(header,.record,.actions,.coda),#endScreen:is([data-phase=results],[data-phase=night],[data-phase=kept]) .coda,#endScreen:is([data-phase=night],[data-phase=kept],[data-phase=signal],[data-phase=after]) header{display:none}
 #endScreen:is([data-phase=night],[data-phase=signal]) :is(.record,.actions){visibility:hidden}

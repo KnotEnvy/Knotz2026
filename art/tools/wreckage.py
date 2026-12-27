@@ -439,7 +439,7 @@ def hull():
         part = [a for a in steps if a0 <= a <= a1]
         slab(p, [(a, wide(a) - 2.6) for a in part] + [(a, wide(a)) for a in part[::-1]], 3, deep=1)
     for a0, a1, inner in ((94, 112, 9), (112, 130, 14), (184, 202, 8)):
-        skin = slab(p, [(a0 + 2.6, -wide(a0)), (a1, -wide(a1)), (a1, -inner), (a0 + 2.6, -inner - 3)], 3, deep=1)
+        slab(p, [(a0 + 2.6, -wide(a0)), (a1, -wide(a1)), (a1, -inner), (a0 + 2.6, -inner - 3)], 3, deep=1)
         p.score((a0 + a1) / 2 + 1, -wide(a0), (a0 + a1) / 2 + 1, -inner)
     slab(p, [(0, -1.6), (246, -1.6), (246, 1.6), (0, 1.6)], 3, deep=1)
     bow = slab(p, [(0, 0), (20, -8), (46, -17), (52, -12), (48, -6), (54, 0), (48, 5), (52, 11), (46, 17), (20, 8)], 3, deep=2)
@@ -490,7 +490,7 @@ def scrap(kind, size, k):
     p = turned(size, k)
     u, roll = size / 41, (1, .82, .55, .82)[k % 4]
     if kind == "wing":
-        glass = pane(p, -9 * u * roll, 9 * u * roll, -16 * u, 14 * u, max(3, 7 * u), 3 if roll == 1 else 2)
+        pane(p, -9 * u * roll, 9 * u * roll, -16 * u, 14 * u, max(3, 7 * u), 3 if roll == 1 else 2)
         gone = p.area([(-10 * u, 8 * u), (-3 * u, 10 * u), (0, 6 * u), (4 * u, 11 * u), (10 * u, 9 * u), (10 * u, 16 * u), (-10 * u, 16 * u)])
         p.tone[gone] = -1
         if size > 20:

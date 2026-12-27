@@ -12,5 +12,6 @@ import './bosses/vesper.js';
 import './bosses/aurelia.js';
 import './bosses/crown.js';
 import './bosses/leviathan.js';
+import './bosses/leviathan-sinking.js';
 import './bosses/halcyon.js';
 import './bosses/sovereign.js';

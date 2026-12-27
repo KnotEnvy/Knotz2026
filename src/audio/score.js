@@ -434,10 +434,8 @@ export class Score {
     this.ended = null;
     this.rest = 0;
   }
-  clock(t) {
-    const deck = this.deck && !this.deck.over && this.deck.parts.length ? this.deck : null;
-    if (!deck) return null;
-    const p = deck.part(t), bar = deck.beat * deck.data.beatsPerBar, phase = (t - p.start) / bar;
-    return { bpm: deck.data.bpm, barLength: bar, barPhase: ((phase % 1) + 1) % 1, piece: deck.piece, section: p.section };
+  playing(t) {
+    const { deck } = this;
+    return deck && !deck.over && deck.parts.length ? { piece: deck.piece, section: deck.part(t).section } : { piece: null, section: null };
   }
 }
