@@ -1,5 +1,5 @@
-"""THE HERMIT: a soft coral lodger of the orbit's wreckage, drawn bare, and the three pieces of wreck it moves into: a white fuel tank,
-a cream dish and a length of gold foil panel, each whole and holed."""
+"""THE HERMIT: a coral lodger of the orbit's wreckage with a soft pink tail he would rather nobody saw, and the three pieces of wreck he lives in:
+a white fuel tank, a cream dish on its motor house and a folded gold foil panel, each with a dark way in at its foot, whole and holed."""
 import numpy as np
 
 import forge
@@ -7,33 +7,40 @@ import forge
 from craft import squadron as sq
 
 INK = sq.Livery(
-    [("chrome", 0, "012345"), ("oxblood", 0, "abcdef"), ("ivory", 0, "ghijkl"), ("amber", 0, "MNOPQ")],
+    [("chrome", 0, "012345"), ("oxblood", 0, "abcdef"), ("ivory", 0, "ghijkl"), ("amber", 0, "MNOPQ"), ("flush", 0, "tuvwx")],
     {"chrome": (4, 2, 3)},
-    ("chrome", "aurora", "nebula"),
+    ("chrome", "aurora", "nebula", "flush"),
     {"chrome": (1, 2, 3, 4, 5, 5)})
 
-BODY = (15, 13)
-SHELL = (25, 25)
+BODY = (25, 21)
+SHELL = (33, 33)
 
-CARAPACE = ["..0000000..",
-            ".0effffed0.",
-            "0effffeeed0",
-            "0efffeeeed0",
-            "0eeeeeeedc0",
-            "0deeeeeddc0",
-            "0cdl0dl0dc0",
-            ".0cdddddc0.",
-            "..00ccc00..",
-            "....000...."]
-STARING = ["0el0eel0ec0", "0dl0ddl0dc0"]
-SPREAD, MID, DRAWN = [(1, 4), (0, 3), (1, 8), (0, 9)], [(1, 5), (0, 4), (1, 7), (0, 8)], [(1, 5), (0, 6), (1, 7), (0, 6)]
-LEGS = [(SPREAD, DRAWN), (MID, MID), (DRAWN, SPREAD), (MID, MID)]
-CLAW = ["0k0", "kl0", "0k0"]
-RAISED = ["l0l", "kl0", "0j0"]
-BALL = [["..000..", ".0efl0.", "0efedc0", "0deddc0", "0cddcb0", ".0ccb0.", "..000.."],
-        ["..000..", ".0cde0.", "0cdefl0", "0bdeed0", "0bcddc0", ".0bcc0.", "..000.."],
-        ["..000..", ".0bcc0.", "0bcddc0", "0cddee0", "0cdefe0", ".0leed0", "..000.."],
-        ["..000..", ".0ccb0.", "0cddcb0", "0deddb0", "lfeedc0", ".0edc0.", "..000.."]]
+BACK = ["......0000000......",
+        "....00effffed00....",
+        "...0efffffeeedc0...",
+        "...0efffeeeeedc0...",
+        "...0eeeeeeeeddc0...",
+        "...0deeeeeedddc0...",
+        "...0deeeeedddcc0..."]
+EYES = ["...0llllddllllc0...",
+        "...0ll0lddl0llc0...",
+        "...0ll0lddl0ll0....",
+        "....0kk0000kk0.....",
+        ".....00....00......"]
+TAIL = [["..00000..", ".0lkkxx0.", "0lkxxxww0", "0kxwwxxw0", "0xxxxwwv0", ".0wxwwv0.", "..0wvv0.."],
+        [".00000...", "0lkkxx0..", "0kxxxwx0.", "0xxwwxww0", "0wxxxxwv0", ".0wwxwv0.", "..0wvv0.."],
+        ["...00000.", "..0lkkxx0", ".0lkxxxw0", "0lxwwxxw0", "0kxxxwwv0", ".0wxwwv0.", "..0wvv0.."]]
+CLAW = [".000..",
+        "0eed0.",
+        "0ffed0",
+        "0feed0",
+        "0l00k0",
+        "0k00j0",
+        ".0..0."]
+SHADED = str.maketrans("fedlkj", "edckji")
+STRIDE = [[[(5, 6), (4, 5), (3, 4), (2, 4)], [(5, 8), (4, 8), (3, 7), (2, 7)], [(5, 10), (4, 10), (3, 11)]],
+          [[(5, 6), (4, 5), (3, 5), (2, 6)], [(5, 8), (4, 8), (3, 8), (2, 9)], [(5, 10), (4, 11), (3, 12)]],
+          [[(5, 6), (4, 6), (3, 7), (2, 8)], [(5, 8), (4, 7), (3, 6), (2, 6)], [(5, 10), (4, 9), (3, 9)]]]
 
 
 def blank(size):
@@ -41,124 +48,175 @@ def blank(size):
     return forge.Render(np.full((h, w), "", object), np.zeros((h, w), int), np.full((h, w), "", object), np.zeros((h, w)), np.full((h, w), "", object))
 
 
-def bare(legs, claws=CLAW, lift=0, stare=False):
+def claws(r, y, up=False, out=0):
+    rows = CLAW[::-1] if up else CLAW
+    INK.stamp(r, (2 - out, y), rows)
+    INK.stamp(r, (17 + out, y), [row[::-1].translate(SHADED) for row in rows])
+
+
+def bare(left, right, tail, lift=0):
     r = blank(BODY)
-    left, right = LEGS[legs]
-    for x, y in left + [(14 - x, y) for x, y in right]:
-        INK.paint(r, x, y, "d")
-    INK.stamp(r, (2, 1 + lift), CARAPACE)
-    if stare:
-        INK.stamp(r, (2, 6 + lift), STARING)
-    if claws is RAISED:
-        INK.stamp(r, (0, 0), claws)
-        INK.stamp(r, (12, 0), [row[::-1] for row in claws])
-    else:
-        INK.stamp(r, (1, 9 + lift), claws)
-        INK.stamp(r, (11, 9 + lift), [row[::-1] for row in claws])
+    for x, y in sum(STRIDE[left], []):
+        INK.paint(r, x, y + 1 + lift, "d")
+    for x, y in sum(STRIDE[right], []):
+        INK.paint(r, 24 - x, y + 1 + lift, "c")
+    INK.stamp(r, (7, lift), TAIL[tail])
+    INK.stamp(r, (3, 5 + lift), BACK)
+    INK.stamp(r, (3, 12 + lift), EYES)
     return r
 
 
+def running(left, right, tail, lift):
+    r = bare(left, right, tail, lift)
+    claws(r, 12 + lift)
+    return r
+
+
+def startled(tail, legs):
+    r = bare(legs, legs, tail, 4)
+    claws(r, 2, up=True, out=1)
+    return r
+
+
+BALL = ["...00000...",
+        ".00eeffd00.",
+        ".0efffeed0.",
+        "0eeffeeedd0",
+        "0efeeeeddc0",
+        "0eeeeedddc0",
+        "0deeedddcc0",
+        "0ddddddccb0",
+        ".0dddcccb0.",
+        ".00cccbb00.",
+        "...00000..."]
+TUCK = [((2, 1), ["0kkx0", "0kxxw0", ".0xw0"]), ((5, 2), ["0kx0", "0kxw0", "0xxw0", ".0w0"]), ((3, 6), [".0kx0.", "0kxxw0", ".0xw0"]), ((1, 3), ["0kx0", "0xxw0", "0xww0", ".0w0"])]
+NIP = [((7, 6), ["0ll", "0kj"]), ((2, 6), ["ll0", "kj0"]), ((2, 2), ["ll0", "kj0"]), ((7, 2), ["0ll", "0kj"])]
 def curled(k):
     r = blank(BODY)
-    INK.stamp(r, (4, 3), BALL[k])
+    INK.stamp(r, (7, 5), BALL)
+    for (x, y), rows in (TUCK[k], NIP[k]):
+        INK.stamp(r, (7 + x, 5 + y), rows)
     return r
 
 
 def lodger():
     """Four strides, two starts with the claws thrown up, four turns of the curled tumble."""
-    return [bare(0), bare(1, lift=1), bare(2), bare(3, lift=1), bare(0, RAISED, stare=True), bare(2, RAISED, 1, True)] + [curled(k) for k in range(4)]
+    return ([running(0, 2, 0, 0), running(1, 1, 1, 1), running(2, 0, 0, 0), running(1, 1, 2, 1)] + [startled(1, 0), startled(2, 2)] + [curled(k) for k in range(4)])
 
 
-TANK = ["....0000000....",
-        "..00llllkkj00..",
-        ".0kllllkkkjih0.",
-        ".0llllkkkjjih0.",
-        ".0llkkkkjjjih0.",
-        ".0QPPOOOONNNM0.",
-        ".0llkkkkjjjih0.",
-        ".0lkkkkjjjiih0.",
-        ".0lkkkjjjjiih0.",
-        ".0kkkkjjjiiih0.",
-        ".0kkkjjjjiihh0.",
-        ".0PPOOOONNNMM0.",
-        ".0kkjjjjiiihh0.",
-        ".0kjjjjiiiihh0.",
-        ".0jjjjiiiihhh0.",
-        ".0jjih000hihh0.",
-        ".0ji0000000hh0.",
-        "..00.......00.."]
-DISH = ["......0000000......",
-        "....00kkkkkjj00....",
-        "...0kllkjjjjjji0...",
-        "..0klkjiiiiiijji0..",
-        ".0klkjiihhhhiijki0.",
-        ".0kljiihhhhhhiikj0.",
-        "0kljiihhh0hhhiijkj0",
-        "0kkjiihh0h0hhiijkk0",
-        "0jkjiihhh0hhhijkkk0",
-        "0jkjiihhhhhhhijklk0",
-        "0jjjiiihhhhhijkklk0",
-        ".0jjjiiihhhijkkll0.",
-        ".0ijjjjiiiijkkllk0.",
-        "..0ijjjjjjkklllk0..",
-        "...0iijjkkllllk0...",
-        "....00jjkkllk00....",
-        "......0000000......"]
-FEED = [(9, 7, "P"), (9, 6, "O"), (9, 8, "N"), (10, 7, "N"), (8, 7, "Q"), (6, 4, "j"), (7, 5, "j"), (8, 6, "k"), (12, 4, "i"), (11, 5, "i"), (10, 6, "j"),
-        (9, 9, "i"), (9, 10, "i"), (9, 11, "j"), (9, 12, "j")]
-CELLS = {"A": ["QPPOO", "PPOOO", "POOON", "OOONN"], "B": ["PPOOO", "POOON", "OOONN", "OONNN"], "C": ["OOONN", "OONNN", "ONNNM", "NNNMM"],
-         "X": ["N00MM", "00M0M", "M000M", "MM0MM"]}
-PANEL = ["AAB", "BCC"]
-HOLES = {"tank": [(4, 3, "0"), (5, 4, "0"), (5, 5, "h"), (6, 6, "0"), (6, 7, "0"), (5, 8, "0"), (7, 8, "h"), (8, 9, "0"), (9, 9, "0"), (10, 10, "0"), (11, 12, "0"), (12, 13, "0"),
-                  (3, 12, "0"), (4, 13, "0"), (5, 13, "h"), (2, 13, "-"), (1, 13, "-"), (1, 12, "-"), (2, 12, "0"), (6, 5, "Q")],
-         "dish": [(3, 3, "-"), (4, 2, "-"), (5, 2, "-"), (4, 3, "0"), (5, 3, "0"), (3, 4, "0"), (6, 3, "0"), (6, 4, "0"), (7, 5, "0"), (7, 6, "h"), (5, 5, "0"),
-                  (13, 10, "0"), (14, 11, "0"), (14, 12, "0"), (15, 13, "0"), (13, 11, "h"), (12, 12, "0"), (11, 13, "0"), (8, 4, "Q")],
-         "panel": [(5, 2, "0"), (6, 3, "0"), (6, 4, "0"), (7, 5, "0"), (8, 6, "0"), (8, 7, "h"), (9, 8, "0"), (10, 9, "0"), (4, 8, "0"), (5, 9, "0"), (5, 10, "0"),
-                   (19, 0, "-"), (20, 0, "-"), (20, 1, "-"), (19, 1, "0"), (18, 1, "0"), (20, 2, "0"), (19, 2, "h"), (7, 4, "Q")]}
+DEN = [["kkk...kkk", "k0k...k0k"], [".........", "hih...hih"]]
+SILL = ["ed0..........0dc",
+        "l0k.llll.llll.k0j",
+        "k0j.ll0l.l0ll.j0i"]
+LINTEL = ["....0cccccccbb0....", "...0ddddddddccc0..."]
+
+
+def lodging():
+    """What shows of him at the way in: eyes in the dark and a blink, eyes and claws at the sill, then leaning right out, looking at you, left and right."""
+    out = []
+    for at, rows in [((8, 9), DEN[0]), ((8, 9), DEN[1]), ((4, 9), SILL)]:
+        r = blank(BODY)
+        INK.stamp(r, at, rows)
+        out.append(r)
+    for look in (None, "l0ll", "ll0l"):
+        r = blank(BODY)
+        INK.stamp(r, (3, 8), LINTEL + BACK[-1:] + EYES)
+        for x in (7, 13) if look else ():
+            INK.stamp(r, (x, 12), [look, look])
+        claws(r, 10, out=1)
+        out.append(r)
+    return out
+
+
+TANK = ["......00000......",
+        ".....0PPOON0.....",
+        "....000000000....",
+        "..00kllkkkjjh00..",
+        ".0kkllkkkjjjiih0.",
+        "0kklllkkkjjjiihh0",
+        "0kllllkkkjjjjiih0",
+        "0QQPPPPOOOOONNNM0",
+        "0PPPOOOOOONNNNMM0",
+        "0kllllkkkjjjjiih0",
+        "0kllllkkkjjjjiih0",
+        "0kllllkkkjjjjiih0",
+        "0kllllkkkjjjjiih0",
+        "0kklllkkkjjjjiih0",
+        "0kklllkkkjjjiiih0",
+        "0kklllkkjjjjiiih0",
+        "0kkllkkkjjjjiihh0",
+        "0PPPOOOOOONNNNMM0",
+        "0kkkkkkkjjjjiihh0",
+        "0jllkkkkkkjjjjih0",
+        "0kj00000000000ih0",
+        "0jj00000000000ih0",
+        "0jj00000000000hh0",
+        ".0jj000000000hh0.",
+        "..0000.....0000.."]
+HOUSE = ["0lkkkkkjjjjjjih0",
+         "0kjjjjjjjjiiihh0",
+         "0kj0000000000hh0",
+         "0jj0000000000hh0",
+         "0jj0000000000hh0",
+         "0ii0000000000hh0",
+         ".000........000."]
+HOLE = [".00..", "000g.", "00000", ".g000", "..00."]
+SHEEN = ["QQPPPPPPOOOOOOPPPPOOOOOOONNNN", "QPPPPPPOOOOOOPPPPOOOOOOONNNNN", "PPPPPPOOOOOOPPPPOOOOOOONNNNNN", "PPPPPOOOOOOPPPPOOOOOOONNNNNNN", "PPPPOOOOOOPPPPOOOOOOONNNNNNNN"]
+FOLD = str.maketrans("QPONM", "PONMM")
+FEED = ["..l..", ".lkj.", "lklji", ".kji.", "..i.."]
 
 
 def tank():
     r = blank(SHELL)
-    INK.stamp(r, (5, 3), TANK)
-    return r, (5, 3)
+    INK.stamp(r, (8, 3), TANK)
+    return r
 
 
 def dish():
     r = blank(SHELL)
-    INK.stamp(r, (3, 2), DISH)
-    for x, y, key in FEED:
-        INK.paint(r, x + 3, y + 2, key)
-    return r, (3, 2)
+    INK.stamp(r, (8, 23), HOUSE)
+    c = (16, 13)
+    INK.disc(r, c, 12.4, lambda t, d: "0")
+    INK.disc(r, c, 11.4, lambda t, d: "l" if t > .4 else "k" if t > -.2 else "j" if t > -.75 else "i")
+    INK.disc(r, c, 8.6, lambda t, d: "N" if t > .45 else "O" if t > -.45 else "P")
+    INK.disc(r, (17, 14), 6.0, lambda t, d: "N" if t > .1 else "O" if t > -.7 else "P")
+    INK.disc(r, (16.5, 13.5), 3.4, lambda t, d: "M" if t > -.3 else "N")
+    for a, b, key in (((8, 7), (14, 11), "k"), ((24, 7), (18, 11), "j"), ((16, 22), (16, 16), "k")):
+        INK.run(r, a, b, key)
+    INK.stamp(r, (14, 11), FEED)
+    return r
 
 
 def panel():
     r = blank(SHELL)
-    at = (2, 5)
-    INK.stamp(r, at, ["0" * 21] + ["0" + "j" * 19 + "0"] * 11 + ["0" * 21])
-    for row, line in enumerate(PANEL):
-        for col, cell in enumerate(line):
-            INK.stamp(r, (at[0] + 2 + col * 6, at[1] + 2 + row * 5), CELLS[cell])
-    for y in range(1, 12):
-        INK.paint(r, at[0] + 19, at[1] + y, "i")
-    for x in range(1, 20):
-        INK.paint(r, at[0] + x, at[1] + 11, "i")
-        INK.paint(r, at[0] + x, at[1] + 1, "l")
-    return r, at
+    INK.stamp(r, (1, 6), ["0" * 31] + ["0" + "k" * 29 + "0"] * 13 + ["0" * 31])
+    INK.stamp(r, (2, 7), ["l" * 29])
+    INK.stamp(r, (2, 8), SHEEN)
+    INK.stamp(r, (2, 13), ["l" * 12 + "k" * 17])
+    INK.stamp(r, (2, 14), [row.translate(FOLD) for row in SHEEN])
+    for x in (9, 16, 23):
+        for y in range(8, 19):
+            if y != 13:
+                INK.paint(r, x, y, "M" if y > 13 else "N")
+    INK.stamp(r, (2, 19), ["j" * 14 + "i" * 15])
+    INK.stamp(r, (3, 21), ["0hg" + "0" * 21 + "gh0", "0h" + "0" * 23 + "h0", ".0" + "0" * 23 + "0.", "..0000" + "0" * 15 + "0000.."])
+    return r
 
 
 KINDS = {"tank": tank, "dish": dish, "panel": panel}
+HOLES = {"tank": [(11, 12, ["-0..", "000.", ".000", "0Q00", "00h0", ".0.0"]), (17, 6, ["0..", ".0.", ".00", "..0"]), (9, 21, ["0.", ".0"])],
+         "dish": [(7, 3, ["---0", "--0h", "-00.", "0h.."]), (20, 15, ["00..", "0Q0.", ".000", "..00"])],
+         "panel": [(11, 8, HOLE), (24, 14, HOLE), (28, 6, ["----", ".0--", "..0-", "...0"])]}
 
 
 def wreck():
     """Each piece whole, then holed."""
     out = []
     for kind, draw in KINDS.items():
-        out.append(draw()[0])
-        r, (x0, y0) = draw()
-        for x, y, key in HOLES[kind]:
-            INK.paint(r, x + x0, y + y0, key)
-        if kind == "panel":
-            INK.stamp(r, (x0 + 14, y0 + 7), CELLS["X"])
+        out.append(draw())
+        r = draw()
+        for x, y, rows in HOLES[kind]:
+            INK.stamp(r, (x, y), rows)
         out.append(r)
     return out
 
@@ -168,10 +226,11 @@ def jobs():
     from palette import ART
 
     def body():
-        aseio.write(ART / "enemies/mirror_hermit.aseprite", BODY, [("hull", [r.image() for r in lodger()])], [90] * 4 + [110] * 2 + [70] * 4,
-                    [("run", 0, 3), ("start", 4, 5), ("curl", 6, 9)], [("pivot", [(0, 7, 6)])], INK.colours)
+        frames = lodger() + lodging()
+        aseio.write(ART / "enemies/mirror_hermit.aseprite", BODY, [("hull", [r.image() for r in frames])], [90] * 4 + [110] * 2 + [70] * 4 + [1400, 120] + [60, 400, 400, 400],
+                    [("run", 0, 3), ("start", 4, 5), ("curl", 6, 9), ("den", 10, 11), ("sill", 12, 12), ("look", 13, 15)], [("pivot", [(0, 12, 10)])], INK.colours)
 
     def shells():
         aseio.write(ART / "enemies/mirror_husk.aseprite", SHELL, [("hull", [r.image() for r in wreck()])], [200] * 6,
-                    [(kind, 2 * k, 2 * k + 1) for k, kind in enumerate(KINDS)], [("pivot", [(0, 12, 12)])], INK.colours)
+                    [(kind, 2 * k, 2 * k + 1) for k, kind in enumerate(KINDS)], [("pivot", [(0, 16, 16)])], INK.colours)
     return {"mirror_hermit": body, "mirror_husk": shells}

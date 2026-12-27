@@ -2,7 +2,7 @@
 import importlib
 from functools import partial
 
-from craft import act1, squadron as sq
+from craft import act1, scout_mirror, squadron as sq
 
 SQUADRONS = {"harbour": sq.HARBOUR, "crown": sq.CROWN}
 
@@ -31,5 +31,6 @@ def squadron(craft, gunboat, suffix, livery):
 def jobs(craft, gunboat):
     harbour, crown = (partial(craft, colours=livery.colours) for livery in (sq.HARBOUR, sq.CROWN))
     own = {"bomber_harbour": partial(act1.states, harbour, "bomber_harbour", "bomber_harbour"),
-           "mate_harbour": partial(act1.capital, harbour, "mate_harbour"), "mate_crown": partial(act1.capital, crown, "mate_crown")}
+           "mate_harbour": partial(act1.capital, harbour, "mate_harbour"), "mate_crown": partial(act1.capital, crown, "mate_crown"),
+           "mirror_scout": partial(act1.turning, partial(craft, colours=scout_mirror.INK.colours), "mirror_scout", "scout_mirror")}
     return {**{name: job for suffix, livery in SQUADRONS.items() for name, job in squadron(craft, gunboat, suffix, livery).items()}, **own}

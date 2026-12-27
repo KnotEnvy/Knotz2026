@@ -2,7 +2,7 @@ const GROUND = 120;
 const ANGLER = { seen: 44, wake: 170, near: 190, scramble: 0.45, run: 0.75, veer: 0.5, speed: 330, steer: 1.9, turn: 6, low: 800, apart: 190, ahead: 260, rounds: 3, gap: 0.16, shot: 196, past: 200 };
 ANGLER.reach = (ANGLER.speed / ANGLER.steer) * (1 - Math.cos(ANGLER.veer)) + (2 * ANGLER.speed) / ANGLER.turn;
 const TORCH = { top: -30, wait: 1.25, run: 1.5, high: 40, over: 14, climb: [215, -250], medals: 3 };
-const HERMIT = { soft: 4, drift: 60, fall: 260, pull: 2.6, low: 600, first: 0.7, peek: 0.45, every: 2.4, start: 0.35, kick: 64, speed: 360, away: 460, shot: 230, medals: 4, shell: 400 };
+const HERMIT = { soft: 4, drift: 60, fall: 260, pull: 2.6, low: 600, first: 0.7, peek: 0.45, linger: 0.4, every: 2, start: 0.35, kick: 64, speed: 360, away: 460, shot: 230, medals: 4, shell: 400 };
 const SHELLS = { tank: { hp: 20, rounds: 3, fan: 0.09 }, dish: { hp: 16, rounds: 4, fan: 0.15 }, panel: { hp: 12, rounds: 2, fan: 0.36 } };
 const KINDS = Object.keys(SHELLS);
 const LODGINGS = { 1: [[0, 190], [170, 110], [70, 280]], 2: [[-120, 150], [120, 185], [0, 70], [-215, 215], [215, 240]] };
@@ -11,7 +11,7 @@ export const CAST = {
   torch: { update: '_updateTorch', fall: '_douse' },
   hermit: { update: '_updateHermit', hurt: '_crack', fall: '_evict' },
 };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 17, 0, 3000] };
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 20, 0, 3000] };
 
 export const cast = {
   _moorAnglers(n) {
@@ -146,6 +146,8 @@ export const cast = {
       e.y += (e.rest - e.y) * Math.min(1, H.pull * h) + H.drift * h;
       if (e.state === 'tucked') {
         if (t >= e.wait || e.y > H.low) this._turn(e, 'peek');
+      } else if (e.state === 'linger') {
+        if (t >= H.linger) this._turn(e, 'tucked', false);
       } else if (t >= H.peek) {
         if (e.y > H.low) {
           e.husks.push({ x: e.x, rest: e.y, shell: e.shell, hp: e.hp, holed: e.hp < e.maxHp / 2, at: this.stageTime, fall: 0 });
@@ -153,9 +155,9 @@ export const cast = {
         } else {
           const { rounds, fan } = SHELLS[e.shell];
           if (e.y < p.y - 120 && this._mayFire(e, p))
-            this._spread(e.x, e.y + 14, p.x, p.y, Math.max(1, Math.round(rounds * (0.4 + 0.6 * this._volley()))), fan, this._vel(H.shot), this._voidVolley(), 4.4);
+            this._spread(e.x, e.y + 20, p.x, p.y, Math.max(1, Math.round(rounds * (0.4 + 0.6 * this._volley()))), fan, this._vel(H.shot), this._voidVolley(), 4.4);
           e.wait = H.every;
-          this._turn(e, 'tucked', false);
+          this._turn(e, 'linger', false);
         }
       }
     } else if (e.state === 'start') {

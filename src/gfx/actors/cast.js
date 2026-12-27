@@ -12,7 +12,7 @@ const BEARER = art('enemies/torch_crown'), BEACON = art('enemies/beacon_crown'),
   TRAIL = art('enemies/flame_crown');
 const DASH = 1.5, SWING = 0.72;
 const HERMIT = art('enemies/mirror_hermit'), HUSK = art('enemies/mirror_husk');
-const MOUTH = { tank: 3, dish: 1, panel: 0 }, PEEK = 5, ADRIFT = 75;
+const DOOR = { tank: 9, dish: 11, panel: 7 }, SILL = 0.09, LINGER = 0.4, ASIDE = 46, ADRIFT = 75;
 
 function adrift(view, x, y, tag, life = 99) {
   view.fx.wreck({
@@ -206,7 +206,14 @@ effect('torch', (e, view, x, y) => {
 death('torch', (e, view, x, y) => blast(view, x, y, 0, false, scrap(view)));
 
 function husk(view, x, y, shell, holed, heat = 0) {
-  put(view.air, HUSK, HUSK.tag(shell)[0] + (holed ? 1 : 0), x, y, heat);
+  put(view.air, HUSK, HUSK.tag(shell)[0] + (holed ? 1 : 0), x, y, heat, 0);
+}
+
+function face(e, t, aside) {
+  const out = e.state === 'peek' ? t : e.state === 'linger' ? LINGER - t : -1;
+  if (out < 0) return HERMIT.at(e.age + e.seed, 'den');
+  if (out < SILL) return HERMIT.tag('sill')[0];
+  return HERMIT.tag('look')[0] + (Math.abs(aside) < ASIDE ? 0 : aside < 0 ? 1 : 2);
 }
 
 actor('hermit', (e, view) => {
@@ -214,10 +221,9 @@ actor('hermit', (e, view) => {
   if (game.enemies.find(o => o.husks === e.husks && !o.dead) === e) for (const h of e.husks) husk(view, view.px(h.x), view.px(game._huskAt(h)), h.shell, h.holed);
   if (e.to) husk(view, view.px(e.to.x), view.px(game._huskAt(e.to)), e.to.shell, e.to.holed);
   if (e.shell) {
-    const out = e.state === 'peek' ? Math.min(PEEK, Math.round(t * 40)) : Math.max(0, PEEK - Math.round(t * 30));
-    put(view.air, HERMIT, HERMIT.tag(e.state === 'peek' && t > 0.2 ? 'start' : 'run')[0], x, y + MOUTH[e.shell] + out);
     husk(view, x, y, e.shell, e.hp < e.maxHp / 2, heat);
-  } else put(view.pickups, HERMIT, e.state === 'start' ? HERMIT.at(t, 'start') : HERMIT.at(e.age * 1.6, 'run'), x, y, heat);
+    put(view.pickups, HERMIT, face(e, t, game.player.x - e.x), x, y + DOOR[e.shell], 0, 0);
+  } else put(view.pickups, HERMIT, e.state === 'start' ? HERMIT.at(t, 'start') : HERMIT.at(e.age * 1.6, 'run'), x, y, heat, 0);
   view.mounts.set(e.id, { x, y });
   return { x, y };
 });
