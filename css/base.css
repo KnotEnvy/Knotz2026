@@ -4,7 +4,7 @@
 @font-face{font-family:"Atlas Display";src:url(../assets/fonts/display.woff2) format("woff2")}
 @font-face{font-family:"Atlas Titling";src:url(../assets/fonts/titling.woff2) format("woff2")}
 @font-face{font-family:"Atlas Keys";src:url(../assets/fonts/keys.woff2) format("woff2")}
-:root{--night:#0a0c1a;--table:#11162c;--ink:#1d284e;--soft:#30487a;--faint:#547aa8;--ivory:#fffae6;--cream:#eee2c4;--dim:#c9bcae;--red:#d85440;--deep:#aa2e36;--brass:#f0d682;--mark:#749cac}
+:root{--night:#0a0c1a;--table:#11162c;--ink:#1d284e;--soft:#30487a;--faint:#547aa8;--ivory:#fffae6;--cream:#eee2c4;--dim:#c9bcae;--red:#d85440;--deep:#aa2e36;--brass:#f0d682;--mark:#749cac;--outline:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:var(--night);overscroll-behavior:none}
@@ -45,8 +45,7 @@ i[class]{display:block;pointer-events:none}
 .track{background:linear-gradient(#1a223e,#1a223e) 2px 1px/calc(100% - 4px) calc(100% - 2px) no-repeat border-box}
 .tag{background:linear-gradient(#e8d4a2fe,#e8d4a2fe) 4px 1px/calc(100% - 8px) calc(100% - 5px) no-repeat border-box}
 .touch{display:grid;place-content:center;justify-items:center;gap:5px;min-width:30px;color:var(--ivory);touch-action:none}
-.touch:active{color:var(--dim)}
-.touch:active{border-width:10px 9px 9px 8px;border-image:url(../assets/ui/touch-down.png) 40 36 36 32 fill stretch}
+.touch:active{color:var(--dim);border-width:10px 9px 9px 8px;border-image:url(../assets/ui/touch-down.png) 40 36 36 32 fill stretch}
 
 .setting{position:relative;display:flex;align-items:center;gap:8px;min-height:15px;pointer-events:auto;cursor:pointer}
 .setting>.label:first-child{flex:1}
@@ -65,9 +64,8 @@ i[class]{display:block;pointer-events:none}
 .switch .art{display:none}
 .switch input:not(:checked,:focus)~.switch-off,.switch input:checked:not(:focus)~.switch-on,.switch input:focus:not(:checked)~.switch-off-focus,.switch input:checked:focus~.switch-on-focus{display:block}
 
-.hints{display:flex;gap:12px;color:var(--dim)}
+.hints{display:flex;gap:12px;color:var(--dim);text-shadow:var(--outline)}
 .hints i{display:none!important}
-.hints{text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 [data-hand=pad] .hints b{display:none}
 [data-hand=pad] .hints i{display:inline!important}
 [data-touch=true] .hints{display:none}

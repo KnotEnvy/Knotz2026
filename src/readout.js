@@ -155,7 +155,7 @@ export class Readout {
     }
     if (!this.since) this.open(game);
     this.watchHull(game, p, dt);
-    this.watchStores(p, dt);
+    this.watchStores(p);
     this.salvage = game.pickups.reduce((n, item) => n + (item.salvage && !item.dead ? 1 : 0), 0);
     this.signal = this.describe(game);
     if (game.practiceStage) return;
@@ -181,7 +181,7 @@ export class Readout {
     this.lives = p.lives;
   }
 
-  watchStores(p, dt) {
+  watchStores(p) {
     const { stores, unnamed, named } = this, now = {};
     for (const key of Object.keys(COUNTERS)) {
       now[key] = Math.ceil(p[key] || 0);
