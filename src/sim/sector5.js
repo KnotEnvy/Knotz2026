@@ -240,8 +240,7 @@ export const sectorFive = {
     const ox = e.x, oy = e.y;
     e.y = leaving ? e.y - 300 * h : e.y + this._clamp(e.hoverY - e.y, -250 * h, 250 * h);
     e.x += (e.lane + e.amp * Math.sin(e.age * e.freq + e.phase) - e.x) * Math.min(1, h * (e.dodge > 0 ? 14 : 6));
-    e.vx = (e.x - ox) / h;
-    e.vy = (e.y - oy) / h;
+    this._track(e, h, ox, oy);
     e.angle = leaving ? Math.PI + this._clamp(e.vx / 500, -0.5, 0.5) : this._clamp(-e.vx / 500, -0.6, 0.6);
     if (!leaving && e.dodge <= 0 && e.age >= e.fireAt && e.y < p.y - 150 && this._mayFire(e, p)) {
       this._load(e, 2 + Math.round(2 * this._volley()));

@@ -135,10 +135,7 @@ export const sectorFour = {
     e.speed = Math.min(185, e.speed + h * 70);
     if (e.deep) e.phasing = e.age < e.deep;
     if (!e.phasing && e.age < 5.5) e.heading = this._turnTowards(e.heading, e, p, 1.05 * h);
-    e.vx = Math.cos(e.heading) * e.speed;
-    e.vy = Math.sin(e.heading) * e.speed;
-    e.x += e.vx * h;
-    e.y += e.vy * h;
+    this._fly(e, h, e.heading, e.speed);
     if (e.pen && this.boss) e.x = this._clamp(e.x, this.boss.x - e.pen, this.boss.x + e.pen);
     e.angle = e.heading - Math.PI / 2;
   },

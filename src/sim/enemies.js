@@ -5,7 +5,8 @@ import { SECTOR_FOUR_SPECS, HULL_CLASSES } from './sector4.js';
 import { SECTOR_FIVE_SPECS, FOUNDRY_CLASSES } from './sector5.js';
 import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
 import { SOVEREIGN_SPECS } from './bosses/sovereign.js';
-import { CAST, CAST_SPECS } from './cast.js';
+import { BOATS, BOAT_SPECS } from './boats.js';
+import { STRAYS, STRAY_SPECS } from './strays.js';
 
 const UPDATES = {
   interceptor: '_updateInterceptor', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
@@ -13,6 +14,7 @@ const UPDATES = {
   foundry: '_updateFoundry', foundryBay: '_updateFoundryBay', drone: '_updateDrone', echo: '_updateEcho', satellite: '_updateSatellite',
   station: '_updateStation', stationTurret: '_updateStationTurret', mirrorEscort: '_updateMirrorEscort', tether: '_updateTether',
 };
+export const CAST = { ...BOATS, ...STRAYS };
 export const ACT_TWO_TYPES = new Set(Object.keys(UPDATES));
 export const CREWS = { hullTurret: 'turretsAlive', stationTurret: 'turretsAlive', foundryBay: 'baysAlive', tailGunner: 'gunnersAlive', mirrorEscort: 'escortsAlive' };
 export const CHILD_TYPES = new Set(Object.keys(CREWS));
@@ -28,7 +30,8 @@ const SPECS = {
   ...SECTOR_FIVE_SPECS,
   ...SECTOR_SIX_SPECS,
   ...SOVEREIGN_SPECS,
-  ...CAST_SPECS,
+  ...BOAT_SPECS,
+  ...STRAY_SPECS,
 };
 const ACT_TWO_HP_SCALE = [1, 1, 1, 1, 1, 2.2, 3.1];
 const POPCORN_HP_SCALE = [1, 1, 1, 1, 1, 1.35, 1.6];
@@ -121,6 +124,23 @@ export const enemies = {
     }
     this.enemies.push(e);
     return e;
+  },
+  _enter(type, x, y, part, delay = 0) {
+    return Object.assign(this._enemy(type, x, y, { fireAt: Infinity, delay }), { since: 0, bare: true, ...part });
+  },
+  _turn(e, state, told = true) {
+    e.state = state;
+    e.since = e.age;
+    if (told) this._event(e.type, e.x, e.y, state);
+  },
+  _fly(e, h, course, speed) {
+    e.vx = Math.cos(course) * speed;
+    e.vy = Math.sin(course) * speed;
+    e.x += e.vx * h;
+    e.y += e.vy * h;
+  },
+  _track(e, h, x, y) {
+    if (h > 0) Object.assign(e, { vx: (e.x - x) / h, vy: (e.y - y) / h });
   },
   _board(e, { parent, ox, oy }) {
     Object.assign(e, { parentId: parent.id, ox, oy, x: parent.x + ox, y: parent.y + oy });

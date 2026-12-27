@@ -75,8 +75,7 @@ export const echoes = {
       e.y = e.y0 + (ty - e.y0) * ease;
       e.phasing = k < 1;
     } else e.y -= 340 * h;
-    e.vx = (e.x - ox) / h;
-    e.vy = (e.y - oy) / h;
+    this._track(e, h, ox, oy);
     if (Math.hypot(e.vx, e.vy) > 8) e.angle = Math.atan2(-e.vx, e.vy);
     if (e.age < e.leaveAt && e.age >= e.fireAt && e.y < p.y - 140 && this._mayFire(e, p)) {
       this._echoFire(e, p);

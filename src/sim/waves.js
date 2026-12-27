@@ -1,16 +1,17 @@
 import { COURSES, courseAt } from './courses.js';
 import { RINGS } from './rings.js';
-import { SCROLL_RATE } from './constants.js';
+import { GROUND, SCROLL_RATE } from './constants.js';
 
 const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
-const GROUND = 120, LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 14, ARM = 7, LEADER_HP = 0.32, WHIRL_VALUE = 1.8;
+const LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 14, ARM = 7, LEADER_HP = 0.32, WHIRL_VALUE = 1.8;
 const AMBUSH = { 1: [[2592, 218, 170, 110], [2738, 245, 180, 76]], 3: [[3800, 226, 158, 96], [3700, 62, 122, 150], [4120, 216, 146, 110], [4166, 58, 124, 90]] };
 const QUAY_FUSE = 0.42;
 const both = [-1, 1];
+const rank = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const files = (type, course, sides, n, o) =>
   function (s) {
     const squad = this._newSquad();
-    return [sides.map(side => this._courseFile(type, course, side, n + (s > 1 ? 1 : 0), { squad, ...o }))[0].at(-1), null];
+    return [sides.map(side => this._courseFile(type, course, side, n + (s > 1 ? 1 : 0), { squad, ...o }))[0].at(-1)];
   };
 
 const WAVES = {
@@ -18,13 +19,11 @@ const WAVES = {
     const squad = this._newSquad();
     for (const side of both) this._courseFile('scout', 'skim', side, 3, { squad, wait: side > 0 ? 0.1 : 0.5, y: 280, gap: 0.22, fireAt: 99 });
     this._squads.get(squad).prize = 'power';
-    return [];
   },
   file(s) {
     const squad = this._newSquad(), side = this.wave % 2 ? 1 : -1, gap = 40, vy = 150, freq = 1.35;
-    let lead = null;
-    for (let i = 0; i < 6 + s; i++) {
-      const e = this._enemy('scout', 270 - side * 20, -24 - i * gap, {
+    const craft = rank(6 + s, i =>
+      this._enemy('scout', 270 - side * 20, -24 - i * gap, {
         vy,
         amp: side * 165,
         freq,
@@ -32,50 +31,44 @@ const WAVES = {
         fireAt: i % 3 === 1 ? 1.3 + i * 0.12 : 99,
         fireRate: 3.4,
         squad,
-      });
-      if (!i) lead = e;
-    }
-    return [lead, null];
+      }),
+    );
+    return [craft[0]];
   },
   vee(s) {
-    const squad = this._newSquad(), n = 5 + 2 * (s > 1);
-    let lead = null;
-    for (let i = 0; i < n; i++) {
-      const off = i - (n - 1) / 2;
-      const e = this._enemy(s > 1 ? 'wing' : 'scout', 270 + off * 46, -24 - Math.abs(off) * 34, {
+    const squad = this._newSquad(), n = 5 + 2 * (s > 1), mid = (n - 1) / 2;
+    const craft = rank(n, i => {
+      const off = i - mid;
+      return this._enemy(s > 1 ? 'wing' : 'scout', 270 + off * 46, -24 - Math.abs(off) * 34, {
         vy: 205,
         vx: off * 7,
         fireAt: Math.abs(off) === 1 ? 0.95 : 99,
         squad,
       });
-      if (!off) lead = e;
-    }
-    return [lead, null];
+    });
+    return [craft[mid]];
   },
-  swarm(s) {
-    const squad = this._newSquad(), n = 13 + s;
-    let lead = null;
-    for (let i = 0; i < n; i++) {
-      const e = this._enemy('scout', 54 + ((i * 173) % 432), -20 - i * 24, {
+  swarm() {
+    const squad = this._newSquad(), n = 15;
+    const craft = rank(n, i =>
+      this._enemy('scout', 54 + ((i * 173) % 432), -20 - i * 24, {
         vy: 165,
         amp: 34,
         freq: 1.9,
         phase: i * 1.3,
         fireAt: i % 5 === 2 ? 1.5 : 99,
         squad,
-      });
-      if (i === n >> 1) lead = e;
-    }
-    return [lead, null];
+      }),
+    );
+    return [craft[n >> 1]];
   },
   climb() {
     const squad = this._newSquad();
-    let lead = null;
-    for (const side of [-1, 1]) {
+    const [left] = both.map(side => {
       const x = side < 0 ? 68 : 472;
       this._tell(x, 900 - EDGE, 0, -1, 1.1);
-      for (let i = 0; i < 4; i++) {
-        const e = this._enemy('scout', x, 1130 + i * 52, {
+      return rank(4, i =>
+        this._enemy('scout', x, 1130 + i * 52, {
           vy: -290,
           vx: -side * 16,
           amp: side * 20,
@@ -83,31 +76,28 @@ const WAVES = {
           fireAt: 2.1 + i * 0.12,
           fireRate: 9,
           squad,
-        });
-        if (!i && side < 0) lead = e;
-      }
-    }
-    return [lead, null];
+        }),
+      );
+    });
+    return [left[0]];
   },
   wheel() {
     const hub = this._enemy('carrier', 270, -150, { vy: 120, fireAt: 2.4, fireRate: 2.6, hold: [215, 4] }),
       squad = this._newSquad(), n = 9;
-    let lead = null;
-    for (let i = 0; i < n; i++) {
+    const craft = rank(n, i => {
       const e = this._enemy('scout', 270, -150, { fireAt: i % 3 ? 99 : 1.9 + i * 0.2, fireRate: 2.4, squad });
       e.wheel = { hub: hub.id, turn: (i / n) * Math.PI * 2, rate: this.wave % 2 ? 1.15 : -1.15 };
       this._rideWheel(e, 0);
-      if (!i) lead = e;
-    }
-    return [lead, hub];
+      return e;
+    });
+    return [craft[0], hub];
   },
-  colonnade(s) {
+  colonnade() {
     const squad = this._newSquad();
-    let lead = null;
-    for (const side of [-1, 1]) {
+    const [left] = both.map(side => {
       this._tell(270 + side * 206, EDGE, 0, 1, 1);
-      for (let i = 0; i < 4 + (s > 2); i++) {
-        const e = this._enemy('wing', 270 + side * 206, -40 - i * 96 - (side > 0 ? 48 : 0), {
+      return rank(5, i =>
+        this._enemy('wing', 270 + side * 206, -40 - i * 96 - (side > 0 ? 48 : 0), {
           vy: 175,
           amp: -side * 16,
           freq: 1.3,
@@ -115,14 +105,13 @@ const WAVES = {
           fireAt: 1.1 + i * 0.55 + (side > 0 ? 0.28 : 0),
           fireRate: 9,
           squad,
-        });
-        if (i === 1 && side < 0) lead = e;
-      }
-    }
-    return [lead, null];
+        }),
+      );
+    });
+    return [left[1]];
   },
   twins(s) {
-    const pair = [-1, 1].map(side =>
+    const [heavy] = both.map(side =>
       this._enemy('mini', 270 + side * 128, -85 + side * 34, {
         amp: side * 26,
         freq: 0.9,
@@ -132,29 +121,22 @@ const WAVES = {
       }),
     );
     const squad = this._newSquad();
-    let lead = null;
-    for (let i = 0; i < 4 + s; i++) {
-      const e = this._enemy('scout', 270 + (i % 2 ? 1 : -1) * (i >> 1) * 24, -190 - i * 38, { fireAt: i % 3 ? 99 : 1.9, squad });
-      if (!i) lead = e;
-    }
-    return [lead, pair[0]];
+    const craft = rank(4 + s, i => this._enemy('scout', 270 + (i % 2 ? 1 : -1) * (i >> 1) * 24, -190 - i * 38, { fireAt: i % 3 ? 99 : 1.9, squad }));
+    return [craft[0], heavy];
   },
   wing(s) {
-    let lead;
-    const squad = this._newSquad(), centre = Math.floor((6 + s) / 2);
-    for (let i = 0; i < 6 + s; i++) {
-      const x = 70 + i * (400 / (5 + s));
-      const e = this._enemy('wing', x, -28 - Math.abs(i - (5 + s) / 2) * 24, {
+    const squad = this._newSquad(), n = 6 + s;
+    const craft = rank(n, i => {
+      const x = 70 + i * (400 / (n - 1));
+      return this._enemy('wing', x, -28 - Math.abs(i - (n - 1) / 2) * 24, {
         vx: (270 - x) * 0.11,
         amp: 22,
         phase: i * 0.54,
         fireAt: 1.4,
         squad,
       });
-      if (i === centre) lead = e;
-    }
-    const heavy = this._enemy('carrier', 270, -125, { fireAt: 1.75, hold: [170, 5] });
-    return [lead, heavy];
+    });
+    return [craft[n >> 1], this._enemy('carrier', 270, -125, { fireAt: 1.75, hold: [170, 5] })];
   },
   bomber(s) {
     const squad = this._newSquad();
@@ -169,32 +151,18 @@ const WAVES = {
     const lead = this._enemy('ace', 80, -42, { vx: 90, turnAt: 2.2, turnVx: -145, amp: 24, fireRate: 1.38, squad });
     this._enemy('ace', 460, -76, { vx: -90, turnAt: 2.2, turnVx: 145, amp: -24, phase: 2, fireRate: 1.38, squad });
     for (let i = 0; i < 5 + s; i++) this._enemy('wing', 65 + i * (410 / (4 + s)), -90 - i * 24, { fireAt: 1.6, squad });
-    return [lead, null];
-  },
-  turret(s) {
-    let lead, heavy;
-    const { xs, step } = this._berths(3);
-    for (let i = 0; i < 3; i++) {
-      const e = this._enemy('turret', xs[i], -45 - i * step, { fireRate: 1.9 });
-      if (i === 1) heavy = e;
-    }
-    for (let i = 0; i < 6 + s; i++) {
-      const e = this._enemy('scout', 45 + i * (450 / (5 + s)), -138 - i * 26, { amp: 55, phase: i * 0.48 });
-      if (!i) lead = e;
-    }
-    return [lead, heavy];
+    return [lead];
   },
   mini() {
     const heavy = this._enemy('mini', 270, -85, { fireRate: 1.35, amp: 36, freq: 0.8, hold: [185, 9] });
     for (const side of both) this._courseFile('scout', 'hook', side, 4, { squad: this._newSquad(), wait: side > 0 ? 4.6 : 2.4, y: side * 40, fireAt: 1 });
     return [null, heavy];
   },
-  cross(s) {
-    let lead;
+  cross() {
     const squad = this._newSquad();
-    for (let i = 0; i < 9 + s; i++) {
+    const craft = rank(10, i => {
       const side = i % 2 ? 1 : -1;
-      const e = this._enemy('wing', side > 0 ? 485 : 55, -22 - i * 31, {
+      return this._enemy('wing', side > 0 ? 485 : 55, -22 - i * 31, {
         vx: -side * 95,
         turnAt: 2,
         turnVx: side * 135,
@@ -202,10 +170,8 @@ const WAVES = {
         fireAt: 1.55 + i * 0.08,
         squad,
       });
-      if (!i) lead = e;
-    }
-    const heavy = this._enemy('carrier', 270, -140, { hold: [160, 5] });
-    return [lead, heavy];
+    });
+    return [craft[0], this._enemy('carrier', 270, -140, { hold: [160, 5] })];
   },
   skimL: files('scout', 'skim', [1], 6),
   skimR: files('scout', 'skim', [-1], 6),
@@ -217,52 +183,46 @@ const WAVES = {
   chase: files('scout', 'chase', both, 4, { fireAt: 2 }),
   flush() {
     const squad = this._newSquad();
-    let lead = null;
-    [[1, 130, 0], [1, 330, 0.9], [1, 210, 1.7], [1, 440, 2.4]].forEach(([side, y, wait], i) => {
-      const craft = this._courseFile(i % 2 ? 'wing' : 'scout', 'flush', side, 4, { squad, y, wait, gap: 0.12, fireAt: 0.9, every: 4 });
-      if (i === 1) lead = craft[3];
-    });
-    return [lead, null];
+    const files = [[130, 0], [330, 0.9], [210, 1.7], [440, 2.4]].map(([y, wait], i) =>
+      this._courseFile(i % 2 ? 'wing' : 'scout', 'flush', 1, 4, { squad, y, wait, gap: 0.12, fireAt: 0.9, every: 4 }),
+    );
+    return [files[1][3]];
   },
-  lighthouse(s) {
-    const squad = this._newSquad(), n = 19 + s, y0 = GROUND * this.stageTime - LIGHT;
-    return [this._ringOf('light', n, i => i / n, { squad, y0, hp: RIBBON_HP * this._mettle(5), fireAt: 2.9, every: 5 })[0], null];
+  lighthouse() {
+    const squad = this._newSquad(), n = 20, y0 = GROUND * this.stageTime - LIGHT;
+    return [this._ringOf('light', n, i => i / n, { squad, y0, hp: RIBBON_HP * this._mettle(5), fireAt: 2.9, every: 5 })[0]];
   },
-  point(s) {
+  point() {
     const boat = this._enemy('turret', this._berths(1).xs[0], -50, { fireAt: 1.2, fireRate: 2.2 });
-    const wake = this._courseFile('scout', 'shoe', -1, 6 + s, { squad: this._newSquad(), wait: 1.6, fireAt: 0.8 });
+    const wake = this._courseFile('scout', 'shoe', -1, 7, { squad: this._newSquad(), wait: 1.6, fireAt: 0.8 });
     return [wake[1], boat];
   },
   angler() {
-    return [this._moorAnglers(1)[0], null];
+    return this._moorAnglers(1);
   },
   anglers() {
-    return [this._moorAnglers(2)[0], null];
+    return [this._moorAnglers(2)[0]];
   },
   torch() {
-    return [this._runTorch(), null];
+    return [this._runTorch()];
   },
   fireboat() {
     const boat = this._callFireboat();
     return [boat, boat];
   },
-  convoy(s) {
+  convoy() {
     const { xs, step } = this._berths(3, 80), boat = this._callFireboat(xs[1]);
     for (const i of [0, 2]) this._enemy('turret', xs[i], -60 - (i / 2 + 1) * Math.max(step, 96), { vy: boat.vy, fireRate: 1.9 });
-    const craft = Array.from({ length: 5 + s }, (_, i) => this._enemy('scout', 45 + i * (450 / (4 + s)), -138 - i * 26, { amp: 55, phase: i * 0.48 }));
+    const craft = rank(7, i => this._enemy('scout', 45 + i * 75, -138 - i * 26, { amp: 55, phase: i * 0.48 }));
     return [craft[0], boat];
   },
   ambush() {
     for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, out);
   },
-  traffic(s) {
+  traffic() {
     const squad = this._newSquad(), up = this._courseFile('scout', 'chase', 1, 5, { squad, wait: 1.1, fireAt: 2 });
-    let lead = null;
-    for (let i = 0; i < 4 + s; i++) {
-      const e = this._enemy('wing', 350, -30 - i * 78, { vy: 190, amp: 10, freq: 1.1, phase: i * 0.6, fireAt: 1 + i * 0.35, fireRate: 9, squad });
-      if (!i) lead = e;
-    }
-    return [lead, up[0]];
+    const down = rank(6, i => this._enemy('wing', 350, -30 - i * 78, { vy: 190, amp: 10, freq: 1.1, phase: i * 0.6, fireAt: 1 + i * 0.35, fireRate: 9, squad }));
+    return [down[0], up[0]];
   },
   lock() {
     const squad = this._newSquad(), art = (this.scroll * GROUND) / SCROLL_RATE(this.stage) + 900;
@@ -286,13 +246,13 @@ const WAVES = {
     );
     for (const e of wedge) Object.assign(e, { surf: e === wedge[0] ? 2 : 1, bare: true });
     this._event('sluice', 270, 0, 0);
-    return [wedge[0], null];
+    return [wedge[0]];
   },
   maelstrom() {
     const y0 = GROUND * this.stageTime - MAELSTROM, hp = WHIRL_HP * this._mettle(21);
-    const leaders = ['wing', 'scout'].map((type, arm) => {
+    return ['wing', 'scout'].map((type, arm) => {
       const squad = this._newSquad();
-      const flock = Array.from({ length: ARM }, (_, k) => {
+      const flock = rank(ARM, k => {
         const e = this._enemy(k ? type : 'ace', RINGS.whirl.x, -90, { fireAt: k % 3 ? 99 : 2.6 + arm * 1.1, fireRate: 2.4, squad }), plain = e.hp;
         e.hp = e.maxHp *= k ? hp : hp * LEADER_HP;
         e.value *= WHIRL_VALUE;
@@ -300,52 +260,42 @@ const WAVES = {
       });
       return flock[0];
     });
-    return [leaders[0], leaders[1]];
   },
   gate() {
     const start = 270 + (this.wave % 2 ? 60 : -60);
     this._markLane([start, start - 70, start + 10, start + 85, start + 20, start - 60, start]);
   },
   pincer() {
-    let lead;
-    for (const side of [-1, 1]) this._tell(side < 0 ? EDGE : 540 - EDGE, 60, -side, 1);
-    for (const side of [-1, 1])
-      for (let i = 0; i < 3; i++) {
-        const e = this._enemy('ace', side < 0 ? -25 : 565, -30 - i * 70, {
+    for (const side of both) this._tell(side < 0 ? EDGE : 540 - EDGE, 60, -side, 1);
+    const [left] = both.map(side =>
+      rank(3, i =>
+        this._enemy('ace', side < 0 ? -25 : 565, -30 - i * 70, {
           vx: -side * (94 + i * 9),
           vy: 105,
           turnAt: 2.5,
           turnVx: side * 125,
           fireAt: 1.55 + i * 0.2,
           fireRate: 2.15,
-        });
-        if (i === 1 && side < 0) lead = e;
-      }
-    return [lead, null];
+        }),
+      ),
+    );
+    return [left[1]];
   },
   relay() {
-    let lead;
-    for (let i = 0; i < 6; i++) {
+    const craft = rank(6, i => {
       const side = i % 2 ? -1 : 1;
-      const e = this._enemy('wing', side > 0 ? 425 : 115, -30 - i * 59, {
+      return this._enemy('wing', side > 0 ? 425 : 115, -30 - i * 59, {
         vx: -side * 38,
         amp: side * 26,
         fireAt: 1.45 + i * 0.13,
         fireRate: 2.75,
       });
-      if (!i) lead = e;
-    }
-    const heavy = this._enemy('carrier', 270, -200, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] });
-    return [lead, heavy];
+    });
+    return [craft[0], this._enemy('carrier', 270, -200, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] })];
   },
   curtain() {
-    let lead;
-    for (let i = 0; i < 7; i++) {
-      const e = this._enemy('wing', 55 + i * 72, -28 - i * 57, { amp: i % 2 ? 18 : -18, fireAt: 1.35 + i * 0.12, fireRate: 2.65 });
-      if (i === 3) lead = e;
-    }
-    const heavy = this._enemy('turret', this._berths(1).xs[0], -500, { fireAt: 2.2, fireRate: 2.8 });
-    return [lead, heavy];
+    const craft = rank(7, i => this._enemy('wing', 55 + i * 72, -28 - i * 57, { amp: i % 2 ? 18 : -18, fireAt: 1.35 + i * 0.12, fireRate: 2.65 }));
+    return [craft[3], this._enemy('turret', this._berths(1).xs[0], -500, { fireAt: 2.2, fireRate: 2.8 })];
   },
 };
 
@@ -396,13 +346,13 @@ export const waves = {
     const lead = wait ?? (low || beside ? 0.7 : 0);
     if (low) this._tell(x, 874, 0, -1, lead + 0.4);
     else if (beside && !fall) this._tell(side > 0 ? EDGE : 540 - EDGE, y0 + y, side, 0, lead + 0.3);
-    return Array.from({ length: n }, (_, i) => {
+    return rank(n, i => {
       const e = this._enemy(type, x, y0 + y, { delay: lead + i * gap, fireAt: i % every === 1 ? fireAt + i * 0.05 : 99, fireRate, squad });
       return Object.assign(e, { course, side, y0: y, fall, hidden: true });
     });
   },
   _ringOf(ring, n, slot, { squad, y0, hp, fireAt, every }) {
-    return Array.from({ length: n }, (_, i) => {
+    return rank(n, i => {
       const e = this._enemy('scout', RINGS[ring].x, -90, { fireAt: i % every === 1 ? fireAt + i * 0.06 : 99, fireRate: 2.4, squad });
       e.hp = e.maxHp *= hp;
       return Object.assign(e, { ring, slot: slot(i), y0, fall: GROUND, amp: 0 });

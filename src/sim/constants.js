@@ -1,6 +1,7 @@
 export const CAMPAIGN_STAGES = 6;
 export const ACT_TWO_STAGE = 4;
 export const FIELD_TOP = 44;
+export const GROUND = 120;
 export function actOf(stage) {
   return stage >= ACT_TWO_STAGE ? 2 : 1;
 }
