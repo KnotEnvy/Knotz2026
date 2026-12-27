@@ -759,6 +759,22 @@ test('HALCYON holds a bare ship roughly three times longer than the reference ki
   assert.ok(game.time >= 165 && game.time <= 260, 'bare kill time ' + game.time.toFixed(1));
 });
 
+test('HALCYON draws breath once when her last bay falls: one feather wave is left out, then the faster rhythm', () => {
+  const game = new Game();
+  game.selectShip('kestrel');
+  game.startDrill(5);
+  const boss = game.boss, waves = [];
+  Object.assign(boss, { age: 20, fireAt: 20, baysAlive: 0 });
+  for (let f = 0; f < 60 * 12; f++) {
+    const was = boss.salvo || 0;
+    game._halcyonFire(boss, 1 / 60);
+    if (boss.salvo > was) waves.push(boss.age);
+    boss.age += 1 / 60;
+  }
+  const [breath, ...rests] = waves.slice(1).map((at, i) => at - waves[i]);
+  assert.ok(rests.length > 3 && rests.every(r => breath > r * 1.8 && Math.abs(r - rests[0]) < 0.1), [breath, ...rests].map(r => r.toFixed(2)).join());
+});
+
 test('HALCYON death: bossDown carries the last pose and live bays, wingBreak fires, hazards and children go', () => {
   const game = new Game();
   game.selectShip('wraith');
