@@ -701,6 +701,29 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.equal(game.boss.grown, 6);
 });
 
+test('theft: volleys come unevenly, and the mirror shows each gap of its answer before the row that has it, the second one reversed', () => {
+  const game = theftAt(), boss = game.boss, seen = [], rows = [], volleys = [];
+  let was = 0;
+  for (let f = 0; f < 60 * 12; f++) {
+    game.player.invuln = 99;
+    const told = boss.answer?.gap;
+    game.bullets.length = 0;
+    game._sovereignFire(boss, 1 / 60);
+    boss.age += 1 / 60;
+    if (boss.volley2 > was) volleys.push(boss.age);
+    was = boss.volley2;
+    if (boss.answer && boss.answer.gap !== seen.at(-1)) seen.push(boss.answer.gap);
+    const row = game.bullets.filter(b => b.kind === 'mirror' && b.y > boss.y + 130 && b.vx < 1 && b.vx > -1).map(b => b.x);
+    if (row.length > 12) rows.push({ told, open: Math.min(...row.map(x => Math.abs(x - told))) });
+  }
+  assert.ok(rows.length >= 2 && rows.length % 2 === 0, rows.length + ' rows');
+  assert.ok(rows.every(r => r.open >= 42 && r.open <= 54), 'every row is open where the mirror showed it');
+  for (let i = 0; i < rows.length; i += 2) assert.equal(rows[i].told + rows[i + 1].told, 540, 'the second gap is the first in the mirror');
+  assert.ok(seen.every(g => Math.abs(g - 270) >= 70), 'and never straight ahead');
+  const rests = volleys.slice(1).map((at, i) => at - volleys[i]);
+  assert.ok(Math.max(...rests) > Math.min(...rests) * 3, 'no even beat: ' + rests.map(r => r.toFixed(1)));
+});
+
 test('the ballet: void rings, shard rows and the copied gun in phase 3, then the desperation curtain on the guard floor', () => {
   const game = new Game();
   game.selectShip('kestrel');
