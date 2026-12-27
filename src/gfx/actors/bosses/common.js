@@ -3,7 +3,15 @@ import { TAU, clamp, wrap } from '../../core/math.js';
 import { put } from '../common.js';
 
 export const flare = b => (b.flash > 0.04 ? struck(b.flash * 2) : 0);
+export const bearing = turn => ((turn % 16) / 16) * TAU;
 export const swing = (from, to, most) => from + clamp(wrap(to - from + Math.PI, TAU) - Math.PI, -most, most);
+
+export const muster = (b, rest) => ({ id: b.id, phase: 1, salvo: b.salvo || 0, shot: -9, fired: '', told: '', x: 0, y: 0, ...rest });
+
+export function spot(sprite, x, y, name, frame) {
+  const [px, py] = sprite.point(name, frame);
+  return [x + px, y + py];
+}
 
 export function salvo(s, b) {
   const fired = (b.salvo || 0) !== s.salvo;
