@@ -1,19 +1,3 @@
-const KEYS = {
-  ArrowLeft: 'left',
-  KeyA: 'left',
-  ArrowRight: 'right',
-  KeyD: 'right',
-  ArrowUp: 'up',
-  KeyW: 'up',
-  ArrowDown: 'down',
-  KeyS: 'down',
-  Space: 'fire',
-  KeyZ: 'fire',
-  ShiftLeft: 'focus',
-  ShiftRight: 'focus',
-  KeyX: 'bomb',
-  KeyC: 'roll',
-};
 export const DIRECTIONS = {
   ArrowLeft: 'left',
   KeyA: 'left',
@@ -24,6 +8,7 @@ export const DIRECTIONS = {
   ArrowDown: 'down',
   KeyS: 'down',
 };
+const KEYS = { ...DIRECTIONS, Space: 'fire', KeyZ: 'fire', ShiftLeft: 'focus', ShiftRight: 'focus', KeyX: 'bomb', KeyC: 'roll' };
 const HOLDS = ['left', 'right', 'up', 'down', 'fire', 'focus'];
 const SHOTS = ['bomb', 'roll'];
 const BUTTONS = { 0: 'accept', 1: 'back', 9: 'start', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };

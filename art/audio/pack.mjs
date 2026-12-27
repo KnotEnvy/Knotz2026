@@ -26,7 +26,7 @@ function mp3(chans, quality, rate = SR) {
   if (r.status !== 0) throw new Error('ffmpeg: ' + r.stderr);
   return r.stdout;
 }
-function encode(file, chans, quality, rate) { return { file, bytes: mp3(chans, quality, rate), info: { channels: chans.length, seconds: round(chans[0].length / SR), ...(rate ? { rate } : {}) } }; }
+function encode(file, chans, quality, rate) { return { file, bytes: mp3(chans, quality, rate), info: { seconds: round(chans[0].length / SR), ...(rate ? { rate } : {}) } }; }
 function layout(parts, channels, gap = 0.05) {
   let at = SYNC.start; const places = [];
   for (const p of parts) { places.push(at); at += Math.ceil((p[0].length / SR + gap) * 300) / 300; }
@@ -54,7 +54,7 @@ async function packMusic(name) {
   for (const s of names) data[s] = Object.fromEntries(p.stems.map(k => { const x = readF32(join(cache, `${name}.${s}.${k}.f32`)); return [k, p.master ? eq(x, ...p.master) : x]; }));
   const mixes = Object.fromEntries(names.map(s => { const m = [new Float32Array(data[s][p.stems[0]][0].length), new Float32Array(data[s][p.stems[0]][0].length)]; for (const k of p.stems) mixStereo(m, data[s][k]); return [s, m]; }));
   const joined = () => [0, 1].map(c => { const o = new Float32Array(names.reduce((a, s) => a + mixes[s][c].length, 0)); let at = 0; for (const s of names) { o.set(mixes[s][c], at); at += mixes[s][c].length; } return o; });
-  const gain = db(p.loudness - integrated(joined())), beat = 60 / p.bpm, entry = { file, bpm: p.bpm, beatsPerBar: 4, stems: p.stems, sections: {}, order: p.form.order, loop: p.form.loop ?? null, ...(p.phases ? { phases: p.phases } : {}) };
+  const gain = db(p.loudness - integrated(joined())), beat = 60 / p.bpm, entry = { file, bpm: p.bpm, stems: p.stems, sections: {}, order: p.form.order, loop: p.form.loop ?? null, ...(p.phases ? { phases: p.phases } : {}) };
   let reduction = 0;
   for (const s of names) {
     for (const c of mixes[s]) scale(c, gain); const g = limiterGain(mixes[s], db(-1.5)); reduction = Math.min(reduction, 20 * Math.log10(g.reduce((a, b) => Math.min(a, b), 1)));
@@ -63,10 +63,10 @@ async function packMusic(name) {
     if (skip) for (const list of [mixes[s], ...p.stems.map(k => data[s][k])]) list.forEach((x, i) => { list[i] = x.slice(secs(skip * 4 * beat)); for (let q = 0; q < secs(0.008); q++) list[i][q] *= q / secs(0.008); });
     const [mix, trimmed] = trimTail(mixes[s], p.stems.map(k => data[s][k]), secs(bars * 4 * beat)); mixes[s] = mix; p.stems.forEach((k, i) => { data[s][k] = trimmed[i]; });
     const cut = Object.fromEntries(p.stems.map(k => [k, chunks(data[s][k], bars, beat)]));
-    entry.sections[s] = { bars, seconds: round(bars * 4 * beat, 1e9), chunks: cut[p.stems[0]].map((c, i) => ({ at: c.at, seconds: c.seconds, full: round(c.data[0].length / SR, 1e6), bytes: Object.fromEntries(p.stems.filter(k => peakDb(cut[k][i].data) > -70).map(k => { const { out } = layout([cut[k][i].data], 2), bytes = mp3(out, p.stems.length > 1 || p.phases ? 6 : 5), place = [offset, bytes.length]; parts.push(bytes); offset += bytes.length; return [k, place]; })) })) };
+    entry.sections[s] = { seconds: round(bars * 4 * beat, 1e9), chunks: cut[p.stems[0]].map((c, i) => ({ at: c.at, seconds: c.seconds, full: round(c.data[0].length / SR, 1e6), bytes: Object.fromEntries(p.stems.filter(k => peakDb(cut[k][i].data) > -70).map(k => { const { out } = layout([cut[k][i].data], 2), bytes = mp3(out, p.stems.length > 1 || p.phases ? 6 : 5), place = [offset, bytes.length]; parts.push(bytes); offset += bytes.length; return [k, place]; })) })) };
     f32(join(cache, `${name}.${s}.master.f32`), mixes[s]);
   }
-  return { file, bytes: Buffer.concat(parts), info: { channels: 2, seconds: round(names.reduce((a, s) => a + mixes[s][0].length / SR, 0) * p.stems.length) }, entry, report: { name, loudness: integrated(joined()).toFixed(1), limiter: reduction.toFixed(1) } };
+  return { file, bytes: Buffer.concat(parts), info: { seconds: round(names.reduce((a, s) => a + mixes[s][0].length / SR, 0) * p.stems.length) }, entry, report: { name, loudness: integrated(joined()).toFixed(1), limiter: reduction.toFixed(1) } };
 }
 function takes() {
   const banks = {}, files = readdirSync(cache);
