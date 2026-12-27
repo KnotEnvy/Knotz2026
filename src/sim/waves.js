@@ -227,6 +227,12 @@ const WAVES = {
     const wake = this._courseFile('scout', 'shoe', -1, 6 + s, { squad: this._newSquad(), wait: 1.6, fireAt: 0.8 });
     return [wake[1], boat];
   },
+  angler() {
+    return [this._moorAnglers(1)[0], null];
+  },
+  anglers() {
+    return [this._moorAnglers(2)[0], null];
+  },
   ambush() {
     for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, out);
   },

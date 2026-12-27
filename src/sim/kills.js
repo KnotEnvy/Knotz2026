@@ -33,7 +33,7 @@ export const kills = {
     if (e.type === 'boss') this._fallBoss(e);
     else if (silent) this._fallSilent(e);
     else this._fall(e);
-    this._event('explode', e.x, e.y, e.type).angle = e.angle || 0;
+    Object.assign(this._event('explode', e.x, e.y, e.type), { angle: e.angle || 0, afloat: !!e.afloat });
     if (!this.practiceStage && !bomb && this.score > this.best) this.best = this.score;
   },
   _fallBoss(e) {
