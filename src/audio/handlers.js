@@ -4,8 +4,8 @@ import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite']), HUGE = new Set(['mini', 'station', 'foundry']),
-  MEDIUM = new Set(['ace', 'turret', 'gunboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
-const SINKS = new Set(['turret', 'gunboat']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
+  MEDIUM = new Set(['ace', 'turret', 'gunboat', 'fireboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
+const SINKS = new Set(['turret', 'gunboat', 'fireboat']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const PICKUP = {
   power: 'pick.power',
   shield: 'pick.shield',

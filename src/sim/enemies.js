@@ -43,6 +43,7 @@ const SHAPES = {
   carrier: [oval(54, 42)],
   interceptor: [oval(24, 24)],
   gunboat: [oval(24, 54)],
+  fireboat: [oval(20, 48, 0, -14)],
   boxBomber: [oval(60, 24), oval(22, 50)],
   satellite: [oval(46, 9), oval(15, 22, 0, -2)],
   station: [
