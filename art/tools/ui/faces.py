@@ -146,6 +146,12 @@ def display_face():
     return dict(name="display", cell=H + DROP, cap_top=0, cap=H, x_height=H, baseline=H, line=18, space=6, glyphs={k: (v, v.shape[1] + 2) for k, v in g.items()}, kern=kern)
 
 
+BROAD = dict(
+    M="XX...XX|XXX.XXX|XXXXXXX|XX.X.XX|XX...XX|XX...XX",
+    W="XX...XX|XX...XX|XX.X.XX|XX.X.XX|XXXXXXX|.XX.XX.",
+)
+
+
 def label_face():
     """Atlas Text caps struck twice, one pixel apart: the weight for readouts over a moving sea."""
     f = text_face()
@@ -154,6 +160,10 @@ def label_face():
         if ord(ch) < 0x2000 and not ch.islower():
             wide = np.pad(m, ((0, 0), (0, 1)))
             out[ch] = (wide | np.roll(wide, 1, 1), advance + 1)
+    for ch, rows in BROAD.items():
+        g = np.zeros((f["cell"], 7), bool)
+        g[2:8] = glyphs.rows(rows)
+        out[ch] = (g, 8)
     return {**f, "name": "label", "glyphs": out, "space": 4}
 
 
