@@ -366,3 +366,46 @@ test("no jet circles: sector 5's squadrons and HALCYON's hangar come in, turn, p
       assert.ok(low[0][0] - start[1] > 250 && low[0][0] < 560 && low[0][1] < 60, `${name} passes level at y ${low[0][0]}`);
     }
 });
+test('THE ANGLER lies at his buoy, takes off away from the pilot, goes down one flank in view and climbs back where the arrow said', () => {
+  for (const px of [80, 270, 470]) {
+    const game = flying(1, 6.2), seen = [], shots = new Set();
+    game.player.x = px;
+    const [man] = game._moorAnglers(1);
+    let marked = null, lifted = null, gone = 0;
+    watch(game, 14, t => {
+      if (man.state !== seen.at(-1)) seen.push(man.state);
+      if (man.state === 'moored' || man.state === 'scramble') assert.ok(man.afloat && Math.abs(man.vx) < 1e-9, 'he lies with the ground');
+      if (man.afloat) return;
+      lifted ??= { x: man.x, y: man.y, px: game.player.x };
+      marked ??= game.tells.find(m => m.dy < 0)?.x;
+      if (!man.dead) assert.ok(man.x > 0 && man.x < 540 && man.y < 900, `in view at ${t.toFixed(2)}: ${man.x.toFixed(0)},${man.y.toFixed(0)}`);
+      if (man.y > game.player.y - 100) assert.ok(Math.abs(man.x - game.player.x) > 60, 'he passes clear of the pilot: ' + (man.x - game.player.x).toFixed(0));
+      if (man.state === 'pass' && man.y > 780) assert.ok(Math.abs(man.x - marked) < 12, `he climbs at the arrow: ${man.x.toFixed(0)} against ${marked}`);
+      for (const b of game.bullets) shots.add(b);
+      if (man.dead && !gone) gone = t;
+    });
+    assert.deepEqual(seen, ['moored', 'scramble', 'run', 'out', 'round', 'pass'], 'at ' + px);
+    assert.ok(Math.sign(lifted.x - man.baseX) === Math.sign(man.baseX - px || 1), 'the run leaves the line of fire');
+    assert.ok(lifted.y < 420, 'he is off the water well above the pilot: ' + lifted.y.toFixed(0));
+    assert.equal(shots.size, 3, 'one burst of three');
+    assert.ok(gone && gone < 9, 'gone over the top after ' + gone);
+  }
+});
+
+test('THE ANGLER shot at wakes at once, cannot be flown into on the water, and sunk there never fires', () => {
+  const game = flying(1, 6.2), [man] = game._moorAnglers(1);
+  watch(game, 0.5, () => {});
+  assert.equal(man.state, 'moored');
+  game._damageEnemy(man, 10);
+  watch(game, 0.1, () => {});
+  assert.equal(man.state, 'scramble');
+  Object.assign(game.player, { x: man.x, y: man.y, invuln: 0 });
+  game._meetCraft();
+  assert.equal(game.stats.hitsTaken, 0);
+  game.player.y = 800;
+  game._damageEnemy(man, 1e4);
+  game._killEnemy(man);
+  const fall = game.events.find(e => e.type === 'explode');
+  assert.deepEqual([fall.value, fall.afloat, fall.state], ['angler', true, 'scramble']);
+  watch(game, 6, () => assert.equal(game.bullets.length, 0));
+});

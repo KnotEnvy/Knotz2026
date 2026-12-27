@@ -92,7 +92,7 @@ export class Effects {
   }
 
   wreck(entry) {
-    if (this.wrecks.length > 10) this.wrecks.shift();
+    if (this.wrecks.length > 10) this.wrecks.splice(Math.max(0, this.wrecks.findIndex(w => !w.stays)), 1);
     this.wrecks.push({ age: 0, ...entry });
   }
 

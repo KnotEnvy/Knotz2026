@@ -65,7 +65,7 @@ export const enemies = {
       e.burstCooldown = Math.max(0, (e.burstCooldown || 0) - h);
       if (e.type === 'boss') this._updateBoss(e, h);
       else if (e.lays) this._layRow(e, h);
-      else if (CAST[e.type]) this[CAST[e.type]](e, h, p);
+      else if (CAST[e.type]) this[CAST[e.type].update](e, h, p);
       else if (!UPDATES[e.type]) this._updateActOneEnemy(e, h, p);
       else if (!e.dead) this[UPDATES[e.type]](e, h, p);
     }
@@ -76,7 +76,7 @@ export const enemies = {
     const hp = late
       ? (o.hp || baseHp) * (o.noScale ? 1 : this._actTwoScale(type))
       : this.stage < ACT_TWO_STAGE
-        ? ACT_ONE_HP[type][this.stage - 1] * this._hpScale
+        ? (ACT_ONE_HP[type]?.[this.stage - 1] ?? baseHp) * this._hpScale
         : baseHp * (1 + (this.stage - 1) * 0.22);
     const e = {
       id: ++this._id,

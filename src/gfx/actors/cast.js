@@ -1,0 +1,125 @@
+import { art } from '../core/atlas.js';
+import { actor, death, effect } from '../registry.js';
+import { fly, heading, sail } from './common.js';
+import { charge, flight, leaning, wash, wound } from './life.js';
+import { blast, crash, flotsam, smoulder, splash, wet } from '../fx/combat.js';
+import { FOAM } from '../fx/effects.js';
+
+const ANGLER = art('enemies/angler'), BERTH = art('enemies/angler_afloat'), KIT = art('enemies/angler_kit');
+const BUOY = [6, -25], BOBBER = [-23, 18], PERCH = [-13, 9], HATCH = [-24, 9];
+const RUN = 0.75, CLIMB = 0.35, STRIDE = 0.13;
+
+function adrift(view, x, y, tag, life = 99) {
+  view.fx.wreck({
+    x,
+    y,
+    sea: true,
+    stays: true,
+    draw(w, v) {
+      if (!wet(v, Math.round(w.x), Math.round(w.y))) return false;
+      const px = Math.round(w.x), py = Math.round(w.y) + v.sea.bob(w.x, w.y, 0.7).y;
+      v.sea.surface.whole(KIT, KIT.at(w.age, tag), px, py);
+      if (v.fx.random() < v.dt * 1.5) v.sea.splat(px, py + 2, 3, 2, { foam: 0.35, up: 0.03 });
+      return w.age < life;
+    },
+  });
+}
+
+function surface(view, x, y) {
+  const up = KIT.tag('up');
+  view.fx.wreck({
+    x,
+    y,
+    sea: true,
+    stays: true,
+    draw(w, v) {
+      const px = Math.round(w.x), py = Math.round(w.y), dry = !wet(v, px, py);
+      if (dry) return false;
+      if (!w.broke) {
+        w.broke = true;
+        splash(v, px, py, 0);
+        v.fx.ring(px, py, { from: 2, to: 15, life: 0.7, foam: 0.5, up: 0.08, width: 3 });
+      }
+      const frame = w.age < 0.26 ? up[0] + (w.age < 0.11 ? 0 : 1) : KIT.at(w.age - 0.26, 'man');
+      v.sea.surface.whole(KIT, frame, px, py + v.sea.bob(w.x, w.y, 0.7).y);
+      if (v.fx.random() < v.dt * 3) v.sea.splat(px + v.fx.random(-4, 4), py + 4, 3, 2, { foam: 0.5, up: 0.05 });
+      return true;
+    },
+  });
+}
+
+function airscrew(view, frame, x, y, angle) {
+  const [nx, ny] = ANGLER.point('nose', frame), k = (((Math.round(angle / (Math.PI / 8)) % 8) + 8) % 8) * 2;
+  view.air.whole(KIT, KIT.tag('prop')[0] + k + (Math.floor(view.time * 30) & 1), x + nx, y + ny);
+}
+
+function spray(view, x, y, angle, power) {
+  const { fx, sea, dt } = view, bx = -Math.sin(angle), by = Math.cos(angle);
+  for (const side of [-1, 1]) {
+    const sx = x + bx * 8 + by * side * 4, sy = y + by * 8 - bx * side * 4;
+    if (!wet(view, sx, sy)) continue;
+    sea.splat(sx, sy, 3 + power * 3, 3 + power * 2, { foam: (0.5 + power) * 22 * dt, air: 12 * dt, up: (0.1 + power * 0.2) * 20 * dt });
+    if (fx.random() < dt * (10 + 30 * power))
+      fx.particle(sx + fx.random(-2, 2), sy, bx * 30 + fx.random(-12, 12), by * 30 - fx.random(10, 34), fx.random(0.25, 0.45), FOAM, { drag: 1, fall: 110, sea: true });
+  }
+}
+
+actor('angler', (e, view) => {
+  const t = e.age - e.since;
+  if (e.state === 'moored' || e.state === 'scramble') {
+    const bite = BERTH.tag('bite')[0], frame = e.state === 'moored' ? BERTH.at(e.age + e.seed * 3, 'fish')
+      : bite + (t < STRIDE ? 0 : t < STRIDE * 2 ? 1 : 2 + (Math.floor(t * 16) & 1));
+    const at = sail(BERTH, frame, e, view, { wash: 0.4 });
+    view.sea.surface.whole(KIT, KIT.at(e.age, 'buoy'), at.x + BUOY[0], at.y + BUOY[1]);
+    return at;
+  }
+  const angle = heading(e, view.game), state = flight(e, view, angle), frame = leaning(ANGLER, angle, state);
+  const k = e.afloat ? Math.min(1, t / RUN) : 1, lift = e.afloat ? Math.round(k * k * 3) : e.state === 'out' ? Math.round(3 + 10 * Math.min(1, t / CLIMB)) : 13;
+  const at = fly(ANGLER, frame, e, view, { lift });
+  airscrew(view, frame, at.x, at.y, angle);
+  if (e.afloat) spray(view, at.x, at.y, angle, k);
+  else if (lift < 13) wash(view, at.x, at.y, lift, 5, 14);
+  wound(view, e, at.x, at.y, angle, 4, state);
+  charge(view, ANGLER, frame, e, at.x, at.y, 'amber');
+  return at;
+});
+
+effect('angler', (e, view, x, y) => {
+  const { fx } = view;
+  if (e.value === 'scramble') {
+    splash(view, x + BOBBER[0], y + BOBBER[1], 0);
+    fx.after(STRIDE, (v, sx, sy) => adrift(v, sx, sy, 'rod', 14), x + PERCH[0], y + PERCH[1]);
+  } else if (e.value === 'run') {
+    adrift(view, x + BUOY[0], y + BUOY[1], 'buoy');
+    smoulder(view, x, y + 15);
+  } else if (e.value === 'out') {
+    fx.ring(x, y + 3, { from: 4, to: 22, life: 0.6, foam: 0.6, up: 0.12, width: 3 });
+  }
+});
+
+death('angler', (e, view, x, y) => {
+  const { fx } = view;
+  if (!e.afloat) {
+    blast(view, x, y, 0, false, 'oxblood');
+    crash(view, ANGLER, x, y, e.vx * 0.16, e.vy * 0.16, (v, px, py) => v.fx.after(0.4, surface, px, py));
+    return;
+  }
+  blast(view, x, y, 1, true, 'oxblood');
+  flotsam(view, x, y, 2, 10);
+  fx.wreck({
+    x,
+    y,
+    sea: true,
+    stays: true,
+    age: -0.2,
+    draw(w, v) {
+      if (w.age < 0) return true;
+      const px = Math.round(w.x), py = Math.round(w.y);
+      v.sea.vessel(BERTH, BERTH.at(w.age, 'turtle'), px, py, { wash: 0.5, wake: 0 });
+      if (v.fx.random() < v.dt * 5) v.sea.splat(px + v.fx.random(-12, 12), py + v.fx.random(-12, 14), 3, 2, { foam: 0.5, air: 0.4, up: 0.05 });
+      return true;
+    },
+  });
+  if (e.state !== 'run') adrift(view, x + BUOY[0], y + BUOY[1], 'buoy');
+  fx.after(0.55, surface, x + HATCH[0], y + HATCH[1]);
+});

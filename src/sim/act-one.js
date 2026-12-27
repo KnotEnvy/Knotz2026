@@ -1,5 +1,4 @@
 import { ACT_TWO_STAGE } from './constants.js';
-import { CAST_HP } from './cast.js';
 
 export const ACT_ONE_BEATS = [
   [
@@ -104,7 +103,6 @@ export const ACT_ONE_HP = {
   turret: [115, 420, 760],
   carrier: [150, 650, 1100],
   mini: [450, 2000, 3200],
-  ...CAST_HP,
 };
 const HOVER = 0.06;
 const ACT_ONE_STAGE_PACE = [0, 1.15, 1.1, 1];

@@ -255,6 +255,7 @@ export const HANDLERS = {
   mirrorEscortDown: p('mirror.break', { delay: 0.05, gain: -7, rate: 1.35 }),
   echoSpawn: p('shot.fast'),
   shardBreak: p('intercept'),
+  angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 
 export const PRIORITY = new Set([

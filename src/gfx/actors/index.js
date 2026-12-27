@@ -4,6 +4,7 @@ import './bullets.js';
 import './hazards.js';
 import './pickups.js';
 import './act1.js';
+import './cast.js';
 import './midboss.js';
 import './sector4.js';
 import './sector5.js';
