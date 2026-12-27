@@ -11,7 +11,7 @@ const FLAGSHIPS = [
     brace: [4, 0.24, 2.4], plate: 0.5, cadence: [0.95, 0.78, 0.84], shapes: [[0, 6, 48, 84], [0, -20, 124, 40]],
   },
   {
-    name: 'AURELIA', hp: 19000, y: -145, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 10, 20.5, 32], frays: 37, give: 5.2, par: 0.14,
+    name: 'AURELIA', hp: 19000, y: -145, station: 325, r: 70, w: 98, h: 55, gates: [0.72, 0.44], learn: [0, 10, 20.5, 32], frays: 37, give: 5.2, par: 0.14,
     brace: [11, 0.1, 1.6], plate: 0.4, cadence: [0.82, 0.64, 0.74],
     shapes: [
       [0, -6, 52, 86], [0, 10, 100, 36], [0, -118, 30, 34], [0, -214, 100, 12], [0, 64, 22, 26], [-126, -124, 42, 180], [-126, 14, 46, 46],
@@ -81,7 +81,7 @@ export const bossFrame = {
     else if (e.halcyon) this._halcyonMove(e);
     else if (e.sovereign) this._sovereignMove(e);
     else {
-      const entrance = Math.min(1, e.age / 2.8), from = this.stage === 3 ? CROWN_SURFACES : -145, run = 285 - from;
+      const entrance = Math.min(1, e.age / 2.8), from = this.stage === 3 ? CROWN_SURFACES : -145, run = (FLAGSHIPS[this.stage].station ?? 285) - from;
       e.y = from + (e.age < 2.8 ? (1 - (1 - entrance) ** 3) * run : run);
       e.x = 270 + Math.sin((e.age - 2.8) * (0.48 + this.stage * 0.09)) * (78 + this.stage * 4);
       e.angle = Math.sin(e.age * 1.2) * 0.05;

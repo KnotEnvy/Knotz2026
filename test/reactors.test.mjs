@@ -138,11 +138,11 @@ test('the final reactor disables its wing spiral after cover expires while the r
     g.bullets = [];
     g._bossFire(g.boss);
   }
-  assert.equal(intact.bullets.length, 50);
-  assert.equal(broken.bullets.length, 38);
+  assert.equal(intact.bullets.length, 46);
+  assert.equal(broken.bullets.length, 35);
   const right = intact.boss.x + 58, left = intact.boss.x - 58, wingY = intact.boss.y + 24;
   assert.equal(broken.bullets.filter(b => b.x === right && b.y === wingY).length, 0, 'destroyed cannon no longer emits its spiral');
-  assert.equal(broken.bullets.filter(b => b.x === left && b.y === wingY).length, 12, 'opposite spiral remains');
+  assert.equal(broken.bullets.filter(b => b.x === left && b.y === wingY).length, 11, 'opposite spiral remains');
   for (const g of [intact, broken]) {
     g.bullets = [];
     g._bossFire(g.boss);
@@ -153,5 +153,5 @@ test('the final reactor disables its wing spiral after cover expires while the r
   phaseTwo.boss.salvo = 1;
   phaseTwo.bullets = [];
   phaseTwo._bossFire(phaseTwo.boss);
-  assert.equal(phaseTwo.bullets.length, 37, 'phase-two cover does not disable weapons');
+  assert.equal(phaseTwo.bullets.length, 34, 'phase-two cover does not disable weapons');
 });

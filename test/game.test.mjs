@@ -425,11 +425,11 @@ test('Aurelia final phase alternates wing spirals without a pressure spike', () 
   const first = volley(), second = volley(), third = volley();
   assert.deepEqual(
     [first, second, third].map(wave => wave.filter(b => b.kind === 'cyan').length),
-    [24, 0, 24],
+    [22, 0, 22],
     'mirrored wing spirals need alternating escape intervals',
   );
   assert.ok(
-    [first, second, third].every(wave => wave.filter(b => b.kind === 'amber').length === 21),
+    [first, second, third].every(wave => wave.filter(b => b.kind === 'amber').length === 19),
     'the central final-phase fan remains persistent',
   );
 });
