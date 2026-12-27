@@ -23,8 +23,8 @@ const CLOUD = art('bosses/sovereign_cloud');
 const WRECK = art('bosses/sovereign_wreck');
 const MORNING = art('bosses/sovereign_dawn');
 const GLITTER = art('bosses/sovereign_glitter');
-const FLAME = art('bosses/sovereign_fire');
-const SMOKE = art('fx/smoke');
+const FLAMES = arts('bosses/sovereign_', ['blaze', 'streamer', 'fringe', 'lick']);
+const TRAIL = art('bosses/sovereign_trail');
 const ECHO = arts('enemies/echo_', SHIP_IDS);
 const HALF = 36, SPRING = -40, SILL = 52, ARC = 16, REACH = 52, TOP = -92;
 const EYE = 15, PORTS = [[-55, 2], [56, 2]], ENGINES = [[-118, 77], [117, 89]], MAST = [-55, -101];
@@ -43,16 +43,17 @@ const RECALL = [[5, 0.2], [4, 0.2], [3, 0.22], [2, 0.24], [1, 0.3]], TURNS = 0.0
 const BLANK = 0.1, FLOOD = 0.9, FAR = 430, RIM = 5, BLEACH = [[0.2, 0.75], [0.32, 0.5], [0.46, 0.28], [0.6, 0.12]];
 const GRAVITY = 150, TIPS = 0.4, GLASS_FALLS = 190;
 const PARTS = [
-  ['hood', -17, -78, 0.15, -26, -46, [[-8, -6, 'large'], [14, -14, 'small']]],
-  ['wpier', -111, 34, 0.3, -44, -12, [[0, -36, 'small'], [3, 6, 'large']]],
-  ['west', -48, -31, 0.4, -34, -22, [[2, -28, 'large'], [-4, 4, 'small']]],
-  ['east', 54, -21, 0.55, 38, -30, [[0, -26, 'large'], [6, 6, 'small']]],
-  ['epier', 111, 40, 0.7, 40, -18, [[0, -40, 'small'], [-3, 4, 'large']]],
-  ['wbase', -51, 22, 0.85, -12, 0, [[0, -24, 'large'], [4, 10, 'small']]],
-  ['ebase', 52, 30, 1, 14, 0, [[0, -22, 'large'], [-5, 8, 'small']]],
-  ['foot', -25, 67, 1.15, -8, 6, [[-22, -8, 'small'], [6, -8, 'large']]],
-  ['heel', 37, 67, 1.3, 10, 4, [[-12, -8, 'large'], [20, -8, 'small']]],
+  ['hood', -17, -78, 0.15, -26, -46, -10, 0, [[-17, 33, 'lick', 0], [8, -10, 'streamer', 0.1], [28, -22, 'lick', 0.3]]],
+  ['wpier', -111, 34, 0.3, -44, -12, 8, 0, [[-7, -66, 'lick', 0], [40, -40, 'streamer', 0.15], [-7, 0, 'blaze', 0.4]]],
+  ['west', -48, -31, 0.4, -34, -22, -9, 2, [[0, 17, 'fringe', 0], [-6, -34, 'streamer', 0.2], [8, -8, 'lick', 0.35]]],
+  ['east', 54, -21, 0.55, 38, -30, 8, 0, [[0, 23, 'fringe', 0], [4, -34, 'blaze', 0.2], [-12, -6, 'lick', 0.4]]],
+  ['epier', 111, 40, 0.7, 40, -18, -8, 1, [[6, -54, 'streamer', 0], [-32, -30, 'lick', 0.2], [4, 4, 'blaze', 0.45]]],
+  ['wbase', -51, 22, 0.85, -12, 0, 6, 0, [[0, -36, 'fringe', 0], [-8, 4, 'lick', 0.3], [8, 24, 'lick', 0.5]]],
+  ['ebase', 52, 30, 1, 14, 0, -6, 0, [[0, -30, 'fringe', 0], [10, 2, 'streamer', 0.25], [-8, 20, 'lick', 0.5]]],
+  ['foot', -25, 67, 1.15, -8, 6, 7, 1, [[28, -6, 'blaze', 0], [-10, -8, 'fringe', 0.2], [-34, -8, 'lick', 0.4]]],
+  ['heel', 37, 67, 1.3, 10, 4, -7, 0, [[-36, -6, 'blaze', 0], [6, -8, 'fringe', 0.2], [30, -8, 'lick', 0.4]]],
 ];
+const CATCHES = 0.14, TRAILS = 0.3;
 const seen = new WeakMap();
 
 const stage = (lead, span) => (lead < span * 0.3 ? 2 : lead < span * 0.65 ? 1 : 0);
@@ -420,7 +421,7 @@ function flood(view, x, y, reach, flash) {
 
 function shatter(w, view) {
   const { fx, light, camera } = view, x = w.x, y = w.y, cy = y + EYE;
-  w.parts = PARTS.map(([name, cx, cy0, at, vx, vy, fires]) => ({ name, cx, cy: cy0, at, vx, vy, fires, dx: 0, dy: 0, smoke: 0 }));
+  w.parts = PARTS.map(([name, cx, cy0, at, vx, vy, turn, bang, fires]) => ({ name, cx, cy: cy0, at, vx, vy, turn, bang, fires, dx: 0, dy: 0, smoke: 0 }));
   w.glass = [];
   for (let i = 0; i < 64; i++) {
     const gx = fx.random(-HALF, HALF), gy = fx.random(TOP + 16, SILL), a = Math.atan2(gy - EYE, gx) + fx.random(-0.5, 0.5), v = fx.random(60, 250);
@@ -447,20 +448,25 @@ function falling(w, view, after) {
     const px = w.x + p.cx + p.dx, py = w.y + p.cy + p.dy;
     if (!p.loose) {
       p.loose = true;
-      blast(view, px, py, p.fires[0][2] === 'large' ? 1 : 0, false, scrap(view));
+      if (p.bang) blast(view, px, py, p.bang > 1 ? 2 : 0, false, scrap(view));
       fx.burst(px, py, 10, 90, 0.7, FIRE, { drag: 0, fall: 90 });
     }
     p.vy += GRAVITY * dt;
     p.dx += p.vx * dt;
     p.dy += p.vy * dt;
-    air.sprite(WRECK, first + Math.min(3, Math.floor(since / TIPS)), Math.round(w.x + p.dx), Math.round(w.y + p.dy));
-    p.fires.forEach(([fx0, fy0, size], n) => {
-      const lit = since > n * 0.25 ? size : 'small';
-      air.sprite(FLAME, FLAME.at(time + n * 0.17 + p.at, lit), Math.round(px + fx0), Math.round(py + fy0), n % 2 ? FLIP : 0);
+    const tilt = Math.min(3, Math.floor(since / TIPS)), a = (p.turn * tilt * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+    air.sprite(WRECK, first + tilt, Math.round(w.x + p.dx), Math.round(w.y + p.dy));
+    const alight = p.fires.filter(f => since > f[3]).map(([fx0, fy0, shape, lit], n) => {
+      const sprite = FLAMES[since - lit < CATCHES ? 'lick' : shape], x = Math.round(px + fx0 * cos + fy0 * sin), y = Math.round(py - fx0 * sin + fy0 * cos);
+      air.sprite(sprite, sprite.at(time + n * 0.17 + p.at, 'burn'), x, y, p.vx > 0 ? FLIP : 0);
+      return [x, y];
     });
+    if (since > TRAILS && alight.length) {
+      const [sx, sy] = alight.reduce((high, at) => (at[1] < high[1] ? at : high));
+      view.low.sprite(TRAIL, TRAIL.at(time + p.at, 'drift'), sx, sy - 8, p.vx > 0 ? FLIP : 0);
+    }
     if ((p.smoke -= dt) < 0) {
-      p.smoke = fx.random(0.16, 0.26);
-      fx.play(SMOKE, px + fx.random(-8, 8), py - 14, { tag: 'wisp', layer: 'low', vx: fx.random(-8, 8), vy: -18, speed: fx.random(0.7, 1) });
+      p.smoke = fx.random(0.1, 0.2);
       fx.particle(px + fx.random(-10, 10), py, fx.random(-20, 20), fx.random(-60, -20), fx.random(0.5, 0.9), FIRE, { drag: 0.6, fall: 60 });
     }
     view.light.add(px, py, 34, DAWN, 0.5);
@@ -483,7 +489,7 @@ effect('mirrorShatter', (e, view, x, y) => {
   BLOWS.forEach((at, i) =>
     fx.after(at, v => {
       const g = weapons[i], gx = g ? x + Math.round(g.ox / 2) : x + PORTS[i % 2][0], gy = g ? y + Math.round(g.oy / 2) + 16 : y + PORTS[i % 2][1];
-      blast(v, gx, gy, g ? 1 : 0, false, scrap(v));
+      blast(v, gx, gy, g && i === 1 ? 1 : 0, false, scrap(v));
       v.light.flash(x, cy, 70, DAWN, 0.2, 1);
     }),
   );
