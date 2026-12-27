@@ -519,15 +519,7 @@ def cumulus(state):
     return a
 
 
-def swell_rows():
-    rows, y = [], HORIZON + 2.0
-    while y < H + 12:
-        rows.append(y)
-        y += 1.6 + 21 * ((y - HORIZON) / 182) ** 1.15
-    return rows
-
-
-SWELLS = swell_rows()
+SWELLS = title.swell_rows()
 COMB = HORIZON + 182 * ((np.arange(150) + .5) / 60) ** 1.6
 HEAVE = [(1, 0, 1), (1.15, -.5, .8), (1, 0, .5), (.85, .5, .75)]
 
