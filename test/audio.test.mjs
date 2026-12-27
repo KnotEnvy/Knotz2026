@@ -624,6 +624,37 @@ test('rewards that come together are one figure: the first is whole, the next fo
   assert.deepEqual(heard.filter(h => h[0] !== 'medal').map(h => [h[0], h[2]]), [['pick.power', 0], ['extend', 0], ['pick.power', -4]]);
 });
 
+test('the first pickup speaks whole after a squadron bonus, and what comes with it does not cut it short', async () => {
+  const e = await engine(), game = field(), { voices } = e.audio, gains = {}, play = voices.play;
+  await e.run(game, 0.5);
+  voices.play = function (name, now, options) {
+    gains[name] = options.gain;
+    return play.call(this, name, now, options);
+  };
+  send(e, game, { type: 'squadronBonus', x: 200, y: 0, value: 5 });
+  e.step(game, 0.6);
+  send(e, game, ...['power', 'shield', 'score'].map(value => ({ type: 'pickup', x: 200, y: 0, value })));
+  const first = voices.live.find(v => v.name === 'pick.power');
+  assert.deepEqual([gains['pick.power'], gains['pick.shield'], gains['pick.score']], [0, -4, -4]);
+  assert.ok(first.end - first.start > 0.24, 'the first keeps its two notes');
+});
+
+test('the mirror grips what it aims with, and four beams at once open with the full blast and fall', async () => {
+  const e = await engine({ stage: 6 }),
+    boss = { x: 270, y: 150, hp: 100, phase: 2, age: 9, mirrorAt: 99, weapons: [{ type: 'power', ox: -60, oy: 0, fireAt: 9.3 }, { type: 'escort', ox: 60, oy: 0, fireAt: 9.3 }] },
+    game = field({ stage: 6, stageTime: 60, boss }), heard = [], play = e.audio.voices.play;
+  await e.run(game, 0.3);
+  assert.equal(e.names().filter(n => n === 'alert.aim').length, 1);
+  e.audio.voices.play = function (name, now, options) {
+    const v = play.call(this, name, now, options);
+    if (v && name === 'sovereign.beam') heard.push([options.take, v]);
+    return v;
+  };
+  send(e, game, { type: 'laserFire', x: 270, y: 450, count: 4 });
+  assert.deepEqual(heard.map(h => h[0]), [0, 3]);
+  assert.ok(heard[0][1].stopped && heard[1][1].start > heard[0][1].start);
+});
+
 test('what a boss was winding up ends with it, and nothing new is announced', async () => {
   for (const [stage, warn, cue] of [[3, 'lanceLock', 'crown.lock'], [5, 'laserWarn', 'halcyon.lattice'], [5, 'empCharge', 'halcyon.charge'], [6, 'laserWarn', 'alert.charge']]) {
     const e = await engine({ stage }), game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 3, age: 9 } });
@@ -647,6 +678,13 @@ test('shots that do not get through LEVIATHAN glance off', async () => {
   e.step(game, 1);
   send(e, game, { type: 'bossCoreHit', x: 270, y: 150, value: 'boss' });
   assert.deepEqual([count('leviathan.deflect'), count('hit.core')], [1, 1]);
+  const ring = () => e.audio.voices.live.findLast(v => v.name === 'hit.core'), first = ring(), loud = first.level.gain.value;
+  for (let i = 0; i < 12; i++) {
+    e.step(game, 0.09);
+    send(e, game, { type: 'chipHit', x: 200, y: 150, value: 'hullTurret' });
+  }
+  assert.ok(count('hit.core') > 1 && count('hit.chip') === 0, 'her guns are hurt like her core');
+  assert.ok(ring().level.gain.value < loud * 0.7 && ring().source.playbackRate.value > first.source.playbackRate.value, 'the first rings longest');
 });
 
 test('beams answer one warning in several ways, and the last bay of HALCYON tears', async () => {
@@ -1073,15 +1111,20 @@ test('armour drains, cracks twice and breaks in its own voice', async () => {
   }
 });
 
-test('late phases do not wind up aloud before every volley', async () => {
+test('late phases wind up aloud now and then, but no aimed volley comes unannounced', async () => {
   for (const stage of [2, 3]) {
     const e = await engine({ stage }),
       game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9 } }),
       tell = SECTORS[stage].boss + '.tell';
     await e.run(game, 0.5);
-    const { count } = listen(e), said = {};
+    const { count } = listen(e), said = {}, aims = [], play = e.audio.voices.play;
+    e.audio.voices.play = function (name, now, options) {
+      if (name === 'alert.aim') aims.push(options.offset ? 'brief' : 'full');
+      return play.call(this, name, now, options);
+    };
     for (const phase of [1, 3]) {
       const before = [count(tell), count('alert.aim')];
+      aims.length = 0;
       game.boss.phase = phase;
       for (let i = 0; i < 12; i++) {
         game.boss.tell = stage === 2 ? 'lt' : 'es';
@@ -1090,9 +1133,9 @@ test('late phases do not wind up aloud before every volley', async () => {
         e.step(game, 0.35);
         game.boss.age += 0.7;
       }
-      said[phase] = [count(tell) - before[0], count('alert.aim') - before[1]];
+      said[phase] = [count(tell) - before[0], count('alert.aim') - before[1], aims.filter(a => a === 'full').length];
     }
-    assert.deepEqual(said, { 1: [12, 2], 3: [3, 2] });
+    assert.deepEqual(said, { 1: [12, 12, 2], 3: [3, 12, 2] });
   }
 });
 

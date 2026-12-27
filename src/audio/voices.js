@@ -28,7 +28,7 @@ export class Voices {
     this.takes.set(name, next);
     return next;
   }
-  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null } = {}) {
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0 } = {}) {
     const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
     if (!cue || !entry) return null;
     const t = now + delay;
@@ -37,12 +37,12 @@ export class Voices {
     const kind = groupOf(name), rule = GROUPS[kind];
     if (rule) {
       const others = this.live.filter(v => v.kind === kind && !v.stopped);
-      if (rule.most && others.length >= rule.most) this.stop(others[0], now, 0.03);
+      if (rule.most && others.length >= rule.most) this.stop(others[0], t, 0.03);
       if (rule.hush) gain -= rule.hush * this.heat;
       if (rule.shorten) for (const v of others) if (t - v.start > rule.shorten && CUES[v.name].level <= cue.level + 4) this.stop(v, t, 0.14);
     }
     const same = this.live.filter(v => v.name === name && !v.stopped);
-    if (same.length >= cue.max) this.stop(same[0], now, 0.012);
+    if (same.length >= cue.max) this.stop(same[0], t, 0.012);
     if (this.live.length >= MAX_VOICES) {
       const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'ui');
       if (!spare) return null;
@@ -59,7 +59,7 @@ export class Voices {
     if (offset) {
       level.gain.value = 0;
       level.gain.setValueAtTime(0, t);
-      level.gain.linearRampToValueAtTime(amp(cue.level + trim + gain), t + 0.02);
+      level.gain.linearRampToValueAtTime(amp(cue.level + trim + gain), t + edge);
     }
     if (sweep) {
       pan.pan.setValueAtTime(sweep[0], t);
@@ -96,6 +96,7 @@ export class Voices {
       pan.disconnect();
     };
     this.live.push(voice);
+    if (cut) this.stop(voice, t + cut, 0.03);
     if (cue.duck) this.mixer.duck(cue.duck, now);
     return voice;
   }
