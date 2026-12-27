@@ -2,7 +2,7 @@ import { ACT_TWO_STAGE } from './constants.js';
 
 export const ACT_ONE_BEATS = [
   [
-    [1.2, 'vee', { rescue: 1 }],
+    [0.2, 'hail', { rescue: 1 }],
     [3.4, 'skimL'],
     [6.2, 'skimR'],
     [9.2, 'wing', { lead: 'power' }],
@@ -20,10 +20,10 @@ export const ACT_ONE_BEATS = [
     [43.2, 'mini', { heavy: ['power'] }],
     [47.6, 'flush', { lead: 'signature', recover: 1, wraith: { lead: 'sidewinder' } }],
     [50.4, 'hush', { lasts: 3 }],
-    [53.6, 'ace', { recover: 1 }],
-    [54.8, 'chase'],
-    [55.4, 'cross', { heavy: ['power'], recover: 1 }],
-    [56.4, 'herald'],
+    [53.2, 'ace', { recover: 1 }],
+    [54.2, 'chase'],
+    [54.8, 'cross', { heavy: ['power'], recover: 1 }],
+    [56.3, 'herald'],
   ],
   [
     [1.2, 'vee'],
@@ -47,9 +47,9 @@ export const ACT_ONE_BEATS = [
     [55.2, 'sluice'],
     [59.4, 'pincer', { recover: 1 }],
     [61.6, 'shoeL'],
-    [63, 'scissor', { recover: 1 }],
-    [65, 'relay', { heavy: ['bomb'] }],
-    [66.2, 'climb', { recover: 1 }],
+    [62.8, 'scissor', { recover: 1 }],
+    [64.2, 'relay', { heavy: ['bomb'] }],
+    [65.4, 'climb', { recover: 1 }],
     [66.8, 'herald'],
   ],
   [
@@ -85,8 +85,8 @@ export const ACT_ONE_BEATS = [
     [71, 'shoeL'],
     [72.4, 'skimL'],
     [73.2, 'ace', { lead: 'bomb' }],
-    [74, 'climb'],
-    [75.4, 'wing', { recover: 1 }],
+    [73.7, 'climb'],
+    [74.8, 'wing', { recover: 1 }],
     [76.4, 'herald'],
   ],
 ];

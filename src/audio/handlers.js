@@ -168,6 +168,7 @@ export const HANDLERS = {
   roll: (c, e) => c.has('wakeRoll') || c.play('roll', { x: e.x }),
   wakeRoll: p('roll.wake'),
   wakeConvert: (c, e) => c.play('convert', { x: e.x, gain: c.chain ? -3.5 : 0, rate: step(c.chain++) }),
+  ceasefire: p('convert', { x: 270 }),
   bomb: (c, e) => c.play('bomb.' + (e.value === 'barrier' || e.value === 'storm' ? e.value : 'nova'), { x: 270 }),
   wave: (c, e) => {
     const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = (c.wing = -c.wing);

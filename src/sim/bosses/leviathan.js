@@ -1,6 +1,7 @@
 export const LEVIATHAN_HP = 145000;
 const LEVIATHAN_TURRET_HP = 1800;
 const LEVIATHAN_SWAY = 20;
+const GUN_HASTE = 1.5;
 const HEART_Y = -22;
 const HEART_RIM = 32;
 const STATION = 246, ASTERN = 166, CLOSING = 3.4;
@@ -72,6 +73,11 @@ export const leviathan = {
         e.turretsAlive--;
       }
     }
+  },
+  _deckGunLost(e) {
+    if (e.dead || e.phase > 1) return;
+    e.learnShift += GUN_HASTE;
+    this._woundBoss(e, Math.max(0, e.hp - e.maxHp * this._bossGate(1) + 1) / (e.turretsAlive + 1));
   },
   _leviathanEnterPhase(e) {
     e.from = e.along;

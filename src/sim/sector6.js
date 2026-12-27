@@ -46,7 +46,7 @@ export const SECTOR_SIX_BEATS = [
   [93.4, 'shardCurtainShort'],
   [96, 'scissor'],
   [97.4, 'riseBoth', { lead: 'power' }],
-  [99.4, 'herald'],
+  [98.8, 'herald'],
 ];
 export const STATION_CLASS = { hp: 15000, w: 176, h: 74, vy: 44, holdY: 205, hold: 15, leaveVy: -32, value: 42000, turretHp: 1700 };
 export const SECTOR_SIX_SPECS = {

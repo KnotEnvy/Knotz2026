@@ -52,7 +52,10 @@ export const stages = {
       if (this._transition <= 0) this._advanceStage();
     } else if (!this.boss) {
       if (this.stageTime >= this.stageGoal[this.stage]) this._spawnBoss();
-      else this._callBeats(h);
+      else {
+        this._callBeats(h);
+        if (this._heralding()) this._ceaseFire();
+      }
     }
   },
   _callBeats(h) {

@@ -106,7 +106,11 @@ export const kills = {
   _rollDrops(e, actOne) {
     const drops = e.drop ? [].concat(e.drop) : [];
     const rescued = e.rescue && this.threat < this._rescueThreat();
-    const formation = e.squad && FORMATION_TYPES.has(e.type);
+    const formation = e.squad && FORMATION_TYPES.has(e.type), squad = this._squads.get(e.squad);
+    if (squad?.prize) {
+      drops.push(squad.prize);
+      squad.prize = null;
+    }
     if (rescued && (actOne || !e.drop)) drops.push('power');
     else if (!e.drop && !e.bare && !rescued && !formation && this._rand() < ((actOne ? ACT_ONE_DROP_CHANCE : DROP_CHANCE)[e.type] ?? 0)) {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
@@ -153,7 +157,10 @@ export const kills = {
     const parent = this._enemyById(t.parentId), crew = CREWS[t.type] + 'Alive';
     if (parent?.[crew] > 0) parent[crew]--;
     if (t.type === 'mirrorEscort' && parent && !parent.dead) this._sovereignToll(parent);
-    if (t.type === 'hullTurret' && parent?.type === 'boss') this.flash = Math.max(this.flash, 0.25);
+    if (t.type === 'hullTurret' && parent?.type === 'boss') {
+      this.flash = Math.max(this.flash, 0.25);
+      this._deckGunLost(parent);
+    }
     return parent;
   },
 };

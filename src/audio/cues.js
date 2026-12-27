@@ -110,7 +110,7 @@ export const CUES = {
   'wake.ready': { level: -17, bus: 'player', max: 1, gap: 0.3, duck: reward },
   convert: { level: -23, bus: 'player', max: 3, gap: 0.05 },
   brush: { level: -17.8, bus: 'player', max: 2, gap: 0.08, jitter: 0.1 },
-  medal: { level: -24.5, bus: 'player', max: 4, gap: 0.065, vary: 2 },
+  medal: { level: -23.5, bus: 'player', max: 4, gap: 0.065, vary: 2 },
   roll: { level: -19, bus: 'player', max: 1, jitter: 0.04 },
   'roll.wake': { level: -15.5, bus: 'player', max: 1 },
   'roll.strike': { level: -17, bus: 'combat', max: 2, gap: 0.06, jitter: 0.05 },

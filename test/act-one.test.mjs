@@ -232,7 +232,7 @@ test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curta
 });
 
 test('the first formation arrives within two seconds and fires nothing in the first second', () => {
-  for (let stage = 1; stage <= 4; stage++) {
+  for (let stage = 2; stage <= 4; stage++) {
     assert.ok(STAGE_BEATS[stage][0][0] >= 1 && STAGE_BEATS[stage][0][0] <= 2, 'sector ' + stage + ' opens at ' + STAGE_BEATS[stage][0][0]);
     const game = sortie();
     game.stage = stage;
@@ -240,6 +240,23 @@ test('the first formation arrives within two seconds and fires nothing in the fi
     for (let i = 0; i < 60; i++) game.update(1 / 60, {});
     assert.equal(game.enemies.length, 0);
     assert.ok(!game.bullets.length);
+  }
+});
+
+test('the first craft of the game is seen, hit and pays its prize in open water, for every aircraft', () => {
+  for (const ship of ['kestrel', 'manta', 'wraith']) {
+    const game = sortie(ship), first = {};
+    let seen = 0;
+    for (let i = 0; i < 180; i++) {
+      game.update(1 / 60, { fire: true });
+      if (!seen && game.enemies.some(e => !e.hidden && e.x > 10 && e.x < 530)) seen = game.time;
+      for (const e of game.events) first[e.type] ??= { ...e, at: game.time };
+    }
+    const { hit, enemyDown, drop } = first;
+    for (const e of [hit, enemyDown, drop]) assert.ok(e.y > 380 && e.y < 560 && e.x > 60 && e.x < 480, `${ship} ${e.type} at ${e.x | 0}, ${e.y | 0}`);
+    assert.ok(hit.at - seen > 0.5, `${ship} sees it for ${(hit.at - seen).toFixed(2)} s`);
+    assert.ok(enemyDown.at < 1.7 && drop.at < 1.7, `${ship} down at ${enemyDown.at}, prize at ${drop.at}`);
+    assert.equal(game.player.hp, game.player.maxHp);
   }
 });
 

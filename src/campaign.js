@@ -36,7 +36,7 @@ export const SECTORS = [
     badge: 'leviathan',
     hull: 'SUPER-DREADNOUGHT',
     phases: ['Deck guns', 'Broadsides', 'Monsoon engine'],
-    advice: 'Take the four deck guns first. The core shrugs off fire while one still turns.',
+    advice: 'Take the four deck guns first. Each one that falls opens the hull further.',
   },
   {
     name: 'SKYFORGE',
