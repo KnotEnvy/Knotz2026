@@ -180,7 +180,7 @@ def frame(state, k):
     zero.rim(r)
     plating(r)
     if state != "wreck":
-        live.contour(r, "chrome", 3)
+        live.contour(r)
     if state == "level":
         lights(r, k)
         return r

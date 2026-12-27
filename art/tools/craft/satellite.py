@@ -11,7 +11,6 @@ from craft import navy, zero
 SIZE = (57, 41)
 CENTRE = (28.5, 20.5)
 MID = (28, 20)
-CONTOUR = ("chrome", 4)
 PIECES = [[(0, 0), (21, 0), (24, 12), (19, 22), (23, 41), (0, 41)],
           [(21, 0), (36, 0), (33, 14), (38, 24), (34, 41), (23, 41), (19, 22), (24, 12)],
           [(36, 0), (57, 0), (57, 41), (34, 41), (38, 24), (33, 14)]]
@@ -54,11 +53,11 @@ def details(r, k, dead=False):
     x, y = MID
     zero.centred(r, (x, y - 1), ["55442", "43331", "42m31", "32221", "21111"], only="solid")
     zero.line(r, (x + 3, y - 9), (x + 8, y - 15), "4", only=None)
-    zero.paint(r, x + 8, y - 15, "v" if k % 6 < 2 else "3", "glow")
     zero.line(r, (x - 3, y - 7), (x - 3, y - 11), "2", only="solid")
     eye = [".00000.", "0000000", "000n000", "0000000", ".00000."] if dead else ["..000..", ".00000.", "0000000", "0000000", "0000000", ".00000.", "..000.."]
     zero.centred(r, (x, y + 9), eye)
     if not dead:
+        zero.paint(r, x + 8, y - 15, "v" if k % 6 < 2 else "3", "glow")
         zero.paint(r, x - 5, y + 2, "g" if k % 4 < 2 else "a", "glow")
 
 
@@ -74,7 +73,7 @@ def frame(k, dead=False):
     zero.reflect(r, k * 62 / 12, parts=("drum", "cap", "back"))
     zero.rim(r)
     details(r, k, dead)
-    return r if dead else live.contour(r, *CONTOUR)
+    return r if dead else live.contour(r)
 
 
 def frames():

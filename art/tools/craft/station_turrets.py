@@ -104,7 +104,7 @@ def heading_frame(k):
     zero.rim(r)
     shade_below(r)
     markings(r, heading)
-    return live.contour(r, "chrome", 4)
+    return live.contour(r)
 
 
 def stump():
@@ -112,13 +112,12 @@ def stump():
     m.slab(ngon(0, 0, 7.4, 12), 0, 2.5, "chrome", "drum", inset=.2, base=2.4, gain=3.6)
     r = forge.render(m, SIZE, centre=CENTRE, clean=False)
     navy.tidy(r, 1)
-    zero.centred(r, MID, ["..0000...", ".000000..", "0000ko00.", "000000000", ".0000000.", "..00000..", "...00...."],
+    zero.centred(r, MID, ["..0000...", ".000000..", "00000000.", "000000000", ".0000000.", "..00000..", "...00...."],
                  layer="damage", only="solid")
     for a, b in (((-3, -3), (-7, -6)), ((3, -2), (7, -3)), ((1, 4), (3, 7))):
         zero.line(r, (MID[0] + a[0], MID[1] + a[1]), (MID[0] + b[0], MID[1] + b[1]), "0", "damage", "solid")
     for x, y, key in ((-5, 1, "4"), (-4, -3, "5"), (-3, -4, "4"), (5, 2, "1"), (4, -4, "3")):
         zero.paint(r, MID[0] + x, MID[1] + y, key, "damage")
-    zero.arc(r, (MID[0] - 2, MID[1] - 2), 3, 4)
     return r
 
 

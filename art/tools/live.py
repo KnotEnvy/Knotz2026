@@ -1,5 +1,6 @@
 """The two marks of a machine that is alive and can kill: a warm lens in a dark socket that turns to look at the
-player and breathes, and one unbroken dark line round the whole silhouette. Scenery and wrecks carry neither."""
+player and breathes, and one unbroken rim of pale steel round the whole silhouette, the same in every sector, so it
+holds on dark ground. Scenery and wrecks carry neither."""
 import numpy as np
 from scipy import ndimage
 
@@ -9,6 +10,7 @@ from palette import ART, rgb
 
 INKS = [(f"{r} {i}", c) for r in ("fire", "oxblood", "sodium") for i, c in enumerate(palette.RAMPS[r])]
 SOCKET = ("oxblood", 0)
+RIM = ("slate", 4)
 GAZES = [(0, 0), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
 CELL, MID = 9, 4
 SMALL = [(1, 2, 3), (1, 2, 4), (2, 3, 5)]
@@ -83,8 +85,9 @@ def watch():
     aseio.write(ART / "fx/watch.aseprite", (CELL, CELL), [("art", frames)], [120] * len(frames), tags, [("pivot", [(0, MID, MID)])], INKS)
 
 
-def contour(r, ramp, level, layer="hull"):
-    """Draw the line outside the form, so no lit edge is lost; where the form meets the edge of its canvas the line turns inward."""
+def contour(r, layer="hull"):
+    """Draw the rim outside the form, so no lit edge is lost; where the form meets the edge of its canvas it turns inward."""
+    ramp, level = RIM
     solid = r.ramp != ""
     ring = ndimage.binary_dilation(solid, structure=ndimage.generate_binary_structure(2, 1)) & ~solid
     border = np.zeros_like(solid)

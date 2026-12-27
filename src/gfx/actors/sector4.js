@@ -49,7 +49,6 @@ function stumps(hull, at, view) {
   const size = STUMP.tag(hull.hullClass)[0];
   for (const { x, y } of lost(hull, at, view.game)) {
     view.sea.surface.sprite(STUMP, size, x, y);
-    view.sea.glow.frame(STUMP, STUMP.glow[size], x, y);
     if (view.fx.random() < view.dt * 3) smoke(view, x, y);
   }
 }

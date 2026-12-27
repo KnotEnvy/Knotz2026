@@ -1,10 +1,10 @@
-"""What is left when a gun house is shot off its seat: the torn lip of the ring, a burnt well, sheared barrel roots and
-two embers. Frame 0 fits the destroyer's seats, frame 1 the cruiser's."""
+"""What is left when a gun house is shot off its seat: the torn lip of the ring, a burnt well gone cold and dark, and sheared
+barrel roots. Frame 0 fits the destroyer's seats, frame 1 the cruiser's."""
 import numpy as np
 
 import forge
 
-from craft import monsoon, navy
+from craft import monsoon
 
 SIZE = (27, 27)
 CENTRE = (13, 13)
@@ -43,8 +43,6 @@ def frame(radius, seed):
     monsoon.paint(r, cx + 4, cy - 4, "5", "damage")
     monsoon.stamp(r, (cx - 5, cy + 2), ["44.", "210"], layer="damage")
     monsoon.stamp(r, (cx + 1, cy + 3), ["k", "k"], layer="damage")
-    for x, y, key in ((cx - 2, cy - 3, "f"), (cx + 2, cy + 2, "F"), (cx - 1, cy - 3, "e"), (cx + 3, cy + 2, "f")):
-        navy.paint(r, x, y, key, "glow")
     return r
 
 

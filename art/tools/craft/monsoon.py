@@ -221,7 +221,7 @@ def jobs(craft):
                                  ["waterline", "hull", "markings", "glow"]),
            "torpedo": lambda: turning(craft, "torpedo", "torpedo", layers=("hull", "markings", "glow")),
            "stump": lambda: craft("stump", "enemies", [100] * 2, [("destroyer", 0, 0), ("cruiser", 1, 1)],
-                                  ["hull", "damage", "glow"], name="turret_stump")}
+                                  ["hull", "damage"], name="turret_stump")}
     for kind in turrets.KINDS:
         out[f"turret_{kind}"] = (lambda k: lambda: turning(craft, f"turret_{k}", "turrets", KIND=k))(kind)
     return out
