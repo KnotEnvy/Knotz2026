@@ -445,31 +445,92 @@ def mirror(seed=23):
     lights("enemies/mirror_light", MIRROR, seed)
 
 
+STRIKES = (("short", 22, 0), ("mid", 40, 0), ("long", 62, 1))
+RING = 72
+
+
+def strike(rng, long, barbs):
+    """One torn length of HALCYON's static, as knots in (along the ring, inward) with the place it strikes at the origin: a tail flung
+    outward behind it and a thorn driven in toward the middle. `reach` and `forks` are what the pulse adds."""
+    tail, at = [], -float(long)
+    while at < -3:
+        flung = 3 * (at / long) ** 2
+        tail.append((at, rng.uniform(-1.6, 1.6) - flung))
+        at += rng.uniform(4.5, 9)
+    lean, deep = rng.uniform(2, 4.5), rng.uniform(11, 14) + long * .07
+    thorn = [(0, 0), (lean * .35 + rng.uniform(.6, 1.4), deep * .45), (lean * .7 - rng.uniform(.4, 1), deep * .72), (lean, deep)]
+    spurs = []
+    for k in range(barbs):
+        s, v = tail[int(rng.integers(len(tail) // 3, len(tail) // 2 + 1)) - k]
+        spurs.append([(s, v), (s + rng.uniform(1, 2), v + rng.uniform(3, 4.5)), (s + rng.uniform(2.5, 4), v + rng.uniform(6, 10))])
+    forks = [[thorn[1], (thorn[1][0] + rng.uniform(4, 5.5), thorn[1][1] + rng.uniform(4, 6))]]
+    return dict(tail=tail, thorn=thorn, spurs=spurs, forks=forks, reach=rng.uniform(4, 6))
+
+
+def struck(shape, turn, pulse, size=121):
+    """The same strike at one of sixteen places round the ring, drawn pixel by pixel there, never turned as a picture."""
+    a = turn * np.pi / 8
+    out, tan = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
+    mid = size // 2
+    ys, xs = np.mgrid[0:size, 0:size]
+    body, core = np.zeros((size, size), int), np.zeros((size, size), int)
+
+    def place(s, v):
+        bend = s / RING
+        return mid + tan * RING * np.sin(bend) - out * (v + RING * (1 - np.cos(bend)))
+
+    def stroke(knots, wide, heat):
+        """wide and heat run from the first knot to the last: half a pixel is a hairline, the core is its hot middle."""
+        spots = [place(*k) for k in knots]
+        steps = [max(1, int(np.ceil(np.abs(q - p).max() * 2))) for p, q in zip(spots, spots[1:])]
+        total, done = sum(steps), 0
+        for p, q, n in zip(spots, spots[1:], steps):
+            for i in range(n + 1):
+                k = (done + i) / total
+                at, reach, level = p + (q - p) * i / n, wide[0] + (wide[1] - wide[0]) * k, int(round(heat[0] + (heat[1] - heat[0]) * k))
+                x, y = np.rint(at).astype(int)
+                core[y, x] = max(core[y, x], level)
+                if reach > .75:
+                    near = np.hypot(xs - at[0], ys - at[1]) < reach
+                    body[near] = np.maximum(body[near], max(2, level - 1))
+            done += n
+
+    thorn = list(shape["thorn"])
+    if pulse:
+        thorn[-1] = (thorn[-1][0] + 1, thorn[-1][1] + shape["reach"])
+    stroke(shape["tail"] + [(0, 0)], (.9, 2.1 if pulse else 1.7), (2, 4))
+    stroke(thorn, (2.6 if pulse else 2.2, .6), (4, 4))
+    for spur in shape["spurs"]:
+        stroke(spur, (1.5 if pulse else 1.2, .5), (4, 3))
+    if pulse:
+        for fork in shape["forks"]:
+            stroke(fork, (1.0, .5), (4, 3))
+    lit = (body > 0) | (core > 0)
+    grown = lit.copy()
+    grown[1:] |= lit[:-1]
+    grown[:-1] |= lit[1:]
+    grown[:, 1:] |= lit[:, :-1]
+    grown[:, :-1] |= lit[:, 1:]
+    img = np.zeros((size, size, 4), np.uint8)
+    img[grown] = (*rgb("violet", 0), 255)
+    for level in range(1, 5):
+        img[(body == level) & (core == 0)] = (*rgb("violet", level), 255)
+    for level in range(1, 5):
+        img[core == level] = (*rgb("violet", level), 255)
+    return img
+
+
 def arcs(seed=57):
-    """HALCYON's static is a jaw, not a shield: at every place on its ring a thorn of lightning strikes inward and a torn length of
-    the ring hangs to one side of it, so the edge is never whole. Thin while it gathers, live when it is near, forked as it goes off."""
-    from spray import Plate
+    """HALCYON's static closing on the player: torn lengths of lightning, long and short, each with a tail behind it and a point
+    driven inward. Two looks of each length to flicker between, alive and as the pulse goes off, at sixteen places round the ring."""
     rng = np.random.default_rng(seed)
-    frames = []
-    for state in range(3):
-        for turn in range(16):
-            a = turn * np.pi / 8
-            ox, oy = np.cos(a), np.sin(a)
-            for look in range(2):
-                p = Plate(27, 27)
-                at = lambda along, inward: (-oy * along - ox * inward, ox * along - oy * inward)
-                side = 1 if look else -1
-                reach = (5, 8, 11.5)[state] + rng.uniform(-.5, 1)
-                thorn = [at(0, -.5), at(side * rng.uniform(.8, 1.8), reach * .35), at(-side * rng.uniform(.6, 1.6), reach * .7), at(rng.uniform(-.8, .8), reach)]
-                torn = [at(side * 1.2, rng.uniform(-.5, .5)), at(side * (3 + state * .5), rng.uniform(-1.2, 1.2)), at(side * (4.5 + state), rng.uniform(-.8, .8))]
-                fork = [thorn[2], at(-side * rng.uniform(3, 4.5), reach * .95)]
-                runs = [thorn, torn] + ([fork] if state == 2 else [])
-                for wide, ink in (((.7, ("violet", 3)),), ((1.9, ("violet", 0)), (1.2, ("violet", 2)), (.55, ("violet", 4))), ((2.7, ("violet", 0)), (2.0, ("violet", 2)), (1.2, ("violet", 3)), (.6, ("violet", 4))))[state]:
-                    for run in runs:
-                        for start, end in zip(run, run[1:]):
-                            p.line(start, end, wide if run is not torn else wide * .8, ink, wide * .5)
-                frames.append(p.image())
-    save("bosses/halcyon_emp", frames, [("gather", 0, 31), ("live", 32, 63), ("pulse", 64, 95)], [80] * 96, (13, 13))
+    frames, tags = [], []
+    for pulse in (False, True):
+        for name, long, barbs in STRIKES:
+            tags.append((f"{'pulse' if pulse else 'live'}_{name}", len(frames), len(frames) + 31))
+            looks = [strike(np.random.default_rng(seed + long * 7 + look), long, barbs) for look in range(2)]
+            frames += [struck(looks[look], turn, pulse) for turn in range(16) for look in range(2)]
+    save("bosses/halcyon_emp", frames, tags, [80] * len(frames), (60, 60))
 
 
 def underglow():

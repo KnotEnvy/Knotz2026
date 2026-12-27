@@ -1,11 +1,11 @@
 import { art } from '../core/atlas.js';
-import { FLIP, crop } from '../core/batch.js';
-import { noise } from '../core/math.js';
+import { FLIP, LIT, crop } from '../core/batch.js';
+import { clamp, noise } from '../core/math.js';
 import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
 
-const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint'), POD = art('bosses/halcyon_emitter');
+const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint'), CRAFT = art('bosses/halcyon_emitter');
 const WARMUP = 0.28, COMMIT = 0.26, CHASE = [2, 1, 0, 0];
 
 function tells(view) {
@@ -50,14 +50,19 @@ const KINDS = {
   rail: { down: art('enemies/mirror_rail'), light: art('enemies/mirror_light'), wide: 6, glow: '#ff5aa8', sparks: CYAN },
   sweep: { lean: art('enemies/mirror_sweep'), light: art('enemies/mirror_light'), wide: 8, glow: '#ff5aa8', sparks: CYAN },
 };
-const LONG = 48, CHUNK = 8, SLOPES = 24, CAP = 24, SNAP = 0.07, PIECES = 0.05, FLOOR = 452, EDGE = 9, UNFOLD = 0.07;
-const burning = new Map(), breaking = [];
+const LONG = 48, CHUNK = 8, SLOPES = 24, CAP = 24, SNAP = 0.07, PIECES = 0.05, FLOOR = 452;
+const HULL = 16, COLLAR = 6, PAIR = 40, ARRIVE = 0.18, LEAVE = 0.32, LIFT = 16, FALL = [0.62, 1], COMES = 64;
+const burning = new Map(), breaking = [], holding = new Map(), leaving = [];
+const STRIKES = ['short', 'mid', 'long'], CLOSES = 14, rings = new WeakMap();
 
 function shape(bar) {
   const kind = bar.rotating ? 'sweep' : bar.mirror ? 'rail' : bar.void ? 'void' : 'rose', odd = (KINDS[kind].wide % 2) / 2;
   if (bar.rotating) return { kind, x: bar.pivotX / 2, y: bar.pivotY / 2, angle: bar.angle, reach: bar.len / 2 };
   const at = Math.round(bar.pos / 2 - odd), from = Math.round(bar.from / 2), to = Math.round(bar.to / 2);
-  return bar.orient === 'v' ? { kind, x: at, y: from, to } : { kind, level: true, y: at, from, to, right: bar.to < 540 };
+  const g = bar.orient === 'v' ? { kind, x: at, y: from, to } : { kind, level: true, y: at, from, to, right: bar.to < 540 };
+  g.pod = KINDS[kind].pod;
+  if (g.pod && CRAFT.length) g.crew = crew(g);
+  return g;
 }
 
 function stage(bar, breath) {
@@ -78,14 +83,22 @@ function leaning(layer, sprite, state, step, g) {
   }
 }
 
+function span(g) {
+  const paired = g.pod && g.to - g.from >= PAIR, lamp = paired ? HULL : 0, blind = g.pod ? COLLAR : 0;
+  return g.right ? [g.to - blind, g.from + lamp] : [g.from + blind, g.to - lamp];
+}
+
 function lengths(layer, kind, state, step, g) {
   if (g.level) {
-    const sprite = kind.level, turn = g.right ? 0 : FLIP, way = g.right ? -1 : 1,
-      tip = g.right ? g.to : g.from, far = g.right ? g.from : g.to;
+    const sprite = kind.level, turn = g.right ? 0 : FLIP, way = g.right ? -1 : 1, [tip, far] = span(g);
     if (!sprite.length) return;
-    const capped = state === 'full';
+    const capped = state === 'full' && way * (far - tip) > CAP;
     if (capped) layer.sprite(sprite, sprite.tag('cap')[0] + step, tip, g.y, turn);
-    for (let x = tip + way * (capped ? CAP : 0); way * (far - x) > 0; x += way * LONG) layer.sprite(sprite, sprite.tag(state)[0] + step, x, g.y, turn);
+    const frame = sprite.frames[sprite.tag(state)[0] + step];
+    for (let x = tip + way * (capped ? CAP : 0); way * (far - x) > 0; x += way * LONG) {
+      const left = LONG - Math.min(LONG, way * (far - x));
+      layer.frame(sprite, left ? crop(frame, left, 0, LONG - left, sprite.h) : frame, x, g.y, turn);
+    }
     return;
   }
   const sprite = kind.down, end = Math.min(g.to, FLOOR);
@@ -104,22 +117,51 @@ function paint(view, g, state, step) {
   layer.sprite(kind.light, kind.light.tag(hot ? 'flare' : 'mote')[0] + (hot ? Math.floor(view.time * 14) % 3 : state === 'swell' ? 1 : 0), g.x, Math.round(g.y));
 }
 
+function crew(g) {
+  const long = g.to - g.from, blind = CRAFT.tag('catch')[0];
+  if (!g.level) return [{ first: CRAFT.tag(g.pod + '_down')[0], x: g.x, y: g.y - 1, turn: 0, bx: 0, by: -1, far: Math.min(COMES, g.y + HULL), lamp: true }];
+  const way = g.right ? -1 : 1, turn = g.right ? 0 : FLIP, paired = long >= PAIR, list = [];
+  if (paired)
+    list.push({ first: CRAFT.tag(g.pod + '_level')[0], x: g.right ? g.from + HULL - 1 : g.to - HULL + 1, y: g.y, turn, bx: way, by: 0, far: HULL + 4, lamp: true });
+  list.push({ first: blind, x: g.right ? g.to - 1 : g.from + 1, y: g.y, turn, bx: way, by: 0, far: paired ? long - HULL - 4 : long + 4, hot: g.pod === 'void' ? 4 : 3 });
+  return list;
+}
+
 function arming(h, state, time) {
   if (h.state === 'fire') return 6 + (Math.floor(time * 14) & 1);
-  if (h.age < UNFOLD * 2) return h.age < UNFOLD ? 0 : 1;
   return state === 'thread' ? 2 : state === 'swell' ? 3 : 4 + (Math.floor(h.age / 0.09) & 1);
 }
 
-function pods(view, g, step, open) {
-  const name = KINDS[g.kind].pod, layer = view.bullets;
-  if (!name || !POD.length) return;
-  if (!g.level) {
-    layer.sprite(POD, POD.tag(name + '_down')[0] + step, g.x, g.y);
-    return;
+function craft(view, c, frame, x, y, lift = LIFT, sunk = 0) {
+  view.sky?.shadow(CRAFT, frame, x, y, lift, c.turn);
+  view.sky?.sink(CRAFT, frame, x, y, sunk, c.turn);
+  view.air.whole(CRAFT, frame, x, y, LIT | c.turn);
+}
+
+function posted(view, g, h, state) {
+  if (!g.pod || !CRAFT.length) return;
+  const k = clamp(h.age / ARRIVE), fires = h.state === 'fire';
+  for (const c of g.crew) {
+    const back = Math.round((1 - k) * (1 - k) * c.far), x = c.x + c.bx * back, y = c.y + c.by * back;
+    const step = k < 0.7 ? 0 : k < 1 ? 1 : c.lamp ? arming(h, state, view.time) : fires ? c.hot : 2;
+    craft(view, c, c.first + step, x, y);
+    if (c.lamp && k >= 1) view.light.add(x, y, fires ? 20 : 10, KINDS[g.kind].glow, fires ? 0.7 : 0.3);
   }
-  const turn = g.right ? 0 : FLIP;
-  layer.sprite(POD, POD.tag(name + '_level')[0] + step, g.right ? EDGE : 270 - EDGE, g.y, turn);
-  layer.sprite(POD, POD.tag('catch')[0] + open, g.right ? g.to : g.from, g.y, turn);
+}
+
+function spent(view) {
+  for (let i = leaving.length - 1; i >= 0; i--) {
+    const l = leaving[i], k = l.age / LEAVE, drop = k * k, lift = Math.round(LIFT * (1 - drop));
+    l.age += view.dt;
+    l.x += view.drift;
+    l.y += view.slide;
+    if (k >= 1) {
+      leaving.splice(i, 1);
+      continue;
+    }
+    for (const c of l.g.crew)
+      craft(view, c, c.first + (k < 0.3 ? 1 : 0), Math.round(c.x + l.x + (LIFT - lift) * FALL[0]), Math.round(c.y + l.y + (LIFT - lift) * FALL[1]), lift, clamp((k - 0.35) / 0.65));
+  }
 }
 
 function along(g, k) {
@@ -170,12 +212,13 @@ function lasers(list, view) {
     if (h.kind !== 'laser' || h.state === 'off') continue;
     const g = shape(h), breath = KINDS[g.kind].breath, [state, step] = stage(h, breath);
     paint(view, g, state, step);
-    pods(view, g, arming(h, state, view.time), h.age < UNFOLD ? 0 : 1);
+    posted(view, g, h, state);
     if (h.rotating) sweeping(h, view, g);
     if (breath) torn(view, g, h.state === 'fire' ? 0.55 : 0.25 + 0.25 * Math.min(1, h.age / h.warn));
+    seen.add(h.id);
+    if (g.crew) holding.set(h.id, g);
     if (h.state !== 'fire') continue;
     strikes(view, g);
-    seen.add(h.id);
     burning.set(h.id, g);
   }
   for (const [id, g] of burning) {
@@ -183,25 +226,46 @@ function lasers(list, view) {
     burning.delete(id);
     breaking.push({ g, age: 0 });
   }
+  for (const [id, g] of holding) {
+    if (seen.has(id)) continue;
+    holding.delete(id);
+    leaving.push({ g, age: 0, x: 0, y: 0 });
+  }
   for (let i = breaking.length - 1; i >= 0; i--) {
     const b = breaking[i];
     if (b.age >= PIECES * 3) breaking.splice(i, 1);
-    else {
-      paint(view, b.g, 'break', Math.floor(b.age / PIECES));
-      pods(view, b.g, b.age < PIECES * 1.5 ? 1 : 0, b.age < PIECES * 1.5 ? 1 : 0);
-    }
+    else paint(view, b.g, 'break', Math.floor(b.age / PIECES));
     b.age += view.dt;
   }
+  spent(view);
+}
+
+function arcs(id) {
+  const count = 6 + Math.floor(noise(id, 3) * 4), parts = new Array(count).fill(1), heads = [];
+  for (let n = count; n < 16; n++) {
+    let k = Math.floor(noise(id, n + 9) * count);
+    while (parts[k] > 2) k = (k + 1) % count;
+    parts[k]++;
+  }
+  let at = Math.floor(noise(id, 1) * 16);
+  for (let i = 0; i < count; i++) {
+    at += parts[i];
+    heads.push({ turn: at % 16, size: parts[i] > 2 ? 2 : parts[i] > 1 ? (noise(id, at) < 0.4 ? 1 : 2) : noise(id, i + 40) < 0.6 ? 0 : 1 });
+  }
+  return { heads, wise: noise(id, 2) < 0.5 };
 }
 
 function crackle(h, view) {
-  const r = h.r / 2, x = view.px(h.x), y = view.px(h.y), pulse = h.state === 'pulse', slots = Math.round((Math.PI * 2 * r) / 12),
-    beat = Math.floor(view.time * 12), state = pulse ? 2 : h.charge > 0.6 ? 1 : 0;
-  for (let i = 0; i < slots; i++) {
-    if (!pulse && noise(i, beat) > 0.3 + h.charge * 0.55) continue;
-    const a = (i / slots) * Math.PI * 2, turn = Math.round(a / (Math.PI / 8)) % 16;
-    view.bullets.sprite(EMP, (state * 16 + turn) * 2 + ((i + beat) & 1), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r));
-  }
+  const pulse = h.state === 'pulse', beat = Math.floor(view.time * 12), x = view.px(h.x), y = view.px(h.y),
+    r = h.r / 2 + (pulse ? 0 : Math.round(CLOSES * (1 - h.charge) ** 2));
+  let ring = rings.get(h);
+  if (!ring) rings.set(h, (ring = arcs(h.id)));
+  ring.heads.forEach(({ turn, size }, i) => {
+    if (!pulse && noise(i + h.id, beat) > 0.5 + h.charge * 0.6) return;
+    const grown = pulse ? size : Math.min(size, Math.floor(h.charge * 3 + noise(i, h.id) * 0.8)), a = (turn * Math.PI) / 8,
+      frame = EMP.tag((pulse ? 'pulse_' : 'live_') + STRIKES[grown])[0] + (ring.wise ? turn : (24 - turn) % 16) * 2 + (noise(i, beat + 5) < 0.5 ? 0 : 1);
+    view.bullets.sprite(EMP, frame, Math.round(x + Math.cos(a) * r) + (ring.wise ? 0 : 1), Math.round(y + Math.sin(a) * r), ring.wise ? 0 : FLIP);
+  });
   view.light.add(x, y, r + 20, '#9a6cff', h.charge);
 }
 
