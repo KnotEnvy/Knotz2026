@@ -27,7 +27,7 @@ const EYE = 15, PORTS = [[-55, 2], [56, 2]], ENGINES = [[-118, 77], [117, 89]], 
 const KINDS = ['power', 'escort', 'sidewinder', 'signature'];
 const DAY = '#cfe6e2', DUSK = '#8a5ad8', DAWN = '#ffe6bc', ALARM = '#ff5a8c', JET = color('#8fd4ff');
 const SUNRISE = ['#e08058', '#f6b46e', '#ffe2aa'].map(c => color(c));
-const GHOST = ['#4a2a9a', '#8a5ad8', '#e4d8ff'].map(c => color(c)), SHADE = color('#44548e'), MIRRORED = color('#8e96cc'),
+const GHOST = ['#4a2a9a', '#8a5ad8', '#e4d8ff'].map(c => color(c)), SHADE = color('#44548e'), MIRRORED = color('#b4bcec'), REVERSED = color('#4a5290'), EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]],
   BEYOND = color('#6e7cae'), CORE = [-66, 77];
 const FOUND = 3.4, SCAN = 0.9;
 const WIPE = 0.45, DRIFT_PACE = 5, DRIFT_MOST = 18;
@@ -101,9 +101,13 @@ function reflection(b, view, x, y, bottom) {
   const { air, game } = view, p = game.player, [gx, gy] = game._sovereignGlass(b), rx = view.px(gx), ry = view.px(gy);
   const sprite = ECHO[b.ship] || ECHO.kestrel, lean = (Math.max(-1, Math.min(1, (p.vx || 0) / 320)) * Math.PI) / 8;
   const frame = sprite.dir(Math.PI - lean), found = clamp((b.age - FOUND - SCAN) / 0.4);
-  const look = found < 0.5 ? { flags: SILHOUETTE, tint: WHITE, bottom } : { tint: MIRRORED, bottom }, split = p.roll > 0 ? 4 : 0;
+  const split = p.roll > 0 ? 4 : 0;
   within(air, sprite, frame, rx + 2 - split * 1.5, ry + (split ? 0 : 2), x, y, { flags: SILHOUETTE, tint: SHADE, bottom });
-  within(air, sprite, frame, rx + split, ry, x, y, look);
+  if (found < 0.5) within(air, sprite, frame, rx + split, ry, x, y, { flags: SILHOUETTE, tint: WHITE, bottom });
+  else {
+    for (const [dx, dy] of EDGE) within(air, sprite, frame, rx + split + dx, ry + dy, x, y, { flags: SILHOUETTE, tint: MIRRORED, bottom });
+    within(air, sprite, frame, rx + split, ry, x, y, { tint: REVERSED, bottom });
+  }
   return { x: rx, y: ry };
 }
 
