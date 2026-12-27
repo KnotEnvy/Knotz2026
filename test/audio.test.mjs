@@ -1230,7 +1230,7 @@ test('one far ping answers the light at the end of the campaign, sooner when the
     e.audio.setScreen('end');
     await e.run(game, 0.05);
     for (let t = 0.25; t < 30; t += 0.05) {
-      if (Math.abs(t - (skipped || 7.35)) < 0.02) e.audio.stamped('cleared');
+      if (Math.abs(t - (skipped || 7.35)) < 0.02) e.audio.stamped(skipped ? 'new-record' : 'cleared');
       e.step(game, 0.05);
       if (count('signal') && heard === null) heard = t;
     }
