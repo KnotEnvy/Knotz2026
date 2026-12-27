@@ -139,7 +139,7 @@ function guns({ guns: known }, b, view, x, y) {
   });
 }
 
-function eye(b, view, x, y, charge, flash = 0) {
+function eye(view, x, y, charge, flash = 0) {
   const { air, light, time, game } = view, p = game.player, cy = y + EYE;
   const lx = Math.round(Math.max(-8, Math.min(8, (view.px(p.x) - x) / 12))),
     ly = Math.round(Math.max(-3, Math.min(8, (view.px(p.y) - cy) / 20)));
@@ -202,7 +202,7 @@ actor('boss:THE SOVEREIGN', (b, view) => {
     dance(view, x, y + EYE, b.ballet, false, time, hush);
     body(b, view, x, y, 'ballet', flash);
     const ring = b.ringAt - b.age;
-    eye(b, view, x, y, ring < 0.6 ? stage(ring, 0.6) : -1, flash);
+    eye(view, x, y, ring < 0.6 ? stage(ring, 0.6) : -1, flash);
     if (!desperate && mirror < 0.55) flare(view, x, y + EYE, mirror, 0.55);
     guns(known, b, view, x, y);
     dance(view, x, y + EYE, b.ballet, true, time, hush);
@@ -236,7 +236,7 @@ actor('boss:THE SOVEREIGN', (b, view) => {
   }
   const next = (b.volley2 + 1) % 3, lead = mirror < 0.55 ? mirror : 9;
   air.sprite(VAULT, 0, x, y);
-  eye(b, view, x, y, lead < 9 && next !== 2 ? stage(lead, 0.55) : -1);
+  eye(view, x, y, lead < 9 && next !== 2 ? stage(lead, 0.55) : -1);
   ghosts(b, view, x, y);
   air.sprite(GLASS, GLASS.tag('theft')[0], x, y, 0, WHITE, flash);
   if (lead < 9 && next === 1) flare(view, x, y + EYE, lead, 0.55);

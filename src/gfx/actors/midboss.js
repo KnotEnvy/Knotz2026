@@ -149,7 +149,7 @@ function landing(view, x, y) {
   sea.splat(x, at, 44, 30, { up: 0.5, foam: 0.6, air: 0.5 });
 }
 
-function arriving(e, s, ship, view) {
+function arriving(e, s, view) {
   const stage = view.game.stage, k = clamp(e.age / e.arrive), { fx, dt } = view, x = view.px(e.x), y = view.px(e.y);
   if (stage === 1) {
     const high = view.px(e.holdY - e.y), sea = view.px(e.holdY), near = 1 - high / HEIGHT;
@@ -186,7 +186,7 @@ actor('mini', (e, view) => {
   }
   const charge = volley % 2 ? clamp(1 - lead / TELL) : 0, spent = s.heavy ? clamp(1 - (e.age - s.shot) / AFTER) : 0;
   const frame = hull.tag(STATES[hurt])[0] + ship.pose(charge, spent);
-  const [high, dip] = arriving(e, s, ship, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
+  const [high, dip] = arriving(e, s, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
   const shown = dip || reels ? { ...e, x: e.x + reels * 2, y: e.y + dip * 2 } : e;
   const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + high });
   const [hx, hy] = hull.point('heavy', frame);

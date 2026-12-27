@@ -268,7 +268,7 @@ function firelight(view, x, y, k) {
   }
 }
 
-function turned(s, b, view, x, y) {
+function turned(s, view, x, y) {
   const { fx } = view;
   s.phase++;
   const n = s.phase === 2 ? 0 : 1, pot = s.pots[n];
@@ -400,7 +400,7 @@ function craft(s, b, view, x, y, frame, lift, { rage = 0, live = false } = {}) {
 actor('boss:AURELIA', (b, view) => {
   const s = (ship = muster(b, crew)), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
   const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 40);
-  while (s.phase < b.phase) turned(s, b, view, x, y);
+  while (s.phase < b.phase) turned(s, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y);
   if (!s.lit && b.age >= LIGHT_UP) {
     s.lit = true;
