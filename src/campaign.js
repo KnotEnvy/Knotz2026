@@ -67,5 +67,5 @@ export const sectorAt = stage => SECTORS[Math.max(1, Math.min(CAMPAIGN_STAGES, N
 export const actAt = stage => ACTS[actOf(stage)];
 export const two = n => String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
 export const comma = n => String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+$)/g, ',');
-export const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+export const plural = (n, one, many = one + 's') => comma(n) + ' ' + (n === 1 ? one : many);
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE };

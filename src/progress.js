@@ -68,14 +68,14 @@ export function flightAdvice(summary) {
   if (summary?.practiceStage) {
     const tier = drillClearTier(summary);
     return tier === 'flawless'
-      ? 'No-hit clear. Beat your time, or learn this pattern with a different airframe.'
+      ? 'No-hit clear. Beat your time, or learn this pattern with a different aircraft.'
       : tier === 'controlled'
-        ? 'All three lives kept. Next target: a no-hit clear. Use small adjustments through the gaps and roll before the corridor closes.'
+        ? 'No life lost. Next target: a no-hit clear. Use small adjustments through the gaps and roll before the corridor closes.'
         : tier === 'survived'
-          ? 'Clear secured. Next target: keep all three lives. Roll toward an opening before the corridor closes, and use your special to recover space.'
+          ? 'Clear secured. Next target: lose no life. Roll toward an opening before the corridor closes, and use your special to recover space.'
           : 'Try a focused pass through the gaps, then use a directional roll when the corridor closes.';
   }
-  if (summary?.outcome === 'victory') return 'Route reclaimed. Try another airframe, or build a higher score with well-timed WAKE conversions.';
+  if (summary?.outcome === 'victory') return 'Route reclaimed. Try another aircraft, or raise your score: let shots pass close, then roll through them.';
   if ((summary?.bombsRemaining || 0) > 0 && (summary?.hitsTaken || 0) > 0)
     return 'You still had a special in reserve. Use it before a gap closes to clear fire and gain a moment of safety.';
   if (!(summary?.rolls > 0))

@@ -388,10 +388,11 @@ def links(value, u, v, f, spans, inks):
 
 def tracer_red(value, u, v, f):
     links(value, u, v, f, ((-7.2, 2.0, 0.8), (-10.6, 1.6, 0.8)), (7, 8))
-    case(value, u, v, -5.8, -2.0, 2.35)
-    head = bar(u, v, -2.0, 1.4, 2.35) | disc(u, v, 1.4, 2.35)
-    lit(value, head, v, 3, 4, 5, -0.9, 1.3)
-    value[bar(u, v, -1.2, 1.4, 0.8) | disc(u, v, 0.2, 1.25 if f else 0.9)] = 6
+    case(value, u, v, -5.8, -2.2, 2.8)
+    value[bar(u, v, -5.8, -2.2, 2.8) & (v > 0.9)] = 1
+    head = bar(u, v, -2.2, 1.2, 2.8) | disc(u, v, 1.2, 2.8)
+    lit(value, head, v, 3, 3, 4, -1.3, 1.1)
+    value[bar(u, v, -1.4, 1.2, 0.8) | disc(u, v, 0.2, 1.9 if f else 1.55)] = 6
 
 
 def tracer_amber(value, u, v, f):
@@ -441,7 +442,7 @@ def tracer_void(value, u, v, f):
 
 
 STORM = [
-    Shot("red", 27, [*CASE, *ramp("scarlet", 1, 2, 3, 4), HOT, ("scarlet", 3), ("scarlet", 2)], tracer_red, bare=(7, 8), weights=[1.25, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6, 1.6]),
+    Shot("red", 27, [("gunmetal", 2), ("gunmetal", 5), *ramp("scarlet", 1, 2, 3, 4), HOT, ("scarlet", 4), ("scarlet", 3)], tracer_red, bare=(7, 8), weights=[1.25, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6, 1.6]),
     Shot("amber", 19, [*CASE, *ramp("amber", 1, 2, 3, 4), HOT, ("amber", 3)], tracer_amber, bare=(7,), weights=[1.25, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6]),
     Shot("magenta", 21, [*CASE, *ramp("orchid", 1, 2, 3, 4), HOT, ("orchid", 3)], tracer_magenta, bare=(7,), weights=[1.2, 1.3, 1.1, 1.15, 1.2, 1.25, 1.4, 1.6], ms=120),
     Shot("cyan", 31, [*CASE, *ramp("lime", 1, 1, 2, 3), HOT, ("lime", 3), ("lime", 2)], tracer_cyan, bare=(7, 8), weights=[1.25, 1.3, 1.2, 1.2, 1.2, 1.25, 1.5, 1.8, 1.8]),
@@ -550,7 +551,7 @@ def steel_red(value, u, v, f):
 
 
 def steel_cyan(value, u, v, f):
-    needle(value, u, v, f, -8.4, 3.0, 8.8, 1.95, 0.75, 3, 4)
+    needle(value, u, v, f, -8.4, 3.0, 8.8, 2.45, 1.25, 3, 4)
 
 
 def steel_shard(value, u, v, f):

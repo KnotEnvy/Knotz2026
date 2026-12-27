@@ -10,7 +10,7 @@ const COUNTERS = {
   sidewinder: ['SIDEWINDER', 'homing missiles'],
   signature: ['SIGNATURE', 'your own second gun'],
   shield: ['SHIELD', 'each stops one hit'],
-  reflector: ['REFLECTOR', 'seconds of turning shots'],
+  reflector: ['REFLECTOR', 'turns shots back'],
   bombs: ['SPECIALS', 'one clears the sky'],
   lives: ['LIVES', 'aircraft left'],
 };
@@ -215,12 +215,12 @@ export class Readout {
     } else if (type === 'reactorOpen')
       this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, {
         tone: 'gain',
-        note: value < 0 ? 'Break it for cover' : 'Break it to cut the spiral',
+        note: value < 0 ? 'Break it for cover' : 'Break it, end a spiral',
         rank: 2,
       });
     else if (type === 'extend')
       this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
-    else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it before it is gone', rank: 2 });
+    else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it while it falls', rank: 2 });
     else if (type === 'lifeLost' && game.player.lives > 0)
       this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
   }

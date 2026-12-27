@@ -1,6 +1,7 @@
 import { art, arts } from './core/atlas.js';
 import { PAD, keycap, measure, paragraph, wrap, write } from './core/text.js';
-import { amber, brass, graticule, ivory, neatline, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
+import { amber, brass, graticule, ivory, neatline, oxblood, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
+import { chainShown, times } from './hud.js';
 import { bossWarningProgress } from '../timeline.js';
 import { actAt, SECTORS, STAGES, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
@@ -91,6 +92,14 @@ function instruments(layer, x, y, wide, p, small) {
   write(layer, resting ? 'ROLL COOLING' : ready ? 'ROLL CHARGED' : 'ROLL READY', x + 132, y + 51, { tint });
 }
 
+const padRows = special => [
+  [PAD.stick, 'MOVE'],
+  [PAD.a, 'FIRE'],
+  ['LB', 'FOCUS'],
+  [PAD.x, 'ROLL'],
+  [PAD.b, special],
+  [PAD.menu, 'PAUSE'],
+];
 const keyRows = special => [
   [[...'WASD'].map(keycap).join(' '), 'MOVE'],
   [keycap('SPACE'), 'FIRE'],
@@ -99,6 +108,16 @@ const keyRows = special => [
   [keycap('X'), special],
   [keycap('ESC'), 'PAUSE'],
 ];
+
+function scoreBoard(layer, x, y, wide, game, model, best, reduced) {
+  const { loss } = model, tint = loss ? oxblood[5] : amber[3], right = x + wide - 14;
+  panel(layer, 'board', x, y, wide, 34);
+  write(layer, comma(Math.floor(game.score)), x + 12, y + 9, { size: 'display', depth: 2, tint: best ? brass[4] : ivory[5] });
+  if (game.combo < 1.05 && !loss) return;
+  times(layer, chainShown(model, game, reduced), right, y + 6, tint);
+  layer.rect(right - 40, y + 24, 40, 2, NIGHT);
+  layer.rect(right - 40, y + 24, chainLeft(game), 2, tint);
+}
 
 function controls(layer, x, y, wide, special) {
   const right = x + wide - 15, across = wide - 27;
@@ -212,16 +231,17 @@ function flightLog(layer, x, y, game) {
   });
 }
 
-function keyCard(layer, x, y, special) {
+function keyCard(layer, x, y, special, pad) {
   panel(layer, 'paper', x, y, OUTER, 208);
   write(layer, 'CONTROLS', x + 10, y + 10, { ...BARE, tint: INK });
   rule(layer, 'double', x + 10, y + 20, OUTER - 24);
-  keyRows(special).forEach(([keys, label], k) => {
+  (pad ? padRows : keyRows)(special).forEach(([keys, label], k) => {
     write(layer, keys, x + 10, y + 36 + k * 27, { ...BARE, size: 'text', tint: INK });
     write(layer, label, x + OUTER - 14, y + 37 + k * 27, { ...BARE, align: 1, tint: INK_SOFT });
   });
 }
 
+const chainLeft = game => Math.round(Math.max(0, Math.min(1, game._comboClock / 4)) * 40);
 const sighted = game => game.boss || game._transition > 0 || bossWarningProgress(game) >= 0;
 
 const topped = (game, model) => !game.practiceStage && model.record > 0 && game.score > model.record;
@@ -252,11 +272,13 @@ export function sidesKey(view, { x, y, w, h }) {
     p.wake >= 0.5,
     p.rollCooldown > 0,
     model.record,
-    topped(game, model) && (model.small ? Math.floor(game.score) : 1),
+    topped(game, model),
+    ...(model.small ? [Math.floor(game.score), chainShown(model, game, view.reduced).toFixed(1), !!model.loss, chainLeft(game)] : []),
     model.lesson,
     settle(model.leafed),
     w >= VAST && Math.floor(game.time * 2),
     model.touch,
+    model.pad,
     model.small,
   ].join();
 }
@@ -283,16 +305,16 @@ export function drawSides(layer, view, around) {
   stores(layer, left, fy + 290, wide, game.player, model.small);
   if (!model.small) place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
   instruments(layer, right, fy + 12, wide, game.player, model.small);
-  const best = topped(game, model), known = best ? game.score : model.record;
-  if (!model.small || known) panel(layer, 'tag', right, fy + 136, wide, 19);
-  if (model.small) known && write(layer, comma(Math.floor(known)), right + 18, fy + 140, { ...BARE, size: 'numeral', tint: best ? RED_DEEP : INK });
+  const best = topped(game, model);
+  if (!model.small) panel(layer, 'tag', right, fy + 136, wide, 19);
+  if (model.small) scoreBoard(layer, right, fy + 129, wide, game, model, best, view.reduced);
   else if (best) write(layer, 'NEW BEST', right + 18, fy + 142, { ...BARE, tint: RED_DEEP });
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage && !model.small) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
   if (left >= OUTER + gap && !model.small) {
     voyageLog(layer, left - gap - OUTER, fy + 12, game);
     flightLog(layer, right + wide + gap, fy + 12, game);
-    if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA');
+    if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA', model.pad);
   }
   if (model.touch) {
     if (model.small) phaseCard(layer, right, fy + 166, wide - model.thumb - 9, game);
