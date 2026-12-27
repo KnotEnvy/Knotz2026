@@ -1,12 +1,13 @@
 import { ACT_TWO_STAGE } from './constants.js';
-import { SHIELD_CAP, MAX_BOMBS } from './player.js';
+import { SHIELD_CAP, MAX_BOMBS, BERTH } from './player.js';
 import { MAX_ESCORTS } from './arsenal.js';
 import { RESCUE_THREAT } from './threat.js';
 
 export const SALVAGE_LIFE = 9;
-const SALVAGE_MAX_TOKENS = 10;
 export const SALVAGE_GRACE = 0.8;
-const SALVAGE_BURST = [200, 340];
+const SALVAGE_DAMP = 3, SALVAGE_SINK = 24, SPLIT_POWER = 4;
+const CAST = 144, CAST_FROM = 56, CAST_UP = 84, CAST_TOP = 190, CAST_ROOM = 216, PILE_GAP = 104;
+const PILE = [[0, 0], [30, -28], [-6, -44]];
 const SALVAGE_BOUNDS = { left: 24, right: 516, top: 70, bottom: 860 };
 const SALVAGE_MAGNET = 84;
 const SALVAGE_MAGNET_FOCUS = 130;
@@ -81,9 +82,9 @@ export const pickups = {
         continue;
       }
       if (item.salvage) {
-        const damp = Math.min(1, h * 1.4);
+        const damp = Math.min(1, h * SALVAGE_DAMP);
         item.vx -= item.vx * damp;
-        item.vy += (24 - item.vy) * damp;
+        item.vy += (SALVAGE_SINK - item.vy) * damp;
         item.x += item.vx * h;
         item.y += item.vy * h;
         const b = SALVAGE_BOUNDS;
@@ -153,39 +154,18 @@ export const pickups = {
   _scatterArsenal(x, y) {
     const p = this.player;
     const levels = p.level - 1, burned = Math.floor(levels * SCATTER_BURN), kept = levels - burned;
-    const pools = [
-      ['power', kept, Math.min(kept, 6, Math.ceil(kept / 3))], ['escort', p.escorts / 2, p.escorts / 2], ['sidewinder', p.sidewinder, p.sidewinder],
-      ['signature', p.signature, p.signature],
-    ]
-      .filter(([, amount]) => amount > 0)
-      .map(([type, amount, tokens]) => ({ type, amount, tokens: Math.max(1, tokens) }));
+    const tokens = [];
+    for (const [type, amount] of [['power', kept], ['escort', p.escorts / 2], ['sidewinder', p.sidewinder], ['signature', p.signature]]) {
+      const half = type === 'power' && amount >= SPLIT_POWER ? amount >> 1 : 0;
+      for (const value of [amount - half, half]) if (value) tokens.push({ type, value });
+    }
     if (p.reflector > 0) {
       p.reflector = 0;
       this._event('reflectorDown', p.x, p.y, 0);
     }
-    if (!levels && !pools.length) return;
-    let total = pools.reduce((sum, pool) => sum + pool.tokens, 0);
-    while (total > SALVAGE_MAX_TOKENS) {
-      let pick = null;
-      for (const pool of pools) if (pool.tokens > 1 && (!pick || pool.amount / pool.tokens < pick.amount / pick.tokens)) pick = pool;
-      if (!pick) break;
-      pick.tokens--;
-      total--;
-    }
-    const tokens = [];
-    for (const pool of pools)
-      for (let i = 0; i < pool.tokens; i++) {
-        const value = Math.floor(pool.amount / pool.tokens) + (i < pool.amount % pool.tokens ? 1 : 0);
-        tokens.push({ type: pool.type, value });
-      }
-    const offset = this._rand() * Math.PI * 2;
+    if (!levels && !tokens.length) return;
     if (this._theft()) this._launchTethers(tokens, x, y);
-    else
-      tokens.forEach((token, i) => {
-        const angle = offset + (i / tokens.length) * Math.PI * 2 + this._range(-0.25, 0.25),
-          speed = this._range(SALVAGE_BURST[0], SALVAGE_BURST[1]);
-        this._float(x, y, token, { age: 0, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: SALVAGE_LIFE });
-      });
+    else this._castSalvage(tokens);
     const dropped = tokens.reduce((sum, token) => sum + token.value, 0);
     p.level = 1;
     p.escorts = 0;
@@ -201,6 +181,19 @@ export const pickups = {
       this._scavengerFlank = this.threat >= RESCUE_THREAT;
     }
     this.events.push({ type: 'arsenalScatter', x, y, value: dropped, tokens: tokens.length, burned });
+  },
+  _castSalvage(tokens) {
+    const p = this.player, home = p.hp > 1 ? p : BERTH, astray = Math.abs(p.x - home.x) > CAST_FROM ? Math.sign(p.x - home.x) : 0;
+    const top = Math.max(CAST_TOP, home.y - CAST_UP), next = top < CAST_TOP + PILE_GAP ? PILE_GAP : -PILE_GAP;
+    const piles = [-1, 1].map(way => {
+      const open = astray || (Math.abs(home.x + way * CAST - 270) > CAST_ROOM ? -way : way);
+      return { way: open, x: home.x + open * CAST, y: open === way ? top : top + next };
+    });
+    tokens.forEach((token, i) => {
+      const { way, x, y } = piles[i % 2], [ox, oy] = PILE[i >> 1], tx = x + way * ox, ty = y + oy, far = Math.hypot(tx - p.x, ty - p.y) || 1;
+      const x0 = p.x + ((tx - p.x) / far) * CAST_FROM, y0 = p.y + ((ty - p.y) / far) * CAST_FROM;
+      this._float(x0, y0, token, { age: 0, vx: (tx - x0) * SALVAGE_DAMP, vy: (ty - y0) * SALVAGE_DAMP + SALVAGE_SINK, life: SALVAGE_LIFE });
+    });
   },
   _float(x, y, { type, value }, motion) {
     const { left, right, top, bottom } = SALVAGE_BOUNDS;
