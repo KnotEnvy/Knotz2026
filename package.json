@@ -8,7 +8,7 @@
     "art": "node art/export.mjs && node art/interface.mjs",
     "build": "node scripts/build.mjs",
     "preview": "node server.mjs dist",
-    "lint": "eslint src scripts test art server.mjs",
+    "lint": "eslint src scripts test qa art server.mjs",
     "test": "node --test",
     "replay:update": "node test/replay.test.mjs --update",
     "qa": "node qa/browser.mjs",

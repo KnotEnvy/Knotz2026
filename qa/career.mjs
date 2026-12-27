@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { origin, session } from './session.mjs';
+import { airborne, origin, session, takeOff } from './session.mjs';
 
 const { report, file, open, run } = await session('career');
 const page = await open({ viewport: { width: 1440, height: 1000 } }, 'window.__qaCareerGame=game;');
@@ -11,13 +11,6 @@ const resize = async size => {
   await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, size);
   await page.waitForTimeout(80);
 };
-const airborne = () => page.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
-async function takeOff() {
-  await page.locator('#launchButton').click();
-  await page.waitForTimeout(250);
-  await page.keyboard.press('Enter');
-  await airborne();
-}
 async function career() {
   await page.goto(origin);
   await page.locator('#enterHangarButton').click();
@@ -122,7 +115,7 @@ async function career() {
   await button(1);
   assert.ok(await page.locator('#optionsSheet').isHidden());
   await page.locator('#changeShipPauseButton').click();
-  await takeOff();
+  await takeOff(page);
   assert.equal(await page.evaluate(() => __qaCareerGame.practiceStage), 0);
   await page.evaluate(() => {
     const g = __qaCareerGame;
@@ -181,7 +174,7 @@ async function career() {
   await page.keyboard.press('Escape');
   assert.match(await page.locator('#retryPauseButton').textContent(), /Restart drill/);
   await page.locator('#changeShipPauseButton').click();
-  await takeOff();
+  await takeOff(page);
   assert.equal(await page.evaluate(() => __qaCareerGame.practiceStage), 0);
   await page.keyboard.press('Escape');
   await page.locator('#changeShipPauseButton').click();
@@ -189,7 +182,7 @@ async function career() {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(250);
   await page.keyboard.press('Enter');
-  await airborne();
+  await airborne(page);
   assert.equal(await page.evaluate(() => __qaCareerGame.practiceStage), 0);
   assert.equal(await page.locator('#app').getAttribute('data-screen'), 'play');
   report.checks.remoteBestDebriefs = [];

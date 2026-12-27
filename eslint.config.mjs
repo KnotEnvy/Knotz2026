@@ -14,4 +14,5 @@ const rules = {
 export default [
   { files: ['src/**/*.js'], languageOptions: { globals: globals.browser }, rules },
   { files: ['*.mjs', 'scripts/**/*.mjs', 'test/**/*.mjs', 'art/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } }, rules },
+  { files: ['qa/**/*.mjs'], rules: { ...rules, 'no-undef': 'off' } },
 ];

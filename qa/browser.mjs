@@ -1,26 +1,14 @@
 import assert from 'node:assert/strict';
 import { CAMPAIGN_STAGES } from '../src/game.js';
-import { engine, origin, session } from './session.mjs';
+import { airborne, engine, origin, session, takeOff } from './session.mjs';
 
-const { browser, report, file, open, run } = await session('current', { details: { stagedCaptures: [] } });
+const { report, file, open, run } = await session('current', { details: { stagedCaptures: [] } });
 const LAYOUT = 'window.__qaLayoutGame=game;window.__qaLayoutRenderer=renderer;';
 async function fresh(options = {}, hooks) {
   const p = await open({ viewport: { width: 1440, height: 900 }, ...options }, hooks);
   await p.goto(origin);
   await p.locator('#enterHangarButton').waitFor();
   return p;
-}
-async function takeOff(p, press = 'click') {
-  await p.locator('#launchButton')[press]();
-  if (await p.locator('#playScreen[data-page]').count()) {
-    await p.waitForTimeout(250);
-    if (press === 'tap') await p.locator('#game').tap();
-    else await p.keyboard.press('Enter');
-  }
-  await p.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
-}
-async function options(p, opener) {
-  await p.locator(opener).click();
 }
 const parts = {
   async desktop() {
@@ -30,7 +18,7 @@ const parts = {
     await p.screenshot({ path: file('hangar.png') });
     for (const id of ['kestrel', 'manta', 'wraith']) {
       await p.locator(`[data-ship="${id}"]`).click();
-      await takeOff(p, 'click');
+      await takeOff(p);
       await p.keyboard.down('Space');
       await p.waitForTimeout(180);
       await p.keyboard.up('Space');
@@ -39,7 +27,7 @@ const parts = {
       await p.locator('#changeShipPauseButton').click();
     }
     report.checks.aircraft = true;
-    await takeOff(p, 'click');
+    await takeOff(p);
     await p.keyboard.down('Space');
     await p.waitForTimeout(1700);
     await p.keyboard.up('Space');
@@ -70,7 +58,7 @@ const parts = {
     assert.equal(await p.evaluate(() => document.activeElement.id), 'game');
     report.checks.soundAndCanvasFocus = true;
     await p.keyboard.press('Escape');
-    await options(p, '#pauseOptionsButton');
+    await p.locator('#pauseOptionsButton').click();
     assert.ok(!(await p.locator('#setting-sound').isChecked()));
     await p.locator('#setting-sound').check();
     assert.equal(await muted(), '0');
@@ -83,7 +71,7 @@ const parts = {
     await p.locator('#setting-ambience').dispatchEvent('input');
     await p.locator('#optionsDoneButton').click();
     await p.reload();
-    await options(p, '#optionsButton');
+    await p.locator('#optionsButton').click();
     assert.equal(await p.locator('#setting-music').inputValue(), '35');
     assert.ok(await p.locator('#setting-autoFire').isChecked());
     assert.ok(await p.locator('#setting-hitbox').isChecked());
@@ -111,7 +99,7 @@ const parts = {
         g._beatIndex = g._laneIndex = 99;
       }, stage);
       await p.waitForFunction(stage => __qaAtlas.has(['play', 'sector' + stage]), stage);
-      await p.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
+      await airborne(p);
       await p.evaluate(() => {
         const g = __qaGame;
         g.player.invuln = 999;
@@ -135,7 +123,7 @@ const parts = {
     }
     await p.locator('#pauseButton').click();
     await p.locator('#retryPauseButton').click();
-    await p.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
+    await airborne(p);
     await p.evaluate(final => {
       localStorage.removeItem('2026-high-score');
       __qaGame.stage = final;
@@ -235,7 +223,7 @@ const parts = {
     for (const viewport of [{ width: 844, height: 390 }, { width: 1280, height: 540 }]) {
       const short = await fresh({ viewport });
       await short.locator('#enterHangarButton').click();
-      await takeOff(short, 'click');
+      await takeOff(short);
       const bounds = await short.locator('#gameFrame').boundingBox();
       assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, 'fine-pointer short window must show the entire field on launch');
       assert.ok(await short.locator('#pauseButton').isVisible());
@@ -256,16 +244,9 @@ const parts = {
   async terminal() {
     report.checks.terminalFlows = [];
     for (const outcome of ['defeat', 'victory']) {
-      const terminal = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-      const terminalErrors = [];
-      terminal.on('pageerror', e => terminalErrors.push(e.message));
-      await terminal.route('**/src/main.js', async route => {
-        const response = await route.fetch(), body = await response.text();
-        await route.fulfill({ response, body: body + '\nwindow.__qaTerminalGame=game;window.__qaTerminalAudio=audio;' });
-      });
-      await terminal.goto(origin);
+      const terminal = await fresh({}, 'window.__qaTerminalGame=game;window.__qaTerminalAudio=audio;');
       await terminal.locator('#enterHangarButton').click();
-      await takeOff(terminal, 'click');
+      await takeOff(terminal);
       let terminalAudioReady = true;
       try {
         await terminal.waitForFunction(() => window.__qaTerminalAudio.ready, null, { timeout: 3000 });
@@ -330,8 +311,7 @@ const parts = {
       assert.ok(record.saved >= record.score);
       await terminal.locator('#retryButton').click();
       assert.equal(await terminal.locator('#app').getAttribute('data-screen'), 'play');
-      assert.deepEqual(terminalErrors, []);
-      report.checks.terminalFlows.push({ outcome, ...record, errors: terminalErrors });
+      report.checks.terminalFlows.push({ outcome, ...record });
       await terminal.close();
     }
   },
@@ -339,7 +319,7 @@ const parts = {
     const reward = await fresh({}, LAYOUT);
     await reward.locator('#enterHangarButton').click();
     await reward.locator('[data-ship="wraith"]').click();
-    await takeOff(reward, 'click');
+    await takeOff(reward);
     report.checks.rewardLabels = [];
     for (const position of [{ x: 62, y: 250 }, { x: 270, y: 750 }, { x: 478, y: 750 }]) {
       await reward.evaluate(position => {
@@ -377,7 +357,7 @@ const parts = {
         else localStorage.setItem('2026-settings', '{broken');
       }, failure);
       await motion.goto(origin);
-      await options(motion, '#optionsButton');
+      await motion.locator('#optionsButton').click();
       assert.ok(await motion.locator('#setting-reducedEffects').isChecked());
       report.checks.systemReducedMotion.push({ failure, reducedEffects: true });
       await motion.close();
