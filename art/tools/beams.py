@@ -8,6 +8,7 @@ import palette
 from palette import ART, rgb
 
 LONG, CHUNK, SLOPES = 48, 8, 24
+BACKING = ("chrome", 0)
 STATES = (("thread", 2), ("swell", 2), ("charge", 2), ("snap", 1), ("full", 3), ("break", 3))
 ROSE = dict(hot=("danger", 4), warm=("danger", 3), body=("danger", 2), deep=("danger", 1), dark=("danger", 0), fleck=("fire", 5), tip=("fire", 4),
             heart=None, barbs=True)
@@ -55,6 +56,9 @@ class Strip:
 
     def thread(self, state, frame):
         centre = (self.lo + self.hi) // 2
+        reach = ("thread", "swell", "charge").index(state)
+        for dx in (centre - reach - 1, centre + reach + 1):
+            self.band(dx, dx, BACKING)
         if state == "thread":
             self.band(centre, centre, "warm")
             self.band(centre, centre, "hot", runs(self.rng, self.length, (2, 4), (4, 9)))
@@ -299,6 +303,9 @@ class Breath:
                     self.put(img, r, side, "warm")
                     if frame % 2 or self.core[side][(r + frame * self.FLOW) % LONG] > 1:
                         self.put(img, r, side * 2, "body")
+            lit = np.nonzero(img[r, :, 3])[0]
+            for x in (lit[0] - 1, lit[-1] + 1):
+                img[r, x] = (*rgb(*BACKING), 255)
         gap = (12, 8, 6)[level]
         for n, r in enumerate(range(0, LONG, gap)):
             for side in (-1, 1):
@@ -439,27 +446,30 @@ def mirror(seed=23):
 
 
 def arcs(seed=57):
-    """HALCYON's static: short lengths of lightning for every heading a ring can take, thin while it gathers, live when it is near, thick as it goes off."""
+    """HALCYON's static is a jaw, not a shield: at every place on its ring a thorn of lightning strikes inward and a torn length of
+    the ring hangs to one side of it, so the edge is never whole. Thin while it gathers, live when it is near, forked as it goes off."""
     from spray import Plate
     rng = np.random.default_rng(seed)
     frames = []
     for state in range(3):
-        for turn in range(8):
+        for turn in range(16):
             a = turn * np.pi / 8
-            ux, uy = np.cos(a), np.sin(a)
+            ox, oy = np.cos(a), np.sin(a)
             for look in range(2):
-                p = Plate(17, 17)
-                ends = np.linspace(-6.5, 6.5, 5 + state)
-                points = [(ux * s - uy * off, uy * s + ux * off) for s, off in zip(ends, rng.uniform(-1.7 - state * .3, 1.7 + state * .3, len(ends)))]
-                for wide, ink in (((.75, ("cobalt", 3)),), ((1.25, ("cobalt", 3)), (.55, ("aqua", 4))), ((2.1, ("cobalt", 3)), (1.3, ("aqua", 3)), (.6, ("aqua", 4))))[state]:
-                    for start, end in zip(points, points[1:]):
-                        p.line(start, end, wide, ink, wide * .8)
-                if state == 2:
-                    for start in points[1:-1:2]:
-                        off = rng.choice((-1, 1)) * rng.uniform(3, 5)
-                        p.line(start, (start[0] - uy * off + ux * 1.5, start[1] + ux * off + uy * 1.5), .7, ("aqua", 3), .3)
+                p = Plate(27, 27)
+                at = lambda along, inward: (-oy * along - ox * inward, ox * along - oy * inward)
+                side = 1 if look else -1
+                reach = (5, 8, 11.5)[state] + rng.uniform(-.5, 1)
+                thorn = [at(0, -.5), at(side * rng.uniform(.8, 1.8), reach * .35), at(-side * rng.uniform(.6, 1.6), reach * .7), at(rng.uniform(-.8, .8), reach)]
+                torn = [at(side * 1.2, rng.uniform(-.5, .5)), at(side * (3 + state * .5), rng.uniform(-1.2, 1.2)), at(side * (4.5 + state), rng.uniform(-.8, .8))]
+                fork = [thorn[2], at(-side * rng.uniform(3, 4.5), reach * .95)]
+                runs = [thorn, torn] + ([fork] if state == 2 else [])
+                for wide, ink in (((.7, ("violet", 3)),), ((1.9, ("violet", 0)), (1.2, ("violet", 2)), (.55, ("violet", 4))), ((2.7, ("violet", 0)), (2.0, ("violet", 2)), (1.2, ("violet", 3)), (.6, ("violet", 4))))[state]:
+                    for run in runs:
+                        for start, end in zip(run, run[1:]):
+                            p.line(start, end, wide if run is not torn else wide * .8, ink, wide * .5)
                 frames.append(p.image())
-    save("bosses/halcyon_emp", frames, [("gather", 0, 15), ("live", 16, 31), ("pulse", 32, 47)], [80] * 48, (8, 8))
+    save("bosses/halcyon_emp", frames, [("gather", 0, 31), ("live", 32, 63), ("pulse", 64, 95)], [80] * 96, (13, 13))
 
 
 def underglow():

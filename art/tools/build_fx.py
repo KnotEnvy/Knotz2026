@@ -10,6 +10,7 @@ import sparks as metal
 import spray
 import blast
 import fronts
+import emitters
 import lance
 import live
 import lightning
@@ -122,4 +123,4 @@ def capsules():
 
 
 JOBS = {"fx/small": small, "fx/pop": pop, "fx/medium": medium, "fx/large": large, "fx/ship": ship, "fx/shells": shells, "fx/specials": specials, "fx/smoke": smoke, "fx/water": water, "fx/sparks": sparks,
-        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS, **marks.JOBS, **lance.JOBS, **live.JOBS}
+        "fx/shields": shields, "fx/pickups": capsules, **beams.JOBS, **marks.JOBS, **lance.JOBS, **live.JOBS, **emitters.JOBS}

@@ -5,7 +5,7 @@ import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
 
-const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint');
+const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint'), POD = art('bosses/halcyon_emitter');
 const WARMUP = 0.28, COMMIT = 0.26, CHASE = [2, 1, 0, 0];
 
 function tells(view) {
@@ -45,12 +45,12 @@ function sheets(name, ...parts) {
 }
 
 const KINDS = {
-  rose: { ...sheets('bosses/halcyon_beam', 'down', 'level'), wide: 9, glow: '#ff5aa8', sparks: GOLD, breath: true },
-  void: { ...sheets('bosses/halcyon_void', 'down', 'level'), wide: 9, glow: '#8a3cff', sparks: VIOLET, breath: true },
+  rose: { ...sheets('bosses/halcyon_beam', 'down', 'level'), wide: 9, glow: '#ff5aa8', sparks: GOLD, breath: true, pod: 'rose' },
+  void: { ...sheets('bosses/halcyon_void', 'down', 'level'), wide: 9, glow: '#8a3cff', sparks: VIOLET, breath: true, pod: 'void' },
   rail: { down: art('enemies/mirror_rail'), light: art('enemies/mirror_light'), wide: 6, glow: '#ff5aa8', sparks: CYAN },
   sweep: { lean: art('enemies/mirror_sweep'), light: art('enemies/mirror_light'), wide: 8, glow: '#ff5aa8', sparks: CYAN },
 };
-const LONG = 48, CHUNK = 8, SLOPES = 24, CAP = 24, SNAP = 0.07, PIECES = 0.05, FLOOR = 452;
+const LONG = 48, CHUNK = 8, SLOPES = 24, CAP = 24, SNAP = 0.07, PIECES = 0.05, FLOOR = 452, EDGE = 9, UNFOLD = 0.07;
 const burning = new Map(), breaking = [];
 
 function shape(bar) {
@@ -104,6 +104,24 @@ function paint(view, g, state, step) {
   layer.sprite(kind.light, kind.light.tag(hot ? 'flare' : 'mote')[0] + (hot ? Math.floor(view.time * 14) % 3 : state === 'swell' ? 1 : 0), g.x, Math.round(g.y));
 }
 
+function arming(h, state, time) {
+  if (h.state === 'fire') return 6 + (Math.floor(time * 14) & 1);
+  if (h.age < UNFOLD * 2) return h.age < UNFOLD ? 0 : 1;
+  return state === 'thread' ? 2 : state === 'swell' ? 3 : 4 + (Math.floor(h.age / 0.09) & 1);
+}
+
+function pods(view, g, step, open) {
+  const name = KINDS[g.kind].pod, layer = view.bullets;
+  if (!name || !POD.length) return;
+  if (!g.level) {
+    layer.sprite(POD, POD.tag(name + '_down')[0] + step, g.x, g.y);
+    return;
+  }
+  const turn = g.right ? 0 : FLIP;
+  layer.sprite(POD, POD.tag(name + '_level')[0] + step, g.right ? EDGE : 270 - EDGE, g.y, turn);
+  layer.sprite(POD, POD.tag('catch')[0] + open, g.right ? g.to : g.from, g.y, turn);
+}
+
 function along(g, k) {
   if (g.kind === 'sweep') return [g.x + Math.cos(g.angle) * g.reach * k, g.y + Math.sin(g.angle) * g.reach * k];
   return g.level ? [g.from + (g.to - g.from) * k, g.y] : [g.x, g.y + (Math.min(g.to, FLOOR) - g.y) * k];
@@ -152,6 +170,7 @@ function lasers(list, view) {
     if (h.kind !== 'laser' || h.state === 'off') continue;
     const g = shape(h), breath = KINDS[g.kind].breath, [state, step] = stage(h, breath);
     paint(view, g, state, step);
+    pods(view, g, arming(h, state, view.time), h.age < UNFOLD ? 0 : 1);
     if (h.rotating) sweeping(h, view, g);
     if (breath) torn(view, g, h.state === 'fire' ? 0.55 : 0.25 + 0.25 * Math.min(1, h.age / h.warn));
     if (h.state !== 'fire') continue;
@@ -167,7 +186,10 @@ function lasers(list, view) {
   for (let i = breaking.length - 1; i >= 0; i--) {
     const b = breaking[i];
     if (b.age >= PIECES * 3) breaking.splice(i, 1);
-    else paint(view, b.g, 'break', Math.floor(b.age / PIECES));
+    else {
+      paint(view, b.g, 'break', Math.floor(b.age / PIECES));
+      pods(view, b.g, b.age < PIECES * 1.5 ? 1 : 0, b.age < PIECES * 1.5 ? 1 : 0);
+    }
     b.age += view.dt;
   }
 }
@@ -177,10 +199,10 @@ function crackle(h, view) {
     beat = Math.floor(view.time * 12), state = pulse ? 2 : h.charge > 0.6 ? 1 : 0;
   for (let i = 0; i < slots; i++) {
     if (!pulse && noise(i, beat) > 0.3 + h.charge * 0.55) continue;
-    const a = (i / slots) * Math.PI * 2, turn = Math.round(((a + Math.PI / 2) % Math.PI) / (Math.PI / 8)) % 8;
-    view.bullets.sprite(EMP, (state * 8 + turn) * 2 + ((i + beat) & 1), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r));
+    const a = (i / slots) * Math.PI * 2, turn = Math.round(a / (Math.PI / 8)) % 16;
+    view.bullets.sprite(EMP, (state * 16 + turn) * 2 + ((i + beat) & 1), Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r));
   }
-  view.light.add(x, y, r + 20, '#62b8ff', h.charge);
+  view.light.add(x, y, r + 20, '#9a6cff', h.charge);
 }
 
 actor('hazards', (list, view) => {
