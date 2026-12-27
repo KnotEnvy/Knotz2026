@@ -204,7 +204,7 @@ const WAVES = {
       });
       if (!i) lead = e;
     }
-    const heavy = this._enemy('carrier', 270, -205, { hold: [160, 5] });
+    const heavy = this._enemy('carrier', 270, -140, { hold: [160, 5] });
     return [lead, heavy];
   },
   skimL: files('scout', 'skim', [1], 6),
@@ -316,7 +316,7 @@ const WAVES = {
       });
       if (!i) lead = e;
     }
-    const heavy = this._enemy('carrier', 270, -440, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] });
+    const heavy = this._enemy('carrier', 270, -200, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] });
     return [lead, heavy];
   },
   curtain() {

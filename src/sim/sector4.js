@@ -7,7 +7,7 @@ export const SECTOR_FOUR_BEATS = [
   [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'boatLines'], [38.6, 'hookL'], [42.4, 'swoopR'],
   [44.6, 'fork'], [46, 'minefield'], [49.6, 'sweepL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
   [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'shoeL'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
-  [86.4, 'scissor'], [87.8, 'riseBoth'], [89.2, 'pincerSweep'], [89.6, 'herald'], [90.4, 'braid'],
+  [85.6, 'scissor'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
 ];
 export const SECTOR_FOUR_LANES = [[19.6, 150], [40.6, 385], [55.4, 210], [71, 165], [85, 375]];
 export const SECTOR_FOUR_SPECS = {

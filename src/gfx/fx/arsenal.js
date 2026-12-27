@@ -40,6 +40,9 @@ effect('wakeConvert', (e, view, x, y) => {
   view.fx.burst(x, y, 6, 80, 0.35, CYAN);
   view.light.flash(x, y, 34, '#9cf6ec', 0.12, 0.9);
 });
+effect('ceasefire', (e, view) => {
+  for (const [x, y] of e.shots) view.fx.burst(view.px(x), view.px(y), 4, 60, 0.3, CYAN);
+});
 effect('wakeReady', (e, view, x, y) => {
   view.fx.burst(x, y, 16, 90, 0.4, CYAN);
   view.light.flash(x, y, 60, '#9cf6ec', 0.25, 1);

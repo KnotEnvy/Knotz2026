@@ -1,6 +1,6 @@
 import { keep } from './lists.js';
 
-const BURST = 0.32, PULL = 2600, SPEED = 1150, REACH = 26, MOST = 16;
+const BURST = 0.32, TURNED = 0.12, PULL = 2600, SPEED = 1150, REACH = 26, MOST = 16;
 const POINTS = [0, 50, 100, 200, 400];
 const ROUTE_SPEED = 165, ROUTE_GAP = 46, ROUTE_REACH = 62, ROUTE_TIER = 3, ROUTE_PRIZE = 150;
 const HERALD_SPEED = 235, HERALD_TOP = -30;
@@ -31,6 +31,14 @@ export const medals = {
   _layMedals(points, vy) {
     const route = { total: points.length, left: points.length };
     for (const [x, y] of points) this.medals.push({ x, y, vx: 0, vy, age: 0, tier: ROUTE_TIER, route, laid: true });
+  },
+  _ceaseFire() {
+    if (this.hazards.length || this._flakQueue.length) this._clearHazards();
+    if (!this.bullets.length) return;
+    for (const e of this.enemies) if (e.burstLeft) e.burstLeft = 0;
+    this._event('ceasefire', 270, 300, this.bullets.length).shots = this.bullets.map(({ x, y }) => [x, y]);
+    for (const { x, y } of this.bullets) this.medals.push({ x, y, vx: 0, vy: 0, age: TURNED, tier: 1 });
+    this.bullets.length = 0;
   },
   _routeOut() {
     return this.medals.some(m => m.laid);
