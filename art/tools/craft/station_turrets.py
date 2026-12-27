@@ -3,6 +3,7 @@ spread, and one heavy lance for the void shot. A wrecked mount leaves a torn soc
 import numpy as np
 
 import forge
+import live
 from forge import Model, ngon, rect
 
 from craft import navy, zero
@@ -12,6 +13,7 @@ RISE = 5.0
 CENTRE = (13.5, 13.5 + RISE * zero.SIN)
 MID = (13, 13)
 GUN = "mix"
+SOCKET = [".000.", "00000", "00000", "00000", ".000."]
 
 
 def radial(angle, inner, outer, width, z0, z1, m, part, **kw):
@@ -64,7 +66,7 @@ def markings(r, heading):
         return int(round(p[0])), int(round(p[1]))
 
     if GUN == "mix":
-        zero.centred(r, MID, [".000.", "0mVm0", "0vWv0", "0mvm0", ".000."], layer="glow")
+        zero.centred(r, MID, SOCKET)
         zero.paint(r, *spot(9.5), "V", "glow")
         for angle in (90, 180, 270):
             b = np.radians(angle + heading)
@@ -74,10 +76,10 @@ def markings(r, heading):
         for across in (-6, 0, 6):
             zero.paint(r, *spot(9 if across else 11, across), "G", "glow")
             zero.paint(r, *spot(7 if across else 9, across), "b", "glow")
-        zero.centred(r, spot(-3), ["0a0", "aGa", "0a0"], layer="glow")
+        zero.centred(r, spot(-3), SOCKET)
     else:
         zero.line(r, spot(-1), spot(11), "0")
-        zero.centred(r, spot(1), [".0V0.", "0vWv0", ".0m0."], layer="glow")
+        zero.centred(r, spot(1), SOCKET)
         zero.paint(r, *spot(7), "v", "glow")
         zero.paint(r, *spot(10), "V", "glow")
         for across in (-2, 2):
@@ -102,7 +104,7 @@ def heading_frame(k):
     zero.rim(r)
     shade_below(r)
     markings(r, heading)
-    return r
+    return live.contour(r, "chrome", 4)
 
 
 def stump():

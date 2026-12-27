@@ -8,8 +8,8 @@ const STAGE = layout('world/sector6');
 const TILES = [art('world/night_earth'), art('world/orbit_weather'), art('world/orbit_aurora'), art('world/orbit_limb')];
 const WRECKAGE = [
   { sprite: art('world/debris_far'), count: 14, pace: 0.5, spin: 3, tint: '#98a4c4' },
-  { sprite: art('world/debris_mid'), count: 6, pace: 0.8, spin: 4, tint: '#c0cadc' },
-  { sprite: art('world/debris_near'), count: 3, pace: 1.5, spin: 3, tint: '#dce4ee' },
+  { sprite: art('world/debris_mid'), count: 6, pace: 0.8, spin: 4, tint: '#a2acc4' },
+  { sprite: art('world/debris_near'), count: 3, pace: 1.5, spin: 3, tint: '#b0bace' },
 ];
 const HOURS = [
   { at: 0, top: -300, radius: 420, thin: 0, aurora: 0, dawn: 0, litter: 0 },
@@ -26,7 +26,7 @@ const HOURS = [
 const KEYS = Object.keys(HOURS[0]).slice(1);
 const LIGHT = [{ at: 4000 }, { at: 4700 }, { at: 6300, lift: [-7, -3] }, { at: 7700, lift: [-3, 0] }, { at: 9300, lift: [0, 3] }, { at: 10500 }];
 const NIGHT = [0.86, 0.9, 1], DAY = [1, 0.95, 0.9], ambient = [...NIGHT];
-const SHADE = color('#c4cae0');
+const SHADE = color('#a0a8c4');
 
 function hour({ scroll, game }, now) {
   const { a, b, k } = between(HOURS, scroll), ease = k * k * (3 - 2 * k);

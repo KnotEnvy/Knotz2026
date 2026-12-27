@@ -1,7 +1,7 @@
 import { art, arts } from '../core/atlas.js';
 import { WHITE } from '../core/batch.js';
 import { actor, effect } from '../registry.js';
-import { fly, heading, hot, lost, mounted, put, sail } from './common.js';
+import { fly, heading, hot, lost, mounted, put, sail, watch } from './common.js';
 import { charge, exhaust, firing, flight, leaning, wash, wound } from './life.js';
 import { pickup } from './pickups.js';
 
@@ -16,6 +16,7 @@ const MINE = art('enemies/mine');
 const TORPEDO = art('enemies/torpedo');
 const PUFF = art('fx/smoke');
 const STUMP = art('enemies/turret_stump');
+const ARC = art('fx/watch_arc');
 const TURRETS = arts('enemies/turret_', ['triple', 'fan', 'flak', 'void', 'broadside']);
 
 const HULLS = { destroyer: { sprite: DESTROYER, reach: 0.4 }, cruiser: { sprite: CRUISER, reach: 0.3 } };
@@ -67,10 +68,13 @@ actor('hullTurret', (e, view) => {
   const at = mounted(e, view), gun = TURRETS[e.gun] || TURRETS.triple, frame = gun.dir(e.aim + Math.PI / 2);
   if (!view.sector.sea) {
     put(view.air, gun, frame, at.x, at.y, hot(e));
+    watch(view, at.x, at.y, { seed: e.id, large: true, lead: e.fireAt - e.age });
     return;
   }
   view.sea.surface.sprite(gun, frame, at.x, at.y, 0, WHITE, hot(e));
   view.sea.glow.frame(gun, gun.glow[frame], at.x, at.y);
+  if (e.parentId === view.game.boss?.id && ARC.length) view.sea.glow.sprite(ARC, ARC.at(view.time + e.id * 0.21, 'turn'), at.x, at.y);
+  watch(view, at.x, at.y, { seed: e.id, large: true, lead: e.fireAt - e.age, layer: view.sea.glow });
 });
 actor('scavenger', (e, view) => {
   const angle = heading(e, view.game);
