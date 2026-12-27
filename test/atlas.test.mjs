@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import { inflateSync } from 'node:zlib';
 import { Game } from '../src/game.js';
 import { art, Atlas } from '../src/gfx/core/atlas.js';
 import { Layer } from '../src/gfx/core/batch.js';
@@ -156,4 +157,24 @@ test('a group dropped while it loads leaves nothing behind', async () => {
   atlas.keep(['a']);
   await settle();
   assert.ok(atlas.has(['a']));
+});
+
+test('the pictures with a height in place of their alpha keep their colours on a phone that multiplies the two', async () => {
+  const folder = new URL('../assets/atlas/', import.meta.url), files = (await readdir(folder)).filter(name => name.startsWith('relief-'));
+  assert.ok(files.length > 5);
+  for (const name of files) {
+    const file = await readFile(new URL(name, folder)), parts = [];
+    for (let at = 8; at < file.length; at += file.readUInt32BE(at) + 12)
+      if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + file.readUInt32BE(at)));
+    const pixels = inflateSync(Buffer.concat(parts)), row = file.readUInt32BE(16) * 4 + 1;
+    let worst = 0;
+    for (let start = 0; start < pixels.length; start += row) {
+      assert.equal(pixels[start], 0, name + ': a filtered row');
+      for (let at = start + 1; at < start + row; at += 4) {
+        const alpha = pixels[at + 3];
+        for (let k = at; k < at + 3; k++) worst = Math.max(worst, Math.abs((alpha && Math.round((Math.round((pixels[k] * alpha) / 255) * 255) / alpha)) - pixels[k]));
+      }
+    }
+    assert.ok(worst <= 8, name + ' loses ' + worst + ' of 255');
+  }
 });

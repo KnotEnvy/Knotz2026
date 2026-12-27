@@ -1,4 +1,5 @@
 import { BAYER } from '../core/batch.js';
+import { chosen } from '../core/gl.js';
 
 export const SIM_W = 296;
 export const SIM_H = 512;
@@ -62,17 +63,21 @@ uniform float uTime;
 uniform vec4 uSwell[${SWELLS}];
 uniform vec4 uSwellMove[${SWELLS}];
 const float TAU=6.2831853;
+void swell(inout vec3 total,vec2 p,vec4 s,vec4 m){
+  float bend=sin(dot(p,vec2(-s.y,s.x))*m.y+m.z)*m.w;
+  float a=dot(p,s.xy)*s.z-m.x+bend;
+  total.x+=s.w*(cos(a)+.28*cos(a*2.));
+  total.yz-=s.w*(sin(a)+.56*sin(a*2.))*s.xy;
+}
 vec3 swell(vec2 p){
   vec3 total=vec3(0.);
-  for(int i=0;i<${SWELLS};i++){
-    vec4 s=uSwell[i],m=uSwellMove[i];
-    float bend=sin(dot(p,vec2(-s.y,s.x))*m.y+m.z)*m.w;
-    float a=dot(p,s.xy)*s.z-m.x+bend;
-    total.x+=s.w*(cos(a)+.28*cos(a*2.));
-    total.yz-=s.w*(sin(a)+.56*sin(a*2.))*s.xy;
-  }
+${Array.from({ length: SWELLS }, (_, i) => `  swell(total,p,uSwell[${i}],uSwellMove[${i}]);`).join('\n')}
   return total;
 }`;
+const RAMP = `
+uniform sampler2D uList;
+uniform float uSteps;
+vec3 ink(int i){ return texelFetch(uList,ivec2(i,0),0).rgb; }`;
 
 export const RIPPLE_FRAGMENT =
   TORUS +
@@ -210,8 +215,6 @@ uniform vec2 uWind;
 uniform vec4 uStroke;
 uniform vec4 uStrength;
 uniform vec2 uSun;
-uniform vec3 uRamp[12];
-uniform float uSteps;
 uniform vec2 uLevel;
 uniform vec3 uFoamColor[3];
 uniform float uShore;
@@ -230,12 +233,12 @@ uniform vec4 uDawn;
 uniform vec3 uCool;
 uniform vec4 uPath;
 uniform vec3 uGild[2];
-out vec4 oColor;
+out vec4 oColor;${RAMP}${chosen('foamTone', 'uFoamColor', 3)}
 
 float shoreAt(ivec2 p){ return texelFetch(uTerrain,clamp(p,ivec2(0),textureSize(uTerrain,0)-1),0).g*48.; }
 int stroke(vec4 s,float cover){ return s.a>.5&&s.b<(cover-s.g)*3.?int(s.r*3.+.5)-1:0; }
 float height(ivec2 p){ vec4 t=texelFetch(uRipple,torus(p+ivec2(uLeft,uTop)),0); return (t.x*65280.+t.y*255.)/65535.*2.-1.; }
-vec3 ramp(float level){ return uRamp[int(clamp(floor(level),0.,uSteps-1.))]; }
+vec3 ramp(float level){ return ink(int(clamp(floor(level),0.,uSteps-1.))); }
 
 float midWave(vec4 a,vec4 b){ return (a.r+b.r)*2.; }
 void main(){
@@ -350,7 +353,7 @@ void main(){
   vec4 drowned=texelFetch(uUnder,clamp(here+bend,ivec2(0),textureSize(uUnder,0)-1),0);
   if(drowned.a>0.){
     float see=floor(drowned.a*4.+dither*.6)/4.;
-    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[int(clamp(uLevel.y+1.,0.,uSteps-1.))],.42)*(1.-dark*.3),see*.86);
+    color=mix(color,mix(drowned.rgb/drowned.a,ink(int(clamp(uLevel.y+1.,0.,uSteps-1.))),.42)*(1.-dark*.3),see*.86);
   }
   if(band>0.){
     vec3 hue=light/max(bright,.001);
@@ -400,16 +403,16 @@ void main(){
     float fresh=density-churn;
     float mass=smoothstep(.62,.95,froth.r);
     int step_=foam>1.?(fresh>.42+mass*(.16+.3*lace.b)&&lit>-.5?2:mass>.4&&fresh<.34+.2*lace.r?0:1):(fresh>.2?1:0);
-    vec3 tone=uFoamColor[max(0,step_-int(gloom))];
-    tone=mix(tone,tone*uShade,dark*(1.-band*.6));
-    if(gloom>.5&&step_==0) tone=mix(tone,color,.45);
-    result=mix(tone,min(tone+light*.3,1.),band);
+    vec3 shade=foamTone(step_-int(gloom));
+    shade=mix(shade,shade*uShade,dark*(1.-band*.6));
+    if(gloom>.5&&step_==0) shade=mix(shade,color,.45);
+    result=mix(shade,min(shade+light*.3,1.),band);
   } else if(gild>.16&&dash&&depth>.16&&dark<.5&&(roll!=0?c2.g:c1.g)<gild*1.5){
     result=mark==2&&gild>.3?uGild[1]:mix(color,uGild[0],gild>.42?.9:.6);
   }
   if(slick>.12&&foam<1.){
     float film=floor((slick+midUp*.35)*4.);
-    result=mix(result,uRamp[0]*.75,min(.75,film*.26));
+    result=mix(result,ink(0)*.75,min(.75,film*.26));
     if(fract(slick*5.+midUp*1.2+lace.b*.4)>.86&&slick<.7) result=mix(result,vec3(.55,.42,.6),.35);
   }
   if(uBloom.x>0.){
@@ -417,7 +420,7 @@ void main(){
     live+=smoothstep(uBloom.y,uBloom.y+.35,midUp+smallUp*.6+gust*.12)*.55*uBloom.z;
     live*=uBloom.x;
     live=max(live,lumen*(.75+lace.b*.55));
-    if(live>churn*.85+.12) result=mix(result,uBloomColor[live>churn*.7+.52?1:0],foam>1.?.35:.85);
+    if(live>churn*.85+.12) result=mix(result,live>churn*.7+.52?uBloomColor[1]:uBloomColor[0],foam>1.?.35:.85);
   }
 
   if(keep>.5){
@@ -448,8 +451,6 @@ uniform sampler2D uFroth;
 uniform sampler2D uLeaf;
 uniform vec2 uBase;
 uniform vec2 uSun;
-uniform vec3 uRamp[24];
-uniform float uSteps;
 uniform vec3 uFoamColor[3];
 uniform vec3 uAmbient;
 uniform vec3 uHull;
@@ -459,19 +460,15 @@ uniform vec3 uCool;
 uniform vec4 uPath;
 uniform vec4 uLane;
 uniform vec3 uWarm[3];
-uniform float uSurf[12];
 uniform vec4 uWater;
 uniform vec3 uSheen[3];
 uniform vec3 uLamp[3];
 uniform vec3 uLump[4];
 uniform vec4 uMount;
 uniform vec2 uMountDir;
-const float REACH[12]=float[12](1.2,1.4,1.8,3.2,4.6,5.4,5.6,5.4,5.,4.4,3.4,2.2);
-const float THICK[12]=float[12](.28,.34,.42,.7,.8,.74,.6,.5,.42,.34,.26,.2);
-const float DRAIN[12]=float[12](.16,0.,0.,0.,0.,0.,0.,.56,.5,.42,.34,.24);
-const float BREAK[12]=float[12](1.,2.2,3.2,4.,4.8,5.4,5.9,6.6,7.6,8.8,10.,11.);
-const float DRY[12]=float[12](0.,0.,0.,0.,0.,0.,0.,.45,.45,.62,.62,.62);
-out vec4 oColor;
+out vec4 oColor;${RAMP}${chosen('foamTone', 'uFoamColor', 3)}${chosen('warm', 'uWarm', 3)}${chosen('sheen', 'uSheen', 3)}${chosen('lampTone', 'uLamp', 3)}${chosen('lumpTone', 'uLump', 4)}
+vec4 beach(int at){ return texelFetch(uList,ivec2(at,1),0); }
+vec4 breaker(int at){ return texelFetch(uList,ivec2(at,2),0); }
 
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 vec4 roller(vec2 p){
@@ -483,7 +480,7 @@ vec4 roller(vec2 p){
   return vec4(s-k-(tall-.5)*.1-.035*sin(u*.021+k*3.1),tall,u,k);
 }
 float height(ivec2 p){ vec4 t=texelFetch(uRipple,torus(p+ivec2(uLeft,uTop)),0); return (t.x*65280.+t.y*255.)/65535.*2.-1.; }
-vec3 ramp(int level){ return uRamp[clamp(level,0,int(uSteps)-1)]; }
+vec3 ramp(int level){ return ink(clamp(level,0,int(uSteps)-1)); }
 void main(){
   ivec2 here=ivec2(gl_FragCoord.xy),last=textureSize(uTerrain,0)-1;
   vec2 world=uBase+vec2(here);
@@ -569,17 +566,17 @@ void main(){
   float glow=port&&band<.5?0.:band;
   int level=rung+lift+ruffle+ring+2*int(floor(glow*2.2-dark*1.35*(1.-glow*.7*(1.-heavy))+.5))-int(floor(heavy*3.+.5));
   vec3 color=ramp(level);
-  if(code>3&&code<7) color=mix(uFoamColor[code-4],uFoamColor[code-4]*uShade,dark*(.5+.4*heavy)*(1.-band*.6*(1.-heavy)));
+  if(code>3&&code<7) color=mix(foamTone(code-4),foamTone(code-4)*uShade,dark*(.5+.4*heavy)*(1.-band*.6*(1.-heavy)));
 
   vec2 to=(vec2(here)-uPath.xy)/uPath.z;
   float gild=uPath.w*clamp(1.08-(uLane.w>0.?abs(float(here.x)-uLane.x-(float(here.y)-uLane.y)*uLane.z)/uLane.w:length(vec2(to.x*1.05+to.y*.2,to.y*.72-to.x*.2))),0.,1.);
   bool road=false;
-  if(dark<.5&&gild>.3&&code==3) color=uWarm[gild>.55?2:1];
-  else if(dark<.5&&code==0&&part==3&&!land&&(rolling?rung>9:deep||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=uWarm[gild<.3?0:gild<.5?1:2]; road=true; }
+  if(dark<.5&&gild>.3&&code==3) color=warm(gild>.55?2:1);
+  else if(dark<.5&&code==0&&part==3&&!land&&(rolling?rung>9:deep||(rank&1)==1)&&gild>.1+float(rank)*.075){ color=warm(gild<.3?0:gild<.5?1:2); road=true; }
   else if(dark<.5&&net&&knot&&gild>.5) color=uWarm[2];
   if(port&&!land){
-    if(oiled) color=film>.42?ramp(level-2):uSheen[film>.3?0:film>.19?1:2];
-    else if(dark<.5&&column>0&&(part==3||(part==2&&column>1))) color=uLamp[part==3?column-1:column-2];
+    if(oiled) color=film>.42?ramp(level-2):sheen(film>.3?0:film>.19?1:2);
+    else if(dark<.5&&column>0&&(part==3||(part==2&&column>1))) color=lampTone(part==3?column-1:column-2);
   }
 
   if(bed.a>.5&&lift<=0&&!road&&code<4) color=bed.rgb*mix(vec3(1.),uShade,dark*.9)*(1.+band*.5)*mix(uCool,vec3(1.),smoothstep(.1,.6,bed.g));
@@ -587,7 +584,7 @@ void main(){
   vec4 drowned=texelFetch(uUnder,clamp(here+bend,ivec2(0),last),0);
   if(drowned.a>0.){
     float see=floor(drowned.a*4.+dither*.6)/4.;
-    color=mix(color,mix(drowned.rgb/drowned.a,uRamp[7],.42)*(1.-dark*.3)*mix(vec3(1.),uShade,heavy*.85),see*.86);
+    color=mix(color,mix(drowned.rgb/drowned.a,ink(7),.42)*(1.-dark*.3)*mix(vec3(1.),uShade,heavy*.85),see*.86);
   }
   if(glow>0.) color=mix(color,light/max(bright,.001),glow*.1);
 
@@ -596,7 +593,7 @@ void main(){
   bool bare=false;
   if((marked&64)>0&&shore>0.&&shore<12.){
     int at=int(mod(floor(uTime*6.+along),12.));
-    float front=uSurf[at];
+    float front=beach(at).r;
     bool coming=at<8,holes=need<.4;
     if(abs(shore-front)<.9) surf=coming?3:holes?2:0;
     else if(coming&&shore>front&&shore<front+2.6&&holes) surf=1;
@@ -608,16 +605,17 @@ void main(){
     int at=int(mod(floor(uTime*5.+along*.6),12.));
     float hard=float(strike)/7.;
     float ring=3.2+hard*2.6+float((at+5)%12)*.34;
-    collar=max(THICK[at]*(.6+hard*.5)*clamp((REACH[at]*(.45+hard*.75)-shore)*.5+.5,0.,1.),shore<1.9?.44+hard*.34:abs(shore-ring)<1.3?DRAIN[at]*(.5+hard*.6):0.);
+    vec4 swash=beach(at);
+    collar=max(swash.b*(.6+hard*.5)*clamp((swash.g*(.45+hard*.75)-shore)*.5+.5,0.,1.),shore<1.9?.44+hard*.34:abs(shore-ring)<1.3?swash.a*(.5+hard*.6):0.);
   }
 
   int reef=marked&7,line=0;
   if(reef>0&&shore>0.){
     int at=int(mod(floor(uTime*5.+(world.x*.6-world.y)/22.),12.));
-    float full=float(reef)/7.,hard=.7+full*.5,front=BREAK[at]*hard,rough=(need-.5)*1.6;
+    float full=float(reef)/7.,hard=.7+full*.5,front=breaker(at).r*hard,rough=(need-.5)*1.6;
     if(at<2){ if(abs(shore-front+rough*.5)<.8&&need<.26+full*.4) line=-1; }
     else if(at<7){ if(lace.b>.56-full*.36&&shore>front-(at>2&&at<6?2.8:1.)*full-lace.g*(.8+full*3.)+rough&&shore<front+rough*.6) line=at==4&&abs(shore-front+1.4)<1.1&&need<.66?3:(at==2||at==6)&&need>.6?1:2; }
-    else if(shore>BREAK[at-3]*hard-1.+rough&&shore<front&&need>DRY[at]+.3-full*.3&&lace.g>float(at-7)*.17) line=1;
+    else if(shore>breaker(at-3).r*hard-1.+rough&&shore<front&&need>breaker(at).g+.3-full*.3&&lace.g>float(at-7)*.17) line=1;
   }
   if(uWater.z>0.&&!land&&shore>0.&&shore<1.6&&need<.4+uWater.z*.2) line=-2;
 
@@ -653,19 +651,19 @@ void main(){
     }
   }
   vec3 result=color;
-  if(lump>=0) result=mix(uLump[lump],uLump[lump]*uShade,dark*.4);
-  else if(fleck>=0&&foam<2.) result=uLump[fleck];
-  else if(line>0) result=mix(uFoamColor[line-1],uFoamColor[line-1]*uShade,dark*.5);
+  if(lump>=0) result=mix(lumpTone(lump),lumpTone(lump)*uShade,dark*.4);
+  else if(fleck>=0&&foam<2.) result=lumpTone(fleck);
+  else if(line>0) result=mix(foamTone(line-1),foamTone(line-1)*uShade,dark*.5);
   else if(line<0&&foam<1.) result=ramp(level+(line==-1?3:-2));
   else if(foam>0.){
     int at=port?density>.86&&need<.2?2:density-need>.3?1:0:rolling?density-need>.6?2:density-need>.25?1:0:density-need>.5?2:density-need>.16?1:0;
-    vec3 shade=mix(uFoamColor[at],uFoamColor[at]*uShade,dark*(.5+.4*heavy)*(1.-band*.6*(1.-heavy)));
+    vec3 shade=mix(foamTone(at),foamTone(at)*uShade,dark*(.5+.4*heavy)*(1.-band*.6*(1.-heavy)));
     result=mix(shade,min(shade+light*.3,1.),band);
-  } else if(surf>0) result=mix(uFoamColor[surf-1],uFoamColor[surf-1]*uShade,dark);
+  } else if(surf>0) result=mix(foamTone(surf-1),foamTone(surf-1)*uShade,dark);
   else if(bare) result=texelFetch(uBed,here,0).rgb*mix(vec3(1.),uShade,dark)*.86;
   if(!port&&slick>.12&&foam<1.){
     float film=floor(slick*4.);
-    result=mix(result,uRamp[1]*.75,min(.75,film*.26));
+    result=mix(result,ink(1)*.75,min(.75,film*.26));
     if(fract(slick*5.+lace.b*.4)>.86&&slick<.7) result=mix(result,vec3(.55,.42,.6),.35);
   }
 
@@ -680,7 +678,7 @@ void main(){
   if(uWater.w>0.){
     float lane=float(here.x)-floor(float(here.y)*.22),own=hash(vec2(lane,3.)),tall=70.+own*90.;
     float fall=float(here.y)-floor(uTime*(430.+own*190.))+own*700.,at=mod(fall,tall);
-    if(at<6.+own*9.&&hash(vec2(lane,floor(fall/tall)))<(squall?.9:port?.1:.5)*uWater.w) result+=(uRamp[int(uSteps)-2]*.16+light*.42)*(at>4.?1.:.55);
+    if(at<6.+own*9.&&hash(vec2(lane,floor(fall/tall)))<(squall?.9:port?.1:.5)*uWater.w) result+=(ink(int(uSteps)-2)*.16+light*.42)*(at>4.?1.:.55);
   }
   oColor=vec4(min(result,1.),1.);
 }`;

@@ -79,3 +79,4 @@ i[class]{display:block;pointer-events:none}
 #boot .slider{width:124px;height:7px}
 #boot .fill{top:0;left:0;width:0;max-width:116px}
 #boot p{max-width:250px;white-space:normal;line-height:11px;text-align:center}
+#trouble{position:absolute;inset:0;z-index:1;display:grid;place-content:center;padding:0 calc((100% - 230px)/2);background:var(--table);color:var(--cream);white-space:normal;line-height:11px;text-align:center;pointer-events:auto}

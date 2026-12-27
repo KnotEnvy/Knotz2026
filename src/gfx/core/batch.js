@@ -92,6 +92,11 @@ vec4 sheet(int page,ivec2 at){
 ${SHEETS.map((name, i) => `  if(page==${i}) return texelFetch(${name},spot,0);`).join('\n')}
   return vec4(0.);
 }
+float struck(vec3 spot){
+  vec2 d=floor(vWhere)-spot.xy;
+  float q=dot(d,d)/max(1.,spot.z*spot.z);
+  return spot.z>0.?q<.3?1.:q<1.?.5:0.:0.;
+}
 void main(){
   uint flags=vInfo.y;
   ivec2 at=ivec2(vAt);
@@ -132,11 +137,7 @@ void main(){
   if(vFlash.a>0.){
     if(vFlash.rgb==vec3(0.)){
       float lift=0.;
-      for(int i=0;i<${SPOTS};i++){
-        vec2 d=floor(vWhere)-uStrike[i].xy;
-        float q=dot(d,d)/max(1.,uStrike[i].z*uStrike[i].z);
-        if(uStrike[i].z>0.) lift=max(lift,q<.3?1.:q<1.?.5:0.);
-      }
+${Array.from({ length: SPOTS }, (_, i) => `      lift=max(lift,struck(uStrike[${i}].xyz));`).join('\n')}
       c.rgb=min(c.rgb*(1.+lift*vFlash.a*.6)+c.rgb*c.rgb*lift*vFlash.a*.25,1.);
     } else c.rgb=mix(c.rgb,vFlash.rgb,vFlash.a);
   }

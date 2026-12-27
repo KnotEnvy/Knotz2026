@@ -9,6 +9,9 @@ const layout = new Layout($('stage'));
 const game = new Game();
 const audio = new AudioEngine();
 const renderer = new Renderer($('game'), layout);
+renderer.trouble = shown => {
+  $('trouble').hidden = !shown;
+};
 try {
   await Promise.all([
     renderer.load(k => {

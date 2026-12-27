@@ -15,7 +15,17 @@ const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1,
 const NEAR = [[3, 150], [2, 196], [1, 232]];
 const RIM = NEAR.flatMap(([far, value]) => AROUND.map(([dx, dy]) => [far * dx, far * dy, value]));
 const HALO = RIM.map(([dx, dy, value]) => [(dx * (dy ? 0.75 : 1)) | 0, (dy * (dx ? 0.75 : 1)) | 0, value]);
-const SURF = [9, 8, 6.5, 5, 3.5, 2.2, 1.2, .6, 1.6, 3, 4.6, 6.2];
+const TONES = 24;
+const BEACH = [
+  [9, 8, 6.5, 5, 3.5, 2.2, 1.2, 0.6, 1.6, 3, 4.6, 6.2],
+  [1.2, 1.4, 1.8, 3.2, 4.6, 5.4, 5.6, 5.4, 5, 4.4, 3.4, 2.2],
+  [0.28, 0.34, 0.42, 0.7, 0.8, 0.74, 0.6, 0.5, 0.42, 0.34, 0.26, 0.2],
+  [0.16, 0, 0, 0, 0, 0, 0, 0.56, 0.5, 0.42, 0.34, 0.24],
+];
+const BREAKER = [
+  [1, 2.2, 3.2, 4, 4.8, 5.4, 5.9, 6.6, 7.6, 8.8, 10, 11],
+  [0, 0, 0, 0, 0, 0, 0, 0.45, 0.45, 0.62, 0.62, 0.62],
+];
 const FIELD_W = 270, FIELD_H = 450;
 const CLEAR = [0, 0, 0, 0], WHOLE = [1, 1, 1, 1], FROTH = [1, 0, 0, 0], LEAF = [0.27, 0.52, 0.53, 1];
 
@@ -23,6 +33,7 @@ function premultiplied(hex, alpha) {
   const c = color(hex);
   return rgba((c & 255) * alpha, ((c >> 8) & 255) * alpha, ((c >> 16) & 255) * alpha, 255 * alpha);
 }
+const texels = channels => new Float32Array(channels[0].flatMap((_, i) => [0, 1, 2, 3].map(k => channels[k]?.[i] ?? 0)));
 const rgb = hex => {
   const c = color(hex);
   return [(c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255];
@@ -91,10 +102,10 @@ export class Sea {
     this.rippleProgram = gpu.program('ripple', FULLSCREEN, RIPPLE_FRAGMENT, ['uPrevious', 'uImpulse']);
     this.foamProgram = gpu.program('foam', FULLSCREEN, FOAM_FRAGMENT, ['uPrevious', 'uImpulse', 'uWaves', 'uLace', 'uTerrain']);
     this.program = gpu.program('sea', SEA_VERTEX, SEA_FRAGMENT, [
-      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed',
+      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uWaves', 'uBed', 'uList',
     ]);
     this.drawn = gpu.program('drawn', FULLSCREEN, DRAWN_FRAGMENT, [
-      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks', 'uFroth', 'uLeaf',
+      'uTerrain', 'uUnder', 'uSurface', 'uMask', 'uLight', 'uRipple', 'uFoam', 'uLace', 'uBed', 'uMarks', 'uFroth', 'uLeaf', 'uList',
     ]);
     this.targets = {
       bed: gpu.target(w, h),
@@ -110,6 +121,10 @@ export class Sea {
     this.ripple = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
     this.foam = [gpu.target(SIM_W, SIM_H), gpu.target(SIM_W, SIM_H)];
     this.laceTexture = gpu.texture(LACE, LACE, { data: this.lace });
+    this.list = gpu.texture(TONES, 3, { exact: true });
+    gpu.list(this.list, 1, texels(BEACH));
+    gpu.list(this.list, 2, texels(BREAKER));
+    this.uniforms = null;
     this.waveTextures = new Map();
     for (const [state, tiles] of this.tiles) this.waveTextures.set(state, gpu.texture(TILE, TILE, { layers: tiles.length, data: tiles }));
     this.splatVao = gl.createVertexArray();
@@ -477,7 +492,7 @@ export class Sea {
     };
     const list = (count, pick) => new Float32Array(Array.from({ length: count }, (_, i) => pick(i)).flat());
     return {
-      ramp: list(state.drawn ? 24 : 12, i => at(state.ramp[last(i)], dawn?.ramp[last(i)])),
+      ramp: list(TONES, i => [...at(state.ramp[last(i)], dawn?.ramp[last(i)]), 1]),
       foam: list(3, i => at(state.foam[i], dawn?.foam[i])),
       bloom: list(2, i => rgb(state.bloom?.colors[i] || '#000000')),
       shade: at(state.shade, dawn?.shade),
@@ -491,6 +506,11 @@ export class Sea {
       path: dawn ? [...dawn.path.slice(0, 3), dawn.path[3] * (1 - hour) + dawn.path[4] * hour] : [0, 0, 1, 0],
       lane: dawn?.lane || [0, 0, 0, 0],
     };
+  }
+
+  tones() {
+    if (!this.uniforms) this.gpu.list(this.list, 0, (this.uniforms = this.colours()).ramp);
+    return this.uniforms;
   }
 
   fill(layer, target, light, ground = CLEAR, blend) {
@@ -508,6 +528,7 @@ export class Sea {
     this.fill(this.surface, t.surface, light);
     this.fill(this.mask, t.mask, light, CLEAR, 'max');
     if (state.drawn) return this.paint(scene, light, ambient, hull);
+    const k = this.tones();
     gpu.into(scene);
     gpu.blend('none');
     const u = gpu.use(
@@ -522,6 +543,7 @@ export class Sea {
       this.laceTexture,
       this.waveTextures.get(state),
       t.bed,
+      this.list,
     );
     this.field(u);
     gl.uniform1i(u.uTop, this.top);
@@ -535,11 +557,7 @@ export class Sea {
     gl.uniform4f(u.uCloud, this.time * state.cloud.speed, state.cloud.cover, state.cloud.dark, 0);
     const eye = state.eye;
     gl.uniform4f(u.uEye, eye.x + MARGIN + this.across, eye.y - this.scroll, eye.radius, eye.power);
-    const steps = state.ramp.length;
-    this.uniforms ||= this.colours();
-    const k = this.uniforms;
-    gl.uniform3fv(u.uRamp, k.ramp);
-    gl.uniform1f(u.uSteps, steps);
+    gl.uniform1f(u.uSteps, state.ramp.length);
     gl.uniform2fv(u.uLevel, state.level);
     gl.uniform3fv(u.uFoamColor, k.foam);
     gl.uniform3fv(u.uShade, k.shade);
@@ -569,16 +587,15 @@ export class Sea {
     this.fill(this.marks, t.marks, light);
     this.fill(this.froth, t.froth, light, FROTH);
     this.fill(this.leaf, t.leaf, light, LEAF);
+    const k = this.tones();
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth, t.leaf);
-    const k = this.uniforms ||= this.colours();
+    const u = gpu.use(this.drawn, t.terrain, t.under, t.surface, t.mask, light, this.ripple[0], this.foam[0], this.laceTexture, t.bed, t.marks, t.froth, t.leaf, this.list);
     gl.uniform1f(u.uTime, this.time);
     gl.uniform1i(u.uTop, this.top);
     gl.uniform1i(u.uLeft, this.left);
     gl.uniform2fv(u.uBase, this.base);
     gl.uniform2fv(u.uSun, state.sun);
-    gl.uniform3fv(u.uRamp, k.ramp);
     gl.uniform1f(u.uSteps, state.ramp.length);
     gl.uniform3fv(u.uFoamColor, k.foam);
     gl.uniform3fv(u.uAmbient, ambient);
@@ -594,7 +611,6 @@ export class Sea {
     gl.uniform3fv(u.uLamp, k.lamp);
     gl.uniform3fv(u.uLump, k.lump);
     this.field(u);
-    gl.uniform1fv(u.uSurf, SURF);
     this.flash = null;
     gpu.fill();
     batch.draw(this.glow, scene, { light });

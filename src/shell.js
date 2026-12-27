@@ -325,6 +325,7 @@ export class Shell {
     this.flight.launch({ ship: this.ship, drill, firing, card });
     this.screens.play.update();
     this.audio.update(this.game, 0);
+    this.renderer.check();
     this.repaint();
     this.sweep();
   }
