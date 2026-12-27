@@ -1,6 +1,7 @@
 """THE CATHEDRAL, a foundry that flies: an ivory anvil of a hull carrying an open crucible under a gantry crane, three
 stacks over the stern, two ducted lift rotors on its shoulders, four launch bays and two gun mounts. Bow down the screen."""
 
+import live
 from forge import Model, ngon, rect
 
 from craft import foundry_bay, foundry_kit as kit, foundry_turret, navy, skyforge as sky
@@ -219,13 +220,13 @@ PIECES = {
 
 
 def frames():
-    level = [frame(k) for k in range(kit.LEVELS)]
+    level = [live.contour(frame(k)) for k in range(kit.LEVELS)]
     hurt = []
     for k in range(kit.LEVELS):
         r = frame(k, damaged=True)
         scars(r)
         fires(r, k)
-        hurt.append(r)
+        hurt.append(live.contour(r))
     battered = frame(1, damaged=True)
     scars(battered)
     for x, s in BAYS:

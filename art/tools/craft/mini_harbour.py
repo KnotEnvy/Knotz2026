@@ -1,9 +1,11 @@
 """DROPFORGE, sector 2's mid-boss, anvil down the screen: a flying drop hammer. Two upright guide columns with a lift pod on the head of
 each, a crosshead between them, an anvil across their feet with a hot billet on it, and in the slot between the columns the weight: a
-striped block hauled up under the crosshead and let fall on the billet in a shower of slag. Its sister is the older machine, in oxblood,
+striped block hauled up under the crosshead and let fall on the billet in a shower of slag. It is blackened steel on columns of red
+oxide; the only yellow on it is the stripes of the weight, the thing that comes down. Its sister is the older machine, in oxblood,
 and forges a round ingot under a banded weight."""
 import numpy as np
 
+import live
 from forge import Model, SPINE, rect
 
 from craft import navy, squadron as sq
@@ -17,11 +19,13 @@ RAM = (0, -6, -12, 16, 9, 3)
 HEAT = (0, 1, 2, 2, 1, 0)
 POD_X = 31.5
 INGOT = (0, 38, 7.5)
+OXIDE, HAZARD = "brick", "ochre"
+BLACKENED = {"head": 2, "pod": 2, "anvil": 2, "cab": 1, "ram": 1}
 
 
-def model(pose=0, paint="ochre"):
+def model(pose=0, paint=OXIDE):
     m = Model()
-    old = paint != "ochre"
+    old = paint != OXIDE
     for side in (-1, 1):
         a, b = side * 20, side * 34
         m.slab([(a, -30), (b, -30), (b, 44), (a, 44)], 1, 7, paint, "leg", inset=.08, base=2.4, gain=3.4)
@@ -54,7 +58,7 @@ def model(pose=0, paint="ochre"):
     else:
         for k in range(6):
             x = -22 + k * 7.5
-            m.paint([(x + 5, -10 + dy), (x + 8.6, -10 + dy), (x + 2.6, 4 + dy), (x - 1, 4 + dy)], paint, "ram", shift=-.2)
+            m.paint([(x + 5, -10 + dy), (x + 8.6, -10 + dy), (x + 2.6, 4 + dy), (x - 1, 4 + dy)], HAZARD, "ram", shift=2.4)
     for side in (-1, 1):
         m.paint(rect(side * POD_X - 8, -45.6, side * POD_X + 8, -42.6), paint, "pod", shift=-.3)
     m.paint(rect(-21, -50, 21, -45.4), paint, "head", shift=-.4)
@@ -105,8 +109,8 @@ def details(r, pose, old=False):
     INK.stamp(r, (cx, cy), ["vVvvNNnn.."[:10], "NNNNnnnn"], layer="canopy", only="solid")
     px, py = at(-12, -45, 11)
     INK.stamp(r, (px + 3, py + 2), ["2222.2222.2222.222", "0000.0000.0000.000", "..................", "2222.2222.2222.222", "0000.0000.0000.000"], only="solid")
-    hx, hy = at(0, -35, 11)
-    INK.stamp(r, (hx - 3, hy + 2), ["a5555b", "5cccc2", "5c11c2", "5c11c2", "5cccc2", "b2222a"], only="solid")
+    hx, hy = at(*SLICES["watch"])
+    INK.centred(r, (hx, hy), [".5555555.", "5ccccccc2", "5c00000c2", "5c00000c2", "5c00000c2", "5c00000c2", "5c00000c2", "5c22222c2", ".2222222."], only="solid")
     for side in (-1, 1):
         for k in range(6):
             qx, qy = at(side * 30, -22 + k * 12, 7)
@@ -136,7 +140,7 @@ def details(r, pose, old=False):
 
 
 FIRES = {"fire_1": (-27, -26, 7), "fire_2": (27, 6, 8), "fire_3": (-6, -38, 11), "fire_4": (27, 9, 7)}
-SLICES = {"gun_l": (-POD_X, -15, 7.6), "gun_r": (POD_X, -15, 7.6), "heavy": (0, 37, 9), **FIRES}
+SLICES = {"gun_l": (-POD_X, -15, 7.6), "gun_r": (POD_X, -15, 7.6), "heavy": (0, 37, 9), "watch": (0, -29, 11), **FIRES}
 TEETH = [(62, 29), (57, 33), (52, 29), (46, 34), (41, 29), (36, 33), (31, 29)]
 PIECES = {
     "pod_l": [(0, 0), (26, 0), (26, 28), (0, 28)],
@@ -186,14 +190,23 @@ def pivot(r):
     return int(round(xs.mean())), int(round(ys.mean()))
 
 
-def render(pose=0, state=0, shed=True, build=None, paint="ochre"):
+def blacken(r):
+    """Forge black: the big steel planes drop toward soot and keep only their lit edges."""
+    for part, steps in BLACKENED.items():
+        on = (r.part == part) & (r.ramp == "gunmetal") & (r.layer == "hull")
+        r.level[on] = np.maximum(1, r.level[on] - steps)
+
+
+def render(pose=0, state=0, shed=True, build=None, paint=OXIDE):
     r = sq.render(INK, (build or model)(pose, paint), SIZE, CENTRE)
-    details(r, pose, paint != "ochre")
+    if paint == OXIDE:
+        blacken(r)
+    details(r, pose, paint != OXIDE)
     scars(r, state, shed)
-    return r
+    return live.contour(r) if shed else r
 
 
-def frames(build=None, paint="ochre"):
+def frames(build=None, paint=OXIDE):
     whole = [render(pose, state, True, build, paint) for state in range(3) for pose in range(POSES)]
     wreck = render(0, 2, False, build, paint)
     return whole + [sq.piece(INK, wreck, outline, n) for n, outline in enumerate(PIECES.values())]

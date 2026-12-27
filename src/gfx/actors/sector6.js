@@ -4,7 +4,7 @@ import { SHIP_IDS } from '../../ships.js';
 import { actor, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
 import { STEEL } from '../fx/effects.js';
-import { fly, hot, lost, mounted, put } from './common.js';
+import { fly, hot, lost, mounted, put, watch } from './common.js';
 import { charge, flame, flight } from './life.js';
 import { pickup } from './pickups.js';
 
@@ -18,7 +18,7 @@ const STUMP = art('enemies/station_stump');
 const TETHER = art('enemies/tether');
 const ARC = art('enemies/mirror_arc');
 const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
-const EMITTER = 7, RISES = 0.5;
+const EMITTER = 7, LENS = 9, CORE = 6, RISES = 0.5, LEAN = Math.cos(Math.PI / 10), SIGHT = { mix: 0, shard: -3, void: 1 };
 
 function facing(e) {
   if (e.age > e.leaveAt) return Math.PI * Math.max(0, 1 - (e.age - e.leaveAt) / 0.3);
@@ -70,6 +70,7 @@ actor('mirrorEscort', (e, view) => {
 
 actor('satellite', (e, view) => {
   const { x, y } = fly(SATELLITE, SATELLITE.at(e.age + e.id * 0.41, 'tumble'), e, view);
+  watch(view, x, y + LENS, { seed: e.id, large: true });
   if (e.anchored) view.light.add(x, y + EMITTER, 18 + (e.age % 0.16 < 0.08 ? 6 : 0), '#8a5ad8', 0.9);
 });
 
@@ -78,6 +79,7 @@ actor('station', (e, view) => {
   const frame = STATION.at(e.age, hurt ? 'damaged' : 'level'), x = view.px(e.x), y = view.px(e.y);
   const flash = e.flash > 0.04 ? struck(e.flash * 2) : 0;
   put(view.air, STATION, frame, x, y, flash);
+  watch(view, x, y + CORE, { seed: e.id, large: true });
   view.mounts.set(e.id, { x, y });
   stumps(e, { x, y }, view);
 });
@@ -91,7 +93,9 @@ function stumps(station, at, view) {
 
 actor('stationTurret', (e, view) => {
   const at = mounted(e, view), gun = TURRETS[e.gun] || TURRETS.mix;
+  const turn = Math.round((e.aim + Math.PI / 2) / (Math.PI / 8)) * (Math.PI / 8), back = SIGHT[e.gun] ?? 0;
   put(view.air, gun, gun.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
+  watch(view, at.x + Math.round(Math.sin(turn) * back), at.y - Math.round(Math.cos(turn) * LEAN * back), { seed: e.id, lead: e.fireAt - e.age });
 });
 
 actor('tether', (e, view) => {
