@@ -516,6 +516,35 @@ test('sounds that belong to a boss are only held while one is near', async () =>
   assert.ok(held('sfx-boss') && held('sfx-aurelia') && held('amb-furnace'));
 });
 
+test('the sounds of a mid-boss stay as long as it can be heard and make room for the boss', async () => {
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, stageTime: 10 }), held = () => e.audio.bank.ready.has('sfx-dropforge') && e.audio.bank.ready.has('sfx-dropforge-wide');
+  await e.run(game, 0.5);
+  assert.ok(held());
+  game.stageTime = 50;
+  game.enemies = [{ type: 'mini', x: 270, y: 200, age: 5, fireAt: 99 }];
+  await e.run(game, 0.5);
+  assert.ok(held() && e.audio.bank.ready.has('sfx-aurelia'));
+  game.enemies = [];
+  await e.run(game, 0.5);
+  assert.ok(!e.audio.bank.ready.has('sfx-dropforge') && !e.audio.bank.ready.has('sfx-dropforge-wide'));
+});
+
+test('a boss with nothing left keeps her music until she falls, and the sector does not strike up again', async () => {
+  for (const practiceStage of [0, 2]) {
+    const e = await engine({ stage: 2 }), boss = { x: 270, y: 150, hp: 100, phase: 3, age: 9 }, game = field({ stage: 2, stageTime: 60, practiceStage, boss });
+    await e.run(game, 2);
+    assert.equal(e.audio.state.piece, 'aurelia');
+    boss.hp = 0;
+    e.step(game, 0.05);
+    assert.equal(e.audio.state.piece, 'aurelia');
+    game.boss = null;
+    game._transition = 6;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: 2 });
+    await e.run(game, 1);
+    assert.equal(e.audio.state.piece, null);
+  }
+});
+
 test('thunder follows each lightning strike once', async () => {
   const e = await engine({ stage: 2 }), game = field({ stage: 2, time: 0, stageTime: 0 }), strikes = new Set(),
     { lightningAt } = await import('../src/timeline.js'), play = e.audio.voices.play;

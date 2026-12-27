@@ -112,7 +112,7 @@ export class AudioEngine {
       ...EFFECT_FILES.filter(f => !flying || f !== 'sfx-ui-wide'),
       'sfx-gun-' + (this.ship ?? 'kestrel'),
       ...placeFiles(flying ? stage : 1, this.near),
-      ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank(MIDBOSS[stage])] : []),
+      ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank((!this.near || this.guest) && MIDBOSS[stage])] : []),
       ...((flying ? stage < 3 : this.screen === 'end') ? ['sfx-gull'] : []),
       ...(this.near || !flying ? ['sfx-boss'] : []),
       ...(this.near || this.arriving || !flying ? ['sfx-place'] : []),
@@ -128,9 +128,10 @@ export class AudioEngine {
     }
     const music = this.score.needs(state);
     this.near = state.near;
+    this.guest = state.guest;
     this.arriving = state.stageTime < 2;
     this.ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
-    const scene = `${this.ship} ${this.screen} ${this.near} ${this.arriving}`;
+    const scene = `${this.ship} ${this.screen} ${this.near} ${this.guest} ${this.arriving}`;
     if (this.music && scene === this.scene && same(music, this.music)) return;
     this.music = music;
     this.scene = scene;
@@ -243,16 +244,17 @@ export class AudioEngine {
     s.music = this.score.level;
   }
   read(g, dt) {
-    const mode = g.mode || 'title', boss = g.boss?.hp > 0 ? g.boss : null, player = g.player || null, enemies = g.enemies || [],
+    const mode = g.mode || 'title', boss = g.boss || null, player = g.player || null, enemies = g.enemies || [],
       ended = this.screen === 'end' && g.summary;
     const outcome = mode === 'victory' || (ended && g.summary.outcome === 'victory') ? 'victory' : mode === 'gameover' || ended ? 'gameover' : null,
       inside = this.screen === 'play' || this.screen === 'pause' || this.screen === 'end';
     const paused = this.screen === 'pause' || mode === 'paused', live = mode === 'playing' && this.screen === 'play';
-    let near = 0, heavies = 0;
+    let near = 0, heavies = 0, guest = false;
     for (const e of enemies)
       if (e.y > -40 && e.y < 780 && !e.dead) {
         near++;
         if (HEAVIES.has(e.type)) heavies++;
+        if (e.type === 'mini') guest = true;
       }
     return {
       screen: this.screen,
@@ -273,6 +275,7 @@ export class AudioEngine {
       bossAge: Number(boss?.age) || 0,
       enemies: near,
       heavies,
+      guest,
       bullets: g.bullets?.length || 0,
       player,
       ship: player?.shipId,
