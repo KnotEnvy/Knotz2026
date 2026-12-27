@@ -46,6 +46,11 @@ def tower(lo, hi):
 
 
 DECK = run([(64, 3, 0), (38, 5, 2), (96, 3, -1), (22, 4, 3), (70, 6, -2), (130, 3, 0), (34, 5, 2), (58, 2, -3), (90, 5, 1), (46, 3, 2), (120, 4, -2), (160, 5, 0)])
+DECK += SUNWARD * run([(31, 2, 0), (17, 1, 1), (44, 3, -1), (12, 2, 2), (26, 2, -1), (38, 3, -1), (15, 1, 2), (52, 3, -2), (21, 2, 1), (33, 2, 0), (19, 1, 1), (47, 3, -2),
+                       (28, 2, 1), (500, 0, 0)])
+RIM = np.ones(W)
+for x0, x1 in ((-30, -18), (57, 70), (146, 152), (233, 258), (329, 336), (388, 399)):
+    RIM[(XS >= x0) & (XS < x1)] = 0
 ROLL1 = run([(150, 4, 0), (70, 2, 2), (210, 5, -2), (90, 3, 1), (180, 5, -1), (240, 6, 1)])
 ROLL2 = run([(230, 5, 0), (120, 3, 3), (280, 6, -2), (300, 7, 0)])
 ROLL3 = run([(310, 6, 0), (190, 4, 2), (400, 8, -2)])
@@ -63,7 +68,7 @@ SHEETS = [
     dict(right=.135, start=470, run=SHELF_C, planes=[(1, 17, INNER_B, FULL), (2, 2.2, None, tower(.32, .84))]),
     dict(left=.192, right=.1826, run=DECK,
          planes=[(1, 16, INNER_A, FULL), (2, 40, None, SUNWARD), (3, 19, INNER_A, sun(.3, .5)), (4, 11, INNER_B, sun(.3, .55)), (5, 7, INNER_A, sun(.42, .8)),
-                 (5, 2.6, None, sun(.3, .36)), (6, 2.6, None, sun(.4, .5)), (7, 2.6, None, sun(.66, .8))]),
+                 (5, 2.6, None, sun(.3, .36) * RIM), (6, 2.6, None, sun(.4, .5) * RIM), (7, 2.6, None, sun(.66, .8) * RIM)]),
     dict(left=.232, right=.2206, run=ROLL1, planes=[(1, 40, None, SUNWARD), (1, 16, INNER_B, FULL), (2, 15, INNER_B, sun(.33, .6)), (3, 2.4, None, sun(.45, .7))]),
     dict(left=.285, right=.271, run=ROLL2, planes=[(1, 18, INNER_A, FULL), (2, 2.2, None, sun(.5, .8))]),
     dict(left=.36, right=.342, run=ROLL3, planes=[(1, 20, INNER_B, FULL)]),
@@ -135,25 +140,28 @@ def storm(flash=None):
 LEAN = .42
 SHEETS_OF_RAIN = [(453, 3), (470, 2), (488, 1), (498, 2), (511, 1), (534, 0), (547, 1), (566, 2), (592, 1), (640, 2), (652, 1), (684, 0), (699, 1), (716, 2),
                   (744, 1), (806, 0), (822, 1), (840, 2), (858, 1), (884, 0), (900, 1), (921, 2), (934, 1), (962, 0), (979, 1)]
-THREADS = [(398, 6, 26, 4), (408, 12, 40, 4), (415, 3, 52, 5), (421, 9, 30, 4), (427, 0, 52, 4), (432, 6, 52, 5), (436, 2, 52, 4), (440, 10, 52, 4), (444, 0, 52, 4),
+THREADS = [(398, 6, 26, 4), (408, 12, 40, 4), (415, 3, 44, 5), (421, 9, 30, 4), (427, 0, 52, 4), (432, 6, 38, 5), (436, 2, 52, 4), (440, 10, 52, 4), (444, 0, 46, 4),
            (447, 4, 52, 4), (450, 0, 52, 4)]
+BEND = 5
+SLIPS = {3: (238, 2), 6: (246, -2), 9: (232, 3), 12: (251, -2), 15: (240, 2), 19: (247, -3), 22: (235, 2)}
 
 
 def rain():
     """Rain hangs from the base and leans with the wind. On the sunward side it is lit threads with the sky between
     them; they close into a curtain, and the curtain is sheets of heavier and lighter fall."""
     a = Art(W, H)
-    lean = (XX + (YY - 216) * LEAN).astype(int)
+    lean = (XX + (YY - 216) * LEAN + BEND * ((YY - 216) / 52) ** 2).astype(int)
     shelf = sheet_edge(SHEETS[0])
     roof = np.where(XS < 474, BASE + 1, shelf + 1)
     below = (YY > roof[np.clip(lean + PAD, 0, W - 1)]) & (YY < HORIZON)
+    slipped = lambda n: SHEETS_OF_RAIN[n][0] + (YY >= SLIPS[n][0]) * SLIPS[n][1] if n in SLIPS else SHEETS_OF_RAIN[n][0] if n < len(SHEETS_OF_RAIN) else 2000
     for n, (at, tone) in enumerate(SHEETS_OF_RAIN):
-        until = SHEETS_OF_RAIN[n + 1][0] if n + 1 < len(SHEETS_OF_RAIN) else 2000
-        a.mask(below & (lean >= at) & (lean < until), c("cloud", tone))
+        a.mask(below & (lean >= slipped(n)) & (lean < slipped(n + 1)), c("cloud", tone))
         if n:
             a.mask(below & (lean == at - 2) & ((YY + at) % 23 > 5), c("cloud", tone))
     for at, hang, fall, tone in THREADS:
-        a.mask(below & (lean == at) & (YY > roof[np.clip(lean + PAD, 0, W - 1)] + hang) & (YY <= roof[np.clip(lean + PAD, 0, W - 1)] + hang + fall), c("cloud", tone))
+        a.mask(below & (lean == at) & (YY > roof[np.clip(lean + PAD, 0, W - 1)] + hang) & (YY <= roof[np.clip(lean + PAD, 0, W - 1)] + hang + fall) & ((YY * 2 + at * 7) % 31 > 3),
+               c("cloud", tone))
     return a
 
 

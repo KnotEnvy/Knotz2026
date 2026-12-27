@@ -5,7 +5,8 @@ import { deepen, look, mount, SHALLOW, show } from './picture.js';
 import { actAt, comma, sectorAt, SECTORS, STAGES, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
 
-const LOGO = art('ui/logo_compact'), GATE = arts('title/interlude#', ['sky', 'fleet', 'sea', 'wreck', 'flight', 'gate', 'glow']);
+const LOGO = art('ui/logo_compact'), GATE = arts('title/interlude#', ['sky', 'fleet', 'sea', 'wreck', 'gate', 'glow']),
+  FLIGHT = arts('title/interlude_flight#', ['hull', 'glow']);
 const FOLDED = arts('ui/chart_route_fold#', ['sheet', 'route', 'inked']), OPEN = art('ui/chart_route_open#sheet'), RAIL = art('ui/chart_route_rail#sheet');
 const MEDALS = arts(
   'ui/warning_',
@@ -164,8 +165,8 @@ export function waitPage(layer, w, h) {
   write(layer, 'Loading the chart', w >> 1, h >> 1, { align: 0.5, size: 'text', tint: ivory[3] });
 }
 
-function through(layer, w, h, age, still) {
-  const { sky, fleet, sea, wreck, flight, gate, glow } = GATE, view = look(sky, w, h),
+function through(layer, w, h, age, still, ship) {
+  const { sky, fleet, sea, wreck, gate, glow } = GATE, view = look(sky, w, h),
     k = still ? 0.35 : Math.min(1, age / ACT_PAGE), push = k * k * 0.7 + k * 0.3;
   const [first] = glow.tag('sea'), [flash, after] = glow.tag('strike'),
     since = still ? 9 : Math.min(...BOLTS.map(at => (age >= at ? age - at : 9)));
@@ -173,16 +174,14 @@ function through(layer, w, h, age, still) {
     lit = since < 0.06 ? flash : since < 0.17 ? after : since > 0.24 && since < 0.3 ? flash : wave;
   const climb = Math.round((1 - k) * 22) - 6, near = { dx: -Math.round(push * 80), dy: Math.round(push * 20) },
     far = { dx: Math.round(push * 44), dy: Math.round(push * 9) }, away = { dx: Math.round(k * 5), dy: climb };
-  const middle = Math.round(sky.w * 0.53), level = glow.points.horizon[0][1] + 10, craft = flight.frames[0],
-    plume = { from: craft.ox - 16, to: craft.ox + craft.w + 5, top: craft.oy - 8, bottom: craft.oy + craft.h + 14 };
+  const middle = Math.round(sky.w * 0.53), level = glow.points.horizon[0][1] + 10, burn = FLIGHT.hull.tag(ship)[0] + wave - first;
   show(layer, sky, 0, view);
-  show(layer, glow, lit, view, { bottom: plume.top });
-  show(layer, glow, lit, view, { top: plume.top, bottom: level, from: plume.to });
+  show(layer, glow, lit, view, { bottom: level });
   show(layer, fleet, 0, view, { dx: Math.round(k * 3) });
   show(layer, sea, wave, view);
   deepen(layer, sea, wave, view, h);
-  show(layer, flight, 0, view, away);
-  show(layer, glow, lit, view, { ...plume, ...away });
+  show(layer, FLIGHT.hull, burn, view, away);
+  show(layer, FLIGHT.glow, burn, view, away);
   show(layer, gate, 0, view, { from: middle, ...far });
   show(layer, gate, 0, view, { to: middle, ...near });
   show(layer, wreck, wave, view, near);
@@ -190,9 +189,9 @@ function through(layer, w, h, age, still) {
   mount(layer, view, w, h);
 }
 
-export function actPage(layer, w, h, stage, age, { still = false, top = 0 } = {}) {
+export function actPage(layer, w, h, stage, age, { still = false, top = 0, ship = 'kestrel' } = {}) {
   const act = actAt(stage), cx = w >> 1, y = top + (w >= 700 ? 26 : 20), style = { align: 0.5, depth: 2 };
-  through(layer, w, h, age, still);
+  through(layer, w, h, age, still, ship);
   if (!still && age <= WORDS) return;
   write(layer, act.name, cx, y, { ...style, tint: brass[4] });
   if (!still && age <= WORDS + 0.15) return;

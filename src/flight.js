@@ -159,7 +159,7 @@ export class Flight {
     if (paged) {
       if (!this.paged) this.shell.sweep();
       renderer.page(
-        (layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.leaf.top }),
+        (layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.leaf.top, ship: game.shipId }),
         ['base', 'act'],
       );
     } else renderer.draw(game, dt, this.model);
