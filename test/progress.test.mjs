@@ -198,7 +198,7 @@ test('personal-best comparison uses the latest saved best, including remote ties
 test('debrief coaching distinguishes clear quality and offers attainable goals', () => {
   const clear = { practiceStage: 1, outcome: 'victory', hitsTaken: 8, livesLost: 2 };
   assert.equal(drillClearTier(clear), 'survived');
-  assert.match(flightAdvice(clear), /Next target: keep all three lives/);
+  assert.match(flightAdvice(clear), /Next target: lose no life/);
   assert.equal(drillClearTier({ ...clear, hitsTaken: 2, livesLost: 0 }), 'controlled');
   assert.match(flightAdvice({ ...clear, hitsTaken: 2, livesLost: 0 }), /Next target: a no-hit clear/);
   assert.equal(drillClearTier({ ...clear, hitsTaken: 0, livesLost: 0 }), 'flawless');
@@ -210,7 +210,7 @@ test('debrief coaching distinguishes clear quality and offers attainable goals',
   assert.doesNotMatch(advice, /Hold FOCUS/);
   for (const hitsTaken of [0, 3]) {
     const victory = flightAdvice({ outcome: 'victory', hitsTaken });
-    assert.match(victory, /WAKE conversions/);
+    assert.match(victory, /raise your score/);
     assert.doesNotMatch(victory, /fewer hits/);
   }
 });

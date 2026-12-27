@@ -223,7 +223,7 @@ async function career() {
   await page.locator('[data-drill="1"]').click();
   report.checks.assistedDrillGoals = [];
   for (const [hitsTaken, livesLost, kicker, heading, target] of [
-    [8, 2, 'Clear secured', 'Flagship', 'keep all three lives'],
+    [8, 2, 'Clear secured', 'Flagship', 'lose no life'],
     [2, 0, 'All lives kept', 'Pattern', 'a no-hit clear'],
   ]) {
     await page.evaluate(
