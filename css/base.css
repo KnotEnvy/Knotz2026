@@ -58,6 +58,9 @@ i[class]{display:block;pointer-events:none}
 .slider:focus-within .knob-focus{display:block}
 .setting input{position:absolute;inset:-3px 0;width:100%;height:calc(100% + 6px);opacity:0;cursor:pointer}
 .setting output{width:18px;text-align:right;color:var(--soft)}
+.setting:has(input:focus,button:focus)::before{content:"";position:absolute;left:-10px;top:calc(50% - 5px);width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor .6s steps(2) infinite}
+.state{color:var(--soft)}
+.setting:has(input:checked)>.state{color:var(--deep)}
 .switch{position:relative;width:26px;height:14px}
 .switch .art{display:none}
 .switch input:not(:checked,:focus)~.switch-off,.switch input:checked:not(:focus)~.switch-on,.switch input:focus:not(:checked)~.switch-off-focus,.switch input:checked:focus~.switch-on-focus{display:block}

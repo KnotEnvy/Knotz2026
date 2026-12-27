@@ -22,8 +22,21 @@ test('the whole field fits every window on one pixel grid', () => {
   }
 });
 
+test('whole pixels are automatic where they cost at most a fifth of the height, and can be forced or refused', () => {
+  const at = (width, height, more) => compose({ width, height, ...more }).scale;
+  for (const [width, height, whole] of [[1920, 1080, 2], [2560, 1440, 3], [3840, 2160, 4], [2560, 1080, 2]]) {
+    assert.equal(at(width, height), whole, `${width}x${height}`);
+    assert.equal(at(width, height, { pixels: 'always' }), whole);
+    assert.equal(at(width, height, { pixels: 'never' }), height / 450, 'filled when refused');
+  }
+  for (const [width, height, more] of [[1280, 720, {}], [1366, 768, {}], [844, 390, { ratio: 3, coarse: true }]]) {
+    assert.ok(!Number.isInteger(at(width, height, more)), `${width}x${height} is filled`);
+    assert.ok(Number.isInteger(at(width, height, { ...more, pixels: 'always' })));
+  }
+});
+
 test('common windows get whole pixels, or the scale that fills the height', () => {
-  assert.equal(compose({ width: 1920, height: 1080 }).scale, 2.4);
+  assert.equal(compose({ width: 1920, height: 1080 }).scale, 2);
   assert.equal(compose({ width: 1920, height: 960 }).scale, 2);
   assert.equal(compose({ width: 390, height: 844, ratio: 3, coarse: true }).scale, 4);
   for (const [width, height] of [[1440, 1000], [1500, 1000]]) {

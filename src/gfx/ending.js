@@ -1,5 +1,5 @@
 import { art, arts } from './core/atlas.js';
-import { GRID } from './core/batch.js';
+import { GRID, color } from './core/batch.js';
 import { deepen, drift, hover, look, mount, SHALLOW, show } from './picture.js';
 
 const LAYERS = ['sky', 'cirrus', 'storm', 'cloud', 'coast', 'sea', 'shore', 'glow'];
@@ -16,7 +16,8 @@ const WIDE = [
 const SOFT = 176, BAND = 8, SIGNAL = 44, RECORD = 430, CARD = 540, WIND = 1.5;
 export const shore = w => look(SCENE.sky, w).x;
 export const NIGHTFALL = 3.2;
-export const LIGHT = NIGHTFALL + 1.4;
+export const LIGHT = NIGHTFALL + 2.4;
+const BEAT = 2.4, CALL = ['#d8a8ff', '#a868e0', '#6c3cac', '#43266f'].map(shade => color(shade));
 
 function along(path, t) {
   const next = path.findIndex(p => p[0] > t);
@@ -43,6 +44,23 @@ function day(layer, w, h, view, clock, still, blown) {
   for (const sprite of FLIGHT) layer.sprite(sprite, burn, view.x + x + aside, y + lift);
 }
 
+function call(layer, view, [at, level], age) {
+  const x = view.x + at - view.ox, y = level + view.lift, k = Math.floor(age * 12);
+  if (k > 13) return;
+  const fade = Math.min(3, k >> 2), tint = CALL[fade], tall = [34, 58, 76, 84][Math.min(3, k)], left = k > 3 ? (k - 3) * 9 : 0;
+  if (k < 11) {
+    layer.rect(x, y - tall, 1, tall - left, tint);
+    layer.rect(x - 1, y - Math.round(tall * 0.45), 3, Math.max(0, Math.round(tall * 0.45) - left), tint);
+    for (let d = 7; d < tall; d += 4 + ((d * 5) % 6)) {
+      const wide = 3 + ((d * 7) % 5) + (d >> 4);
+      layer.rect(x - (wide >> 1) + (d % 3) - 1, y + d, wide, 1, CALL[Math.min(3, fade + (d >> 5))]);
+    }
+  }
+  const near = 5 + k * 5, far = Math.min(near + 22, 78);
+  for (const side of [-1, 1])
+    for (let d = near; d < far; d += 7) layer.rect(x + side * d - (side < 0 ? 4 : 0), y + 2 + ((d / 7) & 1), 5, 1, tint);
+}
+
 function night(layer, view, h, age, still, blown, options) {
   const lit = age >= LIGHT, clock = still ? 0 : lit ? age - LIGHT : age, wave = frameIn(SCENE.sea, 'signal', clock, 0.6),
     { glow, sea } = SCENE, at = glow.points.signal[0][0];
@@ -50,6 +68,7 @@ function night(layer, view, h, age, still, blown, options) {
   if (h) deepen(layer, sea, wave, view, h);
   if (lit) {
     show(layer, glow, wave, view, options);
+    if (!still) call(layer, view, glow.points.signal[0], (age - LIGHT) % BEAT);
     return;
   }
   const dark = glow.tag('signal')[1];

@@ -1,5 +1,5 @@
 import { chartTable } from '../gfx/kit.js';
-import { flightTime } from '../progress.js';
+import { farthest, flightTime } from '../progress.js';
 import { comma, plural, SECTORS, STAGES, two } from '../campaign.js';
 import { SHIPS, SHIP_IDS } from '../ships.js';
 import { route } from './route.js';
@@ -117,7 +117,7 @@ export class Hangar {
       !n
         ? 'Practise against one you have met.'
         : !met
-          ? 'Not met yet. Reach sector ' + n + '.'
+          ? 'Not met yet. She waits at the end of sector ' + n + '.'
           : record
             ? 'Best ' + flightTime(record.bestTime) + ', ' + plural(record.fewestHits, 'hit') + '.'
             : 'Unranked. Arrival loadout.',
@@ -194,18 +194,19 @@ export class Hangar {
           ]
         : [h('span', { text: 'No sorties flown yet.' })]),
     );
+    const known = farthest(career);
     STAGES.forEach(n => {
       const badge = this.badges[n - 1], met = n <= career.bossSeen, best = drills[id + '-' + n],
         [face, label, note] = badge.children;
       badge.disabled = !met;
       face.className = 'art badge-' + SECTORS[n].badge + (met ? '-met' : '-locked');
-      setText(label, met ? SECTORS[n].flagship : 'Sector ' + two(n));
-      setText(note, !met ? '' : best ? 'Best ' + flightTime(best.bestTime) : 'Sector ' + n + ', not drilled yet');
+      setText(label, n <= known ? SECTORS[n].flagship : 'Sector ' + two(n));
+      setText(note, !met ? (n <= known ? 'Sector ' + n + ', not met yet' : '') : best ? 'Best ' + flightTime(best.bestTime) : 'Sector ' + n + ', no drill time');
       badge.setAttribute(
         'aria-label',
         met
           ? SECTORS[n].flagship + ' drill' + (best ? ', best ' + flightTime(best.bestTime) + ', ' + plural(best.fewestHits, 'hit') : '')
-          : 'Flagship ' + n + ', not met',
+          : (n <= known ? SECTORS[n].flagship : 'Flagship ' + n) + ', not met',
       );
     });
     this.describe(0);

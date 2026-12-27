@@ -15,7 +15,7 @@
 .cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}
 @keyframes cursor{to{background-position-x:-16px}}
 @keyframes badge-focus{to{background-position-x:-60px}}
-.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 635px no-repeat}
+.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 648px no-repeat}
 .figure-flying{width:233px;height:74px;background-position:0px 0px}
 .grade-s{width:68px;height:68px;background-position:0px -76px}
 .grade-a{width:68px;height:68px;background-position:-70px -76px}
@@ -58,22 +58,28 @@
 .pickup-signature{width:15px;height:18px;background-position:-203px -581px}
 .pickup-shield{width:15px;height:18px;background-position:-220px -581px}
 .pickup-reflector{width:15px;height:18px;background-position:-237px -581px}
-.clip{width:44px;height:16px;background-position:0px -603px}
-.knob-rest{width:11px;height:15px;background-position:-46px -603px}
-.knob-focus{width:11px;height:15px;background-position:-59px -603px}
-.switch-off{width:26px;height:14px;background-position:-72px -603px}
-.switch-on{width:26px;height:14px;background-position:-100px -603px}
-.switch-off-focus{width:26px;height:14px;background-position:-128px -603px}
-.switch-on-focus{width:26px;height:14px;background-position:-156px -603px}
-.icon-focus{width:19px;height:14px;background-position:-184px -603px}
-.icon-roll{width:18px;height:14px;background-position:-205px -603px}
-.icon-nova{width:18px;height:14px;background-position:-225px -603px}
-.icon-barrier{width:18px;height:14px;background-position:0px -621px}
-.icon-storm{width:18px;height:14px;background-position:-20px -621px}
-.icon-pause{width:18px;height:14px;background-position:-40px -621px}
-.ribbon-gold{width:23px;height:10px;background-position:-60px -621px}
-.ribbon-teal{width:23px;height:10px;background-position:-85px -621px}
-.ribbon-paper{width:23px;height:10px;background-position:-110px -621px}
-.ribbon-hot{width:23px;height:10px;background-position:-135px -621px}
-.pip-full{width:8px;height:7px;background-position:-160px -621px}
-.pip-empty{width:8px;height:7px;background-position:-170px -621px}
+.pad-a{width:23px;height:17px;background-position:0px -603px}
+.pad-b{width:23px;height:17px;background-position:-25px -603px}
+.pad-x{width:23px;height:17px;background-position:-50px -603px}
+.pad-stick{width:23px;height:17px;background-position:-75px -603px}
+.pad-lb{width:23px;height:17px;background-position:-100px -603px}
+.pad-menu{width:23px;height:17px;background-position:-125px -603px}
+.clip{width:44px;height:16px;background-position:-150px -603px}
+.knob-rest{width:11px;height:15px;background-position:-196px -603px}
+.knob-focus{width:11px;height:15px;background-position:-209px -603px}
+.switch-off{width:26px;height:14px;background-position:-222px -603px}
+.switch-on{width:26px;height:14px;background-position:0px -622px}
+.switch-off-focus{width:26px;height:14px;background-position:-28px -622px}
+.switch-on-focus{width:26px;height:14px;background-position:-56px -622px}
+.icon-focus{width:19px;height:14px;background-position:-84px -622px}
+.icon-roll{width:18px;height:14px;background-position:-105px -622px}
+.icon-nova{width:18px;height:14px;background-position:-125px -622px}
+.icon-barrier{width:18px;height:14px;background-position:-145px -622px}
+.icon-storm{width:18px;height:14px;background-position:-165px -622px}
+.icon-pause{width:18px;height:14px;background-position:-185px -622px}
+.ribbon-gold{width:23px;height:10px;background-position:-205px -622px}
+.ribbon-teal{width:23px;height:10px;background-position:-230px -622px}
+.ribbon-paper{width:23px;height:10px;background-position:0px -638px}
+.ribbon-hot{width:23px;height:10px;background-position:-25px -638px}
+.pip-full{width:8px;height:7px;background-position:-50px -638px}
+.pip-empty{width:8px;height:7px;background-position:-60px -638px}
