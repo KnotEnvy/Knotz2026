@@ -1,17 +1,18 @@
 import { ACT_TWO_STAGE } from './constants.js';
+import { CAST_HP } from './cast.js';
 
 export const ACT_ONE_BEATS = [
   [
     [1.2, 'vee', { rescue: 1 }],
     [3.4, 'skimL'],
-    [6.2, 'skimR'],
+    [6.2, 'angler'],
     [9.2, 'wing', { lead: 'power' }],
     [12.6, 'route'],
     [12.8, 'hush', { lasts: 3 }],
     [15.8, 'bomber', { lead: 'shield' }],
     [21.5, 'file', { lead: 'escort' }],
     [24.2, 'hookR', { rescue: 1 }],
-    [26.4, 'shoeL'],
+    [26.4, 'anglers'],
     [28.4, 'flank'],
     [31, 'hush', { lasts: 3 }],
     [33.3, 'lighthouse', { recover: 1 }],
@@ -103,6 +104,7 @@ export const ACT_ONE_HP = {
   turret: [115, 420, 760],
   carrier: [150, 650, 1100],
   mini: [450, 2000, 3200],
+  ...CAST_HP,
 };
 const HOVER = 0.06;
 const ACT_ONE_STAGE_PACE = [0, 1.15, 1.1, 1];

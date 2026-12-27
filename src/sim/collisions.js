@@ -26,7 +26,7 @@ export const collisions = {
   _meetCraft() {
     const p = this.player;
     if (p.invuln > 0) return;
-    const e = this.enemies.find(o => !o.dead && !o.hidden && !o.phasing && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o));
+    const e = this.enemies.find(o => !o.dead && !o.hidden && !o.phasing && !o.afloat && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o));
     if (!e) return;
     this._hurtPlayer(p.x, p.y);
     if (this.mode === 'gameover' || e.type === 'boss') return;
