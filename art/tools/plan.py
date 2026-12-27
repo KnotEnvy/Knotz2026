@@ -73,22 +73,25 @@ def four():
 
 
 def five():
-    """Above the storm. Chapters: cranes over the open sky, the town that never landed, the balloon line, the great cloud, the well, the works, the furnaces, the last of the light where HALCYON waits."""
+    """Above the storm. Chapters: cranes over the open sky, the town that never landed, the balloon line, the great cloud, the well, the works, the furnaces, the last of the light where HALCYON waits.
+    Craft under way hang low in the haze in their hour's tones (look: rosy, plum, soot, high) and keep to the edges; none is large where HALCYON fights."""
     stand = lambda name, x, y, **more: dict(sprite=name, x=x, y=y, layer="stand", **more)
     hang = lambda name, x, y, **more: dict(sprite=name, x=x, y=y, layer="hang", **more)
     flock = lambda x, y, count, vx=0, vy=0: dict(sprite="crane", x=x, y=y, vx=vx, vy=vy, count=count, layer="flock")
     wisp = lambda x, y, vx, look=0: dict(sprite="wisp", x=x, y=y, vx=vx, look=look, layer="wisp")
+    balloon = lambda x, y, look: hang("sky_balloon", x, y, look=look, lift=11)
+    airship = lambda x, y, look, vy: hang("airship", x, y, look=look, vy=vy, lift=15)
     life = [
         *[wisp(*w) for w in ((92, 420, 5), (178, 980, 7, 1), (150, 1700, 6), (108, 2860, 7, 1), (176, 3350, 5), (92, 4010, 6, 1), (196, 4180, 5, 2), (110, 4560, 6, 3), (180, 5160, 6, 2),
                              (104, 5480, 5, 4), (150, 6040, 6, 5), (112, 6470, 5, 4), (160, 6900, 6, 5), (116, 7330, 5, 4), (150, 7640, 5, 5))],
         flock(150, 330, 15, vx=5, vy=20),
         hang("sky_town", 140, 930, lift=70, vy=12, lamps=[[4, -96, 60, .5], [-4, -42, 34, .4], [-30, 26, 40, .3], [36, 22, 40, .3]]), flock(60, 1010, 7, vx=9, vy=30),
-        *[hang("sky_balloon", x, y, lift=26) for x, y in ((228, 1580), (188, 1640), (60, 1700), (18, 1750))], hang("airship", 214, 1810, vy=9, lift=40),
-        flock(40, 2400, 9, vx=12, vy=26),
-        hang("sky_balloon", 60, 3470, lift=26), stand("mooring_mast", 232, 3540, look=0), hang("airship", 238, 3765, vy=5, lift=40), hang("sky_pipeline", 135, 3850, lift=34), stand("mooring_mast", 34, 4020, look=0), hang("airship", 52, 4215, vy=4, lift=40), hang("sky_balloon", 214, 4260, lift=26),
-        stand("flare_stack", 222, 4400, look=1, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1, steam=[[-24, -60], [-21, -61], [-44, 84]]), stand("flare_stack", 246, 4690, look=1, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1, steam=[[-24, -60], [-21, -61], [-44, 84]]), hang("sky_balloon", 92, 4960, lift=26), stand("flare_stack", 24, 5060, look=1, burn=1), hang("pipeline_severed", 135, 5240, lift=34, torn=[[-20, -6], [24, -22], [35, -13]]),
-        hang("sky_liner", 186, 5700, lift=60, vy=5, lamps=[[0, -84, 46, .4], [-16, 0, 60, .4], [16, 30, 60, .4], [0, 78, 40, .4]]), flock(120, 5760, 15, vx=4, vy=24), flock(170, 7000, 9, vx=-5, vy=22), hang("airship", 34, 5930, vy=3, lift=40), stand("flare_stack", 226, 5850, look=2, burn=1), stand("mooring_mast", 20, 6400, look=2),
-        hang("sky_balloon", 34, 6850, lift=26), hang("airship", 244, 6960, vy=4, lift=40), stand("flare_stack", 32, 7190, look=2, burn=1), hang("sky_balloon", 246, 7300, lift=26), stand("mooring_mast", 236, 7430, look=2),
+        *[balloon(x, y, 0) for x, y in ((228, 1580), (188, 1640), (60, 1700), (18, 1750))], airship(214, 1810, 0, 9),
+        flock(40, 2400, 9, vx=12, vy=26), hang("sky_liner", 230, 3050, look=1, lift=22, vy=5),
+        balloon(60, 3470, 1), stand("mooring_mast", 232, 3540, look=0), airship(238, 3765, 1, 5), hang("sky_pipeline", 135, 3850, lift=34), stand("mooring_mast", 34, 4020, look=0), airship(52, 4215, 2, 4), balloon(214, 4260, 2),
+        stand("flare_stack", 222, 4400, look=1, burn=1), hang("sky_works", 40, 4640, lift=44, pour=1, steam=[[-24, -60], [-21, -61], [-44, 84]]), stand("flare_stack", 246, 4690, look=1, burn=1), hang("sky_works", 232, 4900, lift=44, pour=1, steam=[[-24, -60], [-21, -61], [-44, 84]]), balloon(92, 4960, 2), stand("flare_stack", 24, 5060, look=1, burn=1), hang("pipeline_severed", 135, 5240, lift=34, torn=[[-20, -6], [24, -22], [35, -13]]),
+        flock(120, 5760, 15, vx=4, vy=24), flock(170, 7000, 9, vx=-5, vy=22), airship(34, 5930, 3, 3), stand("flare_stack", 226, 5850, look=2, burn=1), stand("mooring_mast", 20, 6400, look=2),
+        balloon(34, 6850, 3), airship(244, 6960, 3, 4), stand("flare_stack", 32, 7190, look=2, burn=1), balloon(246, 7300, 3), stand("mooring_mast", 236, 7430, look=2),
     ]
     return dict(sector=5, width=270, length=6000, loop=[5460, 7620], speed=60, storms=[dict(x=x, y=y, size=round(r / 56, 2), look=2 * k) for k, (x, y, r) in enumerate(cloudscape.HEARTS)], rain=[dict(x=150, y=2330, w=130, h=120, count=90), dict(x=196, y=5030, w=90, h=80, count=50)], pieces=[], life=life), {}
 
