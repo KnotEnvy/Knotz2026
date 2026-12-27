@@ -31,6 +31,7 @@ const SWING = 0.7;
 const HERO_LIGHT = 0.84;
 export const fieldArt = stage => ['base', 'play', 'sector' + stage];
 const HELD = 0.3;
+const MOST_LOSSES = 3;
 const raise = (ambient, k) => ambient.map(v => v + (1 - v) * k);
 
 export class Renderer {
@@ -49,6 +50,8 @@ export class Renderer {
     this.reducedEffects = false;
     this.showHitbox = false;
     this.lost = false;
+    this.losses = 0;
+    this.failed = () => {};
     this.words = [];
     this.stats = { frames: 0, sprites: 0, calls: 0 };
     this.view = {
@@ -81,7 +84,14 @@ export class Renderer {
 
   async load(progress = () => {}) {
     this.gpu = new Gpu(this.canvas);
-    this.atlas = await new Atlas(new URL('../../assets/atlas/', import.meta.url)).load(this.gpu, ['base', 'title'], progress);
+    this.canvas.addEventListener('webglcontextlost', event => {
+      this.lost = true;
+      if (++this.losses > MOST_LOSSES) this.failed();
+      else event.preventDefault();
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => this.restore());
+    this.atlas = new Atlas(new URL('../../assets/atlas/', import.meta.url));
+    await this.atlas.load(this.gpu, ['base', 'title'], progress);
     this.sea.prepare(states);
     this.build();
     await this.atlas.landed;
@@ -90,18 +100,15 @@ export class Renderer {
     };
     addEventListener('resize', moved);
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(moved).observe(this.canvas);
-    this.canvas.addEventListener('webglcontextlost', event => {
-      event.preventDefault();
-      this.lost = true;
-    });
-    this.canvas.addEventListener('webglcontextrestored', () => {
-      this.gpu.reset();
-      this.atlas.recover();
-      this.build();
-      this.lost = false;
-      this.redraw?.();
-    });
     return this;
+  }
+
+  restore() {
+    this.gpu.reset();
+    if (this.atlas?.none) this.atlas.recover();
+    if (this.batch) this.build();
+    this.lost = false;
+    this.redraw?.();
   }
 
   build() {
@@ -137,8 +144,11 @@ export class Renderer {
     this.batch.draw(this.layers.over, this.scene, { light: this.light });
     this.fit();
     this.screen.show(this.scene, this.screen.field, { x: 0, y: 0, w: 1, h: 1 });
-    const pixel = new Uint8Array(4);
-    this.gpu.gl.readPixels(0, 0, 1, 1, this.gpu.gl.RGBA, this.gpu.gl.UNSIGNED_BYTE, pixel);
+    this.check();
+  }
+
+  check() {
+    if (!this.lost && !this.gpu.answers()) this.failed();
   }
 
   fit(box = this.layout.field) {

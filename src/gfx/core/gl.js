@@ -149,6 +149,13 @@ export class Gpu {
     }
   }
 
+  answers() {
+    const gl = this.gl, pixel = new Uint8Array(4);
+    this.into(null, [0.04, 0.05, 0.1, 1]);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    return gl.isContextLost() || pixel[2] > 0;
+  }
+
   copy(from, to, x = 0, y = 0) {
     const gl = this.gl, { w, h } = from;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fbo);
