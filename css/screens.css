@@ -274,7 +274,7 @@
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}
 #endScreen header p{color:var(--cream)}
-#endScreen:not([data-phase=""]) header p,.landing p,#stage[data-low=true] #endScreen header p{font:16px/6px "Atlas Label";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+#endScreen:not([data-phase=""]) header p,.landing p{font:16px/6px "Atlas Label";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 #endScreen:not([data-phase=""]) header p,.landing p{color:var(--night)!important;text-shadow:none!important}
 [data-wide=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal;width:min(400px,var(--w) - 420px);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night)}
 #endHeading{letter-spacing:1px}
@@ -409,10 +409,16 @@
 #stage[data-low=true] #endScreen .record :is(.rule-pencil:has(+.track-made),.track-made){display:none}
 #stage[data-low=true] #endScreen .record :is(.medals,ul,.rule-pencil:has(+.medals)):not([hidden]){display:grid}
 #stage[data-low=true] #endScreen header{left:calc(var(--from) + 280px);right:var(--to);top:16px;justify-items:start;text-align:left}
-#stage[data-low=true] #endScreen[data-outcome=defeat] #flightAdvice{position:absolute;left:278px;top:94px;width:calc(var(--w) - var(--from) - var(--to) - 280px);margin:0;font:16px/18px "Atlas Display";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+#stage[data-low=true] #endScreen[data-outcome=defeat] #flightAdvice{position:absolute;left:277px;top:96px;width:min(236px,var(--w) - var(--from) - var(--to) - 280px);margin:0;padding:7px 6px 5px 9px;border-style:solid;border-width:4px 7px 7px 4px;border-image:url(../assets/ui/paper.png) 16 28 28 16 fill stretch;color:var(--ink);text-wrap:balance}
+#stage[data-low=true] #endScreen :is(header,.landing){grid-template-columns:minmax(0,1fr)}
+#stage[data-low=true] #endScreen :is(header p,.landing h2~p){font:16px/7px "Atlas Text";text-transform:none}
 #stage[data-low=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal}
 #stage[data-low=true] .actions{left:auto;right:var(--to);bottom:var(--foot);width:232px}
 #stage[data-low=true] .landing{left:calc(var(--from) + 280px);right:var(--to);width:auto;top:16px;justify-items:start;text-align:left}
+@media (max-aspect-ratio:2/1){
+#stage[data-low=true] #endScreen .landing{left:auto;width:300px}
+#stage[data-low=true] #endScreen:not([data-phase=""]) #endHeading{font:16px/18px "Atlas Display";text-wrap:balance}
+}
 #stage[data-low=true] .skip{left:auto;right:var(--to);bottom:var(--foot)}
 #stage[data-low=true] #endScreen .coda{left:auto;right:var(--to);top:16px;width:230px;text-align:right}
 [data-still=true] *{animation:none!important}
