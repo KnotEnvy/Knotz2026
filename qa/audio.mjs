@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { engine, origin, session } from './session.mjs';
 
 const { browser, report, file, open } = await session('audio', {
-  flags: ['--autoplay-policy=no-user-gesture-required'],
+  flags: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output'],
   firefoxUserPrefs: engine === 'firefox' ? { 'media.autoplay.default': 0 } : undefined,
   details: { warnings: [] },
 });
@@ -341,41 +341,57 @@ async function live() {
   await page.waitForFunction(() => window.__audio.ready);
   await page.evaluate(() => __audio.loaded);
   const result = await page.evaluate(async () => {
-    const a = __audio, ctx = a.ctx, wait = ms => new Promise(r => setTimeout(r, ms));
-    const level = async (node, ms = 700) => {
+    const a = __audio, ctx = a.ctx, nap = ms => new Promise(r => setTimeout(r, ms));
+    const until = async (what, ready) => {
+      for (const from = performance.now(); !ready(); await nap(20)) if (performance.now() - from > 45000) throw new Error('waited in vain for ' + what);
+    };
+    const pass = seconds => {
+      const to = ctx.currentTime + seconds;
+      return until('the audio clock to pass ' + to.toFixed(2) + ' s', () => ctx.currentTime >= to);
+    };
+    const level = async node => {
       const m = ctx.createAnalyser();
       m.fftSize = 32768;
       node.connect(m);
-      await wait(ms);
+      await pass(m.fftSize / ctx.sampleRate + 0.05);
       const d = new Float32Array(m.fftSize);
       m.getFloatTimeDomainData(d);
       node.disconnect(m);
       return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length);
     };
+    await until('the title music', () => a.state?.piece === 'title');
+    await pass(0.5);
     const out = { state: ctx.state, hangar: await level(a.mixer.master) };
     document.getElementById('launchButton').click();
-    await wait(1500);
-    for (let i = 0; i < 40 && (a.state?.piece !== 'sector1' || a.scape.loops.size < 2); i++) await wait(250);
+    await until('the first sector', () => a.state?.piece === 'sector1' && a.scape.loops.size > 1);
+    await pass(1.5);
     __game.player.invuln = 999;
     out.play = await level(a.mixer.master);
     out.piece = a.state.piece;
     a.setLevels(0, 0, 0);
-    await wait(400);
+    await pass(0.4);
     out.zero = await level(a.mixer.master);
     a.setLevels(0, 0, 1);
-    await wait(500);
+    await pass(0.5);
     out.ambience = await level(a.mixer.master);
     out.musicOff = await level(a.mixer.music);
     a.setLevels(0.8, 0.8, 0.6);
     a.toggleMute();
-    await wait(300);
+    await pass(0.3);
     out.muted = await level(a.mixer.master);
     a.toggleMute();
+    const tone = ctx.createOscillator();
+    tone.connect(a.mixer.bus('player'));
+    tone.start();
+    await pass(0.3);
+    out.openEffects = await level(a.mixer.gate);
     document.getElementById('pauseButton').click();
-    await wait(500);
+    await until('the pause', () => a.mixer.paused);
+    await pass(0.5);
     out.screen = a.screen;
     out.pausedEffects = await level(a.mixer.gate);
     out.pausedMusic = await level(a.mixer.music);
+    tone.stop();
     return out;
   });
   await page.close();
@@ -399,7 +415,7 @@ try {
     assert.ok(result.zero < 1e-4 && result.muted < 1e-4, 'silence controls');
     assert.ok(result.ambience > 0.001 && result.musicOff < 1e-4, 'ambience is separate');
     assert.equal(result.screen, 'pause');
-    assert.ok(result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
+    assert.ok(result.openEffects > 0.1 && result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
   }
   if (!only || only === 'record') {
     const takes = Object.entries(LEGS), first = LEGS.sector1;
