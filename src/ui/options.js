@@ -51,7 +51,7 @@ export class Options {
           h(
             'div.half',
             {},
-            toggle(shell, 'setting-autoFire', 'Continuous fire', { name: 'autoFire', note: 'The guns never stop.' }),
+            toggle(shell, 'setting-autoFire', 'Continuous fire', { name: 'autoFire', note: 'Fires by itself while you fly.' }),
             toggle(shell, 'setting-hitbox', 'Show hitbox', { name: 'hitbox', note: 'Marks the point that shots must hit.' }),
             line('pencil'),
             toggle(shell, 'setting-reducedEffects', 'Reduced effects', { name: 'reducedEffects', note: 'No shake, flashes or moving menus.' }),

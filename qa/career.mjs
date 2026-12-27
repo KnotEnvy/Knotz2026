@@ -194,7 +194,7 @@ async function career() {
   assert.equal(await page.locator('#app').getAttribute('data-screen'), 'play');
   report.checks.remoteBestDebriefs = [];
   for (const [remoteScore, score, expected] of [
-    [50000, 60000, 'New KESTREL best, up 10,000'],
+    [50000, 60000, 'New KESTREL best, 10,000 above the last'],
     [60000, 60000, 'KESTREL best 60,000'],
     [90000, 70000, 'KESTREL best 90,000'],
   ]) {

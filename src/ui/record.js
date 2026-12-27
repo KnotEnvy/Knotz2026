@@ -2,7 +2,7 @@ import { backdrop } from '../gfx/backdrop.js';
 import { ending, LIGHT } from '../gfx/ending.js';
 import { actAt, comma, sectorAt } from '../campaign.js';
 import { commendations } from '../commendations.js';
-import { drillClearTier, flightAdvice, flightTime } from '../progress.js';
+import { drillClearTier, flightAdvice, flightTime, nextGrade } from '../progress.js';
 import { SHIPS } from '../ships.js';
 import { h, icon, key, line, restart, setText } from './dom.js';
 import { route } from './route.js';
@@ -30,6 +30,7 @@ export class FlightRecord {
     this.stamp = h('i.art');
     this.grade = h('i.art');
     this.lockup = h('div', { id: 'gradeLockup', role: 'img' }, this.grade, h('span.label', { text: 'Grade' }));
+    this.next = h('p.text', { id: 'gradeNext' });
     this.values = Object.fromEntries(ROWS.map(([, id]) => [id, h('dd.num', { id })]));
     this.best = h('p.text', { id: 'personalRecord' });
     this.medals = h('ul', { 'aria-label': 'Commendations' });
@@ -60,6 +61,7 @@ export class FlightRecord {
         line('double'),
         this.stamp,
         this.lockup,
+        this.next,
         h(
           'dl',
           {},
@@ -127,7 +129,7 @@ export class FlightRecord {
           ? 'Unranked. Best ' + flightTime(drilled.bestTime) + ', fewest hits ' + drilled.fewestHits
           : 'Unranked drill'
         : best?.newBest
-          ? (best.previous.bestScore ? 'New ' + ship.name + ' best, ' : ship.name + ', first score on record: ') + comma(s.score - best.previous.bestScore) + (best.previous.bestScore ? ' above the last' : '')
+          ? 'New ' + ship.name + ' best, ' + (best.previous.bestScore ? comma(s.score - best.previous.bestScore) + ' above the last' : 'the first on record')
           : ship.name + ' best ' + comma(record.bestScore),
     );
     const list = commendations(s);
@@ -136,6 +138,9 @@ export class FlightRecord {
     );
     this.medals.hidden = this.medals.previousSibling.hidden = !list.length;
     setText(this.advice, flightAdvice(s));
+    (won ? this.medals : this.best).after(this.advice);
+    const goal = nextGrade(s);
+    setText(this.next, goal ? goal.next + ' needs\n' + goal.need : '');
     this.route.root.parentNode.hidden = !!drill;
     this.route.set(s.bossesDefeated, won ? 0 : s.stage);
     setText(this.again.firstChild, drill ? 'Retry drill' : 'Fly again');

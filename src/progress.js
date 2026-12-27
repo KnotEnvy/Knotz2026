@@ -1,4 +1,6 @@
+import { sectorAt } from './campaign.js';
 import { SHIP_IDS, CAMPAIGN_STAGES } from './game.js';
+import { gradeOf } from './sim/grade.js';
 
 const DRILL_STAGES = Array.from({ length: CAMPAIGN_STAGES }, (_, i) => i + 1);
 
@@ -72,6 +74,31 @@ export function recordFlight(progress, summary, storage) {
   record.bestClears = Math.min(CAMPAIGN_STAGES, record.bestClears);
   return { previous, record, newBest: record.bestScore > previous.bestScore };
 }
+
+const LADDER = ['D', 'C', 'B', 'A', 'S'];
+export function nextGrade(summary) {
+  const { grade, hitsTaken: hits, outcome } = summary, rung = LADDER.indexOf(grade) + 1, lost = outcome !== 'victory', next = LADDER[rung];
+  if (summary.practiceStage || !rung || !next) return null;
+  const reach = change => LADDER.indexOf(gradeOf({ ...summary, ...change })) >= rung,
+    fewer = Array.from({ length: hits }, (_, n) => n + 1).find(n => reach({ hitsTaken: hits - n })),
+    more = [20, 40, 60, 80, 100, 150, 200].find(n => reach({ grazes: summary.grazes + n }));
+  const need =
+    fewer && fewer <= Math.max(3, hits / 2)
+      ? fewer + ' fewer hit' + (fewer > 1 ? 's' : '')
+      : lost && reach({ bossesDefeated: summary.bossesDefeated + 1 })
+        ? sectorAt(summary.stage).flagship + ' down'
+        : more
+          ? more + ' more grazes'
+          : fewer
+            ? fewer < hits ? fewer + ' fewer hits' : 'no hits at all'
+            : lost
+              ? 'a longer flight'
+              : reach({ livesLost: 0, livesRemaining: summary.livesRemaining + summary.livesLost })
+                ? 'no life lost'
+                : 'a cleaner flight';
+  return { next, need };
+}
+
 export function flightAdvice(summary) {
   if (summary?.practiceStage) {
     const tier = drillClearTier(summary);

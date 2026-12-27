@@ -201,7 +201,7 @@ export class Hangar {
       badge.disabled = !met;
       face.className = 'art badge-' + SECTORS[n].badge + (met ? '-met' : '-locked');
       setText(label, n <= known ? SECTORS[n].flagship : 'Sector ' + two(n));
-      setText(note, !met ? (n <= known ? 'Sector ' + n + ', not met yet' : '') : best ? 'Best ' + flightTime(best.bestTime) : 'Sector ' + n + ', not drilled yet');
+      setText(note, !met ? (n <= known ? 'Sector ' + n + ', not met yet' : '') : best ? 'Best ' + flightTime(best.bestTime) : 'Sector ' + n + ', no drill time');
       badge.setAttribute(
         'aria-label',
         met

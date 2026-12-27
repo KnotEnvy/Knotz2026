@@ -28,16 +28,18 @@ export function slider(shell, id, name, label) {
 }
 
 export function toggle(shell, id, label, { name, read = () => shell.settings[name], write = value => shell.set(name, value), note } = {}) {
-  const input = h('input', { id, type: 'checkbox', role: 'switch' });
+  const input = h('input', { id, type: 'checkbox', role: 'switch' }), state = h('span.label.state', { 'aria-hidden': 'true' });
   input.addEventListener('input', () => write(input.checked));
   shell.listeners.push(() => {
     input.checked = read();
+    setText(state, input.checked ? 'On' : 'Off');
   });
   return h(
     'label.setting',
     {},
     h('span.label', { text: label }),
     note && h('span.text', { text: note }),
+    state,
     h(
       'span.switch',
       {},

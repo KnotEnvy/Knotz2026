@@ -1,7 +1,7 @@
 import { art, arts } from './core/atlas.js';
 import { PAD, keycap, measure, paragraph, wrap, write } from './core/text.js';
 import { amber, brass, graticule, ivory, neatline, oxblood, NIGHT, INK, INK_FAINT, INK_SOFT, PAPER, panel, place, rule, slate, tagged, RED, RED_DEEP } from './kit.js';
-import { chainShown, times } from './hud.js';
+import { chainShown, over, times } from './hud.js';
 import { bossWarningProgress } from '../timeline.js';
 import { actAt, SECTORS, STAGES, comma, sectorAt, two } from '../campaign.js';
 import { SHIPS } from '../ships.js';
@@ -73,14 +73,14 @@ function drum(layer, digits, x, y, tint) {
   });
 }
 
-function instruments(layer, x, y, wide, p, small) {
-  const ready = p.wake >= 0.5, resting = p.rollCooldown > 0;
+function instruments(layer, x, y, wide, game, small) {
+  const p = game.player, ended = over(game), ready = p.wake >= 0.5, resting = p.rollCooldown > 0 && !ended, dark = resting || ended;
   panel(layer, 'board', x, y, wide, 115);
   x -= Math.round((232 - wide) * 0.3);
   place(layer, FACE, 0, x + 10, y + 10);
   place(layer, NEEDLE, Math.round(Math.min(1, p.wake) * 32), x + 10, y + 10);
-  place(layer, LAMP, tagged(LAMP, resting ? 'off' : 'on'), x + 112, y + 46);
-  const tint = resting ? slate[3] : ready ? amber[3] : ivory[4];
+  place(layer, LAMP, tagged(LAMP, dark ? 'off' : 'on'), x + 112, y + 46);
+  const tint = dark ? slate[3] : ready ? amber[3] : ivory[4];
   if (small) {
     write(layer, 'ROLL', x + 132, y + 37, { size: 'display', depth: 2, tint });
     write(layer, resting ? 'COOLING' : ready ? 'CHARGED' : 'READY', x + 132, y + 56, { size: 'display', depth: 2, tint });
@@ -265,6 +265,7 @@ export function sidesKey(view, { x, y, w, h }) {
     sighted(game),
     game.boss?.phase,
     game._transition > 0,
+    over(game),
     filed(game, model),
     p.shipId,
     p.level,
@@ -311,7 +312,7 @@ export function drawSides(layer, view, around) {
   }
   stores(layer, left, fy + 290, wide, game.player, model.small);
   if (!model.small) place(layer, LOGO, tagged(LOGO, 'dark'), left + 2, fy + 420);
-  instruments(layer, right, fy + 12, wide, game.player, model.small);
+  instruments(layer, right, fy + 12, wide, game, model.small);
   const best = topped(game, model);
   if (!model.small) panel(layer, 'tag', right, fy + 136, wide, 19);
   if (model.small) scoreBoard(layer, right, fy + 129, wide, game, model, best, view.reduced);

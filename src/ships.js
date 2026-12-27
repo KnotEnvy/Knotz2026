@@ -6,7 +6,7 @@ export const SHIPS = {
     speed: 4,
     fire: 4,
     hull: 3,
-    text: 'Spread cannons and a nova that clears the sky. Good at everything.',
+    text: 'A wide spread for crowded lanes, and a nova that clears the sky.',
     arms: ['Wall of bolts', 'Flak all round', 'Hits hardest'],
   },
   manta: {

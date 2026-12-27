@@ -54,12 +54,13 @@ export class Manual {
     this.drag = this.leaves[0].querySelector('p');
     this.order = [0, 1, 2, 3];
     this.count = h('p.label.count', { role: 'status' });
+    this.previous = key('manualPreviousButton', 'Previous', () => this.turn(this.page - 1));
     this.next = key('manualNextButton', 'Next page', () => this.turn((this.page + 1) % PAGES.length));
     this.done = key('manualDoneButton', 'Done', () => shell.close());
     this.root = h(
       'section.sheet',
       { id: 'manualDialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Manual', hidden: true },
-      h('div.folder', {}, h('div.paper', {}, h('h2.display', { text: 'Manual' }), this.count, line('double'), this.leaves, this.next, this.done)),
+      h('div.folder', {}, h('div.paper', {}, h('h2.display', { text: 'Manual' }), this.count, line('double'), this.leaves, this.previous, this.next, this.done)),
     );
     this.turn(0, true);
   }
@@ -69,6 +70,8 @@ export class Manual {
     this.leaves.forEach((leaf, k) => {
       leaf.hidden = k !== this.order[page];
     });
+    if (!page && document.activeElement === this.previous) this.shell.focus(this.next);
+    this.previous.disabled = !page;
     setText(this.next.firstChild, page < PAGES.length - 1 ? 'Next page' : 'First page');
     this.count.textContent = 'Page ' + (page + 1) + ' of ' + PAGES.length;
     if (!silent) this.shell.audio.ui('select');

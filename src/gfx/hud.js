@@ -89,10 +89,14 @@ function flagship(hud, boss, x, time, game, dt, bold) {
   const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, foot = game._bossGate(phase + 1),
     health = (boss.hp / boss.maxHp - foot) / (game._bossGate(phase) - foot);
   const y = bold ? 18 : 12, name = bold && measure(boss.name, 'display') > 120 ? boss.name.replace(/^THE /, '') : boss.name;
-  write(hud, name, x, 2, bold ? { align: 0.5, size: 'display' } : { align: 0.5, track: 1 });
+  if (bold) write(hud, name, x, 2, { align: 0.5, size: 'display' });
+  else {
+    const count = phase + 1 + '/3', end = write(hud, name, x - ((measure(name) + name.length + 6 + measure(count)) >> 1), 2, { track: 1 });
+    write(hud, count, end + 6, 2, { tint: DIM });
+  }
   place(hud, BAR, 0, x - 61, y - 1);
   for (let k = 0; k < 3; k++) {
-    const live = k === phase, guard = live && boss.guard, at = x - 60 + k * 40;
+    const live = k === phase, guard = live && boss.guard, at = x + 20 - k * 40;
     const left = guard && boss.plate ? boss.plate.left : health,
       fill = k > phase ? CELL : live ? Math.max(1, step(Math.max(0, Math.min(1, left)), CELL)) : 0;
     if (live && !guard) {
@@ -100,8 +104,8 @@ function flagship(hud, boss, x, time, game, dt, bold) {
       trail.at = Math.max(left, trail.at - dt * 0.12);
       hud.rect(at + fill, y, step(Math.min(1, trail.at), CELL) - fill, 5, ivory[4]);
     }
-    hud.rect(at, y, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[2]);
-    hud.rect(at, y, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[3]);
+    hud.rect(at, y, fill, 5, guard ? slate[3] : live ? oxblood[4] : oxblood[3]);
+    hud.rect(at, y, fill, 1, guard ? ivory[4] : live ? oxblood[5] : oxblood[4]);
     if (guard) for (let n = Math.floor(time * 10) % 6; n < fill - 1; n += 6) hud.rect(at + n, y + 1, 2, 4, ivory[3]);
   }
 }
@@ -139,10 +143,12 @@ function wakeBar(hud, p) {
   hud.rect(left + (VANES / 2) * 5, y - 2, 1, 9, charged ? brass[4] : oxblood[4]);
 }
 
-export function wakeBoard(layer, p, left, y) {
-  const charged = p.wake >= 0.5, resting = p.rollCooldown > 0, lit = step(p.wake, VANES), half = left + 127;
+export const over = game => game._transition > 0 || (game.mode !== 'playing' && game.mode !== 'paused');
+
+export function wakeBoard(layer, p, left, y, ended) {
+  const charged = p.wake >= 0.5, resting = p.rollCooldown > 0 || ended, lit = step(p.wake, VANES), half = left + 127;
   write(layer, 'WAKE', left, y, { tint: DIM });
-  write(layer, resting ? 'ROLL COOLING' : charged ? 'ROLL CHARGED' : 'ROLL READY', left + 250, y, {
+  write(layer, resting && !ended ? 'ROLL COOLING' : charged ? 'ROLL CHARGED' : 'ROLL READY', left + 250, y, {
     align: 1,
     tint: resting ? slate[3] : charged ? amber[3] : DIM,
   });

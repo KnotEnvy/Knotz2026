@@ -13,7 +13,9 @@ import {
   recordDrill,
   flightTime,
   drillClearTier,
+  nextGrade,
 } from '../src/progress.js';
+import { gradeOf } from '../src/sim/grade.js';
 
 test('flagship drills use sector weapons, end after one boss and preserve campaign high score', () => {
   for (const stage of [1, 2, 3]) {
@@ -230,4 +232,29 @@ test('debrief coaching distinguishes clear quality and offers attainable goals',
     assert.match(victory, /raise your score/);
     assert.doesNotMatch(victory, /fewer hits/);
   }
+});
+
+test('the record names one change that would have earned the next grade', () => {
+  const flight = {
+    outcome: 'victory', practiceStage: 0, stage: 6, shipId: 'manta', score: 5248250, grazes: 131, livesRemaining: 2, hitsTaken: 11, livesLost: 1,
+    accuracy: 0.52, bossesDefeated: 6,
+  };
+  const graded = change => ({ ...flight, ...change, grade: gradeOf({ ...flight, ...change }) });
+  let named = 0;
+  for (const hitsTaken of [0, 2, 5, 9, 14, 30])
+    for (const grazes of [0, 90, 200])
+      for (const lost of [{}, { outcome: 'gameover', stage: 3, bossesDefeated: 2, livesRemaining: 0, livesLost: 3, score: 900000 }]) {
+        const s = graded({ hitsTaken, grazes, ...lost }), goal = nextGrade(s);
+        if (!goal) {
+          assert.equal(s.grade, 'S');
+          continue;
+        }
+        const fewer = Number(goal.need.match(/^(\d+) fewer hit/)?.[1]), more = Number(goal.need.match(/^(\d+) more grazes/)?.[1]);
+        if (!fewer && !more) continue;
+        named++;
+        assert.equal(gradeOf({ ...s, hitsTaken: hitsTaken - (fewer || 0), grazes: grazes + (more || 0) }), goal.next);
+      }
+  assert.ok(named > 5);
+  assert.equal(nextGrade({ ...graded({}), practiceStage: 2 }), null);
+  assert.equal(nextGrade({ ...flight, grade: 'S' }), null);
 });
