@@ -4,6 +4,7 @@ striped block hauled up under the crosshead and let fall on the billet in a show
 and forges a round ingot under a banded weight."""
 import numpy as np
 
+import live
 from forge import Model, SPINE, rect
 
 from craft import navy, squadron as sq
@@ -105,8 +106,8 @@ def details(r, pose, old=False):
     INK.stamp(r, (cx, cy), ["vVvvNNnn.."[:10], "NNNNnnnn"], layer="canopy", only="solid")
     px, py = at(-12, -45, 11)
     INK.stamp(r, (px + 3, py + 2), ["2222.2222.2222.222", "0000.0000.0000.000", "..................", "2222.2222.2222.222", "0000.0000.0000.000"], only="solid")
-    hx, hy = at(0, -35, 11)
-    INK.stamp(r, (hx - 3, hy + 2), ["a5555b", "5cccc2", "5c11c2", "5c11c2", "5cccc2", "b2222a"], only="solid")
+    hx, hy = at(*SLICES["watch"])
+    INK.centred(r, (hx, hy), [".5555555.", "5ccccccc2", "5c00000c2", "5c00000c2", "5c00000c2", "5c00000c2", "5c00000c2", "5c22222c2", ".2222222."], only="solid")
     for side in (-1, 1):
         for k in range(6):
             qx, qy = at(side * 30, -22 + k * 12, 7)
@@ -136,7 +137,7 @@ def details(r, pose, old=False):
 
 
 FIRES = {"fire_1": (-27, -26, 7), "fire_2": (27, 6, 8), "fire_3": (-6, -38, 11), "fire_4": (27, 9, 7)}
-SLICES = {"gun_l": (-POD_X, -15, 7.6), "gun_r": (POD_X, -15, 7.6), "heavy": (0, 37, 9), **FIRES}
+SLICES = {"gun_l": (-POD_X, -15, 7.6), "gun_r": (POD_X, -15, 7.6), "heavy": (0, 37, 9), "watch": (0, -29, 11), **FIRES}
 TEETH = [(62, 29), (57, 33), (52, 29), (46, 34), (41, 29), (36, 33), (31, 29)]
 PIECES = {
     "pod_l": [(0, 0), (26, 0), (26, 28), (0, 28)],
@@ -190,7 +191,7 @@ def render(pose=0, state=0, shed=True, build=None, paint="ochre"):
     r = sq.render(INK, (build or model)(pose, paint), SIZE, CENTRE)
     details(r, pose, paint != "ochre")
     scars(r, state, shed)
-    return r
+    return live.contour(r, "gunmetal", 0) if shed else r
 
 
 def frames(build=None, paint="ochre"):
