@@ -89,10 +89,10 @@ const trail = { id: 0, phase: 0, at: 1 };
 function flagship(hud, boss, x, time, game, dt, bold) {
   const phase = Math.max(1, Math.min(3, boss.phase || 1)) - 1, foot = game._bossGate(phase + 1),
     health = (boss.hp / boss.maxHp - foot) / (game._bossGate(phase) - foot);
-  const y = bold ? 18 : 12, name = bold && measure(boss.name, 'display') > 120 ? boss.name.replace(/^THE /, '') : boss.name;
+  const y = bold ? 18 : 12, long = bold ? measure(boss.name, 'display') > 120 : measure(boss.name, 'label', 1) > 76, name = long ? boss.name.replace(/^THE /, '') : boss.name;
   if (bold) write(hud, name, x, 2, { align: 0.5, size: 'display' });
   else {
-    const count = phase + 1 + '/3', end = write(hud, name, x - ((measure(name) + name.length + 6 + measure(count)) >> 1), 2, { track: 1 });
+    const count = phase + 1 + '/3', end = write(hud, name, x - ((measure(name, 'label', 1) + 7 + measure(count)) >> 1), 2, { track: 1 });
     write(hud, count, end + 6, 2, { tint: DIM });
   }
   place(hud, BAR, 0, x - 61, y - 1);

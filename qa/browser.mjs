@@ -162,16 +162,16 @@ const parts = {
       for (const id of ['touchFocus', 'touchBomb', 'touchRoll', 'touchPause']) assert.ok(await device.locator('#' + id).isVisible());
       await device.screenshot({ path: file(`touch-${viewport.width}x${viewport.height}.png`) });
       const cases = [];
-      for (const ship of ['kestrel', 'manta', 'wraith']) {
-        await device.evaluate(ship => {
+      for (const [ship, stage, title] of [['kestrel', 3, 'THE CROWN'], ['manta', 3, 'THE CROWN'], ['wraith', 6, 'SOVEREIGN']]) {
+        await device.evaluate(([ship, stage]) => {
           const g = __qaLayoutGame;
           g.shipId = ship;
           g._start();
-          g.stage = 3;
+          g.stage = stage;
           g._spawnBoss();
           g.player.y = 230;
           g.player.hp = 1;
-          g.player.shield = g.player.maxShield;
+          g.player.shield = 3;
           g.player.invuln = 0;
           g.score = 99999999;
           g.combo = 8;
@@ -181,18 +181,17 @@ const parts = {
           g.update = () => {
             g.events = [];
           };
-        }, ship);
-        await device.waitForFunction(() => __qaLayoutRenderer.atlas.has(['play', 'sector3']));
+        }, [ship, stage]);
+        await device.waitForFunction(n => __qaLayoutRenderer.atlas.has(['play', 'sector' + n]), stage);
         const drawn = await device.evaluate(() => __qaLayoutRenderer.stats.frames);
         await device.waitForFunction(n => __qaLayoutRenderer.stats.frames > n + 2, drawn);
         await device.waitForTimeout(100);
         const hud = await device.evaluate(() => __qaLayoutRenderer.words.map(w => ({ ...w })));
         const radius = ship === 'manta' ? 9 : ship === 'wraith' ? 7 : 8, top = hud.filter(w => w.y < 100),
           hudBottom = Math.max(...top.map(w => w.y + 9)), coreTop = (230 - radius) / 2;
-        assert.ok(
-          top.some(w => w.text === 'THE CROWN'),
-          'boss name must be on the field',
-        );
+        const name = top.find(w => w.text === title), hull = top.find(w => w.text === 'HULL'), hullEnd = await device.evaluate(() => __qaLayoutGame.player.maxHp * 8 + 27);
+        assert.ok(name, 'boss name must be on the field');
+        assert.ok(!hull || Math.abs(hull.y - name.y) > 6 || name.x > hull.x + hull.w + hullEnd, `${title} must stand clear of the last shield`);
         assert.ok(hudBottom < coreTop - 2, `${ship} boss HUD must clear the entire highest legal collision core`);
         assert.ok(
           hud.every(w => w.x >= 0 && w.x + w.w <= 270),
