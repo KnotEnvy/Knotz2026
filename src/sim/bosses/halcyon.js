@@ -125,7 +125,7 @@ export const halcyon = {
     } else {
       const desperate = e.guard;
       this._halcyonHangar(e, pace);
-      if (!desperate && e.age >= e.latticeAt && (e.age >= e.latticeAt + LATTICE_WAIT || this._halcyonLane(e, p) == null)) {
+      if (!desperate && e.age >= e.latticeAt && (e.age >= e.latticeAt + LATTICE_WAIT || this._halcyonLane(e, p) === undefined)) {
         this._halcyonLattice(e, true);
         e.latticeAt = e.age + (HALCYON_LATTICE_CYCLE + 0.5) * pace;
       }
@@ -134,7 +134,7 @@ export const halcyon = {
         e.rowAt = e.age + (desperate ? 3.6 : 3) * pace;
       }
       if (e.age >= e.empAt) {
-        this._halcyonEmp(e);
+        this._halcyonEmp();
         e.empAt = e.age + (desperate ? 6 : 5.2) * pace;
       }
       if (!desperate && e.age >= e.aimAt) {
@@ -142,13 +142,7 @@ export const halcyon = {
         e.aimAt = e.age + 3.2 * pace;
         this._event('bossShot', e.x, e.y);
       }
-      if (desperate && e.age >= e.curtainAt) {
-        e.curtainGap = this._clamp(e.curtainGap + (this._rand() < 0.5 ? -1 : 1) * this._range(40, 80), 70, 230);
-        const gaps = [e.curtainGap, e.curtainGap + 240];
-        for (let x = 18; x <= 522; x += 23) if (gaps.every(g => Math.abs(x - g) > 46)) this._bullet(x, e.y + 66, Math.PI / 2, 170, 'rose', 5);
-        e.curtainAt = e.age + 0.85;
-        this._event('bossShot', e.x, e.y);
-      }
+      if (desperate && e.age >= e.curtainAt) this._curtain(e, 66, 0.85);
     }
   },
   _halcyonLaunch(bay, boss) {
@@ -162,7 +156,7 @@ export const halcyon = {
     const add = (orient, pos, from, to, warn) => bars.push(this._laserBar(frame, orient, pos, from, to, { void: isVoid, warn }));
     if (kind === 0) {
       const first = this._range(28, 100);
-      for (let x = lane == null ? first : (lane + LATTICE_STEP / 2) % LATTICE_STEP; x <= 525; x += LATTICE_STEP) if (x >= 14) add('v', x, top, 900);
+      for (let x = lane === undefined ? first : (lane + LATTICE_STEP / 2) % LATTICE_STEP; x <= 525; x += LATTICE_STEP) if (x >= 14) add('v', x, top, 900);
     } else if (kind === 1) {
       const y1 = this._clamp(p.y, 300, 800), y2 = this._clamp(y1 + (y1 > 560 ? -150 : 150), 300, 800);
       const g1 = this._clamp(lane ?? p.x + this._range(-130, 130), 70, 470),
@@ -203,7 +197,7 @@ export const halcyon = {
     const f = this._clamp((this.threat - EMP_RANK_FROM) / (EMP_RANK_FULL - EMP_RANK_FROM), 0, 1);
     return Math.round(EMP_RADIUS + (EMP_RADIUS_FULL - EMP_RADIUS) * f);
   },
-  _halcyonEmp(e) {
+  _halcyonEmp() {
     const p = this.player;
     const emp = {
       id: ++this._hazardId,

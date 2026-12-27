@@ -73,7 +73,6 @@ const SHIPS = {
 
 const crews = new WeakMap();
 const afloat = new Set();
-const of = view => SHIPS[view.game.stage] || SHIPS[1];
 
 function crew(e, ship, game) {
   let s = crews.get(e);
@@ -109,14 +108,13 @@ function tumble(p, hull, frame, v) {
     p.y += (p.vy + 70 * k) * dt + v.slide * k;
     const px = Math.round(p.x), py = Math.round(p.y), lift = Math.round(LIFT * (1 - k * k));
     if (k < 1) {
-      if (v.sector.sea) v.sea.shadow(hull, frame, px, py, lift);
+      v.sea.shadow(hull, frame, px, py, lift);
       put(lift > 8 ? v.air : v.low, hull, frame, px, py);
       if (fx.random() < dt * 16) smoulder(v, px + mx + fx.random(-5, 5), py + my + fx.random(-5, 5), fx.random() < 0.4);
       return true;
     }
-    if (v.sector.airless) return false;
     if (!wet(v, px + mx, py + my)) {
-      blast(v, px + mx, py + my, 0, !!v.sector.sea);
+      blast(v, px + mx, py + my, 0, true);
       return false;
     }
     splash(v, px + mx, py + my, p.sinks ? 2 : 1);
@@ -151,7 +149,7 @@ function landing(view, x, y) {
   sea.splat(x, at, 44, 30, { up: 0.5, foam: 0.6, air: 0.5 });
 }
 
-function arriving(e, s, ship, view) {
+function arriving(e, s, view) {
   const stage = view.game.stage, k = clamp(e.age / e.arrive), { fx, dt } = view, x = view.px(e.x), y = view.px(e.y);
   if (stage === 1) {
     const high = view.px(e.holdY - e.y), sea = view.px(e.holdY), near = 1 - high / HEIGHT;
@@ -177,7 +175,7 @@ function arriving(e, s, ship, view) {
 }
 
 actor('mini', (e, view) => {
-  const ship = of(view), s = crew(e, ship, view.game), hull = s.hull, { light, fx, time, dt } = view;
+  const ship = SHIPS[view.game.stage], s = crew(e, ship, view.game), hull = s.hull, { light, fx, time, dt } = view;
   const volley = e.volley || 0, lead = e.fireAt - e.age, hurt = e.hurt || 0;
   if (volley !== s.volley) {
     s.volley = volley;
@@ -188,7 +186,7 @@ actor('mini', (e, view) => {
   }
   const charge = volley % 2 ? clamp(1 - lead / TELL) : 0, spent = s.heavy ? clamp(1 - (e.age - s.shot) / AFTER) : 0;
   const frame = hull.tag(STATES[hurt])[0] + ship.pose(charge, spent);
-  const [high, dip] = arriving(e, s, ship, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
+  const [high, dip] = arriving(e, s, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
   const shown = dip || reels ? { ...e, x: e.x + reels * 2, y: e.y + dip * 2 } : e;
   const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + high });
   const [hx, hy] = hull.point('heavy', frame);
@@ -252,7 +250,7 @@ function breakUp(view, ship, s) {
       for (const p of parts) {
         const frame = first + p.piece;
         if (w.age < p.at) {
-          if (v.sector.sea) v.sea.shadow(hull, frame, x, y, LIFT);
+          v.sea.shadow(hull, frame, x, y, LIFT);
           put(v.air, hull, frame, x, y);
           live = true;
           continue;
@@ -279,7 +277,7 @@ effect('explode', (e, view, x, y) => {
   if (e.value !== 'mini') return;
   let s = null;
   for (const c of afloat) {
-    if (view.time - c.seen > 0.5) {
+    if (Math.abs(view.time - c.seen) > 0.5) {
       afloat.delete(c);
       continue;
     }
@@ -290,5 +288,5 @@ effect('explode', (e, view, x, y) => {
     return;
   }
   afloat.delete(s);
-  breakUp(view, SHIPS[s.stage] || SHIPS[1], s);
+  breakUp(view, SHIPS[s.stage], s);
 });

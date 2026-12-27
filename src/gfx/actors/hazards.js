@@ -1,6 +1,6 @@
 import { art } from '../core/atlas.js';
 import { FLIP, LIT, crop } from '../core/batch.js';
-import { clamp, noise } from '../core/math.js';
+import { clamp, noise, wrap } from '../core/math.js';
 import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
@@ -12,9 +12,9 @@ function tells(view) {
   for (const t of view.game.tells) {
     const beat = Math.floor(t.age / 0.09), x = view.px(t.x), y = view.px(t.y), flags = t.dx < 0 ? FLIP : 0,
       [first] = TELL.tag(t.dx ? 'side' : t.dy > 0 ? 'down' : 'up'), half = (t.spread || 0) / 2;
-    for (let k = 0; k < 3; k++) view.over.sprite(TELL, first + CHASE[(((beat - k) % 4) + 4) % 4], x + t.dx * k * 7, y + t.dy * k * 7, flags);
+    for (let k = 0; k < 3; k++) view.over.sprite(TELL, first + CHASE[wrap(beat - k, 4)], x + t.dx * k * 7, y + t.dy * k * 7, flags);
     if (half > 12)
-      for (const side of [-1, 1]) view.over.sprite(TELL, first + CHASE[(((beat - 2) % 4) + 4) % 4], x + side * half * Math.abs(t.dy) + t.dx * 14, y + side * half * Math.abs(t.dx) + t.dy * 14, flags);
+      for (const side of [-1, 1]) view.over.sprite(TELL, first + CHASE[wrap(beat - 2, 4)], x + side * half * Math.abs(t.dy) + t.dx * 14, y + side * half * Math.abs(t.dx) + t.dy * 14, flags);
   }
 }
 
@@ -45,35 +45,34 @@ function sheets(name, ...parts) {
 }
 
 const KINDS = {
-  rose: { ...sheets('bosses/halcyon_beam', 'down', 'level'), wide: 9, glow: '#ff5aa8', sparks: GOLD, breath: true, pod: 'rose' },
-  void: { ...sheets('bosses/halcyon_void', 'down', 'level'), wide: 9, glow: '#8a3cff', sparks: VIOLET, breath: true, pod: 'void' },
-  rail: { down: art('enemies/mirror_rail'), light: art('enemies/mirror_light'), wide: 6, glow: '#ff5aa8', sparks: CYAN },
-  sweep: { lean: art('enemies/mirror_sweep'), light: art('enemies/mirror_light'), wide: 8, glow: '#ff5aa8', sparks: CYAN },
+  rose: { ...sheets('bosses/halcyon_beam', 'down', 'level'), glow: '#ff5aa8', sparks: GOLD },
+  void: { ...sheets('bosses/halcyon_void', 'down', 'level'), glow: '#8a3cff', sparks: VIOLET },
+  rail: { down: art('enemies/mirror_rail'), light: art('enemies/mirror_light'), glow: '#ff5aa8', sparks: CYAN },
+  sweep: { lean: art('enemies/mirror_sweep'), light: art('enemies/mirror_light'), glow: '#ff5aa8', sparks: CYAN },
 };
 const LONG = 48, CHUNK = 8, SLOPES = 24, CAP = 24, SNAP = 0.07, PIECES = 0.05, FLOOR = 452;
 const HULL = 16, NOSE = 6, COLLAR = 6, PAIR = 40, ARRIVE = 0.18, LEAVE = 0.32, LIFT = 16, FALL = [0.62, 1], COMES = 64;
 const burning = new Map(), breaking = [], holding = new Map(), leaving = [];
 const STRIKES = ['short', 'mid', 'long'], CLOSES = 14, rings = new WeakMap();
+let current = null;
 
 function shape(bar) {
-  const kind = bar.rotating ? 'sweep' : bar.mirror ? 'rail' : bar.void ? 'void' : 'rose', odd = (KINDS[kind].wide % 2) / 2;
-  if (bar.rotating) return { kind, x: bar.pivotX / 2, y: bar.pivotY / 2, angle: bar.angle, reach: bar.len / 2 };
-  const at = Math.round(bar.pos / 2 - odd), from = Math.round(bar.from / 2), to = Math.round(bar.to / 2);
+  if (bar.rotating) return { kind: 'sweep', x: bar.pivotX / 2, y: bar.pivotY / 2, angle: bar.angle, reach: bar.len / 2 };
+  const kind = bar.mirror ? 'rail' : bar.void ? 'void' : 'rose', at = Math.round(bar.pos / 2 - (bar.mirror ? 0 : 0.5)), from = Math.round(bar.from / 2), to = Math.round(bar.to / 2);
   const g = bar.orient === 'v' ? { kind, x: at, y: from, to } : { kind, level: true, y: at, from, to, right: bar.to < 540 };
-  g.pod = KINDS[kind].pod;
-  if (g.pod && CRAFT.length) g.crew = crew(g);
+  if (!bar.mirror) g.crew = crew(g);
   return g;
 }
 
-function stage(bar, breath) {
-  if (bar.state === 'fire') return bar.age - bar.warn < SNAP ? ['snap', 0] : ['full', Math.floor((bar.age - bar.warn) * 14) % (breath ? 4 : 3)];
-  const beat = Math.floor(bar.age / 0.09) % (breath ? 4 : 2);
+function stage(bar, crewed) {
+  if (bar.state === 'fire') return bar.age - bar.warn < SNAP ? ['snap', 0] : ['full', Math.floor((bar.age - bar.warn) * 14) % (crewed ? 4 : 3)];
+  const beat = Math.floor(bar.age / 0.09) % (crewed ? 4 : 2);
   return [bar.warn - bar.age < COMMIT ? 'charge' : bar.age < bar.warn * 0.4 ? 'thread' : 'swell', beat];
 }
 
 function leaning(layer, sprite, state, step, g) {
   const rise = Math.sin(g.angle);
-  if (rise < 0.3 || !sprite.length) return;
+  if (rise < 0.3) return;
   const run = Math.cos(g.angle) / rise, lean = Math.round(run * CHUNK), [first] = sprite.tag(state),
     frame = sprite.frames[first + step * (SLOPES + 1) + Math.min(SLOPES, Math.abs(lean))], top = Math.round(g.y),
     rows = Math.min(g.reach * rise, FLOOR - top);
@@ -84,14 +83,13 @@ function leaning(layer, sprite, state, step, g) {
 }
 
 function span(g) {
-  const paired = g.pod && g.to - g.from >= PAIR, lamp = paired ? HULL : 0, blind = g.pod ? COLLAR : 0;
+  const paired = g.crew && g.to - g.from >= PAIR, lamp = paired ? HULL : 0, blind = g.crew ? COLLAR : 0;
   return g.right ? [g.to - blind, g.from + lamp] : [g.from + blind, g.to - lamp];
 }
 
 function lengths(layer, kind, state, step, g) {
   if (g.level) {
     const sprite = kind.level, turn = g.right ? 0 : FLIP, way = g.right ? -1 : 1, [tip, far] = span(g);
-    if (!sprite.length) return;
     const capped = state === 'full' && way * (far - tip) > CAP;
     if (capped) layer.sprite(sprite, sprite.tag('cap')[0] + step, tip, g.y, turn);
     const frame = sprite.frames[sprite.tag(state)[0] + step];
@@ -102,28 +100,27 @@ function lengths(layer, kind, state, step, g) {
     return;
   }
   const sprite = kind.down, end = Math.min(g.to, FLOOR);
-  if (!sprite.length) return;
   const frame = sprite.frames[sprite.tag(state)[0] + step];
   for (let y = g.y; y < end; y += LONG) layer.frame(sprite, y + LONG > end ? crop(frame, 0, 0, sprite.w, end - y) : frame, g.x, y);
-  if (kind.breath && (state === 'snap' || state === 'full')) layer.sprite(sprite, sprite.tag('throat')[0] + step, g.x, g.y);
+  if (g.crew && (state === 'snap' || state === 'full')) layer.sprite(sprite, sprite.tag('throat')[0] + step, g.x, g.y);
 }
 
 function paint(view, g, state, step) {
   const kind = KINDS[g.kind], layer = view.bullets;
   if (g.kind === 'sweep') leaning(layer, kind.lean, state, step, g);
   else lengths(layer, kind, state, step, g);
-  if (g.level || state === 'break' || !kind.light?.length) return;
+  if (state === 'break' || !kind.light) return;
   const hot = state === 'snap' || state === 'full', glint = state === 'thread' ? 0 : state === 'swell' ? 1 : 1 + (step & 1);
   layer.sprite(kind.light, kind.light.tag(hot ? 'flare' : 'mote')[0] + (hot ? Math.floor(view.time * 14) % 3 : glint), g.x, Math.round(g.y));
 }
 
 function crew(g) {
   const long = g.to - g.from, blind = CRAFT.tag('catch')[0];
-  if (!g.level) return [{ first: CRAFT.tag(g.pod + '_down')[0], x: g.x, y: g.y - 1, turn: 0, bx: 0, by: -1, far: Math.min(COMES, g.y + HULL), lamp: true }];
+  if (!g.level) return [{ first: CRAFT.tag(g.kind + '_down')[0], x: g.x, y: g.y - 1, turn: 0, bx: 0, by: -1, far: Math.min(COMES, g.y + HULL), lamp: true }];
   const way = g.right ? -1 : 1, turn = g.right ? 0 : FLIP, paired = long >= PAIR, list = [];
   if (paired)
-    list.push({ first: CRAFT.tag(g.pod + '_level')[0], x: g.right ? g.from + HULL - 1 : g.to - HULL + 1, y: g.y, turn, bx: way, by: 0, far: HULL + 4, lamp: true });
-  list.push({ first: blind, x: g.right ? g.to - 1 : g.from + 1, y: g.y, turn, bx: way, by: 0, far: paired ? long - HULL - 4 : long + 4, hot: g.pod === 'void' ? 4 : 3 });
+    list.push({ first: CRAFT.tag(g.kind + '_level')[0], x: g.right ? g.from + HULL - 1 : g.to - HULL + 1, y: g.y, turn, bx: way, by: 0, far: HULL + 4, lamp: true });
+  list.push({ first: blind, x: g.right ? g.to - 1 : g.from + 1, y: g.y, turn, bx: way, by: 0, far: paired ? long - HULL - 4 : long + 4, hot: g.kind === 'void' ? 4 : 3 });
   return list;
 }
 
@@ -134,13 +131,12 @@ function arming(h, state, time) {
 
 function craft(view, c, frame, noseX, noseY, lift = LIFT, sunk = 0) {
   const x = noseX + c.bx * NOSE, y = noseY + c.by * NOSE;
-  view.sky?.shadow(CRAFT, frame, x, y, lift, c.turn);
-  view.sky?.sink(CRAFT, frame, x, y, sunk, c.turn);
+  view.sky.shadow(CRAFT, frame, x, y, lift, c.turn);
+  view.sky.sink(CRAFT, frame, x, y, sunk, c.turn);
   view.air.whole(CRAFT, frame, x, y, LIT | c.turn);
 }
 
 function posted(view, g, h, state) {
-  if (!g.pod || !CRAFT.length) return;
   const k = clamp(h.age / ARRIVE), fires = h.state === 'fire';
   for (const c of g.crew) {
     const back = Math.round((1 - k) * (1 - k) * c.far), x = c.x + c.bx * back, y = c.y + c.by * back;
@@ -171,18 +167,16 @@ function along(g, k) {
 }
 
 function torn(view, g, power) {
-  const { sky, time } = view;
-  if (!sky) return;
-  const [x0, y0] = along(g, 0), [x1, y1] = along(g, 1), count = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 16), beat = Math.floor(time * 10);
+  const [x0, y0] = along(g, 0), [x1, y1] = along(g, 1), count = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 16), beat = Math.floor(view.time * 10);
   for (let i = 0; i <= count; i++)
-    sky.stirs.add(x0 + ((x1 - x0) * i) / count, y0 + ((y1 - y0) * i) / count, 22 + noise(i, beat) * 10, '#ff0000', power * (0.7 + 0.5 * noise(i + 40, beat)));
+    view.sky.stirs.add(x0 + ((x1 - x0) * i) / count, y0 + ((y1 - y0) * i) / count, 22 + noise(i, beat) * 10, '#ff0000', power * (0.7 + 0.5 * noise(i + 40, beat)));
 }
 
 function strikes(view, g) {
   const kind = KINDS[g.kind], { fx, light, sky, dt } = view, [x0, y0] = along(g, 0), [x1, y1] = along(g, 1),
     long = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / long, uy = (y1 - y0) / long;
   for (let i = 0; i <= 10; i++) light.add(x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10, 46, kind.glow, 0.5);
-  if (sky && fx.random() < dt * 16) {
+  if (g.crew && fx.random() < dt * 16) {
     const [x, y] = along(g, fx.random());
     sky.stirs.flash(x + 5, y + 8, 22, '#00ff00', 0.5, 0.5, true);
   }
@@ -195,7 +189,6 @@ function strikes(view, g) {
 
 function sweeping(h, view, g) {
   const kind = KINDS.sweep, layer = view.bullets, across = (angle, down) => g.x + ((down - g.y) * Math.cos(angle)) / Math.sin(angle);
-  if (!kind.light.length) return;
   const [spark] = kind.light.tag('spark');
   for (let down = Math.round(g.y) + 46, row = 0; down < 440; down += 30, row++) {
     const from = across(h.angle, down), to = across(h.angle1, down);
@@ -207,31 +200,37 @@ function sweeping(h, view, g) {
   }
 }
 
+function gone(live, seen, list) {
+  for (const [id, g] of live) {
+    if (seen.has(id)) continue;
+    live.delete(id);
+    list.push({ g, age: 0, x: 0, y: 0 });
+  }
+}
+
 function lasers(list, view) {
+  if (list !== current) {
+    current = list;
+    for (const known of [burning, holding]) known.clear();
+    breaking.length = leaving.length = 0;
+  }
   const seen = new Set();
   for (const h of list) {
     if (h.kind !== 'laser' || h.state === 'off') continue;
-    const g = shape(h), breath = KINDS[g.kind].breath, [state, step] = stage(h, breath);
+    const g = shape(h), [state, step] = stage(h, g.crew);
     paint(view, g, state, step);
-    posted(view, g, h, state);
-    if (h.rotating) sweeping(h, view, g);
-    if (breath) torn(view, g, h.state === 'fire' ? 0.55 : 0.25 + 0.25 * Math.min(1, h.age / h.warn));
+    if (g.crew) {
+      posted(view, g, h, state);
+      torn(view, g, h.state === 'fire' ? 0.55 : 0.25 + 0.25 * Math.min(1, h.age / h.warn));
+      holding.set(h.id, g);
+    } else if (h.rotating) sweeping(h, view, g);
     seen.add(h.id);
-    if (g.crew) holding.set(h.id, g);
     if (h.state !== 'fire') continue;
     strikes(view, g);
     burning.set(h.id, g);
   }
-  for (const [id, g] of burning) {
-    if (seen.has(id)) continue;
-    burning.delete(id);
-    breaking.push({ g, age: 0 });
-  }
-  for (const [id, g] of holding) {
-    if (seen.has(id)) continue;
-    holding.delete(id);
-    leaving.push({ g, age: 0, x: 0, y: 0 });
-  }
+  gone(burning, seen, breaking);
+  gone(holding, seen, leaving);
   for (let i = breaking.length - 1; i >= 0; i--) {
     const b = breaking[i];
     if (b.age >= PIECES * 3) breaking.splice(i, 1);

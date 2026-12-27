@@ -120,6 +120,16 @@ export const bossFrame = {
       e.fireAt = e.age + (FLAGSHIPS[this.stage].cadence[e.phase - 1] * ACT_ONE_BOSS_PACE_BASE) / (1 + ACT_ONE_BOSS_PACE_K * this.threat);
     }
   },
+  _curtainGaps(e, rest) {
+    e.curtainGap = this._clamp(e.curtainGap + (this._rand() < 0.5 ? -1 : 1) * this._range(40, 80), 70, 230);
+    e.curtainAt = e.age + rest;
+    return [e.curtainGap, e.curtainGap + 240];
+  },
+  _curtain(e, drop, rest) {
+    const gaps = this._curtainGaps(e, rest);
+    for (let x = 18; x <= 522; x += 23) if (gaps.every(g => Math.abs(x - g) > 46)) this._bullet(x, e.y + drop, Math.PI / 2, 170, 'rose', 5);
+    this._event('bossShot', e.x, e.y);
+  },
   _phaseGifts(e) {
     const gifts = this.stage < ACT_TWO_STAGE ? this._actOneRecovery(e, []) : [];
     if (!this.player.shield) gifts.unshift('shield');

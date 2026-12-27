@@ -6,7 +6,8 @@ import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
 import { surge } from './place.js';
 import { along, drawStage } from './stage.js';
-import { BOSS_WARNING_LEAD, bossWarningProgress, interludeProgress } from '../../timeline.js';
+import { bossWarningProgress, interludeProgress } from '../../timeline.js';
+import { BOSS_WARNING_LEAD } from '../../sim/constants.js';
 
 const STAGE = layout('world/sector4');
 const FLAMES = [art('world/sea_fire'), art('world/sea_fire_small')];

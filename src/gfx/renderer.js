@@ -287,10 +287,10 @@ export class Renderer {
     this.stats.calls = batch.calls;
     this.stats.sprites = all.reduce((n, l) => n + l.count, 0);
     this.stats.frames++;
-    this.present(game);
+    this.present();
   }
 
-  present(game) {
+  present() {
     const { screen, view } = this;
     if (--this.boxAge <= 0) this.fit();
     const { x, y } = this.camera;

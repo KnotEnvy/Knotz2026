@@ -156,13 +156,7 @@ export const leviathan = {
         if (this.pickups.some(item => item.salvage && !item.dead)) this._launchScavengers(2, e);
         e.scavAt = e.age + 3.8;
       }
-      if (desperate && e.age >= e.curtainAt) {
-        e.curtainGap = this._clamp(e.curtainGap + (this._rand() < 0.5 ? -1 : 1) * this._range(40, 80), 70, 230);
-        const gaps = [e.curtainGap, e.curtainGap + 240];
-        for (let x = 18; x <= 522; x += 23) if (gaps.every(g => Math.abs(x - g) > 46)) this._bullet(x, e.y + STORM_LINE, Math.PI / 2, 170, 'rose', 5);
-        e.curtainAt = e.age + 0.8;
-        this._event('bossShot', e.x, e.y);
-      }
+      if (desperate && e.age >= e.curtainAt) this._curtain(e, STORM_LINE, 0.8);
     }
   },
   _broadsideRow(e, lo, hi, gap) {

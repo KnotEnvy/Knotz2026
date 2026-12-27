@@ -24,7 +24,7 @@ export const scavengers = {
     count = Math.min(count, SCAVENGER_CAP - live);
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
-      if (flankY != null) {
+      if (flankY !== null) {
         this._enemy('scavenger', side > 0 ? 552 : -12, flankY - i * 40, {
           vx: -side * SCAVENGER_SPEED * 0.8,
           vy: 0,

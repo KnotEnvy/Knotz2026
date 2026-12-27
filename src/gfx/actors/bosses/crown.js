@@ -1,6 +1,6 @@
 import { art } from '../../core/atlas.js';
 import { LIT, WHITE, rgba } from '../../core/batch.js';
-import { clamp } from '../../core/math.js';
+import { clamp, ease } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, muzzle, smoulder, splash } from '../../fx/combat.js';
 import { FOAM, SMOKE, VIOLET } from '../../fx/effects.js';
@@ -17,11 +17,7 @@ const TIPS = [0, 36, 72, 108, 144, 180, 216, 252, 288, 324], DYING = { age: 99, 
 
 let king = null;
 
-function court(b) {
-  if (king?.id !== b.id)
-    king = muster(b, { lid: 1, awake: false, breached: false, out: 0, gate: null, lance: null, tines: SIDES.map(side => ({ side, x: 0, y: 0, frame: 0 })) });
-  return king;
-}
+const court = () => ({ lid: 1, awake: false, breached: false, out: 0, gate: null, lance: null, tines: SIDES.map(side => ({ side, x: 0, y: 0, frame: 0 })) });
 
 function eyes(s, b, view, x, y, eye, hot = 0) {
   const { air, light } = view, l = b.lance, age = b.age, p = view.game.player;
@@ -192,8 +188,8 @@ function sheds(view, x, y, lift, power) {
 }
 
 actor('boss:THE CROWN', (b, view) => {
-  const s = court(b), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
-  const up = clamp((b.age - BREACH) / (ARRIVE - BREACH)), lift = Math.round(LIFT * up * up * (3 - 2 * up)), eye = spot(HULL, x, y, 'eye');
+  const s = (king = muster(b, court)), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
+  const up = clamp((b.age - BREACH) / (ARRIVE - BREACH)), lift = Math.round(LIFT * ease(up)), eye = spot(HULL, x, y, 'eye');
   while (s.phase < b.phase) turned(s, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y, eye);
   if (b.age < BREACH) {

@@ -10,8 +10,7 @@ const ESCORT_BERTHS = {
   wraith: [[54, 20], [50, 54], [24, 72]],
 };
 const ORBIT_RADIUS = 46;
-export const ORBITAL_COOL = 0.6,
-  GHOST_REST = 2.6;
+export const ORBITAL_COOL = 0.6, GHOST_REST = 2.6;
 const ORBITALS_SHOWN = 6;
 const BOLTS = [[2, 30, 25], [3, 22, 14], [4, 14, 7], [5, 10, 4], [3, 10, 2], [2, 8, 0]];
 const CRESCENTS = [[2, 38, 25], [3, 24, 14], [4, 13, 5], [3, 13, 3], [2, 13, 0]], RAILS = [[2, 24, 14], [3, 12, 6], [2, 18, 3], [1, 0, 0]];

@@ -1,6 +1,6 @@
 import { SECTORS as BOOK, STAGES } from '../campaign.js';
 import { ACT_TWO_STAGE, CAMPAIGN_STAGES } from '../game.js';
-import { BOSS_WARNING_LEAD } from '../timeline.js';
+import { BOSS_WARNING_LEAD } from '../sim/constants.js';
 import { MANIFEST } from './manifest.js';
 import { amp } from './mixer.js';
 

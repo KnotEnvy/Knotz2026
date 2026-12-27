@@ -1,5 +1,7 @@
 export const clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v));
 export const TAU = Math.PI * 2;
+export const ease = k => k * k * (3 - 2 * k);
+export const octant = (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
 export const settle = k => 1 - (1 - clamp(k)) ** 3;
 export const wrap = (v, n) => ((v % n) + n) % n;
 

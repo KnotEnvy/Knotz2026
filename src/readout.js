@@ -154,7 +154,7 @@ export class Readout {
       for (const event of game.events) this.hear(event, game);
     }
     if (!this.since) this.open(game);
-    this.watchHull(game, p, dt);
+    this.watchHull(p, dt);
     this.watchStores(p);
     this.salvage = game.pickups.reduce((n, item) => n + (item.salvage && !item.dead ? 1 : 0), 0);
     this.signal = this.describe(game);
@@ -169,7 +169,7 @@ export class Readout {
     this.since = { score: game.score, grazes, hits: hitsTaken, time: game.time };
   }
 
-  watchHull(game, p, dt) {
+  watchHull(p, dt) {
     if (p.lives === this.lives && p.hp < this.hull) {
       this.hurt = this.hull - p.hp;
       this.hurtFor = 0.4;
