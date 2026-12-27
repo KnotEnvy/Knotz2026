@@ -24,7 +24,6 @@ export const CUES = {
   'ui.resume': { level: -18, bus: 'ui', max: 1 },
   'ui.open': { level: -21, bus: 'ui', max: 1 },
   'ui.close': { level: -21, bus: 'ui', max: 1 },
-  'ui.skip': { level: -21, bus: 'ui', max: 1 },
   'ui.launch': { level: -14, bus: 'ui', max: 1, duck: { music: [-6, 0.8, 0.4] } },
 
   ...Object.fromEntries(

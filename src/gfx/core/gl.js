@@ -20,6 +20,9 @@ export class Gpu {
   reset() {
     const gl = this.gl;
     this.programs.length = 0;
+    this.bound = [];
+    this.current = this.vao = this.mixed = null;
+    this.unit = -1;
     this.empty = gl.createVertexArray();
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
@@ -66,33 +69,46 @@ export class Gpu {
         program.u[name.replace('[0]', '')] = gl.getUniformLocation(program.id, name);
       }
       gl.useProgram(program.id);
+      this.current = program;
       program.samplers.forEach((sampler, unit) => gl.uniform1i(program.u[sampler] ?? null, unit));
       program.ready = true;
     }
   }
 
   use(program, ...textures) {
-    const gl = this.gl;
-    gl.useProgram(program.id);
-    for (let i = 0; i < textures.length; i++) {
-      gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(textures[i].layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, textures[i].id);
+    if (this.current !== program) {
+      this.gl.useProgram(program.id);
+      this.current = program;
     }
+    for (let i = 0; i < textures.length; i++) this.bind(i, textures[i]);
     return program.u;
   }
 
-  texture(w, h, { data = null, layers = 0, linear = false, repeat = false } = {}) {
-    const gl = this.gl, id = gl.createTexture(), kind = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(kind, id);
+  bind(unit, texture) {
+    if (this.bound[unit] === texture.id) return;
+    const gl = this.gl;
+    if (this.unit !== unit) gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(texture.layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, texture.id);
+    this.unit = unit;
+    this.bound[unit] = texture.id;
+  }
+
+  attributes(vao) {
+    if (this.vao === vao) return;
+    this.gl.bindVertexArray(vao);
+    this.vao = vao;
+  }
+
+  texture(w, h, { data = null, layers = 0, linear = false } = {}) {
+    const gl = this.gl, id = gl.createTexture(), kind = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, texture = { id, w, h, layers };
+    this.bind(0, texture);
     if (layers) gl.texStorage3D(kind, 1, gl.RGBA8, w, h, layers);
     else gl.texStorage2D(kind, 1, gl.RGBA8, w, h);
-    const filter = linear ? gl.LINEAR : gl.NEAREST, wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    const filter = linear ? gl.LINEAR : gl.NEAREST;
     gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, filter);
-    gl.texParameteri(kind, gl.TEXTURE_WRAP_S, wrap);
-    gl.texParameteri(kind, gl.TEXTURE_WRAP_T, wrap);
-    const texture = { id, w, h, layers };
+    gl.texParameteri(kind, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(kind, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (data) {
       if (layers) data.forEach((d, i) => gl.texSubImage3D(kind, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, d));
       else gl.texSubImage2D(kind, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -102,8 +118,7 @@ export class Gpu {
 
   leaf(texture, layer, image) {
     const gl = this.gl;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture.id);
+    this.bind(0, texture);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, texture.w, texture.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, image);
   }
 
@@ -143,7 +158,9 @@ export class Gpu {
   }
 
   blend(mode) {
+    if (mode === this.mixed) return;
     const gl = this.gl;
+    this.mixed = mode;
     if (mode === 'none') {
       gl.disable(gl.BLEND);
       return;
@@ -155,7 +172,7 @@ export class Gpu {
   }
 
   fill() {
-    this.gl.bindVertexArray(this.empty);
+    this.attributes(this.empty);
     this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
   }
 }

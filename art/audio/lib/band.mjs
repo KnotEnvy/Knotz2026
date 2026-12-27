@@ -64,14 +64,14 @@ export class Band {
     if (Array.isArray(sound)) mixStereo(bus, sound, at, g); else mixPan(bus, sound, at, g, pan);
   }
   human(ms = 5) { return this.r.gauss() * ms / 1000; }
-  drums(name, startBar, rows, { swing = 0, gain = 1, loose = 3 } = {}) {
+  drums(name, startBar, rows) {
     const beat = this.beat;
     for (const [kind, text] of Object.entries(rows)) {
       const hits = text.replace(/[\s|]/g, ''), triple = hits.length === 12, step = beat / (triple ? 3 : 4);
       for (let i = 0; i < hits.length; i++) {
         const v = HIT[hits[i]]; if (!v) continue;
-        const vel = clamp(v * (triple ? LILT[i % 3] : ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i % 2 ? swing * step : 0) + (i ? this.human(loose) : 0);
-        this.put(name, drum(kind, vel, this.serial++), Math.max(0, t), (0.2 + 0.8 * vel) * gain, DRUM_PAN[kind] || 0);
+        const vel = clamp(v * (triple ? LILT[i % 3] : ACCENT[kind]?.[i % 4] ?? 1) * (0.97 + 0.06 * Math.sin(startBar * 1.7 + i * 0.4)) * (1 + this.r.gauss() * 0.085), 0.12, 1), t = this.t(this.bar(startBar)) + i * step + (i ? this.human(3) : 0);
+        this.put(name, drum(kind, vel, this.serial++), Math.max(0, t), 0.2 + 0.8 * vel, DRUM_PAN[kind] || 0);
         if (name === this.kickTrack && (kind === 'k')) this.kicks.push(Math.max(0, t));
       }
     }
@@ -85,12 +85,12 @@ export class Band {
     this.each(notes, startBar, (n, t, d) => this.put(name, pluck({ f: hz(n.p), dur: d * (o.hold ?? 0.92), v: n.v, r: this.r, bright: o.bright ?? 0.6, decay: 3.2, pick: 0.21, mute: o.mute || 0, release: 0.035 }), Math.max(0, t + this.human(3)), n.v));
   }
   sub(name, startBar, notes, o = {}) { this.each(notes, startBar, (n, t, d) => this.put(name, bassSynth({ p: n.p, dur: d * (o.hold ?? 0.9), v: n.v, r: this.r, ...o }), t)); }
-  power(name, startBar, hits, { mute = 0.8, bright = 0.62, sides = 2 } = {}) {
-    for (let side = 0; side < sides; side++) {
+  power(name, startBar, hits) {
+    for (let side = 0; side < 2; side++) {
       const track = name + (side ? 'R' : 'L');
       for (const h of hits) {
         const t = this.t(this.bar(startBar) + h.b) + Math.max(-0.004, this.human(4)) + (side ? 0.006 : 0), dur = h.d * this.beat, tones = h.tones || [0, 7, 12];
-        tones.forEach((k, i) => this.put(track, pluck({ f: hz(h.p + k) * (1 + this.r.gauss() * 0.0011), dur, v: h.v, r: this.r, bright: h.m ? 0.42 : bright, decay: 5, pick: 0.09 + 0.05 * side, mute: h.m ? mute : 0, release: h.m ? 0.012 : 0.03 }), Math.max(0, t + i * (h.m ? 0.001 : 0.0045)), 0.4 * h.v, side ? 0.9 : -0.9));
+        tones.forEach((k, i) => this.put(track, pluck({ f: hz(h.p + k) * (1 + this.r.gauss() * 0.0011), dur, v: h.v, r: this.r, bright: h.m ? 0.42 : 0.62, decay: 5, pick: 0.09 + 0.05 * side, mute: h.m ? 0.8 : 0, release: h.m ? 0.012 : 0.03 }), Math.max(0, t + i * (h.m ? 0.001 : 0.0045)), 0.4 * h.v, side ? 0.9 : -0.9));
       }
     }
   }

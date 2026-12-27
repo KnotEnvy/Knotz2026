@@ -58,7 +58,7 @@ const seen = new WeakMap();
 const stage = (lead, span) => (lead < span * 0.3 ? 2 : lead < span * 0.65 ? 1 : 0);
 const span = dy => (dy >= SPRING ? HALF : SPRING - dy < REACH ? Math.sqrt(REACH * REACH - (SPRING - dy) ** 2) - ARC : -1);
 
-function within(layer, sprite, index, x, y, gx, gy, { flags = 0, tint = WHITE, flash = 0, alpha = 255, top = TOP, bottom = SILL } = {}) {
+function within(layer, sprite, index, x, y, gx, gy, { flags = 0, tint = WHITE, flash = 0, top = TOP, bottom = SILL } = {}) {
   const f = sprite.frames[index];
   if (!f || f.page < 0) return;
   const left = x - sprite.px + f.ox, up = y - sprite.py + f.oy;
@@ -67,7 +67,7 @@ function within(layer, sprite, index, x, y, gx, gy, { flags = 0, tint = WHITE, f
     if (dy < top || tall <= 0) continue;
     const half = Math.floor(Math.min(span(dy), span(dy + tall - 1))), x0 = Math.max(left, gx - half),
       x1 = Math.min(left + f.w, gx + half);
-    if (x1 > x0) layer.put(x0, up + row, x1 - x0, tall, f.page, f.u + x0 - left, f.v + row, flags, alpha, tint, flash);
+    if (x1 > x0) layer.put(x0, up + row, x1 - x0, tall, f.page, f.u + x0 - left, f.v + row, flags, 255, tint, flash);
   }
 }
 

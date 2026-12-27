@@ -3,15 +3,15 @@ import { gesture } from '../lib/perform.mjs';
 import { BRASS } from './winds.mjs';
 import { SECTION } from './strings.mjs';
 
-export function leadVoice(notes, seconds, { r, cutoff = 520, open = 3400, sub = 0.35, pulse = 0.38, res = 0.24, edge = 1 } = {}) {
+export function leadVoice(notes, seconds, { r, cutoff = 520, open = 3400, sub = 0.35 }) {
   const n = secs(seconds), out = [new Float32Array(n), new Float32Array(n)], g = gesture(notes, seconds, r, { attack: 0.007, release: 0.06 });
   for (let c = 0; c < 2; c++) {
     const a = new Osc(r()), b = new Osc(r()), d = new Osc(r()), s = new Osc(r()), lad = new Ladder(), drift = new Drift(r, 1.3, 0.05), breath = new Svf(), side = c ? 1 : -1;
     for (let i = 0; i < n; i++) {
       const amp = g.level[i]; if (amp < 0.0003) continue;
-      const age = g.onset[i], f = hz(g.pitch[i] + drift.step()), wide = 1 + side * 0.0026 * Math.min(1, age / 0.3), x = a.saw(f * wide) * 0.5 + b.saw(f / wide * 1.0006) * 0.36 + d.pulse(f, 0.22 + 0.16 * Math.min(1, age)) * 0.2 * edge + s.pulse(f * 0.5, pulse) * sub * 0.45;
+      const age = g.onset[i], f = hz(g.pitch[i] + drift.step()), wide = 1 + side * 0.0026 * Math.min(1, age / 0.3), x = a.saw(f * wide) * 0.5 + b.saw(f / wide * 1.0006) * 0.36 + d.pulse(f, 0.22 + 0.16 * Math.min(1, age)) * 0.2 + s.pulse(f * 0.5, 0.38) * sub * 0.45;
       const air = breath.lp(r.bi(), 2600, 0.2) * (0.05 * exp(age, 0.03) + 0.008);
-      out[c][i] = lad.step(x * (1 + 0.7 * amp) + air, cutoff + f * 0.9 + open * Math.pow(amp, 1.9) * (0.62 + 0.55 * exp(age, 0.11)), res) * amp;
+      out[c][i] = lad.step(x * (1 + 0.7 * amp) + air, cutoff + f * 0.9 + open * Math.pow(amp, 1.9) * (0.62 + 0.55 * exp(age, 0.11)), 0.24) * amp;
     }
     saturate(out[c], 1.9, 0.12); eq(out[c], ['hp', 150, 0.7], ['pk', 720, 0.9, 2.5], ['pk', 1450, 1.1, 2], ['pk', 3000, 0.8, -3], ['lp', 5600, 0.6]);
   }

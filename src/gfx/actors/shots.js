@@ -64,18 +64,32 @@ function returned(s, x, y, view) {
 const DRAW = { shot: main, lance: main, pierce: main, missile: rocket, sidewinder: rocket, torpedo: rocket, reflect: returned },
   SUPPORT = small(AZURE, DEEP);
 
-let flown = new Map(), spare = new Map();
+const HEAVY = new Set(['missile', 'torpedo', 'sidewinder']);
+const flown = new Map();
+let round = 0;
+const strike = (x, y, heavy) => strikes.add(Math.round(x / 2), Math.round(y / 2), heavy ? 15 : 10);
 function landed(list, dt) {
   strikes.step(dt);
-  spare.clear();
+  round++;
   for (const s of list) {
-    const was = flown.get(s), hits = s.hitIds?.length || 0, heavy = s.kind === 'missile' || s.kind === 'torpedo' || s.kind === 'sidewinder';
-    if (was && (s.dead || hits > was.hits)) strikes.add(Math.round(s.x / 2), Math.round(s.y / 2), heavy ? 15 : 10);
-    if (!s.dead) spare.set(s, { x: s.x + s.vx * dt, y: s.y + s.vy * dt, hits, heavy });
-    flown.delete(s);
+    const hits = s.hitIds?.length || 0;
+    let was = flown.get(s);
+    if (was && (s.dead || hits > was.hits)) strike(s.x, s.y, was.heavy);
+    if (s.dead) {
+      if (was) flown.delete(s);
+      continue;
+    }
+    if (!was) flown.set(s, (was = { heavy: HEAVY.has(s.kind) }));
+    was.x = s.x + s.vx * dt;
+    was.y = s.y + s.vy * dt;
+    was.hits = hits;
+    was.round = round;
   }
-  for (const [, was] of flown) strikes.add(Math.round(was.x / 2), Math.round(was.y / 2), was.heavy ? 15 : 10);
-  [flown, spare] = [spare, flown];
+  for (const [s, was] of flown)
+    if (was.round !== round) {
+      strike(was.x, was.y, was.heavy);
+      flown.delete(s);
+    }
 }
 
 actor('shots', (list, view) => {

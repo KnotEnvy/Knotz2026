@@ -90,7 +90,6 @@ export class Flight {
     else if (this.outro) this.close(dt, elapsed, tapped);
     else this.fly(dt, tapped);
     audio.update(game, dt);
-    game.audioState = audio.state;
     if (this.finished) {
       game.events = [];
       this.finished = false;

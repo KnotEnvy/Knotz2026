@@ -3,16 +3,17 @@ import { LIT, crop } from '../core/batch.js';
 const FLOCK = [[0, 0], [-13, 9], [12, 13], [-24, 21], [22, 27], [-3, 24]];
 const BOTTOM = 450;
 
-export function* along(list, loop, scroll, reach) {
-  const span = loop ? loop[1] - loop[0] : 0;
+export function along(list, loop, scroll, reach) {
+  const span = loop ? loop[1] - loop[0] : 0, found = [];
   for (const item of list) {
     const base = BOTTOM + scroll - item.y, room = reach(item);
     const last = span && item.y >= loop[0] ? Math.floor((base + room) / span) : 0;
     for (let lap = span ? Math.max(0, Math.min(last, Math.ceil((base - BOTTOM - room) / span))) : 0; lap <= last; lap++) {
       const y = base - lap * span;
-      if (y > -room && y < BOTTOM + room) yield { item, y, lap };
+      if (y > -room && y < BOTTOM + room) found.push({ item, y, lap });
     }
   }
+  return found;
 }
 
 const tall = piece => (piece.sprite.h >> 1) + 12;

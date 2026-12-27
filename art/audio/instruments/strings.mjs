@@ -26,24 +26,25 @@ export function pluck({ f, dur, v = 0.8, r, bright = 0.6, decay = 3, pick = 0.13
   return fadeEdges(out, 0, 0.01);
 }
 
-export function legatoString(notes, seconds, { r, vibrato = 0.0055, rate = 5.4, sustain = 9 } = {}) {
+const VIBRATO = 0.0055;
+export function legatoString(notes, seconds, { r }) {
   const n = secs(seconds), out = new Float32Array(n), size = 2048, line = new Float32Array(size), lp = new OnePole(4200);
   const drift = new Drift(r, 3, 0.0012);
   let w = 0, last = 0, f = notes.length ? hz(notes[0].p) : 220, at = 0, held = 0, burst = 0, gate = 0, dc = 0, target = f, vibPhase = 0, start = 0, vel = 1, exSeed = 1;
-  let glide = 0.0009, bend = 0, bendTime = 0.1, depth = vibrato, delay = 0.17, drop = 0;
+  let glide = 0.0009, bend = 0, bendTime = 0.1, depth = VIBRATO, delay = 0.17, drop = 0;
   for (let i = 0; i < n; i++) {
     const t = i / SR;
     while (at < notes.length && t >= notes[at].t) {
       const note = notes[at], legato = at > 0 && !note.tongue && note.t - (notes[at - 1].t + notes[at - 1].d) < 0.03 && !note.pick;
       target = hz(note.p); vel = note.v ?? 0.9; start = note.t; held = note.t + note.d;
-      bend = note.bend || 0; bendTime = note.bendTime || 0.1; depth = note.vib ? note.vib / 12 * 0.6931 : vibrato; delay = note.vibDelay ?? 0.17; drop = note.fall || 0;
+      bend = note.bend || 0; bendTime = note.bendTime || 0.1; depth = note.vib ? note.vib / 12 * 0.6931 : VIBRATO; delay = note.vibDelay ?? 0.17; drop = note.fall || 0;
       glide = note.glide > 0.018 && legato ? 1 - Math.exp(-1 / (note.glide * SR)) : note.slide ? 1 - Math.exp(-1 / (note.slide * SR)) : legato ? 1 - Math.exp(-1 / (0.007 * SR)) : 1;
       if (note.scoop && !note.bend) { f = target * Math.pow(2, -note.scoop / 12); glide = 1 - Math.exp(-1 / (0.045 * SR)); }
       burst = legato ? Math.round(SR / target * 0.6) : Math.round(SR / target * 1.6); exSeed = legato ? 0.35 : 1; at++;
     }
     f += glide * (target - f);
     const age = t - start, vib = clamp((age - delay) / 0.3, 0, 1), u = clamp(age / (bendTime * 1.6), 0, 1), left = held - t, tilt = bend * (1 - u * u * (3 - 2 * u)) - (drop && left < 0.12 ? drop * clamp((0.12 - left) / 0.2, 0, 1) : 0);
-    vibPhase += rate * (1 + 0.05 * Math.sin(t * 1.7)) / SR;
+    vibPhase += 5.4 * (1 + 0.05 * Math.sin(t * 1.7)) / SR;
     const pitch = f * Math.pow(2, tilt / 12) * (1 + depth * vib * Math.sin(TAU * vibPhase) + drift.step());
     const damp = 0.24, d = SR / pitch - damp;
     let p = w - d; while (p < 0) p += size;
@@ -52,7 +53,7 @@ export function legatoString(notes, seconds, { r, vibrato = 0.0055, rate = 5.4, 
     const s = (1 - damp) * y + damp * last; last = y;
     gate += ((t < held ? 1 : 0) - gate) * (t < held ? 1 : 0.0011);
     let x = 0; if (burst-- > 0) x = lp.step(r.bi()) * vel * exSeed * 1.6;
-    const loop = Math.pow(0.001, 1 / (pitch * (t < held ? sustain : 0.08)));
+    const loop = Math.pow(0.001, 1 / (pitch * (t < held ? 9 : 0.08)));
     const feed = t < held ? 0.012 * Math.tanh(y * 3) * vib : 0;
     const q = Math.tanh((s * loop + x + feed) * 0.7) / 0.7;
     line[w] = q; w = (w + 1) % size; dc += 0.0008 * (q - dc); out[i] = q - dc;
@@ -60,12 +61,12 @@ export function legatoString(notes, seconds, { r, vibrato = 0.0055, rate = 5.4, 
   return out;
 }
 
-export function amp(buf, { gain = 28, tone = 0.5, low = 110, level = 0.55, tight = 0.7, cab = 'closed' } = {}) {
+export function amp(buf, { gain = 28, tone = 0.5, low = 110, level = 0.55, tight = 0.7 } = {}) {
   eq(buf, ['hp', low, 0.7], ['pk', 760, 0.7, 5 * tight], ['hs', 3800, 0.7, -4]);
   oversampled(buf, x => { const y = x * gain; return y >= 0 ? Math.tanh(y) : Math.tanh(y * 0.72 - 0.0) * 0.92; }, 2);
   eq(buf, ['hp', 70, 0.7], ['lp', 7200, 0.6]);
   oversampled(buf, x => { const y = x * 2.1 + 0.18; return Math.tanh(y) - 0.178; }, 2);
-  eq(buf, ['hp', 82, 0.8], ['pk', 125, 1.1, cab === 'closed' ? 3.5 : 0.5], ['pk', 430, 0.9, -4.5], ['pk', 1250, 1, 1 + tone * 2], ['pk', 2500, 1.1, 1.5 + tone * 3], ['pk', 3700, 2.4, -5], ['lp', 4700 + tone * 900, 0.9], ['lp', 5600 + tone * 900, 0.6]);
+  eq(buf, ['hp', 82, 0.8], ['pk', 125, 1.1, 3.5], ['pk', 430, 0.9, -4.5], ['pk', 1250, 1, 1 + tone * 2], ['pk', 2500, 1.1, 1.5 + tone * 3], ['pk', 3700, 2.4, -5], ['lp', 4700 + tone * 900, 0.9], ['lp', 5600 + tone * 900, 0.6]);
   const n = buf.length, src = Float32Array.from(buf);
   for (const [d, g] of [[17, 0.2], [41, -0.16], [73, 0.11], [131, -0.07]]) for (let i = d; i < n; i++) buf[i] += src[i - d] * g;
   for (let i = 0; i < n; i++) buf[i] *= level;

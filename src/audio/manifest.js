@@ -318,7 +318,6 @@ export const MANIFEST = {
   "ui.resume": {"file":"sfx-ui","takes":[[2.623333,0.55,12.85]]},
   "ui.open": {"file":"sfx-ui","takes":[[3.206667,0.4,13.67]]},
   "ui.close": {"file":"sfx-ui","takes":[[3.64,0.35,15.16]]},
-  "ui.skip": {"file":"sfx-ui","takes":[[4.02,0.35,10.37]]},
   "stamp": {"file":"sfx-ui","takes":[[4.4,0.36,17.85],[4.79,0.36,14.61]]},
   "ui.launch": {"file":"sfx-ui-wide","takes":[[0.2,2.3,7.58]]},
   "signal": {"file":"sfx-ui-wide","takes":[[2.53,2.9,9.79]]},

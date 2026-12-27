@@ -228,7 +228,7 @@ const WAVES = {
     return [wake[1], boat];
   },
   ambush() {
-    for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, { out });
+    for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, out);
   },
   traffic(s) {
     const squad = this._newSquad(), up = this._courseFile('scout', 'chase', 1, 5, { squad, wait: 1.1, fireAt: 2 });

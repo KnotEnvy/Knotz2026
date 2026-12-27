@@ -277,13 +277,13 @@ export function sweepFilter(buf, kind, fn, res = 0.2) {
   return buf;
 }
 
-export function punchUp(chans, { amount = 0.6, ceiling = 7, fast = 0.0012, slow = 0.022, release = 0.07, hp = 60 } = {}) {
-  const a = 1 - Math.exp(-1 / (fast * SR)), b = 1 - Math.exp(-1 / (slow * SR)), c = 1 - Math.exp(-1 / (release * SR)), side = chans.map(() => new Biquad('hp', hp)); let quick = 0, lazy = 0, gain = 0;
+export function punchUp(chans, { amount }) {
+  const a = 1 - Math.exp(-1 / (0.0012 * SR)), b = 1 - Math.exp(-1 / (0.022 * SR)), c = 1 - Math.exp(-1 / (0.07 * SR)), side = chans.map(() => new Biquad('hp', 60)); let quick = 0, lazy = 0, gain = 0;
   const smooth = 1 - Math.exp(-1 / (0.0016 * SR));
   for (let i = 0; i < chans[0].length; i++) {
     let p = 0; for (let k = 0; k < chans.length; k++) p = Math.max(p, Math.abs(side[k].step(chans[k][i])));
     quick += (p > quick ? a : c) * (p - quick); lazy += (p > lazy ? b : c) * (p - lazy);
-    gain += smooth * (Math.min(ceiling, amount * 20 * Math.log10((quick + 1e-4) / (lazy + 1e-4))) - gain); const g = 10 ** (gain / 20); for (const x of chans) x[i] *= g;
+    gain += smooth * (Math.min(7, amount * 20 * Math.log10((quick + 1e-4) / (lazy + 1e-4))) - gain); const g = 10 ** (gain / 20); for (const x of chans) x[i] *= g;
   }
   return chans;
 }

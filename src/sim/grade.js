@@ -7,7 +7,7 @@ const GRADES = [[90, 'S'], [78, 'A'], [60, 'B'], [34, 'C']];
 
 const share = (have, full) => Math.min(1, have / full);
 
-export function meritOf(s) {
+function meritOf(s) {
   const won = s.outcome === 'victory', sectors = s.practiceStage ? 1 : s.stage;
   const cleared = won ? 1 : s.practiceStage ? 0 : s.bossesDefeated / CAMPAIGN_STAGES;
   const score = s.practiceStage ? cleared : share(s.score, FULL_SCORE[s.stage - 1]);

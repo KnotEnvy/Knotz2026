@@ -92,30 +92,29 @@ function readTap(buf, w, d) {
   const i = Math.floor(p), f = p - i;
   return buf[i % n] * (1 - f) + buf[(i + 1) % n] * f;
 }
-export function chorus(input, { depth = 0.0024, rate = 0.55, base = 0.009, mix = 0.5, voices = 2 } = {}) {
+export function chorus(input, { depth = 0.0024, mix }) {
   const src = Array.isArray(input) ? input : [input, input], n = src[0].length, out = [new Float32Array(n), new Float32Array(n)];
   for (let c = 0; c < 2; c++) {
     const line = new Float32Array(secs(0.05));
     for (let i = 0; i < n; i++) {
       const w = i % line.length; line[w] = src[c][i];
       let y = 0;
-      for (let v = 0; v < voices; v++) y += readTap(line, w, (base + v * 0.0031 + depth * Math.sin(TAU * (rate * (1 + v * 0.17) * i / SR + c * 0.25 + v * 0.31))) * SR);
-      out[c][i] = src[c][i] * (1 - mix * 0.5) + y / voices * mix;
+      for (let v = 0; v < 2; v++) y += readTap(line, w, (0.009 + v * 0.0031 + depth * Math.sin(TAU * (0.55 * (1 + v * 0.17) * i / SR + c * 0.25 + v * 0.31))) * SR);
+      out[c][i] = src[c][i] * (1 - mix * 0.5) + y / 2 * mix;
     }
   }
   return out;
 }
-export function echo(input, { time = 0.3, feedback = 0.35, low = 3800, high = 220, ping = 1, mix = 1, wobble = 0.0004 } = {}) {
+export function echo(input, { time, feedback, low, high }) {
   const src = Array.isArray(input) ? input : [input, input], n = src[0].length, d = time * SR, size = Math.ceil(d + 400);
   const a = new Float32Array(size), b = new Float32Array(size), out = [new Float32Array(n), new Float32Array(n)];
   const fl = [new Biquad('lp', low), new Biquad('lp', low)], fh = [new Biquad('hp', high), new Biquad('hp', high)];
   for (let i = 0; i < n; i++) {
-    const w = i % size, m = d + wobble * SR * Math.sin(TAU * 0.4 * i / SR);
+    const w = i % size, m = d + 0.0004 * SR * Math.sin(TAU * 0.4 * i / SR);
     const l = readTap(a, w, m), r = readTap(b, w, m);
-    a[w] = fh[0].step(fl[0].step((ping ? (src[0][i] + src[1][i]) * 0.5 : src[0][i]) + (ping ? r : l) * feedback));
-    b[w] = fh[1].step(fl[1].step((ping ? 0 : src[1][i]) + (ping ? l : r) * feedback));
-    if (ping) b[w] += 0;
-    out[0][i] = l * mix; out[1][i] = r * mix;
+    a[w] = fh[0].step(fl[0].step((src[0][i] + src[1][i]) * 0.5 + r * feedback));
+    b[w] = fh[1].step(fl[1].step(l * feedback));
+    out[0][i] = l; out[1][i] = r;
   }
   return out;
 }

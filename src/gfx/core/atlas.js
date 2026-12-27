@@ -123,12 +123,10 @@ function fill(sprite, source, group) {
 }
 
 function coastline({ left, top, cols, rows, cells, sides }) {
-  const packed = Uint8Array.from(atob(cells), c => c.charCodeAt(0)),
+  const packed = atob(cells), land = new Uint8Array(cols * rows),
     pairs = flat => Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2], flat[i * 2 + 1]]);
-  return {
-    shoreline: sides.map(pairs),
-    solid: { left, top, cols, rows, cells: Uint8Array.from({ length: cols * rows }, (_, i) => (packed[i >> 3] >> (i & 7)) & 1) },
-  };
+  for (let i = 0; i < land.length; i++) land[i] = (packed.charCodeAt(i >> 3) >> (i & 7)) & 1;
+  return { shoreline: sides.map(pairs), solid: { left, top, cols, rows, cells: land } };
 }
 
 const wait = seconds => new Promise(done => setTimeout(done, seconds * 1000));
@@ -223,20 +221,24 @@ export class Atlas {
     group.state = 'opening';
     const loaded = await this.fetch(group), coast = loaded.at(-1);
     if (group.turn !== turn) return;
-    const images = await Promise.all(loaded.slice(0, -1).map(blob => createImageBitmap(blob, OPEN)));
-    if (group.turn !== turn) {
-      for (const image of images) image.close();
-      return;
-    }
     if (coast && !group.charted)
       for (const [name, shore] of Object.entries(JSON.parse(coast))) Object.assign(wanted.get(name) || {}, coastline(shore));
     group.charted = true;
+    const images = [];
     Object.assign(group, { images, state: 'landing', landed: 0 });
+    for (const blob of loaded.slice(0, -1)) {
+      const image = await createImageBitmap(blob, OPEN);
+      if (group.turn !== turn) {
+        image.close();
+        return;
+      }
+      images.push(image);
+    }
   }
 
   step() {
     for (const group of this.groups.values()) {
-      if (group.state !== 'landing' || [...this.groups.values()].some(other => other !== group && other.unit === group.unit && other.texture))
+      if (!group.images?.[group.landed] || [...this.groups.values()].some(other => other !== group && other.unit === group.unit && other.texture))
         continue;
       this.land(group);
       return true;

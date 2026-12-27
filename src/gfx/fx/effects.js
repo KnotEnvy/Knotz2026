@@ -52,7 +52,17 @@ export class Effects {
 
   particle(x, y, vx, vy, life, ramp, { size = 1, drag = 1.5, fall = 0, sea = false } = {}) {
     const i = (this.count < PARTICLES ? this.count++ : (this.cursor = (this.cursor + 1) % PARTICLES)) * FIELDS;
-    this.p.set([x, y, vx, vy, life, life, ramp, size, drag, fall, sea ? 1 : 0], i);
+    const { p } = this;
+    p[i] = x;
+    p[i + 1] = y;
+    p[i + 2] = vx;
+    p[i + 3] = vy;
+    p[i + 4] = p[i + 5] = life;
+    p[i + 6] = ramp;
+    p[i + 7] = size;
+    p[i + 8] = drag;
+    p[i + 9] = fall;
+    p[i + 10] = sea ? 1 : 0;
   }
 
   burst(x, y, count, speed, life, ramp, options) {

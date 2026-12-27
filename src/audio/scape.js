@@ -5,6 +5,7 @@ import { panOf } from './voices.js';
 const PLACES = { 1: 'reef', 2: 'harbour', 3: 'maelstrom', 4: 'swell', 5: 'foundry', 6: 'orbit' }, LAIRS = { 2: 'furnace' }, POURS = { 2: 'downpour' };
 const TRIM = { orbit: -2 }, CARD = { reef: -22, harbour: -19, maelstrom: -19, swell: -21.5, foundry: -18, orbit: -21 };
 const SHIP = { kestrel: 1, manta: 0.8, wraith: 1.2 };
+const EVERYWHERE = [...new Set(Object.values(PLACES))], LAIR = [...new Set(Object.values(LAIRS))], RAIN = Object.entries(POURS).map(([stage, name]) => [Number(stage), name]);
 export const placeFiles = (stage, boss = false) =>
   [PLACES[stage], POURS[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
 
@@ -57,11 +58,11 @@ export class Scape {
       calm = !s.boss && s.warning < 0 && (s.interlude >= 0 || (s.enemies < 3 && s.bullets < 6)),
       air = s.falling ? (s.stage === 2 ? -19 : -29) : s.stage === 4 && s.interlude >= 0 ? -21 : s.card ? (s.ringing > 0.3 ? -22 : CARD[PLACES[s.stage]]) : fresh ? -20 : calm ? -17 : -20,
       place = flying ? PLACES[s.stage] : 'reef', away = s.outcome === 'victory' && s.screen === 'end' ? -16 : -26;
-    for (const name of new Set(Object.values(PLACES)))
+    for (const name of EVERYWHERE)
       this.loop(name, t, name === place ? (flying ? air + (TRIM[name] ?? 0) : away) : -60, s.card || s.falling ? 0.2 : fresh ? 0.25 : calm ? 0.9 : 0.45);
-    for (const name of new Set(Object.values(LAIRS))) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
+    for (const name of LAIR) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
     const storm = Math.min(1, Math.max(0, (s.stageTime - 3) / 55)), pour = s.falling ? -30 : s.card ? -27 : -27 + 4 * storm;
-    for (const [stage, name] of Object.entries(POURS)) this.loop(name, t, flying && s.stage === Number(stage) ? Math.round(pour * 4) / 4 : -60, s.falling ? 0.2 : 0.6);
+    for (const [stage, name] of RAIN) this.loop(name, t, flying && s.stage === stage ? Math.round(pour * 4) / 4 : -60, s.falling ? 0.2 : 0.6);
     const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {
       const rate = (SHIP[s.ship] ?? 1) * (1 + 0.05 * s.thrust);
@@ -69,7 +70,8 @@ export class Scape {
         engine.rate = rate;
         engine.source.playbackRate.setTargetAtTime(rate, t, 0.12);
       }
-      engine.pan.pan.setTargetAtTime(panOf(s.player.x) * 0.6, t, 0.1);
+      const side = panOf(s.player.x) * 0.6;
+      if (side !== engine.side) engine.pan.pan.setTargetAtTime((engine.side = side), t, 0.1);
     }
   }
 }
