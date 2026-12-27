@@ -23,7 +23,7 @@ export const SECTOR_FIVE_BEATS = [
   [41, 'flakPair'],
   [43.4, 'riseR'],
   [45.5, 'boxClimb'],
-  [47.2, 'puffer', { at: [128, 412] }],
+  [47.2, 'puffer', { at: [270] }],
   [48, 'aceWing', { rescue: 1 }],
   [54.5, 'sweepL', { lead: 'signature' }],
   [56.4, 'fork'],

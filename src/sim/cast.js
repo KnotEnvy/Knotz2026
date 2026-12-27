@@ -14,7 +14,7 @@ export const CAST = {
   hermit: { update: '_updateHermit', hurt: '_crack', fall: '_evict' },
   puffer: { update: '_updatePuffer', hurt: '_feed', fall: '_pop' },
 };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 500], hermit: [55, 20, 0, 3000], puffer: [1000, GIRTHS[0], 0, 1500] };
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 500], hermit: [55, 20, 0, 3000], puffer: [800, GIRTHS[0], 0, 1500] };
 
 export const cast = {
   _moorAnglers(n) {
