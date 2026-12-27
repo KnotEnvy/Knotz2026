@@ -243,7 +243,7 @@ const parts = {
   async terminal() {
     report.checks.terminalFlows = [];
     for (const outcome of ['defeat', 'victory']) {
-      const terminal = await fresh({}, 'window.__qaTerminalGame=game;window.__qaTerminalAudio=audio;');
+      const terminal = await fresh({}, 'window.__qaTerminalGame=game;window.__qaTerminalAudio=audio;window.__qaTerminalShell=shell;');
       await terminal.locator('#enterHangarButton').click();
       await takeOff(terminal);
       let terminalAudioReady = true;
@@ -280,10 +280,19 @@ const parts = {
         [outcome, CAMPAIGN_STAGES],
       );
       await terminal.waitForFunction(() => __qaTerminalGame.summary);
-      await terminal.waitForTimeout(650);
-      await terminal.keyboard.press('Enter');
-      await terminal.locator('#endScreen').waitFor({ state: 'visible', timeout: 1000 });
+      if (outcome === 'defeat') {
+        await terminal.waitForFunction(() => {
+          const { flight, renderer } = __qaTerminalShell, { outro } = flight;
+          if (!outro) return false;
+          outro.hold = 600;
+          return outro.age > 0.5 && renderer.atlas.has(['base', 'title']);
+        });
+        await terminal.keyboard.press('Enter');
+      }
+      await terminal.locator('#endScreen').waitFor({ state: 'visible' });
       if (outcome === 'victory') {
+        await terminal.waitForTimeout(650);
+        await terminal.keyboard.press('Enter');
         assert.equal(await terminal.locator('#retryButton').isVisible(), false, 'the landfall comes before the results');
         await terminal.waitForTimeout(1300);
         await terminal.keyboard.press('Enter');

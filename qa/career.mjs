@@ -70,6 +70,7 @@ async function career() {
     g._awardScore(999999);
     g._killEnemy(g.boss);
   });
+  await page.waitForFunction(() => __qaCareerGame.summary, null, { timeout: 120000 });
   await page.locator('#endScreen').waitFor({ state: 'visible' });
   assert.match(await page.locator('#personalRecord').textContent(), /Unranked/);
   assert.match(await page.locator('#retryButton').textContent(), /Retry drill/);
