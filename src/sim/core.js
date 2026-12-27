@@ -1,5 +1,5 @@
 import { INTERLUDE, SCROLL_RATE } from './constants.js';
-import { SHIP_DEFS, SORTIE_POWER } from './player.js';
+import { BERTH, SHIP_DEFS, SORTIE_POWER } from './player.js';
 import { ROLL_MAGNET_TIME } from './pickups.js';
 import { PATH_HZ, PATH_SIZE } from './echoes.js';
 
@@ -25,8 +25,7 @@ export const core = {
     this.shipId = SHIP_DEFS[this.shipId] ? this.shipId : 'kestrel';
     this.selectedShip = SHIP_DEFS[this.shipId];
     this.player = {
-      x: 270,
-      y: 750,
+      ...BERTH,
       hp: 4,
       maxHp: 4,
       lives: 3,

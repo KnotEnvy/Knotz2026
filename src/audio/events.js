@@ -21,7 +21,7 @@ const HERALD = 1.8, FLASHES = [0.9, 2.2];
 const ARRIVALS = { 1: ['vesper', HERALD], 2: ['aurelia', 0.75], 3: ['crown', HERALD + 0.05], 4: ['leviathan', FLASHES[1]], 5: ['halcyon', HERALD], 6: ['sovereign', HERALD] };
 const ALONE = { music: [-20, 0.1, 0.3], gun: [-12, 0], enemy: [-12, 0], combat: [-9, 0], ambience: [-12, -0.1] };
 const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
-  PRIZE = /^(pick\.(?!life)|power|squadron|route|salvage\.get|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4;
+  PRIZE = /^(pick\.(?!life)|power|squadron|route|salvage\.get|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route)/, SHARP = /shield/, EBB = 0.7;
 
 export class Events {
   constructor(voices) {
@@ -37,6 +37,8 @@ export class Events {
     this.due = new Map();
     this.prizes = [];
     this.awarded = -9;
+    this.gained = {};
+    this.touched = new Map();
     this.answers = 0;
     this.falling = null;
     this.reel = null;
@@ -77,10 +79,10 @@ export class Events {
   }
   award() {
     for (const { name, ...prize } of this.prizes.sort((a, b) => a.delay - b.delay)) {
-      const group = this.now + prize.delay - this.awarded < GROUP, delay = group ? Math.max(prize.delay, this.awarded + BEAT - this.now) : prize.delay;
+      const kind = BONUS.test(name) ? 'bonus' : 'pickup', delay = Math.max(prize.delay, this.awarded + BEAT - this.now), group = this.now + delay - (this.gained[kind] ?? -9) < GROUP;
       if (delay > FOLD) continue;
-      this.awarded = this.now + delay;
-      this.voices.play(name, this.now, { ...prize, delay, gain: prize.gain - (group ? AGAIN : 0) });
+      this.awarded = this.gained[kind] = this.now + delay;
+      this.voices.play(name, this.now, { ...prize, delay, gain: prize.gain - (group ? AGAIN : 0), front: group && SHARP.test(name) ? AGAIN + 2 : 0 });
     }
     this.prizes.length = 0;
   }
@@ -138,6 +140,10 @@ export class Events {
     this.shore ??= { cries: [1.6, 4.2], from: t, lamp: s.practice || s.stage < CAMPAIGN_STAGES ? Infinity : t + NIGHT + LIGHT };
     if (this.shore.lamp < Infinity && this.stamped > this.shore.from) this.shore.lamp = this.stamped + NIGHT + LIGHT - RESULTS;
     this.stamped = 0;
+    if (t >= this.shore.lamp - EBB && !this.shore.ebbed) {
+      this.voices.mixer.duck({ melody: [-16, EBB + 1.7, 1.6, EBB / 2.5] }, t);
+      this.shore.ebbed = true;
+    }
     if (t >= this.shore.lamp) {
       this.play('signal', { x: 270 });
       this.shore.lamp = Infinity;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, STAGE_BEATS } from '../src/game.js';
-import { SCROLL_RATE } from '../src/sim/constants.js';
+import { BOSS_WARNING_LEAD, SCROLL_RATE } from '../src/sim/constants.js';
 import { STOPS } from '../src/sim/tempo.js';
 
 const FRAME = 1 / 60;
@@ -252,6 +252,31 @@ test('reserves never fly into the breath before a boss', () => {
       `sector ${stage} rests from ${game.stageGoal[stage] - 7.5}: ${called.at(-1)}`,
     );
   }
+});
+
+test('the last shots turn to medals and reach the pilot before the warning ribbon goes up, and none is fired under it', () => {
+  for (let stage = 1; stage <= 6; stage++)
+    for (const guns of [false, true]) {
+      const game = flying(), beats = STAGE_BEATS[stage], ribbon = game.stageGoal[stage] - BOSS_WARNING_LEAD, where = `sector ${stage}${guns ? ', firing' : ''}`;
+      game.stage = stage;
+      game.stageTime = game.stageGoal[stage] - 14;
+      game._beatIndex = beats.findIndex(([at]) => at >= game.stageTime);
+      game._laneIndex = 999;
+      let turned = 0, last = 0;
+      while (!game.boss) {
+        game.player.invuln = 9;
+        game.update(FRAME, { fire: guns });
+        const calls = game.events.filter(e => e.type === 'ceasefire');
+        for (const e of calls) turned += e.shots.length;
+        if (calls.length) last = game.stageTime;
+        if (game.boss || game.stageTime < ribbon) continue;
+        assert.equal(game.bullets.length + game.hazards.length, 0, `${where} at ${(game.stageTime - ribbon).toFixed(2)}`);
+        assert.ok(!game.medals.some(m => m.laid && m.y < 430), `${where}: her outline is through before the ribbon`);
+        if (game.stageTime > ribbon + 0.25) assert.ok(!game.medals.some(m => !m.laid && m.age > 1.3), `${where}: a medal is late`);
+      }
+      assert.ok(last < ribbon - 0.9, `${where} at rest from ${last}`);
+      if (stage < 5 && !guns) assert.ok(turned > 5, `${where} turns ${turned}`);
+    }
 });
 
 test('the chain waits while there is nothing to shoot, and the guns rest under the warning', () => {

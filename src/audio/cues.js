@@ -7,7 +7,7 @@ const reward = { gun: [-7, 0.24], enemy: [-5, 0.2], combat: [-4, 0.16] }, notice
   sight = { gun: [-4, 0.32], enemy: [-3, 0.25] };
 const entrance = { music: [-6, 1.3, 0.7], gun: [-6, 1.3], enemy: [-5, 1.2], combat: [-3, 1.2] };
 const ending = { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 1.6, 1.4] };
-export const GROUPS = { reward: { most: 2, hush: 4 }, blast: { shorten: 0.3 } };
+export const GROUPS = { reward: { most: 3, hush: 4 }, blast: { shorten: 0.3 } };
 const GROUPED = [
   [/^(pick\.(?!life)|power\.up|salvage\.get|shield\.(up|restore)|reflector\.up|convert|drop)/, 'reward'],
   [/^(boom\.(medium|large|huge|boss)|bomb|reactor\.break|water\.large|plate\.break)/, 'blast'],
@@ -110,7 +110,7 @@ export const CUES = {
   'wake.ready': { level: -17, bus: 'player', max: 1, gap: 0.3, duck: reward },
   convert: { level: -23, bus: 'player', max: 3, gap: 0.05 },
   brush: { level: -17.8, bus: 'player', max: 2, gap: 0.08, jitter: 0.1 },
-  medal: { level: -24.5, bus: 'player', max: 4, gap: 0.065, vary: 2 },
+  medal: { level: -23.5, bus: 'player', max: 4, gap: 0.065, vary: 2 },
   roll: { level: -19, bus: 'player', max: 1, jitter: 0.04 },
   'roll.wake': { level: -15.5, bus: 'player', max: 1 },
   'roll.strike': { level: -17, bus: 'combat', max: 2, gap: 0.06, jitter: 0.05 },
@@ -133,8 +133,10 @@ export const CUES = {
     duck: { music: [-6, 1.8, 0.4], gun: [-6, 1.8], enemy: [-6, 1.8], combat: [-4, 1.8], ambience: [-8, 1.8] },
   },
   'alert.lane': { level: -12, bus: 'alert', max: 1, gap: 8, duck: alarm },
+  'alert.lines': { level: -10, bus: 'alert', max: 1, gap: 0.5 },
   'alert.charge': {
-    level: -14.5,
+    level: -11.5,
+    dark: 420,
     bus: 'alert',
     max: 1,
     gap: 0.5,
@@ -172,7 +174,7 @@ export const CUES = {
   'leviathan.tell': { level: -18, bus: 'alert', max: 1, gap: 0.3, jitter: 0.03, duck: notice },
   'leviathan.open': { level: -11.5, bus: 'player', max: 1, gap: 2 },
   'leviathan.beat': { level: -18.5, bus: 'alert', max: 2, gap: 0.4, jitter: 0.02 },
-  'leviathan.deflect': { level: -20.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08, vary: 3 },
+  'leviathan.deflect': { level: -20, dark: 900, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08, vary: 3 },
   'leviathan.pass': { level: -14.5, bus: 'combat', max: 1, gap: 1 },
   'leviathan.strain': { level: -10, bus: 'player', max: 1 },
   'leviathan.rend': { level: -8.5, bus: 'player', max: 1, duck: heavy },
@@ -225,7 +227,7 @@ export const CUES = {
   'plate.break': { level: -10, bus: 'player', max: 1, duck: heavy },
   sluice: { level: -10.5, bus: 'alert', max: 1, duck: { music: [-7, 1.2, 0.8], gun: [-7, 1.2], enemy: [-5, 1.2] } },
   fuse: { level: -21, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06 },
-  signal: { level: -21, bus: 'ambience', max: 1, gap: 5, duck: { melody: [-16, 1.7, 1.6] } },
+  signal: { level: -21, bus: 'ambience', max: 1, gap: 5 },
   shades: { level: -20, bus: 'ambience', max: 1, gap: 1 },
   gull: { level: -23, bus: 'ambience', max: 2, gap: 0.8, jitter: 0.06, vary: 5 },
   thunder: { level: -24, bus: 'ambience', max: 2, gap: 0.2, jitter: 0.12 },

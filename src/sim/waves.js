@@ -14,6 +14,12 @@ const files = (type, course, sides, n, o) =>
   };
 
 const WAVES = {
+  hail() {
+    const squad = this._newSquad();
+    for (const side of both) this._courseFile('scout', 'skim', side, 3, { squad, wait: side > 0 ? 0.1 : 0.5, y: 280, gap: 0.22, fireAt: 99 });
+    this._squads.get(squad).prize = 'power';
+    return [];
+  },
   file(s) {
     const squad = this._newSquad(), side = this.wave % 2 ? 1 : -1, gap = 40, vy = 150, freq = 1.35;
     let lead = null;
@@ -198,7 +204,7 @@ const WAVES = {
       });
       if (!i) lead = e;
     }
-    const heavy = this._enemy('carrier', 270, -205, { hold: [160, 5] });
+    const heavy = this._enemy('carrier', 270, -140, { hold: [160, 5] });
     return [lead, heavy];
   },
   skimL: files('scout', 'skim', [1], 6),
@@ -310,7 +316,7 @@ const WAVES = {
       });
       if (!i) lead = e;
     }
-    const heavy = this._enemy('carrier', 270, -440, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] });
+    const heavy = this._enemy('carrier', 270, -200, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] });
     return [lead, heavy];
   },
   curtain() {

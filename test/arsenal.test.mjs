@@ -258,12 +258,12 @@ test('a shield charge absorbs a hit before any scatter or hull loss', () => {
   assert.ok(Math.abs(p.invuln - 2) < 1e-9, 'scatter hits give a shorter 2.0 s invuln');
 });
 
-test('a scatter bundles the arsenal into at most ten tokens and burns about 20% of the power', () => {
+test('a scatter bundles the arsenal into at most five tokens and burns about 20% of the power', () => {
   const game = start(), p = game.player;
   kit(game, { level: 11, escorts: 6, sidewinder: 3, signature: 4, reflector: 4 });
   game._hurtPlayer(300, 600);
   const tokens = game.pickups.filter(i => i.salvage);
-  assert.ok(tokens.length <= 10);
+  assert.equal(tokens.length, 5);
   const sum = type => tokens.filter(t => t.type === type).reduce((s, t) => s + t.value, 0);
   assert.equal(sum('power'), 8, 'ten levels above bare: two burn, eight drop');
   assert.ok(
@@ -280,8 +280,6 @@ test('a scatter bundles the arsenal into at most ten tokens and burns about 20% 
   assert.ok(types(game).includes('reflectorDown'), 'reflector time is lost');
   assert.deepEqual([p.level, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector], [1, 0, 0, 0, 0, 0]);
   for (const t of tokens) {
-    const speed = Math.hypot(t.vx, t.vy);
-    assert.ok(speed >= 200 && speed <= 340);
     assert.equal(t.life, 9);
     assert.equal(t.salvage, true);
   }
@@ -292,13 +290,36 @@ test('a scatter bundles the arsenal into at most ten tokens and burns about 20% 
   const parts = small.pickups.map(t => [t.type, t.value]).sort();
   assert.deepEqual(
     parts,
-    [['power', 2], ['power', 2], ['sidewinder', 1], ['sidewinder', 1]],
-    'each equipment level is its own token when there is room',
+    [['power', 2], ['power', 2], ['sidewinder', 2]],
+    'one token for each piece of equipment',
   );
   const bare = start();
   bare._hurtPlayer(270, 600);
   assert.equal(bare.pickups.length, 0);
   assert.ok(!types(bare).includes('arsenalScatter'));
+});
+
+test('salvage is thrown clear of the aircraft in groups, and never over the place of return', () => {
+  for (const [x, y, hp] of [[270, 750, 4], [60, 700, 4], [480, 240, 4], [330, 520, 4], [270, 750, 1], [250, 480, 1], [90, 800, 1], [470, 300, 1]]) {
+    const game = start(), p = game.player;
+    kit(game, { level: 11, escorts: 6, sidewinder: 3, signature: 4 });
+    Object.assign(p, { x, y, hp });
+    game._hurtPlayer(x, y);
+    const tokens = [...game.pickups], from = { x: p.x, y: p.y }, where = `hit at ${x}, ${y} with ${hp}`;
+    if (hp === 1) assert.deepEqual(from, { x: 270, y: 750 });
+    for (let t = 0; t < 1080; t++) {
+      Object.assign(p, { x: -2000, y: -2000 });
+      game._updatePickups(1 / 120);
+      for (const item of tokens) assert.ok(item.dead || Math.hypot(item.x - from.x, item.y - from.y) > 50, `${where}: ${item.type} covers the core at ${t / 120}`);
+      if (t !== 120) continue;
+      for (const item of tokens) {
+        const far = Math.hypot(item.x - from.x, item.y - from.y);
+        assert.ok(far > 105 && far < 300, `${where}: ${item.type} lies ${far | 0} away`);
+        assert.ok(tokens.some(o => o !== item && Math.hypot(o.x - item.x, o.y - item.y) < 62), `${where}: ${item.type} lies alone`);
+        for (const o of tokens) if (o !== item) assert.ok(Math.hypot(o.x - item.x, o.y - item.y) > 34, `${where}: ${item.type} on ${o.type}`);
+      }
+    }
+  }
 });
 
 test('salvage drifts and bounces inside the field, can be recovered, and expires after nine seconds', () => {
