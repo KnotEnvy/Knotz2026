@@ -380,12 +380,18 @@ async function live() {
     await pass(0.3);
     out.muted = await level(a.mixer.master);
     a.toggleMute();
+    const tone = ctx.createOscillator();
+    tone.connect(a.mixer.bus('player'));
+    tone.start();
+    await pass(0.3);
+    out.openEffects = await level(a.mixer.gate);
     document.getElementById('pauseButton').click();
     await until('the pause', () => a.mixer.paused);
     await pass(0.5);
     out.screen = a.screen;
     out.pausedEffects = await level(a.mixer.gate);
     out.pausedMusic = await level(a.mixer.music);
+    tone.stop();
     return out;
   });
   await page.close();
@@ -409,7 +415,7 @@ try {
     assert.ok(result.zero < 1e-4 && result.muted < 1e-4, 'silence controls');
     assert.ok(result.ambience > 0.001 && result.musicOff < 1e-4, 'ambience is separate');
     assert.equal(result.screen, 'pause');
-    assert.ok(result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
+    assert.ok(result.openEffects > 0.1 && result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
   }
   if (!only || only === 'record') {
     const takes = Object.entries(LEGS), first = LEGS.sector1;
