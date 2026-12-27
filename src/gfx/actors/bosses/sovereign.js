@@ -5,7 +5,7 @@ import { blast, scrap } from '../../fx/combat.js';
 import { FIRE, SPARK, STEEL, VIOLET } from '../../fx/effects.js';
 import { actor, effect } from '../../registry.js';
 import { SHIP_IDS } from '../../../ships.js';
-import { interludeLength } from '../../../timeline.js';
+import { interludeLength, interludeProgress } from '../../../timeline.js';
 import { hot } from '../common.js';
 
 const HULL = art('bosses/sovereign');
@@ -498,7 +498,8 @@ effect('mirrorShatter', (e, view, x, y) => {
     x,
     y,
     draw(w, v) {
-      const game = v.game, won = game.mode === 'victory', after = interludeLength(game) - Math.max(0, game._transition) - BREAK;
+      const game = v.game, won = game.mode === 'victory', length = interludeLength(game), progress = interludeProgress(game),
+        after = (progress < 0 ? length : progress * length) - BREAK;
       if ((game.mode !== 'playing' && !won) || game.stage !== 6) return false;
       if (after < 0) {
         failing(w, v, weapons, still);
