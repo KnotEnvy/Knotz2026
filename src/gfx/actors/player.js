@@ -25,7 +25,7 @@ function pose(sprite, p) {
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
 
-const STUN = art('fx/stun_arc'), FLICK = art('fx/muzzle_spark'), BLINK = rgba(255, 255, 255, 150);
+const STUN = art('fx/stun_arc'), FLICK = art('fx/muzzle_spark'), TRAIL = art('fx/escort_flame'), BLINK = rgba(255, 255, 255, 150);
 const GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
@@ -112,7 +112,7 @@ actor('player', (p, view) => {
     hero.sprite(wingman, lean, ex, ey, LIT, WHITE, blink ? BLINK : 0);
     if (p.empTime > 0) arcs(hero, ex, ey, time, i);
     const [dx, dy] = wingman.point('nozzle', lean);
-    if (!(p.empTime > 0)) hero.whole(SHIPS.kestrel.flame, SHIPS.kestrel.flame.at(time + i * 0.07), ex + dx, ey + dy);
+    if (!(p.empTime > 0)) hero.whole(TRAIL, TRAIL.at(time + i * 0.07), ex + dx, ey + dy);
   }
   const heft = view.game._heft(), kick = p.firePulse > 0.7 && !view.reduced && p.roll <= 0 ? Math.min(2, heft) : 0;
   hero.sprite(
