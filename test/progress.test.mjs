@@ -5,13 +5,17 @@ import {
   readProgress,
   saveProgress,
   markEncounter,
+  markArrival,
+  farthest,
   recordFlight,
   flightAdvice,
   readDrillRecords,
   recordDrill,
   flightTime,
   drillClearTier,
+  nextGrade,
 } from '../src/progress.js';
+import { gradeOf } from '../src/sim/grade.js';
 
 test('flagship drills use sector weapons, end after one boss and preserve campaign high score', () => {
   for (const stage of [1, 2, 3]) {
@@ -95,6 +99,21 @@ test('career handles corrupt and denied storage without blocking a flight', () =
   assert.equal(readProgress(denied).bossSeen, 1);
   assert.doesNotThrow(() => saveProgress(readProgress(denied), denied));
 });
+test('a sector is known once it has been reached, whether or not its flagship was met', () => {
+  const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }, career = readProgress(storage);
+  assert.equal(farthest(career), 1);
+  assert.equal(markArrival(career, 1), false);
+  assert.equal(markArrival(career, 2), true);
+  saveProgress(career, storage);
+  assert.equal(farthest(readProgress(storage)), 2, 'leaving before the flagship does not hide the name again');
+  assert.equal(readProgress(storage).bossSeen, 1, 'and it opens no drill');
+  recordFlight(career, { shipId: 'manta', outcome: 'defeat', score: 1, bossesDefeated: 3 });
+  assert.equal(farthest(career), 4);
+  assert.equal(farthest(readProgress({ getItem: () => JSON.stringify({ bossSeen: 5 }) })), 5, 'older saves count the flagships met');
+  recordFlight(career, { shipId: 'manta', outcome: 'victory', score: 1, bossesDefeated: CAMPAIGN_STAGES });
+  assert.equal(farthest(career), CAMPAIGN_STAGES);
+});
+
 test('interleaved tabs retain unlocks and bests while counting each new flight once', () => {
   const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
   const first = readProgress(storage), second = readProgress(storage);
@@ -213,4 +232,33 @@ test('debrief coaching distinguishes clear quality and offers attainable goals',
     assert.match(victory, /raise your score/);
     assert.doesNotMatch(victory, /fewer hits/);
   }
+});
+
+test('the record names one change that would have earned the next grade', () => {
+  const flight = {
+    outcome: 'victory', practiceStage: 0, stage: 6, shipId: 'manta', score: 5248250, grazes: 131, livesRemaining: 2, hitsTaken: 11, livesLost: 1,
+    accuracy: 0.52, bossesDefeated: 6,
+  };
+  const graded = change => ({ ...flight, ...change, grade: gradeOf({ ...flight, ...change }) });
+  let named = 0;
+  for (const hitsTaken of [0, 2, 5, 9, 14, 30])
+    for (const grazes of [0, 90, 200])
+      for (const lost of [{}, { outcome: 'gameover', stage: 3, bossesDefeated: 2, livesRemaining: 0, livesLost: 3, score: 900000 }]) {
+        const s = graded({ hitsTaken, grazes, ...lost }), goal = nextGrade(s);
+        if (!goal) {
+          assert.equal(s.grade, 'S');
+          continue;
+        }
+        const fewer = Number(goal.need.match(/^(\d+) fewer hit/)?.[1]), more = Number(goal.need.match(/^(\d+) more grazes/)?.[1]);
+        if (!fewer && !more) continue;
+        named++;
+        assert.equal(gradeOf({ ...s, hitsTaken: hitsTaken - (fewer || 0), grazes: grazes + (more || 0) }), goal.next);
+      }
+  assert.ok(named > 5);
+  for (const [score, grazes] of [[0, 0], [297300, 0], [5e6, 60], [297300, 240]]) {
+    const s = graded({ hitsTaken: 0, livesLost: 0, livesRemaining: 4, score, grazes, accuracy: 0 }), goal = nextGrade(s);
+    assert.ok(!goal || !/hit|cleaner|life/.test(goal.need), 'nothing to clean up: ' + goal?.need);
+  }
+  assert.equal(nextGrade({ ...graded({}), practiceStage: 2 }), null);
+  assert.equal(nextGrade({ ...flight, grade: 'S' }), null);
 });

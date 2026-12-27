@@ -68,6 +68,12 @@ export class Mixer {
     this.filter.frequency.value = 20000;
     this.filter.Q.value = 0.4;
     this.filter.connect(this.music);
+    this.melody = ctx.createBiquadFilter();
+    this.melody.type = 'peaking';
+    this.melody.frequency.value = 1250;
+    this.melody.Q.value = 0.45;
+    this.melody.gain.value = 0;
+    this.melody.connect(this.filter);
     this.gate = gain(1, this.effects);
     const pass = (type, to) =>
       [0, 1].reduce(next => {
@@ -81,7 +87,7 @@ export class Mixer {
     this.glue = gain(1, pass('lowpass', squeeze(-17, 12, 0.003, 0.16, this.gate)));
     this.glue.connect(pass('highpass', squeeze(-9, 3, 0.004, 0.12, this.gate)));
     for (const [name, to] of [
-      ['music', this.filter], ['ambience', this.ambience], ['gun', this.gate], ['enemy', this.glue], ['combat', this.glue], ['player', this.gate],
+      ['music', this.melody], ['ambience', this.ambience], ['gun', this.gate], ['enemy', this.glue], ['combat', this.glue], ['player', this.gate],
       ['alert', this.gate],
     ])
       this.groups.set(name, { node: gain(1, to), holds: [], target: 0 });
@@ -89,6 +95,7 @@ export class Mixer {
     this.groups.set('place', { node: gain(1, ambience), holds: [], target: 0 });
     this.yield('gun', gain(1, this.gate));
     this.yield('place', gain(1, ambience));
+    this.groups.set('melody', { node: this.melody, level: db => db, holds: [], target: 0 });
     this.groups.set('ui', { node: this.ui, holds: [], target: 0 });
   }
   yield(name, node) {
@@ -159,7 +166,7 @@ export class Mixer {
       }
       g.holds = g.holds.filter(h => h.until > t);
       if (target === g.target) continue;
-      this.set(g.node.gain, amp(target), t, target < g.target ? 0.007 : release / 3);
+      this.set(g.node.gain, (g.level ?? amp)(target), t, target < g.target ? 0.007 : release / 3);
       g.target = target;
     }
   }

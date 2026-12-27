@@ -28,7 +28,7 @@ export class Voices {
     this.takes.set(name, next);
     return next;
   }
-  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0 } = {}) {
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null } = {}) {
     const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
     if (!cue || !entry) return null;
     const t = now + delay;
@@ -48,7 +48,7 @@ export class Voices {
       if (!spare) return null;
       this.stop(spare, now, 0.012);
     }
-    const [at, seconds, trim] = data.takes[this.take(name, data.takes.length)],
+    const [at, seconds, trim] = data.takes[take ?? this.take(name, data.takes.length)],
       speed = rate * (1 + (this.random() * 2 - 1) * (cue.jitter ?? 0));
     if (cue.vary) gain -= cue.vary * this.random();
     if (offset >= seconds) return null;

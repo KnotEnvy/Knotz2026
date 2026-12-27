@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { chooseSources } from '../art/tools/atlas.mjs';
 import { INTERFACE_ART } from '../art/tools/interface.mjs';
+import { FACES } from '../src/gfx/core/faces.js';
 import { states } from '../src/gfx/sea/states.js';
 
 const folder = new URL('../art/palettes/', import.meta.url), ramps = [];
@@ -35,4 +36,21 @@ test('the game asks for every Aseprite source, and every picture it asks for has
   assert.deepEqual(idle.map(s => s.name).filter(name => !shown.has(name)), []);
   const sources = new Set((await readdir(new URL('..', folder), { recursive: true })).map(f => f.replaceAll('\\', '/')));
   for (const name of shown) assert.ok(sources.has(name + '.aseprite'), name);
+});
+
+test('the measures of a face are those of its drawing', async () => {
+  const char = glyph => String.fromCharCode(parseInt(glyph.slice(1), 16));
+  const measures = JSON.parse(await readFile(new URL('../art/ui/fonts.json', import.meta.url), 'utf8'));
+  const drawn = (await readdir(new URL('../art/ui/', import.meta.url))).filter(name => /^font_\w+\.aseprite$/.test(name)).map(name => name.slice(5, -9));
+  assert.deepEqual(drawn.sort(), Object.keys(measures).sort());
+  for (const [name, { cell, advance }] of Object.entries(measures)) {
+    const file = await readFile(new URL('../art/ui/font_' + name + '.aseprite', import.meta.url));
+    assert.deepEqual([file.readUInt16LE(8), file.readUInt16LE(10)], cell, name + ': cell');
+    assert.equal(file.readUInt16LE(6), Object.keys(advance).length, name + ': glyphs');
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(advance).filter(([glyph]) => char(glyph) in FACES[name].advance).map(([glyph, width]) => [char(glyph), width])),
+      { ...FACES[name].advance },
+      name + ': the widths in the game',
+    );
+  }
 });

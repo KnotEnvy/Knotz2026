@@ -1,4 +1,4 @@
-import { readDrillRecords, markEncounter, recordDrill, recordFlight, saveProgress } from './progress.js';
+import { farthest, markArrival, readDrillRecords, markEncounter, recordDrill, recordFlight, saveProgress } from './progress.js';
 import { ACT_TWO_STAGE, STAGES } from './campaign.js';
 import { actBreak } from './timeline.js';
 import { ACT_PAGE, actPage, CARD_TIME, sectorCard, waitPage } from './gfx/transitions.js';
@@ -59,8 +59,13 @@ export class Flight {
       deck: box.deck,
       head: box.head,
       lesson: !!this.lesson,
+      known: this.known,
       leafed: this.shell.settings.reducedEffects ? 9 : this.leafed,
     });
+  }
+
+  get known() {
+    return Math.max(this.shell.game.stage, farthest(this.shell.career));
   }
 
   setPaused(paused) {
@@ -118,6 +123,7 @@ export class Flight {
           left: shell.layout.leaf.left,
           right: shell.layout.leaf.right,
           waiting: !ready && card.age > CARD_TIME,
+          known: this.known,
           game: shell.game,
         }),
       );
@@ -145,14 +151,15 @@ export class Flight {
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };
       this.lesson = null;
+      if (markArrival(career, game.stage)) saveProgress(career);
       this.shell.sweep();
-      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, { ...this.shell.layout.leaf, game }), ['base', 'route']);
+      renderer.page((layer, w, h) => sectorCard(layer, w, h, game.stage, 0, { ...this.shell.layout.leaf, game, known: this.known }), ['base', 'route']);
       return;
     }
     if (paged) {
       if (!this.paged) this.shell.sweep();
       renderer.page(
-        (layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.leaf.top }),
+        (layer, w, h) => actPage(layer, w, h, stage + 1, ACT_PAGE - left, { still: settings.reducedEffects, top: this.shell.layout.leaf.top, ship: game.shipId }),
         ['base', 'act'],
       );
     } else renderer.draw(game, dt, this.model);

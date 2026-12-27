@@ -161,8 +161,16 @@ function close(r) {
   p.tone(fall(112, 40, 0.06), pop(0.22, 0.004), { gain: 1.6, at: up + 0.96, wave: 2 });
   return p.drive(1.6).room('field', 0.2).eq(['hp', 38, 0.7], ['hs', 4200, 0.7, -6]).out(2);
 }
+function deflect(r) {
+  const p = new Patch(0.3, r), k = 1 + r.bi() * 0.12, side = r() < 0.5 ? 1 : -1;
+  smack(p, r, 0.0022, 420, 3600, 1.5);
+  p.ring([[415, 0.5, 0.018], [683, 0.5, 0.014], [1130, 0.4, 0.009], [1870, 0.22, 0.006]].map(([f, g, tau]) => [f * k, g, tau, r() * TAU]), { gain: 1.5, len: 0.14 });
+  p.tone(fall(330 * k, 170, 0.008), pop(0.022, 0.0006), { gain: 1, len: 0.15 });
+  p.hiss(t => ease(t / 0.006) * exp(t, 0.035), null, { gain: 0.65, at: 0.014, len: 0.2, sweep: ['bp', t => k * (side > 0 ? 1500 - 700 * ease(t / 0.12) : 820 + 760 * ease(t / 0.12)), 0.86] });
+  return p.drive(1.3).room('field', 0.05).eq(['hp', 240, 0.7], ['lp', 4600, 0.7]).out(0.06);
+}
 const c = (n, make, bank = 'leviathan') => ({ n, make, bank });
 export default {
-  'leviathan.pass': c(1, pass), 'leviathan.strain': c(1, strain), 'leviathan.rend': c(1, r => [rend(r)[0], rend(r)[0]], 'leviathan-wide'),
+  'leviathan.deflect': c(4, deflect), 'leviathan.pass': c(1, pass), 'leviathan.strain': c(1, strain), 'leviathan.rend': c(1, r => [rend(r)[0], rend(r)[0]], 'leviathan-wide'),
   'leviathan.roll': c(1, roll, 'leviathan-wide'), 'leviathan.close': c(1, close, 'leviathan-wide'),
 };

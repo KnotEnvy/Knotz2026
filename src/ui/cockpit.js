@@ -1,4 +1,5 @@
 import { SHIPS } from '../ships.js';
+import { over } from '../gfx/hud.js';
 import { h, icon, key, setText } from './dom.js';
 
 export class Cockpit {
@@ -42,6 +43,7 @@ export class Cockpit {
       this.page = page;
       this.root.toggleAttribute('data-page', page);
     }
+    this.root.toggleAttribute('data-over', over(game));
     const p = game.player, { special } = SHIPS[p.shipId];
     this.roll.toggleAttribute('data-lit', p.wake >= 0.5 && !(p.rollCooldown > 0));
     this.roll.toggleAttribute('data-spent', p.rollCooldown > 0);

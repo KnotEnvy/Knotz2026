@@ -162,11 +162,19 @@ def cockpit(h, head, glint):
     h.stamp(["ww.", ".wy"] if h.big else ["w"], glint, {"w": ("fire", 6), "y": ("amber", 4)}, parts=("canopy",))
 
 
+MARK = (
+    (2.2, [".......d.......", ".......d.......", "......ddd......", ".....ddcdd.....", "..dddccccddd...", "dddddcccccddddd", "..dddccccddd...", ".....ddcdd.....", "......ddd......",
+           ".......d.......", ".......d......."]),
+    (1.4, ["....d....", "....d....", "..ddcdd..", "dddcccddd", "..ddcdd..", "....d....", "....d...."]),
+    (0, ["..d..", "ddcdd", "..d.."]),
+)
+
+
 def emblem(h, x, y, part, colour, lit=0):
-    """The squadron's mark: a compass point in the aircraft's colour on a pale field, ringed."""
-    h.disc(x, y, 2.6, to=("slate", 2 + lit), parts=(part,))
-    h.disc(x, y, 2.6 * .7, to=("ivory", 4 + lit), parts=(part,))
-    h.stamp(["..XX..", ".XXXX.", "XXXXXX", ".XXXX.", "..XX.."] if h.big else ["XX", "XX"], (x, y), {"X": colour}, space="plan", parts=(part,))
+    """The wing's own mark: the star of the chart's compass rose in slate, its heart in the aircraft's colour, with no ring and no field.
+    Set down by hand for each size, flattened as the wing lies."""
+    rows = next(rows for least, rows in MARK if h.k >= least)
+    h.stamp(rows, (x, y), {"d": ("slate", 2 + lit), "c": colour}, space="plan", parts=(part,))
 
 
 def chipped(h, points, parts, to=("ivory", 3)):

@@ -2,7 +2,7 @@ import { backdrop } from '../gfx/backdrop.js';
 import { ending, LIGHT } from '../gfx/ending.js';
 import { actAt, comma, sectorAt } from '../campaign.js';
 import { commendations } from '../commendations.js';
-import { drillClearTier, flightAdvice, flightTime } from '../progress.js';
+import { drillClearTier, flightAdvice, flightTime, nextGrade } from '../progress.js';
 import { SHIPS } from '../ships.js';
 import { h, icon, key, line, restart, setText } from './dom.js';
 import { route } from './route.js';
@@ -18,7 +18,7 @@ const ROWS = [
   ['Score', 'endScore'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'],
   ['Accuracy', 'endAccuracy'], ['Flight time', 'endFlightTime'],
 ];
-const WORDS = 2.8, RESULTS = 7, NIGHT = RESULTS + 8, GRACE = 1200, ASK = 2.5;
+const WORDS = 2.8, RESULTS = 7, NIGHT = RESULTS + 10, BACK = NIGHT + LIGHT + 8, GRACE = 1200, ASK = 2.5, SHUT = 400;
 
 export class FlightRecord {
   constructor(shell) {
@@ -30,12 +30,14 @@ export class FlightRecord {
     this.stamp = h('i.art');
     this.grade = h('i.art');
     this.lockup = h('div', { id: 'gradeLockup', role: 'img' }, this.grade, h('span.label', { text: 'Grade' }));
+    this.next = h('p.text', { id: 'gradeNext' });
     this.values = Object.fromEntries(ROWS.map(([, id]) => [id, h('dd.num', { id })]));
-    this.best = h('p.label', { id: 'personalRecord' });
+    this.best = h('p.text', { id: 'personalRecord' });
     this.medals = h('ul', { 'aria-label': 'Commendations' });
     this.route = route();
     this.advice = h('p.text.lines', { id: 'flightAdvice' });
-    this.again = key('retryButton', 'Fly again', () => shell.launch({ drill: shell.drill }));
+    const open = act => () => performance.now() >= this.shut && act();
+    this.again = key('retryButton', 'Fly again', open(() => shell.launch({ drill: shell.drill })));
     this.coda = h('p.coda.label', { id: 'endCoda' });
     this.landing = h(
       'div.landing',
@@ -59,6 +61,7 @@ export class FlightRecord {
         line('double'),
         this.stamp,
         this.lockup,
+        this.next,
         h(
           'dl',
           {},
@@ -76,7 +79,7 @@ export class FlightRecord {
         'div.actions',
         {},
         this.again,
-        key('changeShipButton', 'Hangar', () => shell.hangar()),
+        key('changeShipButton', 'Hangar', open(() => shell.hangar())),
       ),
       this.coda,
     );
@@ -126,7 +129,7 @@ export class FlightRecord {
           ? 'Unranked. Best ' + flightTime(drilled.bestTime) + ', fewest hits ' + drilled.fewestHits
           : 'Unranked drill'
         : best?.newBest
-          ? 'New ' + ship.name + ' best, up ' + comma(s.score - best.previous.bestScore)
+          ? 'New ' + ship.name + ' best, ' + (best.previous.bestScore ? comma(s.score - best.previous.bestScore) + ' above the last' : 'the first on record')
           : ship.name + ' best ' + comma(record.bestScore),
     );
     const list = commendations(s);
@@ -135,6 +138,9 @@ export class FlightRecord {
     );
     this.medals.hidden = this.medals.previousSibling.hidden = !list.length;
     setText(this.advice, flightAdvice(s));
+    (won ? this.medals : this.best).after(this.advice);
+    const goal = nextGrade(s);
+    setText(this.next, goal ? goal.next + ' needs\n' + goal.need : '');
     this.route.root.parentNode.hidden = !!drill;
     this.route.set(s.bossesDefeated, won ? 0 : s.stage);
     setText(this.again.firstChild, drill ? 'Retry drill' : 'Fly again');
@@ -155,6 +161,8 @@ export class FlightRecord {
     this.clock = 0;
     this.seen = performance.now() / 1000;
     this.asked = -9;
+    this.shut = 0;
+    this.kept = false;
     this.root.scrollTop = 0;
     this.phase('');
     if (this.landed) this.file();
@@ -177,20 +185,34 @@ export class FlightRecord {
     return true;
   }
 
+  get away() {
+    return this.scene === 'ending' && !this.kept && this.clock >= NIGHT && this.clock < BACK;
+  }
+
+  recall() {
+    if (!this.away) return false;
+    this.kept = true;
+    this.shut = performance.now() + SHUT;
+    this.turn();
+    return true;
+  }
+
   turn() {
-    const { clock } = this,
-      name = clock < WORDS ? 'day' : clock < RESULTS ? 'words' : clock < NIGHT + LIGHT ? 'results' : 'signal';
+    const { clock } = this, lit = clock >= NIGHT + LIGHT,
+      name = clock < WORDS ? 'day' : clock < RESULTS ? 'words' : clock < NIGHT ? 'results' : this.away ? (lit ? 'signal' : 'night') : lit ? 'after' : 'kept';
     setText(this.skip, clock < RESULTS && clock - this.asked < ASK ? (this.shell.layout.box.coarse ? 'Tap' : 'Press') + ' again to skip' : '');
+    if ((name === 'after' || name === 'kept') && !this.root.contains(document.activeElement)) this.shell.focus(this.again);
     if (!this.phase(name)) return;
     if (name === 'day') this.armed = performance.now() + GRACE;
     if (name === 'results') {
       this.file();
       this.shell.focus(this.again);
     }
+    if (name === 'night') this.root.classList.remove('filed');
   }
 
   press() {
-    if (this.landed || performance.now() < this.armed) return;
+    if (this.recall() || this.landed || performance.now() < this.armed) return;
     if (this.clock - this.asked < ASK) {
       this.clock = RESULTS;
       this.shell.sweep();
@@ -205,7 +227,7 @@ export class FlightRecord {
   }
 
   home() {
-    return this.landed ? this.again : null;
+    return this.landed && !this.away ? this.again : null;
   }
   back() {
     if (!this.landed) this.press();

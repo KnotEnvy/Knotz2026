@@ -1,4 +1,6 @@
+import { sectorAt } from './campaign.js';
 import { SHIP_IDS, CAMPAIGN_STAGES } from './game.js';
+import { gradeOf } from './sim/grade.js';
 
 const DRILL_STAGES = Array.from({ length: CAMPAIGN_STAGES }, (_, i) => i + 1);
 
@@ -7,10 +9,11 @@ const emptyRecord = () => ({ sorties: 0, wins: 0, bestScore: 0, bestClears: 0, b
 const savedSnapshots = new WeakMap();
 const snapshot = progress => Object.fromEntries(SHIP_IDS.map(id => [id, { ...progress.ships[id] }]));
 export function readProgress(storage) {
-  const progress = { bossSeen: 1, ships: Object.fromEntries(SHIP_IDS.map(id => [id, emptyRecord()])) };
+  const progress = { bossSeen: 1, reached: 1, ships: Object.fromEntries(SHIP_IDS.map(id => [id, emptyRecord()])) };
   try {
     const saved = JSON.parse((storage || globalThis.localStorage)?.getItem('2026-career') || '{}');
     progress.bossSeen = Math.max(1, Math.min(CAMPAIGN_STAGES, integer(saved.bossSeen)));
+    progress.reached = Math.max(1, Math.min(CAMPAIGN_STAGES, integer(saved.reached)));
     for (const id of SHIP_IDS)
       for (const key of Object.keys(progress.ships[id])) {
         const value = saved.ships?.[id]?.[key];
@@ -25,7 +28,7 @@ export function saveProgress(progress, storage) {
   try {
     const stored = readProgress(storage),
       known = savedSnapshots.get(progress) || Object.fromEntries(SHIP_IDS.map(id => [id, emptyRecord()]));
-    const merged = { bossSeen: Math.max(progress.bossSeen, stored.bossSeen), ships: {} };
+    const merged = { bossSeen: Math.max(progress.bossSeen, stored.bossSeen), reached: Math.max(progress.reached, stored.reached), ships: {} };
     for (const id of SHIP_IDS) {
       merged.ships[id] = {};
       for (const key of Object.keys(emptyRecord())) {
@@ -49,6 +52,13 @@ export function markEncounter(progress, stage) {
   progress.bossSeen = next;
   return true;
 }
+export const farthest = ({ bossSeen, reached, ships }) =>
+  Math.min(CAMPAIGN_STAGES, Math.max(bossSeen, reached, ...Object.values(ships).map(record => record.bestClears + 1)));
+export function markArrival(progress, stage) {
+  if (stage <= farthest(progress)) return false;
+  progress.reached = Math.min(CAMPAIGN_STAGES, integer(stage));
+  return true;
+}
 export function recordFlight(progress, summary, storage) {
   if (!summary || summary.practiceStage || !SHIP_IDS.includes(summary.shipId)) return null;
   const record = progress.ships[summary.shipId], previous = { ...record };
@@ -64,6 +74,35 @@ export function recordFlight(progress, summary, storage) {
   record.bestClears = Math.min(CAMPAIGN_STAGES, record.bestClears);
   return { previous, record, newBest: record.bestScore > previous.bestScore };
 }
+
+const LADDER = ['D', 'C', 'B', 'A', 'S'];
+export function nextGrade(summary) {
+  const { grade, hitsTaken: hits, outcome } = summary, rung = LADDER.indexOf(grade) + 1, lost = outcome !== 'victory', next = LADDER[rung];
+  if (summary.practiceStage || !rung || !next) return null;
+  const reach = change => LADDER.indexOf(gradeOf({ ...summary, ...change })) >= rung,
+    fewer = Array.from({ length: hits }, (_, n) => n + 1).find(n => reach({ hitsTaken: hits - n })),
+    more = [20, 40, 60, 80, 100, 150, 200].find(n => reach({ grazes: summary.grazes + n }));
+  const need =
+    fewer && fewer <= Math.max(3, hits / 2)
+      ? fewer + ' fewer hit' + (fewer > 1 ? 's' : '')
+      : lost && reach({ bossesDefeated: summary.bossesDefeated + 1 })
+        ? sectorAt(summary.stage).flagship + ' down'
+        : more
+          ? more + ' more grazes'
+          : fewer
+            ? fewer < hits ? fewer + ' fewer hits' : 'no hits at all'
+            : lost
+              ? 'a longer flight'
+              : reach({ livesLost: 0, livesRemaining: summary.livesRemaining + summary.livesLost })
+                ? 'no life lost'
+                : reach({ score: Infinity })
+                  ? 'a higher score'
+                  : hits
+                    ? 'a cleaner flight'
+                    : 'score and grazes';
+  return { next, need };
+}
+
 export function flightAdvice(summary) {
   if (summary?.practiceStage) {
     const tier = drillClearTier(summary);

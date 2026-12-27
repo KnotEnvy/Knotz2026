@@ -28,16 +28,18 @@ export function slider(shell, id, name, label) {
 }
 
 export function toggle(shell, id, label, { name, read = () => shell.settings[name], write = value => shell.set(name, value), note } = {}) {
-  const input = h('input', { id, type: 'checkbox', role: 'switch' });
+  const input = h('input', { id, type: 'checkbox', role: 'switch' }), state = h('span.label.state', { 'aria-hidden': 'true' });
   input.addEventListener('input', () => write(input.checked));
   shell.listeners.push(() => {
     input.checked = read();
+    setText(state, input.checked ? 'On' : 'Off');
   });
   return h(
     'label.setting',
     {},
     h('span.label', { text: label }),
     note && h('span.text', { text: note }),
+    state,
     h(
       'span.switch',
       {},
@@ -45,6 +47,20 @@ export function toggle(shell, id, label, { name, read = () => shell.settings[nam
       ['off', 'on', 'off-focus', 'on-focus'].map(state => icon('switch-' + state)),
     ),
   );
+}
+
+export function choice(shell, id, label, { name, values }) {
+  const keys = Object.entries(values).map(([value, text]) =>
+    h('button.label', { type: 'button', role: 'radio', id: id + '-' + value, onclick: () => shell.set(name, value) }, h('span', { text })),
+  );
+  shell.listeners.push(() => {
+    for (const key of keys) {
+      const on = key.id === id + '-' + shell.settings[name];
+      key.setAttribute('aria-checked', on);
+      key.tabIndex = on ? 0 : -1;
+    }
+  });
+  return h('div.setting', { id }, h('span.label', { text: label }), h('div.choice', { role: 'radiogroup', 'aria-label': label }, keys), h('span.text', { text: ' ' }));
 }
 
 export const sound = (shell, id) => toggle(shell, id, 'Sound', { read: () => !shell.audio.muted, write: () => shell.toggleMute(), note: '' });
