@@ -238,7 +238,7 @@
 .choice{display:flex;gap:3px;grid-row:1;grid-column:2}
 .choice button{position:relative;height:16px;padding:0 5px;color:var(--soft);box-shadow:inset 0 0 0 1px var(--mark)}
 .choice span{display:block}
-.choice button::after{content:"";position:absolute;inset:calc((16px - var(--thumb))/2) -2px}
+[data-touch=true] .choice button::after{content:"";position:absolute;inset:-4px -1px calc(20px - var(--thumb))}
 .choice [aria-checked=true]{background:var(--ink);color:var(--cream);box-shadow:none}
 .choice button:focus{background:var(--red);color:var(--ivory);box-shadow:inset 0 0 0 1px var(--deep)}
 @media (hover:hover){.choice button:hover{color:var(--deep)}.choice [aria-checked=true]:hover{color:var(--ivory)}}

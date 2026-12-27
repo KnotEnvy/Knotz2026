@@ -196,6 +196,7 @@ export class FlightRecord {
     const { clock } = this, lit = clock >= NIGHT + LIGHT,
       name = clock < WORDS ? 'day' : clock < RESULTS ? 'words' : clock < NIGHT ? 'results' : this.away ? (lit ? 'signal' : 'night') : lit ? 'after' : 'kept';
     setText(this.skip, clock < RESULTS && clock - this.asked < ASK ? (this.shell.layout.box.coarse ? 'Tap' : 'Press') + ' again to skip' : '');
+    if ((name === 'after' || name === 'kept') && !this.root.contains(document.activeElement)) this.shell.focus(this.again);
     if (!this.phase(name)) return;
     if (name === 'day') this.armed = performance.now() + GRACE;
     if (name === 'results') {
@@ -203,7 +204,6 @@ export class FlightRecord {
       this.shell.focus(this.again);
     }
     if (name === 'night') this.root.classList.remove('filed');
-    if ((name === 'after' || name === 'kept') && !this.root.contains(document.activeElement)) this.shell.focus(this.again);
   }
 
   press() {
