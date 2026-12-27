@@ -2,7 +2,7 @@ import { ACT_TWO_STAGE } from './constants.js';
 
 export const ACT_ONE_BEATS = [
   [
-    [1.2, 'vee', { rescue: 1 }],
+    [0.2, 'hail', { rescue: 1 }],
     [3.4, 'skimL'],
     [6.2, 'skimR'],
     [9.2, 'wing', { lead: 'power' }],

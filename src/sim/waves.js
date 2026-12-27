@@ -14,6 +14,12 @@ const files = (type, course, sides, n, o) =>
   };
 
 const WAVES = {
+  hail() {
+    const squad = this._newSquad();
+    for (const side of both) this._courseFile('scout', 'skim', side, 3, { squad, wait: side > 0 ? 0.1 : 0.5, y: 280, gap: 0.22, fireAt: 99 });
+    this._squads.get(squad).prize = 'power';
+    return [];
+  },
   file(s) {
     const squad = this._newSquad(), side = this.wave % 2 ? 1 : -1, gap = 40, vy = 150, freq = 1.35;
     let lead = null;
