@@ -95,7 +95,11 @@ export function nextGrade(summary) {
               ? 'a longer flight'
               : reach({ livesLost: 0, livesRemaining: summary.livesRemaining + summary.livesLost })
                 ? 'no life lost'
-                : 'a cleaner flight';
+                : reach({ score: Infinity })
+                  ? 'a higher score'
+                  : hits
+                    ? 'a cleaner flight'
+                    : 'score and grazes';
   return { next, need };
 }
 

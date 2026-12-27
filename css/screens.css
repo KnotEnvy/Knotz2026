@@ -338,6 +338,7 @@
 .filed .record{animation:land .1s steps(1,end),thud .12s .35s steps(1,end),thud .12s .6s steps(1,end)}
 .filed .record:has(>#gradeLockup[hidden]){animation:land .1s steps(1,end),thud .12s .35s steps(1,end)}
 .filed #gradeLockup{animation:strike .6s steps(1,end)}
+.filed #gradeNext{animation:strike .9s steps(1,end)}
 .filed .record>[class*=stamp]{animation:strike .35s steps(1,end)}
 @keyframes strike{0%{visibility:hidden}84%{visibility:visible;transform:translateY(-10px)}92%{visibility:visible;transform:translateY(-4px)}to{visibility:visible;transform:none}}
 @keyframes thud{0%{transform:translateY(4px)}50%{transform:translateY(2px)}to{transform:none}}

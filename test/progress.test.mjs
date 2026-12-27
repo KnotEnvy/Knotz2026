@@ -255,6 +255,10 @@ test('the record names one change that would have earned the next grade', () => 
         assert.equal(gradeOf({ ...s, hitsTaken: hitsTaken - (fewer || 0), grazes: grazes + (more || 0) }), goal.next);
       }
   assert.ok(named > 5);
+  for (const [score, grazes] of [[0, 0], [297300, 0], [5e6, 60], [297300, 240]]) {
+    const s = graded({ hitsTaken: 0, livesLost: 0, livesRemaining: 4, score, grazes, accuracy: 0 }), goal = nextGrade(s);
+    assert.ok(!goal || !/hit|cleaner|life/.test(goal.need), 'nothing to clean up: ' + goal?.need);
+  }
   assert.equal(nextGrade({ ...graded({}), practiceStage: 2 }), null);
   assert.equal(nextGrade({ ...flight, grade: 'S' }), null);
 });
