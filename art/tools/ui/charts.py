@@ -637,8 +637,10 @@ DIM = {SAND: SAND_LO, SAND_LO: c("sand", 2), c("sand", 2): c("sand", 1), WASH: T
 CLIMB = [2, 3, 3, 3, 8, 15, 24]
 
 
-def printed(k, window=FULL):
+def printed(k, window=FULL, named=True):
     plate, route = PLATES[k][1](window)
+    if not named:
+        plate.words = [word for word in plate.words if word[3] == "tiny"]
     return plate.settle(route, face("label").width(f"{k + 1:02d} {SECTORS[k]}") + 14, STAMP[k]), route
 
 
@@ -680,20 +682,21 @@ def edges(a, wide, lit):
     a.rect(0, TALL - 1, wide, 1, c("ivory", 2))
 
 
-def folded(k):
-    """One sheet of the route with its sides turned under: the middle of the plate, in half light."""
-    art, route = printed(k, (CROP, CROP + FOLD))
+def folded(k, named=True):
+    """One sheet of the route with its sides turned under: the middle of the plate, in half light. Its names are left out until it has been reached."""
+    art, route = printed(k, (CROP, CROP + FOLD), named)
     a = Art(FOLD, TALL)
     a.rect(0, 0, FOLD, TALL, c("ivory", 4))
     a.blit(art.a[:, CROP:CROP + FOLD], 0, HEAD)
     for y in (HEAD - 1, HEAD + H):
         a.rect(3, y, FOLD - 6, 1, INK_SOFT)
     write(a, 6, 6, f"{k + 1:02d}", "display", INK_SOFT)
-    lines = SECTORS[k].split(" ")
-    for n, text in enumerate(lines):
-        write(a, 31, 10 if len(lines) == 1 else 5 + n * 9, text, "label", INK_SOFT)
-    crossed(a, 6, HEAD + H + 5, INK_SOFT)
-    write(a, 17, HEAD + H + 5, FLAGSHIPS[k].title(), "text", INK_SOFT)
+    if named:
+        crossed(a, 6, HEAD + H + 5, INK_SOFT)
+        lines = SECTORS[k].split(" ")
+        for n, text in enumerate(lines):
+            write(a, 31, 10 if len(lines) == 1 else 5 + n * 9, text, "label", INK_SOFT)
+        write(a, 17, HEAD + H + 5, FLAGSHIPS[k].title(), "text", INK_SOFT)
     ground(a, k, FOLD, INK_SOFT)
     a.a[...] = dimmed(a.a)
     edges(a, FOLD, False)
@@ -761,8 +764,9 @@ def build():
         pencil = plan(route)
         ase.write(ART / f"ui/chart_{name}.aseprite", (W, H), [("print", [art.a] * 17), ("route", [pencil.a] * 17), ("inked", [inked(route, k / 16).a for k in range(17)])],
                   [100] * 17, [("progress", 0, 16)], [("start", [(0, *route[0], 1, 1)], None, None), ("flagship", [(0, *route[-1], 1, 1)], None, None)], SWATCHES)
-    sheets = [folded(k) for k in range(6)]
+    sheets = [folded(k, named) for named in (True, False) for k in range(6)]
     size, plain = (FOLD, TALL), [(f"sector{k + 1}", k, k) for k in range(6)]
-    ase.write(ART / "ui/chart_route_fold.aseprite", size, [(name, [s[n] for s in sheets]) for n, name in enumerate(("sheet", "route", "inked"))], [100] * 6, plain, [], SWATCHES)
+    ase.write(ART / "ui/chart_route_fold.aseprite", size, [(name, [s[n] for s in sheets]) for n, name in enumerate(("sheet", "route", "inked"))], [100] * 12,
+              [("named", 0, 5), ("unnamed", 6, 11)], [], SWATCHES)
     ase.write(ART / "ui/chart_route_open.aseprite", (OPEN, TALL), [("sheet", [opened(k) for k in range(6)])], [100] * 6, plain, [], SWATCHES)
     ase.write(ART / "ui/chart_route_rail.aseprite", (RAIL, TALL), [("sheet", [rail(k) for k in range(6)])], [100] * 6, plain, [], SWATCHES)

@@ -12,7 +12,7 @@ from palette import ART
 from tone import SWATCHES, c
 
 KEY_L, KEY_R = "\ue000", "\ue001"
-PAD = dict(a="\ue100", b="\ue101", x="\ue102", y="\ue103", dpad="\ue104", stick="\ue105", menu="\ue107")
+PAD = dict(a="\ue100", b="\ue101", x="\ue102", y="\ue103", dpad="\ue104", stick="\ue105", lb="\ue106", menu="\ue107")
 
 
 def text_face():
@@ -48,6 +48,11 @@ def text_face():
     stick[3:8, 2:7] &= ~rounded(5, 5, 1)
     stick[4:7, 3:6] = True
     out[PAD["stick"]] = (stick, 10)
+    shoulder = np.zeros((cell, 12), bool)
+    shoulder[1:10] = rounded(12, 9, 4, "a") & rounded(12, 9, 1)
+    shoulder[3:8, 3:6] &= ~tiny["L"]
+    shoulder[3:8, 7:10] &= ~tiny["B"]
+    out[PAD["lb"]] = (shoulder, 13)
     menu = np.zeros((cell, 9), bool)
     menu[2:9] = rounded(9, 7, 2)
     menu[4, 2:7] = menu[6, 2:7] = False
@@ -64,7 +69,7 @@ def numeral_face():
     return dict(name="numeral", cell=9, cap_top=0, cap=9, x_height=9, baseline=9, line=11, space=4, glyphs=out, kern={})
 
 
-H, T, S = 14, 4, 2
+H, T, S, DROP = 14, 4, 2, 2
 
 
 def plate(w):
@@ -128,7 +133,7 @@ def display_face():
     for ch in "235678" "9":
         g[ch] = glyphs.rows(glyphs.DIGITS[ch])
     m = new(".", 3); bar(m, 0, 11, 3, H)
-    m = new(",", 3); bar(m, 0, 11, 3, H); m[H - 1, 0] = False
+    g[","] = np.zeros((H + DROP, 3), bool); m = g[","]; bar(m, 0, 11, 3, 13); bar(m, 1, 13, 3, 15); bar(m, 0, 15, 2, 16)
     m = new(":", 3); bar(m, 0, 4, 3, 7); bar(m, 0, 11, 3, H)
     m = new("!", 4); bar(m, 0, 0, 4, 7); bar(m, 1, 7, 3, 10); bar(m, 0, 11, 4, H)
     m = new("-", 6); bar(m, 0, 6, 6, 8)
@@ -137,7 +142,8 @@ def display_face():
     m = new("?", 9); bowl(m, 0, 0, 9, 8, 0, S, T, S, "ab", 3); m[4:8, :2] = False; m[6:8, 2:5] = False; bar(m, 3, 7, 6, 10); bar(m, 3, 11, 6, H); m[2:4, 0:2] = True
     kern = {"AT": -2, "TA": -2, "AV": -2, "VA": -2, "LT": -2, "AY": -2, "YA": -2, "LA": 0, "TO": -1, "OT": -1, "PA": -1, "RT": -1, "AW": -1, "WA": -1,
             "LV": -2, "LY": -2, "FA": -1, "T.": -2, "Y.": -2, "V.": -2, "KE": 0, "ST": -1, "TR": -1}
-    return dict(name="display", cell=H, cap_top=0, cap=H, x_height=H, baseline=H, line=18, space=6, glyphs={k: (v, v.shape[1] + 2) for k, v in g.items()}, kern=kern)
+    g = {k: np.pad(v, ((0, H + DROP - len(v)), (0, 0))) for k, v in g.items()}
+    return dict(name="display", cell=H + DROP, cap_top=0, cap=H, x_height=H, baseline=H, line=18, space=6, glyphs={k: (v, v.shape[1] + 2) for k, v in g.items()}, kern=kern)
 
 
 def label_face():

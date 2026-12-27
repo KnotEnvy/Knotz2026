@@ -464,6 +464,29 @@ def ribbon(name):
     return a
 
 
+def pad_button(name):
+    """One control of a gamepad, large enough for a page: the face button, the stick, the shoulder."""
+    a = Art(23, 17)
+    if name == "lb":
+        body, word, x = rounded(23, 14, 6, "a") & rounded(23, 14, 2), "LB", 5
+    elif name == "menu":
+        body, word, x = np.pad(rounded(19, 12, 4), ((2, 0), (2, 2))), "", 0
+    else:
+        body, word, x = np.pad(rounded(15, 15, 5), ((0, 0), (4, 4))), name.upper() if len(name) == 1 else "", 9
+    a.mask(shift(np.pad(body, ((0, 17 - len(body)), (0, 0))), 0, 2), INK)
+    a.mask(body, c("slate", 2))
+    a.mask(body & ~shift(body, 0, 1), c("slate", 3))
+    if word:
+        write(a, x, 4, word, "label", PAPER_HI)
+    if name == "menu":
+        for y in (5, 8, 11):
+            a.rect(7, y, 9, 1, PAPER_HI)
+    if name == "stick":
+        a.mask(np.pad(rounded(9, 9, 3), ((3, 0), (7, 0))), INK)
+        a.mask(np.pad(rounded(7, 7, 2), ((3, 0), (8, 0))), PAPER)
+    return a
+
+
 def clip():
     """Brass spring clip for the pause board."""
     a = Art(44, 16)
@@ -501,6 +524,8 @@ def build():
     save("divider", rules(), states(["pencil", "double", "route"]))
     save("pip", [pip(True), pip(False)], states(["full", "empty"]))
     save("clip", [clip()])
+    pads = ["a", "b", "x", "stick", "lb", "menu"]
+    save("pad", [pad_button(n) for n in pads], states(pads))
     save("ribbon", [ribbon(n) for n in RIBBONS], states(list(RIBBONS)))
     for name in ("kestrel", "manta", "wraith"):
         save(f"badge_{name}", [badge(name, 27)])
