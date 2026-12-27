@@ -52,7 +52,6 @@ export const sovereign = {
       easeThreat: this.threat,
       style: p.weaponType,
       ship: p.shipId,
-      escorts: [],
       escortsAlive: 0,
       escortCount: Math.max(1, n),
       rank: this._sovereignRank(),
@@ -65,7 +64,6 @@ export const sovereign = {
       studScale: SOVEREIGN_STUD_SCALE[p.shipId],
       rowPace: SOVEREIGN_ROW_PACE[p.shipId],
       weapons: [],
-      grown: 0,
       mirror: 0,
       ballet: 0,
       mirrorAt: 0,
@@ -157,7 +155,7 @@ export const sovereign = {
   },
   _sovereignCopy(e) {
     e.copied = true;
-    Object.assign(this._event('mirrorCopy', e.x, e.y, e.style), { escorts: e.escorts.length, band: this._mirrorBand(), ship: e.ship });
+    this._event('mirrorCopy', e.x, e.y, e.style);
   },
   _sovereignEnterPhase(e) {
     this._clearHazards();
@@ -373,8 +371,6 @@ export const sovereign = {
     const ox = e.x, oy = e.y;
     e.x = (1 - t) * (1 - t) * e.x0 + 2 * (1 - t) * t * mx + t * t * tx;
     e.y = (1 - t) * (1 - t) * e.y0 + 2 * (1 - t) * t * my + t * t * ty;
-    e.tx = tx;
-    e.ty = ty;
     if (h > 0) e.angle = Math.atan2(-(e.x - ox), e.y - oy);
     if (t >= 1) {
       const c = e.carrying;
@@ -389,11 +385,10 @@ export const sovereign = {
     if (c) this.events.push({ type: 'tetherCut', x: e.x, y: e.y, value: c.type, amount: c.value, quiet });
   },
   _sovereignGrow(boss, type) {
-    boss.grown++;
     if (boss.weapons.length < SOVEREIGN_WEAPONS_MAX) {
       const [ox, oy] = SOVEREIGN_SOCKETS[boss.weapons.length];
       boss.weapons.push({ type, ox, oy, fireAt: boss.age + 1.5 });
     }
-    this.events.push({ type: 'sovereignGrow', x: boss.x, y: boss.y, value: type, count: boss.weapons.length, grown: boss.grown });
+    this.events.push({ type: 'sovereignGrow', x: boss.x, y: boss.y, value: type, count: boss.weapons.length });
   },
 };

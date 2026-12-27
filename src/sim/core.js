@@ -1,7 +1,7 @@
 import { INTERLUDE, SCROLL_RATE } from './constants.js';
 import { BERTH, SHIP_DEFS, SORTIE_POWER } from './player.js';
 import { ROLL_MAGNET_TIME } from './pickups.js';
-import { PATH_HZ, PATH_SIZE } from './echoes.js';
+import { PATH_SIZE } from './echoes.js';
 
 const TICK = 1 / 120;
 const FIRE_GAP = 0.105, FIRE_GAP_FOCUS = 0.092;
@@ -69,7 +69,6 @@ export const core = {
       reactorsBroken: 0,
       scatters: 0,
       salvageRecovered: 0,
-      reflected: 0,
     };
     this.summary = null;
     this.boss = null;
@@ -106,7 +105,7 @@ export const core = {
     this.shades = [];
     this._cue = {};
     this._droneSerial = 0;
-    this.path = { x: new Float64Array(PATH_SIZE), y: new Float64Array(PATH_SIZE), head: 0, count: 0, size: PATH_SIZE, hz: PATH_HZ };
+    this.path = { x: new Float64Array(PATH_SIZE), y: new Float64Array(PATH_SIZE), head: 0, count: 0, size: PATH_SIZE };
     this._shardBroken = 0;
     this._voidCount = 0;
     this._resetTempo();

@@ -29,7 +29,6 @@ export const halcyon = {
       halcyon: true,
       shapes: standing(HALCYON_PARTS, 1),
       easeThreat: this.threat,
-      bays: [],
       baysAlive: 0,
       bared: false,
       lattice: 0,

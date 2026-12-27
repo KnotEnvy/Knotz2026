@@ -286,8 +286,6 @@ test('a scatter bundles the arsenal into at most five tokens and burns about 20%
   assert.equal(sum('signature'), 4);
   const scatter = game.events.find(e => e.type === 'arsenalScatter');
   assert.equal(scatter.value, 18);
-  assert.equal(scatter.tokens, tokens.length);
-  assert.equal(scatter.burned, 2);
   assert.ok(types(game).includes('reflectorDown'), 'reflector time is lost');
   assert.deepEqual([p.level, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector], [1, 0, 0, 0, 0, 0]);
   for (const t of tokens) {
@@ -439,7 +437,6 @@ test('the reflector bounces bullets at the nearest enemy and drains 0.06 s per r
     [5],
     'reflect events coalesce per tick',
   );
-  assert.equal(game.stats.reflected, 5);
   enemy.dead = true;
   game._cleanup();
   p.reflector = 0.1;

@@ -151,7 +151,7 @@ export const sectorSix = {
         this._rigSatellite(e, o);
         break;
       case 'station':
-        Object.assign(e, { w: STATION_CLASS.w, h: STATION_CLASS.h, turrets: [], turretsAlive: 0, state: 'enter', holdUntil: 0 });
+        Object.assign(e, { w: STATION_CLASS.w, h: STATION_CLASS.h, turretsAlive: 0, state: 'enter', holdUntil: 0 });
         break;
       case 'stationTurret':
         Object.assign(e, { gun: o.gun, aim: Math.PI / 2, burstLeft: 0 });

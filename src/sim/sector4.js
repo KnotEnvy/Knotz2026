@@ -84,7 +84,7 @@ export const sectorFour = {
         break;
       case 'hull': {
         const { w, h } = HULL_CLASSES[o.hullClass];
-        Object.assign(e, { hullClass: o.hullClass, w, h, turrets: [], turretsAlive: 0, torpedoAt: o.torpedoes ? 3.5 : Infinity });
+        Object.assign(e, { hullClass: o.hullClass, w, h, turretsAlive: 0, torpedoAt: o.torpedoes ? 3.5 : Infinity });
         break;
       }
       case 'hullTurret':

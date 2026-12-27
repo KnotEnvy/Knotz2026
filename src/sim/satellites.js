@@ -14,7 +14,7 @@ export const satellites = {
     return e;
   },
   _rigSatellite(e, o) {
-    Object.assign(e, { dir: o.dir, laserId: 0, sweep: 0, fireRate: SAT_CYCLE, anchored: false });
+    Object.assign(e, { dir: o.dir, laserId: 0, fireRate: SAT_CYCLE, anchored: false });
   },
   _updateSatellite(e, h, p) {
     e.hidden = e.age < 0;
@@ -101,7 +101,6 @@ export const satellites = {
       count: 1,
     });
     e.laserId = id;
-    e.sweep = sweep;
     e.anchored = true;
     return Object.assign(this._event('laserWarn', pivotX, pivotY, false), {
       orient: 'r',

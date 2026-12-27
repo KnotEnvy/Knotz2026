@@ -50,12 +50,6 @@ export class Game {
     this.shipId = 'kestrel';
     this.reset();
   }
-  get act() {
-    return actOf(this.stage);
-  }
-  get bestScore() {
-    return this.best;
-  }
   get progress() {
     return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.min(1, this.stageTime / this.stageGoal[this.stage]);
   }

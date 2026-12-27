@@ -369,7 +369,7 @@ function play({ frames, pilot, guard, done, make }, seen) {
       game.pickups.length,
       game.boss?.hp,
     ]);
-    record.put([game.progress, game.act, game.bestScore, game.bestScore, game.bulletCap]);
+    record.put([game.progress, game.best, game.bulletCap]);
     for (const event of game.events) seen.events.add(event.type);
     if (game.boss) seen.phases.add(`${game.stage}.${game.boss.phase}`);
     if (frame % CHECK_EVERY === 0) {

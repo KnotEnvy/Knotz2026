@@ -94,7 +94,6 @@ test('drill 5 starts HALCYON with the sector-5 reference kit; career and drill r
     assert.equal(game.boss.name, 'HALCYON');
     assert.equal(game.boss.w, 220);
     assert.equal(game.boss.h, 70);
-    assert.equal(game.boss.bays.length, 3);
     assert.equal(game.boss.baysAlive, 3);
     assert.ok(game.threat > 0.84 && game.threat < 0.88, 'the reference kit sits near threat 0.86: ' + game.threat);
     game.events = [];
@@ -128,11 +127,8 @@ test('a climbing bomber box warns 1.2 s ahead, enters from below, and its tail g
   const bombers = game.enemies.filter(e => e.type === 'boxBomber'), gunners = game.enemies.filter(e => e.type === 'tailGunner');
   assert.equal(bombers.length, 3);
   assert.equal(gunners.length, 4, 'the lead carries two guns');
-  assert.ok(bombers.every(b => b.climb && b.hidden && b.y > 900 && b.box === bombers[0].box && Math.abs(b.angle - Math.PI) < 1e-9));
-  assert.deepEqual(
-    bombers[0].gunners,
-    gunners.slice(0, 2).map(g => g.id),
-  );
+  assert.ok(bombers.every(b => b.climb && b.hidden && b.y > 900 && b.squad === bombers[0].squad && Math.abs(b.angle - Math.PI) < 1e-9));
+  assert.deepEqual(gunners.map(g => bombers.findIndex(b => b.id === g.parentId)), [0, 0, 1, 2]);
   step(game, 1.15);
   assert.ok(
     bombers.every(b => b.hidden && b.y > 900),
@@ -156,7 +152,7 @@ test('tail gunners shield their bomber, die with it, never hurt on contact; bomb
   const p = game.player;
   game._spawnBox(true, 270, 3);
   step(game, 1.3);
-  const lead = game.enemies.find(e => e.type === 'boxBomber' && e.lead);
+  const lead = game.enemies.find(e => e.type === 'boxBomber');
   lead.y = 400;
   for (let i = 0; i < 2; i++) game.update(1 / 120, {});
   const gun = game.enemies.find(e => e.type === 'tailGunner' && e.parentId === lead.id && !e.dead);
@@ -239,7 +235,6 @@ test('a foundry takes 35% damage while any bay lives; bays launch drones and die
   const f = game._spawnFoundry('small', 270, [[-74, 6], [0, 32], [74, 6]], [], null);
   assert.equal(count(game.events, 'foundryEnter'), 1);
   assert.equal(game.events.find(e => e.type === 'foundryEnter').value, 'small');
-  assert.equal(f.bays.length, 3);
   assert.equal(f.baysAlive, 3);
   assert.ok(f.w > 0 && f.h > 0);
   const hp = f.hp;
@@ -306,7 +301,7 @@ test('sector-5 heavies scale with the rank (stripped ship x1.35, reference kit x
   s4.threat = 0;
   assert.equal(s4._enemy('interceptor', 0, 0, {}).maxHp, 55);
   assert.equal(
-    s4._enemy('hullTurret', 0, 0, { parent: { id: 1, x: 0, y: 0, turrets: [], turretsAlive: 0 }, ox: 0, oy: 0, gun: 'triple' }).maxHp,
+    s4._enemy('hullTurret', 0, 0, { parent: { id: 1, x: 0, y: 0, turretsAlive: 0 }, ox: 0, oy: 0, gun: 'triple' }).maxHp,
     1100,
   );
 });

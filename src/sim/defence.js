@@ -5,7 +5,7 @@ const WAKE_REACH = 46, TURNED_DAMAGE = 14;
 const GRAZE_REACH = 24, GRAZE_WAKE = 0.045, GRAZE_WAKE_CLOSE = 0.05, GRAZE_POINTS = 25, GRAZE_DARING = 3;
 const FLAK_SCREEN_TIME = 0.3, FLAK_CHAIN = 0.02, GHOST_CHAIN = 0.05;
 const TORPEDO_BOW = 12, TORPEDO_FILL = 3, BOW_WAKE = 0.005;
-const SHARD_CELL = 24, SMASHING = 2;
+const SHARD_CELL = 24, SMASHING = 2, COLUMNS = Array.from({ length: 25 }, () => []);
 
 export const defence = {
   _meetBullets() {
@@ -71,10 +71,7 @@ export const defence = {
   },
   _reportWards(tally) {
     const p = this.player, { reflected, eaten } = tally;
-    if (reflected) {
-      this.stats.reflected += reflected;
-      this._event('reflect', p.x, p.y, reflected);
-    }
+    if (reflected) this._event('reflect', p.x, p.y, reflected);
     if (eaten) {
       this._growChain(GHOST_CHAIN * eaten);
       this._event('orbitalEat', p.x, p.y, eaten);
@@ -157,14 +154,13 @@ export const defence = {
     else this._event('flakEat', first.x, first.y, eaten);
   },
   _breakFragile() {
-    const cols = (this._shardCols ||= Array.from({ length: 25 }, () => []));
     let any = false;
-    for (const list of cols) list.length = 0;
+    for (const list of COLUMNS) list.length = 0;
     for (const b of this.bullets) {
       if (b.dead || !b.fragile) continue;
       const c = Math.floor(b.x / SHARD_CELL);
       if (c < -1 || c > 23) continue;
-      cols[c + 1].push(b);
+      COLUMNS[c + 1].push(b);
       any = true;
     }
     if (!any) return;
@@ -174,7 +170,7 @@ export const defence = {
       const c = Math.floor(shot.x / SHARD_CELL) + 1, reach = shot.hitR || shot.r;
       let spent = false;
       for (let k = c - 1; k <= c + 1 && !spent; k++) {
-        const list = cols[k];
+        const list = COLUMNS[k];
         if (!list?.length) continue;
         for (const b of list) {
           if (b.dead) continue;

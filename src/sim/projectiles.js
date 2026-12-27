@@ -8,7 +8,7 @@ export const projectiles = {
   _bullet(x, y, angle, speed, kind, r) {
     if (this.bullets.length >= this.bulletCap) return null;
     if (kind === 'void' && r < VOID_MIN_RADIUS) r = VOID_MIN_RADIUS;
-    const b = { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, kind, color: kind, age: 0, grazed: false };
+    const b = { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, kind, age: 0, grazed: false };
     this.bullets.push(b);
     return b;
   },

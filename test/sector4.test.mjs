@@ -70,7 +70,6 @@ test('drills 1-4 start at their flagship with the sector kit, and drill 4 uses t
   assert.equal(game.boss.name, 'LEVIATHAN');
   assert.equal(game.boss.w, 210);
   assert.equal(game.boss.h, 80);
-  assert.equal(game.boss.turrets.length, 4);
   assert.equal(game.boss.turretsAlive, 4);
   assert.ok(game.threat > 0.64 && game.threat < 0.74, 'the reference kit sits near threat 0.69: ' + game.threat);
   const clamped = new Game();
@@ -105,10 +104,7 @@ test('a hull takes 35% damage while any turret lives; turrets ride their hull an
   const hull = game._spawnHull('destroyer', 185, [[0, -80, 'fan'], [0, 0, 'flak'], [0, 72, 'triple']], ['power']);
   const turrets = game.enemies.filter(e => e.type === 'hullTurret');
   assert.equal(turrets.length, 3);
-  assert.deepEqual(
-    hull.turrets,
-    turrets.map(t => t.id),
-  );
+  assert.equal(hull.turretsAlive, 3);
   assert.ok(turrets.every(t => t.parentId === hull.id));
   assert.equal(hull.hullClass, 'destroyer');
   assert.ok(hull.w > 0 && hull.h > 0);
@@ -307,7 +303,7 @@ test('LEVIATHAN: four deck turrets armor the hull x0.25, then broadside, then th
   game.selectShip('manta');
   game.startDrill(4);
   const boss = game.boss;
-  assert.equal(boss.turrets.length, 4);
+  assert.equal(boss.turretsAlive, 4);
   const guns = game.enemies.filter(e => e.type === 'hullTurret').map(e => e.gun);
   assert.deepEqual(guns, ['triple', 'fan', 'flak', 'broadside']);
   const hp = boss.hp;

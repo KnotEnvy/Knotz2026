@@ -51,7 +51,6 @@ export const echoes = {
       ox: o.ox,
       oy: o.oy,
       lag: o.lag ?? ECHO_DELAY,
-      trail: -1,
       leaveAt: ECHO_LIFE,
       x0: x,
       y0: y,
@@ -63,23 +62,19 @@ export const echoes = {
   _echoTarget(e) {
     const p = this.player, i = this._pathIndex(Math.round((e.lag ?? ECHO_DELAY) * PATH_HZ));
     const px = i < 0 ? p.x : this.path.x[i], py = i < 0 ? p.y : this.path.y[i];
-    return [this._clamp(270 + e.mirror * (px - 270) + e.ox, 36, 504), Math.max(70, py - e.oy), i];
+    return [this._clamp(270 + e.mirror * (px - 270) + e.ox, 36, 504), Math.max(70, py - e.oy)];
   },
   _updateEcho(e, h, p) {
     e.hidden = e.age < 0;
     if (e.hidden) return;
     const ox = e.x, oy = e.y;
     if (e.age < e.leaveAt) {
-      const [tx, ty, i] = this._echoTarget(e);
-      e.trail = i;
+      const [tx, ty] = this._echoTarget(e);
       const k = Math.min(1, e.age / ECHO_ENTER), ease = 1 - (1 - k) ** 3;
       e.x = e.x0 + (tx - e.x0) * ease;
       e.y = e.y0 + (ty - e.y0) * ease;
       e.phasing = k < 1;
-    } else {
-      e.y -= 340 * h;
-      e.trail = -1;
-    }
+    } else e.y -= 340 * h;
     e.vx = (e.x - ox) / h;
     e.vy = (e.y - oy) / h;
     if (Math.hypot(e.vx, e.vy) > 8) e.angle = Math.atan2(-e.vx, e.vy);

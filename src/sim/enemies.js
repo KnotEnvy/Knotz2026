@@ -14,7 +14,7 @@ const UPDATES = {
   station: '_updateStation', stationTurret: '_updateStationTurret', mirrorEscort: '_updateMirrorEscort', tether: '_updateTether',
 };
 export const ACT_TWO_TYPES = new Set(Object.keys(UPDATES));
-export const CREWS = { hullTurret: 'turrets', stationTurret: 'turrets', foundryBay: 'bays', tailGunner: 'gunners', mirrorEscort: 'escorts' };
+export const CREWS = { hullTurret: 'turretsAlive', stationTurret: 'turretsAlive', foundryBay: 'baysAlive', tailGunner: 'gunnersAlive', mirrorEscort: 'escortsAlive' };
 export const CHILD_TYPES = new Set(Object.keys(CREWS));
 const SPECS = {
   scout: [22, 15, 150, 160],
@@ -124,8 +124,7 @@ export const enemies = {
   },
   _board(e, { parent, ox, oy }) {
     Object.assign(e, { parentId: parent.id, ox, oy, x: parent.x + ox, y: parent.y + oy });
-    parent[CREWS[e.type]].push(e.id);
-    parent[CREWS[e.type] + 'Alive']++;
+    parent[CREWS[e.type]]++;
   },
   _aboard(e) {
     const parent = this._enemyById(e.parentId);

@@ -94,7 +94,7 @@ export const kills = {
     this._awardScore(Math.round(e.value * this.combo));
     this._killStop(e);
     const drops = this._rollDrops(e, actOne);
-    const recovery = actOne && (e.rescue || e.recover) ? this._actOneRecovery(e, drops) : [];
+    const recovery = actOne && (e.rescue || e.recover) ? this._actOneRecovery(drops) : [];
     const wipe = this._wipeSquad(e, actOne, drops);
     this._payMedals(e, wipe ? wipe.value : 0);
     this._dropFrom(e, [...drops, ...recovery]);
@@ -156,7 +156,7 @@ export const kills = {
     for (const t of this.enemies) if (CHILD_TYPES.has(t.type) && t.parentId === e.id && !t.dead) this._killEnemy(t, false, true);
   },
   _childLost(t) {
-    const parent = this._enemyById(t.parentId), crew = CREWS[t.type] + 'Alive';
+    const parent = this._enemyById(t.parentId), crew = CREWS[t.type];
     if (parent?.[crew] > 0) parent[crew]--;
     if (t.type === 'mirrorEscort' && parent && !parent.dead) this._sovereignToll(parent);
     if (t.type === 'hullTurret' && parent?.type === 'boss') {
