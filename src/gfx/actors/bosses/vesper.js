@@ -4,7 +4,7 @@ import { TAU, clamp } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, embers, flotsam, muzzle, smoulder, splash } from '../../fx/combat.js';
 import { put } from '../common.js';
-import { cracked, falling, flare, salvo, swing } from './common.js';
+import { bearing, cracked, falling, flare, muster, salvo, spot, swing } from './common.js';
 
 const HULL = art('bosses/vesper'), CRACKS = art('bosses/vesper_cracks');
 const MAIN = art('bosses/vesper_turret'), SIDE = art('bosses/vesper_side_turret');
@@ -32,29 +32,14 @@ const BREAKUP = [
 
 let ship = null, heralded = -9;
 
-const bearing = (sprite, frame) => ((frame % 16) / 16) * TAU;
-
 function crew(b) {
-  if (ship?.id !== b.id)
-    ship = {
-      id: b.id,
-      phase: 1,
-      turned: -9,
-      salvo: b.salvo || 0,
-      shot: -9,
-      fired: '',
-      told: '',
-      iris: 0,
-      aim: { a: Math.PI, b: Math.PI, l: Math.PI, r: Math.PI },
-      x: 0,
-      y: 0,
-    };
+  if (ship?.id !== b.id) ship = muster(b, { turned: -9, iris: 0, aim: { a: Math.PI, b: Math.PI, l: Math.PI, r: Math.PI } });
   return ship;
 }
 
 function downwash(view, x, y, power) {
   const { sea, fx, dt } = view, r = (a, b) => fx.random(a, b);
-  if (!view.sector.sea || power <= 0) return;
+  if (power <= 0) return;
   if (power > 0.4) sea.press(WASH, x, y);
   if (r(0, 1) < dt * 26 * power) {
     const a = r(0, TAU);
@@ -68,7 +53,7 @@ function deck(s, b, view, x, y, frame) {
   light.add(x + 40, y + 4, 44, SUN, 0.08);
   if (b.age >= ARRIVE && time - (s.wash || 0) > 1.4) {
     s.wash = time;
-    if (view.sector.sea) fx.ring(x, y + 14, { from: 44, to: 124, life: 1.8, foam: 0.3, up: 0.1, width: 5 });
+    fx.ring(x, y + 14, { from: 44, to: 124, life: 1.8, foam: 0.3, up: 0.1, width: 5 });
   }
   if (frame > 1 || b.age < ARRIVE) return;
   for (const [rail, lag] of [[-15, 0], [15, 1.3]]) {
@@ -85,10 +70,10 @@ function deck(s, b, view, x, y, frame) {
 function guns(s, b, view, x, y, frame, live) {
   const { air, light } = view, p = view.game.player;
   for (const [key, point, sprite] of GUNS) {
-    const [gx, gy] = HULL.point(point, frame), tx = x + gx, ty = y + gy;
+    const [tx, ty] = spot(HULL, x, y, point, frame);
     if (live) s.aim[key] = swing(s.aim[key], b.age < ARRIVE ? Math.PI : Math.atan2(p.x / 2 - tx, ty - p.y / 2), 2.6 * view.dt);
     const telling = live && s.told.includes(key), turn = sprite.dir(s.aim[key], telling ? 'tell' : 'dir'),
-      a = bearing(sprite, turn);
+      a = bearing(turn);
     const kick = live && s.fired.includes(key) && b.age - s.shot < 0.1 ? 1 : 0, kx = tx - Math.round(Math.sin(a) * kick),
       ky = ty + Math.round(Math.cos(a) * kick);
     put(air, sprite, turn, kx, ky, flare(b));
@@ -102,20 +87,20 @@ function guns(s, b, view, x, y, frame, live) {
 function volley(s, view, x, y, frame) {
   for (const [key, point, sprite] of GUNS) {
     if (!s.fired.includes(key)) continue;
-    const [gx, gy] = HULL.point(point, frame), turn = sprite.dir(s.aim[key]), [mx, my] = sprite.point('muzzle', turn),
-      a = bearing(sprite, turn);
-    muzzle(view, x + gx + mx, y + gy + my, Math.sin(a), -Math.cos(a));
+    const [gx, gy] = spot(HULL, x, y, point, frame), turn = sprite.dir(s.aim[key]), [mx, my] = sprite.point('muzzle', turn),
+      a = bearing(turn);
+    muzzle(view, gx + mx, gy + my, Math.sin(a), -Math.cos(a));
   }
 }
 
 function heart(s, b, view, x, y, frame, open) {
-  const { air, light, time } = view, [cx, cy] = HULL.point('core', frame);
+  const { air, light, time } = view, [cx, cy] = spot(HULL, x, y, 'core', frame);
   s.iris = clamp(s.iris + ((open ? 1 : -1) * view.dt) / 0.36);
   const [first] = CORE.tag('open'),
     cell =
       s.iris <= 0 ? CORE.tag('shut')[0] : s.iris < 1 ? first + Math.min(3, Math.floor(s.iris * 4)) : CORE.at(time * (b.phase > 2 ? 1.7 : 1), 'pulse');
-  put(air, CORE, cell, x + cx, y + cy, flare(b));
-  if (s.iris > 0) light.add(x + cx, y + cy, 52, '#3cd8c4', s.iris * (0.5 + 0.16 * Math.sin(time * (b.phase > 2 ? 13 : 7))));
+  put(air, CORE, cell, cx, cy, flare(b));
+  if (s.iris > 0) light.add(cx, cy, 52, '#3cd8c4', s.iris * (0.5 + 0.16 * Math.sin(time * (b.phase > 2 ? 13 : 7))));
 }
 
 function burning(view, x, y, frame, rate = 1) {
@@ -123,7 +108,7 @@ function burning(view, x, y, frame, rate = 1) {
   if (!frame) return;
   air.whole(BURN, BURN.at(time, 'burn_' + (frame + 1)), x, y);
   for (const n of VENTS[frame]) {
-    const [vx, vy] = HULL.point('smoke_' + n, frame), px = x + vx, py = y + vy;
+    const [px, py] = spot(HULL, x, y, 'smoke_' + n, frame);
     light.add(px, py, 34, '#ff8a3c', 0.3 + 0.12 * Math.sin(time * 19 + n * 2.1));
     if (fx.random() < dt * 2.6 * rate) smoulder(view, px + fx.random(-3, 3), py + fx.random(-3, 2), fx.random() < 0.45);
     if (fx.random() < dt * 0.5 * rate) embers(view, px, py, 1, 4);
@@ -136,9 +121,9 @@ function engines(s, b, view, x, y, frame, thrust) {
     const failing = DEAD[frame].includes(n),
       sputter = failing && !was.includes(n) && b.age - s.turned < 1.5 && Math.sin(b.age * 43 + n * 5) > 0.3;
     if (failing && !sputter) continue;
-    const [nx, ny] = HULL.point('nozzle_' + n, frame), cell = FLAME.at(time + n * 0.07, 'burn');
-    if (thrust > 0.2) air.whole(FLAME, cell, x + nx, y + ny - 5);
-    air.whole(FLAME, cell, x + nx, y + ny);
+    const [nx, ny] = spot(HULL, x, y, 'nozzle_' + n, frame), cell = FLAME.at(time + n * 0.07, 'burn');
+    if (thrust > 0.2) air.whole(FLAME, cell, nx, ny - 5);
+    air.whole(FLAME, cell, nx, ny);
   }
   view.light.add(x, y - 54, 80, '#28ceba', 0.22 + thrust * 0.3);
 }
@@ -160,7 +145,7 @@ function scatter(view, x, y) {
         const px = Math.round(c.x), py = Math.round(c.y), turn = SCOUT.dir(Math.atan2(vx, -vy));
         if (px < -24 || px > 294) continue;
         seen = true;
-        if (v.sector.sea) v.sea.shadow(SCOUT, turn, px, py, 14);
+        v.sea.shadow(SCOUT, turn, px, py, 14);
         v.low.sprite(SCOUT, turn, px, py, LIT);
       }
       return seen;
@@ -179,12 +164,11 @@ function tumble(w, v) {
     w.x += w.vx * v.dt;
     w.y += w.vy * v.dt;
     const px = Math.round(w.x), py = Math.round(w.y), lift = Math.round(LIFT * (1 - k * k));
-    if (v.sector.sea) sea.shadow(sprite, 0, px, py, lift);
+    sea.shadow(sprite, 0, px, py, lift);
     (lift > 9 ? v.air : v.low).sprite(sprite, 0, px, py, LIT);
     if (r(0, 1) < v.dt * 14) smoulder(v, px + mx + r(-5, 5), py + my + r(-5, 5), r(0, 1) < 0.4);
     return true;
   }
-  if (!v.sector.sea) return false;
   const px = Math.round(w.x), py = Math.round(w.y), under = (w.age - fall) / sink;
   if (!w.sea) {
     w.sea = true;
@@ -232,7 +216,6 @@ function overhead(view, turn, x, y, weight = 1) {
 
 actor('herald:1', (t, view) => {
   heralded = view.time;
-  if (!view.sector.sea) return;
   for (const [at, x, y] of GLINTS) glint(view, x, y, t - at);
   if (view.reduced || t >= PASS.hangs) return overhead(view, 8, HANG[0], HANG[1]);
   if (t < PASS.enters) return;
@@ -249,7 +232,7 @@ actor('boss:VESPER', (b, view) => {
   const s = crew(b), { sea, air, low } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
   const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 40);
   s.dives ??= Math.abs(view.time - b.age - heralded) < 0.5;
-  const dive = s.dives && coming > 0 && view.sector.sea, near = 1 - coming, close = near * near * (3 - 2 * near);
+  const dive = s.dives && coming > 0, near = 1 - coming, close = near * near * (3 - 2 * near);
   while (s.phase < b.phase) turned(s, b, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y, frame);
   if (!s.settled && b.age >= ARRIVE) {
@@ -260,13 +243,12 @@ actor('boss:VESPER', (b, view) => {
     const to = [x + Math.round(LIFT * 0.62), y + LIFT];
     overhead(view, 8, Math.round(HANG[0] + (to[0] - HANG[0]) * close), Math.round(HANG[1] + (to[1] - HANG[1]) * close), coming);
     for (const [at, dx, dy] of SHINE) glint(view, x + dx, y + dy, b.age - at);
-  } else if (view.sector.sea) sea.shadow(HULL, frame, x, y, lift);
-  view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
+  } else sea.shadow(HULL, frame, x, y, lift);
   downwash(view, x, y, (1 - coming) ** 2);
   if (b.phase === 1)
     for (let n = 1; n <= 4; n++) {
-      const [rx, ry] = HULL.point('rack_' + n, 0);
-      low.sprite(SCOUT, SCOUT.dir(Math.PI), x + rx, y + ry, LIT);
+      const [rx, ry] = spot(HULL, x, y, 'rack_' + n);
+      low.sprite(SCOUT, SCOUT.dir(Math.PI), rx, ry, LIT);
     }
   put(air, HULL, frame, x, y, flare(b));
   cracked(view, CRACKS, b, frame, x, y);
@@ -297,22 +279,20 @@ effect('bossDown', (e, view) => {
       if (w.age < HOLD) {
         const k = w.age / HOLD, x = s.x + (Math.sin(w.age * 61) > 0.4 ? 1 : 0), y = s.y + Math.round(k * 8),
           lift = Math.round(LIFT - k * 11);
-        if (v.sector.sea) v.sea.shadow(HULL, 2, x, y, lift);
+        v.sea.shadow(HULL, 2, x, y, lift);
         downwash(v, x, y, 1 + k);
         v.air.sprite(HULL, 2, x, y, LIT);
         if (k > 0.2) v.air.whole(CRACKS, k > 0.55 ? 8 : 6, x, y, LIT);
         for (let n = 1; n <= 7; n++) {
           if (DEAD[2].includes(n) || k > 0.15 + n * 0.11 || Math.sin(w.age * 47 + n * 5) < k * 2.4 - 1) continue;
-          const [nx, ny] = HULL.point('nozzle_' + n, 2);
-          v.air.whole(FLAME, FLAME.at(v.time + n * 0.07, 'burn'), x + nx, y + ny);
+          v.air.whole(FLAME, FLAME.at(v.time + n * 0.07, 'burn'), ...spot(HULL, x, y, 'nozzle_' + n, 2));
         }
         burning(v, x, y, 2, 3);
         s.iris = 1;
         heart(s, still, v, x, y, 2, true);
         guns(s, still, v, x, y, 2, false);
         if (Math.sin(w.age * 31) > k * 2.6 - 1.2) v.air.whole(LAMPS, LAMPS.at(v.time, 'idle_3'), x, y);
-        const [cx, cy] = HULL.point('core', 2);
-        v.light.add(x + cx, y + cy, 44 + k * 30, '#bff6ee', 0.35 + k * 0.35);
+        v.light.add(...spot(HULL, x, y, 'core', 2), 44 + k * 30, '#bff6ee', 0.35 + k * 0.35);
         for (const p of parts) {
           p.x = x;
           p.y = y;
@@ -321,12 +301,12 @@ effect('bossDown', (e, view) => {
       }
       if (!w.broke) {
         w.broke = true;
-        const [cx, cy] = HULL.point('core', 2);
-        blast(v, parts[0].x + cx, parts[0].y + cy, 1);
-        v.light.flash(parts[0].x, parts[0].y, 260, '#fff2cc', 0.7, 1.8);
+        const [{ x, y }] = parts;
+        blast(v, ...spot(HULL, x, y, 'core', 2), 1);
+        v.light.flash(x, y, 260, '#fff2cc', 0.7, 1.8);
         for (const [, point, sprite] of GUNS) {
-          const [gx, gy] = HULL.point(point, 2), a = v.fx.random(TAU);
-          v.fx.play(sprite, parts[0].x + gx, parts[0].y + gy, {
+          const a = v.fx.random(TAU);
+          v.fx.play(sprite, ...spot(HULL, x, y, point, 2), {
             tag: 'dir',
             vx: Math.cos(a) * 70,
             vy: Math.sin(a) * 70 - 20,
@@ -336,7 +316,7 @@ effect('bossDown', (e, view) => {
             then: (q, px, py) => splash(q, px, py, 0),
           });
         }
-        v.fx.after(1.2, (q, px, py) => flotsam(q, px, py, 3, 40), parts[0].x, parts[0].y + 10);
+        v.fx.after(1.2, (q, px, py) => flotsam(q, px, py, 3, 40), x, y + 10);
       }
       let left = false;
       for (const p of parts) {
