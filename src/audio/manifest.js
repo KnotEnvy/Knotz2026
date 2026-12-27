@@ -5,92 +5,92 @@ export const MANIFEST = {
   "start": 0.2
  },
  "files": {
-  "music-title": {"channels":2,"seconds":128.8,"bytes":1531392},
-  "music-sector1": {"channels":2,"seconds":207.64,"bytes":2875560},
-  "music-vesper": {"channels":2,"seconds":107.56,"bytes":1597728},
-  "music-interlude": {"channels":2,"seconds":31.4,"bytes":406800},
-  "music-sector2": {"channels":2,"seconds":207.8933,"bytes":2765640},
-  "music-aurelia": {"channels":2,"seconds":73.22,"bytes":1095768},
-  "music-sector3": {"channels":2,"seconds":169.36,"bytes":2053368},
-  "music-crown": {"channels":2,"seconds":62,"bytes":951456},
-  "music-actbreak": {"channels":2,"seconds":22.02,"bytes":282600},
-  "music-sector4": {"channels":2,"seconds":149.2267,"bytes":1962192},
-  "music-leviathan": {"channels":2,"seconds":71.28,"bytes":1027632},
-  "music-sector5": {"channels":2,"seconds":135.32,"bytes":1822152},
-  "music-halcyon": {"channels":2,"seconds":61.64,"bytes":942864},
-  "music-sector6": {"channels":2,"seconds":184.16,"bytes":2248392},
-  "music-sovereign": {"channels":2,"seconds":68.72,"bytes":1028688},
-  "music-ending": {"channels":2,"seconds":67.68,"bytes":1012032},
-  "music-warning": {"channels":2,"seconds":3.8,"bytes":72336},
-  "music-clear": {"channels":2,"seconds":5.16,"bytes":74376},
-  "music-clear2": {"channels":2,"seconds":3.84,"bytes":58440},
-  "music-clear3": {"channels":2,"seconds":4.52,"bytes":60480},
-  "music-clear4": {"channels":2,"seconds":5,"bytes":64968},
-  "music-clear5": {"channels":2,"seconds":5.1,"bytes":74112},
-  "music-victory": {"channels":2,"seconds":10.74,"bytes":166008},
-  "music-dawn": {"channels":2,"seconds":10.2,"bytes":140448},
-  "music-gameover": {"channels":2,"seconds":14.6,"bytes":197472},
-  "music-phase": {"channels":2,"seconds":2.7,"bytes":42288},
-  "sfx-ui": {"channels":1,"seconds":5.26,"rate":32000,"bytes":45540},
-  "sfx-ui-wide": {"channels":2,"seconds":5.54,"rate":32000,"bytes":48708},
-  "sfx-wide": {"channels":2,"seconds":41.1867,"rate":32000,"bytes":471528},
-  "sfx-combat": {"channels":1,"seconds":105.1,"rate":32000,"bytes":841644},
-  "sfx-boss": {"channels":2,"seconds":16.26,"rate":32000,"bytes":163260},
-  "sfx-gun-kestrel": {"channels":2,"seconds":16.6633,"rate":32000,"bytes":204336},
-  "sfx-gun-manta": {"channels":2,"seconds":16.6633,"rate":32000,"bytes":185724},
-  "sfx-gun-wraith": {"channels":2,"seconds":16.6633,"rate":32000,"bytes":226332},
-  "sfx-leviathan-wide": {"channels":2,"seconds":22.5933,"rate":32000,"bytes":272844},
-  "sfx-aurelia": {"channels":2,"seconds":24.1767,"rate":32000,"bytes":285192},
-  "sfx-weather": {"channels":1,"seconds":8.34,"rate":24000,"bytes":35208},
-  "sfx-crown": {"channels":1,"seconds":4.53,"rate":32000,"bytes":36540},
-  "sfx-leviathan": {"channels":1,"seconds":23.76,"rate":24000,"bytes":143568},
-  "sfx-halcyon": {"channels":1,"seconds":18.4567,"rate":24000,"bytes":107136},
-  "sfx-sovereign": {"channels":1,"seconds":20.8867,"rate":24000,"bytes":132672},
-  "sfx-vesper": {"channels":2,"seconds":15.4,"rate":32000,"bytes":185400},
-  "sfx-crown-wide": {"channels":2,"seconds":16.24,"rate":32000,"bytes":189612},
-  "sfx-grapnel": {"channels":1,"seconds":12.11,"rate":24000,"bytes":76464},
-  "sfx-dropforge": {"channels":1,"seconds":13.11,"rate":24000,"bytes":75888},
-  "sfx-rod": {"channels":1,"seconds":12.41,"rate":24000,"bytes":73248},
-  "sfx-gull": {"channels":1,"seconds":5.6,"rate":24000,"bytes":41088},
-  "sfx-dropforge-wide": {"channels":2,"seconds":3.91,"rate":32000,"bytes":47448},
-  "sfx-halcyon-wide": {"channels":2,"seconds":11.3,"rate":32000,"bytes":147636},
-  "sfx-sovereign-wide": {"channels":2,"seconds":11.02,"rate":32000,"bytes":123732},
-  "sfx-place": {"channels":1,"seconds":45.92,"rate":24000,"bytes":288672},
-  "amb-downpour": {"channels":2,"seconds":11.6,"rate":16000,"bytes":61128},
-  "amb-maelstrom": {"channels":2,"seconds":16.8,"rate":16000,"bytes":111312},
-  "amb-swell": {"channels":2,"seconds":18.8,"rate":16000,"bytes":125208},
-  "amb-foundry": {"channels":2,"seconds":17.288,"rate":16000,"bytes":136224},
-  "amb-orbit": {"channels":2,"seconds":16.8,"rate":16000,"bytes":119592},
-  "amb-reef": {"channels":2,"seconds":23.8,"rate":16000,"bytes":163656},
-  "amb-harbour": {"channels":2,"seconds":24.8,"rate":16000,"bytes":147132},
-  "amb-furnace": {"channels":2,"seconds":11.8,"rate":16000,"bytes":75132},
-  "amb-engine": {"channels":2,"seconds":6.8,"rate":16000,"bytes":49752}
+  "music-title": {"seconds":128.8,"bytes":1531392},
+  "music-sector1": {"seconds":207.64,"bytes":2875560},
+  "music-vesper": {"seconds":107.56,"bytes":1597728},
+  "music-interlude": {"seconds":31.4,"bytes":406800},
+  "music-sector2": {"seconds":207.8933,"bytes":2765640},
+  "music-aurelia": {"seconds":73.22,"bytes":1095768},
+  "music-sector3": {"seconds":169.36,"bytes":2053368},
+  "music-crown": {"seconds":62,"bytes":951456},
+  "music-actbreak": {"seconds":22.02,"bytes":282600},
+  "music-sector4": {"seconds":149.2267,"bytes":1962192},
+  "music-leviathan": {"seconds":71.28,"bytes":1027632},
+  "music-sector5": {"seconds":135.32,"bytes":1822152},
+  "music-halcyon": {"seconds":61.64,"bytes":942864},
+  "music-sector6": {"seconds":184.16,"bytes":2248392},
+  "music-sovereign": {"seconds":68.72,"bytes":1028688},
+  "music-ending": {"seconds":67.68,"bytes":1012032},
+  "music-warning": {"seconds":3.8,"bytes":72336},
+  "music-clear": {"seconds":5.16,"bytes":74376},
+  "music-clear2": {"seconds":3.84,"bytes":58440},
+  "music-clear3": {"seconds":4.52,"bytes":60480},
+  "music-clear4": {"seconds":5,"bytes":64968},
+  "music-clear5": {"seconds":5.1,"bytes":74112},
+  "music-victory": {"seconds":10.74,"bytes":166008},
+  "music-dawn": {"seconds":10.2,"bytes":140448},
+  "music-gameover": {"seconds":14.6,"bytes":197472},
+  "music-phase": {"seconds":2.7,"bytes":42288},
+  "sfx-ui": {"seconds":5.26,"rate":32000,"bytes":45540},
+  "sfx-ui-wide": {"seconds":5.54,"rate":32000,"bytes":48708},
+  "sfx-wide": {"seconds":41.1867,"rate":32000,"bytes":471528},
+  "sfx-combat": {"seconds":105.1,"rate":32000,"bytes":841644},
+  "sfx-boss": {"seconds":16.26,"rate":32000,"bytes":163260},
+  "sfx-gun-kestrel": {"seconds":16.6633,"rate":32000,"bytes":204336},
+  "sfx-gun-manta": {"seconds":16.6633,"rate":32000,"bytes":185724},
+  "sfx-gun-wraith": {"seconds":16.6633,"rate":32000,"bytes":226332},
+  "sfx-leviathan-wide": {"seconds":22.5933,"rate":32000,"bytes":272844},
+  "sfx-aurelia": {"seconds":24.1767,"rate":32000,"bytes":285192},
+  "sfx-weather": {"seconds":8.34,"rate":24000,"bytes":35208},
+  "sfx-crown": {"seconds":4.53,"rate":32000,"bytes":36540},
+  "sfx-leviathan": {"seconds":23.76,"rate":24000,"bytes":143568},
+  "sfx-halcyon": {"seconds":18.4567,"rate":24000,"bytes":107136},
+  "sfx-sovereign": {"seconds":20.8867,"rate":24000,"bytes":132672},
+  "sfx-vesper": {"seconds":15.4,"rate":32000,"bytes":185400},
+  "sfx-crown-wide": {"seconds":16.24,"rate":32000,"bytes":189612},
+  "sfx-grapnel": {"seconds":12.11,"rate":24000,"bytes":76464},
+  "sfx-dropforge": {"seconds":13.11,"rate":24000,"bytes":75888},
+  "sfx-rod": {"seconds":12.41,"rate":24000,"bytes":73248},
+  "sfx-gull": {"seconds":5.6,"rate":24000,"bytes":41088},
+  "sfx-dropforge-wide": {"seconds":3.91,"rate":32000,"bytes":47448},
+  "sfx-halcyon-wide": {"seconds":11.3,"rate":32000,"bytes":147636},
+  "sfx-sovereign-wide": {"seconds":11.02,"rate":32000,"bytes":123732},
+  "sfx-place": {"seconds":45.92,"rate":24000,"bytes":288672},
+  "amb-downpour": {"seconds":11.6,"rate":16000,"bytes":61128},
+  "amb-maelstrom": {"seconds":16.8,"rate":16000,"bytes":111312},
+  "amb-swell": {"seconds":18.8,"rate":16000,"bytes":125208},
+  "amb-foundry": {"seconds":17.288,"rate":16000,"bytes":136224},
+  "amb-orbit": {"seconds":16.8,"rate":16000,"bytes":119592},
+  "amb-reef": {"seconds":23.8,"rate":16000,"bytes":163656},
+  "amb-harbour": {"seconds":24.8,"rate":16000,"bytes":147132},
+  "amb-furnace": {"seconds":11.8,"rate":16000,"bytes":75132},
+  "amb-engine": {"seconds":6.8,"rate":16000,"bytes":49752}
  },
  "music": {
   "title": {
    "file": "music-title",
    "bpm": 100,
-   "beatsPerBar": 4,
+   
    "stems": ["air","pulse"],
-   "sections": {"dawn":{"bars":8,"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.8,"bytes":{"air":[0,241752],"pulse":[241752,247584]}}]},"voyage":{"bars":8,"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.3,"bytes":{"air":[489336,256320],"pulse":[745656,257232]}}]},"horizon":{"bars":8,"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.3,"bytes":{"air":[1002888,270768],"pulse":[1273656,257736]}}]}},
+   "sections": {"dawn":{"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.8,"bytes":{"air":[0,241752],"pulse":[241752,247584]}}]},"voyage":{"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.3,"bytes":{"air":[489336,256320],"pulse":[745656,257232]}}]},"horizon":{"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.3,"bytes":{"air":[1002888,270768],"pulse":[1273656,257736]}}]}},
    "order": ["dawn","voyage","horizon"],
    "loop": 0
   },
   "sector1": {
    "file": "music-sector1",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["core","fire"],
-   "sections": {"intro":{"bars":4,"seconds":6.4,"chunks":[{"at":0,"seconds":6.4,"full":8.2,"bytes":{"core":[0,99744],"fire":[99744,115128]}}]},"verse":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.84,"bytes":{"core":[214872,184632],"fire":[399504,213048]}}]},"verse2":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.86,"bytes":{"core":[612552,181968],"fire":[794520,213552]}}]},"chorus":{"bars":16,"seconds":25.6,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"core":[1008072,151968],"fire":[1160040,200736]}},{"at":12.8,"seconds":12.8,"full":13.88,"bytes":{"core":[1360776,181344],"fire":[1542120,210528]}}]},"reef":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.34,"bytes":{"core":[1752648,181056],"fire":[1933704,201576]}}]},"soar":{"bars":16,"seconds":25.6,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"core":[2135280,152616],"fire":[2287896,196152]}},{"at":12.8,"seconds":12.8,"full":14.1,"bytes":{"core":[2484048,174480],"fire":[2658528,217032]}}]}},
+   "sections": {"intro":{"seconds":6.4,"chunks":[{"at":0,"seconds":6.4,"full":8.2,"bytes":{"core":[0,99744],"fire":[99744,115128]}}]},"verse":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.84,"bytes":{"core":[214872,184632],"fire":[399504,213048]}}]},"verse2":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.86,"bytes":{"core":[612552,181968],"fire":[794520,213552]}}]},"chorus":{"seconds":25.6,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"core":[1008072,151968],"fire":[1160040,200736]}},{"at":12.8,"seconds":12.8,"full":13.88,"bytes":{"core":[1360776,181344],"fire":[1542120,210528]}}]},"reef":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.34,"bytes":{"core":[1752648,181056],"fire":[1933704,201576]}}]},"soar":{"seconds":25.6,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"core":[2135280,152616],"fire":[2287896,196152]}},{"at":12.8,"seconds":12.8,"full":14.1,"bytes":{"core":[2484048,174480],"fire":[2658528,217032]}}]}},
    "order": ["intro","verse","verse2","chorus","reef","verse2","soar","chorus"],
    "loop": 1
   },
   "vesper": {
    "file": "music-vesper",
    "bpm": 160,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"enter":{"bars":2,"seconds":3,"chunks":[{"at":0,"seconds":3,"full":4.5,"bytes":{"full":[0,64944]}}]},"hunt":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[64944,185952]}},{"at":12,"seconds":12,"full":13.5,"bytes":{"full":[250896,204072]}}]},"stalk":{"bars":8,"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.5,"bytes":{"full":[454968,182424]}}]},"siege":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[637392,173184]}},{"at":12,"seconds":12,"full":13.06,"bytes":{"full":[810576,199368]}}]},"fury":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[1009944,184560]}},{"at":12,"seconds":12,"full":13.5,"bytes":{"full":[1194504,203304]}}]},"last":{"bars":8,"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.5,"bytes":{"full":[1397808,199920]}}]}},
+   "sections": {"enter":{"seconds":3,"chunks":[{"at":0,"seconds":3,"full":4.5,"bytes":{"full":[0,64944]}}]},"hunt":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[64944,185952]}},{"at":12,"seconds":12,"full":13.5,"bytes":{"full":[250896,204072]}}]},"stalk":{"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.5,"bytes":{"full":[454968,182424]}}]},"siege":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[637392,173184]}},{"at":12,"seconds":12,"full":13.06,"bytes":{"full":[810576,199368]}}]},"fury":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[1009944,184560]}},{"at":12,"seconds":12,"full":13.5,"bytes":{"full":[1194504,203304]}}]},"last":{"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.5,"bytes":{"full":[1397808,199920]}}]}},
    "order": ["enter","hunt","stalk"],
    "loop": 1,
    "phases": {"1":["hunt","stalk"],"2":["siege"],"3":["fury","last"]}
@@ -98,27 +98,27 @@ export const MANIFEST = {
   "interlude": {
    "file": "music-interlude",
    "bpm": 100,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"drift":{"bars":12,"seconds":28.8,"chunks":[{"at":0,"seconds":19.2,"full":19.22,"bytes":{"full":[0,248112]}},{"at":19.2,"seconds":9.6,"full":12.2,"bytes":{"full":[248112,158688]}}]}},
+   "sections": {"drift":{"seconds":28.8,"chunks":[{"at":0,"seconds":19.2,"full":19.22,"bytes":{"full":[0,248112]}},{"at":19.2,"seconds":9.6,"full":12.2,"bytes":{"full":[248112,158688]}}]}},
    "order": ["drift"],
    "loop": 0
   },
   "sector2": {
    "file": "music-sector2",
    "bpm": 144,
-   "beatsPerBar": 4,
+   
    "stems": ["core","fire"],
-   "sections": {"intro":{"bars":2,"seconds":3.333333333,"chunks":[{"at":0,"seconds":3.333333333,"full":4.413333,"bytes":{"core":[0,53112],"fire":[53112,43680]}}]},"hammer":{"bars":8,"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":14.553333,"bytes":{"core":[96792,180744],"fire":[277536,214008]}}]},"lamps":{"bars":16,"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[491544,161424],"fire":[652968,207744]}},{"at":13.333333,"seconds":13.333333333,"full":14.373333,"bytes":{"core":[860712,191976],"fire":[1052688,215232]}}]},"lighthouse":{"bars":8,"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":15.133333,"bytes":{"core":[1267920,196896],"fire":[1464816,126648]}}]},"breaker":{"bars":16,"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[1591464,162048],"fire":[1753512,202752]}},{"at":13.333333,"seconds":13.333333333,"full":14.373333,"bytes":{"core":[1956264,179136],"fire":[2135400,219672]}}]},"hammer2":{"bars":8,"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":14.433333,"bytes":{"core":[2355072,190800],"fire":[2545872,219768]}}]}},
+   "sections": {"intro":{"seconds":3.333333333,"chunks":[{"at":0,"seconds":3.333333333,"full":4.413333,"bytes":{"core":[0,53112],"fire":[53112,43680]}}]},"hammer":{"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":14.553333,"bytes":{"core":[96792,180744],"fire":[277536,214008]}}]},"lamps":{"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[491544,161424],"fire":[652968,207744]}},{"at":13.333333,"seconds":13.333333333,"full":14.373333,"bytes":{"core":[860712,191976],"fire":[1052688,215232]}}]},"lighthouse":{"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":15.133333,"bytes":{"core":[1267920,196896],"fire":[1464816,126648]}}]},"breaker":{"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[1591464,162048],"fire":[1753512,202752]}},{"at":13.333333,"seconds":13.333333333,"full":14.373333,"bytes":{"core":[1956264,179136],"fire":[2135400,219672]}}]},"hammer2":{"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":14.433333,"bytes":{"core":[2355072,190800],"fire":[2545872,219768]}}]}},
    "order": ["intro","hammer","lamps","lighthouse","breaker","hammer2","lamps"],
    "loop": 1
   },
   "aurelia": {
    "file": "music-aurelia",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"enter":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":4.7,"bytes":{"full":[0,66288]}}]},"canon":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.74,"bytes":{"full":[66288,202992]}}]},"anvils":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.7,"bytes":{"full":[269280,207456]}}]},"pressure":{"bars":12,"seconds":19.2,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"full":[476736,188304]}},{"at":12.8,"seconds":6.4,"full":7.58,"bytes":{"full":[665040,115584]}}]},"rupture":{"bars":12,"seconds":19.2,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"full":[780624,198648]}},{"at":12.8,"seconds":6.4,"full":7.9,"bytes":{"full":[979272,116496]}}]}},
+   "sections": {"enter":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":4.7,"bytes":{"full":[0,66288]}}]},"canon":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.74,"bytes":{"full":[66288,202992]}}]},"anvils":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":13.7,"bytes":{"full":[269280,207456]}}]},"pressure":{"seconds":19.2,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"full":[476736,188304]}},{"at":12.8,"seconds":6.4,"full":7.58,"bytes":{"full":[665040,115584]}}]},"rupture":{"seconds":19.2,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"full":[780624,198648]}},{"at":12.8,"seconds":6.4,"full":7.9,"bytes":{"full":[979272,116496]}}]}},
    "order": ["enter","canon","anvils"],
    "loop": 1,
    "phases": {"1":["canon","anvils"],"2":["pressure","canon"],"3":["rupture","pressure"]}
@@ -126,18 +126,18 @@ export const MANIFEST = {
   "sector3": {
    "file": "music-sector3",
    "bpm": 120,
-   "beatsPerBar": 4,
+   
    "stems": ["core","fire"],
-   "sections": {"gate":{"bars":2,"seconds":4,"chunks":[{"at":0,"seconds":4,"full":5.8,"bytes":{"core":[0,73320],"fire":[73320,51216]}}]},"oath":{"bars":8,"seconds":16,"chunks":[{"at":0,"seconds":16,"full":17.8,"bytes":{"core":[124536,209688],"fire":[334224,217848]}}]},"blooms":{"bars":8,"seconds":16,"chunks":[{"at":0,"seconds":16,"full":17.8,"bytes":{"core":[552072,212400],"fire":[764472,117360]}}]},"whirl":{"bars":8,"seconds":16,"chunks":[{"at":0,"seconds":16,"full":17.48,"bytes":{"core":[881832,197184],"fire":[1079016,258216]}}]},"ring":{"bars":12,"seconds":24,"chunks":[{"at":0,"seconds":16,"full":16.02,"bytes":{"core":[1337232,197952],"fire":[1535184,251952]}},{"at":16,"seconds":8,"full":9.8,"bytes":{"core":[1787136,118920],"fire":[1906056,147312]}}]}},
+   "sections": {"gate":{"seconds":4,"chunks":[{"at":0,"seconds":4,"full":5.8,"bytes":{"core":[0,73320],"fire":[73320,51216]}}]},"oath":{"seconds":16,"chunks":[{"at":0,"seconds":16,"full":17.8,"bytes":{"core":[124536,209688],"fire":[334224,217848]}}]},"blooms":{"seconds":16,"chunks":[{"at":0,"seconds":16,"full":17.8,"bytes":{"core":[552072,212400],"fire":[764472,117360]}}]},"whirl":{"seconds":16,"chunks":[{"at":0,"seconds":16,"full":17.48,"bytes":{"core":[881832,197184],"fire":[1079016,258216]}}]},"ring":{"seconds":24,"chunks":[{"at":0,"seconds":16,"full":16.02,"bytes":{"core":[1337232,197952],"fire":[1535184,251952]}},{"at":16,"seconds":8,"full":9.8,"bytes":{"core":[1787136,118920],"fire":[1906056,147312]}}]}},
    "order": ["gate","oath","blooms","whirl","ring"],
    "loop": 1
   },
   "crown": {
    "file": "music-crown",
    "bpm": 180,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"enter":{"bars":2,"seconds":2.666666667,"chunks":[{"at":0,"seconds":2.666666667,"full":4.166667,"bytes":{"full":[0,61440]}}]},"fall":{"bars":16,"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[61440,166848]}},{"at":10.666667,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[228288,186288]}}]},"lance":{"bars":8,"seconds":10.666666667,"chunks":[{"at":0,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[414576,182592]}}]},"open":{"bars":16,"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[597168,169248]}},{"at":10.666667,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[766416,185040]}}]}},
+   "sections": {"enter":{"seconds":2.666666667,"chunks":[{"at":0,"seconds":2.666666667,"full":4.166667,"bytes":{"full":[0,61440]}}]},"fall":{"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[61440,166848]}},{"at":10.666667,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[228288,186288]}}]},"lance":{"seconds":10.666666667,"chunks":[{"at":0,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[414576,182592]}}]},"open":{"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[597168,169248]}},{"at":10.666667,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[766416,185040]}}]}},
    "order": ["enter","fall"],
    "loop": 1,
    "phases": {"1":["fall"],"2":["lance","fall"],"3":["open","lance"]}
@@ -145,27 +145,27 @@ export const MANIFEST = {
   "actbreak": {
    "file": "music-actbreak",
    "bpm": 75,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"question":{"bars":6,"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":22.02,"bytes":{"full":[0,282600]}}]}},
+   "sections": {"question":{"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":22.02,"bytes":{"full":[0,282600]}}]}},
    "order": ["question"],
    "loop": null
   },
   "sector4": {
    "file": "music-sector4",
    "bpm": 144,
-   "beatsPerBar": 4,
+   
    "stems": ["core","fire"],
-   "sections": {"watch":{"bars":1,"seconds":1.666666667,"chunks":[{"at":0,"seconds":1.666666667,"full":3.106667,"bytes":{"core":[0,34008],"fire":[34008,43176]}}]},"shanty":{"bars":16,"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[77184,181872],"fire":[259056,194880]}},{"at":13.333333,"seconds":13.333333333,"full":14.793333,"bytes":{"core":[453936,189048],"fire":[642984,221352]}}]},"lightship":{"bars":8,"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":15.133333,"bytes":{"core":[864336,198480],"fire":[1062816,105912]}}]},"haul":{"bars":16,"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[1168728,179424],"fire":[1348152,201744]}},{"at":13.333333,"seconds":13.333333333,"full":14.913333,"bytes":{"core":[1549896,192528],"fire":[1742424,219768]}}]}},
+   "sections": {"watch":{"seconds":1.666666667,"chunks":[{"at":0,"seconds":1.666666667,"full":3.106667,"bytes":{"core":[0,34008],"fire":[34008,43176]}}]},"shanty":{"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[77184,181872],"fire":[259056,194880]}},{"at":13.333333,"seconds":13.333333333,"full":14.793333,"bytes":{"core":[453936,189048],"fire":[642984,221352]}}]},"lightship":{"seconds":13.333333333,"chunks":[{"at":0,"seconds":13.333333333,"full":15.133333,"bytes":{"core":[864336,198480],"fire":[1062816,105912]}}]},"haul":{"seconds":26.666666667,"chunks":[{"at":0,"seconds":13.333333333,"full":13.353333,"bytes":{"core":[1168728,179424],"fire":[1348152,201744]}},{"at":13.333333,"seconds":13.333333333,"full":14.913333,"bytes":{"core":[1549896,192528],"fire":[1742424,219768]}}]}},
    "order": ["watch","shanty","lightship","haul"],
    "loop": 1
   },
   "leviathan": {
    "file": "music-leviathan",
    "bpm": 125,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"enter":{"bars":2,"seconds":3.84,"chunks":[{"at":0,"seconds":3.84,"full":5.34,"bytes":{"full":[0,72672]}}]},"hull":{"bars":12,"seconds":23.04,"chunks":[{"at":0,"seconds":15.36,"full":15.38,"bytes":{"full":[72672,216384]}},{"at":15.36,"seconds":7.68,"full":9.18,"bytes":{"full":[289056,126816]}}]},"broadside":{"bars":8,"seconds":15.36,"chunks":[{"at":0,"seconds":15.36,"full":16.86,"bytes":{"full":[415872,244104]}}]},"core":{"bars":12,"seconds":23.04,"chunks":[{"at":0,"seconds":15.36,"full":15.38,"bytes":{"full":[659976,232752]}},{"at":15.36,"seconds":7.68,"full":9.18,"bytes":{"full":[892728,134904]}}]}},
+   "sections": {"enter":{"seconds":3.84,"chunks":[{"at":0,"seconds":3.84,"full":5.34,"bytes":{"full":[0,72672]}}]},"hull":{"seconds":23.04,"chunks":[{"at":0,"seconds":15.36,"full":15.38,"bytes":{"full":[72672,216384]}},{"at":15.36,"seconds":7.68,"full":9.18,"bytes":{"full":[289056,126816]}}]},"broadside":{"seconds":15.36,"chunks":[{"at":0,"seconds":15.36,"full":16.86,"bytes":{"full":[415872,244104]}}]},"core":{"seconds":23.04,"chunks":[{"at":0,"seconds":15.36,"full":15.38,"bytes":{"full":[659976,232752]}},{"at":15.36,"seconds":7.68,"full":9.18,"bytes":{"full":[892728,134904]}}]}},
    "order": ["enter","hull"],
    "loop": 1,
    "phases": {"1":["hull"],"2":["broadside","hull"],"3":["core","broadside"]}
@@ -173,18 +173,18 @@ export const MANIFEST = {
   "sector5": {
    "file": "music-sector5",
    "bpm": 160,
-   "beatsPerBar": 4,
+   
    "stems": ["core","fire"],
-   "sections": {"lift":{"bars":1,"seconds":1.5,"chunks":[{"at":0,"seconds":1.5,"full":3.14,"bytes":{"core":[0,37632],"fire":[37632,40680]}}]},"works":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"core":[78312,163104],"fire":[241416,187488]}},{"at":12,"seconds":12,"full":13.08,"bytes":{"core":[428904,177600],"fire":[606504,202728]}}]},"above":{"bars":8,"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.8,"bytes":{"core":[809232,180960],"fire":[990192,100848]}}]},"heroic":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"core":[1091040,165168],"fire":[1256208,184704]}},{"at":12,"seconds":12,"full":13.64,"bytes":{"core":[1440912,178968],"fire":[1619880,202272]}}]}},
+   "sections": {"lift":{"seconds":1.5,"chunks":[{"at":0,"seconds":1.5,"full":3.14,"bytes":{"core":[0,37632],"fire":[37632,40680]}}]},"works":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"core":[78312,163104],"fire":[241416,187488]}},{"at":12,"seconds":12,"full":13.08,"bytes":{"core":[428904,177600],"fire":[606504,202728]}}]},"above":{"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.8,"bytes":{"core":[809232,180960],"fire":[990192,100848]}}]},"heroic":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"core":[1091040,165168],"fire":[1256208,184704]}},{"at":12,"seconds":12,"full":13.64,"bytes":{"core":[1440912,178968],"fire":[1619880,202272]}}]}},
    "order": ["lift","works","above","heroic"],
    "loop": 1
   },
   "halcyon": {
    "file": "music-halcyon",
    "bpm": 180,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"enter":{"bars":2,"seconds":2.666666667,"chunks":[{"at":0,"seconds":2.666666667,"full":4.166667,"bytes":{"full":[0,59472]}}]},"glide":{"bars":16,"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[59472,163152]}},{"at":10.666667,"seconds":10.666666667,"full":11.806667,"bytes":{"full":[222624,184992]}}]},"bays":{"bars":8,"seconds":10.666666667,"chunks":[{"at":0,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[407616,187584]}}]},"eclipse":{"bars":16,"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[595200,160416]}},{"at":10.666667,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[755616,187248]}}]}},
+   "sections": {"enter":{"seconds":2.666666667,"chunks":[{"at":0,"seconds":2.666666667,"full":4.166667,"bytes":{"full":[0,59472]}}]},"glide":{"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[59472,163152]}},{"at":10.666667,"seconds":10.666666667,"full":11.806667,"bytes":{"full":[222624,184992]}}]},"bays":{"seconds":10.666666667,"chunks":[{"at":0,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[407616,187584]}}]},"eclipse":{"seconds":21.333333333,"chunks":[{"at":0,"seconds":10.666666667,"full":10.686667,"bytes":{"full":[595200,160416]}},{"at":10.666667,"seconds":10.666666667,"full":12.166667,"bytes":{"full":[755616,187248]}}]}},
    "order": ["enter","glide"],
    "loop": 1,
    "phases": {"1":["glide"],"2":["bays","glide"],"3":["eclipse","bays"]}
@@ -192,18 +192,18 @@ export const MANIFEST = {
   "sector6": {
    "file": "music-sector6",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["core","fire"],
-   "sections": {"silence":{"bars":3,"seconds":4.8,"chunks":[{"at":0,"seconds":4.8,"full":6.6,"bytes":{"core":[0,89184]}}]},"aurora":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.6,"bytes":{"core":[89184,186024]}}]},"wreckage":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.4,"bytes":{"core":[275208,187896],"fire":[463104,192072]}}]},"ascent":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.6,"bytes":{"core":[655176,188184],"fire":[843360,221424]}}]},"limb":{"bars":8,"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.6,"bytes":{"core":[1064784,192048],"fire":[1256832,220632]}}]},"sunrise":{"bars":16,"seconds":25.6,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"core":[1477464,166872],"fire":[1644336,199128]}},{"at":12.8,"seconds":12.8,"full":14.48,"bytes":{"core":[1843464,185304],"fire":[2028768,219624]}}]}},
+   "sections": {"silence":{"seconds":4.8,"chunks":[{"at":0,"seconds":4.8,"full":6.6,"bytes":{"core":[0,89184]}}]},"aurora":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.6,"bytes":{"core":[89184,186024]}}]},"wreckage":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.4,"bytes":{"core":[275208,187896],"fire":[463104,192072]}}]},"ascent":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.6,"bytes":{"core":[655176,188184],"fire":[843360,221424]}}]},"limb":{"seconds":12.8,"chunks":[{"at":0,"seconds":12.8,"full":14.6,"bytes":{"core":[1064784,192048],"fire":[1256832,220632]}}]},"sunrise":{"seconds":25.6,"chunks":[{"at":0,"seconds":12.8,"full":12.82,"bytes":{"core":[1477464,166872],"fire":[1644336,199128]}},{"at":12.8,"seconds":12.8,"full":14.48,"bytes":{"core":[1843464,185304],"fire":[2028768,219624]}}]}},
    "order": ["silence","aurora","wreckage","ascent","limb","sunrise"],
    "loop": 3
   },
   "sovereign": {
    "file": "music-sovereign",
    "bpm": 160,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"enter":{"bars":2,"seconds":3,"chunks":[{"at":0,"seconds":3,"full":4.5,"bytes":{"full":[0,63120]}}]},"memories":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[63120,184752]}},{"at":12,"seconds":12,"full":13.22,"bytes":{"full":[247872,193968]}}]},"stolen":{"bars":8,"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.5,"bytes":{"full":[441840,199656]}}]},"dawnward":{"bars":16,"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[641496,185328]}},{"at":12,"seconds":12,"full":13.5,"bytes":{"full":[826824,201864]}}]}},
+   "sections": {"enter":{"seconds":3,"chunks":[{"at":0,"seconds":3,"full":4.5,"bytes":{"full":[0,63120]}}]},"memories":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[63120,184752]}},{"at":12,"seconds":12,"full":13.22,"bytes":{"full":[247872,193968]}}]},"stolen":{"seconds":12,"chunks":[{"at":0,"seconds":12,"full":13.5,"bytes":{"full":[441840,199656]}}]},"dawnward":{"seconds":24,"chunks":[{"at":0,"seconds":12,"full":12.02,"bytes":{"full":[641496,185328]}},{"at":12,"seconds":12,"full":13.5,"bytes":{"full":[826824,201864]}}]}},
    "order": ["enter","memories"],
    "loop": 1,
    "phases": {"1":["memories"],"2":["stolen","memories"],"3":["dawnward"]}
@@ -211,99 +211,99 @@ export const MANIFEST = {
   "ending": {
    "file": "music-ending",
    "bpm": 100,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"home":{"bars":4,"seconds":9.6,"chunks":[{"at":0,"seconds":9.6,"full":12.46,"bytes":{"full":[0,164472]}}]},"shore":{"bars":8,"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.44,"bytes":{"full":[164472,332160]}}]},"meridian":{"bars":8,"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":20.8,"bytes":{"full":[496632,328992]}}]},"landed":{"bars":4,"seconds":9.6,"chunks":[{"at":0,"seconds":9.6,"full":12.98,"bytes":{"full":[825624,186408]}}]}},
+   "sections": {"home":{"seconds":9.6,"chunks":[{"at":0,"seconds":9.6,"full":12.46,"bytes":{"full":[0,164472]}}]},"shore":{"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":21.44,"bytes":{"full":[164472,332160]}}]},"meridian":{"seconds":19.2,"chunks":[{"at":0,"seconds":19.2,"full":20.8,"bytes":{"full":[496632,328992]}}]},"landed":{"seconds":9.6,"chunks":[{"at":0,"seconds":9.6,"full":12.98,"bytes":{"full":[825624,186408]}}]}},
    "order": ["home","shore","meridian","landed"],
    "loop": null
   },
   "warning": {
    "file": "music-warning",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":3.8,"bytes":{"full":[0,72336]}}]}},
+   "sections": {"all":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":3.8,"bytes":{"full":[0,72336]}}]}},
    "order": ["all"],
    "loop": null
   },
   "clear": {
    "file": "music-clear",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":5.16,"bytes":{"full":[0,74376]}}]}},
+   "sections": {"all":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":5.16,"bytes":{"full":[0,74376]}}]}},
    "order": ["all"],
    "loop": null
   },
   "clear2": {
    "file": "music-clear2",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":3.84,"bytes":{"full":[0,58440]}}]}},
+   "sections": {"all":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":3.84,"bytes":{"full":[0,58440]}}]}},
    "order": ["all"],
    "loop": null
   },
   "clear3": {
    "file": "music-clear3",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":4.52,"bytes":{"full":[0,60480]}}]}},
+   "sections": {"all":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":4.52,"bytes":{"full":[0,60480]}}]}},
    "order": ["all"],
    "loop": null
   },
   "clear4": {
    "file": "music-clear4",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":5,"bytes":{"full":[0,64968]}}]}},
+   "sections": {"all":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":5,"bytes":{"full":[0,64968]}}]}},
    "order": ["all"],
    "loop": null
   },
   "clear5": {
    "file": "music-clear5",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":2,"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":5.1,"bytes":{"full":[0,74112]}}]}},
+   "sections": {"all":{"seconds":3.2,"chunks":[{"at":0,"seconds":3.2,"full":5.1,"bytes":{"full":[0,74112]}}]}},
    "order": ["all"],
    "loop": null
   },
   "victory": {
    "file": "music-victory",
    "bpm": 150,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":5,"seconds":8,"chunks":[{"at":0,"seconds":8,"full":10.74,"bytes":{"full":[0,166008]}}]}},
+   "sections": {"all":{"seconds":8,"chunks":[{"at":0,"seconds":8,"full":10.74,"bytes":{"full":[0,166008]}}]}},
    "order": ["all"],
    "loop": null
   },
   "dawn": {
    "file": "music-dawn",
    "bpm": 100,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":3,"seconds":7.2,"chunks":[{"at":0,"seconds":7.2,"full":10.2,"bytes":{"full":[0,140448]}}]}},
+   "sections": {"all":{"seconds":7.2,"chunks":[{"at":0,"seconds":7.2,"full":10.2,"bytes":{"full":[0,140448]}}]}},
    "order": ["all"],
    "loop": null
   },
   "gameover": {
    "file": "music-gameover",
    "bpm": 80,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":4,"seconds":12,"chunks":[{"at":0,"seconds":12,"full":14.6,"bytes":{"full":[0,197472]}}]}},
+   "sections": {"all":{"seconds":12,"chunks":[{"at":0,"seconds":12,"full":14.6,"bytes":{"full":[0,197472]}}]}},
    "order": ["all"],
    "loop": null
   },
   "phase": {
    "file": "music-phase",
    "bpm": 160,
-   "beatsPerBar": 4,
+   
    "stems": ["full"],
-   "sections": {"all":{"bars":1,"seconds":1.5,"chunks":[{"at":0,"seconds":1.5,"full":2.7,"bytes":{"full":[0,42288]}}]}},
+   "sections": {"all":{"seconds":1.5,"chunks":[{"at":0,"seconds":1.5,"full":2.7,"bytes":{"full":[0,42288]}}]}},
    "order": ["all"],
    "loop": null
   }

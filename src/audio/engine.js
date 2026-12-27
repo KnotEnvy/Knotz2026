@@ -235,13 +235,7 @@ export class AudioEngine {
     }
     this._chapter(s);
     this.mixer.tick(t);
-    const clock = this.score.clock(t);
-    s.bpm = clock?.bpm ?? 140;
-    s.barLength = clock?.barLength ?? 240 / 140;
-    s.barPhase = clock?.barPhase ?? (((s.time / s.barLength) % 1) + 1) % 1;
-    s.piece = clock?.piece ?? null;
-    s.section = clock?.section ?? null;
-    s.music = this.score.level;
+    Object.assign(s, this.score.playing(t), { music: this.score.level });
   }
   read(g, dt) {
     const mode = g.mode || 'title', boss = g.boss || null, player = g.player || null, enemies = g.enemies || [],
@@ -282,7 +276,6 @@ export class AudioEngine {
       practice: Boolean(g.practiceStage),
       critical: live && player?.hp === 1,
       hurt: player?.hp <= 1,
-      muted: this.muted,
       thrust: dt > 0 ? Math.min(1, Math.hypot(player?.vx || 0, player?.vy || 0) / 460) : 0,
     };
   }

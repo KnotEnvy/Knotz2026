@@ -1,71 +1,41 @@
-import { art, arts } from '../../core/atlas.js';
+import { art } from '../../core/atlas.js';
 import { LIT, SILHOUETTE, WHITE, color, crop, rgba, struck, strikes } from '../../core/batch.js';
-import { TAU, clamp, noise, settle } from '../../core/math.js';
+import { TAU, clamp, settle } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
-import { blast, debris, embers, muzzle, smoulder, splash, wet } from '../../fx/combat.js';
+import { blast, debris, embers, muzzle, smoulder } from '../../fx/combat.js';
 import { FIRE, GOLD, SMOKE, SPARK } from '../../fx/effects.js';
-import { BOSS_WARNING_LEAD } from '../../../sim/constants.js';
 import { put } from '../common.js';
-import { dropping, falling, flare, plunge, salvo, swing } from './common.js';
+import { fall } from './aurelia-fall.js';
+import { GOLDEN, HANG, LIFT, MOLTEN, breach, drop, hiss, rise, runOut, spill, under, veil } from './aurelia-molten.js';
+import { bearing, flare, muster, salvo, spot, swing } from './common.js';
 
 const HULL = art('bosses/aurelia'), HEAT = art('bosses/aurelia_glow'), LAMPS = art('bosses/aurelia_lights');
 const POT = art('bosses/aurelia_crucible'), CROWN = art('bosses/aurelia_crown'), TAP = art('bosses/aurelia_tap');
-const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), STEAM = art('bosses/aurelia_steam'),
-  CURTAIN = art('bosses/aurelia_curtain'), WELL = art('bosses/aurelia_well'), SPILL = art('bosses/aurelia_spill');
-const POUR = art('bosses/aurelia_pour'), BANK = art('bosses/aurelia_bank');
+const CRANE = art('bosses/aurelia_crane'), THROAT = art('bosses/aurelia_throat'), WELL = art('bosses/aurelia_well');
 const FLANK = ['port', 'star'].map(name => ({
   hull: art('bosses/aurelia_' + name),
   heat: art('bosses/aurelia_' + name + '_glow'),
   lamps: art('bosses/aurelia_' + name + '_lights'),
 }));
-const PIECE = arts('bosses/aurelia_piece_', ['stern', 'bow', 'yoke_l', 'yoke_r', 'left', 'right', 'port_fore', 'port_aft', 'star_fore', 'star_aft']);
 
-const LIFT = 26, HANG = 13, ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = 0.5, SIDES = [-1, 1], BEAM = 63, SEAT = 12, LIST = 1.8,
-  GRAIN = 3;
-const MURK = [150, 170, 190], GOLDEN = '#ffb84a', MOLTEN = '#ffd060', WHITE_HOT = '#fff0c0';
-const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'),
-  RIVET = color('#b08c36'), RUNNING = [color('#f67e22'), color('#ffc242'), color('#fff0a6')], HAZE = color('#e2e4ee'),
-  FIRELIT = color('#f0d8b8'), COLD = color('#a4aac2'), DUSK = rgba(5, 7, 16, 112), GAP = rgba(5, 7, 16, 124), RIM = color('#a8bace'), ROUND = [[-2, 0], [2, 0], [0, -2], [0, 2]], RAIN = color('#ffd9a0'),
-  GLINT = ['#fff0a6', '#ffc242', '#f67e22', '#a8482c'].map(hex => color(hex));
-const BREAKUP = [
-  { sprite: PIECE.port_aft, dx: -BEAM, dy: SEAT, vx: -40, vy: -38, fall: 1.3, burn: 1, sink: 1.8 },
-  { sprite: PIECE.star_aft, dx: BEAM, dy: SEAT, vx: 46, vy: -28, fall: 1.2, burn: 0.9, sink: 1.6 },
-  { sprite: PIECE.port_fore, dx: -BEAM, dy: SEAT, vx: -38, vy: 54, fall: 1.05, burn: 1.2, sink: 1.6 },
-  { sprite: PIECE.star_fore, dx: BEAM, dy: SEAT, vx: 34, vy: 60, fall: 1.1, burn: 1.1, sink: 1.6 },
-  { sprite: PIECE.stern, dx: 0, dy: 0, vx: 6, vy: -50, fall: 1.15, burn: 0.8, sink: 1.2 },
-  { sprite: PIECE.yoke_l, dx: 0, dy: 0, vx: -16, vy: 34, fall: 0.9, burn: 1.4, sink: 1.5 },
-  { sprite: PIECE.yoke_r, dx: 0, dy: 0, vx: 14, vy: 40, fall: 0.95, burn: 1.3, sink: 1.5 },
-  { sprite: PIECE.bow, dx: 0, dy: 0, vx: -4, vy: 66, fall: 0.8, burn: 1.1, sink: 1.2 },
-  { sprite: PIECE.left, dx: 0, dy: 0, vx: -26, vy: -16, fall: 0.9, burn: 1.4, sink: 1.5 },
-  { sprite: PIECE.right, dx: 0, dy: 0, vx: 26, vy: 14, fall: 0.95, burn: 1.3, sink: 1.5 },
-];
+const ARRIVE = 2.8, LIGHT_UP = 2.1, TELL = 0.5, LIST = 1.8, SIDES = [-1, 1], BEAM = 63, SEAT = 12;
+const GRAIN = 3, ROUND = [[-2, 0], [2, 0], [0, -2], [0, 2]], DUSK = rgba(5, 7, 16, 112), GAP = rgba(5, 7, 16, 124);
+const RIM = color('#a8bace'), COLD = color('#a4aac2'), RAIN = color('#ffd9a0');
+const IRON = color('#282636'), GIRDER = color('#666470'), EDGE = color('#e4c660'), UNDER = color('#14121e'), RIVET = color('#b08c36');
+const RUNNING = ['#f67e22', '#ffc242', '#fff0a6'].map(color), GLINT = ['#fff0a6', '#ffc242', '#f67e22', '#a8482c'].map(color);
 
-let ship = null, heralded = -9, hissed = -9;
-const STRIKES = [112, 124], LYING = [[-24, 1, 0], [22, -1, 1], [-1, 5, 2]], vapours = [];
+let ship = null;
 
-const under = (x, y, lift) => [x + Math.round(lift * 0.62), y + lift];
-
-function crew(b) {
-  if (ship?.id !== b.id)
-    ship = {
-      id: b.id,
-      phase: 1,
-      turned: -9,
-      salvo: b.salvo || 0,
-      shot: -9,
-      fired: '',
-      told: '',
-      aim: Math.PI,
-      door: 1,
-      lit: false,
-      x: 0,
-      y: 0,
-      reactor: null,
-      sag: [0, 0],
-      pots: SIDES.map(side => ({ side, state: 'home', x: 0, y: 0, at: 0, hp: 0, struck: -9, from: null })),
-    };
-  return ship;
-}
+const crew = b =>
+  ship?.id === b.id
+    ? ship
+    : (ship = muster(b, {
+        aim: Math.PI,
+        door: 1,
+        lit: false,
+        sag: [0, 0],
+        pots: SIDES.map(side => ({ side, state: 'home', low: 0, hp: 0, struck: -9 })),
+      }));
 
 function seat(s, x, y, side) {
   const k = settle(s.sag[side < 0 ? 0 : 1]);
@@ -90,10 +60,8 @@ function ashore(view, sprite, index, x, y, lift) {
 
 function stands(view, sprite, index, x, y, lift) {
   const { sea, low } = view;
-  if (view.sector.sea) {
-    sea.shadow(sprite, index, x, y, lift);
-    ashore(view, sprite, index, x, y, lift);
-  }
+  sea.shadow(sprite, index, x, y, lift);
+  ashore(view, sprite, index, x, y, lift);
   for (const [dx, dy] of ROUND) low.sprite(sprite, index, x + dx, y + dy, SILHOUETTE, GAP);
 }
 
@@ -113,18 +81,6 @@ function jib(layer, x0, y0, x1, y1) {
     const wide = d < length * 0.5 ? 1 : 0, lace = (n % 2 ? 1 : -1) * wide;
     layer.rect(Math.round(x0 + ux * d - nx * lace), Math.round(y0 + uy * d - ny * lace), 1, 1, n % 4 === 3 ? RIVET : IRON, 255, LIT);
   }
-}
-
-function hiss(view, x, y, rate, reach = 6) {
-  const { fx } = view;
-  if (fx.random() < view.dt * rate)
-    fx.play(STEAM, x + fx.random(-reach, reach), y + fx.random(-reach, reach), {
-      tag: [0, 2],
-      vx: fx.random(6, 14),
-      vy: fx.random(-22, -10),
-      speed: fx.random(1.4, 2),
-      flags: LIT,
-    });
 }
 
 function carry(s, b, view, x, y, pot) {
@@ -166,108 +122,21 @@ function carry(s, b, view, x, y, pot) {
     pot.at = b.age;
     pot.from = [pot.x, pot.y];
   }
-  if (pot.state === 'back') {
-    const k = settle((b.age - pot.at) / 0.8);
+  if (pot.state === 'back' || pot.state === 'gone') {
+    const since = b.age - pot.at, k = settle(pot.state === 'back' ? since / 0.8 : (since - 0.3) / 0.9);
     pot.x = Math.round(pot.from[0] + (hx - pot.from[0]) * k);
     pot.y = Math.round(pot.from[1] + (hy - pot.from[1]) * k);
     pot.low = 1 - k;
-    if (k >= 1) pot.state = 'home';
-  }
-  if (pot.state === 'home') {
-    pot.x = hx;
-    pot.y = hy;
-    pot.low = 0;
-  }
-  if (pot.state === 'gone') {
-    const k = settle((b.age - pot.at - 0.3) / 0.9);
-    pot.x = Math.round(pot.from[0] + (hx - pot.from[0]) * k);
-    pot.y = Math.round(pot.from[1] + (hy - pot.from[1]) * k);
-    pot.low = 1 - k;
+    if (pot.state === 'back' && k >= 1) pot.state = 'home';
   }
 }
 
-function breach(view, pot) {
-  const { fx, light } = view;
-  blast(view, pot.x, pot.y, 1);
-  light.flash(pot.x, pot.y + 10, 150, MOLTEN, 0.6, 1.5);
-  fx.burst(pot.x, pot.y + 6, 26, 150, 0.7, GOLD, { drag: 1.6, fall: 160 });
-  fx.burst(pot.x, pot.y + 6, 12, 90, 0.5, FIRE, { drag: 2 });
-  for (let i = 0; i < 9; i++)
-    fx.after(
-      0.03 + i * 0.035,
-      (v, sx, sy) => {
-        const at = sy + 20 + i * 44, px = sx + v.fx.random(-14, 14);
-        if (at > 460) return;
-        splash(v, px, at, i % 3 ? 0 : 1);
-        v.sea.splat(px, at, 20, 9, { foam: 0.8, up: 0.25, air: 0.5 });
-        v.light.flash(px, at, 70, MOLTEN, 0.5, 0.9, true);
-        v.fx.burst(px, at, 4, 60, 0.45, GOLD, { drag: 2, fall: 120, sea: true });
-      },
-      pot.x,
-      pot.y,
-    );
-}
-
-function drop(view, sprite, frame, x, y, vx, vy, lift) {
-  view.fx.wreck({
-    x,
-    y,
-    vx,
-    vy,
-    draw(w, v) {
-      const fall = 0.55, k = Math.min(1, w.age / fall);
-      if (k < 1) {
-        w.x += w.vx * v.dt;
-        w.y += (w.vy + lift / fall) * v.dt;
-        const px = Math.round(w.x), py = Math.round(w.y);
-        if (v.sector.sea) v.sea.shadow(sprite, frame, px, py, Math.round(lift * (1 - k)));
-        put(v.low, sprite, frame, px, py);
-        return true;
-      }
-      const px = Math.round(w.x), py = Math.round(w.y);
-      if (!w.sea) {
-        w.sea = true;
-        quench(v, px, py, 1);
-      }
-      const gone = (w.age - fall) / 1.1;
-      if (!wet(v, px, py)) {
-        v.low.sprite(sprite, frame, px, py, LIT);
-        return py < 500;
-      }
-      if (gone < 1) plunge(v, sprite, frame, px, py, gone, MURK);
-      return gone < 1;
-    },
-  });
-}
-
-function quench(view, x, y, size) {
-  const { fx, light } = view, r = (a, b) => fx.random(a, b);
-  if (!wet(view, x, y)) {
-    blast(view, x, y, size ? 1 : 0, true);
-    fx.burst(x, y, 10 + size * 8, 90, 0.5, SPARK, { drag: 2, fall: 120, sea: true });
-    return;
-  }
-  splash(view, x, y, size);
-  fx.ring(x, y, { from: 6, to: 30 + size * 16, life: 0.9, foam: 0.4, up: 0.2, width: 4 });
-  light.flash(x, y, 80 + size * 30, GOLDEN, 0.5, 1, true);
-  for (let i = 0; i < 5 + size * 4; i++)
-    fx.play(STEAM, x + r(-12, 12) * (1 + size * 0.6), y + r(-9, 9) * (1 + size * 0.5), {
-      tag: 'rise',
-      sea: true,
-      delay: r(0, 0.35),
-      vx: r(4, 12),
-      vy: r(-20, -8),
-      speed: r(0.7, 1.1),
-      flags: LIT,
-      layer: 'low',
-    });
-}
-
-function vessels(s, b, view, x, y, frame) {
+function vessels(s, b, view, x, y) {
   const { air, sea, light, fx, time } = view;
   for (const pot of s.pots) {
     const [hx, hy] = seat(s, x, y, pot.side), [cx, cy] = FLANK[pot.side < 0 ? 0 : 1].hull.point('crane'),
       away = pot.state !== 'home', cold = pot.state === 'pour' || pot.state === 'gone';
+    if (!away) [pot.x, pot.y] = [hx, hy];
     if (away && !cold) {
       air.whole(WELL, WELL.at(time, 'embers'), hx, hy);
       light.add(hx, hy, 30, '#ff7a30', 0.25);
@@ -278,75 +147,13 @@ function vessels(s, b, view, x, y, frame) {
     const lift = Math.round(LIFT - (LIFT - HANG) * pot.low), [gx, gy] = under(pot.x, pot.y, lift);
     const pouring = pot.state === 'pour', hurt = pot.state === 'out' && pot.hp < b.reactor.maxHp * 0.55;
     const cell = POT.at(time + pot.side, pouring ? 'pour' : hurt ? 'hurt' : 'full');
-    if (away && view.sector.sea) sea.shadow(POT, cell, pot.x, pot.y, lift);
+    if (away) sea.shadow(POT, cell, pot.x, pot.y, lift);
     put(air, POT, cell, pot.x, pot.y, b.age - pot.struck < 0.05 ? rgba(255, 250, 232, 200) : 0);
     light.add(gx, gy, away ? 84 : 46, MOLTEN, (away ? 0.62 : 0.34) + 0.08 * Math.sin(time * 11 + pot.side));
     hiss(view, pot.x, pot.y, away ? 5 : 2.4);
     if (hurt && fx.random() < view.dt * 14)
       fx.particle(pot.x + fx.random(-9, 9), pot.y + 8, fx.random(-12, 12), fx.random(10, 40), fx.random(0.3, 0.6), GOLD, { fall: 160, drag: 0.5 });
     if (pouring) spill(view, pot, b);
-  }
-}
-
-function spill(view, pot, b) {
-  const { fx, sea, light, dt } = view, r = (a, c) => fx.random(a, c), [gx, gy] = under(pot.x, pot.y + 10, HANG);
-  light.add(gx, gy, 120, MOLTEN, 0.9 + 0.15 * Math.sin(b.age * 23));
-  light.add(gx, gy + 50, 120, GOLDEN, 0.25, 1.4);
-  for (let i = 0; i < 2; i++) fx.particle(pot.x + r(-2, 2), pot.y + 10, r(-16, 16), r(40, 110), r(0.25, 0.5), GOLD, { fall: 220, drag: 0.4 });
-  if (r(0, 1) < dt * 20) fx.particle(gx + r(-6, 6), gy, r(-70, 70), r(-90, -20), r(0.3, 0.6), FIRE, { fall: 200, drag: 0.8, sea: true });
-  if (wet(view, gx, gy)) sea.splat(gx + r(-5, 5), gy + r(-3, 3), 9, 6, { up: 0.3 * dt * 20, foam: 0.5, air: 0.5 });
-}
-
-function veil(b, view) {
-  const c = b.cover, { low, fx } = view;
-  if (!c) return;
-  const left = c.until - b.age, age = 3.2 - left;
-  if (left < -0.15) return;
-  const cx = view.px(c.x), top = view.px(c.y) + 4, front = Math.min(462, top + age * 900);
-  const [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag'), [drift] = STEAM.tag('drift');
-  const hang = b.age * 16, slide = hang % 32, pass = Math.floor(hang / 32);
-  for (let row = 0; top + row * 32 + slide + 4 < front; row++) {
-    const y = Math.round(top + row * 32 + slide + 20), worn = left / 0.8 - noise(row - pass, 5) * 0.5;
-    if (worn < 0.15) continue;
-    low.sprite(CURTAIN, worn < 0.5 ? 2 : worn < 0.8 || y - top > 190 ? 1 : 0, cx, y, 0, HAZE);
-  }
-  const flow = b.age * 34, shift = flow % 13, turn = Math.floor(flow / 13);
-  for (let row = -1; ; row++) {
-    const y = Math.round(top + row * 13 + shift), n = row - turn, deep = y - top;
-    if (y > front) break;
-    for (let col = -1; col <= 1; col++) {
-      const k = noise(n, col), last = left - k * 0.8, odd = ((n % 4) + 4) % 4;
-      if (last < 0) continue;
-      if (deep > 120 ? (col ? odd % 2 !== (col < 0 ? 0 : 1) : odd !== 2 || k < 0.45) : deep > 46 && (col ? (n + col) % 3 === 0 : odd % 2 === 0))
-        continue;
-      const pick = noise(n, col + 3), torn = deep > 120 && pick > 0.62;
-      const cell =
-        deep < 30
-          ? drift + 1 + Math.floor(clamp((deep + 6) / 36) * 3)
-          : last < 0.16 || torn
-            ? rag + Math.floor(noise(n, col + 7) * 3)
-            : deep > 120 && pick < 0.3
-              ? drift + 3
-              : wall + Math.floor(pick * 4);
-      low.sprite(STEAM, cell, cx + col * 13 + Math.round((k - 0.5) * 4), y + (col ? 0 : 6), 0, deep < 46 ? FIRELIT : HAZE);
-    }
-  }
-  if (left > 0.8 && fx.random() < view.dt * 7) {
-    const y = fx.random(top + 40, Math.max(top + 41, front - 12));
-    fx.play(STEAM, cx + fx.random(-18, 18), y, {
-      tag: [drift + 1, drift + 6],
-      vx: fx.random(6, 16),
-      vy: fx.random(-24, -10),
-      speed: fx.random(0.8, 1.1),
-      sea: true,
-    });
-  }
-  for (const shot of view.game.bullets) {
-    if (shot.dead || shot.y < c.y - 30) continue;
-    const off = Math.abs(shot.x - c.x), next = Math.abs(shot.x + shot.vx * 0.05 - c.x);
-    const side = off >= c.width / 2 && next < c.width / 2,
-      lid = Math.abs(shot.x - c.x) < c.width / 2 && shot.y < c.y - 24 && shot.y + shot.vy * 0.05 >= c.y - 24;
-    if ((side || lid) && fx.random() < 0.5) fx.play(STEAM, view.px(shot.x), view.px(shot.y), { tag: [0, 2], speed: 2.4, vy: -12, flags: LIT });
   }
 }
 
@@ -367,7 +174,7 @@ function crowns(s, b, view, x, y) {
 function tap(s, b, view, x, y, live) {
   const { air, light } = view, p = view.game.player, [tx, ty] = HULL.point('tap'), px = x + tx, py = y + ty;
   if (live) s.aim = swing(s.aim, b.age < ARRIVE ? Math.PI : Math.atan2(p.x / 2 - px, py - p.y / 2), 2.4 * view.dt);
-  const telling = live && s.told.includes('t'), turn = TAP.dir(s.aim, telling ? 'tell' : 'dir'), a = ((turn % 16) / 16) * TAU;
+  const telling = live && s.told.includes('t'), turn = TAP.dir(s.aim, telling ? 'tell' : 'dir'), a = bearing(turn);
   const kick = live && s.fired.includes('t') && b.age - s.shot < 0.1 ? 1 : 0;
   put(air, TAP, turn, px - Math.round(Math.sin(a) * kick), py + Math.round(Math.cos(a) * kick), flare(b));
   if (telling) {
@@ -393,7 +200,7 @@ function volley(s, view, x, y) {
   }
   const [tx, ty] = HULL.point('tap');
   if (s.fired.includes('t')) {
-    const turn = TAP.dir(s.aim), [mx, my] = TAP.point('muzzle', turn), a = ((turn % 16) / 16) * TAU;
+    const turn = TAP.dir(s.aim), [mx, my] = TAP.point('muzzle', turn), a = bearing(turn);
     muzzle(view, x + tx + mx, y + ty + my, Math.sin(a), -Math.cos(a));
   }
   if (s.fired.includes('f')) {
@@ -423,17 +230,9 @@ function furnace(s, b, view, x, y, frame, rage = 0) {
     const end = fx.random() < 0.5 ? -1 : 1;
     fx.particle(x + tx + fx.random(-1, 1), y + ty + end * 9, fx.random(-26, 26), end * fx.random(20, 54), fx.random(0.2, 0.45), GOLD, { drag: 1.6 });
   }
-  if (open > 0) {
-    if (fx.random() < dt * (5 + rage * 40))
-      fx.particle(
-        x + tx + fx.random(-6, 6),
-        y + ty + fx.random(-6, 6),
-        fx.random(-14, 22),
-        fx.random(-50, -16) * (1 + rage),
-        fx.random(0.4, 0.8),
-        GOLD,
-        { drag: 1.2 },
-      );
+  if (open > 0 && fx.random() < dt * (5 + rage * 40)) {
+    const px = x + tx + fx.random(-6, 6), py = y + ty + fx.random(-6, 6);
+    fx.particle(px, py, fx.random(-14, 22), fx.random(-50, -16) * (1 + rage), fx.random(0.4, 0.8), GOLD, { drag: 1.2 });
   }
   air.whole(HEAT, HEAT.at(time, 'glow_' + (frame + 1)), x, y);
   for (let n = 1; n <= 3; n++) {
@@ -473,13 +272,8 @@ function firelight(view, x, y, k) {
 }
 
 function turned(s, b, view, x, y) {
-  const { fx } = view,
-    at = (name, f) => {
-      const [px, py] = HULL.point(name, f);
-      return [x + px, y + py];
-    };
+  const { fx } = view;
   s.phase++;
-  s.turned = b.age;
   const n = s.phase === 2 ? 0 : 1, pot = s.pots[n];
   if (pot.state !== 'pour' && pot.state !== 'gone') {
     const [hx, hy] = seat(s, x, y, pot.side), [wx, wy] = FLANK[n].hull.point('wound');
@@ -494,27 +288,25 @@ function turned(s, b, view, x, y) {
     );
   }
   if (s.phase === 2) {
-    blast(view, ...at('smoke_1', 1), 1);
-    debris(view, ...at('smoke_1', 1), 7, 110);
+    const [sx, sy] = spot(HULL, x, y, 'smoke_1', 1);
+    blast(view, sx, sy, 1);
+    debris(view, sx, sy, 7, 110);
     fx.after(0.14, v => {
-      const [tx, ty] = HULL.point('torch');
-      blast(v, s.x + tx, s.y + ty, 0);
-      v.fx.burst(s.x + tx, s.y + ty, 16, 150, 0.5, FIRE, { drag: 2 });
+      const [tx, ty] = spot(HULL, s.x, s.y, 'torch');
+      blast(v, tx, ty, 0);
+      v.fx.burst(tx, ty, 16, 150, 0.5, FIRE, { drag: 2 });
     });
   } else {
-    const [sx, sy] = at('stack_3', 0);
+    const [sx, sy] = spot(HULL, x, y, 'stack_3');
     blast(view, sx, sy, 1);
     debris(view, sx, sy, 8, 120);
     fx.burst(sx, sy, 14, 70, 0.9, SMOKE, { drag: 1.4 });
-    fx.after(0.12, v => {
-      const [px, py] = HULL.point('smoke_3', 2);
-      blast(v, s.x + px, s.y + py, 1);
-    });
+    fx.after(0.12, v => blast(v, ...spot(HULL, s.x, s.y, 'smoke_3', 2), 1));
     fx.after(0.26, v => {
-      const [px, py] = HULL.point('smoke_4', 2);
-      blast(v, s.x + px, s.y + py, 0);
-      v.fx.burst(s.x + px, s.y + py, 18, 120, 0.6, GOLD, { drag: 2, fall: 120 });
-      v.light.flash(s.x + px, s.y + py, 120, MOLTEN, 0.5, 1.2);
+      const [px, py] = spot(HULL, s.x, s.y, 'smoke_4', 2);
+      blast(v, px, py, 0);
+      v.fx.burst(px, py, 18, 120, 0.6, GOLD, { drag: 2, fall: 120 });
+      v.light.flash(px, py, 120, MOLTEN, 0.5, 1.2);
     });
   }
 }
@@ -554,7 +346,6 @@ function flanks(s, b, view, x, y, frame, lift, flash) {
   for (const { side, n, dead, state, hx, hy, low } of parts) {
     const { hull, heat, lamps } = FLANK[n];
     stands(view, hull, state, hx, hy, low);
-    view.sky?.pass(hull, state, b, hx, hy, low, LIT);
     air.sprite(hull, state, hx, hy, LIT, dead ? COLD : WHITE, flash);
     if (dead) {
       const [bx, by] = hull.point('breach');
@@ -590,66 +381,24 @@ function flanks(s, b, view, x, y, frame, lift, flash) {
     } else {
       const [tx, ty] = hull.point('tower');
       if (fx.random() < dt * (state ? 9 : 5))
-        fx.play(STEAM, hx + tx + fx.random(-7, 7), hy + ty + fx.random(-7, 7), {
-          tag: 'rise',
-          vx: fx.random(4, 12),
-          vy: fx.random(-20, -8),
-          speed: fx.random(0.7, 1.1),
-          flags: LIT,
-        });
+        rise(view, hx + tx + fx.random(-7, 7), hy + ty + fx.random(-7, 7), 0.7, 1.1, { sea: false, layer: 'bursts' });
     }
   }
 }
 
 function hull(s, b, view, x, y, frame, lift, flash) {
-  const { air } = view;
   flanks(s, b, view, x, y, frame, lift, flash);
   stands(view, HULL, frame, x, y, lift);
-  view.sky?.pass(HULL, frame, b, x, y, lift, LIT);
-  put(air, HULL, frame, x, y, flash);
+  put(view.air, HULL, frame, x, y, flash);
 }
 
-function bank(view) {
-  const { fx, low, dt } = view, [thick] = BANK.tag('thick'), [torn] = BANK.tag('torn'), [rags] = BANK.tag('rags');
-  if (Math.abs(view.time - hissed) > 0.5) vapours.length = 0;
-  hissed = view.time;
-  for (let i = vapours.length - 1; i >= 0; i--) {
-    const v = vapours[i], k = (v.age += dt) / v.life;
-    if (k >= 1) {
-      vapours.splice(i, 1);
-      continue;
-    }
-    v.vx *= 1 - Math.min(1, 1.3 * dt);
-    v.x += view.drift + v.vx * dt;
-    v.y += view.slide;
-    low.sprite(BANK, (v.age < 0.1 || k > 0.74 ? rags : v.age < 0.22 || k > 0.46 ? torn : thick) + v.kind, Math.round(v.x), Math.round(v.y), LIT);
-  }
-  return fx;
+function craft(s, b, view, x, y, frame, lift, { rage = 0, live = false } = {}) {
+  hull(s, b, view, x, y, frame, lift, flare(b));
+  furnace(s, b, view, x, y, frame, rage);
+  crowns(s, b, view, x, y);
+  tap(s, b, view, x, y, live);
+  vessels(s, b, view, x, y);
 }
-
-function pour(view, t) {
-  const { air, low, light, sea, dt } = view, [x, y] = STRIKES, cut = POUR.frames[view.reduced ? 0 : POUR.at(t, 'pour')];
-  const head = clamp((t - 0.35) / 0.4), tail = clamp((t - BOSS_WARNING_LEAD) / 0.4), fx = bank(view);
-  if (head <= 0 || tail >= 1) return;
-  air.frame(POUR, crop(cut, 0, Math.round(tail * POUR.h), POUR.w, Math.round((head - tail) * POUR.h)), x, y);
-  if (head < 1) return;
-  light.add(x, y, 84, MOLTEN, tail > 0 ? 0.6 * (1 - tail) : 0.5 + 0.1 * Math.sin(t * 23));
-  if (view.reduced) {
-    for (const [dx, dy, kind] of LYING) low.sprite(BANK, BANK.tag('thick')[0] + kind, x + dx, y + dy, LIT);
-    return;
-  }
-  sea.splat(x, y, 7, 5, { up: 2.4 * dt, foam: 7 * dt, air: 15 * dt });
-  if (fx.random() < dt * 11) {
-    const side = vapours.length % 2 ? 1 : -1;
-    vapours.push({ x: x + side * fx.random(2, 9), y: y + fx.random(-3, 4), vx: side * fx.random(16, 46), age: 0, life: fx.random(2, 3), kind: Math.floor(fx.random(3)) });
-  }
-  if (fx.random() < dt * 12) fx.particle(x + fx.random(-3, 3), y, fx.random(-44, 44), fx.random(-70, -14), fx.random(0.2, 0.45), GOLD, { fall: 170, sea: true });
-}
-
-actor('herald:2', (t, view) => {
-  heralded = view.time;
-  pour(view, t);
-});
 
 actor('boss:AURELIA', (b, view) => {
   const s = crew(b), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
@@ -663,12 +412,8 @@ actor('boss:AURELIA', (b, view) => {
   }
   for (const pot of s.pots) carry(s, b, view, x, y, pot);
   veil(b, view);
-  if (b.age < 3.6 && Math.abs(view.time - b.age - heralded) < 0.5) pour(view, BOSS_WARNING_LEAD + b.age);
-  hull(s, b, view, x, y, frame, lift, flare(b));
-  furnace(s, b, view, x, y, frame);
-  crowns(s, b, view, x, y);
-  tap(s, b, view, x, y, true);
-  vessels(s, b, view, x, y, frame);
+  runOut(b, view);
+  craft(s, b, view, x, y, frame, lift, { live: true });
   const set = frame + 1;
   air.whole(LAMPS, LAMPS.at(view.time, 'idle_' + set), x, y);
   if (/[lr]/.test(s.told)) air.whole(LAMPS, LAMPS.at(b.age, 'warn_crown_' + set), x, y);
@@ -679,212 +424,8 @@ actor('boss:AURELIA', (b, view) => {
   s.reactor = b.reactor;
 });
 
-function cloud(view, x, y, count, wide, tall, life) {
-  const { fx } = view, puffs = [];
-  for (let i = 0; i < count; i++) {
-    const a = ((i + fx.random(0.8)) / count) * TAU, far = fx.random(0.8, 1.3);
-    puffs.push({
-      x: Math.cos(a) * wide * far,
-      y: Math.sin(a) * tall * far,
-      at: fx.random(0, life * 0.3),
-      vx: Math.cos(a) * 5 + fx.random(2, 7),
-      vy: Math.sin(a) * 4 - fx.random(2, 8),
-      kind: Math.floor(fx.random(4)),
-      last: life * fx.random(0.6, 1),
-    });
-  }
-  puffs.sort((a, b) => a.y - b.y);
-  fx.wreck({
-    x,
-    y,
-    sea: true,
-    draw(w, v) {
-      const [wall] = STEAM.tag('wall'), [rag] = STEAM.tag('rag'), [drift] = STEAM.tag('drift');
-      for (const p of puffs) {
-        const t = w.age - p.at;
-        if (t < 0 || t > p.last) continue;
-        const k = t / p.last, cell = t < 0.24 ? drift + 1 + Math.floor(t / 0.08) : k > 0.72 ? rag + (p.kind % 3) : wall + p.kind;
-        v.low.sprite(STEAM, cell, Math.round(w.x + p.x + p.vx * t), Math.round(w.y + p.y + p.vy * t), LIT);
-      }
-      return w.age < life;
-    },
-  });
-}
-
-function hearth(view, x, y) {
-  const FALL = 0.5, HOT = 0.9, STEP = 0.34, SINK = 1.5, [first, last] = SPILL.tag('cool'), [lx, ly] = SPILL.point('lip');
-  view.fx.wreck({
-    x,
-    y,
-    draw(w, v) {
-      const { fx, sea, light } = v, r = (a, b) => fx.random(a, b), k = Math.min(1, w.age / FALL), since = w.age - FALL - HOT,
-        cell = since < 0 ? SPILL.at(w.age, 'full') : Math.min(last, first + Math.floor(since / STEP)),
-        heat = since < 0 ? 1 : clamp(1 - since / (STEP * (last - first)));
-      if (k < 1) {
-        w.x += ((LIFT * 0.62) / FALL) * v.dt;
-        w.y += (LIFT / FALL) * v.dt;
-        const px = Math.round(w.x), py = Math.round(w.y), lift = Math.round(LIFT * (1 - k));
-        if (v.sector.sea) sea.shadow(SPILL, cell, px, py, lift);
-        put(lift > 9 ? v.air : v.low, SPILL, cell, px, py);
-        light.add(px, py + lift, 120, MOLTEN, 0.8);
-        return true;
-      }
-      const px = Math.round(w.x), py = Math.round(w.y), afloat = wet(v, px, py);
-      if (!w.sea) {
-        w.sea = true;
-        quench(v, px, py, 1);
-        if (afloat) fx.after(0, (q, sx, sy) => cloud(q, sx, sy, 14, 30, 26, 2.4), px, py);
-      }
-      light.add(px, py, 150, MOLTEN, 0.85 * heat + 0.1 * (cell < last), 0.8);
-      if (heat > 0 && fx.random() < v.dt * 16 * heat)
-        fx.particle(px + r(-12, 12), py + r(-16, 16), r(-30, 30), r(-90, -30), r(0.3, 0.6), GOLD, { fall: 200, sea: true });
-      if (!afloat) {
-        put(v.low, SPILL, cell, px, py);
-        if (heat > 0 && fx.random() < v.dt * 5) smoulder(v, px + r(-10, 10), py + r(-14, 10), false, true);
-        return py < 520;
-      }
-      const gone = (since - STEP * (last - first - 2)) / SINK;
-      if (gone >= 1) return false;
-      if (gone > 0) plunge(v, SPILL, cell, px, py, gone, MURK);
-      else sea.vessel(SPILL, cell, px, py, { wake: 0, reach: 0.4 });
-      if (fx.random() < v.dt * (4 + 14 * heat + (gone > 0 ? 8 : 0)))
-        fx.play(STEAM, px + (heat > 0.5 ? lx + r(-3, 5) : r(-14, 14)), py + (heat > 0.5 ? ly + r(-2, 5) : r(-18, 18)), {
-          tag: 'rise',
-          sea: true,
-          vx: r(4, 12),
-          vy: r(-20, -8),
-          speed: r(0.8, 1.2),
-          flags: LIT,
-          layer: 'low',
-        });
-      return true;
-    },
-  });
-}
-
-function tumble(p, v) {
-  const { sea, fx } = v, r = (a, b) => fx.random(a, b), sprite = p.sprite, [mx, my] = sprite.point('mass'),
-    k = Math.min(1, p.age / p.fall);
-  if (k < 1) {
-    p.x += p.vx * v.dt;
-    p.y += p.vy * v.dt;
-    const px = Math.round(p.x), py = Math.round(p.y), lift = Math.round(LIFT * (1 - k * k));
-    if (v.sector.sea) sea.shadow(sprite, 0, px, py, lift);
-    dropping(v, sprite, px, py, lift);
-    v.light.add(px + mx, py + my + lift, 70, GOLDEN, 0.4);
-    if (r(0, 1) < v.dt * 12) smoulder(v, px + mx + r(-6, 6), py + my + r(-6, 6), r(0, 1) < 0.4);
-    if (r(0, 1) < v.dt * 10) fx.particle(px + mx + r(-8, 8), py + my + r(-8, 8), r(-20, 20), r(10, 60), r(0.3, 0.6), GOLD, { fall: 140 });
-    return true;
-  }
-  const px = Math.round(p.x), py = Math.round(p.y), afloat = wet(v, px + mx, py + my), since = p.age - p.fall;
-  if (!p.sea) {
-    p.sea = true;
-    quench(v, px + mx, py + my, 1);
-    if (afloat) for (let i = 0; i < 2; i++) fx.after(0.06 + i * 0.1, (q, sx, sy) => quench(q, sx + r(-18, 18), sy + r(-12, 12), 0), px + mx, py + my);
-  }
-  const flicker = 0.3 + 0.12 * Math.sin(p.age * 17 + mx);
-  if (!afloat) {
-    v.low.sprite(sprite, 0, px, py, LIT);
-    v.low.frame(sprite, sprite.glow[0], px, py, 0, WHITE, 0, 255 * clamp(1.4 - since * 0.25, 0.35, 1));
-    v.light.add(px + mx, py + my, 60, '#ff8a3c', flicker);
-    if (r(0, 1) < v.dt * 5) smoulder(v, px + mx + r(-10, 10), py + my + r(-8, 4), r(0, 1) < 0.4, true);
-    return py < 520;
-  }
-  if (since < p.burn) {
-    sea.vessel(sprite, 0, px, py, { wake: 0, reach: 0.4 });
-    v.light.add(px + mx, py + my, 70, '#ff9a48', flicker + 0.15);
-    if (r(0, 1) < v.dt * 9)
-      fx.play(STEAM, px + mx + r(-16, 16), py + my + r(-12, 12), {
-        tag: 'rise',
-        sea: true,
-        vx: r(4, 12),
-        vy: r(-20, -8),
-        speed: r(0.8, 1.2),
-        flags: LIT,
-        layer: 'low',
-      });
-    if (r(0, 1) < v.dt * 4) smoulder(v, px + mx + r(-8, 8), py + my + r(-8, 4), false, true);
-    return true;
-  }
-  const gone = (since - p.burn) / p.sink;
-  if (gone >= 1) return false;
-  plunge(v, sprite, 0, px, py, gone, MURK);
-  v.light.add(px + mx, py + my, 60, '#ff9a48', flicker * (1 - gone));
-  if (r(0, 1) < v.dt * 12)
-    fx.play(STEAM, px + mx + r(-16, 16), py + my + r(-10, 10), {
-      tag: 'rise',
-      sea: true,
-      vx: r(4, 12),
-      vy: r(-20, -8),
-      speed: r(0.8, 1.2),
-      flags: LIT,
-      layer: 'low',
-    });
-  return true;
-}
-
 effect('bossDown', (e, view) => {
   if (e.value !== 2 || !ship) return;
-  const s = ship, { fx } = view, still = { age: 99, phase: 3, flash: 0, fireAt: 0, guard: false, reactor: s.reactor }, HOLD = 1.5;
-  const parts = BREAKUP.map(p => ({ ...p, x: s.x + p.dx, y: s.y + p.dy, age: 0 }));
+  fall(view, ship, craft);
   ship = null;
-  s.told = s.fired = '';
-  s.lit = true;
-  fx.wreck({
-    x: s.x,
-    y: s.y,
-    draw(w, v) {
-      if (w.age < HOLD) {
-        const k = w.age / HOLD, x = s.x + (Math.sin(w.age * 67) > 0.3 ? 1 : 0), y = s.y + Math.round(k * 6),
-          lift = Math.round(LIFT - k * 8);
-        still.failed = w.age > 0.8 ? 2 : w.age > 0.3 ? 1 : 0;
-        hull(s, still, v, x, y, 2, lift, 0);
-        furnace(s, still, v, x, y, 2, k * k);
-        crowns(s, still, v, x, y);
-        tap(s, still, v, x, y, false);
-        for (const pot of s.pots) if (pot.state === 'home') [pot.x, pot.y] = seat(s, x, y, pot.side);
-        vessels(s, still, v, x, y, 2);
-        for (const [name, f] of [['smoke_4', 2], ['throat', 2]])
-          if (v.fx.random() < v.dt * 26 * k) {
-            const [px, py] = HULL.point(name, f);
-            v.fx.particle(x + px, y + py, v.fx.random(-90, 90), v.fx.random(-120, 20), v.fx.random(0.4, 0.8), GOLD, { fall: 180, drag: 0.8 });
-          }
-        for (const p of parts) {
-          p.x = x + p.dx;
-          p.y = y + p.dy;
-        }
-        return true;
-      }
-      if (!w.broke) {
-        w.broke = true;
-        const [tx, ty] = HULL.point('throat'), x = parts[0].x - parts[0].dx, y = parts[0].y - parts[0].dy;
-        v.light.flash(x, y, 300, WHITE_HOT, 0.8, 2);
-        v.fx.burst(x + tx, y + ty, 60, 230, 1.1, GOLD, { drag: 1.2, fall: 170 });
-        v.fx.burst(x + tx, y + ty, 24, 150, 0.8, FIRE, { drag: 1.6, fall: 90 });
-        v.fx.after(0, hearth, x + tx, y + ty + 8);
-        for (const pot of s.pots)
-          if (pot.state !== 'gone')
-            v.fx.after(0, (q, px, py) => drop(q, POT, POT.at(0, 'hurt'), px, py, pot.side * 34, 6, pot.state === 'home' ? LIFT : HANG), pot.x, pot.y);
-        for (const side of SIDES) {
-          const [cx, cy] = HULL.point(side < 0 ? 'crown_l' : 'crown_r');
-          v.fx.play(CROWN, x + cx, y + cy, {
-            tag: 'spin',
-            vx: side * 60,
-            vy: v.fx.random(-10, 50),
-            drag: 1,
-            life: v.fx.random(0.6, 0.9),
-            speed: 3,
-            flags: LIT,
-            then: (q, px, py) => splash(q, px, py, 0),
-          });
-        }
-      }
-      let left = false;
-      for (const p of parts) {
-        p.age = w.age - HOLD;
-        if (falling(p, v, tumble)) left = true;
-      }
-      return left;
-    },
-  });
 });

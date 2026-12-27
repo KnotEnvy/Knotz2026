@@ -5,6 +5,17 @@ import * as playwright from 'playwright';
 export const origin = process.env.GAME_URL || 'http://127.0.0.1:4173/';
 export const engine = process.env.QA_BROWSER || 'chromium';
 
+export const airborne = page => page.locator('#playScreen:not([data-page])').waitFor({ state: 'attached' });
+export async function takeOff(page, press = 'click') {
+  await page.locator('#launchButton')[press]();
+  if (await page.locator('#playScreen[data-page]').count()) {
+    await page.waitForTimeout(250);
+    if (press === 'tap') await page.locator('#game').tap();
+    else await page.keyboard.press('Enter');
+  }
+  await airborne(page);
+}
+
 export async function session(folder, { flags = [], details = {}, ...launch } = {}) {
   const out = new URL(process.env.QA_OUTPUT || `../artifacts/${folder}/`, import.meta.url);
   await mkdir(out, { recursive: true });

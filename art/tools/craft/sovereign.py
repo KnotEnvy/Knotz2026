@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 import aseio
 import palette
 from craft import daybreak
+from craft.daybreak import noise
 
 ART = palette.ART
 KEY = {
@@ -112,12 +113,6 @@ class Sheet:
 
     def solid(self, layer="hull"):
         return self.layers[layer][..., 3] > 0
-
-
-def noise(x, y, seed=0):
-    n = (int(x) * 374761393 + int(y) * 668265263 + seed * 2246822519) & 0xffffffff
-    n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
-    return ((n ^ (n >> 16)) & 0xffff) / 65535
 
 
 def span(y):

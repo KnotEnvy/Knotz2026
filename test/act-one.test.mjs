@@ -1,29 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf } from './support/steady.js';
+import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf, kit as outfit, pilot, quiet as still, sortie } from './support/steady.js';
 
-const sortie = (ship = 'kestrel') => {
-  const game = new Game();
-  game.selectShip(ship);
-  game.update(0, { start: true });
-  game.update(1 / 60, {});
-  assert.equal(game.mode, 'playing');
-  return game;
-};
-const quiet = (ship = 'kestrel', stage = 1) => {
-  const game = sortie(ship);
-  game.stage = stage;
-  game._beatIndex = 999;
-  game._laneIndex = 999;
-  game.stageTime = -1e6;
-  return game;
-};
-const kit = (game, loadout) => {
-  Object.assign(game.player, { escorts: 0, sidewinder: 0, signature: 0, ...loadout });
-  game._syncEscortSlots();
-  game._syncOrbitals();
-  game._syncArsenal();
-};
+const quiet = (ship, stage = 1) => Object.assign(still(ship), { stage });
+const kit = (game, loadout) => outfit(game, { escorts: 0, sidewinder: 0, signature: 0, ...loadout });
 const authored = stage => {
   const out = [];
   for (const [, , drops] of STAGE_BEATS[stage]) out.push(...[].concat(drops?.lead || [], drops?.heavy || []));
@@ -308,27 +288,6 @@ test('entering Act II opens the bonus ladder on its equipment cycle', () => {
   assert.equal(game.threat < 0.05, true, 'sector 4 still opens at threat ~0, as before');
 });
 
-const pilot = game => {
-  const p = game.player;
-  let tx = p.x, ty = 700, pick = null, best = 1e9;
-  for (const i of game.pickups) {
-    if (i.dead || i.y < 160 || i.y > 860) continue;
-    const d = Math.hypot(i.x - p.x, i.y - p.y);
-    if (d < 300 && d < best) {
-      best = d;
-      pick = i;
-    }
-  }
-  if (pick) {
-    tx = pick.x;
-    ty = Math.max(230, Math.min(820, pick.y + 10));
-  } else {
-    let low = null;
-    for (const e of game.enemies) if (!e.dead && e.y > -10 && e.y < 640 && (!low || e.y > low.y)) low = e;
-    if (low) tx = low.x;
-  }
-  return { fire: true, pointerActive: true, pointerX: tx, pointerY: ty };
-};
 const SHOWS = {
   1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 24.2 },
   2: { signature: 20.5, escort: 33.5, sidewinder: 51 },

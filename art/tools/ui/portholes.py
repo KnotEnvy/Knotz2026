@@ -232,7 +232,3 @@ def porthole(name, k):
 def build():
     for name, (_, times) in PARTS.items():
         save("warning_" + name, [porthole(name, k) for k in range(len(times))], [("loop", 0, len(times) - 1)], durations=times)
-
-
-if __name__ == "__main__":
-    build()

@@ -15,7 +15,7 @@ const WIDE = [
   TALL = [[0, -110, 520], [3.2, 92, 376], [6.5, 106, 370], [11, 128, 362]];
 const SOFT = 176, BAND = 8, SIGNAL = 44, RECORD = 430, CARD = 540, WIND = 1.5;
 export const shore = w => look(SCENE.sky, w).x;
-export const NIGHTFALL = 3.2;
+const NIGHTFALL = 3.2;
 export const LIGHT = NIGHTFALL + 2.4;
 const BEAT = 2.4, CALL = ['#d8a8ff', '#a868e0', '#6c3cac', '#43266f'].map(shade => color(shade));
 

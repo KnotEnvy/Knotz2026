@@ -1,16 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from './support/steady.js';
+import { Game, give, kit, quiet, types } from './support/steady.js';
 
-const start = (ship = 'kestrel') => {
-  const game = new Game();
-  game.selectShip(ship);
-  game.update(0, { start: true });
-  game.update(1 / 60, { start: false });
-  assert.equal(game.mode, 'playing');
-  game._beatIndex = 999;
-  game._laneIndex = 999;
-  game.stageTime = -1e6;
+const start = ship => {
+  const game = quiet(ship);
   game.player.level = 1;
   game._syncArsenal();
   return game;
@@ -18,19 +11,6 @@ const start = (ship = 'kestrel') => {
 const step = (game, frames, input = {}) => {
   for (let i = 0; i < frames; i++) game.update(1 / 60, input);
 };
-const give = (game, type, extra = {}) => {
-  const p = game.player;
-  game.events = [];
-  game.pickups.push({ x: p.x, y: p.y, r: 16, type, age: 0, vy: 0, ...extra });
-  game._collide();
-};
-const kit = (game, loadout) => {
-  Object.assign(game.player, loadout);
-  game._syncEscortSlots();
-  game._syncOrbitals();
-  game._syncArsenal();
-};
-const types = game => game.events.map(e => e.type);
 
 test('power is uncapped and keeps adding damage past the stream ceiling', () => {
   const shots = (level, ship = 'kestrel') => {
