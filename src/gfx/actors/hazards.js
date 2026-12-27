@@ -54,6 +54,7 @@ const LONG = 48, CHUNK = 8, SLOPES = 24, CAP = 24, SNAP = 0.07, PIECES = 0.05, F
 const HULL = 16, NOSE = 6, COLLAR = 6, PAIR = 40, ARRIVE = 0.18, LEAVE = 0.32, LIFT = 16, FALL = [0.62, 1], COMES = 64;
 const burning = new Map(), breaking = [], holding = new Map(), leaving = [];
 const STRIKES = ['short', 'mid', 'long'], CLOSES = 14, rings = new WeakMap();
+let current = null;
 
 function shape(bar) {
   if (bar.rotating) return { kind: 'sweep', x: bar.pivotX / 2, y: bar.pivotY / 2, angle: bar.angle, reach: bar.len / 2 };
@@ -208,6 +209,11 @@ function gone(live, seen, list) {
 }
 
 function lasers(list, view) {
+  if (list !== current) {
+    current = list;
+    for (const known of [burning, holding]) known.clear();
+    breaking.length = leaving.length = 0;
+  }
   const seen = new Set();
   for (const h of list) {
     if (h.kind !== 'laser' || h.state === 'off') continue;

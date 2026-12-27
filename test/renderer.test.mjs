@@ -189,3 +189,20 @@ test('a boss met again in a new drill starts with nothing broken', () => {
   assert.equal(muster(first, whole).pots[0], 'gone');
   assert.deepEqual(muster(again, whole).pots, ['home', 'home']);
 });
+
+test('beams left behind in a drill do not follow the player into the next sector', async () => {
+  new Atlas('file:///').read(JSON.parse(await readFile(new URL('../assets/atlas/atlas.json', import.meta.url), 'utf8')));
+  const nothing = new Proxy(() => {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : nothing), apply: () => nothing });
+  const leaving = [], air = { whole: (...craft) => leaving.push(craft) };
+  const view = sky => ({ game: { tells: [], enemies: [] }, mounts: new Map(), fx: { random: () => 1 }, bullets: nothing, light: nothing, air, sky, time: 1, dt: 1 / 60, drift: 0, slide: 0 });
+  const beam = { id: 1, kind: 'laser', orient: 'v', pos: 200, from: 100, to: 900, warn: 1, on: 1, age: 0.5, state: 'warn' };
+  const drawing = actorFor('hazards'), list = [beam];
+  drawing(list, view(nothing));
+  assert.equal(leaving.length, 1, 'the emitter stands at its post');
+  drawing([], view(null));
+  assert.equal(leaving.length, 1, 'and is not there in a new run');
+  drawing(list, view(nothing));
+  list.length = 0;
+  drawing(list, view(nothing));
+  assert.equal(leaving.length, 3, 'in its own run it flies off');
+});

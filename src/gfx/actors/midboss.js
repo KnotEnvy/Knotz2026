@@ -277,7 +277,7 @@ effect('explode', (e, view, x, y) => {
   if (e.value !== 'mini') return;
   let s = null;
   for (const c of afloat) {
-    if (view.time - c.seen > 0.5) {
+    if (Math.abs(view.time - c.seen) > 0.5) {
       afloat.delete(c);
       continue;
     }
