@@ -15,7 +15,7 @@ import { inspectAtlas } from '../art/tools/atlas.mjs';
 import { runtimeFiles } from '../scripts/runtime.mjs';
 
 const ENEMIES = [
-  'scout', 'wing', 'ace', 'bomber', 'carrier', 'turret', 'mini', 'interceptor', 'gunboat', 'hull', 'hullTurret', 'scavenger', 'mine', 'torpedoEnemy',
+  'scout', 'wing', 'ace', 'bomber', 'carrier', 'turret', 'mini', 'interceptor', 'fireboat', 'periscope', 'hull', 'hullTurret', 'scavenger', 'mine', 'torpedoEnemy',
   'boxBomber', 'tailGunner', 'skyAce', 'foundry', 'foundryBay', 'drone', 'echo', 'mirrorEscort', 'satellite', 'station', 'stationTurret', 'tether',
 ];
 

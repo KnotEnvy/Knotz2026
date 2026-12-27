@@ -169,7 +169,7 @@ test('surface ships never hurt on contact; shots over a live turret strike the t
   game.enemies.forEach(e => {
     if (e.type === 'hullTurret') e.y = hull.y - 60;
   });
-  const boat = game._enemy('gunboat', p.x, p.y);
+  const boat = Object.assign(game._hunt(1)[0], { x: p.x, y: p.y, state: 'lie', phasing: false });
   game.events = [];
   game._collide();
   assert.equal(count(game.events, 'playerHit'), 0);
@@ -477,7 +477,7 @@ test('threat follows the arsenal: a bare ship sees slower fire and rescue drops,
   assert.ok(!game.events.some(e => e.type === 'drop'), 'no rescue drop for a full kit');
 });
 
-test('the authored sector plays every beat: hulls, squadrons, gunboats, minefields and lanes', () => {
+test('the authored sector plays every beat: hulls, squadrons, submarines, minefields and lanes', () => {
   const game = sortie('kestrel');
   game.stage = 4;
   game.stageTime = 0;
@@ -680,8 +680,7 @@ test('a non-finite arsenal degrades threat to 0 instead of silencing Act II fire
   assert.equal(game._threatTarget(), 0);
   game.player.sidewinder = NaN;
   game._syncArsenal();
-  const boat = game._enemy('gunboat', 270, 100, { fireAt: 0.2 });
-  boat.vy = 0;
+  game._enemy('mine', 270, 100, { fuse: 0.3 });
   const before = game.bullets.length;
   step(game, 1);
   assert.ok(game.bullets.length > before, 'Act II sources still fire');
@@ -736,19 +735,6 @@ test('a kitted ship meets interceptor entry bursts at the field edge as 3-way ro
   const stripped = pass(BARE);
   assert.equal(stripped.maxFired, 2, 'the entry burst is skipped');
   assert.equal(stripped.total, 1, 'one single round, mid-path');
-});
-
-test('gunboats add a re-aimed follow-up burst for a kitted ship only', () => {
-  const volleys = loadout => {
-    const game = rankedSector4('kestrel', loadout);
-    const spreads = countCalls(game, '_spread');
-    const boat = game._enemy('gunboat', 270, 100, { fireAt: 0.1 });
-    boat.vy = 0;
-    step(game, 1.3);
-    return spreads.n;
-  };
-  assert.equal(volleys(REFERENCE), 6, '4 volleys, then a 2-volley follow-up');
-  assert.equal(volleys(BARE), 2, 'a bare ship meets 2 volleys and no follow-up');
 });
 
 test('the cruiser fires torpedo pairs every 3.2 s; mines fuse in 3.5-5.0 s', () => {

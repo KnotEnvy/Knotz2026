@@ -202,19 +202,10 @@ def hull(craft, name):
           ["waterline", "hull", "deck", "super", "guns", "damage", "markings", "glow"])
 
 
-def launch(craft):
-    mod = importlib.import_module("craft.launch")
-    seat = [(k, *mod.seat(k)) for k in range(10)]
-    craft("launch", "enemies", [200] * 6 + [100] * 3 + [100], [("level", 0, 5), ("damaged", 6, 8), ("wreck", 9, 9)],
-          ["waterline", "hull", "deck", "super", "guns", "damage", "markings", "glow"], pivots=[("turret", seat)])
-
-
 def jobs(craft):
     from craft import turrets
     out = {"destroyer": lambda: hull(craft, "destroyer"),
            "cruiser": lambda: hull(craft, "cruiser"),
-           "launch": lambda: launch(craft),
-           "turret_launch": lambda: turning(craft, "turret_launch", "turrets", KIND="launch"),
            **{name: partial(interceptor, craft, name) for name in ("interceptor", "foundry_interceptor")},
            "scavenger": lambda: scavenger(craft),
            "mine": lambda: craft("mine", "enemies", [220] * 8, [("level", 0, 3), ("armed", 4, 7)],

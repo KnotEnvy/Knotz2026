@@ -51,7 +51,7 @@ test('every craft of a beat comes in over an edge of the field, and all of a wav
           assert.ok(e.x < 40 || e.x > 500 || e.y < 60 || e.y > 860, `sector ${stage} ${pattern} at ${t.toFixed(2)}: ${e.type} appears at ${e.x | 0}, ${e.y | 0}`);
         }
       });
-      const left = wave.filter(e => game.enemies.includes(e) && !['mini', 'carrier', 'bomber', 'turret', 'gunboat'].includes(e.type));
+      const left = wave.filter(e => game.enemies.includes(e) && !['mini', 'carrier', 'bomber', 'turret', 'periscope'].includes(e.type));
       assert.equal(left.length, 0, `sector ${stage} ${pattern}: ${left.map(e => e.type)}`);
     }
 });
@@ -456,6 +456,166 @@ test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garriso
     game._spawnWave(wave, { garrison: 1 });
     assert.equal(game.enemies.filter(e => e.id > before + left + 3 && !e.dead).length > left, true, 'the next garrison is whole again');
   }
+});
+
+test('THE FIREBOAT swings her hose, holds the wall for three seconds and is dry by herself; she fires only while dry, and drinks shorter the next time', () => {
+  const game = flying(2, 9.5), seen = [];
+  game._spawnWave('fireboat', { rescue: 1, heavy: ['signature'] });
+  const [boat] = game.enemies;
+  assert.ok(boat.afloat && boat.rescue && boat.drop === 'signature');
+  watch(game, 9, t => {
+    if (boat.state !== seen.at(-1)?.[0]) seen.push([boat.state, t]);
+    if (boat.state === 'hose' || boat.state === 'swing') assert.ok(!boat.burstLeft, 'no shot while the water stands');
+    assert.equal(boat.phasing, boat.state === 'steam' || (boat.state === 'swing' && seen.length < 3), 'in reach once she has begun');
+    if (!boat.dead) assert.ok(boat.x > 90 && boat.x < 450, 'open sea at both sides of her: ' + boat.x);
+  });
+  assert.deepEqual(seen.map(([s]) => s), ['steam', 'swing', 'hose', 'dry', 'swing', 'hose', 'dry']);
+  const last = n => seen[n + 1][1] - seen[n][1];
+  assert.ok(Math.abs(last(2) - 3) < 0.05 && Math.abs(last(5) - 1.4) < 0.05, `three seconds, then less: ${last(2)}, ${last(5)}`);
+});
+
+test('the fireboat fires one burst of three at the pilot, only when her tank is dry', () => {
+  const game = flying(2, 9.5), boat = game._callFireboat(270, 100), shots = new Map();
+  watch(game, 5, () => {
+    for (const b of game.bullets) if (!shots.has(b)) shots.set(b, boat.state);
+  });
+  assert.deepEqual([...shots.values()], ['dry', 'dry', 'dry']);
+});
+
+test("the fireboat's wall stops ordinary shots and holds the chain; missiles, sidewinders, torpedoes and rails pass, and it is open at both sides and beneath", () => {
+  const met = (dx, over = {}, lean = 0) => {
+    const game = flying(2, 9.5), boat = game._callFireboat(270, 200);
+    game.player.x = 270 + lean * 200;
+    watch(game, 2, () => {});
+    assert.equal(boat.state, 'hose');
+    game.shots.length = 0;
+    game._comboClock = 0.2;
+    const shot = { x: 270 + dx, y: boat.y + 190, vx: 0, vy: -900, r: 3, damage: 1, kind: 'shot', age: 0, ...over }, hp = boat.hp;
+    game.shots.push(shot);
+    let hiss = 0;
+    for (let i = 0; i < 50 && !hiss && !shot.dead; i++) {
+      game.update(FRAME, {});
+      hiss += game.events.filter(e => e.type === 'fireboat' && e.value === 'hiss').length;
+      game.events.length = 0;
+    }
+    return { stopped: hiss > 0, hurt: boat.hp < hp, chain: game._comboClock };
+  };
+  for (const kind of ['shot', 'lance', 'escort', 'flak', 'orbital']) {
+    const { stopped, hurt, chain } = met(4, { kind });
+    assert.ok(stopped && !hurt && chain > 1, kind + ' is hosed out of the air');
+  }
+  assert.ok(met(-70).stopped && met(70).stopped);
+  assert.ok(!met(-110).stopped && !met(110).stopped, 'a gap at both sides');
+  assert.ok(met(130, {}, 1).stopped && !met(-60, {}, 1).stopped, 'the hose swings after the pilot and opens the other side');
+  for (const kind of ['missile', 'sidewinder', 'torpedo', 'pierce']) {
+    const { stopped, hurt } = met(4, { kind, hitIds: [], pierceRemaining: 2 });
+    assert.ok(!stopped && hurt, kind + ' goes through');
+  }
+  assert.ok(!met(4, { kind: 'escort', style: 'rail', hitIds: [], pierceRemaining: 2 }).stopped);
+});
+
+test('the fireboat leads a convoy in her lee, and sunk she pays four medals', () => {
+  const game = flying(2, 35.4);
+  game._spawnWave('convoy', { rescue: 1 });
+  const boat = game.enemies.find(e => e.type === 'fireboat'), lee = game.enemies.filter(e => e.type === 'turret');
+  assert.equal(lee.length, 2);
+  assert.ok(lee.every(e => e.y < boat.y && e.vy === boat.vy));
+  watch(game, 2.5, () => {});
+  game._killEnemy(boat);
+  assert.equal(game.medals.length, 4);
+});
+
+const submarine = (px = 270, n = 1) => {
+  const game = flying(4, 26);
+  game.player.x = px;
+  return { game, pack: game._hunt(n) };
+};
+
+test('THE PERISCOPE overtakes the pilot out of reach, comes up beside him, looses torpedoes and goes down again, three times and no more', () => {
+  for (const px of [120, 270, 430]) {
+    const { game, pack: [sub] } = submarine(px), seen = [], up = [];
+    let loosed = 0;
+    watch(game, 18, () => {
+      if (sub.dead) return;
+      loosed += game.events.filter(e => e.type === 'torpedoLaunch').length;
+      for (const e of game.enemies) if (e.type === 'torpedoEnemy') e.dead = true;
+      if (sub.state !== seen.at(-1)) {
+        seen.push(sub.state);
+        if (sub.state === 'breach') up.push(sub.x - px);
+      }
+      if (sub.state === 'stalk' || sub.state === 'leave') assert.ok(sub.phasing, 'nothing reaches or finds her under water');
+      if (sub.state === 'lie' || sub.state === 'beat') assert.ok(!sub.phasing);
+      assert.ok(sub.afloat && sub.x > 40 && sub.x < 500);
+      if (sub.state !== 'stalk') assert.ok(sub.y < game.player.y - 150, 'she comes up well ahead: ' + sub.y.toFixed(0));
+    });
+    assert.deepEqual(seen, ['stalk', ...Array(3).fill(['breach', 'lie', 'dive', 'stalk']).flat().slice(0, -1), 'leave'], 'at ' + px);
+    assert.ok(sub.dead, 'and she is gone');
+    assert.equal(loosed, 6, 'two pairs of torpedoes a time');
+    assert.ok(up.every(dx => Math.abs(dx) > 45 && Math.abs(dx) < 145), 'beside him, never over him: ' + up.map(Math.round));
+    if (px === 270) assert.ok(up[0] * up[1] < 0 && up[1] * up[2] < 0, 'the other side each time');
+  }
+});
+
+test('the periscope hit on the surface sounds the alarm, gives half a second and dives with her second pair unfired; what she took stays', () => {
+  const { game, pack: [sub] } = submarine();
+  let hit = null, under = null, loosed = 0;
+  watch(game, 6, t => {
+    loosed += under ? 0 : game.events.filter(e => e.type === 'torpedoLaunch').length;
+    if (sub.state === 'lie' && hit === null) {
+      game._damageEnemy(sub, 100);
+      hit = t;
+    }
+    if (sub.state === 'dive') under ??= t;
+  });
+  assert.ok(Math.abs(under - hit - 0.5) < 0.06, 'a beat of half a second: ' + (under - hit).toFixed(2));
+  assert.equal(loosed, 1);
+  assert.equal(sub.maxHp - sub.hp, 100);
+});
+
+test("the periscope's torpedoes run deep at first, where no blast reaches them, one to each side, then come up and turn on the pilot; she holds his chain while she hunts", () => {
+  const { game, pack: [sub] } = submarine(), out = new Map();
+  game.combo = 4;
+  watch(game, 5, () => {
+    for (const e of game.enemies) {
+      if (e.type !== 'torpedoEnemy') continue;
+      if (!out.has(e)) game._blast(sub, { x: e.x, y: e.y, kind: 'missile', damage: 1e4 }, false);
+      if (e.phasing) out.set(e, e.x - sub.x);
+      else assert.ok(e.age >= e.deep);
+    }
+  });
+  const [left, right] = [...out.values()];
+  assert.ok(left < -35 && right > 35, 'one to each side: ' + [left, right].map(Math.round));
+  assert.ok([...out.keys()].slice(0, 2).every(e => e.hp > 0 && !e.phasing), 'whole, and up');
+  assert.ok(game.combo > 3.9, 'nothing to shoot, nothing lost: ' + game.combo.toFixed(2));
+});
+
+test('two periscopes never come up over each other or under a ship, wherever the pilot is', () => {
+  for (const px of [70, 200, 270, 350, 470])
+    for (const ship of [false, true]) {
+      const { game, pack } = submarine(px, 2), hull = ship && game._spawnHull('cruiser', 270, [], null);
+      let lain = 0;
+      watch(game, 14, () => {
+        const top = pack.filter(e => !e.dead && !e.phasing);
+        lain += top.length;
+        if (top.length === 2) assert.ok(Math.abs(top[0].x - top[1].x) > 70, `${px}: ${top.map(e => e.x | 0)}`);
+        if (hull) for (const e of top) assert.ok(Math.abs(e.x - hull.x) > hull.w + 30, `${px}: ${e.x | 0} beside the ship`);
+      });
+      assert.ok(lain > 60);
+    }
+});
+
+test('homing weapons lose the periscope under water, two of them come up in turn at either side, and sunk she pays three medals', () => {
+  const { game, pack } = submarine(270, 2), first = pack.map(() => null);
+  const seeker = { x: 270, y: 700, vx: 0, vy: -300, r: 4, damage: 1, kind: 'sidewinder', age: 0, targetId: null };
+  game.shots.push(seeker);
+  watch(game, 4.5, t => {
+    if (pack[0].state === 'stalk') assert.equal(seeker.targetId, null);
+    pack.forEach((e, i) => { if (e.state === 'breach') first[i] ??= t; });
+  });
+  assert.ok(first[1] - first[0] > 1, 'one after the other: ' + first);
+  assert.ok((pack[0].x - 270) * (pack[1].x - 270) < 0);
+  game._killEnemy(pack[1]);
+  assert.equal(game.medals.length, 3);
 });
 
 test('the hermit sits in a piece of wreck that takes every blow for him; blown out, he bolts bare for the next piece, never the same kind twice, and with none left he runs off', () => {

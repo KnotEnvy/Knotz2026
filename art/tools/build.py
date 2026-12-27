@@ -20,7 +20,7 @@ import palette
 import sea
 import shallows
 import shots
-from craft import act1, act1_fleets, act5, angler, torch_crown, hermit, halcyon, leviathan, memory, monsoon, omens, puffer, signs, sovereign, tether, zero
+from craft import act1, act1_fleets, act5, angler, torch_crown, hermit, fireboat, periscope, halcyon, leviathan, memory, monsoon, omens, puffer, signs, sovereign, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -130,6 +130,8 @@ JOBS = {
     **torch_crown.jobs(craft),
     **hermit.jobs(),
     **puffer.jobs(),
+    **fireboat.jobs(),
+    **periscope.jobs(),
     **monsoon.jobs(craft),
     **leviathan.jobs(craft),
     **omens.jobs(),

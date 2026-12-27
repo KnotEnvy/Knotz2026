@@ -8,7 +8,7 @@ import { SOVEREIGN_SPECS } from './bosses/sovereign.js';
 import { CAST, CAST_SPECS } from './cast.js';
 
 const UPDATES = {
-  interceptor: '_updateInterceptor', gunboat: '_updateGunboat', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
+  interceptor: '_updateInterceptor', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
   mine: '_updateMine', torpedoEnemy: '_updateTorpedo', boxBomber: '_updateBoxBomber', tailGunner: '_updateTailGunner', skyAce: '_updateAce',
   foundry: '_updateFoundry', foundryBay: '_updateFoundryBay', drone: '_updateDrone', echo: '_updateEcho', satellite: '_updateSatellite',
   station: '_updateStation', stationTurret: '_updateStationTurret', mirrorEscort: '_updateMirrorEscort', tether: '_updateTether',
@@ -42,7 +42,8 @@ const SHAPES = {
   turret: [oval(24, 54)],
   carrier: [oval(54, 42)],
   interceptor: [oval(24, 24)],
-  gunboat: [oval(24, 54)],
+  fireboat: [oval(20, 48, 0, -14)],
+  periscope: [oval(17, 66)],
   boxBomber: [oval(60, 24), oval(22, 50)],
   satellite: [oval(46, 9), oval(15, 22, 0, -2)],
   station: [

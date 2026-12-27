@@ -2,7 +2,7 @@ import { ACT_TWO_STAGE, ACT_TWO_INTERLUDE, interludeAfter } from './constants.js
 import { ACT_TWO_TYPES, CHILD_TYPES, CREWS } from './enemies.js';
 import { CAST } from './cast.js';
 
-const DROP_CHANCE = { wing: 0.03, turret: 0.18, gunboat: 0.16, hullTurret: 0.08, tailGunner: 0.06, skyAce: 0.1, satellite: 0.1, stationTurret: 0.06 };
+const DROP_CHANCE = { wing: 0.03, turret: 0.18, hullTurret: 0.08, tailGunner: 0.06, skyAce: 0.1, satellite: 0.1, stationTurret: 0.06 };
 const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06 };
 const ACT_ONE_FLAVOUR = [['reflector', 60], ['power', 40]];
 const ACT_ONE_SQUAD_FLAVOUR = [['reflector', 1]];

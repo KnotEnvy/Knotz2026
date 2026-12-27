@@ -7,8 +7,6 @@ import { pickup } from './pickups.js';
 
 const INTERCEPTOR = art('enemies/interceptor');
 const INTERCEPTORS = { 5: art('enemies/foundry_interceptor'), 6: art('enemies/mirror_scout') };
-const LAUNCH = art('enemies/launch');
-const LAUNCH_GUN = art('enemies/turret_launch');
 const DESTROYER = art('enemies/destroyer');
 const CRUISER = art('enemies/cruiser');
 const SCAVENGER = art('enemies/scavenger');
@@ -30,12 +28,6 @@ actor('interceptor', (e, view) => {
   wound(view, e, at.x, at.y, angle, 4, state);
   charge(view, sprite, frame, e, at.x, at.y, 'red');
   if (e.burstLeft > 0) firing(view, sprite, frame, at.x, at.y, 'red');
-});
-actor('gunboat', (e, view) => {
-  const hurt = e.hp < e.maxHp * 0.5, frame = LAUNCH.at(e.age + e.seed, hurt ? 'damaged' : 'level');
-  const at = sail(LAUNCH, frame, e, view), p = view.game.player, [sx, sy] = LAUNCH.point('turret', frame);
-  view.sea.surface.sprite(LAUNCH_GUN, LAUNCH_GUN.dir(Math.atan2(p.x - e.x, e.y - p.y)), at.x + sx, at.y + sy, 0, WHITE, hot(e));
-  if (hurt && view.fx.random() < view.dt * 9) smoke(view, at.x, at.y);
 });
 actor('hull', (e, view) => {
   const { sprite, reach } = HULLS[e.hullClass] || HULLS.destroyer, hurt = e.hp < e.maxHp * 0.5;
@@ -94,8 +86,10 @@ actor('mine', (e, view) => {
 actor('torpedoEnemy', (e, view) => {
   const x = view.px(e.x), y = view.px(e.y), tail = e.heading + Math.PI, frame = TORPEDO.dir(e.heading + Math.PI / 2);
   if (view.sector.sea) {
-    view.sea.under.sprite(TORPEDO, frame, x, y);
-    view.sea.splat(x + Math.cos(tail) * 12, y + Math.sin(tail) * 12, 2.4, 2.4, { foam: 0.55, air: 0.3, up: 0.03 });
+    const up = e.deep && !e.phasing, size = up ? 3.4 : 2.4;
+    (up ? view.low : view.sea.under).sprite(TORPEDO, frame, x, y);
+    view.sea.splat(x + Math.cos(tail) * 12, y + Math.sin(tail) * 12, size, size, { foam: up ? 0.9 : 0.55, air: 0.3, up: up ? 0.1 : 0.03 });
+    if (up && e.age - e.deep < view.dt) view.fx.ring(x, y, { from: 4, to: 18, life: 0.5, foam: 0.7, up: 0.12 });
   } else view.air.sprite(TORPEDO, frame, x, y);
 });
 
@@ -136,12 +130,8 @@ function sink(sprite, seconds, parts) {
     });
   };
 }
-const launchSinks = sink(LAUNCH, 5, [[0, 0, 0]]);
 const destroyerSinks = sink(DESTROYER, 9, [[-4, -9, 0.16], [2, 0, 0], [5, 9, 0.08]]);
 const cruiserSinks = sink(CRUISER, 11, [[-5, -10, 0.16], [2, 0, 0], [6, 10, 0.08]]);
-effect('explode', (e, view, x, y) => {
-  if (e.value === 'gunboat' && view.sector.sea) launchSinks(view, x, y);
-});
 effect('hullDown', (e, view, x, y) => {
   if (view.sector.sea) (e.value === 'cruiser' ? cruiserSinks : destroyerSinks)(view, x, y);
 });

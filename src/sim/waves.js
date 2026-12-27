@@ -242,6 +242,16 @@ const WAVES = {
   torch() {
     return [this._runTorch(), null];
   },
+  fireboat() {
+    const boat = this._callFireboat();
+    return [boat, boat];
+  },
+  convoy(s) {
+    const { xs, step } = this._berths(3, 80), boat = this._callFireboat(xs[1]);
+    for (const i of [0, 2]) this._enemy('turret', xs[i], -60 - (i / 2 + 1) * Math.max(step, 96), { vy: boat.vy, fireRate: 1.9 });
+    const craft = Array.from({ length: 5 + s }, (_, i) => this._enemy('scout', 45 + i * (450 / (4 + s)), -138 - i * 26, { amp: 55, phase: i * 0.48 }));
+    return [craft[0], boat];
+  },
   ambush() {
     for (const [row, from, to, out] of AMBUSH[this.stage]) this._lurk(row, from, to, out);
   },

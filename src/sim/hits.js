@@ -10,8 +10,8 @@ const PLATING = {
   boss: { by: ['turretsAlive', 'baysAlive', 'escortsAlive'], armor: 0.25 },
 };
 const BIG_TARGETS = new Set([
-  'boss', 'bomber', 'turret', 'carrier', 'mini', 'hull', 'hullTurret', 'gunboat', 'boxBomber', 'foundry', 'foundryBay', 'station', 'stationTurret',
-  'satellite', 'mirrorEscort',
+  'boss', 'bomber', 'turret', 'carrier', 'mini', 'hull', 'hullTurret', 'boxBomber', 'foundry', 'foundryBay', 'station', 'stationTurret',
+  'satellite', 'mirrorEscort', 'fireboat', 'periscope',
 ]);
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;
@@ -110,7 +110,7 @@ export const hits = {
   _blast(e, shot, stopped) {
     const { radius, share } = BLAST[shot.kind];
     for (const other of this.enemies) {
-      if (other === e || other.dead || Math.hypot(other.x - shot.x, other.y - shot.y) >= radius) continue;
+      if (other === e || other.dead || other.phasing || Math.hypot(other.x - shot.x, other.y - shot.y) >= radius) continue;
       this._damageEnemy(other, shot.damage * share);
       if (other.hp <= 0) this._killEnemy(other);
     }
