@@ -2,8 +2,16 @@ const GROUND = 120;
 const ANGLER = { seen: 44, wake: 170, near: 190, scramble: 0.45, run: 0.75, veer: 0.5, speed: 330, steer: 1.9, turn: 6, low: 800, apart: 190, ahead: 260, rounds: 3, gap: 0.16, shot: 196, past: 200 };
 ANGLER.reach = (ANGLER.speed / ANGLER.steer) * (1 - Math.cos(ANGLER.veer)) + (2 * ANGLER.speed) / ANGLER.turn;
 const TORCH = { top: -30, wait: 1.25, run: 1.5, high: 40, over: 14, climb: [215, -250], medals: 3 };
-export const CAST = { angler: { update: '_updateAngler' }, torch: { update: '_updateTorch', fall: '_douse' } };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [120, 14, GROUND, 700] };
+const HERMIT = { soft: 4, drift: 60, fall: 260, pull: 2.6, low: 600, first: 0.7, peek: 0.45, every: 2.4, start: 0.35, kick: 64, speed: 360, away: 460, shot: 230, medals: 4, shell: 400 };
+const SHELLS = { tank: { hp: 20, rounds: 3, fan: 0.09 }, dish: { hp: 16, rounds: 4, fan: 0.15 }, panel: { hp: 12, rounds: 2, fan: 0.36 } };
+const KINDS = Object.keys(SHELLS);
+const LODGINGS = { 1: [[0, 190], [170, 110], [70, 280]], 2: [[-120, 150], [120, 185], [0, 70], [-215, 215], [215, 240]] };
+export const CAST = {
+  angler: { update: '_updateAngler' },
+  torch: { update: '_updateTorch', fall: '_douse' },
+  hermit: { update: '_updateHermit', hurt: '_crack', fall: '_evict' },
+};
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 17, 0, 3000] };
 
 export const cast = {
   _moorAnglers(n) {
@@ -110,5 +118,91 @@ export const cast = {
       e.dead = true;
       if (e.squad) this._squads.get(e.squad).total--;
     }
+  },
+  _lodge(n) {
+    const H = HERMIT, p = this.player, mid = n > 1 ? 270 : this._clamp(p.x + (p.x < 270 ? 130 : -130), 90, 450), way = mid < 270 ? 1 : -1, first = this._id;
+    const husks = LODGINGS[n].map(([dx, rest], i) => ({ x: this._clamp(mid + way * dx, 44, 496), rest, shell: KINDS[(first + i) % KINDS.length], at: this.stageTime, fall: H.fall }));
+    return husks.splice(0, n).map((husk, i) => {
+      const e = this._enemy('hermit', husk.x, husk.rest - H.fall, { fireAt: Infinity });
+      return this._house(Object.assign(e, { husks, bare: true, state: 'tucked', since: 0, wait: H.first + i * 0.6 }), husk);
+    })[0];
+  },
+  _house(e, { shell, rest, hp }) {
+    const full = SHELLS[shell].hp * CAST_SPECS.hermit[0] * this._actTwoScale('hermit');
+    return Object.assign(e, { shell, rest, hp: hp ?? full, maxHp: full });
+  },
+  _unhouse(e) {
+    const hp = HERMIT.soft * CAST_SPECS.hermit[0] * this._actTwoScale('hermit');
+    return Object.assign(e, { shell: null, hp, maxHp: hp });
+  },
+  _huskAt(husk) {
+    const t = this.stageTime - husk.at;
+    return husk.rest + HERMIT.drift * t - husk.fall * Math.exp(-HERMIT.pull * t);
+  },
+  _updateHermit(e, h, p) {
+    const H = HERMIT, t = e.age - e.since, x = e.x, y = e.y;
+    if (e.shell) {
+      e.rest += H.drift * h;
+      e.y += (e.rest - e.y) * Math.min(1, H.pull * h) + H.drift * h;
+      if (e.state === 'tucked') {
+        if (t >= e.wait || e.y > H.low) this._turn(e, 'peek');
+      } else if (t >= H.peek) {
+        if (e.y > H.low) {
+          e.husks.push({ x: e.x, rest: e.y, shell: e.shell, hp: e.hp, holed: e.hp < e.maxHp / 2, at: this.stageTime, fall: 0 });
+          this._bolt(this._unhouse(e));
+        } else {
+          const { rounds, fan } = SHELLS[e.shell];
+          if (e.y < p.y - 120 && this._mayFire(e, p))
+            this._spread(e.x, e.y + 14, p.x, p.y, Math.max(1, Math.round(rounds * (0.4 + 0.6 * this._volley()))), fan, this._vel(H.shot), this._voidVolley(), 4.4);
+          e.wait = H.every;
+          this._turn(e, 'tucked', false);
+        }
+      }
+    } else if (e.state === 'start') {
+      e.x += ((e.side * H.kick * 2 * Math.max(0, 1 - t / H.start)) / H.start) * h;
+      if (t >= H.start) this._bolt(e);
+    } else if (e.to) {
+      const dx = e.to.x - e.x, dy = this._huskAt(e.to) - e.y, far = Math.hypot(dx, dy), step = H.speed * h;
+      if (far <= step) {
+        this._house(Object.assign(e, { x: e.to.x, y: e.y + dy, wait: H.first }), { ...e.to, rest: e.y + dy });
+        e.to = null;
+        this._turn(e, 'tucked', false);
+        this._event('hermit', e.x, e.y, 'home');
+      } else {
+        e.x += (dx / far) * step;
+        e.y += (dy / far) * step;
+      }
+    } else {
+      e.x += e.side * H.away * h;
+      e.y -= H.away * 0.4 * h;
+      if (e.x < -24 || e.x > 564) {
+        e.dead = true;
+        this._evict(e, 0);
+      }
+    }
+    if (h > 0) Object.assign(e, { vx: (e.x - x) / h, vy: (e.y - y) / h });
+  },
+  _bolt(e) {
+    const free = e.husks.filter(o => this._huskAt(o) > 30 && this._huskAt(o) < HERMIT.low - 90);
+    const to = free.reduce((best, o) => (!best || Math.hypot(o.x - e.x, this._huskAt(o) - e.y) < Math.hypot(best.x - e.x, this._huskAt(best) - e.y) ? o : best), null);
+    if (to) e.husks.splice(e.husks.indexOf(to), 1);
+    Object.assign(e, { phasing: false, to, side: e.x < 270 ? -1 : 1 });
+    this._turn(e, to ? 'run' : 'flee', false);
+  },
+  _crack(e, amount) {
+    if (!e.shell) return e.state === 'start' ? 0 : amount;
+    if (e.hp > amount) return amount;
+    const side = Math.sign(e.x - this.player.x) || 1, clear = e.x + side * (HERMIT.kick + 30);
+    this._event('hermit', e.x, e.y, 'start').shell = e.shell;
+    this._growChain(0.13);
+    this._awardScore(Math.round(HERMIT.shell * this.combo));
+    Object.assign(this._unhouse(e), { phasing: true, state: 'start', since: e.age, side: clear < 0 || clear > 540 ? -side : side });
+    return 0;
+  },
+  _evict(e, medals = HERMIT.medals) {
+    this._payMedals(e, medals);
+    if (this.enemies.some(o => o !== e && !o.dead && o.husks === e.husks)) return;
+    const left = [...e.husks, ...(e.to ? [e.to] : [])];
+    if (left.length) this._event('hermit', e.x, e.y, 'adrift').husks = left.map(o => ({ x: o.x, y: this._huskAt(o), shell: o.shell, holed: !!o.holed }));
   },
 };

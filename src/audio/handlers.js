@@ -256,6 +256,9 @@ export const HANDLERS = {
   echoSpawn: p('shot.fast'),
   shardBreak: p('intercept'),
   torch: (c, e) => (e.value === 'doused' ? c.play('hull.quench', { x: e.x, delay: 0.5 }) : c.play(e.value === 'lit' ? 'fuse' : 'flyby.light', { x: e.x, rate: 1.3 })),
+  hermit: (c, e) =>
+    e.value === 'adrift' ||
+    c.play(e.value === 'start' ? 'mirror.break' : e.value === 'home' ? 'plate.hit' : 'plate.crack', { x: e.x, ...(e.value === 'start' ? { rate: 1.2 } : e.value === 'home' ? { rate: 0.7, gain: -2 } : { rate: 1.5, gain: -8 }) }),
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 

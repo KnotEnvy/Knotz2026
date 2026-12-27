@@ -457,3 +457,71 @@ test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garriso
     assert.equal(game.enemies.filter(e => e.id > before + left + 3 && !e.dead).length > left, true, 'the next garrison is whole again');
   }
 });
+
+test('the hermit sits in a piece of wreck that takes every blow for him; blown out, he bolts bare for the next piece, never the same kind twice, and with none left he runs off', () => {
+  const game = flying(6, 20);
+  game._spawnSectorSixBeat('hermit');
+  const he = game.enemies.find(e => e.type === 'hermit'), kinds = [];
+  assert.equal(game.enemies.length, 1);
+  assert.equal(he.husks.length, 2);
+  for (let home = 0; home < 3; home++) {
+    watch(game, 0.8, () => {});
+    assert.ok(he.shell && !kinds.includes(he.shell), 'a new kind of shell: ' + he.shell);
+    kinds.push(he.shell);
+    game._damageEnemy(he, 1e6);
+    assert.deepEqual([he.dead, he.shell, he.state, he.phasing, he.hp > 0], [undefined, null, 'start', true, true]);
+    assert.ok(game.events.some(e => e.type === 'hermit' && e.value === 'start' && e.shell === kinds[home]));
+    game._damageEnemy(he, 1e6);
+    assert.equal(he.hp, he.maxHp, 'nothing reaches him while he starts');
+    let bare = 0;
+    watch(game, 1.4, () => (bare += he.shell || he.dead ? 0 : FRAME));
+    assert.ok(bare > 0.45 && bare < 1.3, 'bare for ' + bare.toFixed(2) + ' s');
+  }
+  assert.ok(he.dead && he.state === 'flee');
+  assert.equal(game.stats.kills, 0);
+});
+
+test('caught bare the hermit pays his value and four medals, and the wreck he never reached drifts on', () => {
+  const game = flying(6, 20);
+  game._spawnSectorSixBeat('hermit');
+  const he = game.enemies.find(e => e.type === 'hermit');
+  watch(game, 0.8, () => {});
+  game._damageEnemy(he, 1e6);
+  watch(game, 0.4, () => {});
+  assert.equal(he.state, 'run');
+  const before = game.score;
+  game._damageEnemy(he, he.hp);
+  game._killEnemy(he);
+  assert.ok(game.score - before >= he.value);
+  assert.equal(game.medals.length, 4);
+  const adrift = game.events.find(e => e.type === 'hermit' && e.value === 'adrift'), fall = game.events.find(e => e.type === 'explode');
+  assert.equal(adrift.husks.length, 2);
+  assert.deepEqual([fall.value, fall.state], ['hermit', 'run']);
+});
+
+test('the hermit looks out for 0.45 s before every volley, and two hermits never run for the same piece', () => {
+  const game = flying(6, 20);
+  game._spawnSectorSixBeat('hermits');
+  const pair = game.enemies.filter(e => e.type === 'hermit');
+  assert.equal(pair.length, 2);
+  assert.equal(pair[0].husks, pair[1].husks);
+  assert.notEqual(pair[0].shell, pair[1].shell);
+  let shots = 0, peeked = 0, volleys = 0;
+  watch(game, 5, () => {
+    if (game.bullets.length > shots) {
+      volleys++;
+      assert.ok(peeked >= 0.44, 'a volley after ' + peeked.toFixed(2) + ' s of looking');
+    }
+    shots = game.bullets.length;
+    peeked = pair.some(e => e.state === 'peek') ? peeked + FRAME : 0;
+  });
+  assert.ok(volleys >= 3);
+  const again = flying(6, 20);
+  again._spawnSectorSixBeat('hermits');
+  const two = again.enemies.filter(e => e.type === 'hermit');
+  watch(again, 1, () => {});
+  for (const e of two) again._damageEnemy(e, 1e6);
+  watch(again, 0.45, () => {});
+  assert.ok(two[0].to && two[1].to && two[0].to !== two[1].to);
+  assert.equal(two[0].husks.length, 1);
+});

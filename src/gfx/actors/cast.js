@@ -1,9 +1,9 @@
 import { art } from '../core/atlas.js';
 import { actor, death, effect } from '../registry.js';
-import { fly, heading, sail } from './common.js';
+import { fly, heading, hot, put, sail } from './common.js';
 import { charge, flight, leaning, wash, wound } from './life.js';
 import { blast, crash, flotsam, scrap, smoulder, splash, wet } from '../fx/combat.js';
-import { FIRE, FOAM } from '../fx/effects.js';
+import { FIRE, FOAM, GOLD, STEEL } from '../fx/effects.js';
 
 const ANGLER = art('enemies/angler'), BERTH = art('enemies/angler_afloat'), KIT = art('enemies/angler_kit');
 const BUOY = [6, -25], BOBBER = [-23, 18], PERCH = [-13, 9], HATCH = [-24, 9];
@@ -11,6 +11,8 @@ const RUN = 0.75, CLIMB = 0.35, STRIDE = 0.13;
 const BEARER = art('enemies/torch_crown'), BEACON = art('enemies/beacon_crown'), BRAND = art('enemies/brand_crown'), BLAZE = art('world/beacon_fire'),
   TRAIL = art('enemies/flame_crown');
 const DASH = 1.5, SWING = 0.72;
+const HERMIT = art('enemies/mirror_hermit'), HUSK = art('enemies/mirror_husk');
+const MOUTH = { tank: 3, dish: 1, panel: 0 }, PEEK = 5, ADRIFT = 75;
 
 function adrift(view, x, y, tag, life = 99) {
   view.fx.wreck({
@@ -202,3 +204,46 @@ effect('torch', (e, view, x, y) => {
 });
 
 death('torch', (e, view, x, y) => blast(view, x, y, 0, false, scrap(view)));
+
+function husk(view, x, y, shell, holed, heat = 0) {
+  put(view.air, HUSK, HUSK.tag(shell)[0] + (holed ? 1 : 0), x, y, heat);
+}
+
+actor('hermit', (e, view) => {
+  const { game } = view, x = view.px(e.x), y = view.px(e.y), t = e.age - e.since, heat = hot(e);
+  if (game.enemies.find(o => o.husks === e.husks && !o.dead) === e) for (const h of e.husks) husk(view, view.px(h.x), view.px(game._huskAt(h)), h.shell, h.holed);
+  if (e.to) husk(view, view.px(e.to.x), view.px(game._huskAt(e.to)), e.to.shell, e.to.holed);
+  if (e.shell) {
+    const out = e.state === 'peek' ? Math.min(PEEK, Math.round(t * 40)) : Math.max(0, PEEK - Math.round(t * 30));
+    put(view.air, HERMIT, HERMIT.tag(e.state === 'peek' && t > 0.2 ? 'start' : 'run')[0], x, y + MOUTH[e.shell] + out);
+    husk(view, x, y, e.shell, e.hp < e.maxHp / 2, heat);
+  } else put(view.pickups, HERMIT, e.state === 'start' ? HERMIT.at(t, 'start') : HERMIT.at(e.age * 1.6, 'run'), x, y, heat);
+  view.mounts.set(e.id, { x, y });
+  return { x, y };
+});
+
+effect('hermit', (e, view, x, y) => {
+  const { fx } = view;
+  if (e.value === 'start') {
+    blast(view, x, y, 0, false, scrap(view));
+    fx.burst(x, y, 12, 120, 0.9, STEEL, { drag: 0.6 });
+  } else if (e.value === 'home') fx.burst(x, y, 7, 70, 0.35, STEEL, { drag: 2 });
+  else if (e.value === 'adrift')
+    for (const h of e.husks)
+      fx.wreck({
+        x: view.px(h.x),
+        y: view.px(h.y),
+        draw(w, v) {
+          w.y += ADRIFT * v.dt;
+          husk(v, Math.round(w.x), Math.round(w.y), h.shell, h.holed);
+          return w.y < 480;
+        },
+      });
+});
+
+death('hermit', (e, view, x, y) => {
+  const { fx } = view;
+  blast(view, x, y, 0, false, scrap(view));
+  fx.burst(x, y, 9, 110, 0.45, GOLD, { drag: 2 });
+  fx.play(HERMIT, x, y, { tag: 'curl', vx: (e.vx || 0) * 0.2, vy: (e.vy || 0) * 0.2 - 26, life: 1.3, layer: 'air', then: (v, px, py) => v.fx.burst(px, py, 5, 50, 0.3, GOLD, { drag: 2 }) });
+});
