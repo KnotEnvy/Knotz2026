@@ -5,8 +5,9 @@ const DEFAULT_SETTINGS = Object.freeze({
   autoFire: false,
   reducedEffects: false,
   hitbox: true,
-  wholePixels: false,
+  wholePixels: 'automatic',
 });
+export const PIXELS = ['automatic', 'always', 'never'];
 export function readSettings(storage) {
   const defaults = { ...DEFAULT_SETTINGS };
   try {
@@ -17,7 +18,9 @@ export function readSettings(storage) {
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults;
     const settings = { ...defaults };
     for (const key of ['music', 'effects', 'ambience']) if (Number.isFinite(saved[key])) settings[key] = Math.max(0, Math.min(100, saved[key]));
-    for (const key of ['autoFire', 'reducedEffects', 'hitbox', 'wholePixels']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+    for (const key of ['autoFire', 'reducedEffects', 'hitbox']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+    if (PIXELS.includes(saved.wholePixels)) settings.wholePixels = saved.wholePixels;
+    else if (saved.wholePixels === true) settings.wholePixels = 'always';
     return settings;
   } catch {
     return defaults;

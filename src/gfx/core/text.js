@@ -5,7 +5,7 @@ import { FACES } from './faces.js';
 const IVORY = color('#fffae6');
 const SHADE = color('#0f132a');
 const SPRITES = arts('ui/font_', Object.keys(FACES));
-export const PAD = { a: '\ue100', b: '\ue101', x: '\ue102', y: '\ue103', dpad: '\ue104', stick: '\ue105', menu: '\ue107' };
+export const PAD = { a: '\ue100', b: '\ue101', x: '\ue102', y: '\ue103', dpad: '\ue104', stick: '\ue105', lb: '\ue106', menu: '\ue107' };
 
 export const words = [];
 export const keycap = label => '\ue000' + [...label].map(ch => String.fromCharCode(0xe000 + ch.charCodeAt(0))).join('') + '\ue001';

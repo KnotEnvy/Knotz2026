@@ -73,8 +73,9 @@ def letter_r():
 
 
 def letter_m():
-    w = 50
-    return box(w, 0, 0, THICK, CAP) | slant(w, 13, 26, 7, 0, 30) | slant(w, 39, 29, THIN, 0, 30) | box(w, w - 5, 0, w, CAP)
+    """As the A is weighted: a thin stem and a heavy stroke down to the foot, a thin stroke up and a heavy stem."""
+    w = 60
+    return box(w, 0, 0, 5, CAP) | slant(w, 3, 20, THICK) | slant(w, 43, 28, 5) | box(w, w - THICK, 0, w, CAP)
 
 
 def letter_a():
@@ -121,7 +122,7 @@ def word(letters, gap=5):
 def storm_word():
     o = cyclone()
     letters = [letter_s(), letter_t(), None, letter_r(), letter_m()]
-    out = np.zeros((CAP, 34 + 5 + 34 + 5 + 40 + 7 + 38 + 5 + 50), bool)
+    out = np.zeros((CAP, 34 + 5 + 34 + 5 + 40 + 7 + 38 + 5 + letters[-1].shape[1]), bool)
     x = 0
     for m in letters:
         if m is None:

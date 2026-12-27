@@ -75,6 +75,7 @@ export class Shell {
     this.renderer.canvas.addEventListener('webglcontextlost', () => this.pause());
     this.renderer.redraw = () => this.repaint();
     const settle = () => {
+      trim.even = this.layout.field.even;
       const { w } = this.layout.leaf;
       for (const [name, inset] of [['title', margin(w)], ['shore', shore(w)]])
         this.layout.stage.style.setProperty('--' + name + '-mount', inset + 'px');
@@ -203,6 +204,10 @@ export class Shell {
       this.toggleMute();
       return;
     }
+    if (!repeat && this.surface.recall?.()) {
+      event.preventDefault();
+      return;
+    }
     if (this.screen === 'play' && !this.sheet) {
       if (code === 'Tab') return;
       if (code === 'Escape' || code === 'KeyP') {
@@ -245,6 +250,7 @@ export class Shell {
   }
 
   command(name) {
+    if (this.surface.recall?.()) return;
     const { surface } = this, active = surface.root.contains(document.activeElement) ? document.activeElement : null;
     if (name === 'back') {
       surface.back();
@@ -286,11 +292,11 @@ export class Shell {
     renderer.reducedEffects = settings.reducedEffects;
     game.steady = settings.reducedEffects;
     renderer.showHitbox = settings.hitbox;
-    trim.even = settings.wholePixels;
-    if (layout.even !== settings.wholePixels) {
-      layout.even = settings.wholePixels;
+    if (layout.pixels !== settings.wholePixels) {
+      layout.pixels = settings.wholePixels;
       layout.refresh();
     }
+    trim.even = layout.field.even;
     this.root.dataset.still = settings.reducedEffects;
     audio.setLevels(settings.music / 100, settings.effects / 100, settings.ambience / 100);
     for (const listen of this.listeners) listen();

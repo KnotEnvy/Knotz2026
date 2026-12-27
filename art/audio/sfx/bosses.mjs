@@ -114,9 +114,36 @@ function halLattice(r) {
   for (const n of notes) { if (t > len - 0.03) break; p.fm(N(n), 3.01, q => 2 * exp(q, 0.02) + 0.3, pop(0.03, 0.0015), { gain: 0.55, at: t, len: 0.18 }); t += d; d = Math.max(0.05, d * 0.9); } p.tone(glide(120, 480, len, 1.4), swell(len, 1.8), { gain: 0.45, wave: 4 });
   p.hiss(swell(len, 2), null, { gain: 0.4, sweep: ['bp', glide(900, 4200, len), 0.7] }); return p.drive(1.4).room('sky', 0.2).eq(['hp', 130, 0.7], ['lp', 6500, 0.6]).out(0.07);
 }
-function halBeam(r) {
-  const p = new Patch(1.2, r), fizz = grain(r, 260, 0.2), hold = t => (1 - exp(t, 0.002)) * (t < 0.45 ? 1 - 0.5 * t : 0.77 * exp(t - 0.45, 0.13)); smack(p, r, 0.003, 700, 8000, 1.2); p.tone(fall(320, 82, 0.04), pop(0.14), { gain: 0.9, wave: 2 });
-  p.hiss(t => hold(t) * fizz(t), [['hp', 900, 0.6], ['pk', 3000, 1, 4], ['lp', 8500, 0.6]], { gain: 1 }); for (const f of [147, 208, 294]) p.fm(f, 1.5, 2.2, hold, { gain: 0.3 }); return p.drive(1.7).room('sky', 0.18).eq(['hp', 70, 0.7], ['lp', 8000, 0.6]).out(0.3);
+function halBeam(r, take) {
+  const p = new Patch(take === 2 ? 0.65 : 1.2, r), fizz = grain(r, 260, 0.2), full = [0.45, 0.45, 0.13, 0.3][take], ebb = [0.13, 0.13, 0.07, 0.2][take],
+    beat = take === 3 ? t => 0.4 + 0.6 * Math.cos(TAU * 7.5 * t) ** 2 : () => 1, hold = t => (1 - exp(t, 0.002)) * (t < full ? 1 - 0.5 * t : (1 - 0.5 * full) * exp(t - full, ebb)) * beat(t);
+  smack(p, r, 0.003, 700, 8000, 1.2);
+  p.tone(fall(320, 82, 0.04), pop(0.14), { gain: 0.9, wave: 2 });
+  p.hiss(t => hold(t) * fizz(t), [['hp', 900, 0.6], ['pk', 3000, 1, 4], ['lp', take > 1 ? 5200 : 8500, 0.6]], { gain: 1 });
+  for (const f of [147, 208, 294]) p.fm(take === 3 ? fall(f, f * 0.72, 0.5) : f, 1.5, 2.2, hold, { gain: 0.3 });
+  return p.drive(1.7).room('sky', 0.18).eq(['hp', 70, 0.7], ['lp', 8000, 0.6]).out(0.3);
+}
+function sovBeam(r, take) {
+  const p = new Patch([1.1, 0.6, 0.85, 1.1][take], r), bright = [5200, 3000, 4200, 1100][take], beats = [[0], [0], [0, 0.12, 0.215], [0]][take], full = [0.42, 0.09, 0.06, 0.34][take], ebb = [0.12, 0.05, 0.05, 0.2][take];
+  beats.forEach((late, i) => {
+    const at = late + 0.0001, g = 1 - 0.24 * i, hold = t => (1 - exp(t, take === 3 ? 0.03 : 0.003)) * (t < full ? 1 : exp(t - full, ebb));
+    if (take < 3) smack(p, r, 0.004, 500, bright, 1.1 * g, at);
+    p.tone(fall(420 * 0.8 ** i, take === 3 ? 41 : 74, take === 3 ? 0.12 : 0.05), pop(take === 3 ? 0.4 : 0.14), { gain: 1.2 * g, at, wave: 1.6 });
+    for (const f of [98, 147.4, 196.9]) p.fm(f * 0.89 ** i, 2.01, t => (take === 3 ? 0.9 : 3.2) + 0.6 * Math.sin(180 * t), hold, { gain: 0.34 * g, at });
+    p.hiss(hold, [['hp', 500, 0.6], ['lp', bright, 0.6]], { gain: (take === 3 ? 0.35 : 0.7) * g, at });
+  });
+  if (take === 2) glass(p, r, 16, { at: 0.26, lo: 420, hi: 1900, spread: 0.6, tau: 0.05, gain: 0.3 });
+  return p.drive(1.6).room(take === 1 ? 'field' : 'sky', take === 3 ? 0.3 : 0.18).eq(['hp', 55, 0.7], ['lp', 7000, 0.6]).out(0.3);
+}
+function halTear(r) {
+  const p = new Patch(1.4, r), snap = 0.5, k = j(r, 0.05), strain = grain(r, 19, 0.35), rip = grain(r, 90, 0.05), flap = grain(r, 11, 0.1), pull = t => ease(t / 0.06) * (0.45 + 0.55 * t / snap) * (1 - ease((t - snap) / 0.012));
+  for (const [m, g] of [[1, 0.6], [1.49, 0.34], [2.76, 0.2]]) p.tone(t => k * m * (92 + 74 * (t / snap) ** 2) * (1 + 0.025 * strain(t)), t => pull(t) * strain(t), { gain: g, len: snap + 0.05, wave: 6 });
+  p.hiss(t => pull(t) * strain(t), null, { gain: 0.5, len: snap + 0.05, sweep: ['bp', t => 500 + 700 * (t / snap) ** 2, 0.75] });
+  smack(p, r, 0.005, 180, 3400, 1.7, snap);
+  p.tone(t => k * 118 * (0.72 + 0.28 * exp(t, 0.05)) * (1 + 0.05 * exp(t, 0.2) * Math.sin(TAU * 13 * t)), pop(0.24, 0.002), { gain: 1.3, at: snap, len: 0.9, wave: 2.4 });
+  p.hiss(t => ease(t / 0.02) * (1 - ease((t - 0.3) / 0.16)) * rip(t), null, { gain: 2.4, at: snap + 0.02, len: 0.5, sweep: ['bp', t => 2300 - 1500 * ease(t / 0.45), 0.35] });
+  p.hiss(t => ease(t / 0.1) * exp(Math.max(0, t - 0.2), 0.22) * flap(t) ** 1.5, null, { gain: 1.7, at: snap + 0.22, colour: 'pink', sweep: ['lp', t => 900 - 450 * ease(t / 0.8), 0.2] });
+  return p.drive(1.5).room('sky', 0.16).eq(['hp', 60, 0.7], ['lp', 6000, 0.6]).out(0.4);
 }
 function halCharge(r) {
   const p = new Patch(1.3, r), len = 1.18, up = swell(len, 1.6, 0.03); for (const m of [1, 1.498, 2.02]) p.tone(glide(62 * m, 250 * m, len, 1.3), t => up(t) * (0.65 + 0.35 * Math.sin(TAU * (6 * t + 9 * t * t))), { gain: 0.42 / Math.sqrt(m), wave: 3 });
@@ -191,8 +218,8 @@ export default {
   'aurelia.tell': c(2, stoke, 'aurelia'), 'aurelia.crane': c(1, crane, 'aurelia'), 'aurelia.doors': c(1, doors, 'aurelia'), 'aurelia.craze': c(1, craze, 'aurelia'), 'aurelia.cold': c(1, cold, 'aurelia'),
   'crown.tell': c(2, crownTell, 'crown-wide'), 'crown.wake': c(1, crownWake, 'crown-wide'), 'crown.seek': c(1, crownSeek, 'crown-wide'), 'crown.lock': c(1, crownLock, 'crown-wide'), 'crown.lance': c(1, crownLance, 'crown-wide'),
   'leviathan.ready': c(2, levReady, 'leviathan'), 'leviathan.tell': c(2, levTell, 'leviathan'), 'leviathan.open': c(1, levOpen, 'leviathan'), 'leviathan.beat': c(2, levBeat, 'leviathan'),
-  'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(2, halBeam, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'),
-  'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'),
+  'halcyon.tell': c(2, halTell, 'halcyon'), 'halcyon.lattice': c(1, halLattice, 'halcyon'), 'halcyon.beam': c(4, halBeam, 'halcyon'), 'halcyon.tear': c(1, halTear, 'halcyon'), 'halcyon.charge': c(1, halCharge, 'halcyon'), 'halcyon.hatch': c(1, halHatch, 'halcyon'),
+  'sovereign.beam': c(4, sovBeam, 'sovereign'), 'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'),
   'grapnel.tell': c(2, grapnelTell, 'grapnel'), 'grapnel.fire': c(2, grapnelFire, 'grapnel'), 'grapnel.down': c(1, grapnelDown, 'grapnel'), 'dropforge.tell': c(2, forgeTell, 'dropforge'), 'dropforge.fire': c(2, forgeFire, 'dropforge'), 'dropforge.down': c(1, forgeDown, 'dropforge'), 'rod.tell': c(2, rodTell, 'rod'), 'rod.fire': c(2, rodFire, 'rod'), 'rod.down': c(1, rodDown, 'rod'),
 };
 export { anvil, clank, ease, glide, grain, swell };

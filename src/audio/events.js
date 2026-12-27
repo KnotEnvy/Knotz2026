@@ -1,5 +1,6 @@
 import { BOSS_WARNING_LEAD, lightningAt } from '../timeline.js';
 import { sectorAt } from '../campaign.js';
+import { CAMPAIGN_STAGES } from '../game.js';
 import { ENTRY } from './score.js';
 import { criesAt } from './flocks.js';
 import { HANDLERS, PRIORITY } from './handlers.js';
@@ -15,10 +16,12 @@ const SHOT = {
   void: 'shot.heavy',
 };
 const SPELL = 0.5, LETTER = 0.09;
+const RESULTS = 7.35, NIGHT = 15, LIGHT = 4.6;
 const HERALD = 1.8, FLASHES = [0.9, 2.2];
 const ARRIVALS = { 1: ['vesper', HERALD], 2: ['aurelia', 0.75], 3: ['crown', HERALD + 0.05], 4: ['leviathan', FLASHES[1]], 5: ['halcyon', HERALD], 6: ['sovereign', HERALD] };
 const ALONE = { music: [-20, 0.1, 0.3], gun: [-12, 0], enemy: [-12, 0], combat: [-9, 0], ambience: [-12, -0.1] };
-const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/;
+const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
+  PRIZE = /^(pick\.(?!life)|power|squadron|route|salvage\.get|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4;
 
 export class Events {
   constructor(voices) {
@@ -32,12 +35,15 @@ export class Events {
     this.combo = 1;
     this.tired = new Map();
     this.due = new Map();
+    this.prizes = [];
+    this.awarded = -9;
+    this.answers = 0;
     this.falling = null;
     this.reel = null;
     this.cries = new Set();
     this.shore = null;
     this.laneAt = -9;
-    this.landed = this.dealt = 0;
+    this.landed = this.dealt = this.stamped = 0;
     this.tells = new Tells(this);
     this.batch = { types: new Set(), booms: 0, used: new Set() };
   }
@@ -63,7 +69,23 @@ export class Events {
       if (held && !RARE.test(name)) return null;
       options = { ...options, gain: (options?.gain ?? 0) - (held ? 24 : 9) };
     }
+    if (PRIZE.test(name) && !this.falling) {
+      this.prizes.push({ delay: 0, gain: 0, ...options, name });
+      return null;
+    }
     return this.voices.play(name, this.now, options);
+  }
+  award() {
+    for (const { name, ...prize } of this.prizes.sort((a, b) => a.delay - b.delay)) {
+      const group = this.now + prize.delay - this.awarded < GROUP, delay = group ? Math.max(prize.delay, this.awarded + BEAT - this.now) : prize.delay;
+      if (delay > FOLD) continue;
+      this.awarded = this.now + delay;
+      this.voices.play(name, this.now, { ...prize, delay, gain: prize.gain - (group ? AGAIN : 0) });
+    }
+    this.prizes.length = 0;
+  }
+  disarm(t) {
+    for (const v of this.voices.live) if (v.bus === 'alert' && v.name !== 'critical') this.voices.stop(v, t, 0.02);
   }
   dispatch(events, game, t) {
     this.now = t;
@@ -73,6 +95,7 @@ export class Events {
       this.chainAt = t;
     }
     for (const first of [true, false]) for (const e of events) if (e && PRIORITY.has(e.type) === first) HANDLERS[e.type]?.(this, e, game, t);
+    this.award();
   }
   unreel(g, t) {
     if (!g.enemies?.some(e => e.type === 'tether' && !e.dead)) this.voices.stop(this.reel, t, 0.03);
@@ -112,7 +135,13 @@ export class Events {
       this.shore = null;
       return;
     }
-    this.shore ??= { from: t, cries: [1.6, 4.2] };
+    this.shore ??= { cries: [1.6, 4.2], from: t, lamp: s.practice || s.stage < CAMPAIGN_STAGES ? Infinity : t + NIGHT + LIGHT };
+    if (this.shore.lamp < Infinity && this.stamped > this.shore.from) this.shore.lamp = this.stamped + NIGHT + LIGHT - RESULTS;
+    this.stamped = 0;
+    if (t >= this.shore.lamp) {
+      this.play('signal', { x: 270 });
+      this.shore.lamp = Infinity;
+    }
     if (t - this.shore.from >= this.shore.cries[0]) this.play('gull', { x: 60 + 420 * this.random(), gain: 1 - this.shore.cries.shift() / 4 });
   }
   arrive(game, s) {

@@ -75,7 +75,7 @@ const EDGE = 9, DEGREE = 24;
 
 export function neatline(layer, w, h) {
   if (!trim.even || w < 300 || h < 480) return;
-  const x0 = Math.min(12, (h - 456) >> 2), y0 = x0, x1 = w - x0, y1 = h - y0;
+  const x0 = Math.min(12, (h - 474) >> 1), y0 = x0, x1 = w - x0, y1 = h - y0;
   layer.outline(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6, brass[1]);
   layer.outline(x0, y0, x1 - x0, y1 - y0, brass[2]);
   layer.outline(x0 + EDGE - 1, y0 + EDGE - 1, x1 - x0 - EDGE * 2 + 2, y1 - y0 - EDGE * 2 + 2, brass[2]);

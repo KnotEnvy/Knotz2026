@@ -91,11 +91,11 @@ const DEATHS = {
       [0.18, 'blow', 2, -200, 0.92],
       [0.3, 'blow', 1.5, 200, 0.82],
     ],
-    1.6,
+    2.4,
     0,
   ),
 };
-const LAST_BLOW = { 1: 2.62, 2: 2.8, 3: 2.9, 4: 7.86, 5: 2.35, 6: 4.2 }, SETTLE = 0.6;
+const LAST_BLOW = { 1: 2.62, 2: 2.8, 3: 2.9, 4: 7.86, 5: 2.35, 6: 5 }, SETTLE = 0.6;
 export const collapse = (x, stage) => ({
   x,
   voices: [],

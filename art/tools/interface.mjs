@@ -21,6 +21,7 @@ export const SPRITES = {
   stamp: ['ui/stamp', ['cleared', 'lost', 'new_record', 'paused']],
   grade: ['ui/stamp_grade', ['grade_s', 'grade_a', 'grade_b', 'grade_c', 'grade_d']],
   clip: ['ui/clip'],
+  pad: ['ui/pad', ['a', 'b', 'x', 'stick', 'lb', 'menu']],
   logo: ['ui/logo_compact', ['dark']],
   'arms-kestrel': ['ui/arms_kestrel', ['guns', 'signature', 'special']],
   'arms-manta': ['ui/arms_manta', ['guns', 'signature', 'special']],

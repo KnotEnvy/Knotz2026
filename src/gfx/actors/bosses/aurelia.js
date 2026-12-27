@@ -41,7 +41,7 @@ const BREAKUP = [
 ];
 
 let ship = null, heralded = -9, hissed = -9;
-const STRIKES = [112, 104], LYING = [[-24, 1, 0], [22, -1, 1], [-1, 5, 2]], vapours = [];
+const STRIKES = [112, 124], LYING = [[-24, 1, 0], [22, -1, 1], [-1, 5, 2]], vapours = [];
 
 const under = (x, y, lift) => [x + Math.round(lift * 0.62), y + lift];
 

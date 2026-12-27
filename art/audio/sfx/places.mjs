@@ -61,6 +61,13 @@ function meridian(r) {
   for (let i = 0; i < 9; i++) p.ring([[2349 * [1, 1.5, 2][i % 3] * j(r, 0.004), 0.4, 0.09]], { gain: 0.13, at: 0.24 + 0.05 * i, len: 0.6 });
   return p.room('plate', 0.34).eq(['hp', 110, 0.7], ['lp', 8000, 0.6]).out(0.7);
 }
+function signal(r) {
+  const p = new Patch(2.9, r, 2);
+  for (const [late, gain, pan] of [[0.0001, 1, 0.25], [0.62, 0.3, -0.5]])
+    for (const [n, g] of [['D4', 0.55], ['A4', 0.42], ['E5', 0.16]]) for (const k of [0.9985, 1.0018])
+      p.fm(N(n) * k, 2.001, t => 1.1 * exp(t, 0.2) + 0.1, t => (1 - exp(t, 0.02)) * exp(t, 0.5), { gain: g * gain, at: late, pan });
+  return p.room('plate', 0.9).eq(['hp', 180, 0.7], ['lp', 1900, 0.6], ['lp', 2600, 0.6]).out(1.4);
+}
 const BUOY = [[0.5, 0.3, 1.1], [1, 0.5, 0.8], [1.183, 0.42, 0.6], [1.506, 0.3, 0.42], [2, 0.34, 0.36], [2.66, 0.22, 0.2], [3.76, 0.14, 0.1]];
 function gulls(r) {
   const p = new Patch(3, r);
@@ -240,5 +247,5 @@ export default {
   'card.1': c(1, gulls), 'card.2': c(1, rigging), 'card.3': c(1, cavern), 'card.4': c(1, deckRain), 'card.5': c(1, smithy), 'card.6': c(1, thinAir),
   'place.1': c(1, tide), 'place.2': c(1, harbour), 'place.3': c(1, basalt), 'place.4': c(1, plate), 'place.5': c(1, iron), 'place.6': c(1, meridian),
   'vesper.arrive': c(1, shadow), 'halcyon.arrive': c(1, stoop), 'sovereign.arrive': c(1, lintel), 'aurelia.arrive': c(1, charge), 'crown.arrive': c(1, eyelid), 'leviathan.arrive': c(1, stormwall),
-  'mirror.wipe': c(1, wipe, 'sovereign'), 'hull.quench': c(1, quench, 'combat'),
+  signal: c(1, signal, 'ui'), 'mirror.wipe': c(1, wipe, 'sovereign'), 'hull.quench': c(1, quench, 'combat'),
 };

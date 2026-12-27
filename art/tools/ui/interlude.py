@@ -724,14 +724,15 @@ def wreck(state):
 
 PILOT = (432, 208)
 DUSKED = [("ivory", 5, "ivory", 4), ("ivory", 4, "ivory", 3), ("ivory", 3, "ivory", 2), ("ivory", 2, "ivory", 1), ("slate", 4, "slate", 3), ("slate", 3, "slate", 2),
-          ("oxblood", 5, "oxblood", 4), ("oxblood", 4, "oxblood", 3)]
+          ("oxblood", 5, "oxblood", 4), ("oxblood", 4, "oxblood", 3), ("jade", 2, "jade", 1)]
+PILOTS = ("kestrel", "manta", "wraith")
 
 
-def pilot():
-    """KESTREL going out through the gate to them, as she is seen on the title."""
+def pilot(name):
+    """The aircraft of this sortie going out through the gate to them, as she is seen on the title."""
     k = 1.0
-    heading, bank = title.FLEET["kestrel"][4:6]
-    day, lamps = title.rendered("kestrel", k, (W, H), PILOT)
+    heading, bank = title.FLEET[name][4:6]
+    day, lamps = title.rendered(name, k, (W, H), PILOT)
     hull = day.copy()
     pale = np.zeros((H, W), bool)
     for ramp, tone, to, step in DUSKED:
@@ -746,7 +747,7 @@ def pilot():
     flames = []
     for length, width in ((1.0, 1.0), (1.25, .9), (.8, 1.1), (1.1, 1.0)):
         g = Art(W, H)
-        for p in title.NOZZLES["kestrel"]:
+        for p in title.NOZZLES[name]:
             x, y = hero.point(p, k, PILOT, heading, bank)
             for reach, half, colour in ((11 * k * length, 2.2 * k * width, c("fire", 2)), (8 * k * length, 1.6 * k * width, c("fire", 4)), (4 * k * length, .9 * k * width, c("fire", 6))):
                 g.poly([tuple(np.array([x, y]) + side * half), tuple(np.array([x, y]) + back * reach), tuple(np.array([x, y]) - side * half),
@@ -773,7 +774,6 @@ def build():
     changed = (flashed != base) & (flashed >= 0)
     ships, lamps = fleet()
     stone = gate()
-    hull, flames = pilot()
     frames = 6
     glows, hulks = [], []
     for k in range(frames):
@@ -790,12 +790,13 @@ def build():
         hulk, fire = wreck(k % 4 if k < 4 else 1)
         g.a[(stone.a[..., 3] > 0) | (hulk.a[..., 3] > 0)] = 0
         g.blit(fire)
-        g.blit(flames[k % 4])
         glows.append(g.a)
         hulks.append(hulk.a)
     stone.a[hulks[0][..., 3] > 0] = 0
-    layers = [("sky", [quiet.a] * frames), ("fleet", [ships.a] * frames), ("sea", [sea(k % 4).a for k in range(frames)]), ("wreck", hulks), ("flight", [hull] * frames),
-              ("gate", [stone.a] * frames), ("glow", glows)]
+    layers = [("sky", [quiet.a] * frames), ("fleet", [ships.a] * frames), ("sea", [sea(k % 4).a for k in range(frames)]), ("wreck", hulks), ("gate", [stone.a] * frames), ("glow", glows)]
     ase.write(ART / "title/interlude.aseprite", (W, H), layers, [220, 220, 220, 220, 60, 110], [("sea", 0, 3), ("strike", 4, 5)],
               [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("wide_view", [(0, 40, 0, 800, 450)], None, None), ("phone_view", [(0, 330, 0, 270, 480)], None, None)],
               SWATCHES)
+    flown = [pilot(name) for name in PILOTS]
+    ase.write(ART / "title/interlude_flight.aseprite", (W, H), [("hull", [hull for hull, flames in flown for _ in flames]), ("glow", [f for hull, flames in flown for f in flames])],
+              [220] * 4 * len(PILOTS), [(name, 4 * n, 4 * n + 3) for n, name in enumerate(PILOTS)], [], SWATCHES)

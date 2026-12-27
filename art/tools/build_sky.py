@@ -57,6 +57,28 @@ def raised(name, model, size, foot, heading=0):
     write(name, [("art", [r.image("hull")])] + ([("glow", [glow])] if glow[..., 3].any() else []), pivots=[("pivot", [(0, int(foot[0]), int(foot[1]))])])
 
 
+HAZE = dict(tin=(2, 5), ochre=(2, 4), rust=(1, 4), iron=(0, 3), smoke=(0, 2))
+HAZE_HOURS = ("rosy", "plum", "soot", "high")
+
+
+def hazed(name, model, size, foot, scale):
+    """A craft far below the flight level, in the haze over the deck: smaller, and in the tones of its hour's cloud. One frame for each hour."""
+    r = forge.render(model, size, forge.spin(0) * scale, lean=cloud.LEAN, centre=foot, relief=1.4)
+    glow, solid = r.image("glow"), (r.ramp != "") & (r.layer == "hull")
+    frames = []
+    for hour in HAZE_HOURS:
+        frame = np.zeros((size[1], size[0], 4), np.uint8)
+        for y, x in zip(*np.nonzero(solid)):
+            ramp, level = r.ramp[y, x], r.level[y, x]
+            if ramp == "redlead":
+                frame[y, x] = (*palette.rgb("kiln", min(1, level // 3)), 255)
+                continue
+            low, top = HAZE[ramp]
+            frame[y, x] = (*palette.rgb(hour, low + round(level / (len(palette.RAMPS[ramp]) - 1) * (top - low))), 255)
+        frames.append(frame)
+    write(name, [("art", frames), ("glow", [glow] * len(frames))], [100] * len(frames), [(hour, n, n) for n, hour in enumerate(HAZE_HOURS)], [("pivot", [(0, int(foot[0]), int(foot[1]))])])
+
+
 def rooted(name, model, size, foot):
     """Something standing in the deck, once for each hour of its cloud."""
     r = forge.render(model, size, lean=cloud.LEAN, centre=foot, relief=1.4)
@@ -69,10 +91,10 @@ def rooted(name, model, size, foot):
 def industry():
     rooted("mooring_mast", works.mast(), (93, 183), (42, 142))
     rooted("flare_stack", works.stack(), (85, 163), (42, 122))
-    raised("sky_balloon", works.balloon(), (43, 77), (21, 57))
     raised("sky_works", works.slung(), (161, 171), (80, 106), 14)
-    raised("sky_liner", works.liner(), (111, 263), (55, 146))
-    raised("airship", works.airship(), (53, 113), (26, 66))
+    hazed("sky_balloon", works.balloon(), (43, 77), (21, 57), .86)
+    hazed("sky_liner", works.liner(), (111, 263), (55, 146), .8)
+    hazed("airship", works.airship(), (53, 113), (26, 66), .84)
 
 
 def aloft_town():

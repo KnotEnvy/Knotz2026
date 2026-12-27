@@ -24,7 +24,7 @@ S 2 .XXXX|X....|.XXX.|....X|....X|XXXX.
 T 2 XXXXX|..X..|..X..|..X..|..X..|..X..
 U 2 X...X|X...X|X...X|X...X|X...X|.XXX.
 V 2 X...X|X...X|X...X|.X.X.|.X.X.|..X..
-W 2 X...X|X...X|X.X.X|X.X.X|XX.XX|X...X
+W 2 X...X|X...X|X.X.X|X.X.X|X.X.X|.X.X.
 X 2 X...X|.X.X.|..X..|..X..|.X.X.|X...X
 Y 2 X...X|.X.X.|..X..|..X..|..X..|..X..
 Z 2 XXXXX|....X|...X.|..X..|.X...|XXXXX

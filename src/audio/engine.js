@@ -187,6 +187,7 @@ export class AudioEngine {
     const [rate, gain] = STAMPS[name] ?? STAMPS.cleared;
     if (!this.ready) return;
     const stage = name === 'cleared' ? this.stage : 0;
+    if (!name.startsWith('grade')) this.sounds.stamped = this.now;
     this.voices.play('stamp', this.now, { rate: rate * (CLEARED[stage] ?? 1), gain });
     if (stage) this.voices.play('place.' + stage, this.now, { x: 270, gain: -7 });
   }

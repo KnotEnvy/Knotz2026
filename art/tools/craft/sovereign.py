@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 
 import aseio
 import palette
+from craft import daybreak
 
 ART = palette.ART
 KEY = {
@@ -23,6 +24,7 @@ KEY = {
     **{f"b{i}": ("amber", i) for i in range(5)},
     **{f"c{i}": ("cloud", i) for i in range(4, 8)},
     "rf": ("reef", 3), "jg": ("jungle", 2), "ox": ("oxblood", 4),
+    **{f"h{i}": ("high", i) for i in range(4)}, "gm": ("gilt", 4),
 }
 COLOURS = [(f"{ramp} {i}", c) for ramp in sorted({r for r, _ in KEY.values()}) for i, c in enumerate(palette.RAMPS[ramp])]
 SIZE, PIVOT = (256, 220), (128, 116)
@@ -193,10 +195,22 @@ def shaded(x, y, key):
     return tone(key, -1) if not within(x - 2, y - 2) else key
 
 
+def bloom(x, y, grown):
+    """The morning in the glass with its sun swelling until there is little else."""
+    d = math.hypot(x - SUN[0], (y - SUN[1]) * (1.5 if y > HORIZON else 1))
+    wide = (9, 17, 30)[grown]
+    if d < wide * .55 or (abs(y - HORIZON) <= grown and abs(x - SUN[0]) < wide * 1.6):
+        return "Y"
+    if d < wide:
+        return "y"
+    key = day(x, y)
+    return tone(key, 1) if d < wide * 1.7 and key[0] in "kq" else key
+
+
 def glass():
-    """The glare, six moments of the day with the light moving on the water, and the broken glass."""
+    """The glare, six moments of the day with the light moving on the water, the broken glass, and the sun swelling."""
     out = []
-    for state in ["glare"] + [("day", f) for f in range(6)] + ["theft"]:
+    for state in ["glare"] + [("day", f) for f in range(6)] + ["theft"] + [("bloom", n) for n in range(3)]:
         s = Sheet((80, 148), (40, 92))
         pane = arch(s)
         if state == "glare":
@@ -204,6 +218,8 @@ def glass():
         elif state == "theft":
             hole, moved = s.mask(HOLE), s.mask(SHIFTED[0]) | s.mask(SHIFTED[1])
             pick = lambda x, y: None if hole[y + 92, x + 40] else shaded(x, y, day(x, y + (5 if moved[y + 92, x + 40] else 0)))
+        elif state[0] == "bloom":
+            pick = lambda x, y, n=state[1]: bloom(x, y, n)
         else:
             pick = lambda x, y, f=state[1]: shaded(x, y, day(x, y, f))
         s.fill(pane, pick)
@@ -861,51 +877,35 @@ def cloud():
     return out
 
 
-def sun():
-    """The sun coming up over the limb where the eye was: a sliver, then a disc with its rays."""
-    out = []
-    for k in range(7):
-        s = Sheet((96, 44), (48, 40))
-        cy, r = 6 - k * 2.6, 7.5
-        for y in range(-40, 0):
-            for x in range(-47, 48):
-                d = math.hypot(x + .5, y + .5 - cy)
-                key = "Y" if d < r - 2.6 else "y" if d < r else "z" if d < r + 2 and k > 1 and (x + y) % 2 else None
-                if key:
-                    s.put(x, y, key, "glow")
-        if k > 1:
-            for n, a in enumerate((-90, -58, -122, -28, -152, -74, -106)):
-                long = (6 + k * 3) * (1 if n < 3 else .7)
-                for d in range(int(r) + 3, int(r + 3 + long)):
-                    x, y = math.cos(math.radians(a)) * d, cy + math.sin(math.radians(a)) * d
-                    if y < 0 and (d % 3 or n == 0):
-                        s.put(x, y, "y" if d < r + 3 + long * .6 else "z", "glow")
-        reach = 5 + k * 6
-        for x in range(-reach, reach + 1):
-            s.put(x, -1, "Y" if abs(x) < reach * .6 else "y", "glow")
-            if abs(x) < reach * .5:
-                s.put(x, -2, "y" if abs(x) > r else "Y", "glow")
-        out.append(s)
-    return out
-
-
-PARTS = {"west": (-66, -37, -120, 57, -5), "east": (36, 74, -120, 60, 6), "hood": (-36, 35, -120, -41, -7), "wpier": (-128, -67, -120, 104, 7),
-         "epier": (75, 127, -120, 104, -6), "foot": (-66, 74, 58, 104, 5)}
+TORN = (0, 2, -1, 3, 1, -2, 0, 2, -3, 1)
+PARTS = {"west": ((-66, -37, -120, -14), 1, -9, (1, 0)), "wbase": ((-66, -37, -14, 57), -1, 6, (1, 0)),
+         "east": ((36, 74, -120, 2), 1, 8, (-1, 0)), "ebase": ((36, 74, 2, 60), -1, -6, (-1, 0)),
+         "hood": ((-36, 35, -120, -41), 0, -10, (0, 1)), "wpier": ((-128, -67, -120, 104), 0, 8, (1, 0)),
+         "epier": ((75, 127, -120, 104), 0, -8, (-1, 0)), "foot": ((-66, 2, 58, 104), 2, 7, (0, -1)), "heel": ((2, 74, 58, 104), -2, -7, (0, -1))}
+TILTS = 4
 
 
 def wreck():
-    """What is left when the eye goes out, piece by piece, each drawn at four slow angles."""
+    """What stands against the sun when the eye is gone, torn into nine pieces, each at four angles of its fall. The sun
+    is behind them: they are dark, and only the edge that faces it is lit."""
     out, whole = [], frame("ballet")
-    for x0, x1, y0, y1, step in PARTS.values():
-        keep = whole.box(x0, y0, x1, y1) & whole.solid()
+    solid, tones = whole.solid(), whole.layers["hull"][..., :3].astype(int) @ np.array([.3, .59, .11])
+    for (x0, x1, y0, y1), tear, step, sunward in PARTS.values():
+        rag = np.take(TORN, (whole.x if abs(tear) == 1 else whole.y) % len(TORN))
+        keep = solid & (whole.x >= x0 + (rag if tear == -2 else 0)) & (whole.x < x1 + (rag if tear == 2 else 1))
+        keep &= (whole.y >= y0 + (rag if tear == -1 else 0)) & (whole.y < y1 + (rag if tear == 1 else 1))
         ys, xs = np.nonzero(keep)
         centre = (float(xs.mean()), float(ys.mean()))
-        for n in range(4):
+        shade = np.where(keep, np.digitize(tones, (40, 84, 140)) + 1, 0).astype(np.uint8)
+        for n in range(TILTS):
+            turned = np.array(Image.fromarray(shade).rotate(step * n, Image.NEAREST, center=centre))
+            body = turned > 0
+            stands = body if n else solid
+            edge = body & ~np.roll(stands, (-sunward[1], -sunward[0]), (0, 1))
+            near = body & ~edge & ~np.roll(stands, (-2 * sunward[1], -2 * sunward[0]), (0, 1))
             s = Sheet()
-            for layer in s.layers:
-                part = whole.layers[layer].copy()
-                part[~keep] = 0
-                s.layers[layer] = np.array(Image.fromarray(part).rotate(step * n, Image.NEAREST, center=centre))
+            for y, x in zip(*np.nonzero(body)):
+                s.put(x - PIVOT[0], y - PIVOT[1], "z" if edge[y, x] else "gm" if near[y, x] else f"h{turned[y, x] - 1}")
             out.append(s)
     return out
 
@@ -938,7 +938,7 @@ def cracks():
 
 SHEETS = {
     "sovereign": (hull, [100] * 3, [("intact", 0, 0), ("theft", 1, 1), ("ballet", 2, 2)], SIZE, PIVOT),
-    "sovereign_glass": (glass, [100] + [170] * 6 + [100], [("glare", 0, 0), ("day", 1, 6), ("theft", 7, 7)], (80, 148), (40, 92)),
+    "sovereign_glass": (glass, [100] + [170] * 6 + [100] * 4, [("glare", 0, 0), ("day", 1, 6), ("theft", 7, 7), ("bloom", 8, 10)], (80, 148), (40, 92)),
     "sovereign_cracks": (cracks, [100] * len(STARS), [], (80, 148), (40, 92)),
     "sovereign_vault": (vault, [100], [], (80, 148), (40, 92)),
     "sovereign_eye": (eye, [900, 900] + [100] * 3, [("idle", 0, 1), ("crack", 2, 4)], (64, 64), (32, 32)),
@@ -949,8 +949,7 @@ SHEETS = {
     "sovereign_tell": (tells, [100] * 8, [("ripple", 0, 2), ("flare", 3, 5), ("port", 6, 7)], None, None),
     "sovereign_seam": (seam, [100] * 4, [("crack", 0, 3)], (272, 25), (136, 9)),
     "sovereign_cloud": (cloud, [100] * 2, [], (20, 8), (10, 4)),
-    "sovereign_sun": (sun, [100] * 7, [("rise", 0, 6)], (96, 44), (48, 40)),
-    "sovereign_wreck": (wreck, [100] * 24, [(n, i * 4, i * 4 + 3) for i, n in enumerate(PARTS)], SIZE, PIVOT),
+    "sovereign_wreck": (wreck, [100] * len(PARTS) * TILTS, [(n, i * TILTS, i * TILTS + TILTS - 1) for i, n in enumerate(PARTS)], SIZE, PIVOT),
 }
 
 
@@ -976,4 +975,4 @@ def jobs():
             size, pivot = (sheets[0].w, sheets[0].h), sheets[0].pivot
         aseio.write(ART / "bosses" / f"{name}.aseprite", size, [(layer, [s.layers[layer] for s in sheets]) for layer in ("hull", "glow")],
                     durations, tags, [("pivot", [(0, *pivot)])], COLOURS)
-    return {name: (lambda name=name: job(name)) for name in SHEETS}
+    return {**{name: (lambda name=name: job(name)) for name in SHEETS}, **daybreak.jobs()}
