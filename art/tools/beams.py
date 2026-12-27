@@ -56,23 +56,23 @@ class Strip:
 
     def thread(self, state, frame):
         """The warning stays a thin line in colour to its last tick, where it trembles and its motes close in: white is the beam's."""
-        centre, reach = (self.lo + self.hi) // 2, 2 if state == "charge" else 1
+        centre, reach = (self.lo + self.hi) // 2, 3 if state == "charge" else 1
         for dx in (centre - reach, centre + reach):
             self.band(dx, dx, BACKING)
         if state == "thread":
-            self.band(centre, centre, "deep")
-            self.band(centre, centre, "body", runs(self.rng, self.length, (2, 4), (4, 9)))
-            self.marks("deep", (1, 2), (5, 9))
-        elif state == "swell":
             self.band(centre, centre, "body")
-            self.band(centre, centre, "warm", runs(self.rng, self.length, (1, 2), (5, 9)))
-            self.marks("body", (1, 3), (4, 7))
+            self.band(centre, centre, "warm", runs(self.rng, self.length, (2, 4), (4, 9)))
+            self.marks("body", (1, 2), (5, 9))
+        elif state == "swell":
+            self.band(centre, centre, "warm")
+            self.band(centre, centre, "body", runs(self.rng, self.length, (1, 2), (5, 9)))
+            self.marks("warm", (1, 3), (4, 7))
         else:
             shaken = runs(self.rng, self.length, (2, 5), (2, 5))
             for r in range(self.length):
                 at = centre + ((1 if frame else -1) if shaken[r] else 0)
-                self.put(r, at, "warm")
-                self.put(r, at + (-1 if frame else 1), "body")
+                for dx, ink in ((-1, "body"), (1, "body"), (0, "warm")):
+                    self.put(r, at + dx, ink)
             self.marks("warm", (2, 4), (2, 4), frame)
 
     def burn(self, snap=False):
@@ -297,10 +297,10 @@ class Breath:
             elif level == 1:
                 self.put(img, r, mid, "warm" if self.heart[(r + frame * 3) % LONG] else "body")
                 if self.core[1][r] > 1:
-                    self.put(img, r, mid + (1 if self.wander[r] <= 0 else -1), "deep")
+                    self.put(img, r, mid + (1 if self.wander[r] <= 0 else -1), "body")
             else:
-                self.put(img, r, mid, "warm")
-                self.put(img, r, mid + (1 if frame % 2 else -1), "body")
+                for dx, ink in ((-1, "body"), (1, "body"), (0, "warm")):
+                    self.put(img, r, mid + dx, ink)
             lit = np.nonzero(img[r, :, 3])[0]
             for x in (lit[0] - 1, lit[-1] + 1):
                 img[r, x] = (*rgb(*BACKING), 255)
