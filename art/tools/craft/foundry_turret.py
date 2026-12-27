@@ -2,6 +2,7 @@
 sixteen headings, then its torn stump."""
 import numpy as np
 
+import live
 from forge import Model, ngon, rect
 
 from craft import navy, skyforge as sky
@@ -45,16 +46,16 @@ def draw(k):
     x, y = sky.project(aim(0, THROATS[0][1] + 1.0, 5.0), heading, CENTRE)
     if navy.solid(r, x, y):
         sky.paint(r, x, y, "O", "glow")
-    return r
+    return live.contour(r)
 
 
 STUMP = ["....cccb.....",
          "..ccbaaabcc..",
          ".cbaaaaaaabc.",
-         ".baaNaaabaac.",
-         "cbaaaPQaaaab.",
-         "cbaacQPaaaab.",
-         "cbaaaaaaNaab.",
+         ".baaaaaabaac.",
+         "cbaaaaaaaaab.",
+         "cbaacaaaaaab.",
+         "cbaaaaaabaab.",
          ".baaabaaaaac.",
          ".cbaaaacaabc.",
          "..cbbaaabbc..",
@@ -67,8 +68,6 @@ def stump():
     sky.centred(r, (cx, cy), STUMP)
     sky.stamp(r, (cx - 7, cy - 6), ["jk.", ".ji", "..i"])
     sky.stamp(r, (cx + 4, cy + 2), ["43.", ".32", "..2"])
-    for x, y, k in ((cx - 1, cy, "P"), (cx, cy, "Q"), (cx, cy - 1, "O"), (cx + 2, cy + 1, "N"), (cx - 3, cy - 2, "N")):
-        sky.paint(r, x, y, k, "glow")
     return r
 
 

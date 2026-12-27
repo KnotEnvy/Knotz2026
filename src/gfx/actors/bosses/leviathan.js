@@ -353,7 +353,7 @@ actor('herald:4', (t, view) => {
 });
 
 function ruins(b, m, ship, view) {
-  const { sea, fx, light } = view;
+  const { sea, fx } = view;
   for (const e of view.game.enemies) if (e.parentId === b.id && e.type === 'hullTurret') m.crew.set(e.id, e);
   let n = 0;
   for (const e of m.crew.values()) {
@@ -361,7 +361,6 @@ function ruins(b, m, ship, view) {
     if (!e.dead || y < -20 || y > 470) continue;
     sea.surface.sprite(RUIN, frame, x, y);
     sea.glow.frame(RUIN, RUIN.glow[frame], x, y);
-    light.add(x, y, 22, SODIUM, 0.3 + 0.1 * Math.sin(view.time * 13 + n));
     if (fx.random() < view.dt * 3.5) smoulder(view, x + fx.random(-4, 4), y - 2, fx.random() < 0.5, true);
   }
 }

@@ -3,6 +3,7 @@ It is large and calm on purpose so that its turrets, and whatever they fire, sta
 import numpy as np
 
 import forge
+import live
 from forge import Model, ngon, rect
 
 from craft import navy, zero
@@ -128,8 +129,6 @@ def lights(r, k, dead=()):
     for n, (dx, dy) in enumerate(ring_lights):
         on = (n - k * 2) % 8 < 2
         zero.paint(r, *at(dx, dy), ("G" if on else "a") if n not in dead else "0", "glow")
-    core = ["aba", "bgb", "aba"] if k % 2 == 0 else ["bgb", "gGg", "bgb"]
-    zero.centred(r, at(*RING), core, layer="glow")
     for side in (-1, 1):
         zero.paint(r, *at(side * 87, 2), "V" if (k + (side > 0) * 2) % 4 == 0 else "n", "glow")
         for n in range(3):
@@ -180,6 +179,8 @@ def frame(state, k):
     zero.reflect(r, 0 if state != "level" else k * 3, parts=("radiator", "ring", "tank", "pod", "hub", "dish"))
     zero.rim(r)
     plating(r)
+    if state != "wreck":
+        live.contour(r)
     if state == "level":
         lights(r, k)
         return r

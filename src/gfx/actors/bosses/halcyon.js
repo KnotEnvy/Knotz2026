@@ -114,8 +114,8 @@ function tells(b, view, at, pose) {
   }
   if (b.phase === 3 && b.empAt - b.age < 0.6) {
     const near = b.empAt - b.age < 0.25, beat = Math.floor(view.time * 12);
-    light.add(at.x, at.y - 54, 30, '#8ad0ff', 0.5 * clamp(1 - (b.empAt - b.age) / 0.6));
-    air.sprite(STATIC, STATIC.tag(near ? 'pulse' : 'live')[0] + (beat % 2) * 8 + (beat & 1), at.x, at.y - 55);
+    light.add(at.x, at.y - 54, 30, '#9a6cff', 0.5 * clamp(1 - (b.empAt - b.age) / 0.6));
+    air.sprite(STATIC, STATIC.tag(near ? 'pulse_short' : 'live_short')[0] + 24 + (beat & 1), at.x, at.y - 55);
   }
 }
 

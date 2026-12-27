@@ -3,6 +3,7 @@ one fat stack and a thin one smoke beside it, a pusher screw turns at the port s
 the screen."""
 import numpy as np
 
+import live
 from forge import Model, ngon, rect
 
 from craft import foundry_bay, foundry_kit as kit, navy, skyforge as sky
@@ -194,13 +195,13 @@ PIECES = {
 
 
 def frames():
-    level = [frame(k) for k in range(kit.LEVELS)]
+    level = [live.contour(frame(k)) for k in range(kit.LEVELS)]
     hurt = []
     for k in range(kit.LEVELS):
         r = frame(k, damaged=True)
         scars(r)
         fires(r, k)
-        hurt.append(r)
+        hurt.append(live.contour(r))
     battered = frame(1, damaged=True)
     scars(battered)
     for x, s in BAYS:
