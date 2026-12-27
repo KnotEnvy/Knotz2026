@@ -26,16 +26,13 @@ const RUNNING = ['#f67e22', '#ffc242', '#fff0a6'].map(color), GLINT = ['#fff0a6'
 
 let ship = null;
 
-const crew = b =>
-  ship?.id === b.id
-    ? ship
-    : (ship = muster(b, {
-        aim: Math.PI,
-        door: 1,
-        lit: false,
-        sag: [0, 0],
-        pots: SIDES.map(side => ({ side, state: 'home', low: 0, hp: 0, struck: -9 })),
-      }));
+const crew = () => ({
+  aim: Math.PI,
+  door: 1,
+  lit: false,
+  sag: [0, 0],
+  pots: SIDES.map(side => ({ side, state: 'home', low: 0, hp: 0, struck: -9 })),
+});
 
 function seat(s, x, y, side) {
   const k = settle(s.sag[side < 0 ? 0 : 1]);
@@ -401,7 +398,7 @@ function craft(s, b, view, x, y, frame, lift, { rage = 0, live = false } = {}) {
 }
 
 actor('boss:AURELIA', (b, view) => {
-  const s = crew(b), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
+  const s = (ship = muster(b, crew)), { air } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
   const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 40);
   while (s.phase < b.phase) turned(s, b, view, x, y);
   if (salvo(s, b)) volley(s, view, x, y);

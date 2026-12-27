@@ -9,6 +9,7 @@ import { Quality } from '../src/gfx/quality.js';
 import { Renderer } from '../src/gfx/renderer.js';
 import { states } from '../src/gfx/sea/states.js';
 import { hot } from '../src/gfx/actors/common.js';
+import { muster } from '../src/gfx/actors/bosses/common.js';
 import { along } from '../src/gfx/sectors/stage.js';
 import { inspectAtlas } from '../art/tools/atlas.mjs';
 import { runtimeFiles } from '../scripts/runtime.mjs';
@@ -180,4 +181,11 @@ test('the public file list follows the code', async () => {
   ])
     assert.ok(files.includes(file), file);
   assert.ok(files.every(file => !/^(art|test|qa|scripts)\//.test(file)));
+});
+
+test('a boss met again in a new drill starts with nothing broken', () => {
+  const first = { id: 1 }, again = { id: 1 }, whole = () => ({ pots: ['home', 'home'] });
+  muster(first, whole).pots[0] = 'gone';
+  assert.equal(muster(first, whole).pots[0], 'gone');
+  assert.deepEqual(muster(again, whole).pots, ['home', 'home']);
 });

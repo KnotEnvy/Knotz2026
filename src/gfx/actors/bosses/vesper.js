@@ -32,10 +32,7 @@ const BREAKUP = [
 
 let ship = null, heralded = -9;
 
-function crew(b) {
-  if (ship?.id !== b.id) ship = muster(b, { turned: -9, iris: 0, aim: { a: Math.PI, b: Math.PI, l: Math.PI, r: Math.PI } });
-  return ship;
-}
+const crew = () => ({ turned: -9, iris: 0, aim: { a: Math.PI, b: Math.PI, l: Math.PI, r: Math.PI } });
 
 function downwash(view, x, y, power) {
   const { sea, fx, dt } = view, r = (a, b) => fx.random(a, b);
@@ -229,7 +226,7 @@ actor('herald:1', (t, view) => {
 });
 
 actor('boss:VESPER', (b, view) => {
-  const s = crew(b), { sea, air, low } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
+  const s = (ship = muster(b, crew)), { sea, air, low } = view, x = view.px(b.x), y = view.px(b.y), frame = Math.min(2, b.phase - 1);
   const coming = Math.max(0, 1 - b.age / ARRIVE), lift = Math.round(LIFT + coming * coming * 40);
   s.dives ??= Math.abs(view.time - b.age - heralded) < 0.5;
   const dive = s.dives && coming > 0, near = 1 - coming, close = near * near * (3 - 2 * near);
