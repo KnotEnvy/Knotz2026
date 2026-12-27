@@ -13,7 +13,7 @@ export const BOATS = {
   periscope: { update: '_updatePeriscope', hurt: '_rattle' },
 };
 export const BOAT_SPECS = {
-  angler: [150, 17, GROUND, 1300], fireboat: [950, 21, FIREBOAT.speed, 2000], periscope: [PERISCOPE.hull, 18, PERISCOPE.drift, 3200],
+  angler: [150, 17, GROUND, 1300], fireboat: [640, 21, FIREBOAT.speed, 3000], periscope: [PERISCOPE.hull, 18, PERISCOPE.drift, 3200],
 };
 
 export const boats = {
