@@ -408,7 +408,7 @@
 #stage[data-low=true] #endScreen .record :is(.rule-pencil:has(+.track-made),.track-made){display:none}
 #stage[data-low=true] #endScreen .record :is(.medals,ul,.rule-pencil:has(+.medals)):not([hidden]){display:grid}
 #stage[data-low=true] #endScreen header{left:calc(var(--from) + 280px);right:var(--to);top:16px;justify-items:start;text-align:left}
-#stage[data-low=true] #endScreen[data-outcome=defeat] #flightAdvice{position:absolute;left:278px;top:86px;width:calc(var(--w) - var(--from) - var(--to) - 280px);margin:0;font:16px/18px "Atlas Display";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+#stage[data-low=true] #endScreen[data-outcome=defeat] #flightAdvice{position:absolute;left:278px;top:94px;width:calc(var(--w) - var(--from) - var(--to) - 280px);margin:0;font:16px/18px "Atlas Display";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 #stage[data-low=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal}
 #stage[data-low=true] .actions{left:auto;right:var(--to);bottom:var(--foot);width:232px}
 #stage[data-low=true] .landing{left:calc(var(--from) + 280px);right:var(--to);width:auto;top:16px;justify-items:start;text-align:left}
