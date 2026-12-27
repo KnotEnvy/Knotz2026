@@ -96,10 +96,10 @@ function stand(view, e, x, y, tint) {
 }
 
 function hang(view, e, x, y, tint) {
-  const { low, light, time } = view, bob = Math.round(Math.sin(time * 0.6 + e.y) * 1.5);
-  sky.shadow(e.sprite, 0, x, y, e.lift);
+  const { low, light, time } = view, bob = Math.round(Math.sin(time * 0.6 + e.y) * 1.5), look = e.look || 0;
+  sky.shadow(e.sprite, look, x, y, e.lift);
   if (e.pour) low.frame(SLAG, SLAG.glow[SLAG.at(time + e.y)], x - 48, y + bob + 1);
-  low.sprite(e.sprite, 0, x, y + bob, LIT, tint);
+  low.sprite(e.sprite, look, x, y + bob, LIT, tint);
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y + bob);
   if (e.lamps) for (const [dx, dy, size, power] of e.lamps) light.add(x + dx, y + bob + dy, size, LANTERN, power);
   if (e.torn) wound(view, e, x, y + bob);
