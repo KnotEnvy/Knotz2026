@@ -3,7 +3,8 @@ import { actor, death, effect } from '../registry.js';
 import { fly, heading, hot, put, sail } from './common.js';
 import { charge, flight, leaning, wash, wound } from './life.js';
 import { blast, crash, flotsam, scrap, smoulder, splash, wet } from '../fx/combat.js';
-import { FIRE, FOAM, GOLD, STEEL } from '../fx/effects.js';
+import { FIRE, FOAM, GOLD, STEEL, particleRamp } from '../fx/effects.js';
+import { LIT } from '../core/batch.js';
 
 const ANGLER = art('enemies/angler'), BERTH = art('enemies/angler_afloat'), KIT = art('enemies/angler_kit');
 const BUOY = [6, -25], BOBBER = [-23, 18], PERCH = [-13, 9], HATCH = [-24, 9];
@@ -12,6 +13,9 @@ const BEARER = art('enemies/torch_crown'), BEACON = art('enemies/beacon_crown'),
   TRAIL = art('enemies/flame_crown');
 const DASH = 1.5, SWING = 0.72;
 const HERMIT = art('enemies/mirror_hermit'), HUSK = art('enemies/mirror_husk');
+const PUFFER = art('enemies/puffer'), REACH = art('enemies/puffer_reach');
+const VAPOUR = particleRamp('#fffae6', '#eee2c4', '#c9bcae', '#8c8396');
+const GULP = 0.26, LAST = 0.6, SPOUT = [9, 10, 12, 13];
 const DOOR = { tank: 9, dish: 11, panel: 7 }, SILL = 0.09, LINGER = 0.4, ASIDE = 46, ADRIFT = 75;
 
 function adrift(view, x, y, tag, life = 99) {
@@ -252,4 +256,51 @@ death('hermit', (e, view, x, y) => {
   blast(view, x, y, 0, false, scrap(view));
   fx.burst(x, y, 9, 110, 0.45, GOLD, { drag: 2 });
   fx.play(HERMIT, x, y, { tag: 'curl', vx: (e.vx || 0) * 0.2, vy: (e.vy || 0) * 0.2 - 26, life: 1.3, layer: 'air', then: (v, px, py) => v.fx.burst(px, py, 5, 50, 0.3, GOLD, { drag: 2 }) });
+});
+
+function mug(e, aside) {
+  if (e.state === 'strain') return PUFFER.at(e.age - e.since, 'strain');
+  if (e.size && e.age - e.grown < GULP) return PUFFER.tag('wince')[0] + e.size - 1;
+  if (e.state === 'sigh' && e.size) return PUFFER.tag('sigh')[0] + 3 - e.size;
+  if (e.size) return PUFFER.tag('full' + e.size)[0] + (Math.abs(aside) < ASIDE ? 0 : aside < 0 ? 1 : 2);
+  return (e.age + e.seed * 3) % 3.4 < 0.7 ? PUFFER.tag('peep')[0] : PUFFER.at(e.age + e.seed * 3, 'calm');
+}
+
+actor('puffer', (e, view) => {
+  const { fx, game } = view, x = view.px(e.x), y = view.px(e.y), strained = e.state === 'strain', frame = mug(e, game.player.x - e.x);
+  view.sky?.pass(PUFFER, frame, e, x, y, 14, LIT);
+  if (strained) {
+    const t = e.age - e.since;
+    view.air.whole(REACH, REACH.at(t, t > LAST ? 'hot' : 'ring'), x, y);
+    view.light.add(x, y, 64, '#ff9a3c', 0.5 + 0.3 * Math.sin(t * t * 40));
+    if (fx.random() < view.dt * 30) {
+      const a = fx.random(Math.PI * 2);
+      fx.particle(x + Math.cos(a) * 22, y + Math.sin(a) * 22, Math.cos(a) * 50, Math.sin(a) * 50, 0.3, GOLD);
+    }
+  } else if (e.state === 'sigh' && fx.random() < view.dt * 34)
+    fx.particle(x + fx.random(-2, 2), y + SPOUT[e.size], fx.random(-9, 9), fx.random(50, 90), fx.random(0.25, 0.5), VAPOUR, { drag: 3, size: 2 });
+  put(view.air, PUFFER, frame, x, y, strained ? 0 : hot(e), strained ? 0 : LIT);
+  view.mounts.set(e.id, { x, y });
+  return { x, y };
+});
+
+effect('puffer', (e, view, x, y) => {
+  const { fx } = view;
+  if (e.value === 'burst') {
+    view.light.flash(x, y, 150, '#ffc060', 0.5, 1.8);
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2, v = fx.random(150, 210);
+      fx.particle(x + Math.cos(a) * 18, y + Math.sin(a) * 18, Math.cos(a) * v, Math.sin(a) * v, 0.42, GOLD, { drag: 2.6, size: 2 });
+    }
+  }
+});
+
+death('puffer', (e, view, x, y) => {
+  const { fx } = view;
+  blast(view, x, y, 2, false, scrap(view));
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + fx.random(0.5), v = fx.random(50, 120);
+    fx.play(PUFFER, x + Math.cos(a) * 12, y + Math.sin(a) * 12, { tag: 'scrap', vx: Math.cos(a) * v, vy: Math.sin(a) * v + 10, drag: 1.8, life: fx.random(0.7, 1.3), speed: fx.random(0.8, 1.4), layer: 'air' });
+  }
+  fx.play(PUFFER, x, y, { tag: 'rag', vx: fx.random(-8, 8), vy: 34, life: 2.6, delay: 0.12, layer: 'low', then: (v, px, py) => v.sky?.burst(px, py, 0, false) });
 });

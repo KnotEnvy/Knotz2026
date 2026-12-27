@@ -525,3 +525,78 @@ test('the hermit looks out for 0.45 s before every volley, and two hermits never
   assert.ok(two[0].to && two[1].to && two[0].to !== two[1].to);
   assert.equal(two[0].husks.length, 1);
 });
+
+const puffer = (x, y) => {
+  const game = flying(5, 20);
+  game._spawnSectorFiveBeat('puffer', { at: [x] });
+  const [he] = game.enemies;
+  watch(game, 1.8, () => {});
+  he.y = y;
+  return { game, he };
+};
+
+test('the puffer swells one size at a time however hard he is hit, and left alone he sighs flat again', () => {
+  const { game, he } = puffer(270, 300), sizes = [he.size];
+  assert.deepEqual([he.state, he.size, he.dead], ['calm', 0, undefined]);
+  watch(game, 0.9, () => {
+    if (he.size < 3) game._damageEnemy(he, he.maxHp * 0.1);
+    if (he.size !== sizes.at(-1)) sizes.push(he.size);
+  });
+  assert.deepEqual(sizes, [0, 1, 2, 3]);
+  const wide = he.r;
+  let sighing = 0;
+  watch(game, 3, () => (sighing += he.state === 'sigh' ? FRAME : 0));
+  assert.deepEqual([he.state, he.size, he.hp], ['calm', 0, he.maxHp]);
+  assert.ok(sighing > 0.6 && he.r < wide * 0.7);
+});
+
+test('overfed he strains for 0.9 s, never toward the player, and nothing hurries him', () => {
+  for (const above of [false, true]) {
+    const { game, he } = puffer(270, 420);
+    Object.assign(game.player, { x: 300, y: above ? 250 : 600 });
+    game._damageEnemy(he, 1e6);
+    assert.deepEqual([he.state, he.hp], ['strain', 1]);
+    const far = () => Math.hypot(he.x - game.player.x, he.y - game.player.y);
+    let last = far(), strained = 0;
+    watch(game, 1.2, () => {
+      if (he.dead) return;
+      strained += FRAME;
+      game._damageEnemy(he, 1e6 * (strained > 0.5 && strained < 0.52));
+      assert.ok(far() >= last - 1e-6, 'drifts ' + (last - far()).toFixed(2) + ' closer');
+      last = far();
+    });
+    assert.ok(he.dead && Math.abs(strained - 0.9) < 0.03, strained.toFixed(2));
+    assert.equal(game.stats.kills, 1);
+  }
+});
+
+test('his burst takes what flies inside the ring, turns the shots there to medals, and costs the player a hit only inside it', () => {
+  for (const [away, hit] of [[110, 1], [130, 0]]) {
+    const { game, he } = puffer(270, 420);
+    game._damageEnemy(he, 1e6);
+    while (he.age - he.since < 0.88) watch(game, FRAME, () => {});
+    const near = game._enemy('interceptor', he.x + 90, he.y, { path: 'scissor', plain: true }), far = game._enemy('interceptor', he.x - 200, he.y, { path: 'scissor', plain: true });
+    for (const e of [near, far]) e.hidden = false;
+    game.bullets.length = 0;
+    game._radial(he.x, he.y + 60, 8, 0, 0, 'amber', 4);
+    game._radial(he.x, he.y + 200, 8, 0, 0, 'amber', 4);
+    Object.assign(game.player, { x: he.x, y: he.y + away, invuln: 0 });
+    const taken = game.stats.hitsTaken;
+    game._killEnemy(he);
+    assert.deepEqual([near.dead, !!far.dead], [true, false]);
+    assert.deepEqual([game.bullets.length, game.medals.length], [8, 8]);
+    assert.equal(game.stats.hitsTaken - taken, hit);
+  }
+});
+
+test('one burst sets off the next puffer', () => {
+  const game = flying(5, 20);
+  game._spawnSectorFiveBeat('puffer', { at: [200, 300] });
+  const [a, b] = game.enemies;
+  watch(game, 2.4, () => {});
+  game._damageEnemy(a, 1e6);
+  watch(game, 1.1, () => {});
+  assert.deepEqual([a.dead, b.dead, b.state], [true, undefined, 'strain']);
+  watch(game, 0.9, () => {});
+  assert.equal(b.dead, true);
+});

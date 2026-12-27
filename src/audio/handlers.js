@@ -3,7 +3,7 @@ import { collapse } from './downfall.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 
-const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite']), HUGE = new Set(['mini', 'station', 'foundry']),
+const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
   MEDIUM = new Set(['ace', 'turret', 'gunboat', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
 const SINKS = new Set(['turret', 'gunboat']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const PICKUP = {
@@ -277,6 +277,13 @@ export const HANDLERS = {
   hermit: (c, e) =>
     e.value === 'adrift' ||
     c.play(e.value === 'start' ? 'mirror.break' : e.value === 'home' ? 'plate.hit' : 'plate.crack', { x: e.x, ...(e.value === 'start' ? { rate: 1.2 } : e.value === 'home' ? { rate: 0.7, gain: -2 } : { rate: 1.5, gain: -8 }) }),
+  puffer: (c, e) => {
+    if (e.value === 'sigh') c.play('hull.quench', { x: e.x, gain: -8 });
+    else if (e.value === 'strain') {
+      c.play('alert.climb', { x: e.x, rate: 1.5 });
+      c.play('fuse', { x: e.x, rate: 0.7 });
+    } else if (e.value !== 'burst') c.play('plate.hit', { x: e.x, rate: 0.45 + (e.size || 1) * 0.15 });
+  },
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 

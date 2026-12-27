@@ -5,13 +5,16 @@ const TORCH = { top: -30, wait: 1.25, run: 1.5, high: 40, over: 14, climb: [215,
 const HERMIT = { soft: 4, drift: 60, fall: 260, pull: 2.6, low: 600, first: 0.7, peek: 0.45, linger: 0.4, every: 2, start: 0.35, kick: 64, speed: 360, away: 460, shot: 230, medals: 4, shell: 400 };
 const SHELLS = { tank: { hp: 20, rounds: 3, fan: 0.09 }, dish: { hp: 16, rounds: 4, fan: 0.15 }, panel: { hp: 12, rounds: 2, fan: 0.36 } };
 const KINDS = Object.keys(SHELLS);
+const PUFFER = { sink: 78, enter: 280, settle: 1.5, sway: 14, sigh: 34, clear: 14, shove: [150, 110], held: 0.4, most: 0.2, ease: 3, top: 164, side: 46, gulp: 0.26, calm: 0.9, empty: 1.5, strain: 0.9, reach: 120, blast: 2000 };
+const GIRTHS = [22, 26, 32, 38, 44];
 const LODGINGS = { 1: [[0, 190], [170, 110], [70, 280]], 2: [[-120, 150], [120, 185], [0, 70], [-215, 215], [215, 240]] };
 export const CAST = {
   angler: { update: '_updateAngler' },
   torch: { update: '_updateTorch', fall: '_douse' },
   hermit: { update: '_updateHermit', hurt: '_crack', fall: '_evict' },
+  puffer: { update: '_updatePuffer', hurt: '_feed', fall: '_pop' },
 };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 500], hermit: [55, 20, 0, 3000] };
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 500], hermit: [55, 20, 0, 3000], puffer: [1000, GIRTHS[0], 0, 1500] };
 
 export const cast = {
   _moorAnglers(n) {
@@ -206,5 +209,62 @@ export const cast = {
     if (this.enemies.some(o => o !== e && !o.dead && o.husks === e.husks)) return;
     const left = [...e.husks, ...(e.to ? [e.to] : [])];
     if (left.length) this._event('hermit', e.x, e.y, 'adrift').husks = left.map(o => ({ x: o.x, y: this._huskAt(o), shell: o.shell, holed: !!o.holed }));
+  },
+  _loosePuffers(lanes) {
+    const p = this.player, xs = lanes ?? [this._clamp(p.x + (p.x < 270 ? 130 : -130), 110, 430)];
+    return xs.map((x, i) => Object.assign(this._enemy('puffer', x, -50 - i * 46, { fireAt: Infinity }), { state: 'calm', since: 0, size: 0, grown: -1, shove: [0, 0], bare: true }));
+  },
+  _swollen(e) {
+    return e.state === 'strain' ? 4 : Math.min(3, Math.floor((1 - e.hp / e.maxHp) * 4));
+  },
+  _updatePuffer(e, h, p) {
+    const P = PUFFER, t = e.age - e.since, x = e.x, y = e.y, strained = e.state === 'strain';
+    if (strained && t >= P.strain) {
+      this._killEnemy(e);
+      return;
+    }
+    if (e.state === 'fed' && t >= P.calm) this._turn(e, 'sigh');
+    else if (e.state === 'sigh') {
+      e.hp = Math.min(e.maxHp, e.hp + (e.maxHp / P.empty) * h);
+      if (e.hp >= e.maxHp) this._turn(e, 'calm', false);
+    }
+    const rise = y < P.top ? P.sink + P.enter * Math.exp(-P.settle * e.age) : strained ? (e.y < p.y ? -P.clear : P.clear) : e.state === 'sigh' ? -P.sigh : (P.sink * e.hp) / e.maxHp + P.enter * Math.exp(-P.settle * e.age);
+    e.shove = e.shove.map(v => v * Math.exp(-P.ease * h));
+    e.x = this._clamp(e.x + (e.shove[0] + (strained ? 0 : P.sway * Math.cos(e.age * 1.3 + e.seed * 6))) * h, P.side, 540 - P.side);
+    e.y += (rise + e.shove[1]) * h;
+    if (y >= P.top) e.y = Math.max(P.top, e.y);
+    e.size = this._swollen(e);
+    e.r = GIRTHS[e.size];
+    if (h > 0) Object.assign(e, { vx: (e.x - x) / h, vy: (e.y - y) / h });
+  },
+  _feed(e, amount) {
+    const P = PUFFER, p = this.player, k = Math.min(P.most, amount / e.maxHp) * (e.state === 'strain' ? P.held : 1);
+    e.shove[0] += P.shove[0] * k * this._clamp((e.x - p.x) / e.r, -1, 1);
+    if (e.y > P.top) e.shove[1] += P.shove[1] * k * (e.y < p.y ? -1 : 1);
+    if (e.state === 'strain') return 0;
+    if (e.hp <= amount && e.age - e.grown >= P.gulp) {
+      e.hp = 1;
+      this._turn(e, 'strain');
+      return 0;
+    }
+    this._turn(e, 'fed', false);
+    if (e.age - e.grown < P.gulp) return 0;
+    if (Math.floor((1 - (e.hp - amount) / e.maxHp) * 4) > e.size) {
+      e.grown = e.age;
+      this._event('puffer', e.x, e.y, 'swell').size = e.size + 1;
+    }
+    return amount;
+  },
+  _pop(e) {
+    const P = PUFFER, p = this.player, near = (o, r = 0) => Math.hypot(o.x - e.x, o.y - e.y) < P.reach + r;
+    this._event('puffer', e.x, e.y, 'burst');
+    this._turnToMedals(b => near(b));
+    for (const o of this.enemies) {
+      if (o === e || o.dead || o.hidden || o.phasing || o.type === 'boss' || !near(o, o.r / 2)) continue;
+      this._damageEnemy(o, P.blast);
+      o.flash = 1;
+      if (o.hp <= 0) this._killEnemy(o);
+    }
+    if (p.roll <= 0 && near(p)) this._hurtPlayer(e.x, e.y);
   },
 };

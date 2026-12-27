@@ -5,12 +5,12 @@ import { LOW_THREAT } from './threat.js';
 export const SECTOR_FIVE_BEATS = [
   [1.3, 'stoopL', { lead: 'sidewinder' }],
   [2.7, 'shoeR'],
-  [5, 'riseL'],
+  [5, 'puffer'],
   [7.2, 'sweepL', { lead: 'signature' }],
   [10, 'acePair'],
   [14, 'boxClimb'],
   [15.5, 'sweepR', { lead: 'shield' }],
-  [18.5, 'riseR'],
+  [19.6, 'puffer', { at: [270] }],
   [20.8, 'scissor'],
   [23.4, 'flakCorridor'],
   [26.4, 'route'],
@@ -22,8 +22,8 @@ export const SECTOR_FIVE_BEATS = [
   [39.6, 'stoopR', { lead: 'reflector' }],
   [41, 'flakPair'],
   [43.4, 'riseR'],
-  [45.2, 'hookL'],
   [45.5, 'boxClimb'],
+  [47.2, 'puffer', { at: [128, 412] }],
   [48, 'aceWing', { rescue: 1 }],
   [54.5, 'sweepL', { lead: 'signature' }],
   [56.4, 'fork'],
@@ -32,8 +32,8 @@ export const SECTOR_FIVE_BEATS = [
   [60.8, 'boxClimb4'],
   [65.5, 'boxDive'],
   [69.5, 'chase'],
-  [72, 'skimR'],
   [72.5, 'flakPair'],
+  [73.6, 'puffer', { at: [112, 428] }],
   [75, 'braid', { lead: 'shield' }],
   [77.6, 'hush', { lasts: 3 }],
   [79.4, 'boxWest'],
@@ -84,6 +84,9 @@ export const sectorFive = {
       return;
     }
     switch (pattern) {
+      case 'puffer':
+        this._loosePuffers(drops?.at);
+        break;
       case 'acePair':
         this._spawnAces(ACE_PAIR, lead);
         break;
