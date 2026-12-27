@@ -956,12 +956,12 @@ SQUALLS = {
     "s0": (inked(steep(13, 3, 1, seed=1)), SEA_MS, *SMALL), "s1": (inked(steep(16, 3, 1, seed=3)), SEA_MS, *SMALL), "s2": (inked(steep(10, 2, 1, seed=6)), SEA_MS, *SMALL),
     "b0": (inked(steep(23, 7, 2, .5, seed=2)), SEA_MS, *BIG), "b1": (inked(steep(19, 6, 2, .4, seed=5)), SEA_MS, *BIG), "b2": (inked(steep(27, 8, 2, .6, seed=8)), SEA_MS, *BIG),
     "e0": (inked(steep(15, 4, 1, .3, 1, 4)), SEA_MS, *TURNED), "e1": (inked(steep(20, 6, 2, .4, 1, 7)), SEA_MS, *TURNED),
-    "w0": (inked(steep(15, 4, 1, .3, -1, 9)), SEA_MS, *TURNED), "w1": (inked(steep(20, 6, 2, .4, -1, 11)), SEA_MS, *TURNED),
+    "w1": (inked(steep(20, 6, 2, .4, -1, 11)), SEA_MS, *TURNED),
     "c0": (inked(paw(66, 30, 3, 1)), [400] * 8, 6.1, 24), "c1": (inked(paw(52, 20, 2, 4)), [360] * 8, 5.3, 28), "c2": (inked(paw(76, 36, 3, 7)), [440] * 8, 7.7, 22),
     "r0": (inked(ring(2), RING_INK), [90, 110, 150, 190], 1.1, 0), "r1": (inked(ring(3), RING_INK), [90, 110, 140, 170, 200], 1.5, 0), "r2": (inked(ring(2), RING_INK), [80, 100, 130, 160], .9, 0),
     "q0": (inked(slap(10, 3, 2)), SLAP_MS, 3.1, 0), "q1": (inked(slap(16, 5, 5)), SLAP_MS, 3.7, 0), "q2": (inked(slap(24, 7, 9)), SLAP_MS, 4.3, 0),
     "v0": (inked(slap(12, 3, 3, True)), SLAP_MS + [200] * 3, 3.4, 0), "v1": (inked(slap(20, 5, 8, True)), SLAP_MS + [200] * 3, 4.1, 0),
-    "k0": (inked(burst(6, 1)), SLAP_MS, 3.3, 0), "k1": (inked(burst(9, 4)), SLAP_MS, 4.6, 0),
+    "k1": (inked(burst(9, 4)), SLAP_MS, 4.6, 0),
 }
 
 
@@ -1060,7 +1060,7 @@ def harbour(land, top, loop):
             for n, (dx, dy, wait) in enumerate(((0, 0, 0), *GROUPS[int(rng.integers(0, len(GROUPS)))])):
                 heavy = rng.random() < big
                 px, py = ax + dx * (1.3 if heavy else 1) - SEA_AT[0], ay - dy * (1.3 if heavy else 1) + SEA_AT[1]
-                for kind in [("b" if heavy else "s") + str((n + row) % 3), "e" + str(int(heavy)), "w" + str(int(heavy)), "s2"]:
+                for kind in [("b" if heavy else "s") + str((n + row) % 3), "e" + str(int(heavy)), *(["w1"] if heavy else []), "s2"]:
                     if fits(py, SQUALL[1] + 50) and clear(kind, px, py, kind[0] in "ew"):
                         put(kind, px, py, (start - wait) / SQUALLS[kind][2])
                         break
@@ -1093,7 +1093,7 @@ def harbour(land, top, loop):
         for c in np.nonzero(corner[r])[0]:
             blow = struck(r, c, 1.2)
             if blow and water[r - 6:r, max(0, c - 6):c + 1].all() and above[r, c + 1:c + 9].all() and left[r + 1:r + 9, c].all():
-                put("k1" if blow > .55 else "k0", c + 1 - WALL[0], y, rng.random())
+                put("k1", c + 1 - WALL[0], y, rng.random())
         for c in range((r * 5) % 9, w - 1, 9):
             blow = struck(r, c, 1) if above[r, c] and above[r, max(0, c - 4):c + 5].all() and water[r - 7:r + 1, c].all() else 0
             if blow:

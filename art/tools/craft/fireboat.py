@@ -3,7 +3,7 @@ stands on it, the arch of water it throws, and the hose that thrashes loose when
 import numpy as np
 
 import forge
-from forge import Model, ngon, rect
+from forge import Model, ngon
 
 from craft import gunboat, navy, squadron as sq
 

@@ -784,7 +784,7 @@ def build():
     frames = [layers(state) for state in STATES]
     merged = [(name, a + b) for (name, a), (_, b) in zip(*frames)]
     ase.write(ART / "title/ending.aseprite", (W, H), merged, [220] * 4 + [600] * 4, [("landfall", 0, 3), ("signal", 4, 7)],
-              [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, *SUN, 1, 1)], None, None), ("light", [(0, LIGHT[0], LIGHT[1] - 41, 1, 1)], None, None),
+              [("horizon", [(0, 0, HORIZON, W, 1)], None, None),
                ("signal", [(4, SIGNAL, HORIZON - 1, 1, 1)], None, None), ("wide_view", [(0, 40, 0, 800, 450)], None, None),
                ("phone_view", [(0, 440, 0, 270, 480)], None, None)], SWATCHES)
     hull, glow = flight()

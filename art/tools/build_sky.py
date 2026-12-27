@@ -58,15 +58,14 @@ def raised(name, model, size, foot, heading=0):
 
 
 HAZE = dict(tin=(2, 5), ochre=(2, 4), rust=(1, 4), iron=(0, 3), smoke=(0, 2))
-HAZE_HOURS = ("rosy", "plum", "soot", "high")
 
 
-def hazed(name, model, size, foot, scale):
+def hazed(name, model, size, foot, scale, hours=("rosy", "plum", "soot", "high")):
     """A craft far below the flight level, in the haze over the deck: smaller, and in the tones of its hour's cloud. One frame for each hour."""
     r = forge.render(model, size, forge.spin(0) * scale, lean=cloud.LEAN, centre=foot, relief=1.4)
     glow, solid = r.image("glow"), (r.ramp != "") & (r.layer == "hull")
     frames = []
-    for hour in HAZE_HOURS:
+    for hour in hours:
         frame = np.zeros((size[1], size[0], 4), np.uint8)
         for y, x in zip(*np.nonzero(solid)):
             ramp, level = r.ramp[y, x], r.level[y, x]
@@ -76,24 +75,24 @@ def hazed(name, model, size, foot, scale):
             low, top = HAZE[ramp]
             frame[y, x] = (*palette.rgb(hour, low + round(level / (len(palette.RAMPS[ramp]) - 1) * (top - low))), 255)
         frames.append(frame)
-    write(name, [("art", frames), ("glow", [glow] * len(frames))], [100] * len(frames), [(hour, n, n) for n, hour in enumerate(HAZE_HOURS)], [("pivot", [(0, int(foot[0]), int(foot[1]))])])
+    write(name, [("art", frames), ("glow", [glow] * len(frames))], [100] * len(frames), [(hour, n, n) for n, hour in enumerate(hours)], [("pivot", [(0, int(foot[0]), int(foot[1]))])])
 
 
-def rooted(name, model, size, foot):
+def rooted(name, model, size, foot, hours):
     """Something standing in the deck, once for each hour of its cloud."""
     r = forge.render(model, size, lean=cloud.LEAN, centre=foot, relief=1.4)
     body, glow, tone = r.image("hull"), r.image("glow"), cumulus.collar(size, foot)
     glow[(body[..., 3] > 0) | (tone >= 0)] = 0
-    frames = [np.where((tone >= 0)[..., None], cloud.ink(tone, tone >= 0, ramp), body) for ramp in ("plum", "soot", "high")]
-    write(name, [("art", frames), ("glow", [glow] * 3)], [100] * 3, [("plum", 0, 0), ("soot", 1, 1), ("high", 2, 2)], [("pivot", [(0, *foot)])])
+    frames = [np.where((tone >= 0)[..., None], cloud.ink(tone, tone >= 0, ramp), body) for ramp in hours]
+    write(name, [("art", frames), ("glow", [glow] * len(hours))], [100] * len(hours), [(hour, n, n) for n, hour in enumerate(hours)], [("pivot", [(0, *foot)])])
 
 
 def industry():
-    rooted("mooring_mast", works.mast(), (93, 183), (42, 142))
-    rooted("flare_stack", works.stack(), (85, 163), (42, 122))
+    rooted("mooring_mast", works.mast(), (93, 183), (42, 142), ("plum", "high"))
+    rooted("flare_stack", works.stack(), (85, 163), (42, 122), ("soot", "high"))
     raised("sky_works", works.slung(), (161, 171), (80, 106), 14)
     hazed("sky_balloon", works.balloon(), (43, 77), (21, 57), .86)
-    hazed("sky_liner", works.liner(), (111, 263), (55, 146), .8)
+    hazed("sky_liner", works.liner(), (111, 263), (55, 146), .8, ("plum",))
     hazed("airship", works.airship(), (53, 113), (26, 66), .84)
 
 

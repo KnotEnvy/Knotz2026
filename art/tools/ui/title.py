@@ -442,7 +442,7 @@ def build():
               ("glow", [lamps.a, lamps.a, dimmed.a, lamps.a, lamps.a, glow1.a, glow2.a, lamps.a])]
     ase.write(ART / "title/scene.aseprite", (W, H), layers, [220, 220, 220, 220, 900, 60, 110, 1400],
               [("sea", 0, 3), ("strike", 5, 6)],
-              [("horizon", [(0, 0, HORIZON, W, 1)], None, None), ("sun", [(0, SUN + PAD, HORIZON, 1, 1)], None, None),
+              [("horizon", [(0, 0, HORIZON, W, 1)], None, None),
                ("wide_view", [(0, 40 + PAD, 0, 800, 450)], None, None), ("phone_view", [(0, 330 + PAD, 0, 270, 480)], None, None)], SWATCHES)
     for name in FLEET:
         hull, flames, trail = aircraft(name)

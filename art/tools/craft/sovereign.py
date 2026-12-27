@@ -625,29 +625,27 @@ def iris(wide=0.0, heat=0, frame=0):
             hexagon = max(abs(fx * math.cos(turn + k * math.pi / 3) + fy * math.sin(turn + k * math.pi / 3)) for k in range(3))
             if d > 11:
                 ring = "wvut" if heat < 2 else "FEDD" if heat == 2 else "HGFE"
-                key, lit = (ring[0] if t > .72 else ring[1] if t > .1 else ring[2] if t > -.5 else ring[3]), True
+                key = ring[0] if t > .72 else ring[1] if t > .1 else ring[2] if t > -.5 else ring[3]
             elif d > 10.2:
-                key, lit = "0", False
+                key = "0"
             elif d > 8.6:
                 ring = ("vts", "FED", "GFE", "HGF")[heat]
-                key, lit = (ring[0] if t > .8 else ring[1] if t > -.3 else ring[2]), True
+                key = ring[0] if t > .8 else ring[1] if t > -.3 else ring[2]
             elif hexagon > open_ + 1:
                 blade = (a - turn) % (math.pi / 3)
-                key, lit = ("0" if blade < .16 else "3" if t > .3 else "2" if t > -.4 else "1"), False
+                key = "0" if blade < .16 else "3" if t > .3 else "2" if t > -.4 else "1"
             elif hexagon > open_:
-                key, lit = (hot[2] if hot else "5" if t > 0 else "4"), bool(hot)
+                key = hot[2] if hot else "5" if t > 0 else "4"
             elif hot:
-                key, lit = (hot[1] if hexagon < open_ * .55 else hot[0]), True
+                key = hot[1] if hexagon < open_ * .55 else hot[0]
             else:
                 sun = math.hypot(fx, fy + .2)
-                key, lit = (("y" if sun < 1.8 else "b3" if sun < 3.4 else "b2") if fy < 0 else "b4" if abs(fx) < 1.1 and fy < 3.6 else "u" if fy < 1 else "t"), True
+                key = ("y" if sun < 1.8 else "b3" if sun < 3.4 else "b2") if fy < 0 else "b4" if abs(fx) < 1.1 and fy < 3.6 else "u" if fy < 1 else "t"
             s.put(x, y, key)
-            if lit:
-                s.put(x, y, key, "glow")
     for x, y in ((-10, -8), (-9, -9), (-8, -10), (-10, -9), (-9, -10)):
-        s.lamp(x, y, "w")
+        s.put(x, y, "w")
     for x, y in ((-6, -5), (-5, -6)):
-        s.lamp(x, y, "v")
+        s.put(x, y, "v")
     return s
 
 
@@ -968,6 +966,6 @@ def jobs():
         if size is None:
             sheets = padded(sheets)
             size, pivot = (sheets[0].w, sheets[0].h), sheets[0].pivot
-        aseio.write(ART / "bosses" / f"{name}.aseprite", size, [(layer, [s.layers[layer] for s in sheets]) for layer in ("hull", "glow")],
+        aseio.write(ART / "bosses" / f"{name}.aseprite", size, [(layer, [s.layers[layer] for s in sheets]) for layer in ("hull", "glow") if any(s.layers[layer].any() for s in sheets)],
                     durations, tags, [("pivot", [(0, *pivot)])], COLOURS)
     return {**{name: (lambda name=name: job(name)) for name in SHEETS}, **daybreak.jobs()}

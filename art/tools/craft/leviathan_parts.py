@@ -13,7 +13,7 @@ STORM_SIZE, STORM_MID = (119, 82), (59, 23)
 ARC_SIZE, ARC_MID = (129, 57), (64, 28)
 SIZE = HEART_SIZE
 SHEETS = {
-    "heart": (HEART_SIZE, HEART_MID, [100] + [120] * 4 + [100] + [70] * 6, [("deep", 0, 0), ("rise", 1, 4), ("shut", 5, 5), ("open", 6, 11)]),
+    "heart": (HEART_SIZE, HEART_MID, [100] + [120] * 4 + [70] * 6, [("deep", 0, 0), ("rise", 1, 4), ("open", 5, 10)]),
     "storm": (STORM_SIZE, STORM_MID, [100] * 3, [("glow", 0, 2)]),
     "arc": (ARC_SIZE, ARC_MID, [60] * 8, [("bolt", 0, 7)]),
     "ruin": ((31, 35), (15, 15), [100] * 2, [("ruin", 0, 1)]),
@@ -103,10 +103,6 @@ def heart():
             if (n * 5 + step) % 3:
                 monsoon.paint(r, int(round(mid[0] + np.cos(a) * d)), int(round(mid[1] + np.sin(a) * d * .92)), "W" if n % 2 else "w", "chain")
         out.append(r)
-    r = blank(SIZE)
-    ring(r, mid)
-    lid(r, mid)
-    out.append(r)
     for k in range(6):
         r = blank(SIZE)
         ring(r, mid)
