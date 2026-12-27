@@ -45,12 +45,12 @@ const GRAVITY = 150, TIPS = 0.4, GLASS_FALLS = 190;
 const PARTS = [
   ['hood', -17, -78, 0.15, -26, -46, -10, 0, [[-17, 33, 'lick', 0], [8, -10, 'streamer', 0.1], [28, -22, 'lick', 0.3]]],
   ['wpier', -111, 34, 0.3, -44, -12, 8, 0, [[-7, -66, 'lick', 0], [40, -40, 'streamer', 0.15], [-7, 0, 'blaze', 0.4]]],
-  ['west', -48, -31, 0.4, -34, -22, -9, 1, [[0, 17, 'fringe', 0], [-6, -34, 'streamer', 0.2], [8, -8, 'lick', 0.35]]],
+  ['west', -48, -31, 0.4, -34, -22, -9, 2, [[0, 17, 'fringe', 0], [-6, -34, 'streamer', 0.2], [8, -8, 'lick', 0.35]]],
   ['east', 54, -21, 0.55, 38, -30, 8, 0, [[0, 23, 'fringe', 0], [4, -34, 'blaze', 0.2], [-12, -6, 'lick', 0.4]]],
-  ['epier', 111, 40, 0.7, 40, -18, -8, 0, [[6, -54, 'streamer', 0], [-32, -30, 'lick', 0.2], [4, 4, 'blaze', 0.45]]],
+  ['epier', 111, 40, 0.7, 40, -18, -8, 1, [[6, -54, 'streamer', 0], [-32, -30, 'lick', 0.2], [4, 4, 'blaze', 0.45]]],
   ['wbase', -51, 22, 0.85, -12, 0, 6, 0, [[0, -36, 'fringe', 0], [-8, 4, 'lick', 0.3], [8, 24, 'lick', 0.5]]],
   ['ebase', 52, 30, 1, 14, 0, -6, 0, [[0, -30, 'fringe', 0], [10, 2, 'streamer', 0.25], [-8, 20, 'lick', 0.5]]],
-  ['foot', -25, 67, 1.15, -8, 6, 7, 0, [[28, -6, 'blaze', 0], [-10, -8, 'fringe', 0.2], [-34, -8, 'lick', 0.4]]],
+  ['foot', -25, 67, 1.15, -8, 6, 7, 1, [[28, -6, 'blaze', 0], [-10, -8, 'fringe', 0.2], [-34, -8, 'lick', 0.4]]],
   ['heel', 37, 67, 1.3, 10, 4, -7, 0, [[-36, -6, 'blaze', 0], [6, -8, 'fringe', 0.2], [30, -8, 'lick', 0.4]]],
 ];
 const CATCHES = 0.14, TRAILS = 0.3;
@@ -448,7 +448,7 @@ function falling(w, view, after) {
     const px = w.x + p.cx + p.dx, py = w.y + p.cy + p.dy;
     if (!p.loose) {
       p.loose = true;
-      if (p.bang) blast(view, px, py, 2, false, scrap(view));
+      if (p.bang) blast(view, px, py, p.bang > 1 ? 2 : 0, false, scrap(view));
       fx.burst(px, py, 10, 90, 0.7, FIRE, { drag: 0, fall: 90 });
     }
     p.vy += GRAVITY * dt;
