@@ -96,6 +96,10 @@ export class Effects {
     this.wrecks.push({ age: 0, ...entry });
   }
 
+  hulk(x, y, draw, age = 0) {
+    this.wreck({ x, y, age, sea: true, stays: true, draw });
+  }
+
   breaker(x, y) {
     this.breakers.push({ x, y, age: 0, size: this.random(0.6, 1.2) });
   }

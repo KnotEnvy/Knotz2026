@@ -15,7 +15,7 @@ const HERALDS = [
   mirrored([[0, 0], [36, 30], [74, 48], [114, 52], [154, 40], [192, 12]]),
   oval(16, 76, 118),
 ];
-const CAPITAL_MEDALS = { mini: 4, hull: 8, foundry: 8, station: 8, boss: MOST };
+const CAPITAL_MEDALS = { mini: 4, hull: 8, foundry: 8, station: 8, fireboat: 4, periscope: 3, boss: MOST };
 
 export const medals = {
   _medalTier() {

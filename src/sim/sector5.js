@@ -109,17 +109,15 @@ export const sectorFive = {
     }
   },
   _spawnBox(climb, cx, count, lead) {
-    const box = this._newSquad(), xs = [];
+    const squad = this._newSquad(), xs = [];
     cx = this._clamp(cx, 130, 410);
     this._tell(cx, climb ? 874 : 26, 0, climb ? -1 : 1, BOX_LEAD, 120);
     const slots = BOX_SLOTS.slice(0, count);
     slots.forEach(([dx, dy], i) => {
       const x = cx + dx, y = climb ? 925 + dy : -40 - dy, oy = climb ? 24 : -24;
       const e = this._enemy('boxBomber', x, y, {
-        box,
         climb,
-        squad: box,
-        lead: i === 0,
+        squad,
         delay: BOX_LEAD,
         vy: climb ? -BOMBER_CLIMB_SPEED : BOMBER_DIVE_SPEED,
         rescue: i === 0,
@@ -178,7 +176,7 @@ export const sectorFive = {
   _initSectorFiveEnemy(e, x, y, o) {
     switch (e.type) {
       case 'boxBomber':
-        Object.assign(e, { box: o.box, climb: !!o.climb, gunners: [], gunnersAlive: 0, hidden: true, lead: !!o.lead, angle: o.climb ? Math.PI : 0 });
+        Object.assign(e, { climb: !!o.climb, gunnersAlive: 0, hidden: true, angle: o.climb ? Math.PI : 0 });
         break;
       case 'tailGunner':
         Object.assign(e, { angle: o.parent.angle || 0, aim: Math.PI / 2, burstLeft: 0, hidden: true });
@@ -199,16 +197,7 @@ export const sectorFive = {
         break;
       case 'foundry': {
         const { w, h } = FOUNDRY_CLASSES[o.foundryClass];
-        Object.assign(e, {
-          foundryClass: o.foundryClass,
-          large: o.foundryClass === 'large',
-          w,
-          h,
-          bays: [],
-          baysAlive: 0,
-          turrets: [],
-          turretsAlive: 0,
-        });
+        Object.assign(e, { foundryClass: o.foundryClass, w, h, baysAlive: 0, turretsAlive: 0 });
         break;
       }
       case 'drone':
@@ -251,8 +240,7 @@ export const sectorFive = {
     const ox = e.x, oy = e.y;
     e.y = leaving ? e.y - 300 * h : e.y + this._clamp(e.hoverY - e.y, -250 * h, 250 * h);
     e.x += (e.lane + e.amp * Math.sin(e.age * e.freq + e.phase) - e.x) * Math.min(1, h * (e.dodge > 0 ? 14 : 6));
-    e.vx = (e.x - ox) / h;
-    e.vy = (e.y - oy) / h;
+    this._track(e, h, ox, oy);
     e.angle = leaving ? Math.PI + this._clamp(e.vx / 500, -0.5, 0.5) : this._clamp(-e.vx / 500, -0.6, 0.6);
     if (!leaving && e.dodge <= 0 && e.age >= e.fireAt && e.y < p.y - 150 && this._mayFire(e, p)) {
       this._load(e, 2 + Math.round(2 * this._volley()));

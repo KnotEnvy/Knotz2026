@@ -702,10 +702,11 @@ def folded(k, named=True):
     edges(a, FOLD, False)
     pencil, red = Art(FOLD, TALL), Art(FOLD, TALL)
     pencil.blit(plan(route).a[:, CROP:CROP + FOLD], 0, HEAD)
-    red.blit(inked(route, 1).a[:, CROP:CROP + FOLD], 0, HEAD)
-    y0, y1 = PROFILE[k], PROFILE[k + 1]
-    for px in range(2, FOLD - 1):
-        red.rect(px, round(y0 + (y1 - y0) * px / FOLD), 1, 1, RED_DEEP)
+    if named:
+        red.blit(inked(route, 1).a[:, CROP:CROP + FOLD], 0, HEAD)
+        y0, y1 = PROFILE[k], PROFILE[k + 1]
+        for px in range(2, FOLD - 1):
+            red.rect(px, round(y0 + (y1 - y0) * px / FOLD), 1, 1, RED_DEEP)
     return a.a, pencil.a, red.a
 
 
@@ -763,7 +764,7 @@ def build():
     for name, art, route in plates:
         pencil = plan(route)
         ase.write(ART / f"ui/chart_{name}.aseprite", (W, H), [("print", [art.a] * 17), ("route", [pencil.a] * 17), ("inked", [inked(route, k / 16).a for k in range(17)])],
-                  [100] * 17, [("progress", 0, 16)], [("start", [(0, *route[0], 1, 1)], None, None), ("flagship", [(0, *route[-1], 1, 1)], None, None)], SWATCHES)
+                  [100] * 17, [("progress", 0, 16)], [("flagship", [(0, *route[-1], 1, 1)], None, None)], SWATCHES)
     sheets = [folded(k, named) for named in (True, False) for k in range(6)]
     size, plain = (FOLD, TALL), [(f"sector{k + 1}", k, k) for k in range(6)]
     ase.write(ART / "ui/chart_route_fold.aseprite", size, [(name, [s[n] for s in sheets]) for n, name in enumerate(("sheet", "route", "inked"))], [100] * 12,

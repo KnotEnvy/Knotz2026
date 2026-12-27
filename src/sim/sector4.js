@@ -84,7 +84,7 @@ export const sectorFour = {
         break;
       case 'hull': {
         const { w, h } = HULL_CLASSES[o.hullClass];
-        Object.assign(e, { hullClass: o.hullClass, w, h, turrets: [], turretsAlive: 0, torpedoAt: o.torpedoes ? 3.5 : Infinity });
+        Object.assign(e, { hullClass: o.hullClass, w, h, turretsAlive: 0, torpedoAt: o.torpedoes ? 3.5 : Infinity });
         break;
       }
       case 'hullTurret':
@@ -135,10 +135,7 @@ export const sectorFour = {
     e.speed = Math.min(185, e.speed + h * 70);
     if (e.deep) e.phasing = e.age < e.deep;
     if (!e.phasing && e.age < 5.5) e.heading = this._turnTowards(e.heading, e, p, 1.05 * h);
-    e.vx = Math.cos(e.heading) * e.speed;
-    e.vy = Math.sin(e.heading) * e.speed;
-    e.x += e.vx * h;
-    e.y += e.vy * h;
+    this._fly(e, h, e.heading, e.speed);
     if (e.pen && this.boss) e.x = this._clamp(e.x, this.boss.x - e.pen, this.boss.x + e.pen);
     e.angle = e.heading - Math.PI / 2;
   },

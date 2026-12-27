@@ -1,6 +1,6 @@
 import { art, layout } from '../core/atlas.js';
 import { LIT, color } from '../core/batch.js';
-import { between } from '../core/math.js';
+import { between, ease } from '../core/math.js';
 import { sector } from '../registry.js';
 import { Orbit } from '../sky/orbit.js';
 
@@ -29,8 +29,8 @@ const NIGHT = [0.86, 0.9, 1], DAY = [1, 0.95, 0.9], ambient = [...NIGHT];
 const SHADE = color('#a0a8c4');
 
 function hour({ scroll, game }, now) {
-  const { a, b, k } = between(HOURS, scroll), ease = k * k * (3 - 2 * k);
-  for (const key of KEYS) now[key] = a[key] + (b[key] - a[key]) * ease;
+  const { a, b, k } = between(HOURS, scroll), eased = ease(k);
+  for (const key of KEYS) now[key] = a[key] + (b[key] - a[key]) * eased;
   const won = game._transition > 0 && scroll > LIGHT[2].at, last = LIGHT.length - 1;
   now.light = won ? last : Math.min(last, LIGHT.filter(l => scroll >= l.at).length);
   const { at, lift } = LIGHT[now.light - 1] || {}, until = LIGHT[now.light]?.at;

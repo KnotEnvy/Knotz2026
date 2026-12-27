@@ -56,9 +56,9 @@ actor('drone', (e, view) => {
 });
 
 actor('foundry', (e, view) => {
-  const sprite = e.large ? FOUNDRY.large : FOUNDRY.small, worn = e.hp < e.maxHp * 0.5;
+  const sprite = FOUNDRY[e.foundryClass], worn = e.hp < e.maxHp * 0.5;
   const frame = sprite.at(e.age, worn ? 'damaged' : 'level');
-  const at = fly(sprite, frame, e, view, { lift: 28 }), [wx, wy] = e.large ? WATCH.large : WATCH.small;
+  const at = fly(sprite, frame, e, view, { lift: 28 }), [wx, wy] = WATCH[e.foundryClass];
   watch(view, at.x + wx, at.y + wy, { seed: e.id, large: true });
   view.mounts.get(e.id).foundry = true;
   for (const { type, x, y } of lost(e, at, view.game)) {

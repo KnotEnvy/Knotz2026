@@ -26,7 +26,6 @@ export const leviathan = {
       shapes: LEVIATHAN_SHAPES[1],
       along: LEVIATHAN_BERTHS[1],
       from: LEVIATHAN_BERTHS[1],
-      turrets: [],
       turretsAlive: 0,
       broadside: 0,
       broadsideSide: 1,
@@ -42,8 +41,8 @@ export const leviathan = {
       curtainGap: 150,
     });
     const deck = [[-176, -22, 'triple'], [-84, 32, 'fan'], [84, 32, 'flak'], [168, -22, 'broadside']];
-    deck.forEach(([ox, oy, gun], i) => {
-      this._enemy('hullTurret', boss.x + ox, boss.y + oy, {
+    boss.turrets = deck.map(([ox, oy, gun], i) => {
+      const turret = this._enemy('hullTurret', boss.x + ox, boss.y + oy, {
         parent: boss,
         ox,
         oy,
@@ -53,7 +52,9 @@ export const leviathan = {
         drop: 'power',
         bonusDrops: 1,
         value: 3000,
-      }).home = oy;
+      });
+      turret.home = oy;
+      return turret.id;
     });
   },
   _leviathanMove(e) {

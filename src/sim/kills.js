@@ -1,6 +1,5 @@
 import { ACT_TWO_STAGE, ACT_TWO_INTERLUDE, interludeAfter } from './constants.js';
-import { ACT_TWO_TYPES, CHILD_TYPES, CREWS } from './enemies.js';
-import { CAST } from './cast.js';
+import { ACT_TWO_TYPES, CAST, CHILD_TYPES, CREWS } from './enemies.js';
 
 const DROP_CHANCE = { wing: 0.03, turret: 0.18, hullTurret: 0.08, tailGunner: 0.06, skyAce: 0.1, satellite: 0.1, stationTurret: 0.06 };
 const ACT_ONE_DROP_CHANCE = { scout: 0.008, wing: 0.01, bomber: 0.08, ace: 0.04, turret: 0.06 };
@@ -94,7 +93,7 @@ export const kills = {
     this._awardScore(Math.round(e.value * this.combo));
     this._killStop(e);
     const drops = this._rollDrops(e, actOne);
-    const recovery = actOne && (e.rescue || e.recover) ? this._actOneRecovery(e, drops) : [];
+    const recovery = actOne && (e.rescue || e.recover) ? this._actOneRecovery(drops) : [];
     const wipe = this._wipeSquad(e, actOne, drops);
     this._payMedals(e, wipe ? wipe.value : 0);
     this._dropFrom(e, [...drops, ...recovery]);
@@ -156,7 +155,7 @@ export const kills = {
     for (const t of this.enemies) if (CHILD_TYPES.has(t.type) && t.parentId === e.id && !t.dead) this._killEnemy(t, false, true);
   },
   _childLost(t) {
-    const parent = this._enemyById(t.parentId), crew = CREWS[t.type] + 'Alive';
+    const parent = this._enemyById(t.parentId), crew = CREWS[t.type];
     if (parent?.[crew] > 0) parent[crew]--;
     if (t.type === 'mirrorEscort' && parent && !parent.dead) this._sovereignToll(parent);
     if (t.type === 'hullTurret' && parent?.type === 'boss') {

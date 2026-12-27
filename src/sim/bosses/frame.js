@@ -131,7 +131,7 @@ export const bossFrame = {
     this._event('bossShot', e.x, e.y);
   },
   _phaseGifts(e) {
-    const gifts = this.stage < ACT_TWO_STAGE ? this._actOneRecovery(e, []) : [];
+    const gifts = this.stage < ACT_TWO_STAGE ? this._actOneRecovery([]) : [];
     if (!this.player.shield) gifts.unshift('shield');
     if (gifts.length) this._dropMany(e.x, e.y + 40, gifts);
   },

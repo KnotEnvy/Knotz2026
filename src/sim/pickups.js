@@ -36,7 +36,6 @@ export const pickups = {
     types.forEach((entry, i) => {
       const item = this._drop(x, y, entry.type || entry, (i - (types.length - 1) / 2) * 70);
       if (entry.recovery) {
-        item.recovery = true;
         if (entry.value > 1) item.value = entry.value;
         Object.assign(this.events.at(-1), { recovery: true, amount: entry.value || 1 });
       }
@@ -153,7 +152,7 @@ export const pickups = {
   },
   _scatterArsenal(x, y) {
     const p = this.player;
-    const levels = p.level - 1, burned = Math.floor(levels * SCATTER_BURN), kept = levels - burned;
+    const levels = p.level - 1, kept = levels - Math.floor(levels * SCATTER_BURN);
     const tokens = [];
     for (const [type, amount] of [['power', kept], ['escort', p.escorts / 2], ['sidewinder', p.sidewinder], ['signature', p.signature]]) {
       const half = type === 'power' && amount >= SPLIT_POWER ? amount >> 1 : 0;
@@ -180,7 +179,7 @@ export const pickups = {
       this._scavengerCall = this.time + SCAVENGER_CALL;
       this._scavengerFlank = this.threat >= RESCUE_THREAT;
     }
-    this.events.push({ type: 'arsenalScatter', x, y, value: dropped, tokens: tokens.length, burned });
+    this._event('arsenalScatter', x, y, dropped);
   },
   _castSalvage(tokens) {
     const p = this.player, home = p.hp > 1 ? p : BERTH, astray = Math.abs(p.x - home.x) > CAST_FROM ? Math.sign(p.x - home.x) : 0;

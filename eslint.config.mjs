@@ -9,6 +9,7 @@ const rules = {
   'no-import-assign': 'error',
   'no-unreachable': 'error',
   'no-self-assign': 'error',
+  eqeqeq: 'error',
 };
 
 export default [

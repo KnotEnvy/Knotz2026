@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, STAGE_BEATS, ACT_TWO_STAGE, actOf, kit as outfit, pilot, quiet as still, sortie } from './support/steady.js';
+import { Game, STAGE_BEATS, actOf, kit as outfit, pilot, quiet as still, sortie } from './support/steady.js';
 
 const quiet = (ship, stage = 1) => Object.assign(still(ship), { stage });
 const kit = (game, loadout) => outfit(game, { escorts: 0, sidewinder: 0, signature: 0, ...loadout });
@@ -254,12 +254,8 @@ test('drills start on the ledger arrival rows; Manta brings its +2 shield (cap 3
     }
 });
 
-test('act fields: game.act, actOf and summary.act', () => {
+test('acts: actOf and summary.act', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(actOf), [1, 1, 1, 2, 2]);
-  const game = sortie();
-  assert.equal(game.act, 1);
-  game.stage = ACT_TWO_STAGE;
-  assert.equal(game.act, 2);
   const lost = sortie();
   lost.player.lives = 1;
   lost.player.hp = 1;
@@ -313,7 +309,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
       for (const [item, at] of Object.entries({ ...SHOWS[stage], ...(ship === 'wraith' ? WRAITH_SHOWS[stage] : {}) })) {
         const got = first[stage]?.[item];
         assert.ok(
-          got != null && at - got >= 0.75,
+          at - got >= 0.75,
           `${ship} sector ${stage}: ${item} collected at ${got?.toFixed(1)} s, the attack it prepares for comes at ${at} s`,
         );
       }
@@ -375,7 +371,7 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   );
   const drill = new Game();
   drill.startDrill(2);
-  assert.deepEqual(drill._actOneRecovery({ recover: true }, []), []);
+  assert.deepEqual(drill._actOneRecovery([]), []);
 });
 
 test('Act I mercy: a short kit meets softer craft and flagships; a ledger kit, drills and Act II never do', () => {

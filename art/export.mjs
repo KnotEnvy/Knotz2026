@@ -10,6 +10,7 @@ import { Packer } from './tools/pack.mjs';
 import { encodePng } from './tools/png.mjs';
 
 const root = resolve(import.meta.dirname, '..'), out = join(root, 'assets/atlas');
+const FOR_THE_TOOLS = new Set(['advance', 'body']);
 const PLACED = ['frames', 'glow', 'waterline', 'terrain', 'bed'];
 
 const { sources, layouts, idle, missing } = await chooseSources();
@@ -22,6 +23,7 @@ async function pointsOf(sheet) {
   const points = {};
   if (!sheet.sliced) return points;
   for (const { name, keys } of await sheet.slices()) {
+    if (FOR_THE_TOOLS.has(name)) continue;
     const spot = ({ bounds: b, pivot: p }) => [Math.floor(b.x + (p ? p.x : b.w / 2)), Math.floor(b.y + (p ? p.y : b.h / 2))];
     const each = sheet.durations.map((_, frame) => spot(keys.filter(k => k.frame <= frame).at(-1) || keys[0]));
     const still = each.every(([x, y]) => x === each[0][0] && y === each[0][1]);

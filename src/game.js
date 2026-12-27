@@ -37,7 +37,8 @@ import { crown } from './sim/bosses/crown.js';
 import { leviathan } from './sim/bosses/leviathan.js';
 import { halcyon } from './sim/bosses/halcyon.js';
 import { sovereign } from './sim/bosses/sovereign.js';
-import { cast } from './sim/cast.js';
+import { boats } from './sim/boats.js';
+import { strays } from './sim/strays.js';
 
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
 
@@ -49,12 +50,6 @@ export class Game {
     this.steady = false;
     this.shipId = 'kestrel';
     this.reset();
-  }
-  get act() {
-    return actOf(this.stage);
-  }
-  get bestScore() {
-    return this.best;
   }
   get progress() {
     return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.min(1, this.stageTime / this.stageGoal[this.stage]);
@@ -103,5 +98,6 @@ Object.assign(
   leviathan,
   halcyon,
   sovereign,
-  cast,
+  boats,
+  strays,
 );

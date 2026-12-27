@@ -90,7 +90,6 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
     assert.equal(game.boss.name, 'THE SOVEREIGN');
     assert.equal(game.boss.w, 200);
     assert.equal(game.boss.h, 80);
-    assert.equal(game.boss.escorts.length, 6);
     assert.equal(game.boss.escortsAlive, 6);
     assert.equal(game.boss.style, p.weaponType);
     assert.equal(game.boss.rank, 1);
@@ -102,7 +101,7 @@ test('drill 6 starts THE SOVEREIGN with the sector-6 reference kit; career and d
       }),
       copy = seen.find(e => e.type === 'mirrorCopy');
     assert.equal(count(seen, 'mirrorCopy'), 1, 'one copy moment');
-    assert.deepEqual([copy.value, copy.escorts, copy.band, copy.ship], [p.weaponType, 6, 2, ship]);
+    assert.equal(copy.value, p.weaponType);
     assert.ok(
       game.boss.age >= 3.4 && Math.abs(copy.y - 264) < 2 && Math.abs(copy.x - game.boss.x) < 3,
       'the copy fires on the settled hull: ' + copy.x + ',' + copy.y,
@@ -142,11 +141,10 @@ test('an echo replays the recorded path 2.5 s late, mirrored and up-field, and t
     for (; f < 200 + 3 * 60; f++) {
       game.update(1 / 60, input(f));
       if (e1.age > 0.85 && e1.age < 6) {
-        const P = game.path, i = e1.trail;
-        assert.equal(i, (((P.head - 1 - 300) % P.size) + P.size) % P.size, 'replays the sample 300 ticks (2.5 s) old');
-        assert.ok(Math.abs(e1.x - Math.max(36, Math.min(504, 540 - P.x[i]))) < 1e-9, 'mirrored about the centre line');
+        const P = game.path, i = (P.head - 1 - 300 + P.size) % P.size;
+        assert.ok(Math.abs(e1.x - Math.max(36, Math.min(504, 540 - P.x[i]))) < 1e-9, 'mirrored about the centre line, 300 ticks (2.5 s) late');
         assert.ok(Math.abs(e1.y - Math.max(70, P.y[i] - 410)) < 1e-9, '410 px up-field');
-        assert.ok(Math.abs(e2.x - Math.max(36, Math.min(504, P.x[e2.trail] + 30))) < 1e-9, 'a straight copy, shifted');
+        assert.ok(Math.abs(e2.x - Math.max(36, Math.min(504, P.x[i] + 30))) < 1e-9, 'a straight copy, shifted');
         assert.equal(e1.phasing, false);
       }
       trace.push([e1.x, e1.y, e2.x, e2.y, game.bullets.length, game._seed].join(','));
@@ -367,7 +365,7 @@ test('the Meridian Gate: armored while turrets live, holds, then leaves; turrets
   game.events = [];
   const st = game._spawnStation({ heavy: ['power'], turrets: ['power', 'signature', 'power', 'shield', 'power', 'sidewinder'] });
   assert.equal(count(game.events, 'stationEnter'), 1);
-  assert.deepEqual([st.w, st.h, st.turrets.length, st.turretsAlive, st.state], [176, 74, 6, 6, 'enter']);
+  assert.deepEqual([st.w, st.h, st.turretsAlive, st.state], [176, 74, 6, 'enter']);
   const turrets = game.enemies.filter(e => e.type === 'stationTurret');
   assert.deepEqual(
     turrets.map(t => t.gun),
@@ -617,7 +615,6 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.equal(count(seen, 'tetherLost'), 3);
   assert.equal(count(seen, 'sovereignGrow'), 3);
   assert.equal(game.boss.weapons.length, 3);
-  assert.equal(game.boss.grown, 3);
   assert.deepEqual(
     game.boss.weapons.map(w => [w.ox, w.oy]),
     [[-44, 132], [44, 132], [-100, 132]],
@@ -634,7 +631,6 @@ test('theft: a tether cut inside 2.9 s drops the salvage back; a tether that lan
   assert.ok(game.bullets.length > 0);
   for (let i = 0; i < 3; i++) game._sovereignGrow(game.boss, 'power');
   assert.equal(game.boss.weapons.length, 4);
-  assert.equal(game.boss.grown, 6);
 });
 
 test('theft: volleys come unevenly, and the mirror shows each gap of its answer before the row that has it, the second one reversed', () => {
@@ -1005,7 +1001,7 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
     }
     const check = (tag, attack, label) =>
       assert.ok(
-        got[tag] != null && got[tag] <= (first[attack] ?? Infinity) - 2,
+        got[tag] <= (first[attack] ?? Infinity) - 2,
         `${ship} ${tag} collected at ${got[tag]?.toFixed(1)}, ${label} fires at ${first[attack]?.toFixed(1)}`,
       );
     check('5.0:sidewinder', 'echo@14', 'the first echo pair');

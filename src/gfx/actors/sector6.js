@@ -75,7 +75,7 @@ actor('satellite', (e, view) => {
 });
 
 actor('station', (e, view) => {
-  const hurt = e.hp < e.maxHp * 0.5 || (e.turrets.length > 2 && e.turretsAlive <= 2);
+  const hurt = e.hp < e.maxHp * 0.5 || e.turretsAlive <= 2;
   const frame = STATION.at(e.age, hurt ? 'damaged' : 'level'), x = view.px(e.x), y = view.px(e.y);
   const flash = e.flash > 0.04 ? struck(e.flash * 2) : 0;
   put(view.air, STATION, frame, x, y, flash);

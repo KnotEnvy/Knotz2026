@@ -292,6 +292,6 @@ def build():
     face = dial_face()
     needles = [dial_needle(k / 32) for k in range(33)]
     ase.write(ART / "ui/panel_wake_dial.aseprite", (DIAL + 3, DIAL + 3), [("face", [face.a] * 33), ("needle", [n.a for n in needles])], [100] * 33,
-              [("sweep", 0, 32)], [("hub", [(0, DIAL // 2, DIAL // 2, 1, 1)], None, None)], SWATCHES)
+              [("sweep", 0, 32)], [], SWATCHES)
     save("panel_lamp", [lamp(False), lamp(True)], states(["off", "on"]))
     save("panel_drum", [drum()])

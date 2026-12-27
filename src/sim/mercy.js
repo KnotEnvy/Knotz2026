@@ -46,7 +46,7 @@ export const mercy = {
     const level = k => k.power + 2 * k.escort + 1.5 * k.sidewinder + 1.5 * k.signature;
     return Math.max(ACT_ONE_MERCY_FLOOR, 1 - ACT_ONE_MERCY_PER_LEVEL * Math.max(0, level(owed) - level(held)));
   },
-  _actOneRecovery(e, pending) {
+  _actOneRecovery(pending) {
     if (this.practiceStage || !ACT_ONE_ENTRY[this.stage]) return [];
     const owed = this._actOneOwed(), held = this._actOneHeld(pending), out = [];
     const order = this.player.shipId === 'wraith' ? ACT_ONE_RECOVER_ORDER_WRAITH : ACT_ONE_RECOVER_ORDER;

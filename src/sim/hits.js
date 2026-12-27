@@ -1,6 +1,5 @@
-import { CHILD_TYPES } from './enemies.js';
+import { CAST, CHILD_TYPES } from './enemies.js';
 import { LOW_THREAT } from './threat.js';
-import { CAST } from './cast.js';
 
 const PLATING = {
   mini: { by: ['braced'], armor: 0 },

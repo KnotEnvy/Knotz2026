@@ -397,20 +397,10 @@ def burn(pal, lit):
     return s
 
 
-def rim(alpha, reach=1):
-    edge = np.zeros(alpha.shape, bool)
-    for dx in range(-reach, reach + 1):
-        for dy in range(-reach, reach + 1):
-            edge |= ~np.roll(alpha, (dy, dx), (0, 1))
-    return alpha & edge
-
-
 def piece(pal, name, f, cut):
     final = colour(f, pal)
     s = Sheet("bosses", name, W, H, pal)
-    body, glow, line = final * (cut & ~f.glow)[..., None], final * (cut & f.glow)[..., None], blank(W, H)
-    line[rim(cut)] = (*pal["umber1"], 255)
-    s.frame({"waterline": line, "hull": body, "glow": glow}, 100)
+    s.frame({"hull": final * (cut & ~f.glow)[..., None], "glow": final * (cut & f.glow)[..., None]}, 100)
     ys, xs = np.nonzero(cut)
     s.point("mass", int(xs.mean()), int(ys.mean()))
     return s

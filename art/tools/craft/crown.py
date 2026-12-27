@@ -7,7 +7,7 @@ from sculpt.canvas import blank
 
 W, H = 157, 193
 PALETTE = ("fleet", "sector3", "squadrons", "bullets")
-ORDER = ("hull", "markings", "finish", "glow")
+ORDER = ("hull", "markings", "finish")
 BAND_IN, BAND_OUT, FOOT = 42.0, 58.0, 55.0
 EYE = (0, 12)
 IRIS_IN, IRIS_OUT = 17.0, 31.0

@@ -843,23 +843,30 @@ def section(name):
     from craft import leviathan_decks as decks
     lit = whole()
     dark = unlit(lit)
-    frames = [crop(dark, name), crop(only_glow(lit), name), crop(only_glow(lit, few), name)]
-    tags = [("intact", 0, 0), ("lights", 1, 1), ("dim", 2, 2)]
+    frames, tags = [], []
+
+    def add(tag, *looks):
+        tags.append((tag, len(frames), len(frames) + len(looks) - 1))
+        frames.extend(crop(look, name) for look in looks)
+
+    add("intact", dark)
+    if name != "bow":
+        add("lights", only_glow(lit))
+    if name != "cross":
+        add("dim", only_glow(lit, few))
     if name == "cross":
-        frames.append(crop(wrecked(unlit(whole("gutted"))), name))
-        tags.append(("wreck", 3, 3))
+        struck, ruin = whole("struck"), whole("gutted")
+        add("wreck", wrecked(unlit(ruin)))
         for side, tag in ((-1, "west"), (1, "east")):
-            tags.append((tag, len(frames), len(frames) + 3))
-            frames += [crop(decks.gunports(dark, side, step), name) for step in (1, 2, 3, 4)]
-        tags += [("struck", 12, 12), ("fewer", 13, 13), ("gutted", 14, 14), ("least", 15, 15)]
-        ruin = whole("gutted")
-        frames += [crop(unlit(whole("struck")), name), crop(only_glow(whole("struck")), name), crop(unlit(ruin), name), crop(only_glow(ruin), name)]
+            add(tag, *(decks.gunports(dark, side, step) for step in (1, 2, 3, 4)))
+        add("struck", unlit(struck))
+        add("fewer", only_glow(struck))
+        add("gutted", unlit(ruin))
+        add("least", only_glow(ruin))
     if name == "fore":
-        frames.append(crop(sheared(dark), name))
-        tags.append(("torn", 3, 3))
+        add("torn", sheared(dark))
     if name == "stern":
-        frames.append(crop(unlit(whole("hurt")), name))
-        tags.append(("hurt", 3, 3))
+        add("hurt", unlit(whole("hurt")))
     save(f"leviathan_{name}", frames, [100] * len(frames), tags, anchor(name))
 
 
