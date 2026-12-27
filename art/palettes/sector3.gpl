@@ -1,0 +1,71 @@
+GIMP Palette
+Name: Storm Atlas sector 3, the Crown
+Columns: 7
+#
+ 13  10  24	basalt 0
+ 27  23  45	basalt 1
+ 46  41  70	basalt 2
+ 73  67 102	basalt 3
+108 103 142	basalt 4
+152 150 186	basalt 5
+204 208 230	basalt 6
+ 14  14  26	iron 0
+ 30  31  48	iron 1
+ 52  54  76	iron 2
+ 82  86 112	iron 3
+126 132 158	iron 4
+184 190 208	iron 5
+ 34  30  50	ashlar 0
+ 64  58  84	ashlar 1
+102  93 120	ashlar 2
+146 134 156	ashlar 3
+188 176 188	ashlar 4
+226 216 214	ashlar 5
+  9  34  50	biolum 0
+ 14  66  82	biolum 1
+ 26 116 126	biolum 2
+ 74 186 180	biolum 3
+176 244 226	biolum 4
+ 11   9  22	abyss 0
+ 17  15  35	abyss 1
+ 27  23  51	abyss 2
+ 40  35  72	abyss 3
+ 22  40  52	kelp 0
+ 36  66  68	kelp 1
+ 58  98  86	kelp 2
+  7  10  18	crag 0
+ 16  23  34	crag 1
+ 27  38  52	crag 2
+ 42  57  73	crag 3
+ 64  83 100	crag 4
+109 133 148	crag 5
+180 203 210	crag 6
+ 13  13  19	hewn 0
+ 27  28  35	hewn 1
+ 45  46  54	hewn 2
+ 69  69  76	hewn 3
+100  97 104	hewn 4
+145 140 135	hewn 5
+207 198 180	hewn 6
+  9  10  18	forged 0
+ 20  22  31	forged 1
+ 35  39  51	forged 2
+ 58  64  78	forged 3
+ 92 102 116	forged 4
+154 166 174	forged 5
+ 22  10  16	scorch 0
+ 44  17  22	scorch 1
+ 81  30  27	scorch 2
+134  51  29	scorch 3
+198  90  34	scorch 4
+245 154  62	scorch 5
+ 90  15  22	magma 0
+160  31  24	magma 1
+222  74  22	magma 2
+251 138  30	magma 3
+255 201  74	magma 4
+255 242 176	magma 5
+  8  20  32	drown 0
+ 14  34  48	drown 1
+ 22  54  69	drown 2
+ 35  80  92	drown 3

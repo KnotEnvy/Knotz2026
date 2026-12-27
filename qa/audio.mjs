@@ -1,159 +1,582 @@
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
-import {chromium} from 'playwright';
-const origin=process.env.GAME_URL||'http://127.0.0.1:4173/';
-const output=new URL('../artifacts/audio/',import.meta.url);await mkdir(output,{recursive:true});
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
-const page=await browser.newPage();const report={origin,auditioned:false,scope:'Engine routing, pause treatment, cues and SFX/ambience recordings with music muted. Staged samples, not completed player runs.',errors:[],warnings:[],samples:[]};
-page.on('pageerror',error=>report.errors.push(error.message));
-page.on('console',message=>{if(message.type()==='warning'&&message.text().includes('[audio]'))report.warnings.push(message.text());});
-try{
- await page.route('**/src/main.js',async route=>{
-  const response=await route.fetch();await route.fulfill({response,body:await response.text()+'\nwindow.__qaSound={game,audio};'});
- });
- await page.goto(origin);await page.locator('#enterHangarButton').click();
- await page.waitForFunction(()=>window.__qaSound?.audio.ready);
- report.directors=await page.evaluate(()=>({music:!!__qaSound.audio.music,soundscape:!!__qaSound.audio.soundscape}));
- report.ui=await page.evaluate(()=>{
-  const a=__qaSound.audio,result={};
-  for(const name of ['focus','select','confirm','back','launch','pause','resume','open','close','tick','skip']){
-   a.lastSound.clear();const before=a.activeVoices;a.ui(name);result[name]=a.activeVoices-before;
+import { spawnSync } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
+import { engine, origin, session } from './session.mjs';
+
+const { browser, report, file, open } = await session('audio', {
+  flags: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output'],
+  firefoxUserPrefs: engine === 'firefox' ? { 'media.autoplay.default': 0 } : undefined,
+  details: { warnings: [] },
+});
+const listen = async hooks => {
+  const page = await open({}, hooks);
+  page.on('console', m => {
+    if (m.text().includes('[audio]')) report.warnings.push(m.text());
+  });
+  return page;
+};
+const blank = async () => {
+  const page = await listen();
+  await page.route('**/blank', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>audio</title>' }));
+  await page.goto(origin + 'blank');
+  return page;
+};
+
+async function record(
+  name,
+  {
+    seconds,
+    ship = 'kestrel',
+    drill = 0,
+    from = 0,
+    levels = [0.8, 0.8, 0.6],
+    only = null,
+    except = null,
+    god = true,
+    level = 0,
+    ending = 0,
+    seed = 0,
+    stage = 0,
+    turn = 0,
+    burst = null,
+    at = 0,
+    wear = [],
+  },
+) {
+  const page = await blank();
+  const result = await page.evaluate(
+    async o => {
+      const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio/engine.js'),
+        { MANIFEST } = await import('/src/audio/manifest.js');
+      if (o.turn)
+        for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) {
+          const m = MANIFEST.music[p];
+          m.order = [...m.order.slice(o.turn), ...m.order.slice(m.loop, o.turn)];
+          m.loop = 0;
+        }
+      const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil((o.seconds + o.ending) * rate), rate),
+        audio = new AudioEngine(), game = new Game(), log = [], plays = [], states = [];
+      audio.setLevels(...o.levels);
+      audio.screen = 'hangar';
+      await audio.attach(ctx, { manualClock: true });
+      audio.setScreen('play');
+      const play = audio.voices.play.bind(audio.voices);
+      audio.voices.play = (cue, now, options = {}) => {
+        const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))),
+          v = play(cue, now, mute ? { ...options, gain: -200 } : options);
+        if (v && mute) v.base = -200;
+        if (v) plays.push([+v.start.toFixed(3), cue]);
+        return v;
+      };
+      game.shipId = o.ship;
+      if (o.drill) game.startDrill(o.drill);
+      else {
+        game.update(0, {});
+        game.update(0, { start: true });
+      }
+      if (o.seed) game._seed = o.seed >>> 0;
+      if (o.stage) {
+        game.stage = o.stage;
+        game.stageTime = o.at;
+      }
+      if (o.level) {
+        game.player.level = o.level;
+        game._syncArsenal();
+      }
+      let tx = 270, ty = 720, peak = 0;
+      const bot = () => {
+        const p = game.player;
+        let gx = 270, gy = 720, near = 300;
+        for (const i of game.pickups) {
+          const d = Math.hypot(i.x - p.x, i.y - p.y);
+          if (!i.dead && i.y > 260 && i.y < 830 && d < near) {
+            near = d;
+            gx = i.x;
+            gy = Math.min(810, i.y);
+          }
+        }
+        if (near === 300) {
+          const e = game.boss || game.enemies.filter(q => q.y > 0 && q.y < 560).sort((a, b) => b.y - a.y)[0];
+          if (e) gx = e.x;
+        }
+        let push = 0;
+        for (const b of game.bullets) {
+          const dx = p.x - b.x, dy = p.y - b.y;
+          if (Math.abs(dx) < 34 && dy > -10 && dy < 130) push += (dx >= 0 ? 1 : -1) * (150 - dy) * 0.35;
+        }
+        tx += (Math.max(50, Math.min(490, gx + push)) - tx) * 0.2;
+        ty += (gy - ty) * 0.12;
+        return {
+          fire: !o.burst || game.time % (o.burst[0] + o.burst[1]) < o.burst[0],
+          pointerActive: true,
+          pointerX: tx,
+          pointerY: ty,
+          roll: Math.floor(game.time * 60) % 660 === 600,
+          bomb: game.boss && Math.floor(game.boss.age * 60) === 840,
+        };
+      };
+      const total = o.seconds + o.ending, chunk = 0.5;
+      let left = Math.round(o.from * 60), done = 0, stage = 0, card = 0;
+      while (left-- > 0) {
+        if (o.god) game.player.invuln = 1;
+        game.update(1 / 60, bot());
+      }
+      const advance = until => {
+        for (; done < Math.round(until * 60); done++) {
+          if (o.god && game.player.hp < 3) game.player.hp = 3;
+          for (const [age, left] of o.wear) if (game.boss?.age > age) game.boss.hp = Math.min(game.boss.hp, Math.max(1, game.boss.maxHp * left));
+          if (stage && game.stage !== stage) card = 144;
+          stage = game.stage;
+          if (card > 0) card--;
+          else game.update(1 / 60, game.mode === 'playing' ? bot() : {});
+          if (!card) for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
+          audio.update(game, 1 / 60);
+          peak = Math.max(peak, audio.voices.live.length);
+          if (done % 30 === 0) states.push([done / 60, audio.state.piece, audio.state.section, audio.state.music]);
+        }
+      };
+      let memory = 0;
+      advance(1 / 60);
+      await audio.settle();
+      advance(chunk * 2);
+      await audio.settle();
+      for (let at = chunk; at < total - chunk; at += chunk)
+        ctx.suspend(at).then(async () => {
+          advance(Math.min(total, at + chunk * 2));
+          await audio.settle();
+          memory = Math.max(memory, audio.bank.bytes);
+          return ctx.resume();
+        });
+      const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1),
+        pcm = new Float32Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) {
+        pcm[2 * i] = l[i];
+        pcm[2 * i + 1] = r[i];
+      }
+      const bytes = new Uint8Array(pcm.buffer), text = [];
+      for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
+      return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
+    },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear },
+  );
+  await page.close();
+  const pcm = Buffer.from(result.pcm, 'base64');
+  delete result.pcm;
+  const f32 = file(name + '.f32'), wav = file(name + '.wav');
+  await writeFile(f32, pcm);
+  spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f32, '-c:a', 'pcm_s24le', wav]);
+  const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr,
+    tail = m.slice(m.lastIndexOf('Summary'));
+  result.lufs = Number(/I:\s+(-?[\d.]+)/.exec(tail)?.[1]);
+  result.range = Number(/LRA:\s+(-?[\d.]+)/.exec(tail)?.[1]);
+  result.peak = Number(/Peak:\s+(-?[\d.]+)/.exec(tail)?.[1]);
+  await writeFile(file(name + '.json'), JSON.stringify(result));
+  return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
+}
+
+const LEGS = {
+  'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 },
+  'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
+  'actbreak-kestrel': {
+    stage: 3,
+    at: 76,
+    from: 34,
+    level: 6,
+    seconds: 40,
+    seed: 305,
+    wear: [[7, 0.65], [14, 0.32], [22, 0]],
+  },
+  'sector4-manta': { stage: 4, ship: 'manta', level: 6, seconds: 80, seed: 212 },
+  'leviathan-wraith': {
+    drill: 4,
+    ship: 'wraith',
+    level: 4,
+    burst: [3, 2],
+    seconds: 66,
+    seed: 38,
+    wear: [[21, 0.65], [39, 0.32]],
+  },
+  'sector5-kestrel': { stage: 5, level: 7, seconds: 76, seed: 1207 },
+  'halcyon-manta': {
+    drill: 5,
+    ship: 'manta',
+    level: 3,
+    burst: [3.5, 2.5],
+    seconds: 62,
+    seed: 64,
+    wear: [[19, 0.65], [36, 0.32]],
+  },
+  'sector6-wraith': { stage: 6, ship: 'wraith', level: 8, seconds: 96, seed: 733 },
+  'sovereign-kestrel': {
+    drill: 6,
+    level: 4,
+    burst: [4, 3],
+    seconds: 94,
+    seed: 19,
+    wear: [[27, 0.65], [41, 0.32]],
+  },
+  'ending-manta': {
+    stage: 6,
+    at: 99,
+    from: 72,
+    ship: 'manta',
+    level: 9,
+    seconds: 36,
+    ending: 78,
+    seed: 27,
+    wear: [[7, 0.65], [14, 0.32], [24, 0]],
+  },
+  sector1: { seconds: 62, ending: 34, seed: 11 },
+  'sector1-late-wraith': { from: 34, ship: 'wraith', seconds: 28, level: 9, seed: 402, turn: 4 },
+  'vesper-manta': { drill: 1, ship: 'manta', level: 2, burst: [3, 3], seconds: 60, seed: 77 },
+  'sector2-manta': { stage: 2, ship: 'manta', level: 4, seconds: 73, ending: 30, seed: 31 },
+  'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 },
+  'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
+};
+const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
+function bandpass(x, lo, hi) {
+  const f = Math.sqrt(lo * hi), w = (2 * Math.PI * f) / 48000, al = Math.sin(w) / ((2 * f) / (hi - lo)), c = -2 * Math.cos(w),
+    n = x.length / 2, out = new Float32Array(n);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const v = (x[2 * i] + x[2 * i + 1]) / 2, y = (al * (v - x2) - c * y1 - (1 - al) * y2) / (1 + al);
+    x2 = x1;
+    x1 = v;
+    y2 = y1;
+    y1 = y;
+    out[i] = y * y;
   }
+  return out;
+}
+function prominence(solo, rest, times, frames = 6) {
+  const bands = BANDS.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
+  for (const t of times) {
+    let best = -99;
+    for (const [s, r] of bands)
+      for (let at = Math.round(t * 48000), k = 0; k < frames; k++, at += 960) {
+        let p = 1e-12, q = 1e-9;
+        for (let i = at; i < at + 1920 && i < s.length; i++) {
+          p += s[i];
+          q += r[i];
+        }
+        best = Math.max(best, 10 * Math.log10(p / q));
+      }
+    values.push(best);
+  }
+  values.sort((a, b) => a - b);
+  return { n: values.length, median: +values[values.length >> 1]?.toFixed(1), low: +values[Math.floor(values.length * 0.1)]?.toFixed(1) };
+}
+
+async function decoding() {
+  const page = await blank();
+  const result = await page.evaluate(async () => {
+    const { MANIFEST } = await import('/src/audio/manifest.js'), { Bank, findStart } = await import('/src/audio/bank.js'),
+      { keysOf } = await import('/src/audio/score.js'), out = [], problems = [];
+    const keys = Object.keys(MANIFEST.files).filter(f => !f.startsWith('music-'));
+    for (const [p, m] of Object.entries(MANIFEST.music))
+      for (const [s, { chunks }] of Object.entries(m.sections)) chunks.forEach((_, c) => keys.push(...keysOf(p, s, c)));
+    for (const rate of [48000, 44100]) {
+      const ctx = new OfflineAudioContext(1, 1, rate), bank = new Bank(ctx, (file, error) => problems.push(file + ' ' + error));
+      for (const file of keys) {
+        const e = await bank.load(file);
+        if (e) out.push({ file, rate, start: e.start, seconds: e.buffer.duration });
+        bank.hold(new Set());
+      }
+    }
+    const seams = [];
+    for (const rate of [48000, 44100])
+      for (const [name, a] of Object.entries(MANIFEST.ambience)) {
+        const ctx = new OfflineAudioContext(1, 1, rate),
+          b = await ctx.decodeAudioData(await (await fetch('/assets/audio/' + a.file + '.mp3')).arrayBuffer()),
+          d = b.getChannelData(0), start = Math.round((findStart(d, rate) + a.at) * rate), n = Math.round(a.seconds * rate);
+        const jump = Math.abs(d[start] - d[start + n - 1]);
+        let usual = 0, drift = 0, energy = 0;
+        for (let i = 1; i < 2000; i++) {
+          usual = Math.max(usual, Math.abs(d[start + i] - d[start + i - 1]));
+          drift += (d[start + i] - d[start + n + i]) ** 2;
+          energy += d[start + i] ** 2;
+        }
+        seams.push({ name, rate, jump, usual, error: 10 * Math.log10(drift / energy) });
+      }
+    return { out, seams, problems };
+  });
+  await page.close();
   return result;
- });
- for(const [name,voices] of Object.entries(report.ui))assert.ok(voices>0,'ui cue '+name+' must sound');
- await page.locator('#launchButton').click();
- const routing=await page.evaluate(async()=>{
-  const {audio:a,game:g}=__qaSound,ctx=a.ctx;
-  const measure=async node=>{
-   const analyser=ctx.createAnalyser();analyser.fftSize=4096;node.connect(analyser);
-   await new Promise(r=>setTimeout(r,450));const data=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(data);node.disconnect(analyser);
-   return Math.sqrt(data.reduce((sum,v)=>sum+v*v,0)/data.length);
-  };
-  a.setLevels(0,0,1);g.stage=2;await new Promise(r=>setTimeout(r,1500));
-  const ambientOnly={master:await measure(a.master),ambient:await measure(a.ambienceBus),music:await measure(a.musicBus),effects:await measure(a.fxBus)};
-  a.setScreen('pause');g.mode='paused';a.update(g,0);await new Promise(r=>setTimeout(r,600));
-  const paused={beds:await measure(a.bedPause),effects:await measure(a.fxGate),filter:a.bedFilter.frequency.value};
-  a.setScreen('play');g.mode='playing';a.update(g,0);
-  a.setLevels(0,1,0);a.update(g,0);await new Promise(r=>setTimeout(r,500));const ambientZero=await measure(a.ambienceBus);
-  a.setLevels(0,0,0);await new Promise(r=>setTimeout(r,500));const allZero=await measure(a.master);
-  return{ambientOnly,paused,ambientZero,allZero};
- });
- assert.ok(routing.ambientOnly.master>.0001,'music/effects 0 must preserve an audible ambient signal');
- assert.ok(routing.ambientOnly.ambient>.0001);
- assert.ok(routing.ambientOnly.music<.00001&&routing.ambientOnly.effects<.00001,'the environment must not leak into the score or effects');
- assert.ok(routing.paused.effects<.00001,'pause silences effects');
- assert.ok(routing.paused.beds>.00001&&routing.paused.filter<1000,'pause keeps the beds, low-passed');
- assert.ok(routing.ambientZero<.00001&&routing.allZero<.00001,'zero controls must silence their routes');
- report.routing=routing;
- if(await page.locator('#resumeButton').isVisible())await page.locator('#resumeButton').click();
- report.flagshipWarning=await page.evaluate(async()=>{
-  const {audio:a,game:g}=__qaSound;a.setLevels(0,.8,.6);g._start();g.player.invuln=999;g._beatIndex=g._laneIndex=99;
-  g.stageTime=g.stageGoal[1]-2.6;await new Promise(r=>setTimeout(r,250));
-  const started=a.longCues.size;a.setScreen('pause');a.update({...g,mode:'paused',events:[]},0);const stopped=a.longCues.size;a.setScreen('play');
-  return{started,stopped};
- });
- assert.equal(report.flagshipWarning.started,1);assert.equal(report.flagshipWarning.stopped,0);
- await page.evaluate(()=>{
-  const a=__qaSound.audio,play=a.playEvent.bind(a);__qaSound.counts={};
-  a.playEvent=(event,game)=>{const counts=__qaSound.counts;counts[event.type]=(counts[event.type]||0)+1;play(event,game);};
- });
- const record=(ms=12000)=>page.evaluate(async(ms)=>{
-   const a=__qaSound.audio,ctx=a.ctx,dest=ctx.createMediaStreamDestination(),meter=ctx.createAnalyser();meter.fftSize=2048;a.master.connect(dest);a.master.connect(meter);
-   const chunks=[],samples=[],data=new Float32Array(meter.fftSize),recorder=new MediaRecorder(dest.stream,{mimeType:'audio/webm;codecs=opus'});
-   recorder.ondataavailable=e=>chunks.push(e.data);const done=new Promise(resolve=>recorder.onstop=resolve);
-   const interval=setInterval(()=>{
-    meter.getFloatTimeDomainData(data);let sum=0,peak=0;for(const value of data){sum+=value*value;peak=Math.max(peak,Math.abs(value));}
-    samples.push({rms:Math.sqrt(sum/data.length),peak,voices:a.activeVoices,combat:a.combatVoices});
-   },30);
-   recorder.start();await new Promise(r=>setTimeout(r,ms));recorder.stop();await done;clearInterval(interval);a.master.disconnect(dest);a.master.disconnect(meter);
-   const bytes=new Uint8Array(await new Blob(chunks).arrayBuffer());let binary='';for(const v of bytes)binary+=String.fromCharCode(v);
-   return{base64:btoa(binary),events:__qaSound.counts,maxPeak:Math.max(...samples.map(s=>s.peak)),rmsDb:20*Math.log10(Math.sqrt(samples.reduce((s,v)=>s+v.rms*v.rms,0)/samples.length)),maxVoices:Math.max(...samples.map(s=>s.voices)),maxCombatVoices:Math.max(...samples.map(s=>s.combat))};
- },ms);
- const recordLegs=process.env.QA_AUDIO_RECORD!=='0';
- for(const [index,ship] of (recordLegs?['kestrel','manta','wraith']:[]).entries()){
-  await page.evaluate(({ship,index})=>{
-   const {game:g,audio:a}=__qaSound;g.shipId=ship;g._start();g.stage=index+1;g._beatIndex=g._laneIndex=99;g.player.invuln=999;g.player.level=3;g.player.power=3;g.player.drones=0;g.player.signature=ship==='wraith'?1:0;g._syncOrbitals();g._syncArsenal();
-   a.setLevels(0,.8,.6);a.lastSound.clear();
-   __qaSound.counts={};
-  },{ship,index});
-  const recording=record();
-  await page.waitForTimeout(1800);await page.keyboard.down('Space');
-  await page.evaluate(()=>{const g=__qaSound.game;for(let i=0;i<4;i++)g._enemy(i%2?'bomber':'scout',220+i*30,300-i*60,{fireAt:99});});
-  await page.waitForTimeout(4000);await page.keyboard.press('x');await page.waitForTimeout(2000);await page.keyboard.press('c');
-  await page.waitForTimeout(1200);await page.evaluate(()=>{const {audio:a,game:g}=__qaSound;a.playEvent({type:'shieldBreak',x:270},g);});
-  const {base64,...metrics}=await recording;await page.keyboard.up('Space');
-  assert.ok(metrics.maxPeak<.95,'sample must not clip');assert.ok(metrics.maxVoices<=96&&metrics.maxCombatVoices<=40,'voice budget holds');
-  assert.ok(metrics.events.shoot>40&&metrics.events.bomb===1&&metrics.events.roll===1,'each clip must actually exercise fire, special and roll');
-  const file=`${ship}-sfx-ambience.webm`;await writeFile(new URL(file,output),Buffer.from(base64,'base64'));
-  report.samples.push({ship,stage:index+1,file,duration:12,timeline:'0–1.8s ambience;1.8s fire/targets;5.8s special;7.8s roll;9s shield-break cue',...metrics});
- }
- if(recordLegs){
-  await page.evaluate(()=>{
-   const {game:g,audio:a}=__qaSound;g.shipId='manta';g.startDrill(4);
-   Object.assign(g.player,{level:48,power:48,escorts:6,sidewinder:16,signature:12,shield:3,maxShield:3,invuln:999});
-   g._syncEscortSlots();g._syncOrbitals();g._syncArsenal();g.threat=g._threatTarget();
-   const boss=g.boss;for(const t of g.enemies.filter(e=>e.type==='hullTurret'))g._killEnemy(t,false,true);
-   boss.age=Math.max(boss.age,6);boss.phase=3;boss.phaseStart=boss.age;boss.broadside=1;g._leviathanEnterPhase(boss);
-   g.pickups.push({id:9e6,x:120,y:600,r:18,type:'power',age:3,vx:0,vy:0,salvage:true,value:4,life:9});
-   a.setLevels(0,.8,.6);a.lastSound.clear();__qaSound.counts={};
+}
+
+const K = [
+  [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585],
+  [1, -2, 1, -1.99004745483398, 0.99007225036621],
+];
+function seconds(x) {
+  let y = Float64Array.from({ length: x.length / 2 }, (_, i) => (x[2 * i] + x[2 * i + 1]) / 2);
+  for (const [b0, b1, b2, a1, a2] of K) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    y = y.map(v => {
+      const o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = v;
+      y2 = y1;
+      y1 = o;
+      return o;
+    });
+  }
+  return Array.from({ length: Math.floor(y.length / 48000) }, (_, k) => {
+    let p = 1e-9;
+    for (let i = k * 48000; i < (k + 1) * 48000; i++) p += y[i] ** 2;
+    return 10 * Math.log10(p / 24000) - 0.691;
   });
-  const recording=record();
-  await page.keyboard.down('Space');
-  for(let i=0;i<8;i++){const key=i%2?'ArrowRight':'ArrowLeft';await page.keyboard.down(key);await page.waitForTimeout(1400);await page.keyboard.up(key);}
-  await page.evaluate(()=>{const g=__qaSound.game;g.player.invuln=999;});
-  const {base64,...metrics}=await recording;await page.keyboard.up('Space');
-  const phase=await page.evaluate(()=>__qaSound.game.boss?.phase??null);
-  assert.equal(phase,3,'the leg stays in LEVIATHAN phase 3');
-  assert.ok(metrics.maxPeak<.95,'sample must not clip');assert.ok(metrics.maxVoices<=96&&metrics.maxCombatVoices<=40,'voice budget holds');
-  assert.ok(metrics.events.shoot>40&&metrics.events.bossShot>0,'the leg must exercise held fire against live boss fire');
-  const file='leviathan-p3-sfx-ambience.webm';await writeFile(new URL(file,output),Buffer.from(base64,'base64'));
-  report.samples.push({ship:'manta',stage:4,drill:4,file,duration:12,timeline:'LEVIATHAN phase 3, maxed kit; fire held; strafing left/right every 1.4 s',...metrics});
- }
- if(recordLegs){
-  await page.evaluate(()=>{
-   const {game:g,audio:a}=__qaSound;g.shipId='kestrel';g.startDrill(5);
-   Object.assign(g.player,{level:43,power:43,escorts:6,sidewinder:12,signature:12,shield:3,maxShield:3,invuln:999});
-   g._syncEscortSlots();g._syncOrbitals();g._syncArsenal();g.threat=g._threatTarget();
-   const boss=g.boss;for(const b of g.enemies.filter(e=>e.type==='foundryBay'))g._killEnemy(b,false,true);
-   boss.age=Math.max(boss.age,6);boss.phase=3;boss.phaseStart=boss.age;boss.hp=Math.floor(boss.maxHp/3)-1;g._halcyonEnterPhase(boss);
-   const update=g.update.bind(g);g.update=(dt,input)=>{update(dt,input);if(g.boss){g.player.invuln=999;g.boss.hp=Math.max(g.boss.hp,g.boss.maxHp*.12);}};
-   __qaSound.restoreUpdate=()=>{g.update=update;};
-   a.setLevels(1,1,1);a.lastSound.clear();__qaSound.counts={};
-   const tap=a.ctx.createAnalyser();tap.fftSize=2048;a.glue.connect(tap);const buf=new Float32Array(tap.fftSize);
-   __qaSound.glue={peak:0,tap};__qaSound.glueTimer=setInterval(()=>{tap.getFloatTimeDomainData(buf);for(const v of buf)__qaSound.glue.peak=Math.max(__qaSound.glue.peak,Math.abs(v));},30);
+}
+function hierarchy(music, effects, from, to) {
+  const m = seconds(music).slice(from, to), e = seconds(effects).slice(from, to),
+    gap = m.map((v, i) => v - e[i]).sort((a, b) => a - b), at = q => +gap[Math.floor(q * (gap.length - 1))].toFixed(1);
+  return { median: at(0.5), low: at(0.1), high: at(0.9), leads: +(gap.filter(v => v > 0).length / gap.length).toFixed(2) };
+}
+
+async function live() {
+  const page = await listen('window.__audio=audio;window.__game=game;');
+  await page.goto(origin);
+  await page.waitForFunction(() => window.__audio);
+  await page.locator('#enterHangarButton').dispatchEvent('click');
+  await page.waitForFunction(() => window.__audio.ready);
+  await page.evaluate(() => __audio.loaded);
+  const result = await page.evaluate(async () => {
+    const a = __audio, ctx = a.ctx, nap = ms => new Promise(r => setTimeout(r, ms));
+    const until = async (what, ready) => {
+      for (const from = performance.now(); !ready(); await nap(20)) if (performance.now() - from > 45000) throw new Error('waited in vain for ' + what);
+    };
+    const pass = seconds => {
+      const to = ctx.currentTime + seconds;
+      return until('the audio clock to pass ' + to.toFixed(2) + ' s', () => ctx.currentTime >= to);
+    };
+    const level = async node => {
+      const m = ctx.createAnalyser();
+      m.fftSize = 32768;
+      node.connect(m);
+      await pass(m.fftSize / ctx.sampleRate + 0.05);
+      const d = new Float32Array(m.fftSize);
+      m.getFloatTimeDomainData(d);
+      node.disconnect(m);
+      return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length);
+    };
+    await until('the title music', () => a.state?.piece === 'title');
+    await pass(0.5);
+    const out = { state: ctx.state, hangar: await level(a.mixer.master) };
+    document.getElementById('launchButton').click();
+    await until('the first sector', () => a.state?.piece === 'sector1' && a.scape.loops.size > 1);
+    await pass(1.5);
+    __game.player.invuln = 999;
+    out.play = await level(a.mixer.master);
+    out.piece = a.state.piece;
+    a.setLevels(0, 0, 0);
+    await pass(0.4);
+    out.zero = await level(a.mixer.master);
+    a.setLevels(0, 0, 1);
+    await pass(0.5);
+    out.ambience = await level(a.mixer.master);
+    out.musicOff = await level(a.mixer.music);
+    a.setLevels(0.8, 0.8, 0.6);
+    a.toggleMute();
+    await pass(0.3);
+    out.muted = await level(a.mixer.master);
+    a.toggleMute();
+    const tone = ctx.createOscillator();
+    tone.connect(a.mixer.bus('player'));
+    tone.start();
+    await pass(0.3);
+    out.openEffects = await level(a.mixer.gate);
+    document.getElementById('pauseButton').click();
+    await until('the pause', () => a.mixer.paused);
+    await pass(0.5);
+    out.screen = a.screen;
+    out.pausedEffects = await level(a.mixer.gate);
+    out.pausedMusic = await level(a.mixer.music);
+    tone.stop();
+    return out;
   });
-  const recording=record(30000);
-  await page.keyboard.down('Space');
-  for(let i=0;i<21;i++){const key=i%2?'ArrowRight':'ArrowLeft';await page.keyboard.down(key);await page.waitForTimeout(1400);await page.keyboard.up(key);}
-  const {base64,...metrics}=await recording;await page.keyboard.up('Space');
-  const p3=await page.evaluate(()=>{
-   const {game:g,audio:a}=__qaSound;clearInterval(__qaSound.glueTimer);a.glue.disconnect(__qaSound.glue.tap);
-   return{phase:g.boss?.phase??null,gluePeak:__qaSound.glue.peak};
-  });
-  assert.equal(p3.phase,3,'the leg stays in HALCYON phase 3');
-  assert.ok(p3.gluePeak<.75,'HALCYON phase 3 peaks under 0.75 before the limiter: '+p3.gluePeak.toFixed(3));
-  assert.ok(metrics.maxPeak<.95,'sample must not clip');assert.ok(metrics.maxVoices<=96&&metrics.maxCombatVoices<=40,'voice budget holds');
-  assert.ok(metrics.events.shoot>40&&metrics.events.laserWarn>0&&metrics.events.empCharge>0,'the leg must exercise held fire, the void lattice and EMP rings');
-  const file='halcyon-p3-sfx-ambience.webm';await writeFile(new URL(file,output),Buffer.from(base64,'base64'));
-  report.samples.push({ship:'kestrel',stage:5,drill:5,file,duration:30,timeline:'HALCYON phase 3, sector-5 reference kit, all levels at full; fire held; strafing left/right every 1.4 s',gluePeak:p3.gluePeak,...metrics});
-  report.empPause=await page.evaluate(async()=>{
-   const {game:g,audio:a}=__qaSound,p=g.player;p.roll=0;
-   g.hazards.push({id:9e6,kind:'emp',x:p.x,y:p.y,r:120,charge:.95,chargeTime:1.2,age:1.15,state:'charge'});
-   await new Promise(r=>setTimeout(r,350));
-   const hum=a.sfx.empHum,started=!!hum&&!hum.stopped,empTime=p.empTime;
-   a.setScreen('pause');a.update({...g,mode:'paused',events:[]},0);
-   const stopped=!!hum?.stopped,cleared=a.sfx.empHum===null;
-   a.setScreen('play');a.update({...g,mode:'playing',events:[]},0);
-   const back=a.sfx.empHum,resumed=!!back&&back!==hum&&!back.stopped&&p.empTime>0;
-   __qaSound.restoreUpdate?.();
-   return{started,empTime,stopped,cleared,resumed};
-  });
-  assert.ok(report.empPause.started&&report.empPause.empTime>0,'an EMP that catches the wing starts the dead hum');
-  assert.ok(report.empPause.stopped&&report.empPause.cleared,'pause cuts the EMP hum');
-  assert.ok(report.empPause.resumed,'resuming with the wing still down brings the hum back');
- }
- assert.deepEqual(report.errors,[]);
- assert.deepEqual(report.warnings,[],'no audio module may be disabled by an exception');
-}finally{await browser.close();await writeFile(new URL(process.env.QA_AUDIO_RECORD==='0'?'routing-report.json':'sfx-report.json',output),JSON.stringify(report,null,2));}
-console.log(JSON.stringify(report,null,2));
+  await page.close();
+  return result;
+}
+
+const db = v => +(20 * Math.log10(Math.max(1e-9, v))).toFixed(1), only = process.argv[2];
+try {
+  if (!only || only === 'check') {
+    const [codec, result] = engine === 'webkit' ? [await decoding(), await live()] : await Promise.all([decoding(), live()]);
+    report.codec = codec;
+    report.engine = result;
+    assert.deepEqual(codec.problems, []);
+    for (const f of codec.out) {
+      const twin = codec.out.find(o => o.file === f.file && o.rate !== f.rate);
+      assert.ok(Math.abs(f.start) < 0.12 && Math.abs(f.start - twin.start) < 0.0001, 'sync pulse in ' + f.file + ': ' + f.start);
+    }
+    for (const s of codec.seams) assert.ok(s.jump < s.usual * 1.5 && s.error < -12, 'loop seam ' + JSON.stringify(s));
+    assert.equal(result.state, 'running');
+    assert.ok(result.hangar > 0.005 && result.play > 0.02 && result.piece === 'sector1');
+    assert.ok(result.zero < 1e-4 && result.muted < 1e-4, 'silence controls');
+    assert.ok(result.ambience > 0.001 && result.musicOff < 1e-4, 'ambience is separate');
+    assert.equal(result.screen, 'pause');
+    assert.ok(result.openEffects > 0.1 && result.pausedEffects < 1e-4 && result.pausedMusic > 0.001, 'pause closes the effects gate and keeps music');
+  }
+  if (!only || only === 'record') {
+    const takes = Object.entries(LEGS), first = LEGS.sector1;
+    const queue = [
+        ...takes,
+        ['sector-music', { ...first, levels: [0.8, 0, 0] }],
+        ['sector-effects', { ...first, levels: [0, 0.8, 0] }],
+        ['sector-ambience', { ...first, levels: [0, 0, 0.6] }],
+      ],
+      all = [];
+    await Promise.all(
+      Array.from({ length: 5 }, async (_, k) => {
+        for (let i = k; i < queue.length; i += 5) all[i] = await record(...queue[i]);
+      }),
+    );
+    report.mixes = Object.fromEntries(
+      [...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [
+        n,
+        { lufs: all[i].lufs, range: all[i].range, peak: all[i].peak, voices: all[i].voices, memory: all[i].memory, mode: all[i].mode },
+      ]),
+    );
+    report.hierarchy = hierarchy(all[takes.length].samples, all[takes.length + 1].samples, 2, 58);
+    assert.ok(report.hierarchy.leads >= 0.6, 'music leads ordinary play');
+    assert.ok(report.hierarchy.low > -9, 'nothing buries the music for long');
+    for (const m of all.slice(0, takes.length)) {
+      assert.ok(m.peak < 0, 'mix stays under full scale');
+      assert.ok(m.voices <= 48);
+      assert.ok(m.memory <= 83, 'decoded audio stays small: ' + m.memory);
+    }
+  }
+  if (only === 'take') {
+    const jobs = process.argv.slice(3).map(a => {
+      const [name, options] = a.split(/=(.*)/s);
+      return [name, JSON.parse(options)];
+    });
+    report.takes = Object.fromEntries(
+      await Promise.all(
+        jobs.map(async ([name, o]) => {
+          const { lufs, range, peak, voices, memory, plays, states } = await record(name, o), counts = {};
+          for (const [, c] of plays) counts[c] = (counts[c] || 0) + 1;
+          return [name, { lufs, range, peak, voices, memory, counts, sections: [...new Set(states.map(x => x[1] + '.' + x[2]))] }];
+        }),
+      ),
+    );
+  }
+  if (!only || only === 'mask') {
+    const first = { seconds: 62, ending: 20 },
+      second = { drill: 2, seconds: 30, seed: 5, ship: 'manta' },
+      groups = {
+        gun: ['gun.'],
+        hits: ['hit.'],
+        'boom.small': ['boom.small'],
+        'boom.medium': ['boom.medium'],
+        'boom.large': ['boom.large', 'boom.huge'],
+        pickups: ['pick.', 'power.up'],
+        squadron: ['squadron'],
+        medal: ['medal'],
+        brush: ['brush'],
+        phase: ['boss.phase'],
+        lane: ['alert.lane'],
+        siren: ['alert.boss'],
+        'enemy fire': ['shot.'],
+        charge: ['alert.lines', 'alert.charge'],
+        furnace: ['aurelia.shot'],
+        'reactor open': ['reactor.open'],
+        'reactor break': ['reactor.break'],
+        crown: ['crown.'],
+        leviathan: ['leviathan.'],
+        halcyon: ['halcyon.'],
+        sovereign: ['sovereign.', 'mirror.'],
+        aim: ['alert.aim'],
+        tells: ['crown.tell', 'crown.seek', 'crown.lock'],
+        dives: ['alert.dive', 'alert.climb', 'alert.flank'],
+        'mid-boss': ['dropforge.'],
+        'mid-boss tell': ['dropforge.tell'],
+        lance: ['crown.seek', 'crown.lock'],
+        volleys: ['shot.volley'],
+        armour: ['plate.crack', 'plate.break'],
+        drain: ['plate.hit'],
+      };
+    const chosen = process.argv[3]?.split(','),
+      pairs = await Promise.all(
+        Object.entries(groups)
+          .filter(([k]) => !chosen || chosen.includes(k))
+          .map(async ([k, list]) => {
+            const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
+              leg =
+                k === 'charge'
+                  ? LEGS['sector6-wraith']
+                  : k === 'aim'
+                    ? LEGS['sovereign-kestrel']
+                    : /tells|lance/.test(k)
+                      ? LEGS['crown-kestrel']
+                      : /armour|drain/.test(k)
+                        ? { drill: 1, level: 6, seconds: 36, seed: 77 }
+                        : k === 'dives'
+                          ? LEGS['sector5-kestrel']
+                          : k.startsWith('mid-boss')
+                            ? { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }
+                            : boss
+                              ? LEGS[boss]
+                              : /reactor|furnace/.test(k)
+                                ? second
+                                : first,
+              [solo, rest] = await Promise.all([
+                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }),
+                record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
+              ]);
+            return [
+              k,
+              prominence(
+                solo.samples,
+                rest.samples,
+                k === 'gun'
+                  ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
+                  : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
+                /^(tells|dives|lance|mid-boss.*)$/.test(k) ? 32 : 6,
+              ),
+            ];
+          }),
+      );
+    report.prominence = Object.fromEntries(pairs);
+    const floor = {
+      gun: -14,
+      hits: -12,
+      'boom.small': -7,
+      'boom.medium': -5,
+      'enemy fire': -9,
+      furnace: -9,
+      medal: -3,
+      drain: -8,
+      crown: -9,
+      leviathan: -9,
+      halcyon: -9,
+      sovereign: -9,
+    };
+    for (const [k, v] of pairs) assert.ok(v.median > (floor[k] ?? 0), k + ' is masked: ' + JSON.stringify(v));
+  }
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.warnings, []);
+} finally {
+  await browser.close();
+  if (report.engine) for (const k of Object.keys(report.engine)) if (typeof report.engine[k] === 'number') report.engine[k] = db(report.engine[k]);
+  await writeFile(
+    file(
+      'report-' + engine + '-' + (only || 'all') + (process.argv[3] && only === 'mask' ? '-' + process.argv[3].replace(/\W+/g, '_') : '') + '.json',
+    ),
+    JSON.stringify(report, null, 2),
+  );
+  console.log(
+    JSON.stringify(
+      {
+        ...report,
+        codec: report.codec && {
+          starts: [...new Set(report.codec.out.map(o => Math.round(o.start * 48000) + '@' + o.rate))].join(', '),
+          count: report.codec.out.length,
+          seams: report.codec.seams,
+        },
+      },
+      null,
+      1,
+    ),
+  );
+}

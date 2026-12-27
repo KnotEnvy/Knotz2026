@@ -1,0 +1,85 @@
+.paper{border-style:solid;border-width:4px 7px 7px 4px;border-image:url(../assets/ui/paper.png) 16 28 28 16 fill stretch}
+.chart{border-style:solid;border-width:12px 15px 15px 12px;border-image:url(../assets/ui/chart.png) 48 60 60 48 fill repeat}
+.tag{border-style:solid;border-width:6px 8px 9px 12px;border-image:url(../assets/ui/tag.png) 24 32 36 48 fill stretch}
+.track{border-style:solid;border-width:2px 4px 2px 4px;border-image:url(../assets/ui/track.png) 8 16 8 16 fill stretch}
+.touch{border-style:solid;border-width:7px 9px 12px 8px;border-image:url(../assets/ui/touch.png) 28 36 48 32 fill stretch}
+.rule-pencil{height:5px;background:url(../assets/ui/rule-pencil.png) 0 0/16px 5px repeat-x}
+.rule-double{height:5px;background:url(../assets/ui/rule-double.png) 0 0/16px 5px repeat-x}
+.fill{height:7px;background:url(../assets/ui/fill.png) 0 0/16px 7px repeat-x}
+.plate-kestrel-wide{width:144px;height:121px;margin:-56px 0 0 -69px;background:url(../assets/ui/plate-kestrel-wide.png) 0 0/144px 121px}
+.plate-kestrel-phone{width:93px;height:78px;margin:-36px 0 0 -45px;background:url(../assets/ui/plate-kestrel-phone.png) 0 0/93px 78px}
+.plate-manta-wide{width:153px;height:119px;margin:-55px 0 0 -77px;background:url(../assets/ui/plate-manta-wide.png) 0 0/153px 119px}
+.plate-manta-phone{width:98px;height:77px;margin:-36px 0 0 -49px;background:url(../assets/ui/plate-manta-phone.png) 0 0/98px 77px}
+.plate-wraith-wide{width:150px;height:124px;margin:-57px 0 0 -67px;background:url(../assets/ui/plate-wraith-wide.png) 0 0/150px 124px}
+.plate-wraith-phone{width:96px;height:80px;margin:-37px 0 0 -43px;background:url(../assets/ui/plate-wraith-phone.png) 0 0/96px 80px}
+.cursor{width:8px;height:9px;background:url(../assets/ui/cursor.png) 0 0/16px 9px;animation:cursor 0.6s steps(2) infinite}
+@keyframes cursor{to{background-position-x:-16px}}
+@keyframes badge-focus{to{background-position-x:-60px}}
+.art{display:block;flex:none;background:url(../assets/ui/kit.png) 0 0/256px 648px no-repeat}
+.figure-flying{width:233px;height:74px;background-position:0px 0px}
+.grade-s{width:68px;height:68px;background-position:0px -76px}
+.grade-a{width:68px;height:68px;background-position:-70px -76px}
+.grade-b{width:68px;height:68px;background-position:-140px -76px}
+.grade-c{width:68px;height:68px;background-position:0px -146px}
+.grade-d{width:68px;height:68px;background-position:-70px -146px}
+.figure-wake{width:233px;height:62px;background-position:0px -216px}
+.arms-kestrel-guns{width:74px;height:58px;background-position:0px -280px}
+.arms-kestrel-signature{width:74px;height:58px;background-position:-76px -280px}
+.arms-kestrel-special{width:74px;height:58px;background-position:-152px -280px}
+.arms-manta-guns{width:74px;height:58px;background-position:0px -340px}
+.arms-manta-signature{width:74px;height:58px;background-position:-76px -340px}
+.arms-manta-special{width:74px;height:58px;background-position:-152px -340px}
+.arms-wraith-guns{width:74px;height:58px;background-position:0px -400px}
+.arms-wraith-signature{width:74px;height:58px;background-position:-76px -400px}
+.arms-wraith-special{width:74px;height:58px;background-position:-152px -400px}
+.stamp-cleared{width:93px;height:30px;background-position:0px -460px}
+.stamp-paused{width:81px;height:30px;background-position:-95px -460px}
+.stamp-new-record{width:132px;height:29px;background-position:0px -492px}
+.stamp-lost{width:57px;height:29px;background-position:-134px -492px}
+.badge-kestrel{width:29px;height:29px;background-position:-193px -492px}
+.badge-manta{width:29px;height:29px;background-position:-224px -492px}
+.badge-wraith{width:29px;height:29px;background-position:0px -523px}
+.badge-vesper-met{width:25px;height:25px;background-position:-31px -523px}
+.badge-vesper-locked{width:25px;height:25px;background-position:-58px -523px}
+.badge-aurelia-met{width:25px;height:25px;background-position:-85px -523px}
+.badge-aurelia-locked{width:25px;height:25px;background-position:-112px -523px}
+.badge-crown-met{width:25px;height:25px;background-position:-139px -523px}
+.badge-crown-locked{width:25px;height:25px;background-position:-166px -523px}
+.badge-leviathan-met{width:25px;height:25px;background-position:-193px -523px}
+.badge-leviathan-locked{width:25px;height:25px;background-position:-220px -523px}
+.badge-halcyon-met{width:25px;height:25px;background-position:0px -554px}
+.badge-halcyon-locked{width:25px;height:25px;background-position:-27px -554px}
+.badge-sovereign-met{width:25px;height:25px;background-position:-54px -554px}
+.badge-sovereign-locked{width:25px;height:25px;background-position:-81px -554px}
+.logo-dark{width:150px;height:20px;background-position:0px -581px}
+.pickup-power{width:15px;height:18px;background-position:-152px -581px}
+.pickup-escort{width:15px;height:18px;background-position:-169px -581px}
+.pickup-sidewinder{width:15px;height:18px;background-position:-186px -581px}
+.pickup-signature{width:15px;height:18px;background-position:-203px -581px}
+.pickup-shield{width:15px;height:18px;background-position:-220px -581px}
+.pickup-reflector{width:15px;height:18px;background-position:-237px -581px}
+.pad-a{width:23px;height:17px;background-position:0px -603px}
+.pad-b{width:23px;height:17px;background-position:-25px -603px}
+.pad-x{width:23px;height:17px;background-position:-50px -603px}
+.pad-stick{width:23px;height:17px;background-position:-75px -603px}
+.pad-lb{width:23px;height:17px;background-position:-100px -603px}
+.pad-menu{width:23px;height:17px;background-position:-125px -603px}
+.clip{width:44px;height:16px;background-position:-150px -603px}
+.knob-rest{width:11px;height:15px;background-position:-196px -603px}
+.knob-focus{width:11px;height:15px;background-position:-209px -603px}
+.switch-off{width:26px;height:14px;background-position:-222px -603px}
+.switch-on{width:26px;height:14px;background-position:0px -622px}
+.switch-off-focus{width:26px;height:14px;background-position:-28px -622px}
+.switch-on-focus{width:26px;height:14px;background-position:-56px -622px}
+.icon-focus{width:19px;height:14px;background-position:-84px -622px}
+.icon-roll{width:18px;height:14px;background-position:-105px -622px}
+.icon-nova{width:18px;height:14px;background-position:-125px -622px}
+.icon-barrier{width:18px;height:14px;background-position:-145px -622px}
+.icon-storm{width:18px;height:14px;background-position:-165px -622px}
+.icon-pause{width:18px;height:14px;background-position:-185px -622px}
+.ribbon-gold{width:23px;height:10px;background-position:-205px -622px}
+.ribbon-teal{width:23px;height:10px;background-position:-230px -622px}
+.ribbon-paper{width:23px;height:10px;background-position:0px -638px}
+.ribbon-hot{width:23px;height:10px;background-position:-25px -638px}
+.pip-full{width:8px;height:7px;background-position:-50px -638px}
+.pip-empty{width:8px;height:7px;background-position:-60px -638px}

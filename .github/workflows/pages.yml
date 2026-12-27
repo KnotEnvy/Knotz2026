@@ -35,20 +35,24 @@ jobs:
         run: npm ci
       - name: Install browser
         run: npx playwright install --with-deps chromium
+      - name: Install ffmpeg for the sound checks
+        run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Check JavaScript syntax
         run: |
-          for file in src/*.js scripts/*.mjs server.mjs; do
+          for file in $(find src scripts art -name '*.js' -o -name '*.mjs') server.mjs; do
             node --check "$file"
           done
+      - name: Check for undefined and unused names
+        run: npm run lint
       - name: Run game and audio tests
         run: npm test
       - name: Build public game
         run: npm run build
       - name: Smoke-test the public build
         run: |
-          PORT=4176 node scripts/preview.mjs &
+          PORT=4176 node server.mjs dist &
           GAME_URL=http://127.0.0.1:4176/ npm run qa
-          GAME_URL=http://127.0.0.1:4176/ QA_AUDIO_RECORD=0 npm run qa:audio
+          GAME_URL=http://127.0.0.1:4176/ npm run qa:audio
           GAME_URL=http://127.0.0.1:4176/ npm run qa:career
           GAME_URL=http://127.0.0.1:4176/ npm run qa:reactors
           GAME_URL=http://127.0.0.1:4176/ npm run qa:lance

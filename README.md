@@ -7,7 +7,7 @@ An original vertical arcade shooter from Hacktivate Nation Studios, playable in 
 - **Act I / Operation Long Meridian:** the Shallows, the Storm Wall and the Crown.
 - **Act II / Iron Monsoon:** LEVIATHAN in the typhoon, HALCYON above the clouds at SKYFORGE, and THE SOVEREIGN at the edge of space in ZERO MERIDIAN.
 
-Your arsenal builds as you collect power, escorts, missiles and shields. Taking a hit scatters it as salvage you can sweep back up. Graze bullets to charge WAKE, then roll to turn them into score.
+Your arsenal builds as you collect power, escorts, sidewinders and shields. Taking a hit scatters it as salvage you can sweep back up. Graze bullets to charge WAKE, then roll to turn them into score.
 
 ## Controls
 
@@ -18,11 +18,13 @@ Your arsenal builds as you collect power, escorts, missiles and shields. Taking 
 | Focus | Shift | FOCUS button | Left trigger / bumper |
 | Ship special | X | NOVA / BARRIER / STORM button | B |
 | Barrel roll | C | ROLL button | X |
-| Pause / resume | P / Esc / Enter | Pause / resume button | Start |
-| Open hangar / launch | Enter / Space | On-screen buttons | A / Start |
-| Select aircraft | Arrows / WASD in hangar | Tap an aircraft card | Left stick / D-pad |
+| Pause / resume | P / Esc | PAUSE button | Start |
+| Choose in menus | Enter / Space | Tap | A |
+| Back | Esc | On-screen buttons | B |
+| Move in menus | Arrows / WASD / Tab | Tap | Left stick / D-pad |
+| Sound on / off | M | Options or pause | Options or pause |
 
-Sound starts on your first input, since browsers block audio until then. The SOUND button mutes it. The field manual has music, effects and ambience levels, continuous fire, reduced effects and a precision hitbox marker.
+Sound starts on your first input, since browsers block audio until then. M mutes it. OPTIONS has music, effects and weather levels, continuous fire, a hitbox marker and reduced effects. MANUAL explains the rules in four short pages.
 
 ## Drills and career
 
@@ -36,10 +38,22 @@ Requires Node.js 20.11 or newer.
 npm run dev            # play at http://127.0.0.1:4173/
 npm test               # game and audio tests
 npm run build          # public build in dist/
-PORT=4176 npm run preview
+npm run preview        # serve dist/ (PORT and BASE_PATH apply to both servers)
+npm run art            # pack the .aseprite drawings into assets/
+npm run replay:update  # record the replays again after a deliberate change of play
 ```
 
-Browser checks need `npm ci` and `npx playwright install chromium`, then `npm run qa` (also `qa:audio`, `qa:career`, `qa:reactors`, `qa:lance`).
+Browser checks run against a server that is already up, at `GAME_URL` (port 4173 by default). They need `npm ci` and `npx playwright install chromium`, then `npm run qa` (also `qa:audio`, `qa:career`, `qa:reactors`, `qa:lance`).
+
+| Folder | What is in it |
+| --- | --- |
+| `src/sim` | The rules: one `Game`, stepped at 120 Hz, with no drawing or sound |
+| `src/gfx` | Drawing in WebGL 2 from what the simulation holds |
+| `src/audio` | Music, effects and weather, driven by the simulation's events |
+| `src/ui` | Menus, instruments and settings |
+| `art` | Pixel art sources, their builders and the sound renderer |
+| `assets` | What the game loads, written by the tools in `art` |
+| `test`, `qa` | Tests in Node, checks in a browser |
 
 Pushes to `main` are tested and deployed to GitHub Pages by `.github/workflows/pages.yml`.
 

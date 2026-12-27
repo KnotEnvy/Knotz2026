@@ -1,522 +1,1487 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AudioEngine } from '../src/audio.js';
-import { PRIORITY_EVENTS } from '../src/sfx.js';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { MANIFEST } from '../src/audio/manifest.js';
+import { interludeAfter } from '../src/sim/constants.js';
+import { sectorAt } from '../src/campaign.js';
+import { STAGES } from '../src/campaign.js';
 
-class MockParam {
-  constructor(value = 0) { this.value = value; }
-  setTargetAtTime(value) { this.value = value; }
-  setValueAtTime(value) { this.value = value; }
-  linearRampToValueAtTime(value) { this.value = value; }
-  exponentialRampToValueAtTime(value) { this.value = value; }
-  setValueCurveAtTime(values) { this.value = values[values.length - 1]; }
-  cancelScheduledValues() {}
-  cancelAndHoldAtTime() {}
-}
-class MockNode {
-  constructor(ctx, kind) {
-    this.ctx = ctx; this.kind = kind; this.connections = [];
-    for (const name of ['gain', 'frequency', 'Q', 'pan', 'detune', 'playbackRate', 'delayTime', 'offset']) this[name] = new MockParam(name === 'gain' ? 1 : 0);
-    ctx.nodes.push(this);
+const root = resolve(import.meta.dirname, '..'), RATE = 48000;
+const names = Object.keys(MANIFEST.files), fetched = [];
+globalThis.fetch = async url => {
+  const file = String(url).split('/').at(-1).replace('.mp3', '');
+  fetched.push(file);
+  return { ok: true, arrayBuffer: async () => new Uint8Array(MANIFEST.files[file].bytes).fill(names.indexOf(file)).buffer };
+};
+const { AudioEngine } = await import('../src/audio/engine.js');
+const { CUES } = await import('../src/audio/cues.js');
+const { HANDLERS, PRIORITY } = await import('../src/audio/handlers.js');
+const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');
+const { SECTORS, filesFor, keysOf } = await import('../src/audio/score.js');
+const { findStart } = await import('../src/audio/bank.js');
+const { criesAt } = await import('../src/audio/flocks.js');
+const { arrange } = await import('../src/gfx/core/atlas.js');
+const listen = e => {
+  const heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, ...rest) {
+    const v = play.call(this, name, ...rest);
+    if (v) heard.push(name);
+    return v;
+  };
+  return { heard, count: n => heard.filter(x => x === n).length };
+};
+
+class Param {
+  constructor(value) {
+    this.value = value;
+    this.calls = [];
   }
-  connect(target) { this.connections.push(target); return target; }
-  disconnect() { this.connections = []; }
+  setTargetAtTime(value, t, tc) {
+    assert.ok(Number.isFinite(value) && Number.isFinite(t) && tc > 0);
+    this.value = value;
+    this.calls.push({ value, t });
+  }
+  setValueAtTime(value, t) {
+    assert.ok(Number.isFinite(value) && t >= 0);
+    this.value = this.set = value;
+  }
+  linearRampToValueAtTime(value, t) {
+    assert.ok(Number.isFinite(value) && t >= 0);
+    this.value = value;
+  }
 }
-class MockSource extends MockNode {
-  constructor(ctx, kind) { super(ctx, kind); this.started = false; this.stopped = false; }
-  start() { this.started = true; }
-  stop() { this.stopped = true; }
-  setPeriodicWave(wave) { this.wave = wave; }
+class Node {
+  constructor(ctx, kind, params = {}) {
+    this.ctx = ctx;
+    this.kind = kind;
+    this.outs = new Set();
+    for (const [k, v] of Object.entries(params)) this[k] = new Param(v);
+  }
+  connect(to) {
+    assert.ok(to);
+    this.outs.add(to);
+    return to;
+  }
+  disconnect() {
+    this.outs.clear();
+  }
 }
-class MockAudioContext {
+class Source extends Node {
+  start(at, offset = 0, length) {
+    assert.ok(at >= this.ctx.currentTime - 1e-6, 'never scheduled in the past');
+    assert.ok(offset >= 0 && (length === undefined || length > 0));
+    Object.assign(this, { at, offset, length });
+    this.ctx.started.push(this);
+  }
+  stop(at) {
+    this.stopAt = at;
+  }
+}
+class Context {
   constructor() {
-    this.currentTime = 12; this.sampleRate = 64; this.destination = { kind: 'destination', connections: [] };
-    this.state = 'suspended'; this.closeCount = 0; this.nodes = []; this.oscillators = []; this.sources = [];
+    this.currentTime = 0;
+    this.sampleRate = RATE;
+    this.state = 'suspended';
+    this.destination = new Node(this, 'destination');
+    this.started = [];
+    this.resumes = 0;
+    Context.made.push(this);
   }
-  createGain() { return new MockNode(this, 'gain'); }
-  createBiquadFilter() { const n = new MockNode(this, 'filter'); n.type = 'lowpass'; return n; }
-  createStereoPanner() { return new MockNode(this, 'panner'); }
-  createWaveShaper() { return new MockNode(this, 'shaper'); }
-  createConvolver() { return new MockNode(this, 'convolver'); }
-  createDelay() { return new MockNode(this, 'delay'); }
-  createAnalyser() { return new MockNode(this, 'analyser'); }
-  createConstantSource() { return new MockSource(this, 'constant'); }
+  static made = [];
+  createGain() {
+    return new Node(this, 'gain', { gain: 1 });
+  }
+  createStereoPanner() {
+    return new Node(this, 'pan', { pan: 0 });
+  }
+  createBiquadFilter() {
+    return new Node(this, 'filter', { frequency: 350, Q: 1, gain: 0 });
+  }
+  createChannelSplitter() {
+    return new Node(this, 'splitter', {});
+  }
+  createChannelMerger() {
+    return new Node(this, 'merger', {});
+  }
+  createWaveShaper() {
+    return new Node(this, 'shaper', {});
+  }
   createDynamicsCompressor() {
-    const n = new MockNode(this, 'compressor');
-    for (const name of ['threshold', 'knee', 'ratio', 'attack', 'release']) n[name] = new MockParam();
-    return n;
+    return new Node(this, 'compressor', { threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 });
   }
-  createPeriodicWave() { return { kind: 'wave' }; }
-  createBuffer(channels, length, sampleRate) {
-    const data = Array.from({ length: channels }, () => new Float32Array(length));
-    return { numberOfChannels: channels, length, sampleRate, duration: length / sampleRate, getChannelData: c => data[c] };
+  createBufferSource() {
+    return new Source(this, 'source', { playbackRate: 1 });
   }
-  createBufferSource() { const s = new MockSource(this, 'buffer'); this.sources.push(s); return s; }
-  createOscillator() { const o = new MockSource(this, 'oscillator'); this.oscillators.push(o); this.lastOscillator = o; return o; }
-  async resume() { this.state = 'running'; }
-  async suspend() { this.state = 'suspended'; }
-  async close() { this.closeCount++; this.state = 'closed'; }
-}
-
-async function withAudioContext(Context, run) {
-  const previous = globalThis.AudioContext, previousWebkit = globalThis.webkitAudioContext;
-  globalThis.AudioContext = Context;
-  delete globalThis.webkitAudioContext;
-  try { await run(); }
-  finally {
-    if (previous === undefined) delete globalThis.AudioContext; else globalThis.AudioContext = previous;
-    if (previousWebkit === undefined) delete globalThis.webkitAudioContext; else globalThis.webkitAudioContext = previousWebkit;
+  decodeAudioData(data) {
+    const file = names[new Uint8Array(data)[0]];
+    return Promise.resolve({
+      file,
+      sampleRate: 8000,
+      numberOfChannels: 2,
+      length: Math.round(data.byteLength),
+      duration: 999,
+      getChannelData: () => silence,
+    });
   }
-}
-async function unlocked(run, Context = MockAudioContext) {
-  await withAudioContext(Context, async () => {
-    const engine = new AudioEngine();
-    await engine.unlock();
-    assert.equal(engine.ready, true);
-    engine.music = null; engine.soundscape = null;
-    await run(engine, engine.ctx);
-  });
-}
-function reaches(node, target, depth = 0) {
-  if (node === target) return true;
-  if (!node || depth > 12) return false;
-  return (node.connections || []).some(next => reaches(next, target, depth + 1));
-}
-function endVoices(ctx) {
-  for (const source of [...ctx.oscillators, ...ctx.sources]) {
-    if (!source.ended && source.onended) { source.ended = true; source.onended(); }
+  async resume() {
+    this.resumes++;
+    if (this.refuse) throw new Error('not allowed');
+    this.state = 'running';
+  }
+  async suspend() {
+    this.state = 'suspended';
   }
 }
-function sourcesDuring(ctx, run) {
-  const before = new Set([...ctx.oscillators, ...ctx.sources]);
-  run();
-  return [...ctx.oscillators, ...ctx.sources].filter(source => !before.has(source));
-}
-const playingGame = (extra = {}) => ({ mode: 'playing', stage: 1, time: 10, stageTime: 10, stageGoal: [0, 62, 73, 82],
-  player: { x: 270, y: 700, hp: 4, maxHp: 4, weaponType: 'spread', level: 2, shipId: 'kestrel' }, enemies: [], bullets: [], events: [], ...extra });
-
-test('update preserves priority order and the 12 and 34 event limits', async () => {
-  await unlocked(engine => {
-    const played = [];
-    engine.playEvent = event => played.push(event.type);
-    const regular = Array.from({ length: 40 }, (_, index) => ({ type: 'regular-' + index }));
-    const priority = ['playerHit', 'lifeLost', 'bomb', 'shieldBreak', 'shieldRestore', 'powerUp',
-      'wakeRoll', 'wakeReady', 'wakeConvert', 'bossDown', 'bossPhase', 'bossEnter'].map(type => ({ type }));
-    for (const event of priority) assert.ok(PRIORITY_EVENTS.has(event.type));
-    engine.update({ mode: 'title', stage: 1, events: [...regular, ...priority] }, 1 / 60);
-    assert.deepEqual(played.slice(0, 12), priority.map(event => event.type), 'priority events play first, in order');
-    assert.equal(played.length, 34, 'at most 34 event plays per update');
-    assert.deepEqual(played.slice(12), regular.slice(0, 22).map(event => event.type));
-  });
+const silence = new Float32Array(1500),
+  player = extra => ({ x: 270, y: 700, vx: 0, vy: 0, hp: 3, shipId: 'kestrel', level: 1, ...extra });
+const field = extra => ({
+  mode: 'playing',
+  time: 5,
+  stage: 1,
+  stageTime: 5,
+  stageGoal: [0, 60, 60, 60, 60, 60, 60],
+  _transition: 0,
+  player: player(),
+  enemies: [],
+  bullets: [],
+  pickups: [],
+  events: [],
+  boss: null,
+  ...extra,
 });
-
-test('the same event batch is never dispatched twice', async () => {
-  await unlocked(engine => {
-    const played = [];
-    engine.playEvent = event => played.push(event.type);
-    const game = { mode: 'victory', stage: 3, events: [{ type: 'victory' }] };
-    engine.update(game, 1 / 60); engine.setScreen('end'); engine.update(game, 0); engine.update(game, 0);
-    assert.deepEqual(played, ['victory']);
-    game.events = [{ type: 'gameover' }]; game.mode = 'gameover'; engine.update(game, 0);
-    assert.deepEqual(played, ['victory', 'gameover'], 'a new simulation batch still dispatches');
-  });
-});
-
-test('failed initial resume closes and clears its context so a muted retry can succeed', async () => {
-  const contexts = [];
-  class RetryContext extends MockAudioContext {
-    constructor() { super(); contexts.push(this); }
-    async resume() { if (contexts.length === 1) throw new Error('resume rejected'); this.state = 'running'; }
-  }
-  await withAudioContext(RetryContext, async () => {
-    const engine = new AudioEngine();
-    engine.setMuted(true);
-    await engine.unlock();
-    assert.equal(contexts.length, 1);
-    assert.equal(contexts[0].closeCount, 1, 'failed context closes exactly once');
-    assert.equal(engine.ready, false);
-    for (const key of ['ctx', 'master', 'musicBus', 'ambienceBus', 'fxBus', 'combatBus', 'alertBus', 'uiBus', 'spaceSend', 'music', 'soundscape', 'sfx']) {
-      assert.equal(engine[key], null, key + ' must be cleared');
+async function engine({ screen = 'play', stage = 1 } = {}) {
+  const audio = new AudioEngine(), ctx = new Context();
+  ctx.state = 'running';
+  audio.screen = screen;
+  audio.game = field({ stage });
+  await audio.attach(ctx);
+  audio.update(audio.game, 0);
+  await audio.settle();
+  const names = () => audio.voices.live.map(v => v.name);
+  const run = async (game, seconds) => {
+    for (let i = 0; i < seconds * 4; i++) {
+      step(game, 0.25);
+      await audio.settle();
     }
-    assert.deepEqual(engine.noise, {});
-    assert.deepEqual(engine.waves, {});
-    assert.equal(engine.muted, true, 'failed unlock preserves the mute choice');
-    await engine.unlock();
-    assert.equal(contexts.length, 2, 'a later gesture creates a fresh context');
-    assert.equal(contexts[1].closeCount, 0);
-    assert.equal(engine.ready, true);
-    assert.strictEqual(engine.ctx, contexts[1]);
-    assert.equal(engine.master.gain.value, 0, 'the retry keeps the master silent while muted');
-  });
-});
-
-test('concurrent unlock calls share one context until resume settles', async () => {
-  let finishResume;
-  const contexts = [];
-  class PendingContext extends MockAudioContext {
-    constructor() { super(); contexts.push(this); }
-    resume() { return new Promise(resolve => { finishResume = () => { this.state = 'running'; resolve(); }; }); }
-  }
-  await withAudioContext(PendingContext, async () => {
-    const engine = new AudioEngine();
-    const first = engine.unlock(), second = engine.unlock();
-    assert.strictEqual(first, second, 'callers receive the same pending promise');
-    assert.equal(contexts.length, 1, 'concurrent gestures do not create overlapping contexts');
-    assert.equal(engine.ready, false);
-    engine.ui('confirm');
-    finishResume();
-    await Promise.all([first, second]);
-    assert.equal(engine.ready, true);
-    assert.strictEqual(engine.ctx, contexts[0]);
-    assert.ok(contexts[0].oscillators.length > 0, 'a UI cue requested during the unlock gesture plays once ready');
-  });
-});
-
-test('a failed resumed context resets voices and state and isolates late callbacks', async () => {
-  const contexts = [];
-  class RecoveringContext extends MockAudioContext {
-    constructor() { super(); contexts.push(this); this.rejectResume = false; }
-    async resume() { if (this.rejectResume) throw new Error('resume rejected'); this.state = 'running'; }
-  }
-  await withAudioContext(RecoveringContext, async () => {
-    const engine = new AudioEngine();
-    await engine.unlock();
-    const old = contexts[0];
-    engine.sfx.osc({ dur: 0.1, freq: 440, vol: 0.1 });
-    const oldOscillator = old.lastOscillator;
-    engine.lastSound.set('old-cue', old.currentTime);
-    engine.duck('beds', 0.3, 1, 1);
-    engine.update(playingGame({ stageTime: 60 }), 1 / 60);
-    assert.equal(engine.activeVoices > 0, true);
-    old.state = 'suspended'; old.rejectResume = true;
-    await engine.unlock();
-    assert.equal(old.closeCount, 1);
-    assert.equal(engine.ready, false);
-    assert.equal(engine.lastSound.size, 0);
-    assert.equal(engine.activeVoices, 0);
-    assert.equal(engine.combatVoices, 0);
-    assert.equal(engine.ducks.beds.floor, 1);
-    assert.equal(engine.longCues.size, 0);
-    assert.equal(engine.cues.warning, false);
-    await engine.unlock();
-    assert.equal(contexts.length, 2);
-    engine.sfx.osc({ dur: 0.1, freq: 660, vol: 0.1 });
-    assert.equal(engine.activeVoices, 1);
-    oldOscillator.onended();
-    assert.equal(engine.activeVoices, 1, 'an old context callback cannot change the new voice count');
-  });
-});
-
-test('mixer routes every bus through the glue and limiter to the destination', async () => {
-  await unlocked((engine, ctx) => {
-    for (const bus of ['combatBus', 'alertBus', 'fxBus', 'uiBus', 'musicBus', 'ambienceBus', 'spaceReturn']) {
-      assert.ok(reaches(engine[bus], engine.glue), bus + ' reaches the glue compressor');
-    }
-    assert.ok(reaches(engine.glue, ctx.destination));
-    assert.ok(reaches(engine.combatBus, engine.combatDuck) && reaches(engine.combatDuck, engine.fxBus));
-    assert.ok(!reaches(engine.alertBus, engine.combatDuck), 'warnings bypass the combat duck');
-    assert.ok(reaches(engine.musicBus, engine.bedDuck) && reaches(engine.ambienceBus, engine.bedDuck));
-    assert.ok(!reaches(engine.uiBus, engine.fxGate), 'interface cues are not gated by pause');
-  });
-});
-
-test('ambience survives music and effects at zero; mute silences the master', async () => {
-  await unlocked(engine => {
-    engine.setLevels(0, 0, 1);
-    engine.update(playingGame({ stage: 2 }), 1 / 60);
-    assert.equal(engine.musicBus.gain.value, 0);
-    assert.equal(engine.fxBus.gain.value, 0);
-    assert.equal(engine.uiBus.gain.value, 0);
-    assert.equal(engine.ambienceBus.gain.value, 1);
-    assert.ok(engine.master.gain.value > 0);
-    const voices = engine.activeVoices;
-    engine.playEvent({ type: 'shoot', x: 270 }, playingGame());
-    assert.equal(engine.activeVoices, voices, 'effects at zero allocate no inaudible voices');
-    engine.toggleMute();
-    assert.equal(engine.master.gain.value, 0);
-    engine.toggleMute();
-    assert.ok(engine.master.gain.value > 0);
-  });
-});
-
-test('pause silences effects and sinks the score and ambience behind a low-pass', async () => {
-  await unlocked(engine => {
-    const game = playingGame();
-    engine.setScreen('play'); engine.update(game, 1 / 60);
-    assert.equal(engine.fxGate.gain.value, 1);
-    assert.ok(engine.bedFilter.frequency.value > 15000);
-    game.mode = 'paused'; engine.setScreen('pause'); engine.update(game, 0);
-    assert.equal(engine.fxGate.gain.value, 0, 'effects stop');
-    assert.ok(engine.bedFilter.frequency.value < 1000, 'beds are low-passed');
-    assert.ok(engine.bedPause.gain.value < 1 && engine.bedPause.gain.value > 0, 'beds are lowered, not muted');
-    assert.ok(engine.ambienceBus.gain.value > 0);
-    const states = [];
-    engine.soundscape = { update: state => states.push(state) };
-    engine.update(game, 0);
-    assert.equal(states.at(-1).paused, true);
-    game.mode = 'playing'; engine.setScreen('play'); engine.update(game, 1 / 60);
-    assert.equal(engine.fxGate.gain.value, 1);
-    assert.ok(engine.bedFilter.frequency.value > 15000);
-  });
-});
-
-test('primary fire has a distinct signature per aircraft and stays on the combat bus', async () => {
-  await unlocked((engine, ctx) => {
-    const signatures = [];
-    for (const weaponType of ['spread', 'missile', 'pierce']) {
-      engine.lastSound.clear();
-      const created = sourcesDuring(ctx, () => engine.playEvent({ type: 'shoot', x: 100 }, { player: { weaponType, level: 3 } }));
-      assert.ok(created.length >= 2, weaponType + ' layers at least a transient and a body');
-      for (const source of created) {
-        assert.ok(reaches(source, engine.combatBus), weaponType + ' voice reaches the combat bus');
+  };
+  const step = (game, seconds = 1 / 60) => {
+    const frames = Math.max(1, Math.round(seconds * 60));
+    for (let i = 0; i < frames; i++) {
+      ctx.currentTime += 1 / 60;
+      if (game.mode === 'playing') {
+        game.time += 1 / 60;
+        game.stageTime += 1 / 60;
       }
-      signatures.push(created.map(source => source.kind + ':' + Math.round(source.frequency.value)).join(','));
+      audio.update(game, 1 / 60);
+      game.events = [];
     }
-    assert.equal(new Set(signatures).size, 3);
-  });
+  };
+  return { audio, ctx, names, step, run };
+}
+const send = (e, game, ...events) => {
+  game.events = events;
+  e.step(game);
+};
+
+test('every cue has a render, a level and a bus; every render has a cue', async () => {
+  const { audio } = await engine();
+  assert.deepEqual(Object.keys(CUES).sort(), Object.keys(MANIFEST.cues).sort());
+  for (const [name, cue] of Object.entries(CUES)) {
+    assert.ok(audio.mixer.groups.has(cue.bus), name);
+    assert.ok(cue.level <= -7 && cue.level >= -30, name);
+    assert.ok(cue.max >= 1, name);
+    for (const bus of Object.keys(cue.duck ?? {})) assert.ok(audio.mixer.groups.has(bus), name);
+    for (const [at, seconds] of MANIFEST.cues[name].takes)
+      assert.ok(at >= MANIFEST.sync.start && at + seconds <= MANIFEST.files[MANIFEST.cues[name].file].seconds, name);
+  }
 });
 
-test('warnings and milestones bypass the combat ceiling and stay audible under dense fire', async () => {
-  await unlocked((engine, ctx) => {
-    const game = playingGame();
-    for (let frame = 0; frame < 200; frame++) {
-      ctx.currentTime += 0.2;
-      engine.playEvent({ type: 'shoot', x: 270 }, game);
-      engine.playEvent({ type: 'hit', x: 260, value: 'scout' }, game);
-      engine.playEvent({ type: 'explode', x: 250, value: 'bomber' }, game);
+test('sounds that repeat constantly have several takes and never play the same one twice running', async () => {
+  const { audio } = await engine();
+  for (const name of ['gun.kestrel', 'gun.manta', 'gun.wraith', 'hit.chip', 'hit.rail', 'boom.small', 'aurelia.shot']) {
+    const count = MANIFEST.cues[name].takes.length;
+    assert.ok(count >= 4, name);
+    let last = -1;
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) {
+      const take = audio.voices.take(name, count);
+      assert.notEqual(take, last);
+      seen.add(take);
+      last = take;
     }
-    assert.ok(engine.combatVoices <= 40, 'combat voices respect their ceiling');
-    assert.ok(engine.activeVoices <= 96, 'total voices respect the budget');
-    const lock = sourcesDuring(ctx, () => engine.playEvent({ type: 'lanceLock', x: 270 }, game));
-    assert.ok(lock.length >= 3, 'the lance lock still gets voices with combat saturated');
-    assert.ok(lock.every(source => reaches(source, engine.alertBus)), 'the lance lock is on the alert bus');
-  });
+    assert.equal(seen.size, count, name);
+  }
 });
 
-test('the flagship siren starts once per warning, follows the remaining time and stops on pause', async () => {
-  await unlocked((engine, ctx) => {
-    engine.setScreen('play');
-    const game = playingGame({ stageTime: 62 - 3.2 + 0.4 });
-    const created = sourcesDuring(ctx, () => engine.update({ ...game, events: [] }, 1 / 60));
-    assert.ok(created.length >= 5, 'the warning starts a layered siren');
-    assert.equal(engine.longCues.size, 1);
-    const again = sourcesDuring(ctx, () => engine.update({ ...game, stageTime: game.stageTime + 0.5, events: [] }, 1 / 60));
-    assert.equal(again.length, 0, 'the siren does not retrigger during the same warning');
-    const [cue] = engine.longCues;
-    engine.setScreen('pause');
-    engine.update({ ...game, mode: 'paused', events: [] }, 0);
-    assert.equal(cue.stopped, true, 'pausing cuts the siren');
-    assert.equal(engine.longCues.size, 0);
-    engine.setScreen('play');
-    const resumed = sourcesDuring(ctx, () => engine.update({ ...game, stageTime: game.stageTime + 1, events: [] }, 1 / 60));
-    assert.ok(resumed.length > 0, 'resuming mid-warning restarts the siren for the time left');
-  });
+const QUIET = new Set([
+  'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
+  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
+]);
+test('every event the game emits is voiced or deliberately silent', () => {
+  const source = [
+      'src/game.js',
+      ...readdirSync(join(root, 'src/sim'), { recursive: true })
+        .filter(f => f.endsWith('.js'))
+        .map(f => join('src/sim', f)),
+    ]
+      .map(f => readFileSync(join(root, f), 'utf8'))
+      .join('\n'),
+    emitted = new Set([...source.matchAll(/(?:_event\(|events\.push\(\{type:)["'](\w+)["']/g)].map(m => m[1]));
+  assert.ok(emitted.size > 40);
+  for (const type of emitted) assert.ok(HANDLERS[type] || QUIET.has(type), 'unhandled event: ' + type);
+  for (const type of PRIORITY) assert.ok(HANDLERS[type], type);
 });
 
-test('the real music and ambience modules construct and update against the mock context', async () => {
-  await withAudioContext(MockAudioContext, async () => {
-    const engine = new AudioEngine();
-    const warnings = [], warn = console.warn;
-    console.warn = (...args) => warnings.push(args.join(' '));
+test('every handler plays without error and only known cues', async () => {
+  for (const type of Object.keys(HANDLERS)) {
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2 }[type],
+      boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
+      game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
+    e.step(game);
+    await e.audio.settle();
+    console.warn = (...a) => warnings.push(a.join(' '));
     try {
-      await engine.unlock();
-      engine.setScreen('play');
-      for (let i = 0; i < 30; i++) { engine.ctx.currentTime += 0.05; engine.update(playingGame({ time: 10 + i * 0.05 }), 0.05); }
-    } finally { console.warn = warn; }
-    assert.deepEqual(warnings, [], 'no director was disabled by an exception');
-  });
-});
-
-test('the sector-clear stinger plays once when the interlude starts and the critical pulse is rate limited', async () => {
-  await unlocked((engine, ctx) => {
-    engine.setScreen('play');
-    const game = playingGame({ _transition: 3.4 });
-    const stinger = sourcesDuring(ctx, () => engine.update({ ...game, events: [] }, 1 / 60));
-    assert.ok(stinger.length >= 5);
-    assert.equal(sourcesDuring(ctx, () => engine.update({ ...game, _transition: 3, events: [] }, 1 / 60)).length, 0);
-    const critical = playingGame({ player: { ...playingGame().player, hp: 1 } });
-    const first = sourcesDuring(ctx, () => engine.update({ ...critical, events: [] }, 1 / 60));
-    assert.ok(first.length >= 2, 'the critical pulse plays at hull 1');
-    assert.ok(first.every(source => reaches(source, engine.alertBus)));
-    ctx.currentTime += 0.5;
-    assert.equal(sourcesDuring(ctx, () => engine.update({ ...critical, events: [] }, 1 / 60)).length, 0);
-    ctx.currentTime += 1;
-    assert.ok(sourcesDuring(ctx, () => engine.update({ ...critical, events: [] }, 1 / 60)).length >= 2);
-  });
-});
-
-test('music and soundscape receive the shared state, and a failing director cannot stop effects', async () => {
-  await unlocked((engine, ctx) => {
-    const states = [];
-    engine.music = { update() { throw new Error('composer bug'); }, stop() {} };
-    engine.soundscape = { update: (state, now) => states.push({ state, now }), stop() {} };
-    engine.setScreen('play');
-    const boss = { name: 'AURELIA', hp: 2350, maxHp: 4700, phase: 2 };
-    const game = playingGame({ stage: 2, boss, enemies: [boss, {}, {}], bullets: new Array(40), events: [{ type: 'shoot', x: 270 }] });
-    const created = sourcesDuring(ctx, () => engine.update(game, 1 / 60));
-    assert.ok(created.length > 0, 'effects still play after the music director throws');
-    const { state, now } = states.at(-1);
-    assert.equal(now, ctx.currentTime);
-    for (const key of ['screen', 'mode', 'time', 'stage', 'stageTime', 'bossWarning', 'boss', 'bossName', 'bossPhase', 'bossHp',
-      'interlude', 'intensity', 'critical', 'outcome', 'grade', 'practice', 'paused', 'events']) {
-      assert.ok(key in state, 'state has ' + key);
+      send(e, game, { type, x: 200, y: 300, value: 1 });
+    } finally {
+      console.warn = warn;
     }
-    assert.equal(state.screen, 'play');
-    assert.equal(state.boss, true);
-    assert.equal(state.bossName, 'AURELIA');
-    assert.equal(state.bossPhase, 2);
-    assert.equal(state.bossHp, 0.5);
-    assert.equal(state.bossWarning, -1);
-    assert.equal(state.interlude, -1);
-    assert.ok(state.intensity > 0.3 && state.intensity <= 1);
-    assert.deepEqual(state.events.map(event => event.type), ['shoot']);
-    engine.update(game, 0);
-    assert.deepEqual(states.at(-1).state.events, [], 'a repeated batch reaches the directors as no events');
-    game.mode = 'gameover'; game.summary = { outcome: 'defeat', grade: 'C' }; game.boss = null;
-    engine.update({ ...game, events: [] }, 0);
-    engine.setScreen('end'); game.mode = 'title';
-    engine.update({ ...game, events: [] }, 0);
-    assert.equal(states.at(-1).state.outcome, 'gameover', 'the end screen keeps the run outcome');
-    assert.equal(states.at(-1).state.grade, 'C');
-  });
+    assert.deepEqual(warnings, [], type);
+    assert.ok(e.names().length, type + ' is silent');
+  }
 });
 
-test('every gameplay event and interface cue plays without errors', async () => {
-  await unlocked((engine, ctx) => {
-    const warnings = [];
-    const warn = console.warn;
-    console.warn = (...args) => warnings.push(args.join(' '));
-    try {
-      const types = ['shoot', 'missileLaunch', 'missileHit', 'hit', 'railHit', 'bossArmorHit', 'bossCoreHit', 'explode',
-        'reactorBreak', 'pickup', 'drop', 'powerUp', 'graze', 'wakeReady', 'roll', 'wakeRoll', 'wakeConvert', 'rollStrike', 'shieldHit',
-        'shieldBreak', 'shieldRestore', 'playerHit', 'lifeLost', 'bomb', 'bossEnter', 'bossPhase', 'bossGuard', 'bossGuardEnd', 'bossShot',
-        'reactorOpen', 'lanceLock', 'lanceFire', 'lanceCancel', 'flank', 'wave', 'lane', 'extend', 'stage', 'bossDown', 'gameover', 'victory',
-        'boxEnter', 'gunnerFire', 'skyAceDodge', 'flakMark', 'flakBurst', 'foundryEnter', 'foundryDown', 'bayDown', 'droneLaunch',
-        'laserWarn', 'laserFire', 'empCharge', 'empPulse', 'empClear', 'wingBreak'];
-      const values = { explode: ['scout', 'ace', 'carrier'], pickup: ['power', 'shield', 'bomb', 'life', 'score'], bomb: ['nova', 'barrier', 'storm'], bossPhase: [2, 3], powerUp: [3],
-        boxEnter: ['climb', 'dive'], gunnerFire: [2, 3], skyAceDodge: [-1, 1], flakMark: [2], flakBurst: [0], foundryEnter: ['small', 'large'], foundryDown: ['small', 'large'],
-        bayDown: ['foundry', 'boss'], droneLaunch: [0], laserWarn: [false, true], laserFire: [false, true], empCharge: [0], empPulse: [true, false], empClear: [undefined], wingBreak: [5] };
-      const fields = { boxEnter: { xs: [196, 270, 344], lead: 1.2, count: 3 }, flakMark: { gaps: [150, 390], gapW: 80, warn: 1 }, flakBurst: { count: 30 },
-        droneLaunch: { count: 2 }, laserWarn: { orient: 'v', pos: 140, count: 4, bars: [{ orient: 'v', pos: 140, from: 200, to: 900 }, { orient: 'v', pos: 268, from: 200, to: 900 }] },
-        laserFire: { count: 4 }, empCharge: { r: 120 }, wingBreak: { w: 220, h: 70, angle: 0 }, bossDown: {} };
-      const games = { empClear: playingGame({ stage: 5, player: { ...playingGame().player, escorts: 6, empTime: 0 } }),
-        empPulse: playingGame({ stage: 5, player: { ...playingGame().player, escorts: 6, empTime: 2 } }) };
-      for (const type of types) {
-        for (const value of values[type] || [1]) {
-          ctx.currentTime += 3.5;
-          const created = sourcesDuring(ctx, () => engine.playEvent({ type, x: 300, y: 400, value, ...fields[type] }, games[type] || playingGame()));
-          assert.ok(created.length > 0, type + ' (' + value + ') makes a sound');
-          endVoices(ctx);
-        }
-      }
-      for (const name of ['focus', 'select', 'confirm', 'back', 'launch', 'pause', 'resume', 'open', 'close', 'tick', 'skip']) {
-        ctx.currentTime += 1;
-        const created = sourcesDuring(ctx, () => engine.ui(name));
-        assert.ok(created.length > 0, 'ui ' + name);
-        assert.ok(created.every(source => reaches(source, engine.uiBus)), 'ui ' + name + ' is on the ui bus');
-        endVoices(ctx);
-      }
-    } finally { console.warn = warn; }
-    assert.deepEqual(warnings, []);
-    assert.equal(engine.activeVoices, 0, 'every voice releases its budget when it ends');
-    assert.equal(engine.combatVoices, 0);
-  });
+test('danger is served first and survives a flood of combat', async () => {
+  const e = await engine(), game = field(),
+    noise = Array.from({ length: 80 }, (_, i) => ({ type: ['chipHit', 'explode', 'missileHit', 'graze'][i % 4], x: i * 6, y: 200, value: 'ace' }));
+  for (let i = 0; i < 40; i++) {
+    send(e, game, ...noise);
+    assert.ok(e.audio.voices.live.length <= MAX_VOICES);
+  }
+  send(e, game, ...noise, { type: 'lane', x: 270, y: 0, value: 0 }, { type: 'playerHit', x: 270, y: 700 });
+  assert.ok(e.names().includes('alert.lane') && e.names().includes('player.hit'));
+  assert.ok(
+    e.audio.mixer.groups.get('gun').node.gain.value < 0.5 && e.audio.mixer.groups.get('music').node.gain.value < 0.5,
+    'danger ducks the gun and the music',
+  );
+  e.step(game, 3);
+  assert.equal(e.audio.mixer.groups.get('gun').node.gain.value, 1);
 });
 
-test('the EMP hum runs from empPulse until the wing reboots; a lost life, the run\'s end, HALCYON\'s fall, a sector change and pause cut it', async () => {
-  await unlocked((engine, ctx) => {
-    engine.setScreen('play');
-    const wing = (escorts = 6, empTime = 2) => playingGame({ stage: 5, player: { ...playingGame().player, escorts, empTime } });
-    const pulse = () => { ctx.currentTime += 1; engine.playEvent({ type: 'empPulse', x: 270, y: 600, value: true }, wing()); return engine.sfx.empHum; };
-    for (const cutter of ['lifeLost', 'gameover', 'bossDown', 'wingBreak', 'stage']) {
-      const hum = pulse();
-      assert.ok(hum && !hum.stopped, 'empPulse starts the dead hum');
-      ctx.currentTime += 0.5;
-      engine.playEvent({ type: cutter, x: 270, y: 600, value: cutter === 'bossDown' ? 5 : 1 }, wing(0, 0));
-      assert.equal(hum.stopped, true, cutter + ' cuts the hum'); assert.equal(engine.sfx.empHum, null);
-      endVoices(ctx);
+test('an event batch plays once however often it is presented', async () => {
+  const e = await engine(), game = field();
+  game.events = [{ type: 'extend', x: 270, y: 300 }];
+  e.audio.update(game, 0);
+  e.audio.update(game, 0);
+  assert.equal(e.names().filter(n => n === 'extend').length, 1);
+});
+
+test('position on screen becomes position in stereo', () => {
+  assert.ok(panOf(0) < -0.5 && panOf(540) > 0.5 && panOf(270) === 0 && panOf(NaN) === 0);
+});
+
+test('the siren is locked to the boss warning and stops with it', async () => {
+  const e = await engine(), game = field({ time: 48, stageTime: 48 });
+  await e.run(game, 9.5);
+  assert.equal(e.names().filter(n => n === 'alert.boss').length, 1);
+  assert.equal(e.audio.state.piece, 'warning');
+  const siren = e.audio.voices.live.find(v => v.name === 'alert.boss');
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.ok(siren.stopped);
+  game.mode = 'playing';
+  e.audio.setScreen('play');
+  e.step(game, 0.1);
+  const again = e.audio.voices.live.find(v => v.name === 'alert.boss' && !v.stopped);
+  assert.ok(again && again.source.offset > MANIFEST.cues['alert.boss'].takes[0][0] + 0.3, 'resumes where the warning is');
+});
+
+test('a boss with a picture of her arrival is heard coming, once, and again after a pause', async () => {
+  for (const [stage, name] of [[1, 'vesper'], [2, 'aurelia'], [3, 'crown'], [4, 'leviathan'], [5, 'halcyon'], [6, 'sovereign']]) {
+    const e = await engine({ stage }), game = field({ stage, time: 50, stageTime: 50 }), { count } = listen(e), cue = name + '.arrive';
+    await e.run(game, 6.5);
+    assert.equal(count(cue), 0);
+    await e.run(game, 2.75);
+    assert.equal(count(cue), name ? 1 : 0);
+    if (name) {
+      game.mode = 'paused';
+      e.audio.setScreen('pause');
+      e.step(game);
+      game.mode = 'playing';
+      e.audio.setScreen('play');
+      e.step(game, 0.1);
+      const again = e.audio.voices.live.find(v => v.name === cue && !v.stopped);
+      assert.ok(again.source.offset > MANIFEST.cues[cue].takes[0][0] + 0.1, 'and picks up where the warning is');
     }
-    const hum = pulse();
-    engine.setScreen('pause'); engine.update({ ...wing(), mode: 'paused', events: [] }, 0);
-    assert.equal(hum.stopped, true, 'pause cuts the hum');
-    engine.setScreen('play'); endVoices(ctx);
-    for (const [value, escorts, chirps] of [[undefined, 6, true], ['reset', 6, false], [undefined, 0, false]]) {
-      const h = pulse(); ctx.currentTime += 2;
-      const created = sourcesDuring(ctx, () => engine.playEvent({ type: 'empClear', x: 270, y: 600, value }, wing(escorts, 0)));
-      assert.equal(h.stopped, true);
-      assert.equal(created.length > 0, chirps, `empClear ${value ?? 'reboot'} with ${escorts} escorts ${chirps ? 'chirps' : 'is silent'}`);
-      endVoices(ctx);
-    }
-  });
+    game.stageTime = 60;
+    game.boss = { x: 270, y: -145, hp: 100, phase: 1, age: 0 };
+    send(e, game, { type: 'bossEnter', x: 270, y: 285, value: stage });
+    assert.equal(count('boss.enter'), name ? 0 : 1);
+  }
 });
 
-test('the EMP hum comes back for the time left after a pause or an unmute, and only while the wing is down', async () => {
-  await unlocked((engine, ctx) => {
-    engine.setScreen('play');
-    const wing = (empTime, extra = {}) => playingGame({ stage: 5, player: { ...playingGame().player, escorts: 6, empTime }, ...extra });
-    ctx.currentTime += 1;
-    engine.update(wing(2, { events: [{ type: 'empPulse', x: 270, y: 600, value: true }] }), 1 / 60);
-    const first = engine.sfx.empHum;
-    assert.ok(first && !first.stopped, 'empPulse starts the hum');
-    engine.update(wing(1.9), 1 / 60);
-    assert.equal(engine.sfx.empHum, first);
-    engine.setScreen('pause'); engine.update(wing(1.4, { mode: 'paused' }), 0);
-    assert.equal(first.stopped, true); assert.equal(engine.sfx.empHum, null, 'stopLongCues clears empHum');
-    engine.update(wing(1.4, { mode: 'paused' }), 0);
-    assert.equal(engine.sfx.empHum, null, 'no hum while paused');
-    engine.setScreen('play');
-    ctx.currentTime += 3;
-    const resumed = sourcesDuring(ctx, () => engine.update(wing(1.2), 1 / 60));
-    const second = engine.sfx.empHum;
-    assert.ok(second && second !== first && !second.stopped, 'resume restarts the hum');
-    assert.equal(resumed.length, 2, 'only the two hum voices: no second pulse');
-    assert.ok(engine.longCues.has(second), 'the restarted hum is a long cue');
-    engine.toggleMute();
-    assert.equal(second.stopped, true); assert.equal(engine.sfx.empHum, null);
-    engine.update(wing(0.9), 1 / 60);
-    assert.equal(engine.sfx.empHum, null, 'no hum while muted');
-    engine.toggleMute();
-    engine.update(wing(0.8), 1 / 60);
-    const third = engine.sfx.empHum;
-    assert.ok(third && !third.stopped, 'unmute restarts the hum');
-    engine.update(wing(0, { events: [{ type: 'empClear', x: 270, y: 600 }] }), 1 / 60);
-    assert.equal(third.stopped, true); assert.equal(engine.sfx.empHum, null);
-    engine.setScreen('pause'); engine.update(wing(0, { mode: 'paused' }), 0);
-    engine.setScreen('play'); engine.update(wing(0), 1 / 60);
-    assert.equal(engine.sfx.empHum, null, 'no hum once the wing is back');
-    endVoices(ctx);
-  });
+test('LEVIATHAN is seen twice by lightning, and heard with it: thunder, then thunder that is her hull', async () => {
+  const e = await engine({ stage: 4 }), game = field({ stage: 4, time: 56, stageTime: 56 }), heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, ...rest) {
+    if (/^(alert.boss|leviathan.arrive)$/.test(name) || (name === 'thunder' && rest[1].gain > 0)) heard.push([name, game.stageTime]);
+    return play.call(this, name, ...rest);
+  };
+  await e.run(game, 3.8);
+  assert.deepEqual(heard.map(h => h[0]), ['alert.boss', 'thunder', 'leviathan.arrive']);
+  const [siren, first, second] = heard.map(h => h[1]);
+  assert.ok(Math.abs(first - siren - 0.9) < 0.05 && Math.abs(second - siren - 2.2) < 0.05, [first - siren, second - siren].join());
 });
 
-test('repeated combat sits 1.5 dB lower in HALCYON phase 3 and SOVEREIGN phases 2-3 only', async () => {
-  await unlocked((engine) => {
-    engine.setScreen('play');
-    const level = (stage, phase) => {
-      engine.update(playingGame({ stage, boss: { hp: 100, maxHp: 300, phase, name: 'X' } }), 1 / 60);
-      return +engine.combatBus.gain.value.toFixed(4);
+test('it rains over the harbour, harder as the storm comes up, and nowhere else', async () => {
+  const rain = async (stage, stageTime) => {
+    const e = await engine({ stage }), game = field({ stage, time: stageTime, stageTime });
+    await e.run(game, 0.5);
+    return e.audio.scape.loops.get('downpour')?.db ?? -60;
+  };
+  const [early, late, reef] = [await rain(2, 12), await rain(2, 60), await rain(1, 60)];
+  assert.ok(early > -28 && late > early + 3 && late <= -22, [early, late].join());
+  assert.equal(reef, -60);
+});
+
+test('each letter of the flagship on the warning ticks once, and none when effects are reduced', async () => {
+  for (const steady of [false, true]) {
+    const e = await engine(), game = field({ time: 48, stageTime: 48, steady }), play = e.audio.voices.play;
+    let ticks = 0;
+    e.audio.voices.play = function (name, ...rest) {
+      ticks += name === 'ui.tick';
+      return play.call(this, name, ...rest);
     };
-    const full = +(0.78).toFixed(4), trimmed = +(0.78 * 0.84).toFixed(4);
-    assert.equal(level(5, 1), full); assert.equal(level(5, 2), full);
-    assert.equal(level(5, 3), trimmed, 'HALCYON phase 3 trims combat');
-    assert.equal(level(4, 3), full, 'LEVIATHAN phase 3 keeps the full ceiling');
-    assert.equal(level(5, 3), trimmed);
-    engine.update(playingGame({ stage: 5 }), 1 / 60);
-    assert.equal(+engine.combatBus.gain.value.toFixed(4), full, 'the trim lifts when the flagship is gone');
-  });
+    await e.run(game, 14);
+    assert.equal(ticks, steady ? 0 : sectorAt(game.stage).flagship.replace(/\s/g, '').length);
+  }
 });
 
-test('an extend replaces its own reward pickup and a lost life replaces the hit cue', async () => {
-  await unlocked((engine, ctx) => {
-    const played = [];
-    const original = engine.sfx.play.bind(engine.sfx);
-    engine.sfx.play = (event, game, t) => {
-      const created = sourcesDuring(ctx, () => original(event, game, t));
-      played.push([event.type, created.length]);
+test('a chain that falls is heard falling; a chain too short to lose is not', async () => {
+  for (const [combo, notes] of [[6, 3], [1.2, 0]]) {
+    const e = await engine(), game = field({ combo }), rates = [], play = e.audio.voices.play;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (name, now, options) {
+      if (name === 'medal') rates.push(options.rate);
+      return play.call(this, name, now, options);
     };
-    engine.update(playingGame({ events: [{ type: 'pickup', value: 'life', x: 270 }, { type: 'extend', x: 270 }, { type: 'playerHit', x: 270 }, { type: 'lifeLost', x: 270 }] }), 1 / 60);
-    const voices = Object.fromEntries(played);
-    assert.equal(voices.pickup, 0);
-    assert.equal(voices.playerHit, 0);
-    assert.ok(voices.extend > 0 && voices.lifeLost > 0);
-  });
+    game.combo = 1 + (combo - 1) * 0.4;
+    send(e, game, { type: 'shieldHit', x: 200, y: 600, value: 1 });
+    assert.equal(rates.length, notes);
+    assert.ok(rates.every((r, i) => !i || r < rates[i - 1]));
+  }
+});
+
+test('music follows its form to the sample with whole-sample bars at 44.1 and 48 kHz', async () => {
+  for (const [name, piece] of Object.entries(MANIFEST.music))
+    for (const s of Object.values(piece.sections)) {
+      for (const c of s.chunks) {
+        for (const rate of [44100, 48000]) assert.ok(Math.abs(c.seconds * rate - Math.round(c.seconds * rate)) < 1e-3, name);
+        assert.ok(c.full > c.seconds, 'overlaps what follows');
+      }
+      assert.ok(Math.abs(s.chunks.reduce((a, c) => a + c.seconds, 0) - s.seconds) < 1e-5);
+    }
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), parts = new Map(),
+    { order, loop } = MANIFEST.music.sector1;
+  for (let i = 0; i < 4 * 150; i++) {
+    await e.run(game, 0.25);
+    for (const p of e.audio.score.deck.parts) parts.set(p.from, p);
+  }
+  const played = [...parts.values()].sort((a, b) => a.from - b.from),
+    sections = played.filter((p, i) => !i || p.start !== played[i - 1].start).map(p => p.section);
+  assert.deepEqual(sections.slice(0, order.length + 2), [...order, ...order.slice(loop, loop + 2)]);
+  for (let i = 1; i < played.length; i++) assert.ok(Math.abs(played[i].from - played[i - 1].end) < 1e-9);
+  for (const p of played) {
+    assert.equal(p.sources.length, 2);
+    assert.equal(new Set(p.sources.map(s => s.source.at)).size, 1, 'stems start together');
+  }
+});
+
+test('only the music in use stays decoded', async () => {
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio,
+    held = () => [...bank.ready.keys()].filter(k => k.startsWith('music-sector1')).length,
+    total = Object.values(MANIFEST.music.sector1.sections).reduce((a, s) => a + s.chunks.length * 2, 0);
+  let most = 0;
+  for (let i = 0; i < 60; i++) {
+    await e.run(game, 1);
+    most = Math.max(most, held());
+  }
+  assert.ok(most <= 6 && most < total, 'held ' + most + ' of ' + total);
+  assert.ok(![...bank.ready.keys()].some(k => k.startsWith('music-title')));
+});
+
+test('a chunk that arrives late joins in time instead of shifting the music', async () => {
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 });
+  await e.run(game, 2);
+  const { deck } = e.audio.score, bank = e.audio.bank, has = bank.has;
+  bank.has = () => false;
+  e.step(game, 5.5);
+  bank.has = has;
+  e.step(game, 0.1);
+  const [first, second] = deck.parts;
+  assert.equal(second.section, 'verse');
+  assert.ok(second.from > first.end);
+  assert.ok(Math.abs(second.start - first.end) < 1e-9);
+});
+
+test('the music rises with the action and settles afterwards', async () => {
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 });
+  e.step(game, 5);
+  assert.equal(e.audio.score.level, 'calm');
+  const calm = e.audio.score.deck.stems.fire.gain.value;
+  game.enemies = Array.from({ length: 12 }, () => ({ y: 200, type: 'dart' }));
+  game.bullets = Array.from({ length: 20 }, () => ({ x: 1, y: 1, age: 9, kind: 'red' }));
+  e.step(game, 3);
+  assert.equal(e.audio.score.level, 'full');
+  assert.ok(e.audio.score.deck.stems.fire.gain.value > calm * 3);
+  game.enemies = [];
+  game.bullets = [];
+  e.step(game, 1);
+  assert.equal(e.audio.score.level, 'full', 'does not flap');
+  e.step(game, 5);
+  assert.equal(e.audio.score.level, 'calm');
+});
+
+test('each boss theme follows the boss phases, then a breath, the fanfare and the next piece in turn', async () => {
+  for (const stage of [1, 2, 3, 4, 5]) {
+    const { boss: piece } = SECTORS[stage], next = SECTORS[stage + 1].field;
+    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }),
+      { phases, order } = MANIFEST.music[piece];
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 0.5);
+    assert.equal(e.audio.state.piece, stage === 3 ? 'warning' : piece, 'THE CROWN breaks the water before her music');
+    game.boss.age = 1;
+    await e.run(game, 0.5);
+    assert.equal(e.audio.state.piece, piece);
+    assert.equal(e.audio.state.section, order[0]);
+    await e.run(game, 6);
+    assert.equal(e.audio.state.section, phases[1][0]);
+    for (const phase of [2, 3]) {
+      game.boss.phase = phase;
+      await e.run(game, 1);
+      assert.equal(e.audio.state.section, phases[phase][0]);
+    }
+    game.boss = null;
+    for (let i = 0; i < 11; i++) {
+      game._transition = 3.5 - i * 0.25;
+      await e.run(game, 0.25);
+      assert.ok(!/^clear/.test(e.audio.score.stinger?.piece), 'the explosion is left alone');
+    }
+    game._transition = 0.55;
+    await e.run(game, 0.5);
+    assert.equal(e.audio.score.stinger?.piece, fanfare(stage));
+    assert.equal(e.audio.state.piece, null);
+    game.stage = stage + 1;
+    game.stageTime = 0;
+    game._transition = 0;
+    await e.run(game, 1);
+    assert.equal(e.audio.state.piece, null, 'the fanfare finishes');
+    await e.run(game, 4);
+    assert.equal(e.audio.state.piece, next);
+  }
+});
+
+test('a boss started cold from the hangar opens with its entrance even when its music arrives late', async () => {
+  for (const [stage, { boss: piece }] of Object.entries(SECTORS).map(([k, v]) => [Number(k), v])) {
+    const e = await engine({ screen: 'hangar', stage: 1 }), { bank } = e.audio,
+      game = field({ stage, time: 0, stageTime: 60, practiceStage: stage, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 0 } }),
+      has = bank.has;
+    bank.has = keys => !keys.some(k => k.startsWith('music-' + piece)) && has.call(bank, keys);
+    e.audio.setScreen('play');
+    game.events = [{ type: 'bossEnter', x: 270, y: 100, value: 1 }];
+    e.step(game);
+    assert.ok(e.names().includes('boss.enter'), 'the arrival is heard');
+    const wait = async seconds => {
+      for (let i = 0; i < seconds * 4; i++) {
+        game.boss.age += 0.25;
+        await e.run(game, 0.25);
+      }
+    };
+    await wait(2.5);
+    assert.equal(e.audio.state.piece, null);
+    bank.has = has;
+    await wait(0.25);
+    assert.equal(e.audio.state.piece, piece);
+    assert.equal(e.audio.state.section, MANIFEST.music[piece].order[0]);
+  }
+});
+
+test('sounds that belong to a boss are only held while one is near', async () => {
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, stageTime: 10 }), held = f => e.audio.bank.ready.has(f);
+  await e.run(game, 0.5);
+  assert.ok(held('sfx-weather') && held('amb-harbour') && !held('sfx-boss') && !held('sfx-aurelia') && !held('amb-reef'));
+  game.stageTime = 50;
+  await e.run(game, 0.5);
+  assert.ok(held('sfx-boss') && held('sfx-aurelia') && held('amb-furnace'));
+});
+
+test('the sounds of a mid-boss stay as long as it can be heard and make room for the boss', async () => {
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, stageTime: 10 }), held = () => e.audio.bank.ready.has('sfx-dropforge') && e.audio.bank.ready.has('sfx-dropforge-wide');
+  await e.run(game, 0.5);
+  assert.ok(held());
+  game.stageTime = 50;
+  game.enemies = [{ type: 'mini', x: 270, y: 200, age: 5, fireAt: 99 }];
+  await e.run(game, 0.5);
+  assert.ok(held() && e.audio.bank.ready.has('sfx-aurelia'));
+  game.enemies = [];
+  await e.run(game, 0.5);
+  assert.ok(!e.audio.bank.ready.has('sfx-dropforge') && !e.audio.bank.ready.has('sfx-dropforge-wide'));
+});
+
+test('a boss with nothing left keeps her music until she falls, and the sector does not strike up again', async () => {
+  for (const practiceStage of [0, 2]) {
+    const e = await engine({ stage: 2 }), boss = { x: 270, y: 150, hp: 100, phase: 3, age: 9 }, game = field({ stage: 2, stageTime: 60, practiceStage, boss });
+    await e.run(game, 2);
+    assert.equal(e.audio.state.piece, 'aurelia');
+    boss.hp = 0;
+    e.step(game, 0.05);
+    assert.equal(e.audio.state.piece, 'aurelia');
+    game.boss = null;
+    game._transition = 6;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: 2 });
+    await e.run(game, 1);
+    assert.equal(e.audio.state.piece, null);
+  }
+});
+
+test('thunder follows each lightning strike once', async () => {
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, time: 0, stageTime: 0 }), strikes = new Set(),
+    { lightningAt } = await import('../src/timeline.js'), play = e.audio.voices.play;
+  let heard = 0;
+  e.audio.voices.play = function (name, ...rest) {
+    if (name === 'thunder') heard++;
+    return play.call(this, name, ...rest);
+  };
+  for (let i = 0; i < 120; i++) {
+    e.step(game, 0.25);
+  }
+  for (let t = 0; t <= game.time; t += 1 / 60) {
+    const s = lightningAt(t, 2);
+    if (s) strikes.add(s.id);
+  }
+  assert.ok(strikes.size > 2);
+  assert.equal(heard, strikes.size);
+});
+
+test('ordinary combat never ducks the music; danger and large blasts do', () => {
+  for (const [name, { duck }] of Object.entries(CUES))
+    if (/^(gun|hit|shot|pick|water|missile|graze)|boom\.(small|medium)|power\.up|squadron/.test(name)) assert.ok(!duck?.music, name);
+  for (const name of ['alert.lane', 'alert.charge', 'crown.lock', 'halcyon.lattice', 'halcyon.charge']) {
+    const { duck } = CUES[name];
+    assert.ok(duck.melody[0] <= -8 && duck.music[0] >= -3 && duck.player[0] < -4, name + ' clears the tune and the rewards, not the band');
+  }
+  for (const name of ['player.hit', 'player.lost', 'boom.large', 'boom.boss', 'bomb.nova'])
+    assert.ok(CUES[name].duck.music[0] < -2, name);
+});
+
+test('warnings are few: each has a cooldown and the last hull point is announced once', async () => {
+  const e = await engine(), game = field(), heard = [];
+  const play = e.audio.voices.play;
+  e.audio.voices.play = function (name, ...rest) {
+    const v = play.call(this, name, ...rest);
+    if (v) heard.push(name);
+    return v;
+  };
+  for (let i = 0; i < 20; i++) {
+    send(e, game, { type: 'lane', x: 200, y: 0 }, { type: 'lanceLock', x: 200, y: 90 });
+    e.step(game, 0.5);
+  }
+  assert.deepEqual(
+    [heard.filter(n => n === 'alert.lane').length, heard.filter(n => n === 'alert.charge').length],
+    [2, 20],
+    'lanes are rare, every lock-on is heard',
+  );
+  game.player.hp = 1;
+  e.step(game, 8);
+  assert.equal(heard.filter(n => n === 'critical').length, 1);
+  game.player.hp = 3;
+  e.step(game, 10);
+  game.player.hp = 1;
+  e.step(game, 1);
+  assert.equal(heard.filter(n => n === 'critical').length, 2);
+});
+
+test('rewards never pile up and step back in heavy fighting; a new blast shortens the last', async () => {
+  const e = await engine(), game = field(), rewards = () => e.audio.voices.live.filter(v => v.kind === 'reward' && !v.stopped),
+    level = v => v.level.gain.value / 10 ** (v.base / 20);
+  send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' });
+  const loud = level(rewards()[0]);
+  for (let i = 0; i < 12; i++) {
+    send(
+      e,
+      game,
+      { type: 'pickup', x: 200, y: 0, value: 'score' },
+      { type: 'salvageRecover', x: 200, y: 0 },
+      { type: 'pickup', x: 200, y: 0, value: 'power' },
+    );
+    assert.ok(rewards().length <= 3);
+    e.step(game, 0.05);
+  }
+  game.enemies = Array.from({ length: 14 }, () => ({ y: 200, type: 'dart' }));
+  e.step(game, 4);
+  send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' });
+  assert.ok(level(rewards()[0]) < loud * 0.8);
+  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' });
+  e.step(game, 0.6);
+  const first = e.audio.voices.live.find(q => q.name === 'boom.huge');
+  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' });
+  assert.ok(first.stopped);
+});
+
+test('rewards that come together are one figure: the first is whole, the next follow lower, the rest are folded in', async () => {
+  const e = await engine(), game = field(), heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, now, options) {
+    heard.push([name, options?.delay ?? 0, options?.gain ?? 0]);
+    return play.call(this, name, now, options);
+  };
+  await e.run(game, 0.5);
+  heard.length = 0;
+  send(e, game, ...['power', 'shield', 'score', 'bomb', 'escort'].map(value => ({ type: 'pickup', x: 200, y: 0, value })));
+  assert.deepEqual(heard.map(h => h[0]), ['pick.power', 'pick.shield', 'pick.score']);
+  assert.deepEqual(heard.map(h => h[2]), [0, -4, -4]);
+  heard.forEach((h, i) => assert.ok(Math.abs(h[1] - 0.12 * i) < 1e-6));
+  e.step(game, 2);
+  heard.length = 0;
+  send(e, game, { type: 'powerUp', x: 200, y: 0, value: 2 }, { type: 'pickup', x: 200, y: 0, value: 'power' });
+  assert.deepEqual(heard.map(h => h[0]), ['pick.power', 'power.up'], 'the gain comes after what gave it');
+  e.step(game, 2);
+  heard.length = 0;
+  send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' });
+  e.step(game, 0.4);
+  send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' }, { type: 'extend', x: 200, y: 0 });
+  assert.deepEqual(heard.filter(h => h[0] !== 'medal').map(h => [h[0], h[2]]), [['pick.power', 0], ['extend', 0], ['pick.power', -4]]);
+});
+
+test('the first pickup speaks whole after a squadron bonus, and what comes with it does not cut it short', async () => {
+  const e = await engine(), game = field(), { voices } = e.audio, gains = {}, play = voices.play;
+  await e.run(game, 0.5);
+  voices.play = function (name, now, options) {
+    gains[name] = options.gain;
+    return play.call(this, name, now, options);
+  };
+  send(e, game, { type: 'squadronBonus', x: 200, y: 0, value: 5 });
+  e.step(game, 0.6);
+  send(e, game, ...['power', 'shield', 'score'].map(value => ({ type: 'pickup', x: 200, y: 0, value })));
+  const first = voices.live.find(v => v.name === 'pick.power');
+  assert.deepEqual([gains['pick.power'], gains['pick.shield'], gains['pick.score']], [0, -4, -4]);
+  assert.ok(first.end - first.start > 0.4, 'the first keeps its two notes');
+  const loud = n => voices.live.find(v => v.name === n), start = loud('pick.shield');
+  assert.ok(start.level.gain.calls[0].t > start.start + 0.08 && start.level.gain.calls[0].value < start.level.gain.set, 'a shield behind it keeps its edge');
+  assert.equal(loud('pick.score').level.gain.set, undefined);
+});
+
+test('lines that will burn are marked low and dark the moment they show', async () => {
+  const e = await engine({ stage: 6 }), game = field({ stage: 6, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 2, age: 9, mirrorAt: 99 } });
+  await e.run(game, 0.3);
+  send(e, game, { type: 'laserWarn', x: 270, y: 450, count: 4 });
+  const [mark, run] = ['alert.lines', 'alert.charge'].map(n => e.audio.voices.live.find(v => v.name === n));
+  assert.ok(mark.start <= e.ctx.currentTime && mark.source.playbackRate.value < 1);
+  const [tone] = run.source.outs;
+  assert.ok(tone.type === 'lowpass' && tone.frequency.value < 600 && tone.outs.has(run.level));
+});
+
+test('the mirror grips what it aims with, and four beams at once open with the full blast and fall', async () => {
+  const e = await engine({ stage: 6 }),
+    boss = { x: 270, y: 150, hp: 100, phase: 2, age: 9, mirrorAt: 99, weapons: [{ type: 'power', ox: -60, oy: 0, fireAt: 9.3 }, { type: 'escort', ox: 60, oy: 0, fireAt: 9.3 }] },
+    game = field({ stage: 6, stageTime: 60, boss }), heard = [], play = e.audio.voices.play;
+  await e.run(game, 0.3);
+  assert.equal(e.names().filter(n => n === 'alert.aim').length, 1);
+  e.audio.voices.play = function (name, now, options) {
+    const v = play.call(this, name, now, options);
+    if (v && name === 'sovereign.beam') heard.push([options.take, v]);
+    return v;
+  };
+  send(e, game, { type: 'laserFire', x: 270, y: 450, count: 4 });
+  assert.deepEqual(heard.map(h => h[0]), [0, 3]);
+  assert.ok(heard[0][1].stopped && heard[1][1].start > heard[0][1].start);
+});
+
+test('what a boss was winding up ends with it, and nothing new is announced', async () => {
+  for (const [stage, warn, cue] of [[3, 'lanceLock', 'crown.lock'], [5, 'laserWarn', 'halcyon.lattice'], [5, 'empCharge', 'halcyon.charge'], [6, 'laserWarn', 'alert.charge']]) {
+    const e = await engine({ stage }), game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 3, age: 9 } });
+    await e.run(game, 0.5);
+    const { count } = listen(e);
+    send(e, game, { type: warn, x: 270, y: 150 });
+    const rising = e.audio.voices.live.find(v => v.name === cue);
+    assert.ok(rising && !rising.stopped, cue);
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: stage }, { type: warn, x: 270, y: 150 });
+    assert.ok(rising.stopped, cue + ' is cut');
+    assert.equal(count(cue), 1);
+  }
+});
+
+test('shots that do not get through LEVIATHAN glance off', async () => {
+  const e = await engine({ stage: 4 }), game = field({ stage: 4, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9, turretsAlive: 2 } });
+  await e.run(game, 0.5);
+  const { count } = listen(e);
+  send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' });
+  assert.deepEqual([count('leviathan.deflect'), count('hit.armour'), count('hit.core')], [1, 0, 0]);
+  e.step(game, 1);
+  send(e, game, { type: 'bossCoreHit', x: 270, y: 150, value: 'boss' });
+  assert.deepEqual([count('leviathan.deflect'), count('hit.core')], [1, 1]);
+  const ring = () => e.audio.voices.live.findLast(v => v.name === 'hit.core'), first = ring(), loud = first.level.gain.value;
+  for (let i = 0; i < 12; i++) {
+    e.step(game, 0.09);
+    send(e, game, { type: 'chipHit', x: 200, y: 150, value: 'hullTurret' });
+  }
+  assert.ok(count('hit.core') > 1 && count('hit.chip') === 0, 'her guns are hurt like her core');
+  assert.ok(ring().level.gain.value < loud * 0.7 && ring().source.playbackRate.value > first.source.playbackRate.value, 'the first rings longest');
+});
+
+test('beams answer one warning in several ways, and the last bay of HALCYON tears', async () => {
+  for (const [stage, beam, warning] of [[5, 'halcyon.beam', 'halcyon.lattice'], [6, 'sovereign.beam', 'alert.charge']]) {
+    const e = await engine({ stage }), game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 2, age: 9, baysAlive: 1 } }),
+      takes = [], play = e.audio.voices.play;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (name, now, options) {
+      if (name === beam) takes.push(options.take);
+      return play.call(this, name, now, options);
+    };
+    const { count } = listen(e);
+    for (let i = 0; i < 6; i++) {
+      send(e, game, { type: 'laserWarn', x: 270, y: 150 });
+      e.step(game, 0.9);
+      send(e, game, { type: 'laserFire', x: 200, y: 150 }, { type: 'laserFire', x: 340, y: 150 });
+      e.step(game, 1.1);
+    }
+    assert.equal(takes.length, 6);
+    assert.equal(new Set(takes).size, MANIFEST.cues[beam].takes.length);
+    assert.ok(takes.every((take, i) => take !== takes[i - 1]));
+    assert.equal(count(warning), 6);
+    if (stage === 6) {
+      takes.length = 0;
+      game.boss.phase = 1;
+      for (let i = 0; i < 5; i++) {
+        send(e, game, { type: 'laserFire', x: 200, y: 150 });
+        e.step(game, 1.9);
+      }
+      assert.ok(takes.length === 5 && !takes.includes(2), 'no glass falls before the glass is broken');
+      continue;
+    }
+    send(e, game, { type: 'bayDown', x: 200, y: 150, value: 'boss' });
+    game.boss.baysAlive = 0;
+    send(e, game, { type: 'bayDown', x: 200, y: 150, value: 'boss' });
+    assert.deepEqual([count('halcyon.bay'), count('halcyon.tear')], [1, 1]);
+  }
+});
+
+test('the route chart is left to the sting and the air of the place, and flight starts the sector at once', async () => {
+  const e = await engine(), { count } = listen(e),
+    game = field({ time: 58, stageTime: 58 }),
+    still = async s => {
+      for (let i = 0; i < s * 60; i++) {
+        e.ctx.currentTime += 1 / 60;
+        e.audio.update(game, 1 / 60);
+        if (i % 15 === 0) await e.audio.settle();
+      }
+    };
+  await e.run(game, 1);
+  game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+  await e.run(game, 2);
+  game.boss = null;
+  for (let i = 0; i < 14; i++) {
+    game._transition = 3.5 - i * 0.25;
+    await e.run(game, 0.25);
+  }
+  Object.assign(game, { stage: 2, stageTime: 0, _transition: 0 });
+  await still(3.4);
+  assert.equal(e.audio.state.piece, null);
+  assert.equal(count('card.2'), 1);
+  assert.ok(e.audio.scape.loops.get('harbour').db > -20, 'the harbour is heard alone');
+  await still(3);
+  assert.equal(e.audio.state.piece, 'interlude', 'a chart that has to wait gets music');
+  e.step(game, 0.1);
+  assert.equal(e.audio.state.piece, 'sector2');
+  assert.ok(e.ctx.currentTime - e.audio.score.deck.parts[0].start < 0.1);
+  assert.equal(count('card.2'), 1);
+});
+
+test('Act I closes with its own interlude', async () => {
+  const e = await engine({ stage: 3 }), length = 6.5,
+    game = field({ stage: 3, time: 58, stageTime: 58, _transitionLength: length }), seen = [];
+  await e.run(game, 1);
+  game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+  await e.run(game, 2);
+  game.boss = null;
+  for (let left = length; left > 0; left -= 0.25) {
+    game._transition = left;
+    await e.run(game, 0.25);
+    seen.push(e.audio.state.piece);
+  }
+  Object.assign(game, { stage: 4, stageTime: 0, _transition: 0, _transitionLength: 0 });
+  e.step(game);
+  seen.push(e.audio.state.piece);
+  for (let i = 0; i < 144; i++) {
+    e.ctx.currentTime += 1 / 60;
+    e.audio.update(game, 1 / 60);
+    if (i % 15 === 0) await e.audio.settle();
+    seen.push(e.audio.state.piece);
+  }
+  for (let i = 0; i < 24; i++) {
+    await e.run(game, 0.25);
+    seen.push(e.audio.state.piece);
+  }
+  assert.deepEqual(
+    seen.filter((x, i) => x !== seen[i - 1]),
+    [null, 'actbreak', null, 'sector4'],
+  );
+});
+
+test('beating the last boss leads from the fanfare into the ending, which resolves and stops; practice does not', async () => {
+  for (const [practiceStage, piece] of [[0, 'ending'], [6, 'interlude']]) {
+    const e = await engine({ stage: 6 }), game = field({ stage: 6, time: 58, stageTime: 58, practiceStage });
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 2);
+    assert.equal(e.audio.state.piece, 'sovereign');
+    game.boss = null;
+    game._transitionLength = 9.5;
+    let dawn = null;
+    for (let i = 0; i < 37; i++) {
+      game._transition = 9.5 - i * 0.25;
+      await e.run(game, 0.25);
+      if (e.audio.score.stinger?.piece === 'dawn') dawn ??= i * 0.25;
+    }
+    assert.ok(dawn > 1.5 && dawn < 2.6, 'the sunrise has its own music');
+    game._transition = 0;
+    game.mode = 'victory';
+    game.summary = { outcome: 'victory' };
+    await e.run(game, 2);
+    assert.equal(e.audio.score.stinger?.piece, 'victory');
+    assert.equal(e.audio.state.piece, null);
+    await e.run(game, 9);
+    assert.equal(e.audio.state.piece, piece);
+    if (piece === 'ending') {
+      const seen = new Set();
+      for (let i = 0; i < 60; i++) {
+        await e.run(game, 1);
+        seen.add(e.audio.state.section);
+      }
+      assert.deepEqual([...seen], [...MANIFEST.music.ending.order.slice([...seen][0] === 'home' ? 0 : 1), null]);
+      await e.run(game, 20);
+      assert.equal(e.audio.state.piece, null, 'nothing starts after it');
+    }
+  }
+});
+
+test('a held trigger opens, settles into a darker run, opens again on contact or a power rise, and rings out on release', async () => {
+  const e = await engine(), game = field(),
+    gun = n => e.audio.voices.live.filter(v => v.name === 'gun.kestrel' + n && !v.stopped),
+    level = v => 20 * Math.log10(v.level.gain.value) - v.base;
+  const fire = (seconds, ...also) => {
+    for (let i = 0; i < seconds * 10; i++) {
+      send(e, game, { type: 'shoot', x: 270, y: 700 }, ...also);
+      e.step(game, 5 / 60);
+    }
+  };
+  fire(0.2);
+  assert.equal(gun('').length, 1);
+  const [front] = gun('.loop'), [run] = gun('.run');
+  assert.ok(front.source.loop && run.source.loop);
+  assert.ok(level(front) > -1 && level(run) < -20, 'bright at first');
+  fire(3);
+  assert.equal(gun('').length, 0, 'the opening shot is not repeated');
+  assert.deepEqual([gun('.loop'), gun('.run')], [[front], [run]]);
+  assert.ok(level(front) < -30 && level(run) > -3, 'then settled');
+  const hit = { type: 'bossArmorHit', x: 270, y: 200, value: 'boss' };
+  fire(0.1, hit);
+  assert.ok(level(front) > -6, 'contact opens it');
+  fire(3, hit);
+  assert.ok(level(front) < -30, 'constant contact does not');
+  fire(0.1, { type: 'powerUp', x: 270, y: 700, value: 3 });
+  assert.ok(level(front) > -1, 'a power rise opens it');
+  game.player.level = 8;
+  fire(0.3);
+  assert.ok(front.stopped);
+  assert.equal(gun('.loop.hi').length, 1);
+  game.tempo = 0;
+  e.step(game, 0.4);
+  assert.equal(gun('.loop.hi').length, 1, 'a hit-stop does not let go');
+  game.tempo = 1;
+  e.step(game, 0.3);
+  assert.equal(gun('.loop.hi').length + gun('.run').length, 0);
+  assert.equal(gun('.tail').length, 1);
+  fire(0.3);
+  assert.equal(gun('').length, 1, 'pulling again starts with a shot');
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.ok(
+    e.audio.voices.live.every(v => v.stopped),
+    'pausing cuts the gun without a tail',
+  );
+});
+
+test('near misses are placed beside the ship, medals climb, and repeated hits step back', async () => {
+  const e = await engine(), game = field(), last = n => e.audio.voices.live.filter(v => v.name === n).at(-1), rates = [],
+    gains = [];
+  send(e, game, { type: 'brush', x: 262, y: 700, value: 0.9 });
+  assert.ok(last('brush').pan.pan.value < -0.5);
+  await e.run(game, 0.5);
+  send(e, game, { type: 'brush', x: 278, y: 700, value: 0.1 });
+  assert.ok(last('brush').pan.pan.value > 0.5);
+  for (let i = 0; i < 8; i++) {
+    send(e, game, { type: 'medal', x: 270, y: 700, value: 1 });
+    rates.push(last('medal').source.playbackRate.value);
+    e.step(game, 0.07);
+  }
+  const mean = list => list.reduce((x, y) => x + y) / list.length;
+  assert.ok(mean(rates.slice(4)) > mean(rates.slice(0, 4)) * 1.2 && Math.max(...rates) === rates.at(-1), 'a chain climbs');
+  e.step(game, 1);
+  send(e, game, { type: 'medal', x: 270, y: 700, value: 1 });
+  assert.equal(last('medal').source.playbackRate.value, rates[0], 'a new chain starts low');
+  for (let i = 0; i < 12; i++) {
+    send(e, game, { type: 'bossArmorHit', x: 270, y: 100, value: 'boss' });
+    gains.push(last('hit.armour').level.gain.value / 10 ** (last('hit.armour').base / 20));
+    e.step(game, 0.14);
+  }
+  assert.ok(Math.max(...gains.slice(6)) < 0.85 && gains[0] > 0.5);
+});
+
+const fanfare = stage => (stage > 1 ? 'clear' + stage : 'clear');
+const LAST = { 1: ['vesper', 1.5], 2: ['aurelia', 1.5], 3: ['crown', 1.3], 5: ['halcyon', 1.3] };
+test('a boss comes apart in stages on the game clock, each in its own way, and leaves room before the fanfare', async () => {
+  for (const stage of STAGES.slice(0, 5)) {
+    const length = interludeAfter(stage);
+    const e = await engine({ stage }), game = field({ stage, time: 58, stageTime: 58 }), heard = [], play = e.audio.voices.play;
+    await e.run(game, 1);
+    game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 0 };
+    await e.run(game, 1);
+    e.audio.voices.play = function (name, ...rest) {
+      if (name !== 'thunder') heard.push([name, length - game._transition]);
+      return play.call(this, name, ...rest);
+    };
+    game.boss = null;
+    game._transitionLength = game._transition = length;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 });
+    e.step(game, 1);
+    assert.deepEqual(
+      heard.map(h => h[0]),
+      ['boom.boss'],
+      'held while the game holds',
+    );
+    let clear = null, band = null;
+    while (game._transition > 0.1) {
+      game._transition -= 1 / 60;
+      e.step(game);
+      await e.audio.settle();
+      if (e.audio.score.stinger?.piece === fanfare(stage)) {
+        if (clear === null) band = { calls: e.audio.score.stinger.out.gain.calls, from: e.ctx.currentTime };
+        clear ??= length - game._transition;
+      }
+    }
+    const gap = band.calls.find(c => c.value > 0 && c.value < 0.2);
+    if (stage === 3 || stage === 4) assert.equal(gap, undefined);
+    else assert.ok(Math.abs(clear + gap.t - band.from - (length - 1.4)) < 0.14, 'and steps aside for the stamp');
+    assert.deepEqual(
+      heard.map(h => h[1]),
+      heard.map(h => h[1]).sort((a, b) => a - b),
+    );
+    assert.ok(clear < length - (stage === 4 ? 1 : 2), 'the fanfare has time to finish');
+    if (stage !== 4) {
+      const [name, at] = LAST[stage], [fail, end] = ['.fail', '.end'].map(part => heard.find(h => h[0] === name + part)[1]),
+        long = part => MANIFEST.cues[name + part].takes[0][1];
+      assert.ok(end - fail > 1 && end > fail + long('.fail') * 0.6, 'it fails first, then breaks');
+      assert.ok(Math.abs(end - at) < 0.04, 'and breaks with the picture');
+      const rest = Math.max(...heard.filter(h => (h[0].startsWith(name) || h[0] === 'water.plunge') && h[1] >= end).map(([cue, from]) => from - end + MANIFEST.cues[cue].takes[0][1]));
+      assert.ok(rest > 3 && clear - end > 1.7, 'and the fanfare waits for the last blow');
+    }
+    if (stage === 4)
+      for (const [name, at] of [['boss.end', 0.44], ['leviathan.rend', 0.6], ['leviathan.roll', 0.95], ['leviathan.close', 6.2], ['water.large', 6.9]])
+        assert.ok(Math.abs(heard.find(h => h[0] === name)[1] - at) < 0.04, 'the ship goes down with the picture: ' + name);
+    if (stage === 4) assert.ok(clear > 7.5, 'the fanfare waits for the stamp');
+  }
+  const e = await engine(), game = field();
+  game.boss = null;
+  game._transition = game._transitionLength = 3.5;
+  send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 });
+  game._transition = 0;
+  e.step(game);
+  assert.equal(e.audio.sounds.falling, null, 'a skipped interlude drops the rest');
+});
+
+test('bosses say what they are about to fire, and an aimed volley says so in every fight', async () => {
+  const aimed = {
+    1: [{ phase: 1, tell: 'blr' }, { phase: 1, tell: 'b' }],
+    2: [{ phase: 1, tell: 'lrt' }, { phase: 1, tell: 'lr' }],
+    3: [{ phase: 1, tell: 'es' }, { phase: 1, tell: 'e' }],
+    4: [{ phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 0 }, { phase: 1, fireAt: 9.9, salvo: 1, turretsAlive: 2 }],
+    5: [{ phase: 1, fireAt: 9.9, salvo: 1, baysAlive: 1 }, { phase: 1, fireAt: 9.9, salvo: 0, baysAlive: 1 }],
+    6: [{ phase: 2, mirrorAt: 9.9, volley2: 2 }, { phase: 2, mirrorAt: 9.9, volley2: 0 }],
+  };
+  for (const [stage, cases] of Object.entries(aimed))
+    for (const [i, state] of cases.entries()) {
+      const e = await engine({ stage: Number(stage) }),
+        game = field({ stage: Number(stage), stageTime: 60, boss: { x: 270, y: 150, hp: 100, age: 9, phase: 1 } });
+      await e.run(game, 0.5);
+      const before = e.names().length;
+      Object.assign(game.boss, state, { age: 9.5 });
+      e.step(game);
+      e.step(game);
+      const said = e.names().slice(before);
+      assert.equal(said.filter(n => n === 'alert.aim').length, i ? 0 : 1, stage + ' aim');
+      assert.equal(said.filter(n => n.startsWith(SECTORS[stage].boss + '.')).length > 0, true, stage + ' tell');
+    }
+});
+
+test('a flagship fails slowly, then faster, and what was failing stops when it breaks', async () => {
+  for (const [stage, name, blows, breath] of [[1, 'vesper', 4, 0.26], [2, 'aurelia', 4, 0.17], [3, 'crown', 4, 0.38], [5, 'halcyon', 3, 0], [6, 'sovereign', 4, 0]]) {
+    const e = await engine(), game = field({ stage }), struck = [], play = e.audio.voices.play;
+    let broke = null, held = null;
+    await e.run(game, 0.5);
+    e.audio.voices.play = function (cue, now, options) {
+      if (cue === name + '.end') broke = 6 - game._transition;
+      else if (broke === null && cue.startsWith(name + '.') && cue !== name + '.fail') struck.push(now);
+      return play.call(this, cue, now, options);
+    };
+    game.boss = null;
+    game._transitionLength = game._transition = 6;
+    send(e, game, { type: 'bossDown', x: 270, y: 150, value: stage });
+    await e.audio.settle();
+    let bed = null;
+    for (let i = 0; i < 130; i++) {
+      game._transition -= 0.02;
+      e.step(game, 0.02);
+      const own = e.audio.voices.live.filter(v => v.name.startsWith(name + '.'));
+      bed ??= own.find(v => v.name === name + '.fail');
+      if (broke === null && own.length && own.every(v => v.stopped)) held ??= 6 - game._transition;
+    }
+    assert.equal(struck.length, blows, name);
+    if (blows) assert.ok(struck[1] - struck[0] <= struck.at(-1) - struck[1]);
+    assert.ok(bed?.stopped, name + ' keeps failing after it broke');
+    if (breath) assert.ok(held !== null && Math.abs(broke - held - breath) < 0.05, name + ' does not hold its breath');
+  }
+});
+
+test('what is gathered while a boss comes apart is held until its last blow', async () => {
+  const e = await engine(), game = field(), heard = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, now, options) {
+    heard.push([name, options?.gain ?? 0]);
+    return play.call(this, name, now, options);
+  };
+  const gather = () => {
+    heard.length = 0;
+    for (const type of ['medal', 'drop']) send(e, game, { type, x: 200, y: 0, value: 1 });
+    send(e, game, { type: 'pickup', x: 200, y: 0, value: 'power' });
+    return heard.map(h => h[0]);
+  };
+  await e.run(game, 0.5);
+  assert.deepEqual(gather(), ['medal', 'drop', 'pick.power']);
+  heard.length = 0;
+  game.boss = null;
+  game._transitionLength = game._transition = 6;
+  send(e, game, { type: 'bossDown', x: 270, y: 150, value: 1 }, { type: 'drop', x: 270, y: 150 });
+  assert.ok(!heard.some(h => h[0] === 'drop'));
+  heard.length = 0;
+  send(e, game, { type: 'pickup', x: 270, y: 150, value: 'life' });
+  assert.ok(heard.length && heard.every(h => h[1] <= -24), 'even a life is all but silent');
+  for (const at of [0.8, 1.6, 2.4]) {
+    game._transition = 6 - at;
+    e.step(game);
+    assert.deepEqual(gather(), [], 'at ' + at);
+  }
+  game._transition = 2;
+  e.step(game);
+  assert.deepEqual(gather(), ['medal', 'drop', 'pick.power']);
+  assert.ok(heard.every(h => h[1] <= -8), 'and stays under the tail');
+});
+
+test('a mid-boss winds up once before each heavy blow, and dives are called as they are marked', async () => {
+  const e = await engine({ stage: 2 }), mini = { type: 'mini', x: 270, y: 200, age: 4, fireAt: 6, volley: 0 },
+    game = field({ stage: 2, stageTime: 20, enemies: [mini], tells: [] }), heard = [], play = e.audio.voices.play,
+    count = n => heard.filter(x => x === n).length;
+  e.audio.voices.play = function (name, ...rest) {
+    const v = play.call(this, name, ...rest);
+    if (v) heard.push(name);
+    return v;
+  };
+  await e.run(game, 0.5);
+  assert.deepEqual([count('dropforge.come'), count('dropforge.tell')], [1, 0], 'arrival');
+  await e.run(game, 2);
+  Object.assign(mini, { volley: 1, age: 5.4 });
+  e.step(game);
+  e.step(game);
+  assert.equal(count('dropforge.tell'), 1);
+  mini.volley = 2;
+  e.step(game);
+  assert.equal(count('dropforge.fire'), 1);
+  mini.hurt = 1;
+  e.step(game);
+  e.step(game);
+  assert.equal(count('dropforge.reel'), 1, 'a stagger is heard once');
+  game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 });
+  e.step(game);
+  e.step(game);
+  assert.deepEqual([count('alert.climb'), count('alert.dive')], [1, 1]);
+});
+
+test('armour drains, cracks twice and breaks in its own voice', async () => {
+  for (const stage of [1, 2, 3]) {
+    const e = await engine({ stage }), plate = { hp: 100, span: 9, left: 1, cracks: 0 },
+      game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9, guard: true, plate } }),
+      { count } = listen(e);
+    await e.run(game, 0.5);
+    send(e, game, { type: 'bossGuard', x: 270, y: 150, value: 1 });
+    assert.equal(count(stage === 2 ? 'aurelia.doors' : 'boss.guard'), 1);
+    const pitch = left => {
+      plate.left = left;
+      send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' });
+      const { value } = e.audio.voices.live.filter(v => v.name === 'plate.hit').at(-1).source.playbackRate;
+      e.step(game, 0.4);
+      return value;
+    };
+    assert.ok(pitch(0.1) > pitch(1) * 1.15, 'the steel rings higher as it goes');
+    assert.equal(count('hit.armour'), 0);
+    for (const value of [1, 2]) {
+      send(e, game, { type: 'plateCrack', x: 270, y: 150, value });
+      e.step(game, 0.6);
+    }
+    assert.equal(count('plate.crack'), 2);
+    assert.equal(count('aurelia.craze'), stage === 2 ? 2 : 0);
+    game.boss.plate = null;
+    send(
+      e,
+      game,
+      { type: 'plateBreak', x: 270, y: 150, value: 1 },
+      { type: 'bossGuardEnd', x: 270, y: 150, value: 1 },
+      { type: 'bossPhase', x: 270, y: 150, value: 2 },
+    );
+    assert.deepEqual([count('plate.break'), count('boss.phase')], [1, 1]);
+    send(e, game, { type: 'bossArmorHit', x: 270, y: 150, value: 'boss' });
+    assert.equal(count('hit.armour'), 1);
+  }
+});
+
+test('late phases wind up aloud now and then, but no aimed volley comes unannounced', async () => {
+  for (const stage of [2, 3]) {
+    const e = await engine({ stage }),
+      game = field({ stage, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 1, age: 9 } }),
+      tell = SECTORS[stage].boss + '.tell';
+    await e.run(game, 0.5);
+    const { count } = listen(e), said = {}, aims = [], play = e.audio.voices.play;
+    e.audio.voices.play = function (name, now, options) {
+      if (name === 'alert.aim') aims.push(options.offset ? 'brief' : 'full');
+      return play.call(this, name, now, options);
+    };
+    for (const phase of [1, 3]) {
+      const before = [count(tell), count('alert.aim')];
+      aims.length = 0;
+      game.boss.phase = phase;
+      for (let i = 0; i < 12; i++) {
+        game.boss.tell = stage === 2 ? 'lt' : 'es';
+        e.step(game, 0.35);
+        game.boss.tell = null;
+        e.step(game, 0.35);
+        game.boss.age += 0.7;
+      }
+      said[phase] = [count(tell) - before[0], count('alert.aim') - before[1], aims.filter(a => a === 'full').length];
+    }
+    assert.deepEqual(said, { 1: [12, 12, 2], 3: [3, 12, 2] });
+  }
+});
+
+test('only the heavy volleys have a signature, and not every one in a row', async () => {
+  const e = await engine(),
+    game = field(),
+    { count } = listen(e),
+    fan = n => {
+      game.bullets = Array.from({ length: n }, (_, i) => ({ x: 200 + i * 8, y: 100, age: 0, kind: 'amber' }));
+      e.step(game);
+      game.bullets = [];
+    };
+  fan(7);
+  assert.deepEqual([count('shot.fan'), count('shot.volley')], [1, 0]);
+  fan(20);
+  fan(20);
+  assert.equal(count('shot.volley'), 1);
+  e.step(game, 1.2);
+  game.boss = { x: 270, y: 150, hp: 100, phase: 1, age: 9 };
+  fan(20);
+  assert.equal(count('shot.volley'), 2);
+  e.step(game, 1.2);
+  send(e, game, { type: 'lane', x: 270, y: 0, value: 0 });
+  fan(20);
+  assert.equal(count('shot.volley'), 2, 'the lane warning has the floor');
+});
+
+test('each sector is named once in its own material, and the deck answers what is seen on it', async () => {
+  for (const stage of STAGES) {
+    const e = await engine({ stage }), game = field({ stage, time: 0, stageTime: 0 }), { count } = listen(e),
+      hold = () => {
+        game.stageTime = -1 / 60;
+        e.step(game);
+      };
+    hold();
+    await e.audio.settle();
+    for (let i = 0; i < 90; i++) hold();
+    assert.equal(count('place.' + stage), 0, 'silent while the card holds the clock');
+    await e.run(game, 2);
+    assert.equal(count('place.' + stage), 1);
+    e.audio.setScreen('title');
+    e.step(game);
+    await e.audio.settle();
+    e.audio.setScreen('play');
+    Object.assign(game, { time: 0, stageTime: 0, practiceStage: stage });
+    e.step(game, 0.1);
+    assert.equal(count('place.' + stage), 1, 'not in a drill');
+    Object.assign(game, { time: 0, stageTime: 0, practiceStage: 0 });
+    e.step(game, 0.1);
+    assert.equal(count('place.' + stage), 2, 'and again on a new flight');
+  }
+  const e = await engine(), game = field(), { count } = listen(e);
+  for (let i = 0; i < 40; i++) {
+    send(e, game, { type: 'explode', x: 200, y: 300, value: 'scout' });
+    e.step(game, 0.2);
+  }
+  assert.ok(count('water.small') > 10 && count('water.small') < 35 && !count('hull.quench'), 'most small craft leave a half that falls in the sea');
+  send(e, game, { type: 'explode', x: 200, y: 300, value: 'periscope' });
+  assert.equal(count('hull.quench'), 1);
+});
+
+test('LEVIATHAN slides past between phases, is holed as she weakens, and beats only once the core is out', async () => {
+  const e = await engine({ stage: 4 }), boss = { x: 270, y: 150, hp: 100, maxHp: 100, age: 9, phase: 2, core: 0 },
+    game = field({ stage: 4, stageTime: 60, boss });
+  await e.run(game, 0.5);
+  const { count } = listen(e);
+  send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 3 });
+  assert.equal(count('leviathan.pass'), 1);
+  boss.phase = 3;
+  e.step(game, 0.5);
+  assert.equal(count('leviathan.beat'), 0);
+  boss.core = 1;
+  e.step(game, 0.5);
+  assert.equal(count('leviathan.beat'), 1);
+  for (const hp of [25, 19, 13, 8, 4]) {
+    boss.hp = hp;
+    e.step(game, 0.4);
+  }
+  assert.equal(count('boss.burst'), 5);
+});
+
+test('the mirror wipes to the sector it remembers', async () => {
+  const e = await engine({ stage: 6 }), game = field({ stage: 6, stageTime: 60, boss: { x: 270, y: 150, hp: 100, age: 9, phase: 1 } });
+  await e.run(game, 0.5);
+  const { count } = listen(e);
+  send(e, game, { type: 'mirrorMemory', x: 270, y: 150, value: 2 });
+  assert.equal(count('mirror.wipe') + count('place.2'), 2);
+  send(e, game, { type: 'mirrorEscortDown', x: 100, y: 150, value: 0 });
+  assert.equal(count('mirror.break'), 1);
+});
+
+test('stamps land in the voice of what they stamp, and medals finish a route with their own call', async () => {
+  const e = await engine(), game = field(), rates = {};
+  for (const name of ['cleared', 'new-record', 'lost', 'grade-s', 'grade-a', 'grade-b', 'grade-c', 'grade-d']) {
+    e.audio.stamped(name);
+    const stamp = e.audio.voices.live.findLast(voice => voice.name === 'stamp');
+    rates[name] = stamp.source.playbackRate.value;
+    e.step(game, 0.6);
+  }
+  assert.ok(rates['grade-s'] < rates['grade-b'] && rates['grade-b'] < rates['grade-d'] && rates.lost < rates.cleared);
+  send(e, game, { type: 'routeBonus', x: 200, y: 300, value: 9 });
+  assert.ok(e.names().includes('route'));
+  new AudioEngine().stamped('cleared');
+});
+
+test('gulls cry where the flocks are drawn, and over the ending with the sea', async () => {
+  const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json')));
+  for (const stage of [1, 2]) {
+    arrange('world/sector' + stage, layouts['world/sector' + stage]);
+  }
+  assert.deepEqual([criesAt(3, 0), criesAt(1, 0).length, criesAt(1, 1000).length], [[], 1, 0]);
+  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e);
+  for (let i = 0; i < 360; i++) {
+    game.scroll += 137 / 60;
+    e.step(game);
+  }
+  assert.equal(count('gull'), 2);
+  const sea = () => e.audio.scape.loops.get('reef').db;
+  game.mode = 'gameover';
+  game.summary = { outcome: 'gameover' };
+  e.audio.setScreen('end');
+  await e.run(game, 6);
+  const far = sea(), before = count('gull');
+  game.mode = 'victory';
+  game.summary.outcome = 'victory';
+  await e.run(game, 14);
+  assert.ok(sea() > far + 6);
+  assert.equal(count('gull') - before, 2);
+});
+
+test('one far ping answers the light at the end of the campaign, sooner when the words are skipped', async () => {
+  for (const [stage, practiceStage, skipped, at] of [[6, 0, 0, 19.6], [6, 0, 3, 15.25], [6, 6, 0, null], [2, 0, 0, null]]) {
+    const e = await engine({ stage }), game = field({ stage, practiceStage, mode: 'victory', summary: { outcome: 'victory' } }), { count } = listen(e);
+    let heard = null;
+    e.audio.setScreen('end');
+    await e.run(game, 0.05);
+    for (let t = 0.25; t < 30; t += 0.05) {
+      if (Math.abs(t - (skipped || 7.35)) < 0.02) e.audio.stamped(skipped ? 'new-record' : 'cleared');
+      e.step(game, 0.05);
+      if (count('signal') && heard === null) heard = t;
+    }
+    assert.equal(count('signal'), at ? 1 : 0, stage + ' ' + practiceStage);
+    if (at) assert.ok(Math.abs(heard - at) < 0.15, heard + ' instead of ' + at);
+  }
+});
+
+test('the two phase breaks are different sounds', async () => {
+  const e = await engine(), game = field({ boss: { x: 270, y: 150, hp: 100, phase: 2, age: 9 } });
+  await e.run(game, 1);
+  send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 2 });
+  assert.ok(e.names().includes('boss.phase') && !e.names().includes('boss.last'));
+  e.step(game, 3);
+  send(e, game, { type: 'bossPhase', x: 270, y: 150, value: 3 });
+  assert.ok(e.names().includes('boss.last'));
+  assert.ok(CUES['boss.last'].level > CUES['boss.phase'].level);
+});
+
+test('a hit-stop is not mistaken for the route chart', async () => {
+  const e = await engine({ stage: 3 }), game = field({ stage: 3, stageTime: 20 });
+  await e.run(game, 1);
+  game.tempo = 0;
+  e.audio.update(game, 1 / 60);
+  assert.equal(e.audio.state.still, false);
+  game.tempo = 1;
+  e.audio.update(game, 1 / 60);
+  assert.equal(e.audio.state.still, true);
+});
+
+test('music that was starved of data picks up again when it arrives', async () => {
+  const e = await engine(), game = field({ time: 0, stageTime: -9999 }), { bank } = e.audio, has = bank.has;
+  await e.run(game, 2);
+  bank.has = () => false;
+  e.step(game, 14);
+  bank.has = has;
+  await e.run(game, 1);
+  assert.equal(e.audio.state.piece, 'sector1');
+  assert.ok(e.audio.score.deck.parts.at(-1).end > e.ctx.currentTime);
+});
+
+test('a stage beyond the score gets the interlude instead of bare wind', async () => {
+  const e = await engine({ stage: 7 }), game = field({ stage: 7 }), warn = console.warn, seen = [];
+  console.warn = (...a) => seen.push(a);
+  try {
+    e.step(game, 2);
+    send(e, game, { type: 'shoot', x: 270, y: 700 });
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(seen, []);
+  assert.equal(e.audio.state.piece, 'interlude');
+  assert.ok(e.names().includes('gun.kestrel'));
+  for (const stage of Object.keys(SECTORS)) for (const file of filesFor(stage)) assert.ok(MANIFEST.files[file]);
+});
+
+test('music, effects and ambience have separate levels; mute silences everything', async () => {
+  const { audio } = await engine(), m = audio.mixer;
+  audio.setLevels(0, 1, 0);
+  assert.deepEqual([m.music.gain.value, m.ambience.gain.value], [0, 0]);
+  assert.ok(m.effects.gain.value > 0 && m.ui.gain.value > 0);
+  audio.setLevels(1, 0, 1);
+  assert.equal(m.effects.gain.value, 0);
+  assert.ok(m.music.gain.value > 0 && m.ambience.gain.value > 0);
+  audio.setLevels('x', NaN, 7);
+  assert.ok(Number.isFinite(m.music.gain.value));
+  assert.equal(audio.toggleMute(), true);
+  assert.equal(m.master.gain.value, 0);
+  assert.equal(audio.toggleMute(), false);
+  assert.equal(m.master.gain.value, 1);
+});
+
+test('pausing stops effects, dims the music and lets the interface through', async () => {
+  const e = await engine(), game = field();
+  send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' });
+  const loud = e.audio.mixer.music.gain.value;
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.equal(e.audio.mixer.gate.gain.value, 0);
+  assert.ok(e.audio.mixer.music.gain.value > 0 && e.audio.mixer.music.gain.value < loud);
+  e.audio.ui('confirm');
+  assert.ok(e.audio.voices.live.some(v => v.name === 'ui.confirm' && !v.stopped));
+});
+
+test('unlock makes one context, retries after a refusal and reports nothing playable without Web Audio', async () => {
+  const quiet = console.warn;
+  console.warn = () => {};
+  Context.made = [];
+  globalThis.AudioContext = class extends Context {
+    constructor() {
+      super();
+      this.refuse = true;
+    }
+  };
+  try {
+    const audio = new AudioEngine();
+    await Promise.all([audio.unlock(), audio.unlock()]);
+    assert.equal(Context.made.length, 1);
+    assert.equal(audio.ctx.state, 'suspended');
+    audio.ctx.refuse = false;
+    await audio.unlock();
+    assert.equal(audio.ctx.state, 'running');
+    assert.equal(Context.made.length, 1);
+  } finally {
+    delete globalThis.AudioContext;
+    console.warn = quiet;
+  }
+  const bare = new AudioEngine();
+  await bare.unlock();
+  bare.update(field(), 0.016);
+  bare.ui('confirm');
+  bare.setLevels(1, 1, 1);
+  bare.setScreen('play');
+  assert.equal(bare.ready, false);
+});
+
+test('a file that cannot be loaded costs only its own sound', async () => {
+  const warn = console.warn;
+  let warned = 0;
+  console.warn = () => {
+    warned++;
+  };
+  try {
+    const e = await engine();
+    e.step(field());
+    for (const f of ['sfx-wide', keysOf('sector1', 'intro')[1]]) {
+      e.audio.bank.ready.delete(f);
+      e.audio.bank.failed.add(f);
+    }
+    e.audio.score.restart(e.ctx.currentTime);
+    const game = field({ time: 6 });
+    send(e, game, { type: 'explode', x: 1, y: 1, value: 'mini' }, { type: 'shoot', x: 270, y: 700 });
+    assert.ok(e.names().includes('gun.kestrel'));
+    e.step(game, 1);
+    assert.equal(e.audio.state.piece, 'sector1');
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warned, 0);
+});
+
+test('the sync pulse finds the start of a file whatever padding the decoder adds', () => {
+  const { sync } = MANIFEST;
+  for (const rate of [44100, 48000])
+    for (const pad of [0, 1105, 2257.4, 4514]) {
+      const x = new Float32Array(16000);
+      for (let i = 0; i < x.length; i++) {
+        const t = (i - pad) / rate - sync.at;
+        if (t >= 0 && t <= sync.length) x[i] = 0.7 * Math.sin((Math.PI * t) / sync.length) ** 2 * Math.sin(2 * Math.PI * (1400 * t + 110000 * t * t));
+      }
+      assert.ok(Math.abs(findStart(x, rate) * rate - pad) < 0.1, rate + ' ' + pad);
+    }
+});
+
+test('the shipped files match the manifest and the size budget', () => {
+  const files = readdirSync(join(root, 'assets/audio'))
+    .map(f => f.replace('.mp3', ''))
+    .sort();
+  assert.deepEqual(files, Object.keys(MANIFEST.files).sort());
+  const size = f => statSync(join(root, 'assets/audio', f + '.mp3')).size;
+  for (const f of files) assert.equal(size(f), MANIFEST.files[f].bytes, f);
+  assert.ok(files.reduce((a, f) => a + size(f), 0) < 30e6);
+  assert.ok(
+    size('sfx-ui') + size('sfx-ui-wide') + Object.values(MANIFEST.music.title.sections.dawn.chunks[0].bytes).reduce((a, [, n]) => a + n, 0) < 0.8e6,
+    'first sound arrives quickly',
+  );
+  assert.ok(!existsSync(join(root, 'src/sfx.js')));
 });

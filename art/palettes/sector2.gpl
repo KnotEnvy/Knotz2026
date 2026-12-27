@@ -1,0 +1,71 @@
+GIMP Palette
+Name: Storm Atlas sector 2, storm harbour
+Columns: 6
+#
+ 30  34  48	concrete 0
+ 52  58  72	concrete 1
+ 80  88  98	concrete 2
+112 120 124	concrete 3
+150 155 150	concrete 4
+190 190 174	concrete 5
+ 28  38  52	puddle 0
+ 48  66  82	puddle 1
+ 88 114 128	puddle 2
+172 198 196	puddle 3
+ 20  30  40	silt 0
+ 30  44  54	silt 1
+ 44  62  68	silt 2
+ 64  84  82	silt 3
+ 22  38  40	weed 0
+ 42  64  52	weed 1
+ 78  98  64	weed 2
+ 96  42  28	sodium 0
+182  82  30	sodium 1
+242 142  44	sodium 2
+255 200 102	sodium 3
+255 242 196	sodium 4
+ 32  42  58	tin 0
+ 52  68  86	tin 1
+ 80 100 116	tin 2
+118 140 148	tin 3
+170 188 182	tin 4
+ 46  26  38	brick 0
+ 82  42  46	brick 1
+122  64  56	brick 2
+162  96  72	brick 3
+200 142 104	brick 4
+ 58  22  34	redlead 0
+108  34  38	redlead 1
+160  58  46	redlead 2
+204  94  62	redlead 3
+238 146  96	redlead 4
+ 60  40  38	ochre 0
+112  76  44	ochre 1
+168 120  52	ochre 2
+214 168  78	ochre 3
+242 216 138	ochre 4
+ 18  42  54	tarnish 0
+ 28  72  80	tarnish 1
+ 46 106 106	tarnish 2
+ 86 146 132	tarnish 3
+146 190 164	tarnish 4
+ 11  19  27	harbour 0
+ 16  28  39	harbour 1
+ 23  40  52	harbour 2
+ 32  54  66	harbour 3
+ 42  70  82	harbour 4
+ 56  89  99	harbour 5
+ 75 110 118	harbour 6
+100 135 140	harbour 7
+132 162 164	harbour 8
+168 189 187	harbour 9
+  9  16  23	harbour between 0
+ 14  24  33	harbour between 1
+ 20  34  46	harbour between 2
+ 28  47  59	harbour between 3
+ 37  62  74	harbour between 4
+ 49  80  90	harbour between 5
+ 66 100 108	harbour between 6
+ 88 122 129	harbour between 7
+116 148 152	harbour between 8
+150 176 176	harbour between 9

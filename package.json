@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "start": "node server.mjs",
+    "art": "node art/export.mjs && node art/interface.mjs",
     "build": "node scripts/build.mjs",
-    "preview": "node scripts/preview.mjs",
+    "preview": "node server.mjs dist",
+    "lint": "eslint src scripts test qa art server.mjs",
     "test": "node --test",
+    "replay:update": "node test/replay.test.mjs --update",
     "qa": "node qa/browser.mjs",
     "qa:audio": "node qa/audio.mjs",
     "qa:career": "node qa/career.mjs",
@@ -19,6 +21,8 @@
     "node": ">=20.11.0"
   },
   "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "playwright": "^1.64.1"
   }
 }

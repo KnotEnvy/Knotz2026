@@ -6,7 +6,7 @@ node_modules/
 /trailer/
 /scripts/*
 !/scripts/build.mjs
-!/scripts/preview.mjs
+!/scripts/runtime.mjs
 .codex/
 .agents/
 .aws/

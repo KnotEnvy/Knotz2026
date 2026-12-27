@@ -1,0 +1,89 @@
+GIMP Palette
+Name: Storm Atlas sector 1 The Shallows
+Columns: 8
+#
+ 11  36  66	water 0
+ 12  52  84	water 1
+ 14  70 102	water 2
+ 18  91 116	water 3
+ 28 113 128	water 4
+ 48 139 140	water 5
+ 82 162 146	water 6
+132 190 158	water 7
+180 204 158	water 8
+214 210 164	water 9
+176 214 180	foam 0
+220 236 206	foam 1
+248 250 230	foam 2
+ 20  66  84	reef 0
+ 40  90  92	reef 1
+ 84 112  96	reef 2
+134 138 104	reef 3
+ 98  76  76	sand 0
+146 116  94	sand 1
+186 154 112	sand 2
+214 186 134	sand 3
+232 212 162	sand 4
+ 12  30  42	jungle 0
+ 16  50  50	jungle 1
+ 26  76  54	jungle 2
+ 52 104  54	jungle 3
+ 98 136  54	jungle 4
+158 172  76	jungle 5
+212 204 112	jungle 6
+ 32  30  46	rock 0
+ 58  54  70	rock 1
+ 92  84  92	rock 2
+134 122 116	rock 3
+182 168 146	rock 4
+ 48  32  42	timber 0
+ 86  58  54	timber 1
+130  92  70	timber 2
+176 136  94	timber 3
+214 182 130	timber 4
+ 28  62  90	coral 0
+ 62  80 100	coral 1
+114  98 102	coral 2
+164 130 108	coral 3
+206 174 128	coral 4
+ 24  56  94	fan 0
+ 50  78 118	fan 1
+ 84 108 144	fan 2
+126 148 172	fan 3
+ 38  26  42	rust 0
+ 80  44  52	rust 1
+132  74  60	rust 2
+178 116  80	rust 3
+214 166 116	rust 4
+112  88  84	pearl 0
+150 124 108	pearl 1
+184 156 128	pearl 2
+208 182 146	pearl 3
+224 202 164	pearl 4
+240 222 186	pearl 5
+ 26  30  54	karst 0
+ 48  50  76	karst 1
+ 82  78  98	karst 2
+126 110 114	karst 3
+174 146 124	karst 4
+216 184 142	karst 5
+238 216 172	karst 6
+ 22  46  52	scrub 0
+ 38  70  54	scrub 1
+ 72 100  58	scrub 2
+118 130  66	scrub 3
+170 164  88	scrub 4
+ 58  96 118	pool 0
+ 96 142 152	pool 1
+150 180 176	pool 2
+234 202 170	pool 3
+  9  30  55	between 0
+ 12  44  75	between 1
+ 13  61  93	between 2
+ 16  80 109	between 3
+ 23 102 122	between 4
+ 38 126 134	between 5
+ 65 150 143	between 6
+107 176 152	between 7
+156 197 158	between 8
+197 207 161	between 9

@@ -1,0 +1,29 @@
+{
+  "sector": 6,
+  "width": 270,
+  "length": 6300,
+  "loop": [5900, 8900],
+  "speed": 60,
+  "storms": [[92, 246, 30], [30, 190, 26], [226, 430, 60], [160, 400, 40]],
+  "pieces": [],
+  "life": [
+    {"sprite": "atlas", "x": 148, "y": 5760, "pace": 0.42, "layer": "dead"},
+    {"sprite": "station_hub", "x": 254, "y": 7350, "pace": 0.6, "layer": "dead"},
+    {"sprite": "dead_satellite", "x": 214, "y": 2150, "pace": 0.7, "layer": "dead"},
+    {"sprite": "dead_satellite", "x": 40, "y": 6560, "pace": 0.7, "layer": "dead"},
+    {"sprite": "station_gate", "x": -34, "y": 8500, "pace": 0.7, "layer": "dead"},
+    {"sprite": "dead_satellite", "x": 34, "y": 2720, "pace": 0.8, "layer": "dead", "roll": 0},
+    {"sprite": "dead_satellite", "x": 68, "y": 2828, "pace": 0.8, "layer": "dead", "roll": 1},
+    {"sprite": "dead_satellite", "x": 102, "y": 2936, "pace": 0.8, "layer": "dead", "roll": 2},
+    {"sprite": "dead_satellite", "x": 136, "y": 3044, "pace": 0.8, "layer": "dead", "roll": 3},
+    {"sprite": "dead_satellite", "x": 170, "y": 3152, "pace": 0.8, "layer": "dead", "roll": 4},
+    {"sprite": "dead_satellite", "x": 204, "y": 3260, "pace": 0.8, "layer": "dead", "roll": 5},
+    {"sprite": "dead_satellite", "x": 238, "y": 3368, "pace": 0.8, "layer": "dead", "roll": 6},
+    {"sprite": "dead_satellite", "x": 226, "y": 7900, "pace": 0.8, "layer": "dead", "roll": 5},
+    {"sprite": "station_hub", "x": 200, "y": 3900, "pace": 0.85, "layer": "dead"},
+    {"sprite": "dead_hull", "x": 66, "y": 5150, "pace": 0.85, "layer": "dead"},
+    {"sprite": "dead_quay", "x": 219, "y": 4760, "pace": 0.9, "layer": "dead"},
+    {"sprite": "dead_ferry", "x": 107, "y": 4742, "pace": 0.9, "layer": "dead"},
+    {"sprite": "station_gate", "x": 136, "y": 4330, "pace": 0.95, "layer": "dead"}
+  ]
+}

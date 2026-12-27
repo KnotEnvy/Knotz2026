@@ -1,0 +1,29 @@
+GIMP Palette
+Name: Storm Atlas pickups, shields and spray
+Columns: 5
+#
+ 20  44  30	lime 0
+ 44 112  40	lime 1
+104 188  48	lime 2
+186 236  92	lime 3
+238 255 196	lime 4
+ 16  38  84	cobalt 0
+ 34  78 168	cobalt 1
+ 66 134 236	cobalt 2
+146 198 255	cobalt 3
+230 246 255	cobalt 4
+ 10  60  92	aqua 0
+ 18 124 160	aqua 1
+ 56 204 222	aqua 2
+156 246 236	aqua 3
+236 255 250	aqua 4
+ 44  22  84	violet 0
+ 92  44 156	violet 1
+150  90 224	violet 2
+204 160 255	violet 3
+244 232 255	violet 4
+ 72  12  24	scarlet 0
+158  24  30	scarlet 1
+230  52  40	scarlet 2
+255 132  92	scarlet 3
+255 224 200	scarlet 4

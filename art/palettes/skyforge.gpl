@@ -1,0 +1,76 @@
+GIMP Palette
+Name: Storm Atlas sector 5, clouds above the storm
+Columns: 9
+#
+ 26  21  51	dusk 0
+ 37  29  67	dusk 1
+ 51  38  83	dusk 2
+ 68  48  98	dusk 3
+ 90  60 110	dusk 4
+110  74 128	dusk 5
+136  95 146	dusk 6
+168 126 166	dusk 7
+206 167 186	dusk 8
+ 15  17  41	murk 0
+ 22  23  53	murk 1
+ 31  31  66	murk 2
+ 42  40  80	murk 3
+ 56  52  94	murk 4
+  7  12  28	deep 0
+ 11  18  39	deep 1
+ 17  27  52	deep 2
+ 27  42  70	deep 3
+ 52  72  98	deep 4
+ 31  25  58	gilt 0
+ 45  34  78	gilt 1
+ 68  47  99	gilt 2
+ 98  63 115	gilt 3
+136  83 124	gilt 4
+180 111 126	gilt 5
+226 154 134	gilt 6
+250 208 166	gilt 7
+ 27  22  54	rosy 0
+ 39  30  72	rosy 1
+ 57  41  92	rosy 2
+ 82  54 111	rosy 3
+113  72 127	rosy 4
+151  95 137	rosy 5
+196 129 144	rosy 6
+236 180 160	rosy 7
+ 24  20  50	plum 0
+ 34  27  66	plum 1
+ 49  37  84	plum 2
+ 70  50 102	plum 3
+ 95  65 118	plum 4
+125  85 134	plum 5
+162 114 152	plum 6
+204 158 178	plum 7
+ 19  16  33	soot 0
+ 28  22  45	soot 1
+ 37  28  54	soot 2
+ 56  41  70	soot 3
+ 84  60  88	soot 4
+112  79 101	soot 5
+146 103 114	soot 6
+184 135 126	soot 7
+ 17  19  47	high 0
+ 26  28  64	high 1
+ 38  40  84	high 2
+ 55  57 107	high 3
+ 77  79 133	high 4
+105 106 159	high 5
+142 142 189	high 6
+188 184 214	high 7
+ 62  24  40	kiln 0
+108  38  42	kiln 1
+162  62  42	kiln 2
+216 106  52	kiln 3
+ 13  24  42	mist 0
+ 19  36  55	mist 1
+ 27  50  69	mist 2
+ 38  67  84	mist 3
+ 56  89 102	mist 4
+ 92  78 160	bolt 0
+134 116 204	bolt 1
+184 168 238	bolt 2
+238 230 255	bolt 3
