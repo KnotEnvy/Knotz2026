@@ -1,5 +1,6 @@
 import { art } from '../core/atlas.js';
 import { actor, death, effect } from '../registry.js';
+import { FLIP, WHITE } from '../core/batch.js';
 import { fly, heading, hot, put, sail } from './common.js';
 import { charge, flight, leaning, wash, wound } from './life.js';
 import { blast, crash, flotsam, scrap, smoulder, splash, wet } from '../fx/combat.js';
@@ -12,6 +13,8 @@ const BEARER = art('enemies/torch_crown'), BEACON = art('enemies/beacon_crown'),
   TRAIL = art('enemies/flame_crown');
 const DASH = 1.5, SWING = 0.72;
 const HERMIT = art('enemies/mirror_hermit'), HUSK = art('enemies/mirror_husk');
+const FIREBOAT = art('enemies/fireboat_harbour'), MONITOR = art('enemies/monitor_harbour'), JET = art('enemies/jet_harbour'), HOSE = art('enemies/hose_harbour');
+const RISE = 0.18, FLOW = 22, FLAIL = 1.7, GOING = 3.2;
 const MOUTH = { tank: 3, dish: 1, panel: 0 }, PEEK = 5, ADRIFT = 75;
 
 function adrift(view, x, y, tag, life = 99) {
@@ -246,4 +249,65 @@ death('hermit', (e, view, x, y) => {
   blast(view, x, y, 0, false, scrap(view));
   fx.burst(x, y, 9, 110, 0.45, GOLD, { drag: 2 });
   fx.play(HERMIT, x, y, { tag: 'curl', vx: (e.vx || 0) * 0.2, vy: (e.vy || 0) * 0.2 - 26, life: 1.3, layer: 'air', then: (v, px, py) => v.fx.burst(px, py, 5, 50, 0.3, GOLD, { drag: 2 }) });
+});
+
+function arch(view, e, x, y, name, frame) {
+  const { sea, fx, dt } = view, lean = Math.round(e.lean * 2);
+  for (const side of [-1, 1]) {
+    const reach = 2 + side * lean, [first] = JET.tag(name + reach), cut = first + (name === 'run' ? (frame + (side > 0 ? 3 : 0)) % 8 : frame), flags = side < 0 ? FLIP : 0;
+    const [ex, ey] = JET.point('end', JET.tag('run' + reach)[0]), fx0 = x + side * ex, fy = y + ey;
+    if (view.sector.sea) sea.shadow(JET, cut, x, y, 7, flags);
+    if (name !== 'rise') {
+      const land = !wet(view, fx0, fy);
+      view.low.whole(MONITOR, MONITOR.at(view.time + side * 0.1, 'foot'), fx0, fy, flags);
+      if (!land && fx.random() < dt * 24) sea.splat(fx0 + fx.random(-7, 7), fy + fx.random(-2, 4), 5, 4, { foam: 0.7, air: 0.6, up: 0.16 });
+      if (fx.random() < dt * 20) fx.particle(fx0 + fx.random(-6, 6), fy - 2, side * fx.random(4, 26), -fx.random(16, 40), fx.random(0.25, 0.45), FOAM, { drag: 1, fall: 120 });
+    }
+    view.low.whole(JET, cut, x, y, flags);
+  }
+}
+
+actor('fireboat', (e, view) => {
+  const t = e.age - e.since, frame = FIREBOAT.at(e.age + e.seed, 'level'), at = sail(FIREBOAT, frame, e, view, { reach: 0.6 });
+  const [mx, my] = FIREBOAT.point('monitor', frame), x = at.x + mx, y = at.y + my, idle = e.state === 'steam' || e.state === 'dry';
+  view.sea.surface.sprite(MONITOR, idle ? MONITOR.tag('low')[0] : MONITOR.tag('aim')[0] + 2 + Math.round(e.lean * 2), x, y, 0, WHITE, hot(e));
+  if (e.state === 'hose') arch(view, e, x, y, t < RISE ? 'rise' : 'run', t < RISE ? Math.floor((t / RISE) * 2) : Math.floor(e.age * FLOW) % 8);
+  else if (e.state === 'dry') {
+    const dry = JET.at(t, 'dry0', false);
+    if (dry >= 0) arch(view, e, x, y, 'dry', dry - JET.tag('dry0')[0]);
+    if (view.fx.random() < view.dt * 6) view.fx.particle(x + view.fx.random(-5, 5), y + 8, 0, 8, 0.35, FOAM, { fall: 70, sea: true });
+  } else if (e.state === 'swing' && view.fx.random() < view.dt * 40)
+    view.fx.particle(x + view.fx.random(-7, 7), y + 6, view.fx.random(-14, 14), view.fx.random(4, 22), 0.3, FOAM, { fall: 60, sea: true });
+  charge(view, FIREBOAT, frame, e, at.x, at.y, 'amber');
+  if (e.hp < e.maxHp * 0.5 && view.fx.random() < view.dt * 5) smoulder(view, at.x + view.fx.random(-5, 5), at.y + view.fx.random(-12, 2), view.fx.random() < 0.7);
+  return at;
+});
+
+effect('fireboat', (e, view, x, y) => {
+  const { fx } = view;
+  if (e.value !== 'hiss') return;
+  fx.burst(x, y, 2, 46, 0.35, FOAM, { fall: 90 });
+  if (fx.random() < 0.5) fx.play(MONITOR, x + fx.random(-4, 4), y - 2, { tag: 'steam', vy: -9, vx: 5 });
+});
+
+death('fireboat', (e, view, x, y) => {
+  const { fx } = view, [mx, my] = FIREBOAT.point('monitor', 0), wreck = FIREBOAT.tag('wreck')[0];
+  blast(view, x + mx, y + my, 1, true, scrap(view));
+  splash(view, x + mx, y + my, 2);
+  flotsam(view, x, y, 2, 14);
+  fx.wreck({
+    x,
+    y,
+    sea: true,
+    stays: true,
+    draw(w, v) {
+      const px = Math.round(w.x), py = Math.round(w.y), k = (w.age - FLAIL) / GOING, bob = v.sea.bob(px, py, 0.6).y;
+      if (k >= 1.2) return false;
+      if (k < 1) v.sea.vessel(FIREBOAT, wreck, px, py, { wake: 0, reach: 0.6, sunk: Math.max(0, k) });
+      if (w.age < FLAIL + 0.9) v.low.whole(HOSE, HOSE.at(w.age, 'whip'), px + mx, py + my + bob);
+      if (v.fx.random() < v.dt * (k < 0 ? 5 : 16)) v.sea.splat(px + v.fx.random(-12, 12), py + v.fx.random(-24, 28), 4, 3, { foam: 0.6, air: 0.7, up: 0.12 });
+      if (k < 0.5 && v.fx.random() < v.dt * 9) fx.play(MONITOR, px + v.fx.random(-7, 7), py - v.fx.random(0, 14), { tag: 'steam', vy: -12, vx: 6, sea: true });
+      return true;
+    },
+  });
 });

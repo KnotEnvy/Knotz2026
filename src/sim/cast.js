@@ -1,3 +1,5 @@
+import { SMALL_SHOTS } from './projectiles.js';
+
 const GROUND = 120;
 const ANGLER = { seen: 44, wake: 170, near: 190, scramble: 0.45, run: 0.75, veer: 0.5, speed: 330, steer: 1.9, turn: 6, low: 800, apart: 190, ahead: 260, rounds: 3, gap: 0.16, shot: 196, past: 200 };
 ANGLER.reach = (ANGLER.speed / ANGLER.steer) * (1 - Math.cos(ANGLER.veer)) + (2 * ANGLER.speed) / ANGLER.turn;
@@ -6,12 +8,15 @@ const HERMIT = { soft: 4, drift: 60, fall: 260, pull: 2.6, low: 600, first: 0.7,
 const SHELLS = { tank: { hp: 20, rounds: 3, fan: 0.09 }, dish: { hp: 16, rounds: 4, fan: 0.15 }, panel: { hp: 12, rounds: 2, fan: 0.36 } };
 const KINDS = Object.keys(SHELLS);
 const LODGINGS = { 1: [[0, 190], [170, 110], [70, 280]], 2: [[-120, 150], [120, 185], [0, 70], [-215, 215], [215, 240]] };
+const FIREBOAT = { speed: 80, seen: 30, swing: 0.4, tank: 3, sip: 1.4, rise: 0.18, gasp: 0.42, rest: 1.7, low: 440, aim: 0.65, rounds: 3, gap: 0.16, shot: 200, turn: 1.1, wide: 150, chain: 1.5, medals: 4 };
+const ARCH = { top: 38, root: 16, reach: 92, lean: 68, drop: 72, over: 10, under: 14 };
 export const CAST = {
   angler: { update: '_updateAngler' },
   torch: { update: '_updateTorch', fall: '_douse' },
   hermit: { update: '_updateHermit', hurt: '_crack', fall: '_evict' },
+  fireboat: { update: '_updateFireboat', fall: '_sinkFireboat' },
 };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 17, 0, 3000] };
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 2000], hermit: [55, 17, 0, 3000], fireboat: [1000, 21, FIREBOAT.speed, 2000] };
 
 export const cast = {
   _moorAnglers(n) {
@@ -204,5 +209,50 @@ export const cast = {
     if (this.enemies.some(o => o !== e && !o.dead && o.husks === e.husks)) return;
     const left = [...e.husks, ...(e.to ? [e.to] : [])];
     if (left.length) this._event('hermit', e.x, e.y, 'adrift').husks = left.map(o => ({ x: o.x, y: this._huskAt(o), shell: o.shell, holed: !!o.holed }));
+  },
+  _callFireboat(x = this._berths(1, FIREBOAT.speed).xs[0], y = -60) {
+    return Object.assign(this._enemy('fireboat', x, y, { fireAt: Infinity }), { state: 'steam', since: 0, lean: 0, tank: FIREBOAT.tank, afloat: true, phasing: true, bare: true });
+  },
+  _updateFireboat(e, h, p) {
+    const F = FIREBOAT, t = e.age - e.since, running = e.state === 'swing' || e.state === 'hose';
+    e.y += e.vy * h;
+    if (running) e.lean += this._clamp(this._clamp((p.x - e.x) / F.wide, -1, 1) - e.lean, -F.turn * h, F.turn * h);
+    if (e.state === 'steam') {
+      if (e.y >= F.seen) this._turn(e, 'swing');
+    } else if (e.state === 'swing') {
+      if (t < F.swing) return;
+      e.phasing = false;
+      this._turn(e, 'hose');
+    } else if (e.state === 'hose') {
+      this._drown(e, 0, Math.min(1, t / F.rise));
+      if (t < e.tank) return;
+      e.tank = F.sip;
+      e.fireAt = e.age + F.aim;
+      this._turn(e, 'dry');
+    } else {
+      if (t < F.gasp) this._drown(e, t / F.gasp, 1);
+      if (e.age >= e.fireAt) {
+        if (this._mayFire(e, p)) this._load(e, F.rounds);
+        e.fireAt = Infinity;
+      }
+      this._runBurst(e, h, F.gap, () => this._aimed(e.x, e.y - 10, p.x, p.y, F.shot, 'amber', 4.5));
+      if (t >= F.rest && e.y < F.low) this._turn(e, 'swing');
+    }
+  },
+  _drown(e, from, to) {
+    const A = ARCH;
+    for (const shot of this.shots) {
+      if (shot.dead || !SMALL_SHOTS.has(shot.kind) || shot.style === 'rail') continue;
+      const dx = shot.x - e.x, reach = A.reach + Math.sign(dx) * e.lean * A.lean, out = Math.max(0, (Math.abs(dx) - A.root) / Math.max(10, reach - A.root));
+      const water = e.y + A.top + A.drop * out * out;
+      if (out < from || out > to || shot.y < water - A.over || shot.y > water + A.under) continue;
+      shot.dead = true;
+      this.stats.shotsHit++;
+      this._comboClock = Math.max(this._comboClock, FIREBOAT.chain);
+      this._event('fireboat', shot.x, shot.y, 'hiss');
+    }
+  },
+  _sinkFireboat(e) {
+    this._payMedals(e, FIREBOAT.medals);
   },
 };

@@ -1,5 +1,5 @@
 const SHOT_BUDGET = 650;
-const SMALL_SHOTS = new Set(['shot', 'lance', 'escort', 'flak', 'orbital', 'reflect']);
+export const SMALL_SHOTS = new Set(['shot', 'lance', 'escort', 'flak', 'orbital', 'reflect']);
 const VOID_MIN_RADIUS = 5;
 const SHARD_R = 5.4;
 const LOCK_TOP = 140, LOCK_SIDE = 50;
