@@ -25,10 +25,18 @@ function toll(p, r, { at = 0, gain = 1, tau = 0.4, bright = 2.2, notes = ['D2', 
 function shieldHit(r) { const p = new Patch(0.6, r), k = 1 + r.bi() * 0.08; p.hiss(pop(0.004), [['hp', 900, 0.6], ['lp', 8000, 0.6]], { gain: 1, len: 0.05 }); toll(p, r, { tau: 0.13, bright: 1.6, notes: ['D3', 'A3', 'D4'], crack: 0.7, metal: 0 }); p.metal(26, 520 * k, 4600, 0.07, { gain: 0.6 }); return p.drive(1.5).room('field', 0.16).eq(['hp', 80, 0.7], ['pk', 3300, 1, -2]).out(0.14); }
 function shieldBreak(r) { const p = new Patch(1.2, r); toll(p, r, { tau: 0.24, bright: 2, notes: ['D2', 'A2', 'D3'], crack: 1.2, metal: 0.3 }); for (let i = 0; i < 40; i++) { const f = 1300 * Math.pow(5, r()), at = 0.004 + r() ** 1.8 * 0.55; p.ring([[f, 0.5, 0.03 + 0.05 * r()], [f * 1.37, 0.4, 0.03], [f * 2.09, 0.25, 0.02]], { gain: 0.2, at }); } p.hiss(pop(0.09), null, { gain: 1.5, colour: 'pink', sweep: ['lp', t => 700 + 6500 * exp(t, 0.09), 0.1] }); return p.drive(1.6).room('field', 0.2).eq(['hp', 50, 0.7], ['pk', 3400, 1, -2.5]).out(0.3); }
 function roll(r, wake) {
-  const len = wake ? 0.95 : 0.5, p = new Patch(len, r, wake ? 2 : 1), k = 1 + r.bi() * 0.06, peakAt = wake ? 0.13 : 0.085;
-  p.hiss(hump(peakAt, wake ? 0.17 : 0.09), [['hp', 160, 0.7]], { gain: 2, colour: 'pink', wide: true, sweep: ['bp', t => k * (t < peakAt ? 420 + 1500 * (t / peakAt) ** 1.5 : 700 + 1220 * exp(t - peakAt, 0.09)), 0.35] }); p.hiss(hump(peakAt * 0.8, 0.08), [['bp', 210, 0.9]], { gain: 1.6, colour: 'pink' });
-  p.tone(t => 118 * (1 + 0.5 * Math.sin(Math.min(1, t / 0.25) * Math.PI)), hump(peakAt, 0.07), { gain: 0.6, wave: 2 });
-  if (wake) { shieldTone(p, N('D4'), hump(0.1, 0.2), 0.32, 0.9); p.tone(fall(150, 48, 0.07), pop(0.2), { gain: 1 }); p.hiss(hump(0.16, 0.12), [['hp', 2500, 0.7], ['lp', 8500, 0.7]], { gain: 0.25, wide: true }); }
+  const len = wake ? 0.95 : 0.52, p = new Patch(len, r, wake ? 2 : 1), k = 1 + r.bi() * 0.06, peakAt = wake ? 0.13 : 0.105, land = 0.265;
+  p.hiss(t => (t < peakAt ? (t / peakAt) ** 2.6 : exp(t - peakAt, wake ? 0.17 : 0.05)), [['hp', 200, 0.7]], { gain: 2, colour: 'pink', wide: true, sweep: ['bp', t => k * (t < peakAt ? 480 + 1900 * (t / peakAt) ** 1.5 : 560 + 1820 * exp(t - peakAt, wake ? 0.09 : 0.045)), 0.35] });
+  p.hiss(hump(peakAt * 0.9, 0.07), [['bp', 210, 0.9]], { gain: 1.3, colour: 'pink' });
+  p.tone(t => 118 * (1 + 0.5 * Math.sin(Math.min(1, t / 0.25) * Math.PI)), hump(peakAt, 0.06), { gain: 0.5, wave: 2 });
+  if (wake) {
+    shieldTone(p, N('D4'), hump(0.1, 0.2), 0.32, 0.9);
+    p.tone(fall(150, 48, 0.07), pop(0.2), { gain: 1 });
+    p.hiss(hump(0.16, 0.12), [['hp', 2500, 0.7], ['lp', 8500, 0.7]], { gain: 0.25, wide: true });
+  }
+  p.hiss(pop(0.0035, 0.0003), [['hp', 900, 0.6], ['lp', 4200, 0.7]], { gain: wake ? 0.8 : 1.3, at: land, len: 0.05 });
+  p.ring([[610 * k, 0.5, 0.012], [1040 * k, 0.4, 0.009], [1730 * k, 0.25, 0.006]], { gain: wake ? 0.8 : 1.2, at: land, len: 0.12 });
+  p.tone(fall(190, 92, 0.012), pop(0.03, 0.001), { gain: wake ? 0.5 : 0.9, at: land, len: 0.2 });
   return p.drive(1.4).room('field', 0.1).eq(['pk', 3300, 1, -2], ['hs', 7000, 0.7, -2]).out(0.12);
 }
 function hurt(r) { const p = new Patch(1.5, r, 2); p.add(blast(r, { len: 1.3, low: 60, tau: 0.2, bright: 3000, debris: 1.8, stereo: true, lumps: 4, wet: 0.12 }), 1, 0.0001); p.metal(12, 280, 2400, 0.16, { gain: 0.8 }); for (let i = 0; i < 9; i++) p.metal(9, 420 + 700 * r(), 5200, 0.05, { gain: 0.3, at: 0.03 + 0.4 * r() ** 1.5, len: 0.4, pan: r.bi() * 0.7 }); return p.drive(1.6).eq(['hp', 34, 0.7], ['pk', 3300, 1, -2]).out(0.4); }

@@ -51,10 +51,10 @@ const struck = (name, grip, every) => (c, e, g, t) => {
   c.due.set(name, t + every * (0.6 + 1.6 * c.random() + worn));
   c.play(name, { x: e.x, gain: -7 * worn });
 };
-const steel = struck('hit.armour', 0.6, 0.17);
+const steel = struck('hit.armour', 0.6, 0.17), deflect = struck('leviathan.deflect', 0.6, 0.2);
 function drain(c, e, g, t) {
   const plate = g.boss?.plate;
-  if (!plate) return steel(c, e, g, t);
+  if (!plate) return (g.stage === 4 ? deflect : steel)(c, e, g, t);
   c.trigger.touch(t, 0.6);
   if (t < (c.due.get('plate') ?? 0)) return;
   c.due.set('plate', t + 0.15 + 0.08 * c.random());
@@ -78,7 +78,7 @@ function medal(c, e, g, t) {
   if (t - (c.medalAt ?? -9) > 0.7) c.medals = 0;
   c.medalAt = t;
   const k = c.medals++;
-  c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - Math.min(6, k * 0.6), rate: 2 ** (CHAIN[Math.min(k, 7 + (k % 2))] / 12) });
+  c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - (k && Math.min(6, 3 + k * 0.4)), rate: 2 ** (CHAIN[Math.min(k, 7 + (k % 2))] / 12) });
 }
 
 const FELT = 0.25, SLIP = [2, -3, -10];
@@ -88,7 +88,20 @@ function slip(c, g) {
 
 const BOSS_SHOT = Object.fromEntries(STAGES.slice(1).map(stage => [stage, BOOK[stage].badge + '.shot']));
 const locking = (c, e) => c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) }),
-  home = (stage, name, other) => (c, e, g, t) => (g.boss && g.stage === stage ? c.play(name, { x: e.x }) : c.has('bossDown') || other(c, e, g, t));
+  home = (stage, name, other) => (c, e, g, t) => {
+    if (c.falling || c.has('bossDown')) return;
+    if (g.boss && g.stage === stage) c.play(name, { x: e.x });
+    else other(c, e, g, t);
+  };
+const ANSWERS = [[0, 0], [1, -2.5], [2, -1], [1, -4], [3, -1.5], [2, -3.5]], UNBROKEN = [[0, 0], [1, -2.5], [3, -1.5], [1, -4]], CYCLE = 7;
+const answer = name => (c, e, g, t) => {
+  if (!c.once('answer')) return;
+  if (t - (c.answered ?? -9) > CYCLE) c.answers = 0;
+  c.answered = t;
+  const turns = g.stage === 6 && g.boss.phase < 2 ? UNBROKEN : ANSWERS, [take, gain] = turns[c.answers++ % turns.length];
+  c.play(name, { x: e.x, take, gain });
+};
+const BEAMS = { 5: answer('halcyon.beam'), 6: answer('sovereign.beam') };
 const opening = (c, e, g) => c.play(g.stage === 3 ? 'crown.gate' : 'boss.open', { x: e.x });
 
 export const HANDLERS = {
@@ -140,7 +153,7 @@ export const HANDLERS = {
   wakeReady: p('wake.ready'),
   roll: (c, e) => c.has('wakeRoll') || c.play('roll', { x: e.x }),
   wakeRoll: p('roll.wake'),
-  wakeConvert: (c, e) => c.play('convert', { x: e.x, rate: step(c.chain++) }),
+  wakeConvert: (c, e) => c.play('convert', { x: e.x, gain: c.chain ? -3.5 : 0, rate: step(c.chain++) }),
   bomb: (c, e) => c.play('bomb.' + (e.value === 'barrier' || e.value === 'storm' ? e.value : 'nova'), { x: 270 }),
   wave: (c, e) => {
     const heavy = HEAVY_WAVE.has(e.value), name = heavy ? 'flyby.heavy' : 'flyby.light', side = (c.wing = -c.wing);
@@ -156,10 +169,11 @@ export const HANDLERS = {
   empCharge: home(5, 'halcyon.charge', locking),
   flakMark: p('alert.lane', { x: 270 }),
   lanceFire: home(3, 'crown.lance', p('beam.fire')),
-  laserFire: home(5, 'halcyon.beam', p('beam.fire')),
+  laserFire: (c, e, g, t) => (g.boss && BEAMS[g.stage] ? BEAMS[g.stage](c, e, g, t) : c.play('beam.fire', { x: e.x })),
   lanceCancel: opening,
   bossEnter: c => c.arrival || c.play('boss.enter', { x: 270 }),
   bossPhase: (c, e, g) => {
+    c.answers = 0;
     const last = Number(e.value) > 2;
     c.play(last ? 'boss.last' : 'boss.phase', { x: 270 });
     if (g.stage === 4) c.play('leviathan.pass', { x: 270, rate: last ? 1.3 : 1 });
@@ -168,7 +182,8 @@ export const HANDLERS = {
   bossGuard: home(2, 'aurelia.doors', p('boss.guard')),
   bossGuardEnd: (c, e) => c.has('bossPhase') || c.play('boss.open', { x: e.x }),
   bossShot: (c, e, g) => c.play(BOSS_SHOT[g.stage] ?? 'boss.shot', { x: e.x }),
-  bossDown: (c, e, g) => {
+  bossDown: (c, e, g, t) => {
+    c.disarm(t);
     c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
   },
@@ -194,7 +209,7 @@ export const HANDLERS = {
     c.play(deck ? 'leviathan.turret' : 'boom.medium', { x: e.x });
     if (deck && g.boss.turretsAlive === 2) c.play('boom.large', { x: g.boss.x, delay: 0.22, gain: -1 });
   },
-  bayDown: (c, e) => c.play(e.value === 'boss' ? 'halcyon.bay' : 'boom.medium', { x: e.x }),
+  bayDown: (c, e, g) => c.play(e.value !== 'boss' ? 'boom.medium' : g.boss?.baysAlive ? 'halcyon.bay' : 'halcyon.tear', { x: e.x }),
   gunnerFire: p('shot.fan'),
   echoFire: p('shot.fast'),
   flakBurst: p('boom.small'),

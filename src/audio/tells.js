@@ -2,7 +2,7 @@ import { panOf } from './voices.js';
 
 export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
 const HOLED = [0.26, 0.2, 0.14, 0.09, 0.05];
-const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 1.5;
+const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6;
 
 const BOSSES = {
   1: (w, b) =>
@@ -76,6 +76,10 @@ export class Tells {
     return this.sounds.play(name, { x, ...options, gain: (options?.gain ?? 0) - (options?.ease ?? EASE) * this.sounds.tire(name, 0.22, 4) });
   }
   aim(x) {
+    const { age, phase } = this.boss;
+    if (phase === this.aimedIn && age - this.aimed < AIM_SPACE) return;
+    this.aimed = age;
+    this.aimedIn = phase;
     this.say('alert.aim', x, { ease: 2.5 });
   }
   once(key, value) {
@@ -94,9 +98,7 @@ export class Tells {
     if (!this.once('tell', boss.tell || null) || !boss.tell) return;
     this.hushed = boss.phase > 1 && boss.age - this.called < SPACE;
     if (!this.hushed) this.called = boss.age;
-    if (!voice(boss.tell) || (boss.phase > 1 && boss.age - this.aimed < AIM_SPACE)) return;
-    this.aimed = boss.age;
-    this.aim(boss.x);
+    if (voice(boss.tell)) this.aim(boss.x);
   }
   mini(e, stage) {
     const name = MIDBOSS[stage], volley = e.volley || 0;
