@@ -2,12 +2,15 @@ import { art } from '../core/atlas.js';
 import { actor, death, effect } from '../registry.js';
 import { fly, heading, sail } from './common.js';
 import { charge, flight, leaning, wash, wound } from './life.js';
-import { blast, crash, flotsam, smoulder, splash, wet } from '../fx/combat.js';
-import { FOAM } from '../fx/effects.js';
+import { blast, crash, flotsam, scrap, smoulder, splash, wet } from '../fx/combat.js';
+import { FIRE, FOAM } from '../fx/effects.js';
 
 const ANGLER = art('enemies/angler'), BERTH = art('enemies/angler_afloat'), KIT = art('enemies/angler_kit');
 const BUOY = [6, -25], BOBBER = [-23, 18], PERCH = [-13, 9], HATCH = [-24, 9];
 const RUN = 0.75, CLIMB = 0.35, STRIDE = 0.13;
+const BEARER = art('enemies/torch_crown'), BEACON = art('enemies/beacon_crown'), BRAND = art('enemies/brand_crown'), BLAZE = art('world/beacon_fire'),
+  TRAIL = art('enemies/flame_crown');
+const DASH = 1.5, SWING = 0.72;
 
 function adrift(view, x, y, tag, life = 99) {
   view.fx.wreck({
@@ -123,3 +126,79 @@ death('angler', (e, view, x, y) => {
   if (e.state !== 'run') adrift(view, x + BUOY[0], y + BUOY[1], 'buoy');
   fx.after(0.55, surface, x + HATCH[0], y + HATCH[1]);
 });
+
+function beacon(view, x, y, lit, age = 0) {
+  view.sea.vessel(BEACON, BEACON.tag(lit ? 'lit' : 'dark')[0], x, y, { reach: 0, wake: 0, wash: 0.5 });
+  if (!lit) return;
+  const flicker = 0.82 + 0.1 * Math.sin(view.time * 13) + 0.08 * Math.sin(view.time * 29), grown = Math.min(1, 0.4 + age * 2);
+  view.sea.glow.frame(BLAZE, BLAZE.glow[BLAZE.at(view.time)], x, y - 3);
+  view.light.add(x, y + 20, 110 * grown, '#ff7a2c', flicker * 0.5 * grown, 1.2);
+  view.light.add(x, y - 6, 44, '#ffc26a', flicker * 0.5);
+}
+
+function standing(view, x, y, lit) {
+  view.fx.wreck({
+    x,
+    y,
+    sea: true,
+    stays: true,
+    draw(w, v) {
+      beacon(v, Math.round(w.x), Math.round(w.y), lit, w.age);
+      return true;
+    },
+  });
+}
+
+function torch(view, x, y, dx, dy) {
+  const { fx, time, dt } = view;
+  view.air.whole(TRAIL, TRAIL.tag('trail')[0], x, y);
+  view.light.add(x, y, 54, '#ffa04a', 0.6 + 0.1 * Math.sin(time * 31));
+  if (Math.floor(time * 40) !== Math.floor((time - dt) * 40))
+    fx.play(TRAIL, x + dx * 3 + fx.random(-1, 1), y + dy * 3 + fx.random(-1, 1), { tag: 'trail', vx: dx * 16, vy: dy * 16 - 5, layer: 'air' });
+  if (fx.random() < dt * 14) fx.particle(x + dx * 8, y + dy * 8, dx * 30 + fx.random(-14, 14), dy * 30 - fx.random(6, 26), fx.random(0.3, 0.6), FIRE);
+}
+
+actor('torch', (e, view) => {
+  const t = e.age - e.since, bx = view.px(e.bx), by = view.px(e.by);
+  if (e.state !== 'away') {
+    beacon(view, bx, by, false);
+    if (Math.floor(e.age * 2.5) !== Math.floor((e.age - view.dt) * 2.5)) smoulder(view, bx, by - 5, true, true);
+  }
+  if (e.state === 'wait') return null;
+  const angle = heading(e, view.game), swung = e.state === 'run' && t > DASH * SWING;
+  const frame = BEARER.dir(angle, swung ? (e.side < 0 ? 'right' : 'left') : e.state === 'away' ? (e.side < 0 ? 'left' : 'right') : 'dir');
+  const at = fly(BEARER, frame, e, view, { lift: swung ? Math.round(10 - 6 * Math.min(1, (t - DASH * SWING) / (DASH * (1 - SWING)))) : 10 });
+  if (e.state === 'run') {
+    const [tx, ty] = BEARER.point('torch', frame), k = swung ? Math.min(1, (t - DASH * SWING) / (DASH * (1 - SWING))) : 0;
+    const back = [-Math.sin(angle), Math.cos(angle)], to = [bx - at.x, by - 6 - at.y], far = Math.hypot(...to) || 1;
+    const dx = back[0] * (1 - k) + (to[0] / far) * k, dy = back[1] * (1 - k) + (to[1] / far) * k, long = Math.hypot(dx, dy) || 1;
+    torch(view, at.x + Math.round(tx * (1 - k)), at.y + Math.round(ty * (1 - k)), dx / long, dy / long);
+  }
+  return at;
+});
+
+effect('torch', (e, view, x, y) => {
+  const { fx } = view, bx = view.px(e.bx), by = view.px(e.by);
+  if (e.value === 'lit') {
+    standing(view, bx, by, true);
+    fx.burst(bx, by - 6, 14, 90, 0.5, FIRE, { drag: 2 });
+    view.light.flash(bx, by, 120, '#ffb060', 0.5, 1.6, true);
+  } else if (e.value === 'doused') {
+    const vx = (e.vx || 0) * 0.3, vy = (e.vy || 0) * 0.3 + 30;
+    standing(view, bx, by, false);
+    for (let i = 1; i < 7; i++) fx.play(TRAIL, x + vx * i * 0.07, y + vy * i * 0.07, { tag: 'trail', delay: i * 0.07, vy: -8, layer: 'low' });
+    fx.play(BRAND, x, y, {
+      tag: 'tumble',
+      vx,
+      vy,
+      life: 0.55,
+      layer: 'low',
+      then: (v, px, py) => {
+        splash(v, px, py, 0);
+        for (let i = 0; i < 5; i++) v.fx.after(i * 0.12, (q, sx, sy) => smoulder(q, sx + q.fx.random(-3, 3), sy - 2, i % 2 === 0, true), px, py);
+      },
+    });
+  }
+});
+
+death('torch', (e, view, x, y) => blast(view, x, y, 0, false, scrap(view)));

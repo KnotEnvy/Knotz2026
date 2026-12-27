@@ -409,3 +409,51 @@ test('THE ANGLER shot at wakes at once, cannot be flown into on the water, and s
   assert.deepEqual([fall.value, fall.afloat, fall.state], ['angler', true, 'scramble']);
   watch(game, 6, () => assert.equal(game.bullets.length, 0));
 });
+
+test('THE TORCH-BEARER comes in at the arrow, runs for the beacon that rides the ground, never fires, and lights it as the garrison is due', () => {
+  for (const [wave, all] of [['pincer', 6], ['colonnade', 10]]) {
+    const game = flying(3, 46.85);
+    game._spawnWave('torch');
+    const man = game.enemies.find(e => e.type === 'torch'), mark = game.tells[0], seen = [];
+    let entered = null, lit = null;
+    assert.ok(mark.dx === -man.side && Math.abs(mark.x - 270) > 240, 'an arrow at the edge he comes over');
+    watch(game, 2.8, t => {
+      if (man.state !== seen.at(-1)) seen.push(man.state);
+      if (man.state === 'run') entered ??= { t, y: man.y };
+      if (man.state === 'away') lit ??= { t, far: Math.hypot(man.x - man.bx, man.y - man.by) };
+      assert.equal(game.bullets.length, 0);
+      assert.ok(Math.abs(man.by - (-30 + 120 * (t + FRAME))) < 1e-6, 'the beacon rides the ground');
+    });
+    assert.deepEqual(seen, ['wait', 'run', 'away']);
+    assert.ok(Math.abs(entered.y - mark.y) < 12, `he enters at the arrow: ${entered.y.toFixed(0)} against ${mark.y}`);
+    assert.ok(Math.abs(lit.t - 2.75) < 0.05 && lit.far < 30, `lit at ${lit.t.toFixed(2)} from ${lit.far.toFixed(0)} away`);
+    assert.equal(game._garrison, 'lit');
+    game._spawnWave(wave, { garrison: 1 });
+    assert.equal(game.enemies.filter(e => !e.dead && e.type !== 'torch').length, all, wave + ' comes whole');
+    watch(game, 2, () => {});
+    assert.ok(!game.enemies.includes(man), 'and he is gone over the top');
+  }
+});
+
+test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garrison comes a third smaller with its leader and its squadron count right', () => {
+  for (const [wave, left] of [['pincer', 4], ['colonnade', 7]]) {
+    const game = flying(3, 46.85);
+    game._spawnWave('torch');
+    const man = game.enemies.find(e => e.type === 'torch');
+    watch(game, 1.1, () => {});
+    assert.ok(man.phasing, 'out of reach while he waits beyond the edge');
+    watch(game, 0.9, () => {});
+    game._killEnemy(man);
+    assert.deepEqual([game.medals.length, game._garrison], [3, 'doused']);
+    assert.ok(game.events.some(e => e.type === 'torch' && e.value === 'doused' && e.bx === man.bx));
+    watch(game, 0.8, () => {});
+    const before = game._id;
+    game._spawnWave(wave, { garrison: 1, rescue: 1 });
+    const craft = game.enemies.filter(e => e.id > before && !e.dead);
+    assert.equal(craft.length, left, wave);
+    assert.ok(craft.some(e => e.rescue), 'the leader that carries the drop is kept');
+    if (craft[0].squad) assert.equal(game._squads.get(craft[0].squad).total, left);
+    game._spawnWave(wave, { garrison: 1 });
+    assert.equal(game.enemies.filter(e => e.id > before + left + 3 && !e.dead).length > left, true, 'the next garrison is whole again');
+  }
+});

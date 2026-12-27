@@ -1,8 +1,9 @@
 const GROUND = 120;
 const ANGLER = { seen: 44, wake: 170, near: 190, scramble: 0.45, run: 0.75, veer: 0.5, speed: 330, steer: 1.9, turn: 6, low: 800, apart: 190, ahead: 260, rounds: 3, gap: 0.16, shot: 196, past: 200 };
 ANGLER.reach = (ANGLER.speed / ANGLER.steer) * (1 - Math.cos(ANGLER.veer)) + (2 * ANGLER.speed) / ANGLER.turn;
-export const CAST = { angler: { update: '_updateAngler' } };
-export const CAST_SPECS = { angler: [150, 17, GROUND, 1300] };
+const TORCH = { top: -30, wait: 1.25, run: 1.5, high: 40, over: 14, climb: [215, -250], medals: 3 };
+export const CAST = { angler: { update: '_updateAngler' }, torch: { update: '_updateTorch', fall: '_douse' } };
+export const CAST_SPECS = { angler: [150, 17, GROUND, 1300], torch: [120, 14, GROUND, 700] };
 
 export const cast = {
   _moorAnglers(n) {
@@ -64,5 +65,50 @@ export const cast = {
     e.vy = Math.sin(course) * speed;
     e.x += e.vx * h;
     e.y += e.vy * h;
+  },
+  _runTorch() {
+    const T = TORCH, side = this._rand() < 0.5 ? -1 : 1, e = this._enemy('torch', side < 0 ? -40 : 580, T.top - T.high - T.over, { fireAt: Infinity });
+    this._tell(side < 0 ? 26 : 514, T.top + GROUND * T.wait - T.high, -side, 0, T.wait);
+    this._garrison = 'dark';
+    return Object.assign(e, { state: 'wait', since: 0, side, from: e.x, bx: this._berths(1, GROUND).xs[0], by: T.top, phasing: true, bare: true });
+  },
+  _updateTorch(e, h) {
+    const T = TORCH, t = e.age - e.since, x = e.x, y = e.y;
+    e.by += GROUND * h;
+    if (e.state === 'away') {
+      e.x -= e.side * T.climb[0] * h;
+      e.y += T.climb[1] * h;
+      if (e.y < -40) e.dead = true;
+    } else {
+      const k = e.state === 'run' ? Math.min(1, t / T.run) : 0;
+      e.x = e.from + (e.bx + e.side * T.over - e.from) * k;
+      e.y = e.by - T.over - T.high * (1 - k * k);
+      if (e.state === 'wait' && t >= T.wait) {
+        e.phasing = false;
+        this._turn(e, 'run');
+      } else if (k >= 1) {
+        this._garrison = 'lit';
+        this._turn(e, 'away', false);
+        Object.assign(this._event('torch', e.x, e.y, 'lit'), { bx: e.bx, by: e.by });
+      }
+    }
+    if (h > 0) Object.assign(e, { vx: (e.x - x) / h, vy: (e.y - y) / h });
+  },
+  _douse(e) {
+    if (e.state === 'away') return;
+    this._garrison = 'doused';
+    this._payMedals(e, TORCH.medals);
+    Object.assign(this._event('torch', e.x, e.y, 'doused'), { bx: e.bx, by: e.by, vx: e.vx, vy: e.vy });
+  },
+  _muster(before, ...kept) {
+    const doused = this._garrison === 'doused';
+    this._garrison = null;
+    if (!doused) return;
+    let n = 0;
+    for (const e of this.enemies) {
+      if (e.id <= before || n++ % 3 !== 2 || kept.includes(e) || e.drop || e.rescue || e.recover) continue;
+      e.dead = true;
+      if (e.squad) this._squads.get(e.squad).total--;
+    }
   },
 };

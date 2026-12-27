@@ -255,6 +255,7 @@ export const HANDLERS = {
   mirrorEscortDown: p('mirror.break', { delay: 0.05, gain: -7, rate: 1.35 }),
   echoSpawn: p('shot.fast'),
   shardBreak: p('intercept'),
+  torch: (c, e) => (e.value === 'doused' ? c.play('hull.quench', { x: e.x, delay: 0.5 }) : c.play(e.value === 'lit' ? 'fuse' : 'flyby.light', { x: e.x, rate: 1.3 })),
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 

@@ -85,6 +85,7 @@ export const core = {
     this._comboClock = 0;
     this._id = 0;
     this._heldBeat = null;
+    this._garrison = null;
     this._last = {};
     this._hitAudioClock = 0;
     this._missileClock = 0;
