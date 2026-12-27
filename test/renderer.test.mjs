@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Game } from '../src/game.js';
-import { actorFor, sectorFor } from '../src/gfx/registry.js';
+import { actorFor, allSectors, sectorFor } from '../src/gfx/registry.js';
+import { Batch } from '../src/gfx/core/batch.js';
+import { Screen } from '../src/gfx/core/screen.js';
+import { Sea } from '../src/gfx/sea/sea.js';
 import { Atlas } from '../src/gfx/core/atlas.js';
 import { FramePacer } from '../src/gfx/pacer.js';
 import { Quality } from '../src/gfx/quality.js';
@@ -39,6 +42,21 @@ test('every enemy, boss and sector has a drawing', () => {
     const sector = sectorFor(stage);
     assert.ok(sector.sea || typeof sector.render === 'function', 'sector ' + stage);
     assert.equal(sector.pace % 60, 0, 'the world must move whole pixels at 60 Hz');
+  }
+});
+
+test('shaders read lists at fixed places only: an index worked out while drawing stops the graphics of an iPhone 12', () => {
+  const programs = new Map(), nothing = new Proxy(() => {}, { get: () => nothing, apply: () => nothing });
+  const gpu = new Proxy({}, { get: (_, key) => (key === 'program' ? (name, ...sources) => programs.set(name, sources.slice(0, 2).join('\n')) : nothing) });
+  new Batch(gpu, nothing);
+  new Screen({ width: 1, height: 1 }).build(gpu);
+  new Sea().build(gpu, nothing, 286, 466);
+  for (const sector of allSectors()) sector.build?.(gpu, nothing, 286, 466);
+  for (const name of ['sprite', 'splat', 'ripple', 'foam', 'sea', 'drawn', 'clouds', 'orbit']) assert.ok(programs.has(name), name);
+  for (const [name, source] of programs) {
+    const lists = [...source.matchAll(/\b(\w+)\[\d+\](?=[,;=])/g)].map(m => m[1]), body = source.replace(/^\s*uniform [^;]*;/gm, '');
+    for (const list of new Set(lists)) assert.doesNotMatch(body, new RegExp('\\b' + list + '\\[(?!\\d+\\])'), name);
+    assert.doesNotMatch(body, /\w\[\d+\]\s*=/, name);
   }
 });
 

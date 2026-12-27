@@ -1,4 +1,4 @@
-import { FULLSCREEN } from '../core/gl.js';
+import { FULLSCREEN, chosen } from '../core/gl.js';
 import { Layer, BAYER, FLIP, SILHOUETTE, rgba, color } from '../core/batch.js';
 import { clamp, ease, wrap } from '../core/math.js';
 import { Lights } from '../core/lights.js';
@@ -24,7 +24,7 @@ uniform ivec2 uBankAt,uSeaAt,uDeckOn;
 uniform ivec3 uTop;
 uniform vec3 uWall[3],uShade,uRim,uFire[4],uBolt,uAmbient;
 uniform bool uVeil;
-out vec4 oColor;
+out vec4 oColor;${chosen('wallAt', 'uWall', 3)}${chosen('fireAt', 'uFire', 4)}
 vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p+n)%n,0); }
 vec4 deck(ivec2 p){
   int y=uTop.x-p.y;
@@ -91,7 +91,7 @@ void main(){
   } else {
     int wall=0;
     if(torn) for(int k=1;k<8;k++) if(crest(p-ivec2(0,k))>cut){ if(float(k)<cut*18.) wall=k; break; }
-    if(wall>0){ col=uWall[wall<2?0:wall<5?1:2]; glow=.8; col=mix(col,uBolt,floor(s.b*4.)/4.*.35); }
+    if(wall>0){ col=wallAt(wall<2?0:wall<5?1:2); glow=.8; col=mix(col,uBolt,floor(s.b*4.)/4.*.35); }
     else {
       col=below(p,s);
       for(int k=2;k<5;k++) if(crest(p-ivec2(7,11)*k/2)>cut){ col*=uShade; break; }
@@ -108,7 +108,7 @@ void main(){
   col=col*uAmbient+lamp*(glow*.42+.06)+lamp*col*.6;
   float heat=s.g*(glow+.25)+(c.a-.5)*.25*step(.02,s.g);
   int fire=int(floor(heat*4.6+.2));
-  if(fire>0) col=mix(col,uFire[min(fire,4)-1],fire==1?.4:.72);
+  if(fire>0) col=mix(col,fireAt(fire-1),fire==1?.4:.72);
   oColor=vec4(min(col,1.),1.);
 }`;
 

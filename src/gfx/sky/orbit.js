@@ -1,4 +1,4 @@
-import { FULLSCREEN } from '../core/gl.js';
+import { FULLSCREEN, chosen } from '../core/gl.js';
 import { Layer, BAYER, LIT, color } from '../core/batch.js';
 import { wrap } from '../core/math.js';
 
@@ -41,12 +41,12 @@ const VEIL =
 uniform float uTime;
 uniform sampler2D uVeil;
 uniform vec3 uCurtain[7];
-uniform int uVeilAt,uSet,uBeat;
+uniform int uVeilAt,uSet,uBeat;${chosen('curtain', 'uCurtain', 7)}
 vec4 veil(int x,int up){
   int wide=textureSize(uVeil,0).x;
   if(up<0||up+uSet>=${VEIL_TALL}) return vec4(0.);
   int k=int(texelFetch(uVeil,ivec2(((x+uVeilAt)%wide+wide)%wide,(uBeat+1)*${VEIL_TALL}-1-up-uSet),0).a*8.+.5)-1;
-  return k<0?vec4(0.):vec4(uCurtain[k],1.);
+  return k<0?vec4(0.):vec4(curtain(k),1.);
 }`;
 
 const FRAGMENT =
@@ -58,7 +58,7 @@ uniform ivec2 uEarthAt,uWeatherAt,uSun;
 uniform vec3 uGlobe,uCity[3],uAmbient;
 uniform float uThin;
 uniform bool uMirror;
-out vec4 oColor;
+out vec4 oColor;${chosen('city', 'uCity', 3)}
 vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p%n+n)%n,0); }
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
@@ -106,7 +106,7 @@ void main(){
     int k=lamp>.8?2:lamp>.45?1:0;
     float blink=fract(sin(float(at.x*7+at.y*13+uEarthAt.y*13))*917.)+floor(uTime*3.)*.37;
     if(cloudy) col+=uCity[0]*.16*float(k);
-    else col=uCity[deep<90.&&fract(blink)<.3?max(0,k-1):k];
+    else col=city(deep<90.&&fract(blink)<.3?k-1:k);
   }
   vec3 blast=texelFetch(uLight,p>>1,0).rgb;
   col=col*uAmbient+col*floor(blast*4.+bayer(p)*.4)/4.*1.2;

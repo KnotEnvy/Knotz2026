@@ -99,11 +99,11 @@ export class Gpu {
     this.vao = vao;
   }
 
-  texture(w, h, { data = null, layers = 0, linear = false } = {}) {
+  texture(w, h, { data = null, layers = 0, linear = false, exact = false } = {}) {
     const gl = this.gl, id = gl.createTexture(), kind = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, texture = { id, w, h, layers };
     this.bind(0, texture);
     if (layers) gl.texStorage3D(kind, 1, gl.RGBA8, w, h, layers);
-    else gl.texStorage2D(kind, 1, gl.RGBA8, w, h);
+    else gl.texStorage2D(kind, 1, exact ? gl.RGBA32F : gl.RGBA8, w, h);
     const filter = linear ? gl.LINEAR : gl.NEAREST;
     gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, filter);
@@ -114,6 +114,12 @@ export class Gpu {
       else gl.texSubImage2D(kind, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
     }
     return texture;
+  }
+
+  list(texture, row, data) {
+    const gl = this.gl;
+    this.bind(0, texture);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, data.length / 4, 1, gl.RGBA, gl.FLOAT, data);
   }
 
   leaf(texture, layer, image) {
@@ -186,3 +192,5 @@ export class Gpu {
 
 export const FULLSCREEN = `
 void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); gl_Position=vec4(p,0.,1.); }`;
+export const chosen = (name, list, count) => `
+vec3 ${name}(int i){ return ${Array.from({ length: count - 1 }, (_, i) => `i<${i + 1}?${list}[${i}]:`).join('')}${list}[${count - 1}]; }`;
