@@ -478,7 +478,7 @@ try {
         lane: ['alert.lane'],
         siren: ['alert.boss'],
         'enemy fire': ['shot.'],
-        charge: ['alert.charge'],
+        charge: ['alert.lines', 'alert.charge'],
         furnace: ['aurelia.shot'],
         'reactor open': ['reactor.open'],
         'reactor break': ['reactor.break'],
