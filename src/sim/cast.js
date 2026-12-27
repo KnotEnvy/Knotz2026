@@ -25,7 +25,7 @@ export const CAST = {
 };
 export const CAST_SPECS = {
   angler: [150, 17, GROUND, 1300], torch: [200, 14, GROUND, 500], hermit: [55, 20, 0, 3000], puffer: [800, GIRTHS[0], 0, 1500],
-  fireboat: [950, 21, FIREBOAT.speed, 2000], periscope: [PERISCOPE.hull, 18, PERISCOPE.drift, 3200],
+  fireboat: [640, 21, FIREBOAT.speed, 3000], periscope: [PERISCOPE.hull, 18, PERISCOPE.drift, 3200],
 };
 
 export const cast = {
