@@ -7,7 +7,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   hitbox: true,
   wholePixels: 'automatic',
 });
-export const PIXELS = ['automatic', 'always', 'never'];
+const PIXELS = ['automatic', 'always', 'never'];
 export function readSettings(storage) {
   const defaults = { ...DEFAULT_SETTINGS };
   try {
