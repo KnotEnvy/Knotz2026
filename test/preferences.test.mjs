@@ -34,6 +34,15 @@ test('preferences reject malformed values and tolerate denied storage', () => {
   assert.equal(readSettings({ getItem: () => '{broken' }).music, 80);
 });
 
+test('whole pixels is one of three choices, and an older switch left on means always', () => {
+  const read = saved => readSettings({ getItem: () => JSON.stringify(saved) }).wholePixels;
+  assert.equal(read({}), 'automatic');
+  assert.equal(read({ wholePixels: false }), 'automatic', 'off was only the old default');
+  assert.equal(read({ wholePixels: true }), 'always');
+  assert.equal(read({ wholePixels: 'never' }), 'never');
+  assert.equal(read({ wholePixels: 'sometimes' }), 'automatic');
+});
+
 test('system reduced motion survives unavailable or corrupt storage, with explicit boolean overrides', () => {
   const previous = globalThis.matchMedia;
   globalThis.matchMedia = () => ({ matches: true });

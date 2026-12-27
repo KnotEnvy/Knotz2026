@@ -38,9 +38,9 @@ function part(layer, sprite, k, sx, sy, w, h, x, top, short) {
   if (end > from) piece(layer, sprite, k, sx, from, w, end - from, x, top + from - BLANK[1] + BLANK[0]);
 }
 
-function foldedSheet(layer, k, here, x, y, rise, short) {
+function foldedSheet(layer, k, here, x, y, rise, short, known) {
   const { sheet, route, inked } = FOLDED, { w, h } = sheet;
-  part(layer, sheet, k, 0, 0, w, h, x, y, short);
+  part(layer, sheet, k < known ? k : k + STAGES.length, 0, 0, w, h, x, y, short);
   part(layer, route, k, 0, 0, w, h, x, y, short);
   if (k < here) part(layer, inked, k, 0, h - rise, w, rise, x, y, short);
 }
@@ -54,13 +54,13 @@ function openSheet(layer, k, wide, x, y, short) {
   layer.rect(x + wide - 5, y, 5, tall, ivory[2]);
 }
 
-function voyage(layer, here, first, last, x, y, age, still, short) {
+function voyage(layer, { here, known }, first, last, x, y, age, still, short) {
   const { w: folded, h } = FOLDED.sheet, spread = OPEN.w - folded, turns = still ? 3 : UNFOLD.filter(at => age >= at).length;
   const grown = folded + Math.round((spread * turns) / 3), left = OPEN.w + folded - grown;
   const flown = still ? 1 : Math.floor(Math.min(1, Math.max(0, age - 0.35) / 0.9) * 18) / 18;
   for (let k = first; k <= last; k++) {
     const wide = k === here ? grown : k === here - 1 ? left : folded;
-    if (wide === folded) foldedSheet(layer, k, here, x, y, k === here - 1 ? Math.round(h * flown) : h, short);
+    if (wide === folded) foldedSheet(layer, k, here, x, y, k === here - 1 ? Math.round(h * flown) : h, short, known);
     x += wide;
   }
   for (let k = last, right = x; k >= first; k--) {
@@ -104,11 +104,11 @@ function flagshipSheet(layer, x, y, { badge, flagship, hull, phases, advice }) {
   place(layer, MEDALS[badge], 0, x + ((LEAF - 60) >> 1), y + 232);
 }
 
-function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip }) {
+function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip, known }) {
   const sector = sectorAt(stage), here = stage - 1, more = here < STAGES.length - 1 ? 1 : 0, from = Math.max(16, inset),
     chart = w - Math.max(16, outset) - RAIL.w - OPEN.w - more * FOLDED.sheet.w, y = (h - OPEN.h + BLANK[1] - BLANK[0]) >> 1;
   part(layer, RAIL, here, 0, 0, RAIL.w, RAIL.h, chart, y, true);
-  voyage(layer, here, here, here + more, chart + RAIL.w, y, age, still, true);
+  voyage(layer, { here, known }, here, here + more, chart + RAIL.w, y, age, still, true);
   place(layer, LOGO, tagged(LOGO, 'dark'), from - 2, 14);
   write(layer, act.name, from, 50, { tint: brass[4] });
   write(layer, act.title, from, 62, { tint: brass[4] });
@@ -120,18 +120,18 @@ function shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, rig
   if (waiting) write(layer, 'Loading the sector', from, h - 24, { size: 'text', tint: ivory[3] });
 }
 
-export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, pad = false, waiting = false, left: inset = 0, right: outset = 0, game } = {}) {
+export function sectorCard(layer, w, h, stage, age, { still = false, touch = false, pad = false, waiting = false, left: inset = 0, right: outset = 0, game, known = stage } = {}) {
   const sector = sectorAt(stage), act = actAt(stage), wide = w >= 720, landed = still || age > 0.12;
   const slip = still || age > 0.17 ? 0 : 3, heading = act.name + '   ' + act.title;
   chartTable(layer, w, h);
   if (h < SHALLOW) {
-    shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip });
+    shallowCard(layer, w, h, stage, age, { still, waiting, left: inset, right: outset, act, landed, slip, known });
     return;
   }
   if (wide) {
     const oy = Math.max(0, (h - 450) >> 1), chart = (w - FOLDED.sheet.w * 5 - OPEN.w) >> 1,
       flanked = game && chart >= LEAF + 24, left = flanked ? chart - LEAF - 12 : chart, right = w - left;
-    voyage(layer, stage - 1, 0, STAGES.length - 1, chart, oy + 122, age, still);
+    voyage(layer, { here: stage - 1, known }, 0, STAGES.length - 1, chart, oy + 122, age, still);
     if (flanked) {
       aircraftSheet(layer, left, oy + 122, game);
       flagshipSheet(layer, right - LEAF, oy + 122, sector);
@@ -153,7 +153,7 @@ export function sectorCard(layer, w, h, stage, age, { still = false, touch = fal
   write(layer, heading, cx, top, { align: 0.5, tint: brass[4] });
   write(layer, 'SECTOR ' + two(stage), cx, top + 13, { align: 0.5, size: 'display', depth: 2, tint: oxblood[4] });
   if (landed) headline(layer, sector.name, cx, top + 34 - slip, 262, { align: 0.5 });
-  voyage(layer, here, first, last, left + RAIL.w, y, age, still);
+  voyage(layer, { here, known }, first, last, left + RAIL.w, y, age, still);
   place(layer, RAIL, here, left, y);
   write(layer, sector.line, cx, y + OPEN.h + 7, { align: 0.5, size: 'text', tint: ivory[4] });
   if (waiting) write(layer, 'Loading the sector', cx, y + OPEN.h + 19, { align: 0.5, size: 'text', tint: ivory[3] });

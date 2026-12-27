@@ -7,10 +7,11 @@ const emptyRecord = () => ({ sorties: 0, wins: 0, bestScore: 0, bestClears: 0, b
 const savedSnapshots = new WeakMap();
 const snapshot = progress => Object.fromEntries(SHIP_IDS.map(id => [id, { ...progress.ships[id] }]));
 export function readProgress(storage) {
-  const progress = { bossSeen: 1, ships: Object.fromEntries(SHIP_IDS.map(id => [id, emptyRecord()])) };
+  const progress = { bossSeen: 1, reached: 1, ships: Object.fromEntries(SHIP_IDS.map(id => [id, emptyRecord()])) };
   try {
     const saved = JSON.parse((storage || globalThis.localStorage)?.getItem('2026-career') || '{}');
     progress.bossSeen = Math.max(1, Math.min(CAMPAIGN_STAGES, integer(saved.bossSeen)));
+    progress.reached = Math.max(1, Math.min(CAMPAIGN_STAGES, integer(saved.reached)));
     for (const id of SHIP_IDS)
       for (const key of Object.keys(progress.ships[id])) {
         const value = saved.ships?.[id]?.[key];
@@ -25,7 +26,7 @@ export function saveProgress(progress, storage) {
   try {
     const stored = readProgress(storage),
       known = savedSnapshots.get(progress) || Object.fromEntries(SHIP_IDS.map(id => [id, emptyRecord()]));
-    const merged = { bossSeen: Math.max(progress.bossSeen, stored.bossSeen), ships: {} };
+    const merged = { bossSeen: Math.max(progress.bossSeen, stored.bossSeen), reached: Math.max(progress.reached, stored.reached), ships: {} };
     for (const id of SHIP_IDS) {
       merged.ships[id] = {};
       for (const key of Object.keys(emptyRecord())) {
@@ -47,6 +48,13 @@ export function markEncounter(progress, stage) {
   const next = Math.max(progress.bossSeen, Math.min(CAMPAIGN_STAGES, integer(stage)));
   if (next === progress.bossSeen) return false;
   progress.bossSeen = next;
+  return true;
+}
+export const farthest = ({ bossSeen, reached, ships }) =>
+  Math.min(CAMPAIGN_STAGES, Math.max(bossSeen, reached, ...Object.values(ships).map(record => record.bestClears + 1)));
+export function markArrival(progress, stage) {
+  if (stage <= farthest(progress)) return false;
+  progress.reached = Math.min(CAMPAIGN_STAGES, integer(stage));
   return true;
 }
 export function recordFlight(progress, summary, storage) {

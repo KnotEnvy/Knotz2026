@@ -85,7 +85,8 @@
 .badge .art{position:absolute;left:7px;top:4px}
 .badge .label{position:absolute;left:44px;top:8px}
 .badge .text{position:absolute;left:44px;top:20px;color:var(--dim)}
-.badge:disabled .label{top:14px}
+.badge:disabled:has(.text:empty) .label{top:14px}
+.badge:disabled .text{color:inherit}
 .badge:disabled{color:var(--faint);cursor:default}
 .badge:focus::before,.badge:enabled:hover::before{content:"";position:absolute;left:4px;top:1px;width:30px;height:30px;background:url(../assets/ui/badge-focus.png) 0 0/60px 30px;animation:badge-focus .6s steps(2) infinite}
 .badge:focus{color:var(--ivory)}
@@ -234,13 +235,22 @@
 .folder .paper{position:relative;display:grid;gap:8px;padding:10px 9px 8px 10px;min-height:236px;align-content:start}
 .folder .key{margin-top:4px}
 .leaf{display:grid;gap:9px;align-content:start;min-height:150px}
+.choice{display:flex;gap:3px;grid-row:1;grid-column:2}
+.choice button{position:relative;height:16px;padding:0 5px;color:var(--soft);box-shadow:inset 0 0 0 1px var(--mark)}
+.choice span{display:block}
+.choice button::after{content:"";position:absolute;inset:calc((16px - var(--thumb))/2) -2px}
+.choice [aria-checked=true]{background:var(--ink);color:var(--cream);box-shadow:none}
+.choice button:focus{background:var(--red);color:var(--ivory);box-shadow:inset 0 0 0 1px var(--deep)}
+@media (hover:hover){.choice button:hover{color:var(--deep)}.choice [aria-checked=true]:hover{color:var(--ivory)}}
+#setting-wholePixels{cursor:default}
+#setting-wholePixels>.text{grid-column:1/-1!important}
 #optionsSheet .setting:has(.text){display:grid;align-content:center;grid-template-columns:1fr auto;gap:5px 8px}
 #optionsSheet .setting .text{grid-row:2;color:var(--soft);line-height:9px;margin:-1px 0}
 #optionsSheet .setting .switch{grid-row:1/span 2;grid-column:2}
 #optionsSheet .key,#manualDialog #manualDoneButton{justify-self:end;width:90px}
 .count{position:absolute;right:0;top:18px;color:var(--soft)}
 #manualDialog .folder{width:262px}
-#manualDialog .leaf{min-height:228px;gap:11px}
+#manualDialog .leaf{min-height:214px;gap:11px}
 #manualDialog .paper{grid-template-columns:1fr auto}
 #manualDialog .paper>*{grid-column:1/-1}
 #manualDialog #manualNextButton{grid-column:1}
@@ -249,15 +259,17 @@
 .stores li{display:grid;grid-template-columns:15px 1fr;column-gap:6px;align-items:center}
 .stores .art{grid-row:1/span 2}
 .stores .text{color:var(--soft)}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:9px 8px;align-items:center}
-[data-touch=true] .keys{row-gap:12px}
-.keys dd{text-align:right;color:var(--soft)}
-.keys dt i{display:inline;margin-left:8px;color:var(--soft)}
+.keys{display:grid;grid-template-columns:auto auto 1fr;gap:5px 16px;align-items:center}
+.keys>*{height:17px;display:flex;align-items:center;gap:3px}
+.keys dd.label{justify-content:end;color:var(--soft)}
+.keys kbd{height:14px;padding:4px 5px 0 4px;margin:0;font:16px/6px "Atlas Label";color:var(--cream);background:linear-gradient(var(--ink),var(--ink)) 0 12px/100% 2px no-repeat var(--soft);clip-path:polygon(1px 0,calc(100% - 1px) 0,calc(100% - 1px) 1px,100% 1px,100% calc(100% - 1px),calc(100% - 1px) calc(100% - 1px),calc(100% - 1px) 100%,1px 100%,1px calc(100% - 1px),0 calc(100% - 1px),0 1px,1px 1px)}
+.keys kbd::before,.keys kbd::after{content:none}
 
 #endScreen{color:var(--ink)}
 #endScreen header{position:absolute;left:36px;top:30px;display:grid;gap:8px;color:var(--ivory)}
 #endScreen header p{color:var(--cream)}
 #endScreen:not([data-phase=""]) header p,.landing p,#stage[data-low=true] #endScreen header p{font:16px/6px "Atlas Label";text-transform:uppercase;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
+#endScreen:not([data-phase=""]) header p,.landing p{color:var(--night)!important;text-shadow:none!important}
 [data-wide=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal;width:min(400px,var(--w) - 420px);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night)}
 #endHeading{letter-spacing:1px}
 .record{position:absolute;width:343px;padding:8px 7px 7px 10px;height:max-content}
@@ -291,20 +303,26 @@
 [data-wide=false] .actions .key{height:32px}
 [data-wide=false] .record dl{width:140px}
 [data-wide=false] #flightAdvice{display:none}
-[data-wide=false] .coda{display:none}
 .landing{position:absolute;display:grid;gap:8px;justify-items:center;text-align:center;color:var(--ink)}
 .landing h2{color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night),2px 2px 0 var(--night);white-space:normal;font:16px/32px "Atlas Titling"}
 [data-wide=true] .landing{left:76px;width:348px;top:28px}
 [data-wide=false] .landing{left:calc(var(--w)/2 - 132px);width:264px;top:calc(var(--top) + 20px)}
 .skip{position:absolute;right:36px;bottom:16px;color:var(--ivory);text-shadow:1px 0 0 var(--night),0 1px 0 var(--night),1px 1px 0 var(--night)}
 [data-wide=false] .skip{left:0;right:0;bottom:calc(var(--bottom) + 24px);text-align:center}
-#endScreen:not([data-phase=words]) .landing,#endScreen:is([data-phase=day],[data-phase=words]) :is(header,.record,.actions,.coda),#endScreen[data-phase=results] .coda,#endScreen[data-phase=signal] header{display:none}
+#endScreen:not([data-phase=words]) .landing,#endScreen:is([data-phase=day],[data-phase=words]) :is(header,.record,.actions,.coda),#endScreen:is([data-phase=results],[data-phase=night],[data-phase=kept]) .coda,#endScreen:is([data-phase=night],[data-phase=kept],[data-phase=signal],[data-phase=after]) header{display:none}
+#endScreen:is([data-phase=night],[data-phase=signal]) :is(.record,.actions){visibility:hidden}
+#endScreen[data-phase=night] :is(.record,.actions){animation:stow .4s steps(8,end)}
+#endScreen:is([data-phase=kept],[data-phase=after]) :is(.record,.actions){animation:stow .3s steps(6,start) reverse}
+@keyframes stow{from{visibility:visible;transform:none}to{visibility:visible;transform:translateY(calc(var(--h)*var(--sink,-1)))}}
+[data-wide=false][data-low=false] #endScreen{--sink:1}
+.actions{--sink:1}
 [data-wide=true] #endScreen:not([data-phase=""]) :is(.record,.actions){left:40px;right:auto}
 [data-wide=true] #endScreen:not([data-phase=""]) header{left:auto;right:36px;justify-items:end;text-align:right}
 [data-wide=true] #endScreen:not([data-phase=""]) #endHeading{width:min(330px,var(--w) - 430px)}
-[data-wide=true] #endScreen[data-phase=signal] .coda{left:auto;right:36px;top:36px;bottom:auto}
+.coda{font:16px/18px "Atlas Display";white-space:normal;text-align:right}
+[data-wide=true] #endScreen .coda{left:auto;right:36px;top:32px;bottom:auto;width:min(300px,var(--w) - 430px)}
 [data-wide=false] #endScreen:not([data-phase=""]) .record{top:auto;bottom:calc(var(--bottom) + 48px)}
-[data-wide=false] #endScreen[data-phase=signal] .coda{display:block;left:0;right:0;top:calc(var(--top) + 26px);bottom:auto;text-align:center}
+[data-wide=false] #endScreen .coda{left:8px;right:8px;top:calc(var(--top) + 20px);bottom:auto;text-align:center}
 #endScreen .rule-pencil:has(+.track-made[hidden]),[data-wide=false] #endScreen:not([data-phase=""]) :is(.track-made,.rule-pencil:has(+.track-made)){display:none}
 [data-wide=false][data-tall=false][data-low=false] #endScreen:not([data-phase=""]) .record :is(.medals,li .text){display:none}
 [data-wide=false][data-tall=false][data-low=false] #endScreen:not([data-phase=""]) .record dl{gap:3px;margin:5px 0}
@@ -344,6 +362,9 @@
 #stage[data-low=true] #manualDialog .paper{padding:10px 9px 8px 10px;min-height:0}
 #stage[data-low=true] #manualDialog .leaf{display:block;columns:2;column-gap:15px;height:132px;min-height:0}
 #stage[data-low=true] #manualDialog .leaf>*{break-inside:avoid;margin-bottom:11px}
+#stage[data-low=true] #manualDialog .leaf>.rule-pencil{display:none}
+#stage[data-low=true] .keys{column-span:all;grid-template-columns:auto auto 1fr auto auto 1fr;gap:6px 14px}
+#stage[data-low=true] .keys dd.label:nth-of-type(4n+2){margin-right:14px}
 #stage[data-low=true] #manualDialog .key{width:120px;justify-self:end}
 
 #stage[data-low=true] #hangarScreen .page{--page:calc(var(--w) - var(--from) - var(--to));left:var(--from);top:0;height:var(--h)}
@@ -378,7 +399,7 @@
 #stage[data-low=true] #endScreen header{left:calc(var(--from) + 280px);right:var(--to);top:16px;justify-items:start;text-align:left}
 #stage[data-low=true] #endHeading{font:16px/32px "Atlas Titling";white-space:normal}
 #stage[data-low=true] .actions{left:auto;right:var(--to);bottom:var(--foot);width:232px}
-#stage[data-low=true] .landing{left:var(--from);width:348px;top:16px}
+#stage[data-low=true] .landing{left:calc(var(--from) + 280px);right:var(--to);width:auto;top:16px;justify-items:start;text-align:left}
 #stage[data-low=true] .skip{left:auto;right:var(--to);bottom:var(--foot)}
-#stage[data-low=true] #endScreen[data-phase=signal] .coda{left:auto;right:var(--to);top:20px}
+#stage[data-low=true] #endScreen .coda{left:auto;right:var(--to);top:16px;width:230px;text-align:right}
 [data-still=true] *{animation:none!important}

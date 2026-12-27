@@ -1,6 +1,6 @@
 import { art, arts } from './core/atlas.js';
 import { color } from './core/batch.js';
-import { measure, wrap, write } from './core/text.js';
+import { measure, write } from './core/text.js';
 import { amber, brass, glass, ivory, NIGHT, oxblood, panel, place, rule, slate, tagged, INK, INK_SOFT } from './kit.js';
 import { actBreak, bossWarningProgress, interludeProgress, BOSS_WARNING_LEAD } from '../timeline.js';
 import { comma, sectorAt, two } from '../campaign.js';
@@ -106,9 +106,9 @@ function flagship(hud, boss, x, time, game, dt, bold) {
   }
 }
 
-function rail(hud, game, bold) {
+function rail(hud, game) {
   const done = step(Math.max(0, Math.min(1, game.progress)), 78);
-  if (!bold) write(hud, two(game.stage), RAIL - 4, 4, { align: 1, tint: DIM });
+  write(hud, two(game.stage), RAIL - 4, 4, { align: 1, tint: DIM });
   hud.rect(RAIL + 1, 8, 78, 1, DROP);
   hud.rect(RAIL, 7, 78, 1, DIM);
   for (let k = 0; k < 5; k++) hud.rect(RAIL + ((k * 77) >> 2), 6, 1, 3, DIM);
@@ -118,7 +118,9 @@ function rail(hud, game, bold) {
 }
 
 export function hullBar(hud, p, time, hurt, left, y, bold) {
-  const low = p.hp <= 1 && time % 0.5 < 0.25, x = bold ? left : write(hud, 'HULL', left, y + 1, { tint: low ? oxblood[5] : DIM }) + 4;
+  const low = p.hp <= 1 && time % 0.5 < 0.25, tint = low ? oxblood[5] : DIM,
+    x = !bold ? write(hud, 'HULL', left, y + 1, { tint }) + 4 : bold.under ? left : write(hud, 'HULL', left, 2, { tint, size: 'display' }) + 6;
+  if (bold?.under) write(hud, 'HULL', left, 2, { tint, size: 'display' });
   for (let k = 0; k < p.maxHp; k++)
     place(hud, HULL, tagged(HULL, k < p.hp ? (low ? 'hit' : 'full') : k < p.hp + hurt ? 'hit' : 'empty'), x + k * 8, y);
   for (let k = p.shield - 1; k >= 0; k--) place(hud, SHIELD, 0, x + p.maxHp * 8 + 2 + k * 7, y);
@@ -214,13 +216,11 @@ function warning(layer, game, progress, reduced) {
   for (const x of [68, TITLE + half]) layer.rect(x, BAND + 38, TITLE - half - 68, 2, low);
 }
 
-function boldStrip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduced) {
+function boldStrip(hud, { text, tone = 'plain', age = 1, left = 1 }, y, reduced) {
   const [edge, ink] = TONES[tone], w = measure(text, 'display'), open = reduced ? 1 : Math.min(1, age / 0.1, left / 0.1), half = Math.round((w / 2 + 7) * open);
   hud.rect(135 - half, y - 3, half * 2, 20, NIGHT);
   hud.rect(135 - half, y + 17, half * 2, 1, edge);
-  if (open < 1) return;
-  write(hud, text, 135, y, { tint: ink, size: 'display', align: 0.5 });
-  if (note) wrap(note.toUpperCase(), 256, 'display').forEach((line, k) => write(hud, line, 135, y + 22 + k * 17, { tint: BRIGHT, size: 'display', align: 0.5, depth: 2 }));
+  if (open === 1) write(hud, text, 135, y, { tint: ink, size: 'display', align: 0.5 });
 }
 
 function strip(hud, { text, tone = 'plain', age = 1, left = 1, note }, y, reduced) {
@@ -281,7 +281,7 @@ export function drawHud(view) {
     }
     band(hud, bold ? (game.boss ? BOLD_EDGE : SLIM) : model.deck && !game.boss ? 13 : EDGE);
     if (bold) {
-      hullBar(hud, p, time, model.hurt || 0, 5, 4, true);
+      hullBar(hud, p, time, model.hurt || 0, 5, game.boss ? 17 : 4, { under: !!game.boss });
       boldStock(hud, p, 265, 2);
     } else if (!model.deck) {
       hullBar(hud, p, time, model.hurt || 0, 5, 1);
@@ -291,12 +291,12 @@ export function drawHud(view) {
       if (!model.wide) wakeBar(hud, p);
     }
     if (game.boss) flagship(hud, game.boss, bold ? 131 : model.deck ? 135 : 141, time, game, view.dt, bold);
-    else if (!game.practiceStage) rail(hud, game, bold);
+    else if (!game.practiceStage && !bold) rail(hud, game);
   }
   if (act >= 0) warning(hud, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced, bold);
   else {
     if (model.beat) landfall(hud, model.beat, reduced);
-    if (model.strip) (bold ? boldStrip : strip)(hud, model.strip, bold ? (game.boss ? 33 : 24) : 28, reduced);
+    if (model.strip && !(bold && model.strip.rank === 0)) (bold ? boldStrip : strip)(hud, model.strip, bold ? (game.boss ? 33 : 24) : 28, reduced);
   }
 }

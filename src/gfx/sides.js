@@ -29,14 +29,10 @@ function chartPlate(layer, stage, x, y, progress, small) {
   place(layer, print, Math.min(stop, print.length - 1), x + 14, y + 14);
   place(layer, route, Math.min(stop, route.length - 1), x + 14, y + 14);
   if (progress > 0) place(layer, inked, stop, x + 14, y + 14);
-  if (small) {
-    write(layer, label, x + 2, y + 408, { size: 'display', depth: 2 });
-    return;
-  }
-  const w = measure(label) + 10;
-  layer.rect(x + 17, y + 15, w, 15, PAPER);
-  layer.outline(x + 17, y + 15, w, 15, INK);
-  write(layer, label, x + 22, y + 20, { ...BARE, tint: INK });
+  const size = small ? 'display' : 'label', w = measure(label, size) + 10, h = small ? 22 : 15;
+  layer.rect(x + 17, y + 15, w, h, PAPER);
+  layer.outline(x + 17, y + 15, w, h, INK);
+  write(layer, label, x + 22, y + (small ? 19 : 20), { ...BARE, size, tint: INK });
 }
 
 function stores(layer, x, y, wide, p, small) {
@@ -45,12 +41,13 @@ function stores(layer, x, y, wide, p, small) {
     ['POWER', p.level], ['ESCORTS', p.escorts], ['SIDEWINDER', p.sidewinder], ['SIGNATURE', p.signature], ['SHIELD', p.shield],
     ['REFLECTOR', Math.ceil(p.reflector || 0)],
   ];
-  panel(layer, 'board', x, y, wide, 115);
+  panel(layer, 'board', x, y, wide, small ? 154 : 115);
   if (small) {
-    cells.forEach(([, value], k) => {
-      const cx = x + 22 + (k % 3) * 68, cy = y + 24 + Math.floor(k / 3) * 44;
-      layer.whole(PICKUPS[k], 0, cx + 7, cy + 9);
-      write(layer, String(value || 0), cx + 21, cy + 2, { size: 'display', depth: 2, tint: value ? ivory[5] : slate[2] });
+    cells.forEach(([label, value], k) => {
+      const cy = y + 9 + k * 23, style = { size: 'display', depth: 2, tint: value ? ivory[5] : slate[3] };
+      layer.whole(PICKUPS[k], 0, x + 20, cy + 7);
+      write(layer, label, x + 36, cy, style);
+      write(layer, String(value || 0), x + wide - 14, cy, { ...style, align: 1 });
     });
     return;
   }
@@ -95,7 +92,7 @@ function instruments(layer, x, y, wide, p, small) {
 const padRows = special => [
   [PAD.stick, 'MOVE'],
   [PAD.a, 'FIRE'],
-  ['LB', 'FOCUS'],
+  [PAD.lb, 'FOCUS'],
   [PAD.x, 'ROLL'],
   [PAD.b, special],
   [PAD.menu, 'PAUSE'],
@@ -137,27 +134,34 @@ function controls(layer, x, y, wide, special) {
   paragraph(layer, 'Graze shots to fill WAKE. Past the red mark, the roll is charged.', x + 12, y + 158, across, { ...BARE, tint: INK });
 }
 
-function phaseCard(layer, x, y, wide, { stage, boss, _transition: fallen }) {
-  const { badge, flagship, phases } = sectorAt(stage), emblem = BADGES[badge], phase = boss ? boss.phase : fallen > 0 ? 4 : 0;
-  panel(layer, 'paper', x, y, wide, 96);
-  place(layer, emblem, tagged(emblem, 'met'), x + 10, y + 9);
-  write(layer, flagship.replace(/^THE /, ''), x + 41, y + 14, { ...BARE, size: 'display', tint: phase ? RED_DEEP : INK });
-  rule(layer, 'pencil', x + 10, y + 39, wide - 23);
-  if (boss) {
-    wrap(phase + ' ' + phases[phase - 1], wide - 24, 'display').forEach((words, k) =>
-      write(layer, words, x + 11, y + 50 + k * 17, { ...BARE, size: 'display', tint: INK }),
-    );
+const filed = (game, model) => game._transition > 0 && (!model.slip || model.slip.age >= model.slip.stampAt);
+const advised = ({ small, strip }) => (small && strip?.note ? strip : null);
+
+function briefCard(layer, x, y, wide, game, model) {
+  const { stage, boss } = game, { badge, flagship, hull, phases } = sectorAt(stage), emblem = BADGES[badge], hint = advised(model),
+    lines = (text, top, tint) => {
+      for (const words of wrap(text.toUpperCase(), wide - 24, 'display')) {
+        write(layer, words, x + 11, top, { ...BARE, size: 'display', tint });
+        top += 18;
+      }
+      return top;
+    };
+  panel(layer, 'paper', x, y, wide, 112);
+  if (hint) {
+    const under = lines(hint.text, y + 14, RED_DEEP);
+    rule(layer, 'pencil', x + 10, under + 3, wide - 23);
+    lines(hint.note, under + 13, INK);
     return;
   }
-  phases.forEach((name, k) => {
-    const cx = x + 11 + k * 34;
-    layer.outline(cx, y + 53, 26, 26, fallen > 0 ? RED : INK_SOFT);
-    write(layer, String(k + 1), cx + 13, y + 59, { ...BARE, size: 'display', align: 0.5, tint: fallen > 0 ? RED : INK_SOFT });
-    if (fallen > 0) layer.rect(cx - 2, y + 65, 30, 2, RED);
-  });
+  rule(layer, 'pencil', x + 10, y + 39, wide - 23);
+  place(layer, emblem, tagged(emblem, 'met'), x + 10, y + 9);
+  write(layer, flagship.replace(/^THE /, ''), x + 41, y + 14, { ...BARE, size: 'display', tint: boss || game._transition > 0 ? RED_DEEP : INK });
+  if (filed(game, model)) place(layer, SEAL, stage - 1, x + ((wide - SEAL.w) >> 1), y + 46);
+  else if (boss) {
+    lines('Phase ' + boss.phase + ' of 3', y + 50, INK_SOFT);
+    lines(phases[boss.phase - 1], y + 69, INK);
+  } else lines(hull, y + 50, INK_SOFT);
 }
-
-const filed = (game, model) => game._transition > 0 && (!model.slip || model.slip.age >= model.slip.stampAt);
 
 function dossier(layer, x, y, wide, game, model) {
   const brief = model.touch, right = x + wide - 15, across = wide - 27;
@@ -192,7 +196,7 @@ function dossier(layer, x, y, wide, game, model) {
   else if (!fallen) paragraph(layer, sector.advice, x + 12, y + 138, across, { ...BARE, tint: INK_SOFT });
 }
 
-function voyageLog(layer, x, y, game) {
+function voyageLog(layer, x, y, game, known) {
   const here = game.stage, { practiceStage: drill } = game, pitch = 62, at = n => y + 34 + (STAGES.length - n) * pitch;
   panel(layer, 'paper', x, y, OUTER, 422);
   write(layer, 'ROUTE', x + 10, y + 10, { ...BARE, tint: INK });
@@ -204,6 +208,7 @@ function voyageLog(layer, x, y, game) {
     place(layer, medal, tagged(medal, past || now ? 'met' : 'locked'), x + 9, top);
     const [first, ...rest] = wrap(name, OUTER - 54, 'label'), tint = now ? RED_DEEP : past ? INK : INK_FAINT;
     write(layer, two(n), x + 40, top + 1, { ...BARE, size: 'numeral', tint });
+    if (n > known) continue;
     [first, ...rest].forEach((line, k) => write(layer, line, x + 40, top + 13 + k * 9, { ...BARE, tint }));
     if (past) layer.rect(x + 57, top + 5, OUTER - 71, 1, RED);
     if (now) write(layer, flagship, x + 40, top + 14 + (rest.length + 1) * 9, { ...BARE, size: 'text', tint: INK_SOFT });
@@ -274,6 +279,8 @@ export function sidesKey(view, { x, y, w, h }) {
     model.record,
     topped(game, model),
     ...(model.small ? [Math.floor(game.score), chainShown(model, game, view.reduced).toFixed(1), !!model.loss, chainLeft(game)] : []),
+    advised(model)?.text,
+    model.known,
     model.lesson,
     settle(model.leafed),
     w >= VAST && Math.floor(game.time * 2),
@@ -312,12 +319,12 @@ export function drawSides(layer, view, around) {
   else write(layer, model.record ? 'BEST ' + comma(model.record) : 'NO BEST YET', right + 18, fy + 142, { ...BARE, size: 'text', tint: INK });
   if (game.practiceStage && !model.small) write(layer, 'UNRANKED DRILL', right + wide - 10, fy + 142, { ...BARE, align: 1, tint: INK_SOFT });
   if (left >= OUTER + gap && !model.small) {
-    voyageLog(layer, left - gap - OUTER, fy + 12, game);
+    voyageLog(layer, left - gap - OUTER, fy + 12, game, model.known);
     flightLog(layer, right + wide + gap, fy + 12, game);
     if (!model.lesson || sighted(game)) keyCard(layer, right + wide + gap, fy + 226, SHIPS[game.player.shipId]?.special || 'NOVA', model.pad);
   }
   if (model.touch) {
-    if (model.small) phaseCard(layer, right, fy + 166, wide - model.thumb - 9, game);
+    if (model.small) briefCard(layer, right, fy + 166, wide - model.thumb - 9, game, model);
     else dossier(layer, right, fy + 166, wide - 56, game, model);
     return;
   }

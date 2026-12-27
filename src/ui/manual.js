@@ -9,6 +9,7 @@ const PAGES = [
     [
       'Only the small core of the aircraft can be hit, so pass the wings through gaps you would not dare to fly.',
       'FOCUS slows you down for narrow gaps. ROLL goes the way you are moving, and nothing touches you while you turn.',
+      'Every special clears the shots around you: NOVA for KESTREL, BARRIER for MANTA, STORM for WRAITH.',
     ],
     'flying',
   ],
@@ -18,7 +19,6 @@ const PAGES = [
       'Every shot that passes close fills the WAKE gauge. Past the red mark, your next roll is charged: it turns the fire around you into score.',
       'Each aircraft you bring down adds to the chain, and the chain multiplies the score. It runs out in four seconds, and a hit takes most of it.',
       'KESTREL also builds it with shots its flak stops, MANTA with craft its missiles hunt down, WRAITH fastest of all with one rail through two in a line.',
-      'Every special clears the shots around you: NOVA for KESTREL, BARRIER for MANTA, STORM for WRAITH.',
     ],
     'wake',
   ],

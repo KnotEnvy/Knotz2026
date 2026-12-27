@@ -1,7 +1,7 @@
 export const FIELD = { w: 270, h: 450 };
 export const WIDE = 720;
 const TOUCH_SILL = 44;
-const SNUG = 0.92;
+const SPARE = 0.8, SNUG = 0.92;
 const GAUGES = 38;
 const TABLET = 0.8;
 const LOW = { w: 506, h: 292 };
@@ -14,7 +14,7 @@ export function flank(x) {
 const clear = ({ width, height, inset }) => [width - inset.left - inset.right, height - inset.top - inset.bottom];
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 
-function frame({ width, height, ratio, coarse, inset }, scale, upright, low = false) {
+function frame({ width, height, ratio, coarse, inset, pixels }, scale, upright, low = false) {
   const cells = v => Math.ceil((v * ratio) / scale - 0.45), pad = side => Math.ceil((inset[side] * ratio) / scale), w = cells(width),
     h = cells(height), top = pad('top'), bottom = pad('bottom');
   const spare = h - top - bottom - FIELD.h, sill = upright && spare >= 32, left = pad('left'), right = pad('right');
@@ -44,30 +44,32 @@ function frame({ width, height, ratio, coarse, inset }, scale, upright, low = fa
     small: scale / ratio < 1,
     below: h - y - FIELD.h,
     css: scale / ratio,
+    even: Number.isInteger(scale) && (!coarse || pixels === 'always'),
   };
 }
 
-export function compose({ ratio = 1, coarse = false, even = false, inset = NONE, ...size }) {
-  const view = { ratio, coarse, inset, ...size }, across = size.width * ratio, [open, safe] = clear(view);
+export function compose({ ratio = 1, coarse = false, pixels = 'automatic', inset = NONE, ...size }) {
+  const view = { ratio, coarse, inset, pixels, ...size }, across = size.width * ratio, [open, safe] = clear(view);
   const upright = coarse && open < size.height * 0.8,
     room = Math.min((open * ratio) / FIELD.w, (safe * ratio) / (FIELD.h + (upright ? TOUCH_SILL : 0)));
   const whole = Math.floor(room + 1e-6), snug = whole / room, narrow = across / room < WIDE;
-  const flanked = !coarse && across / whole >= WIDE && narrow;
-  const scale = even
-    ? Math.max(1, whole)
-    : coarse && !upright && narrow && across / WIDE >= room * TABLET
-      ? across / WIDE
-      : (whole >= 2 && (flanked || snug >= (coarse && room >= ratio ? 0.8 : SNUG))) || (whole === 1 && room <= 1.15)
-        ? whole
-        : Math.max(0.25, room);
+  const fine = snug >= (coarse && room < ratio ? SNUG : SPARE);
+  const scale =
+    pixels === 'always'
+      ? Math.max(1, whole)
+      : (coarse || pixels === 'never') && !upright && narrow && across / WIDE >= room * TABLET
+        ? across / WIDE
+        : pixels === 'automatic' && whole >= 1 && fine
+          ? whole
+          : Math.max(0.25, room);
   return frame(view, scale, upright);
 }
 
-export function leaf({ ratio = 1, coarse = false, even = false, inset = NONE, ...size }) {
-  const view = { ratio, coarse, inset, ...size }, field = compose({ ...view, even }), [open, safe] = clear(view);
+export function leaf({ ratio = 1, coarse = false, pixels = 'automatic', inset = NONE, ...size }) {
+  const view = { ratio, coarse, inset, pixels, ...size }, field = compose(view), [open, safe] = clear(view);
   if (field.upright || safe >= FIELD.h) return field;
   const room = Math.min((safe * ratio) / LOW.h, (open * ratio) / LOW.w), whole = Math.floor(room + 1e-6),
-    scale = whole >= 1 && (even || whole / room >= 0.9) ? whole : room;
+    scale = whole >= 1 && (pixels === 'always' || (pixels === 'automatic' && whole / room >= 0.9)) ? whole : room;
   return scale > field.scale * 1.05 ? frame(view, scale, false, true) : field;
 }
 
@@ -82,7 +84,7 @@ export class Layout {
     this.field = {};
     this.leaf = {};
     this.box = this.leaf;
-    this.even = false;
+    this.pixels = 'automatic';
     this.listeners = [];
     this.refresh();
     const again = () => this.refresh();
@@ -90,8 +92,8 @@ export class Layout {
     this.coarse.addEventListener('change', again);
   }
 
-  shrink() {
-    return compose({ ...this.view, even: true }).scale / compose({ ...this.view, even: false }).scale;
+  share(pixels) {
+    return compose({ ...this.view, pixels }).scale / compose({ ...this.view, pixels: 'never' }).scale;
   }
 
   refresh() {
@@ -101,7 +103,7 @@ export class Layout {
       height: innerHeight,
       ratio: Math.min(devicePixelRatio || 1, 4),
       coarse: this.coarse.matches,
-      even: this.even,
+      pixels: this.pixels,
       inset: { top: side('Top'), right: side('Right'), bottom: side('Bottom'), left: side('Left') },
     };
     Object.assign(this.field, compose(this.view));

@@ -5,6 +5,8 @@ import {
   readProgress,
   saveProgress,
   markEncounter,
+  markArrival,
+  farthest,
   recordFlight,
   flightAdvice,
   readDrillRecords,
@@ -95,6 +97,21 @@ test('career handles corrupt and denied storage without blocking a flight', () =
   assert.equal(readProgress(denied).bossSeen, 1);
   assert.doesNotThrow(() => saveProgress(readProgress(denied), denied));
 });
+test('a sector is known once it has been reached, whether or not its flagship was met', () => {
+  const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }, career = readProgress(storage);
+  assert.equal(farthest(career), 1);
+  assert.equal(markArrival(career, 1), false);
+  assert.equal(markArrival(career, 2), true);
+  saveProgress(career, storage);
+  assert.equal(farthest(readProgress(storage)), 2, 'leaving before the flagship does not hide the name again');
+  assert.equal(readProgress(storage).bossSeen, 1, 'and it opens no drill');
+  recordFlight(career, { shipId: 'manta', outcome: 'defeat', score: 1, bossesDefeated: 3 });
+  assert.equal(farthest(career), 4);
+  assert.equal(farthest(readProgress({ getItem: () => JSON.stringify({ bossSeen: 5 }) })), 5, 'older saves count the flagships met');
+  recordFlight(career, { shipId: 'manta', outcome: 'victory', score: 1, bossesDefeated: CAMPAIGN_STAGES });
+  assert.equal(farthest(career), CAMPAIGN_STAGES);
+});
+
 test('interleaved tabs retain unlocks and bests while counting each new flight once', () => {
   const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
   const first = readProgress(storage), second = readProgress(storage);

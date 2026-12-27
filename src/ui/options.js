@@ -1,9 +1,8 @@
-import { PAD } from '../gfx/core/text.js';
-import { h, key, line, setText } from './dom.js';
-import { slider, sound, toggle } from './inputs.js';
+import { h, icon, key, line, setText } from './dom.js';
+import { choice, slider, sound, toggle } from './inputs.js';
 
 const KEYS = [
-  ['W A S D', 'stick', 'Move'], ['SPACE', 'a', 'Fire'], ['SHIFT', 'LB', 'Focus'], ['C', 'x', 'Roll'], ['X', 'b', 'Special'], ['ESC', 'menu', 'Pause'],
+  ['W A S D', 'stick', 'Move'], ['SPACE', 'a', 'Fire'], ['SHIFT', 'lb', 'Focus'], ['C', 'x', 'Roll'], ['X', 'b', 'Special'], ['ESC', 'menu', 'Pause'],
   ['M', '', 'Sound'],
 ];
 
@@ -13,11 +12,11 @@ export function keyTable() {
     {},
     KEYS.map(([keys, pad, label]) => [
       h(
-        'dt.text',
+        'dt',
         {},
         keys.split(' ').map(k => h('kbd', { text: k })),
-        pad && h('i', { 'aria-hidden': 'true', text: PAD[pad] || pad }),
       ),
+      h('dd', { 'aria-hidden': 'true' }, pad && icon('pad-' + pad)),
       h('dd.label', { text: label }),
     ]),
   );
@@ -26,7 +25,7 @@ export function keyTable() {
 export class Options {
   constructor(shell) {
     this.shell = shell;
-    this.whole = toggle(shell, 'setting-wholePixels', 'Whole pixels', { name: 'wholePixels', note: ' ' });
+    this.whole = choice(shell, 'setting-wholePixels', 'Whole pixels', { name: 'wholePixels', values: { automatic: 'Auto', always: 'Always', never: 'Never' } });
     this.first = slider(shell, 'setting-music', 'music', 'Music');
     this.done = key('optionsDoneButton', 'Done', () => shell.close());
     this.root = h(
@@ -63,13 +62,19 @@ export class Options {
       ),
     );
     shell.layout.listeners.push(() => this.measure());
+    shell.listeners.push(() => this.measure());
   }
 
   measure() {
-    const share = Math.round(this.shell.layout.shrink() * 100);
+    const { layout, settings } = this.shell, mode = settings.wholePixels, share = Math.min(100, Math.round(layout.share('always') * 100)),
+      size = share > 99 ? 'at full size' : 'at ' + share + '% of full size', off = Math.abs(layout.share(mode) - layout.share('always')) > 0.01;
     setText(
-      this.whole.querySelector('.text'),
-      share > 99 ? 'Every pixel the same size,\nas on this screen now.' : 'Every pixel the same size. Here the picture\nshrinks to ' + share + '% and gets a chart border.',
+      this.whole.lastChild,
+      mode === 'never' && off
+        ? 'The picture is as large as it can be.\nSome pixels are wider than others.'
+        : mode === 'automatic' && off
+          ? 'Off for this window: the picture would\nshrink to ' + share + '%.'
+          : (mode === 'automatic' ? 'On for this window: every pixel is equal,\n' : 'Every pixel is equal,\n') + 'and the picture ' + size + '.',
     );
   }
 
