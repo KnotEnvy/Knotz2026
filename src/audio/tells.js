@@ -2,7 +2,8 @@ import { panOf } from './voices.js';
 
 export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
 const HOLED = [0.26, 0.2, 0.14, 0.09, 0.05];
-const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6;
+const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6, BRIEF = { offset: 0.08, edge: 0.002, rate: 1.25 };
+const STRAIGHT = new Set(['escort', 'sidewinder']);
 
 const BOSSES = {
   1: (w, b) =>
@@ -56,6 +57,8 @@ const BOSSES = {
         if (!next) w.aim(b.x);
       }
     }
+    for (const gun of b.weapons ?? [])
+      if (!STRAIGHT.has(gun.type) && gun.fireAt > b.age && gun.fireAt - b.age < 0.4 && w.once(gun, gun.fireAt)) w.aim(b.x + gun.ox);
     if (b.phase < 3) return;
     if (w.near('ringAt', 0.58)) w.say('sovereign.eye', b.x);
     if (w.near(b.guard ? 'curtainAt' : 'rowAt', 0.56)) w.say('sovereign.crack', b.x);
@@ -77,7 +80,10 @@ export class Tells {
   }
   aim(x) {
     const { age, phase } = this.boss;
-    if (phase === this.aimedIn && age - this.aimed < AIM_SPACE) return;
+    if (phase === this.aimedIn && age - this.aimed < AIM_SPACE) {
+      this.sounds.play('alert.aim', { x, ...BRIEF });
+      return;
+    }
     this.aimed = age;
     this.aimedIn = phase;
     this.say('alert.aim', x, { ease: 2.5 });
