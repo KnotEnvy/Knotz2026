@@ -51,8 +51,8 @@ function rocket(s, x, y, view) {
 function main(s, x, y, view) {
   const close = near(x, y, view);
   if (close > 1) return;
-  const sprite = BOLT[view.game.player.shipId];
-  view.shots.whole(sprite, sprite.at(s.age, (close || faint(x, y) ? 'faint' : 'bolt') + (s.heft || 0)), x, y);
+  const sprite = BOLT[view.game.player.shipId], heft = s.heft || 0;
+  view.shots.whole(sprite, sprite.at(s.age, ((close && heft > 1) || faint(x, y) ? 'faint' : 'bolt') + heft), x, y);
 }
 
 const small = (core, edge) => (s, x, y, view) =>
