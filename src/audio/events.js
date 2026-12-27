@@ -21,7 +21,7 @@ const HERALD = 1.8, FLASHES = [0.9, 2.2];
 const ARRIVALS = { 1: ['vesper', HERALD], 2: ['aurelia', 0.75], 3: ['crown', HERALD + 0.05], 4: ['leviathan', FLASHES[1]], 5: ['halcyon', HERALD], 6: ['sovereign', HERALD] };
 const ALONE = { music: [-20, 0.1, 0.3], gun: [-12, 0], enemy: [-12, 0], combat: [-9, 0], ambience: [-12, -0.1] };
 const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
-  PRIZE = /^(pick\.(?!life)|power|squadron|route|salvage\.get|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route)/, EBB = 0.7;
+  PRIZE = /^(pick\.(?!life)|power|squadron|route|salvage\.get|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route)/, SHARP = /shield/, EBB = 0.7;
 
 export class Events {
   constructor(voices) {
@@ -82,7 +82,7 @@ export class Events {
       const kind = BONUS.test(name) ? 'bonus' : 'pickup', delay = Math.max(prize.delay, this.awarded + BEAT - this.now), group = this.now + delay - (this.gained[kind] ?? -9) < GROUP;
       if (delay > FOLD) continue;
       this.awarded = this.gained[kind] = this.now + delay;
-      this.voices.play(name, this.now, { ...prize, delay, gain: prize.gain - (group ? AGAIN : 0) });
+      this.voices.play(name, this.now, { ...prize, delay, gain: prize.gain - (group ? AGAIN : 0), front: group && SHARP.test(name) ? AGAIN + 2 : 0 });
     }
     this.prizes.length = 0;
   }

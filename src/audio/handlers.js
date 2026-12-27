@@ -96,7 +96,10 @@ function slip(c, g) {
 }
 
 const BOSS_SHOT = Object.fromEntries(STAGES.slice(1).map(stage => [stage, BOOK[stage].badge + '.shot']));
-const locking = (c, e) => c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) }),
+const locking = (c, e) => {
+    c.play('alert.lines', { x: e.x, rate: 0.7 });
+    c.play('alert.charge', { x: e.x, gain: -5 * c.tire('charge', 0.3, 5) });
+  },
   home = (stage, name, other) => (c, e, g, t) => {
     if (c.falling || c.has('bossDown')) return;
     if (g.boss && g.stage === stage) c.play(name, { x: e.x });
