@@ -49,8 +49,12 @@ function gutted(r) {
   breath(p, back); p.tone(t => 36 + 20 * ease(t / 0.5), hump(0.07, 0.55), { gain: 1.5, at: back, wave: 2.6 }); smack(p, r, 0.05, 45, 420, 1.2, back); p.metal(20, 90, 900, 0.3, { gain: 0.8, at: back }); return p.drive(1.6).room('hall', 0.18).eq(['hp', 30, 0.7], ['pk', 320, 0.6, 5], ['pk', 1800, 0.6, 3], ['lp', 7000, 0.6]).out(0.9);
 }
 function aimed(r) {
-  const p = new Patch(0.52, r); for (const [at, f] of [[0.0001, 1950], [0.1, 1950], [0.2, 2600]]) { smack(p, r, 0.002, 900, 7000, 0.5, at); for (const [m, g] of [[1, 0.6], [1.5, 0.3], [0.5, 0.3]]) p.tone(f * m * (1 + 0.01 * r.bi()), pop(at > 0.15 ? 0.07 : 0.028, 0.0015), { gain: g, at, len: 0.3, wave: 1.8 }); }
-  return p.drive(1.4).room('field', 0.22).eq(['hp', 420, 0.7], ['lp', 6200, 0.6]).out(0.1);
+  const p = new Patch(0.5, r), k = 1 + 0.05 * r.bi(), len = 0.2, run = t => ease(t / 0.03) * (1 - ease((t - len + 0.02) / 0.02));
+  for (const [m, g] of [[1, 0.5], [2.03, 0.22]]) p.tone(t => k * m * (128 + 70 * ease(t / len)), t => run(t) * (0.72 + 0.28 * Math.sin(TAU * 31 * t)), { gain: g, wave: 3 });
+  p.hiss(run, null, { gain: 0.5, colour: 'pink', sweep: ['bp', t => k * (420 + 330 * ease(t / len)), 0.5] });
+  p.hiss(pop(0.013, 0.0012), [['hp', 170, 0.6], ['lp', 1050, 0.7]], { gain: 1.5, at: len + 0.015, len: 0.16, colour: 'pink' });
+  p.tone(fall(210 * k, 104, 0.016), pop(0.04, 0.002), { gain: 1, at: len + 0.015, len: 0.25 });
+  return p.drive(1.4).room('field', 0.14).eq(['hp', 120, 0.7], ['pk', 680, 0.7, 7], ['lp', 2100, 0.7]).out(0.1);
 }
 function incoming(r, from, to, len) {
   const p = new Patch(len + 0.12, r), env = t => ease(t / (len * 0.35)) * (1 - ease((t - len + 0.22) / 0.22)), f = t => from * (to / from) ** ease(t / len) * (1 + 0.014 * Math.sin(TAU * 11 * t));
