@@ -59,8 +59,8 @@ const struck = (name, grip, every, first) => (c, e, g, t) => {
   c.due.set(name, t + every * (0.6 + 1.6 * c.random() + worn));
   c.play(name, { x: e.x, gain: -7 * worn });
 };
-const steel = struck('hit.armour', 0.6, 0.17), deflect = struck('leviathan.deflect', 0.6, 0.2, { gain: 3 }),
-  hurt = struck('hit.core', 0.75, 0.17, { gain: 3.5, rate: 0.8 }), bites = other => (c, e, g, t) => (e.value === 'hullTurret' && g.stage === 4 && g.boss ? hurt : other)(c, e, g, t);
+const steel = struck('hit.armour', 0.6, 0.17), deflect = struck('leviathan.deflect', 0.6, 0.2, { gain: 2.5, vary: 0 }),
+  hurt = struck('hit.core', 0.75, 0.17, { gain: 2.5, vary: 0, rate: 0.8 }), bites = other => (c, e, g, t) => (e.value === 'hullTurret' && g.stage === 4 && g.boss ? hurt : other)(c, e, g, t);
 function drain(c, e, g, t) {
   const plate = g.boss?.plate;
   if (!plate) return (g.stage === 4 ? deflect : steel)(c, e, g, t);

@@ -2,8 +2,7 @@ import { panOf } from './voices.js';
 
 export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
 const HOLED = [0.26, 0.2, 0.14, 0.09, 0.05];
-const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6, BRIEF = { offset: 0.08, edge: 0.002, rate: 1.25, gain: -3 };
-
+const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6, BRIEF = { offset: 0.08, edge: 0.002, rate: 1.25 };
 const STRAIGHT = new Set(['escort', 'sidewinder']);
 
 const BOSSES = {

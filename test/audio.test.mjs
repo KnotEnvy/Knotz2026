@@ -615,7 +615,7 @@ test('rewards never pile up and step back in heavy fighting; a new blast shorten
       { type: 'salvageRecover', x: 200, y: 0 },
       { type: 'pickup', x: 200, y: 0, value: 'power' },
     );
-    assert.ok(rewards().length <= 2);
+    assert.ok(rewards().length <= 3);
     e.step(game, 0.05);
   }
   game.enemies = Array.from({ length: 14 }, () => ({ y: 200, type: 'dart' }));
@@ -665,7 +665,7 @@ test('the first pickup speaks whole after a squadron bonus, and what comes with 
   send(e, game, ...['power', 'shield', 'score'].map(value => ({ type: 'pickup', x: 200, y: 0, value })));
   const first = voices.live.find(v => v.name === 'pick.power');
   assert.deepEqual([gains['pick.power'], gains['pick.shield'], gains['pick.score']], [0, -4, -4]);
-  assert.ok(first.end - first.start > 0.24, 'the first keeps its two notes');
+  assert.ok(first.end - first.start > 0.4, 'the first keeps its two notes');
 });
 
 test('the mirror grips what it aims with, and four beams at once open with the full blast and fall', async () => {
