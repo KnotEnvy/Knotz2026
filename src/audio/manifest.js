@@ -382,6 +382,7 @@ export const MANIFEST = {
   "roll": {"file":"sfx-combat","takes":[[84.063333,0.52,10.59],[84.613333,0.52,11.14],[85.163333,0.52,10.76]]},
   "roll.strike": {"file":"sfx-combat","takes":[[85.713333,0.5,12.27],[86.243333,0.5,12.77],[86.773333,0.5,13.11]]},
   "alert.aim": {"file":"sfx-combat","takes":[[87.303333,0.5,14.56],[87.833333,0.5,14]]},
+  "alert.lines": {"file":"sfx-combat","takes":[[87.508333,0.27,14.56],[88.038333,0.27,14]]},
   "alert.dive": {"file":"sfx-combat","takes":[[88.363333,1.17,10.93]]},
   "alert.climb": {"file":"sfx-combat","takes":[[89.563333,1.12,9.98]]},
   "alert.flank": {"file":"sfx-combat","takes":[[90.716667,0.97,10.14]]},

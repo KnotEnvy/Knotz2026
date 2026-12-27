@@ -3,6 +3,7 @@ import { CUES, GROUPS, groupOf } from './cues.js';
 import { amp } from './mixer.js';
 
 export const MAX_VOICES = 48;
+const FRONT = 0.11;
 export const panOf = x => Math.max(-1, Math.min(1, ((Number.isFinite(x) ? x : 270) - 270) / 270)) * 0.62;
 
 export class Voices {
@@ -28,7 +29,7 @@ export class Voices {
     this.takes.set(name, next);
     return next;
   }
-  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0, vary } = {}) {
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0, front = 0, vary } = {}) {
     const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
     if (!cue || !entry) return null;
     const t = now + delay;
@@ -65,7 +66,17 @@ export class Voices {
       pan.pan.setValueAtTime(sweep[0], t);
       pan.pan.linearRampToValueAtTime(sweep[1], t + seconds / speed);
     } else pan.pan.value = panOf(x);
-    source.connect(level);
+    if (front) {
+      level.gain.setValueAtTime(amp(cue.level + trim + gain + front), t);
+      level.gain.setTargetAtTime(amp(cue.level + trim + gain), t + FRONT, 0.02);
+    }
+    const tone = cue.dark ? this.ctx.createBiquadFilter() : level;
+    if (cue.dark) {
+      tone.type = 'lowpass';
+      tone.frequency.value = cue.dark;
+      tone.connect(level);
+    }
+    source.connect(tone);
     level.connect(pan);
     pan.connect(this.mixer.bus(cue.bus));
     const from = entry.start + at;
@@ -92,6 +103,7 @@ export class Voices {
     };
     source.onended = () => {
       source.disconnect();
+      tone.disconnect();
       level.disconnect();
       pan.disconnect();
     };

@@ -44,7 +44,7 @@ class Param {
   }
   setValueAtTime(value, t) {
     assert.ok(Number.isFinite(value) && t >= 0);
-    this.value = value;
+    this.value = this.set = value;
   }
   linearRampToValueAtTime(value, t) {
     assert.ok(Number.isFinite(value) && t >= 0);
@@ -666,6 +666,19 @@ test('the first pickup speaks whole after a squadron bonus, and what comes with 
   const first = voices.live.find(v => v.name === 'pick.power');
   assert.deepEqual([gains['pick.power'], gains['pick.shield'], gains['pick.score']], [0, -4, -4]);
   assert.ok(first.end - first.start > 0.4, 'the first keeps its two notes');
+  const loud = n => voices.live.find(v => v.name === n), start = loud('pick.shield');
+  assert.ok(start.level.gain.calls[0].t > start.start + 0.08 && start.level.gain.calls[0].value < start.level.gain.set, 'a shield behind it keeps its edge');
+  assert.equal(loud('pick.score').level.gain.set, undefined);
+});
+
+test('lines that will burn are marked low and dark the moment they show', async () => {
+  const e = await engine({ stage: 6 }), game = field({ stage: 6, stageTime: 60, boss: { x: 270, y: 150, hp: 100, phase: 2, age: 9, mirrorAt: 99 } });
+  await e.run(game, 0.3);
+  send(e, game, { type: 'laserWarn', x: 270, y: 450, count: 4 });
+  const [mark, run] = ['alert.lines', 'alert.charge'].map(n => e.audio.voices.live.find(v => v.name === n));
+  assert.ok(mark.start <= e.ctx.currentTime && mark.source.playbackRate.value < 1);
+  const [tone] = run.source.outs;
+  assert.ok(tone.type === 'lowpass' && tone.frequency.value < 600 && tone.outs.has(run.level));
 });
 
 test('the mirror grips what it aims with, and four beams at once open with the full blast and fall', async () => {
