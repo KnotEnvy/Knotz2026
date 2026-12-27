@@ -11,11 +11,12 @@ import palette
 ART = palette.ART
 W, H = 290, 450
 SUN, HORIZON, DISC = (145, 147), 157, 14
-RAMPS = {"d": "dawn", "g": "gilt", "w": "water", "f": "fire", "h": "high", "i": "ivory", "o": "oxblood"}
+RAMPS = {"d": "dawn", "g": "gilt", "w": "water", "f": "fire", "h": "high", "i": "ivory", "o": "oxblood", "s": "soot"}
 COLOURS = [(f"{ramp} {i}", c) for ramp in RAMPS.values() for i, c in enumerate(palette.RAMPS[ramp])]
 RAGGED = (0, 3, -2, 5, 1, -4, 2, -1, 4, -3, 0, 2)
 SKY = [(15, "d7"), (31, "d6"), (56, "d5"), (80, "d4"), (106, "d3"), (134, "d2"), (166, "d1"), (999, "d0")]
-RAYS = [(-68, 4), (-47, 7), (-19, 5), (13, 8), (41, 4), (62, 7)]
+RAYS = [(-52, 10, 215), (-12, 5, 132), (36, 7, 180)]
+SHADE = 8
 CLOUDS = [[(58, 36, 60, 9), (88, 29, 30, 5), (30, 44, 34, 4)], [(232, 26, 54, 8), (208, 33, 36, 4), (262, 19, 26, 4)],
           [(14, 66, 36, 6), (34, 61, 20, 3)], [(268, 58, 40, 7), (244, 64, 26, 3)], [(100, 86, 42, 5), (122, 82, 22, 3)],
           [(204, 80, 34, 4), (186, 84, 20, 2)], [(36, 106, 30, 4), (54, 103, 16, 2)], [(250, 104, 34, 4)], [(112, 122, 26, 3), (96, 125, 16, 2)],
@@ -89,8 +90,16 @@ def sky(c):
         c.dash(x, y, 1, "h7" if (x + y) % 3 else "d7")
     turn = np.degrees(np.arctan2(c.x - SUN[0], SUN[1] - c.y))
     far = np.hypot(c.x - SUN[0], c.y - SUN[1])
-    for at, wide in RAYS:
-        c.step(above & (np.abs(turn - at) < wide / 2) & (far > 30) & (far < 150 + wide * 9), "d", most=5)
+    cloud = np.zeros((c.h, c.w), bool)
+    for bars in CLOUDS:
+        for bar in bars:
+            cloud |= streak(c, *bar)
+    for at, wide, long in RAYS:
+        away = (math.sin(math.radians(at)), -math.cos(math.radians(at)))
+        shade = np.zeros_like(cloud)
+        for n in range(1, SHADE):
+            shade |= moved(cloud, round(away[0] * n), round(away[1] * n))
+        c.step(above & (np.abs(turn - at) < wide / 2) & (far > 30) & (far < long) & ~shade, "d", most=5)
 
 
 def clouds(c):
@@ -227,27 +236,54 @@ def glitter():
     return out
 
 
-def fire(wide, tall, beat):
-    """A flame on something that falls: it stands straight up from its foot, leans as it rises and lets its tip go."""
-    c = Canvas(20, 34)
-    for row in range(tall):
-        u = row / (tall - 1)
-        swell = .62 + .38 * min(1, u / .22) if u < .22 else (1 - (u - .22) / .78) ** .75
-        half = wide / 2 * swell
-        mid = 10 + math.sin(u * 4.6 + beat * math.tau / 6) * u * wide * .34
-        if u > .7 and (row + beat) % 5 == 0:
-            continue
-        y = 31 - row
-        for x in range(20):
-            off = abs(x + .5 - mid)
-            if off > half + .3:
-                continue
-            c.ink[y, x] = "f5" if off < half * .3 and u < .34 else "f4" if off < half * .62 and u < .66 else "f3" if off < half - .7 and u < .9 else "f2"
+BEATS = 6
+FLAMES = {
+    "blaze": ((32, 42), 13, 38, 9, ((-4, .5, 5), (1, 1, 6.4), (5.5, .7, 4.4)), ((.6, .95), (.82, .9)), 8),
+    "streamer": ((28, 48), 9, 45, 14, ((0, 1, 4.2), (2.4, .4, 3)), ((.48, .94), (.7, .9), (.88, .86)), 4),
+    "fringe": ((40, 20), 17, 17, 5, ((-9, .5, 4.6), (-2.5, .8, 4.4), (4.5, 1, 5), (10.5, .52, 4)), ((.7, .92),), 13),
+    "lick": ((16, 18), 6, 15, 4, ((-1, 1, 3.2), (2, .55, 2.4)), ((.74, .92),), 3),
+}
+def fire(shape, beat):
+    """Fire on something that falls: rooted along a torn edge, dragged upward and aside, its tongues unlike, thinning and
+    parting from the fire below them."""
+    (w, h), foot, tall, lean, tongues, cuts, bed = FLAMES[shape]
+    c = Canvas(w, h)
+    up, t = (h - 2.5 - c.y) / tall, beat / BEATS
+    field = np.zeros((h, w))
+    for n, (at, high, wide) in enumerate(tongues):
+        reach = high * (.78 + .22 * np.sin(math.tau * (t + n * .37)))
+        rise = np.clip(up, 0, None)
+        mid = foot + at * (1 - .25 * rise) + rise ** 1.3 * lean * (.8 + .2 * high) + np.sin(math.tau * (rise * 1.3 - t + n * .31)) * (.5 + wide * .3) * rise
+        body = 1 - np.abs(c.x + .5 - mid) / (wide * np.clip(1.06 - rise / reach, .02, 1) ** .7)
+        field = np.maximum(field, np.where((up >= 0) & (rise < reach), body * (1 - .5 * rise / reach), 0))
+    root = np.clip(1 - np.abs(c.x + .5 - foot - np.clip(up, 0, None) * lean * .3) / bed, 0, 1) * np.clip(1 - up / .3, 0, 1)
+    field = np.maximum(field, np.where(up >= 0, root * 1.5, 0))
+    torn = np.zeros((h, w), bool)
+    for n, (at, sharp) in enumerate(cuts):
+        torn |= (np.sin(math.tau * (up * (1.2 + n * .5) - t - at)) > sharp) & (up > at * .8)
+    for low, key in ((.1, "f1"), (.24, "f2"), (.42, "f3"), (.62, "f4")):
+        c.paint((field > low) & ~torn, key)
+    c.paint((field > .9) & (up < .16) & ~torn, "f5")
     return c
 
 
-def flames():
-    return [fire(13, 30, n) for n in range(6)] + [fire(7, 15, n) for n in range(6)]
+def trail(long, beat):
+    """The smoke a falling fire drags behind it: one ragged ribbon that climbs, leans, thins and comes apart at its end."""
+    w, h = 30, long + 6
+    c = Canvas(w, h)
+    up, t = (h - 2.5 - c.y) / long, beat / BEATS
+    rise = np.clip(up, 0, None)
+    mid = 9 + rise ** 1.2 * 13 + np.sin(math.tau * (rise * 1.6 - t)) * (.6 + 2.6 * rise)
+    puff = np.abs(np.sin(math.tau * (rise * 3.4 - t * .5))) * 2.2 + np.abs(np.sin(math.tau * (rise * 7.3 + t))) * .9
+    wide = (1.2 + 2.4 * np.clip(rise / .3, 0, 1) + puff) * np.clip(1.15 - rise, .12, 1) ** .7
+    lean = c.x + .5 - mid + (c.y % 3 - 1) * .5
+    body = 1 - np.abs(lean) / wide
+    parted = (np.sin(math.tau * (rise * 3.2 - t * 2) + lean * .5) > 1.55 - rise * 1.1) & (rise > .4)
+    whole = (up >= 0) & (rise < .9 + .1 * np.sin(math.tau * t)) & (body > 0) & ~parted
+    c.paint(whole, "s3")
+    c.paint(whole & (body > .3), "s4")
+    c.paint(whole & (body > .45) & (c.x + .5 < mid) & (rise < .6), "s5")
+    return c
 
 
 def write(name, frames, durations, tags, pivot):
@@ -259,5 +295,7 @@ def jobs():
     return {
         "sovereign_dawn": lambda: write("sovereign_dawn", [dawn()], [100], [], SUN),
         "sovereign_glitter": lambda: write("sovereign_glitter", glitter(), [150] * 4, [("lie", 0, 3)], SUN),
-        "sovereign_fire": lambda: write("sovereign_fire", flames(), [70] * 12, [("large", 0, 5), ("small", 6, 11)], (10, 31)),
+        **{f"sovereign_{name}": (lambda name=name: write(f"sovereign_{name}", [fire(name, beat) for beat in range(BEATS)], [70] * BEATS, [("burn", 0, BEATS - 1)],
+                                                     (FLAMES[name][1], FLAMES[name][0][1] - 3))) for name in FLAMES},
+        "sovereign_trail": lambda: write("sovereign_trail", [trail(64, beat) for beat in range(BEATS)], [90] * BEATS, [("drift", 0, BEATS - 1)], (9, 67)),
     }
