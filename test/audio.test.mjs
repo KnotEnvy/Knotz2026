@@ -218,7 +218,7 @@ test('sounds that repeat constantly have several takes and never play the same o
 
 const QUIET = new Set([
   'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
-  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter', 'wreckHit', 'wreckDown',
+  'stationTurretDown', 'mirrorEscortDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
   'deckReady', 'deckRun', 'deckAway',
 ]);
 test('every event the game emits is voiced or deliberately silent', () => {
@@ -238,6 +238,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
+    if (type === 'wreckDown') continue;
     const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
@@ -1161,6 +1162,77 @@ test('one engine sputters for every wingman with one hit left, and stops with th
   crew[0].hp = crew[1].hp = 3;
   e.step(game, 1);
   assert.equal(count('escort.mend'), 2, 'a crew rested between sectors says nothing');
+});
+
+const shotDown = (id, value, fate, life, extra) => ({ event: { type: 'explode', x: 270, y: 300, value, fate, wreck: id }, wreck: { id, type: value, fate, x: 270, y: 300, age: 0, life, ...extra } });
+test('a craft that falls is heard all the way and ends where it lands, whenever that is', async () => {
+  const ends = {};
+  for (const [stage, value, fate] of [[1, 'scout', 'clip'], [1, 'wing', 'burn'], [2, 'ace', 'glide'], [5, 'interceptor', 'knock'], [6, 'drone', 'tumble'], [1, 'bomber', 'founder']]) {
+    const e = await engine({ stage }), { event, wreck } = shotDown(9, value, fate, 1.2), game = field({ stage, scroll: 900, wrecks: [wreck] }), { heard, count } = listen(e), fall = stage === 6 ? 'escort.tumble' : 'fate.' + fate;
+    await e.audio.settle();
+    e.step(game);
+    send(e, game, event);
+    const [voice] = e.audio.voices.live.filter(v => v.name === fall);
+    assert.ok(voice && count(fall) === 1, fall);
+    for (let i = 0; i < 4; i++) {
+      wreck.age += 0.3;
+      wreck.x += 40;
+      e.step(game, 0.3);
+    }
+    assert.ok(voice.pan.pan.value > 0.2, 'it moves with the wreck');
+    assert.equal(count('fate.break'), value === 'bomber' ? 1 : 0);
+    const before = heard.length;
+    game.wrecks = [];
+    send(e, game, { type: 'wreckDown', x: 430, y: 380, value, wreck: 9, fate, early: false });
+    ends[value] = heard[before];
+    assert.equal(voice.stopped, stage < 6);
+    e.step(game, 1.2);
+    assert.deepEqual([count('fate.oil'), count('fate.sink')], value === 'bomber' ? [1, 1] : [0, 0]);
+    const last = heard.length;
+    send(e, game, { type: 'wreckDown', x: 430, y: 380, value, wreck: 8, fate, early: false });
+    assert.equal(heard.length, last, 'a wreck nobody saw fall makes no sound');
+  }
+  assert.deepEqual(ends, { scout: 'water.small', wing: 'water.small', ace: 'fate.skip', interceptor: 'fate.below', drone: undefined, bomber: 'water.large' });
+});
+
+test('a sky full of wrecks never becomes a choir, and the plain burst stays what it was', async () => {
+  const e = await engine(), game = field({ wrecks: [] }), whines = () => e.audio.voices.live.filter(v => /^fate/.test(v.name) && !v.stopped).length;
+  let most = 0;
+  for (let id = 1; id < 60; id++) {
+    const { event, wreck } = shotDown(id, 'scout', id % 2 ? 'clip' : 'burn', 1.3);
+    for (const w of game.wrecks) w.age += 0.15;
+    game.wrecks = [...game.wrecks.filter(w => w.age < w.life), wreck];
+    send(e, game, event);
+    e.step(game, 0.15);
+    most = Math.max(most, whines());
+  }
+  assert.ok(most >= 2 && most <= 4, String(most));
+  game.wrecks = [];
+  e.step(game, 0.5);
+  assert.equal(whines(), 0, 'nothing whines on without its wreck');
+  const { count } = listen(e);
+  send(e, game, { type: 'explode', x: 270, y: 300, value: 'scout', fate: 'burst', wreck: 0 });
+  assert.equal(count('boom.small'), 1);
+  assert.equal(whines(), 0);
+});
+
+test('a gunboat, a satellite and the crane ship go down in their own time, and a restart forgets them', async () => {
+  const e = await engine(), game = field(), { heard, count } = listen(e);
+  send(e, game, { type: 'explode', x: 270, y: 300, value: 'turret', fate: 'founder' });
+  e.step(game, 1);
+  assert.equal(count('fate.sink'), 0);
+  e.step(game, 1.5);
+  assert.deepEqual([count('fate.sink'), count('water.small')], [1, 3]);
+  send(e, game, { type: 'satelliteDown', x: 270, y: 300 });
+  assert.deepEqual([count('fate.fold'), count('boom.large')], [1, 0]);
+  e.step(game, 0.5);
+  assert.equal(count('boom.large'), 1);
+  send(e, game, { type: 'explode', x: 270, y: 300, value: 'mini', fate: 'founder' });
+  game.time = 0;
+  e.step(game, 0.1);
+  const before = heard.length;
+  e.step(game, 4);
+  assert.deepEqual(heard.slice(before), []);
 });
 
 test('a wingman that goes down whines to where it lands: water, land, cloud or nothing', async () => {

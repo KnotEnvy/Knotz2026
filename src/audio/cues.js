@@ -7,9 +7,10 @@ const reward = { gun: [-7, 0.24], enemy: [-5, 0.2], combat: [-4, 0.16] }, notice
   sight = { gun: [-4, 0.32], enemy: [-3, 0.25] };
 const entrance = { music: [-6, 1.3, 0.7], gun: [-6, 1.3], enemy: [-5, 1.2], combat: [-3, 1.2] };
 const ending = { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 1.6, 1.4] };
-export const GROUPS = { reward: { most: 3, hush: 4 }, blast: { shorten: 0.3 }, near: { most: 3 } };
+export const GROUPS = { reward: { most: 3, hush: 4 }, blast: { shorten: 0.3 }, near: { most: 3 }, fate: { most: 4 } };
 const GROUPED = [
   [/^near\./, 'near'],
+  [/^fate\.(clip|burn|bail|glide|knock)/, 'fate'],
   [/^(pick\.(?!life|draw|missed)|power\.up|salvage\.(get|last)|shield\.(up|restore)|reflector\.up|convert|drop)/, 'reward'],
   [/^(boom\.(medium|large|huge|boss)|bomb|reactor\.break|water\.large|plate\.break)/, 'blast'],
 ];
@@ -87,6 +88,22 @@ export const CUES = {
   'fall.away': { level: -26, bus: 'combat', max: 2, gap: 0.3, jitter: 0.12, vary: 3 },
   'water.small': { level: -27, bus: 'combat', max: 3, gap: 0.08, jitter: 0.08 },
   'water.large': { level: -19.5, bus: 'combat', max: 2, gap: 0.15, jitter: 0.06 },
+
+  ...Object.fromEntries(
+    Object.entries({ clip: -25, burn: -24.5, bail: -25, glide: -24.5, knock: -23.5 }).map(([name, level]) => ['fate.' + name, { level, bus: 'combat', max: 2, gap: 0.12, jitter: 0.09 }]),
+  ),
+  'fate.skip': { level: -23, bus: 'combat', max: 2, gap: 0.2, jitter: 0.07 },
+  'fate.cut': { level: -22, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08 },
+  'fate.shred': { level: -21.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.1 },
+  'fate.founder': { level: -20.5, bus: 'combat', max: 2, gap: 0.2, jitter: 0.05 },
+  'fate.break': { level: -17, bus: 'combat', max: 2, gap: 0.2, jitter: 0.05 },
+  'fate.sink': { level: -22.5, bus: 'combat', max: 2, gap: 0.3, jitter: 0.07 },
+  'fate.oil': { level: -25, bus: 'combat', max: 2, gap: 0.3, jitter: 0.09 },
+  'fate.vent': { level: -25, bus: 'combat', max: 2, gap: 0.12, jitter: 0.12 },
+  'fate.cap': { level: -21.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.1 },
+  'fate.fold': { level: -18.5, bus: 'combat', max: 1, gap: 0.3, jitter: 0.04 },
+  'fate.below': { level: -19.5, dark: 420, bus: 'combat', max: 2, gap: 0.15, jitter: 0.1 },
+  'wreck.hit': { level: -17, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08, duck: { gun: [-3, 0.12] } },
 
   'shot.small': { level: -22.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 },
   'shot.fan': { level: -23.5, bus: 'enemy', max: 3, gap: 0.07, jitter: 0.05 },

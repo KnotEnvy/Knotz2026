@@ -45,8 +45,8 @@ function ripped(r) {
 function slammed(r) {
   const p = new Patch(0.8, r), k = j(r, 0.12); p.add(blast(r, { len: 0.7, low: 70, tau: 0.1, bright: 2600, debris: 0.8, lumps: 3, wet: 0.12, front: 0.7, earthy: true })[0], 0.7, 0.0001); clank(p, r, 0.0001, 1.2, 318 * k, 0.09); clank(p, r, 0.012, 0.9, 467 * k, 0.07); p.metal(24, 260 * k, 2900, 0.11, { gain: 0.8, at: 0.003 }); clank(p, r, 0.16 * j(r, 0.3), 0.4, 640 * k, 0.04); return flown(p.drive(1.6), 0.18, 85, 5600, 0.25);
 }
-function foundering(r, take) {
-  const p = new Patch(3.1, r), k = j(r, 0.05) * (take ? 0.9 : 1), env = t => ease(t / 0.15) * (1 - ease((t - 2.85) / 0.2)), roar = grain(r, 13, 0.4), runs = grain(r, 9, 0); p.hiss(t => env(t) * roar(t), null, { gain: 1.2, colour: 'pink', sweep: ['lp', t => 520 + 260 * roar(t + 0.4), 0.15] }); p.clicks(20, env, { gain: 0.3, lo: 900, hi: 3600, tau: 0.003 });
+function foundering(r) {
+  const p = new Patch(3.1, r), k = j(r, 0.05), env = t => ease(t / 0.15) * (1 - ease((t - 2.85) / 0.2)), roar = grain(r, 13, 0.4), runs = grain(r, 9, 0); p.hiss(t => env(t) * roar(t), null, { gain: 1.2, colour: 'pink', sweep: ['lp', t => 520 + 260 * roar(t + 0.4), 0.15] }); p.clicks(20, env, { gain: 0.3, lo: 900, hi: 3600, tau: 0.003 });
   buzz(p, t => k * (112 - 14 * t), t => env(t) * (runs(t) > 0.2 + 0.14 * t ? 1 : 0.2) * (0.72 + 0.28 * Math.sin(TAU * 19 * t)), 0.9); for (const at of [0.45, 0.95, 1.4, 1.75]) p.add(blast(r, { len: 0.5, low: 80, tau: 0.07, bright: 2200, debris: 0.4, lumps: 2, wet: 0.1, earthy: true })[0], 0.5 + 0.2 * r(), at * j(r, 0.12));
   groan(p, r, { at: 0.7, len: 1.5, from: 330 * k, to: 190 * k, gain: 0.8 }); return flown(p.drive(1.4), 0.2, 70, 3400, 0.2);
 }
@@ -54,17 +54,28 @@ function snapped(r, take) {
   const p = new Patch(1.5, r), k = j(r, 0.06) * (take ? 0.86 : 1), teeth = grain(r, 42, 0); smack(p, r, 0.005, 220, 5200, 1.2); p.add(blast(r, { len: 1, low: 56 * k, tau: 0.16, bright: 2300, debris: 1, lumps: 4, wet: 0.16, front: 0.4, earthy: true })[0], 0.8, 0.0001); p.ring([[172, 0.6, 0.3], [259, 0.5, 0.24], [391, 0.4, 0.17], [640, 0.24, 0.09]].map(([f, g, t]) => [f * k, g, t, r() * TAU]), { gain: 0.9 });
   p.hiss(t => ease(t / 0.02) * exp(t, 0.2) * teeth(t), null, { gain: 1.5, at: 0.05, len: 0.7, sweep: ['bp', glide(1900 * k, 520 * k, 0.5), 0.55] }); groan(p, r, { at: 0.18, len: 1, from: 470 * k, to: 180 * k, gain: 1 }); return flown(p.drive(1.6), 0.2, 60, 4800, 0.4);
 }
-function swallowed(r, take) {
+function swallowed(r) {
   const p = new Patch(2.4, r), env = t => ease(t / 0.2) * exp(Math.max(0, t - 0.5), 0.7), gulp = grain(r, 6, 0.2); p.hiss(t => env(t) * gulp(t), null, { gain: 1, colour: 'pink', sweep: ['bp', t => 640 - 190 * t, 0.45] }); p.hiss(t => ease(t / 0.05) * exp(t, 0.45), [['hp', 1500, 0.6], ['lp', 4600, 0.6]], { gain: 0.35 });
-  bubbles(p, r, 34, { at: 0.12, spread: 2, lo: 130, hi: 520, gain: 0.26, shape: 1.3 }); groan(p, r, { at: 0.3, len: 1.1, from: take ? 250 : 310, to: 160, gain: 0.5 }); return flown(p.drive(1.2), 0.16, 90, 3400, 0.4);
+  bubbles(p, r, 34, { at: 0.12, spread: 2, lo: 130, hi: 520, gain: 0.26, shape: 1.3 }); groan(p, r, { at: 0.3, len: 1.1, from: 310, to: 160, gain: 0.5 }); return flown(p.drive(1.2), 0.16, 90, 3400, 0.4);
 }
 function alight(r) {
   const p = new Patch(2.5, r), lick = grain(r, 12, 0.35), swell = hump(0.16, 0.3); p.hiss(t => swell(t) + 0.32 * ease(t / 0.4) * exp(Math.max(0, t - 0.8), 0.65) * lick(t), null, { gain: 1.4, colour: 'pink', sweep: ['lp', t => 260 + 1500 * swell(t) + 420 * lick(t), 0.15] }); p.tone(fall(120, 62, 0.1), hump(0.09, 0.14), { gain: 0.7 });
   p.clicks(30, t => ease((t - 0.15) / 0.3) * exp(Math.max(0, t - 0.6), 0.7), { gain: 0.5, lo: 900, hi: 4600, tau: 0.003 }); return flown(p, 0.14, 80, 5000, 0.5);
 }
+function venting(r, take) {
+  const p = new Patch(0.42, r), k = j(r, 0.1) * (take ? 0.84 : 1); clank(p, r, 0.001, 0.25, 900 * k, 0.012); p.hiss(t => ease(t / 0.012) * (1 - ease((t - 0.2) / 0.12)) * (0.75 + 0.25 * Math.sin(TAU * 37 * t)), null, { gain: 1.2, sweep: ['bp', t => k * (3600 - 2600 * ease(t / 0.32)), 0.5] });
+  p.tone(t => k * (96 - 60 * t), hump(0.02, 0.08), { gain: 0.4, wave: 2 }); return flown(p, 0.12, 240, 6200);
+}
+function flung(r, take) {
+  const p = new Patch(0.75, r), k = j(r, 0.06) * (take ? 0.82 : 1); clank(p, r, 0.0001, 1, 430 * k, 0.09); for (let i = 0, at = 0.11; i < 5; i++, at += 0.085 + 0.012 * i) p.ring([[640 * k, 0.4, 0.05], [1190 * k, 0.3, 0.035], [2070 * k, 0.16, 0.02]], { gain: 0.6 * 0.74 ** i, at, len: 0.2 });
+  p.hiss(t => ease(t / 0.05) * exp(t, 0.2) * (0.55 + 0.45 * Math.sin(TAU * (10.5 - 4 * t) * t)), null, { gain: 0.5, colour: 'pink', sweep: ['bp', t => k * (1300 - 700 * t), 0.5] }); return flown(p.drive(1.2), 0.18, 190, 4800);
+}
+function folding(r) {
+  const p = new Patch(0.52, r); for (let i = 0, at = 0.004; at < 0.36; i++, at += 0.058 - 0.004 * i) clank(p, r, at, 0.34 + 0.05 * i, 780 * 0.94 ** i, 0.016); p.tone(t => 300 * (1 - 0.5 * ease(t / 0.36)), t => ease(t / 0.05) * (1 - ease((t - 0.33) / 0.05)), { gain: 0.3, wave: 2.4 }); clank(p, r, 0.385, 0.9, 340, 0.05); return flown(p.drive(1.3), 0.18, 160, 5200);
+}
 
 const c = (n, make) => ({ n, make, bank: 'fates' });
 export default {
   'fate.clip': c(4, spinning), 'fate.burn': c(3, coughing), 'fate.bail': c(2, stooping), 'fate.glide': c(2, gliding), 'fate.skip': c(2, skipping), 'fate.knock': c(2, batted), 'fate.cut': c(2, sheared), 'fate.shred': c(3, ripped),
-  'fate.founder': c(2, foundering), 'fate.break': c(2, snapped), 'fate.sink': c(2, swallowed), 'fate.oil': c(1, alight), 'wreck.hit': c(3, slammed),
+  'fate.founder': c(1, foundering), 'fate.break': c(2, snapped), 'fate.sink': c(1, swallowed), 'fate.oil': c(1, alight), 'fate.vent': c(2, venting), 'fate.cap': c(2, flung), 'fate.fold': c(1, folding), 'wreck.hit': c(3, slammed),
 };

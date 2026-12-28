@@ -5,8 +5,9 @@ import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 import { SALUTE, inKey } from './wings.js';
 
-const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
+const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
   MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'giantPart', 'tug', 'balloonist', 'copycat']);
+const LIDS = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const SINKS = new Set(['turret', 'fireboat', 'periscope', 'tug']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -8, rate: 0.72 } };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
@@ -34,12 +35,20 @@ function explode(c, e, g) {
   if (middle) {
     c.play('boom.huge', { x: e.x, gain: -2 });
     c.play(middle + '.down', { x: e.x });
+    c.wrecks.guest(e, g.stage);
+    return;
+  }
+  if (c.wrecks.takes(e)) {
+    c.wrecks.doom(e, g.stage);
+    if (!e.wreck) remains(c, e, g.stage, 'small');
     return;
   }
   const size = HUGE.has(e.value) ? 'huge' : LARGE.has(e.value) ? 'large' : MEDIUM.has(e.value) ? 'medium' : 'small';
   c.play('boom.' + size, { x: e.x, gain: size === 'small' && c.batch.booms > 3 ? -2.5 : 0 });
-  remains(c, e, g.stage, size);
-  if (SINKS.has(e.value)) quench(c, e);
+  if (e.value === 'turret') c.wrecks.boat(e);
+  else remains(c, e, g.stage, size);
+  if (LIDS.has(e.value)) c.wrecks.lid(e, g);
+  if (SINKS.has(e.value) && e.value !== 'turret') quench(c, e);
 }
 const FRESH = 0.7;
 const struck = (name, grip, every, first) => (c, e, g, t) => {
@@ -255,9 +264,19 @@ export const HANDLERS = {
   hullDown: (c, e) => {
     c.play('boom.huge', { x: e.x });
     quench(c, e);
+    c.wrecks.hull(e);
   },
-  foundryDown: p('boom.huge'),
-  stationDown: p('boom.huge'),
+  foundryDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    c.later(1.75, 'fate.below', { x: e.x, gain: 5, rate: 0.58 });
+  },
+  stationDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    c.wrecks.station(e);
+  },
+  satelliteDown: (c, e) => c.wrecks.satellite(e),
+  wreckHit: (c, e) => c.wrecks.hit(e),
+  wreckDown: (c, e, g, t) => c.wrecks.down(e, g, t),
   scavengerSteal: p('salvage.lost'),
   scavengerEscape: p('salvage.lost'),
   scavengerDrop: p('drop'),

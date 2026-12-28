@@ -11,6 +11,7 @@ import { Power } from './power.js';
 import { Tells } from './tells.js';
 import { Trigger } from './trigger.js';
 import { Wings } from './wings.js';
+import { Wrecks } from './wrecks.js';
 
 const SHOT = {
   red: 'shot.small',
@@ -56,7 +57,10 @@ export class Events {
     this.passes = new Passes(this);
     this.power = new Power(this);
     this.wings = new Wings(this);
+    this.wrecks = new Wrecks(this);
+    this.queue = [];
     this.shots = [];
+    this.clock = this.stage = 0;
     this.batch = { types: new Set(), booms: 0, used: new Set() };
   }
   random() {
@@ -86,6 +90,18 @@ export class Events {
       return null;
     }
     return this.voices.play(name, this.now, options);
+  }
+  later(after, name, options) {
+    this.queue.push({ at: this.clock + after, name, options });
+  }
+  keep(s) {
+    if (s.time < this.clock || s.stage !== this.stage) this.queue.length = 0;
+    this.clock = s.time;
+    this.stage = s.stage;
+    const due = this.queue.filter(o => s.time >= o.at);
+    if (!due.length) return;
+    this.queue = this.queue.filter(o => s.time < o.at);
+    for (const { name, options } of due) this.play(name, options);
   }
   award() {
     for (const { name, ...prize } of this.prizes.sort((a, b) => a.delay - b.delay)) {
@@ -186,6 +202,7 @@ export class Events {
   watch(game, dt, s, t) {
     this.now = t;
     this.combo = game.combo;
+    this.keep(s);
     if (dt > 0) this.arrive(game, s);
     this.power.watch(game, dt, s, t);
     this.fall(s);
@@ -196,6 +213,7 @@ export class Events {
       this.siren = null;
       this.trigger.release(t, true);
       this.wings.hush(t);
+      this.wrecks.hush(t);
       return;
     }
     this.trigger.follow(game.player, t, dt * (game.tempo ?? 1), Boolean(game.dread?.struck));
@@ -217,6 +235,7 @@ export class Events {
     this.finds.watch(game, dt, s, t);
     this.passes.watch(game, dt, t);
     this.wings.watch(game, s, t);
+    this.wrecks.watch(game, s, t);
     this.near.watch(game, s, t, this.shots);
     const seen = {}, volley = { x: 0, n: 0 };
     for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) {

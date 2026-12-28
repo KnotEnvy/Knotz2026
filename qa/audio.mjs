@@ -526,6 +526,8 @@ try {
         finds: ['pick.draw', 'pick.missed'],
         passes: ['pass.'],
         falls: ['fall.'],
+        fates: ['fate.', 'wreck.hit'],
+        'fates in the cloud': ['fate.', 'wreck.hit'],
         'full power': ['power.dread', 'power.strike'],
         crawl: ['power.crawl'],
         breath: ['power.breath'],
@@ -543,6 +545,8 @@ try {
         dives: LEGS['sector5-kestrel'],
         behind: LEGS['sector5-kestrel'],
         herons: LEGS['sector4-manta'],
+        fates: LEGS['sector3-wraith'],
+        'fates in the cloud': LEGS['sector5-kestrel'],
         knock: guarded,
         loss: guarded,
         mend: guarded,
@@ -582,7 +586,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(near|breath|smoke)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(near|breath|smoke)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|full power|crawl|growl)$/.test(k) ? 32 : 6,
                 /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];
@@ -599,6 +603,8 @@ try {
       medal: -3,
       drain: -8,
       falls: -8,
+      fates: -6,
+      'fates in the cloud': -8,
       crawl: -6,
       smoke: -14,
       mend: -3,
