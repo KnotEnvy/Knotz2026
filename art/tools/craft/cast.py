@@ -89,33 +89,6 @@ def crane():
     save("crane_crate", [("whole", [crate(0)]), ("hurt", [crate(1)])])
 
 
-def bat(mood, beat=0, turn=0):
-    s = Sheet((34, 30), turn)
-    if mood in ("asleep", "yawn"):
-        s.poly([(-6, -10), (6, -10), (8, -2), (4, 11 + beat), (0, 8), (-4, 11 + beat), (-8, -2)], ("steel", 3), DARK).line([(0, -8), (0, 8)], IRON).disc(0, 4, 4, BONE)
-        if mood == "asleep":
-            return s.line([(-3, 4), (-1, 4)], DARK).line([(1, 4), (3, 4)], DARK)
-        for x in (-2, 2):
-            s.disc(x, 3, 1 + (beat > 0), RED, rim=None)
-        return s.disc(0, 7, 1 + beat, DARK, rim=None)
-    lift = -7 if beat else 4
-    s.poly([(0, -5), (-9, -8 + lift // 2), (-15, lift), (-10, 3), (-5, 1), (-3, 7), (3, 7), (5, 1), (10, 3), (15, lift), (9, -8 + lift // 2)], ("steel", 3), DARK).disc(0, 2, 5, BONE)
-    for x in (-2, 2):
-        s.disc(x, 3, {"glare": 2, "hunt": 1}.get(mood, 1), {"glare": LIT, "hunt": RED}.get(mood, DARK), rim=None)
-    if mood == "daze":
-        for i in range(3):
-            a = beat * .9 + i * 2.1
-            s.disc(9 * math.cos(a), -9 + 3 * math.sin(a), 1, GOLD, rim=None)
-    return s
-
-
-def sleepers():
-    save("sleeper", [("asleep", [bat("asleep"), bat("asleep", 1)]), ("yawn", [bat("yawn"), bat("yawn", 1), bat("yawn", 2)]), ("tumble", [bat("tumble", i % 2, i * math.pi / 2) for i in range(4)]), ("daze", [bat("daze", i) for i in range(3)]),
-                     ("glare", [bat("glare", 1)]), ("dir", [bat("hunt", 0, math.pi + i * math.pi / 8) for i in range(16)]), ("dir1", [bat("hunt", 1, math.pi + i * math.pi / 8) for i in range(16)])])
-    save("sleeper_snore", [("puff", [Sheet((10, 10)).disc(0, 0, r, SHADE, rim=None) for r in (1, 2, 3, 2)])])
-    save("line_crown", [("knot", [Sheet((4, 4)).disc(0, 0, 1, WOOD, rim=None)])])
-
-
 def boat(turn, mood="tow"):
     s = Sheet((44, 44), turn)
     s.poly([(0, -19), (7, -13), (9, 0), (8, 15), (-8, 15), (-9, 0), (-7, -13)], RED).poly([(0, -14), (5, -9), (6, 12), (-6, 12), (-5, -9)], WOOD).box(0, -2, 9, 9, BONE).disc(0, 7, 3, IRON)
@@ -162,5 +135,5 @@ def stars(i):
 
 
 def build():
-    for make in (crane, sleepers, tug, copycat):
+    for make in (crane, tug, copycat):
         make()

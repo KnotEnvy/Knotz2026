@@ -14,7 +14,7 @@ const RACKS = [[-13, 10], [13, 10], [0, 13]];
 const CAB = art('enemies/crane_cab'), JIB = art('enemies/crane_jib'), CRATE = art('enemies/crane_crate'), CHAIN = art('enemies/crane_chain');
 const MEN = { doze: 'doze', heave: 'heave', drop: 'up', empty: 'up' }, HUNG = 24;
 const SLEEPER = art('enemies/sleeper'), SNORE = art('enemies/sleeper_snore'), LINE = art('enemies/line_crown');
-const FLAPS = ['dir', 'dir1'], TOWERS = [67, 204];
+const FLAPS = ['dir', 'dir1'], TOWERS = [67, 204], GRIP = 13, POST = 10, SLACK = 24, NOSE = [4, 10], SNORES = 2.6, BLOW = 0.75, POP = 0.13;
 const TUG = art('enemies/tug'), CAPTAIN = art('enemies/tug_captain'), DUCKLING = art('enemies/duckling'), HAWSER = art('enemies/line_monsoon');
 const BALLOONIST = art('enemies/balloonist'), BROLLY = art('enemies/balloonist_brolly');
 const COPYCAT = art('enemies/copycat'), STARS = art('enemies/copycat_stars'), PILOT = art('enemies/copycat_pilot');
@@ -65,17 +65,29 @@ effect('crane', (e, view, x, y) => {
   }
 });
 
+const hangs = (o, roost) => o.type === 'sleeper' && !o.dead && o.roost === roost && (o.state === 'asleep' || o.state === 'yawn');
 actor('roost', (e, view) => {
-  const x = view.px(e.x), y = view.px(e.y), hung = view.game.enemies.filter(o => o.type === 'sleeper' && !o.dead && o.roost === e.id && (o.state === 'asleep' || o.state === 'yawn')).length;
-  strand(view.low, LINE, x + TOWERS[0] - 136, y - 6, x + TOWERS[1] - 136, y - 6, 3 + hung * 1.4);
+  const x = view.px(e.x) - 136, y = view.px(e.y) - GRIP - 1;
+  let fx = x + TOWERS[0] + POST, fy = y;
+  for (const o of view.game.enemies) {
+    if (!hangs(o, e.id)) continue;
+    const tx = view.px(o.x), ty = view.px(o.y) - GRIP;
+    strand(view.low, LINE, fx, fy, tx, ty, tx - fx > SLACK ? 1 : 0);
+    fx = tx;
+    fy = ty;
+  }
+  strand(view.low, LINE, fx, fy, x + TOWERS[1] - POST, y, 0);
 });
 actor('sleeper', (e, view) => {
-  const t = e.age - e.since, x = view.px(e.x), y = view.px(e.y), { fx } = view;
+  const t = e.age - e.since, x = view.px(e.x), y = view.px(e.y);
   if (e.state === 'hunt') return fly(SLEEPER, SLEEPER.dir(heading({ ...e, amp: 0, turnAt: 99 }, view.game), FLAPS[Math.floor(e.age * 9) & 1]), e, view);
-  const frame = e.state === 'yawn' ? SLEEPER.tag('yawn')[0] + Math.min(2, Math.floor((t / one.SLEEPERS.yawn) * 3)) : SLEEPER.at(e.age * (e.state === 'asleep' ? 0.25 : 1) + e.slot * 0.3, e.state);
+  const frame = e.state === 'yawn' ? SLEEPER.tag('yawn')[0] + Math.min(2, Math.floor((t / one.SLEEPERS.yawn) * 3)) : SLEEPER.at(e.asleep ? e.age + e.slot * 0.3 : t, e.state);
   view.sea.shadow(SLEEPER, frame, x, y, e.asleep ? 20 : 16);
   put(view.air, SLEEPER, frame, x, y, hot(e));
-  if (e.asleep && e.snores && fx.random() < view.dt * 2.6) fx.play(SNORE, x + 5, y - 2, { tag: 'puff', vx: 7, vy: -16, life: 0.9, layer: 'air' });
+  if (e.snores && (e.asleep || t < POP)) {
+    const bubble = e.asleep ? SNORE.at((e.age % SNORES) * BLOW, 'puff', false) : SNORE.tag('puff')[1];
+    if (bubble >= 0) view.air.whole(SNORE, bubble, x + NOSE[0], y + NOSE[1]);
+  }
   view.mounts.set(e.id, { x, y });
 });
 effect('sleeper', (e, view, x, y) => {
