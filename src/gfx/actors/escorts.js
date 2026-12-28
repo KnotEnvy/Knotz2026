@@ -6,12 +6,12 @@ import { FIRE, SMOKE, SPARK } from '../fx/effects.js';
 
 const kit = name => ({ craft: art('aircraft/' + name), fall: art('aircraft/' + name + '_fall') });
 const CRAFTS = { kestrel: kit('escort'), manta: kit('escort_manta'), wraith: kit('escort_wraith') };
-const TRAIL = art('fx/escort_flame'), BURNING = art('fx/escort_fire'), CHUTE = art('fx/parachute'), STUN = art('fx/stun_arc'), BOOM = art('fx/blast_small'), BREACH = art('fx/shell_small');
+const TRAIL = art('fx/escort_flame'), BURNING = art('fx/escort_fire'), CHUTE = art('fx/parachute'), STUN = art('fx/stun_arc'), BREACH = art('fx/shell_small');
 const BLINK = rgba(255, 255, 255, 150), BLOW = struck(1);
 const STATES = [null, 'burn', 'chip', 'bank'], LIFT = 18, LEAN = 360, FLASH = 0.1, STRUCK_FOR = 1.6;
 const GREET = [0.55, 1.25], SALUTE = 0.62, SALUTE_AFTER = 1.1, SALUTE_GAP = 0.13;
-const FALLS = 1.05, ADRIFT = 3.4, HANGS = 1.9, BAILS = 0.4, FLOATS = 9;
-const crew = { since: -1, missed: 0, at: -1, seen: [] };
+const FALLS = 1.45, FLINCH = 0.7, ADRIFT = 3.4, HANGS = 1.9, BAILS = 0.4, FLOATS = 9;
+const crew = { since: -1, shaken: 0, missed: 0, at: -1, seen: [] };
 
 function turned(sprite, k, left) {
   const [from, to] = sprite.tag('roll'), n = to - from + 1, turn = Math.floor(k * n) % n;
@@ -28,6 +28,7 @@ function pose(sprite, slot, i, p) {
 
 function idle(slot, i, time, focus) {
   if (slot.hp < 2) return [Math.round(Math.sin(time * 23 + i) * 0.9), Math.round(Math.sin(time * 7 + i * 2))];
+  if (crew.shaken > 0) return [Math.round(Math.sin(time * 34 + i * 2) * 2 * crew.shaken), Math.round(2 * crew.shaken)];
   if (focus) return [0, 0];
   return [Math.round(Math.sin(time * 1.1 + i * 2.3) * 0.8), Math.round(Math.sin(time * 0.8 + i * 1.7) * 1.2)];
 }
@@ -43,6 +44,7 @@ function suffer(view, slot, x, y, i) {
 export function drawEscorts(p, view, x, y, blink) {
   const { hero, sea, sky, time, dt, sector } = view, { craft } = CRAFTS[p.shipId], dead = p.empTime > 0;
   if (crew.since >= 0 && (crew.since += dt) > 3) crew.since = -1;
+  crew.shaken = Math.max(0, crew.shaken - dt / FLINCH);
   if (p.escorts) {
     crew.seen.length = p.escorts;
     crew.at = time;
@@ -175,8 +177,11 @@ effect('escortHit', (e, view, x, y) => {
 });
 effect('escortDown', (e, view, x, y) => {
   const { fx, game } = view, side = e.side || (e.slot % 2 ? 1 : -1);
-  fx.play(view.sector.airless ? BREACH : BOOM, x, y, { tag: 'burst' });
-  view.light.flash(x + side * 6, y + 4, 24, '#ff9a48', 0.3, 0.6);
+  crew.shaken = 1;
+  if (view.sector.airless) fx.play(BREACH, x, y, { tag: 'burst' });
+  else blast(view, x, y, 1);
+  view.light.flash(x, y, 90, '#ffd9a8', 0.4, 1.3);
+  view.camera.kick(side, 1, 3);
   fx.burst(x, y, 9, 110, 0.4, SPARK, { drag: 2 });
   debris(view, x, y, 3, 85);
   goDown(view, CRAFTS[game.player.shipId].fall, x, y, side);
