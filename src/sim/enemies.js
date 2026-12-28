@@ -175,7 +175,7 @@ export const enemies = {
     return !!this.boss || this.stageTime >= this.stageGoal[this.stage] - BOSS_WARNING_LEAD - CEASEFIRE;
   },
   _mayFire(e, p) {
-    return (this.boss || !this._heralding()) && e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
+    return !(e.rattle > this.time) && (this.boss || !this._heralding()) && e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
   },
   _enemyById(id) {
     for (const e of this.enemies) if (e.id === id) return e;
@@ -196,7 +196,7 @@ export const enemies = {
     return angle + this._clamp(Math.atan2(Math.sin(diff), Math.cos(diff)), -most, most);
   },
   _leadPlayer(e, speed) {
-    const p = this.player, time = Math.hypot(p.x - e.x, p.y - e.y) / speed;
+    const p = this.player, time = Math.hypot(p.x - e.x, p.y - e.y) / (speed * this._haste());
     return [this._clamp(p.x + p.vx * time, 20, 520), p.y + this._clamp(p.vy * time, -80, 80)];
   },
   _load(e, rounds) {

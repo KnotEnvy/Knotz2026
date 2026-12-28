@@ -3,7 +3,7 @@ export const STOPS = { shield: 3, hit: 7, life: 12, bomb: 6, heavy: 2, capital: 
 const KILL_REST = 0.45;
 const HEAVY = new Set(['bomber', 'carrier', 'turret', 'boxBomber', 'satellite', 'foundryBay', 'mirrorEscort', 'fireboat', 'periscope']);
 const CAPITAL = new Set(['mini', 'hull', 'foundry', 'station']);
-const SLOW = { flagship: { rate: 0.3, time: 1.3 }, last: { rate: 0.45, time: 0.7 } };
+const SLOW = { flagship: { rate: 0.3, time: 1.3 }, last: { rate: 0.45, time: 0.7 }, rise: { rate: 0.2, time: 1.5 } };
 
 export const tempo = {
   _resetTempo() {

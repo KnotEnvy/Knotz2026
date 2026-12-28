@@ -118,6 +118,7 @@ const answer = name => (c, e, g, t) => {
   const turns = g.stage === 6 && g.boss.phase < 2 ? UNBROKEN : ANSWERS, [take, gain] = turns[c.answers++ % turns.length];
   c.play(name, { x: e.x, take, gain });
 };
+const HUSH = { music: [-14, 1.1, 1.6], ambience: [-10, 1, 1.2], gun: [-12, 0.7], enemy: [-14, 1] };
 const BEAMS = { 5: answer('halcyon.beam'), 6: answer('sovereign.beam') };
 const opening = (c, e, g) => c.play(g.stage === 3 ? 'crown.gate' : 'boss.open', { x: e.x });
 
@@ -144,6 +145,13 @@ export const HANDLERS = {
   drop: p('drop'),
   pickup,
   powerUp: (c, e, g, t) => (c.trigger.rise(t), c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
+  fullPower(c, e, g, t) {
+    if (e.value < 2) return c.play('power.up', { x: e.x, rate: 0.5 });
+    c.voices.mixer.duck(HUSH, t);
+    c.play('power.up', { x: e.x, rate: 0.36 });
+  },
+  fullStrike: p('bomb.storm', { x: 270, rate: 0.62 }),
+  powerFade: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x, rate: 0.6 }),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }),
   escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
   signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),

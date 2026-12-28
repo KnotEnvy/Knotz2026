@@ -1,6 +1,7 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP } from './sim/constants.js';
 import { core } from './sim/core.js';
 import { tempo } from './sim/tempo.js';
+import { dread } from './sim/dread.js';
 import { reserves } from './sim/reserves.js';
 import { rings } from './sim/rings.js';
 import { waters } from './sim/waters.js';
@@ -64,6 +65,7 @@ Object.assign(
   Game.prototype,
   core,
   tempo,
+  dread,
   reserves,
   rings,
   waters,

@@ -113,6 +113,7 @@ export const core = {
     this._shardBroken = 0;
     this._voidCount = 0;
     this._resetTempo();
+    this._resetDread();
     this._resetReserves();
     this._syncArsenal();
   },
@@ -170,6 +171,7 @@ export const core = {
     this._movePlayer(h, input);
     if (this.stage === 6) this._recordPath();
     this._pullTrigger(h, input, open);
+    this._feelPower(h);
     this._advance(h);
     this._easeThreat(h);
     this._answerScavengerCall();

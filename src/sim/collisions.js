@@ -34,7 +34,7 @@ export const collisions = {
     if (e.hp <= 0) this._killEnemy(e);
   },
   _craftTouches(e) {
-    const p = this.player, dx = p.x - e.x, dy = p.y - e.y;
+    const p = this.player, dx = p.x - e.x, dy = this._alongside(p.y - e.y);
     return e.shapes
       ? e.shapes.some(([ox, oy, w, h]) => ((dx - ox) / (w * CONTACT + p.r)) ** 2 + ((dy - oy) / (h * CONTACT + p.r)) ** 2 < 1)
       : dx * dx + dy * dy < (p.r + e.r * 0.66) ** 2;

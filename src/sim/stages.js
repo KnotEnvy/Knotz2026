@@ -39,6 +39,7 @@ export const stages = {
     for (const slot of p.escortSlots) [slot.x, slot.y] = this._escortBerth(slot);
     this._syncOrbitals();
     this._syncArsenal();
+    this._resetDread(this._heft() === 3);
     p.invuln = 2;
     this.stats.powerPeak = p.level;
     this.threat = this._threatTarget();
