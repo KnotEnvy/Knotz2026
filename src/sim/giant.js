@@ -2,7 +2,7 @@ import { ACT_TWO_STAGE, GROUND, SCROLL_RATE } from './constants.js';
 
 export const GIANT = {
   half: 200, long: 150, lead: 1.9, pass: 4.6, ease: 1.35, from: 1060, berth: 135, hang: 170, top: 214, holds: 13, extra: 0.5, leave: 150,
-  sway: 12, sink: 8, slide: [44, 12], droop: 0.09, push: 300, opens: 4, blow: 0.35, chain: 1.5, purse: 16,
+  sway: 12, sink: 8, slide: [44, 12], droop: 0.09, push: 300, opens: 4, bay: { first: 0.9, every: 1.5, fan: 7, step: 0.24, speed: 146, kind: 'magenta', r: 5, y: 40 }, blow: 0.35, chain: 1.5, purse: 16,
 };
 export const GIANT_RIG = [
   ['engine', -120, -58], ['engine', -82, -62], ['engine', -44, -66], ['engine', 44, -66], ['engine', 82, -62], ['engine', 120, -58],
@@ -59,6 +59,7 @@ export const giants = {
       e.lean += (lean - e.lean) * Math.min(1, h * 1.6);
       e.x += this._clamp((goal - e.x) * 1.5, -46, 46) * h;
       e.y += this._clamp(G.top + G.sink * (off ? off[0] + off[1] : 0) - e.y, -24, 24) * h;
+      this._openBay(e, p);
       if (t >= G.holds + G.extra * e.lost) this._turn(e, 'leave', false);
     } else {
       e.climb = Math.min(260, (e.climb || 0) + G.leave * (1 - 0.1 * (off ? off[0] + off[1] : 0)) * h);
@@ -71,6 +72,15 @@ export const giants = {
     this._track(e, h, x, y);
     if (!this._craftTouches(e)) return;
     p.x = this._clamp(p.x - way * G.push * h, 46, 494);
+  },
+  _openBay(e, p) {
+    const B = GIANT.bay, y = e.y + B.y;
+    if (e.parts.some(o => !o.lost && GUNS[o.kind])) return;
+    e.bayAt ??= e.age + B.first;
+    if (e.age < e.bayAt || y > p.y - ABOVE || !this._mayFire(e, p)) return;
+    e.bayAt = e.age + B.every * this._actOnePace();
+    for (let i = 0; i < B.fan; i++) this._bullet(e.x, y, Math.PI / 2 + (i - (B.fan - 1) / 2) * B.step, B.speed, B.kind, B.r);
+    this._event('giantFire', e.x, y, 'bay');
   },
   _deadEngines(e) {
     return e.parts.reduce((n, { kind, ox, lost }) => {

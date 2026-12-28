@@ -24,18 +24,29 @@ test('some seconds into full power two hunters are called, told of at the lower 
   assert.ok(Math.sign(pair(game)[0].x - 270) !== Math.sign(pair(game)[1].x - 270));
 });
 
-test('they come only for full power, from sector 4 on, into an open sky', () => {
+test('they come only for full power, from sector 4 on', () => {
   assert.equal(count(step(hunted(5, { level: 20, escorts: 0 }), HUNTER.first + 3), 'hunters'), 0);
   assert.equal(count(step(hunted(3), HUNTER.first + 3), 'hunters'), 0);
-  const busy = hunted();
-  const crowd = Array.from({ length: HUNTER.crowd + 1 }, (_, i) => busy._enemy('interceptor', 40 + i * 50, 300, { vy: 0, fireAt: 999 }));
-  assert.equal(count(step(busy, 0.1), 'hunters'), 0);
-  busy.dread.hunt = 0;
-  assert.equal(count(step(busy, 0.1), 'hunters'), 0, 'not with ' + crowd.length + ' others about');
-  const late = hunted();
-  late.stageGoal = late.stageGoal.with(5, late.stageTime + HUNTER.clear - 1);
-  late.dread.hunt = 0;
-  assert.equal(count(step(late, 0.5), 'hunters'), 0, 'not so near the flagship');
+});
+
+test('the first call answers full power at once through a busy sky; the later ones wait for an open one', () => {
+  const { eager } = HUNTER, crowded = (game, n) => {
+    for (let i = 0; i < n; i++) game._enemy('interceptor', 20 + i * 32, 300, { vy: 0, fireAt: 999 });
+    return game;
+  };
+  const near = (game, clear) => Object.assign(game, { stageGoal: game.stageGoal.with(5, game.stageTime + clear) });
+  const due = (game, first) => {
+    game.dread.first = first;
+    game.dread.hunt = 0;
+    return count(step(game, 0.1), 'hunters');
+  };
+  assert.equal(due(crowded(hunted(), HUNTER.crowd + 1), true), 1);
+  assert.equal(due(crowded(hunted(), eager.crowd + 1), true), 0, 'not into a full sky');
+  assert.equal(due(near(hunted(), HUNTER.clear - 1), true), 1);
+  assert.equal(due(near(hunted(), eager.clear - 1), true), 0, 'not so near the flagship');
+  assert.equal(due(crowded(hunted(), HUNTER.crowd), false), 1);
+  assert.equal(due(crowded(hunted(), HUNTER.crowd + 1), false), 0);
+  assert.equal(due(near(hunted(), HUNTER.clear - 1), false), 0);
 });
 
 test('they fire in turn, the last one alone fires faster, and both down pay medals and a shield', () => {

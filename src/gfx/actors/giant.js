@@ -200,5 +200,9 @@ effect('giantHurt', (e, view, x, y) => {
 });
 effect('giantFire', (e, view, x, y) => {
   const gun = view.game.enemies.find(o => o.type === 'giantPart' && o.kind === e.value && !o.dead);
+  if (e.value === 'bay') {
+    view.light.flash(x, y, 40, '#ff8ad8', 0.2, 1);
+    embers(view, x, y, 3, 8);
+  }
   if (gun) muzzle(view, x + Math.round(Math.cos(gun.aim) * 10), y + Math.round(Math.sin(gun.aim) * 10), Math.cos(gun.aim), Math.sin(gun.aim), GUNS[e.value]);
 });
