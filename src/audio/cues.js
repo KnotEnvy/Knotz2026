@@ -227,10 +227,10 @@ export const CUES = {
   critical: { level: -15, bus: 'alert', max: 1, gap: 15, duck: { gun: [-5, 0.4], enemy: [-4, 0.4] } },
 
   'alert.boss': {
-    level: -9.5,
+    level: -9,
     bus: 'alert',
     max: 1,
-    duck: { music: [-6, 1.8, 0.4], gun: [-6, 1.8], enemy: [-6, 1.8], combat: [-4, 1.8], ambience: [-8, 1.8] },
+    duck: { music: [-6, 1.8, 0.4], gun: [-6, 1.8], enemy: [-6, 1.8], combat: [-7, 1.8], bells: [-4, 1], ambience: [-8, 1.8] },
   },
   'alert.lane': { level: -12, bus: 'alert', max: 1, gap: 8, duck: alarm },
   'alert.lines': { level: -10, bus: 'alert', max: 1, gap: 0.5 },

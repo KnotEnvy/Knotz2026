@@ -29,7 +29,7 @@ export class Giant {
     } else if (value === 'engine') {
       const wait = Math.max(0.03, this.coughed + APART - this.time);
       this.coughed = this.time + wait;
-      sounds.play('boom.small', { x, gain: 5, rate: 0.8 });
+      sounds.play('boom.small', { x, gain: 1, rate: 0.8 });
       sounds.later(wait, 'giant.seize', { x, take: slot % 2, rate: COUGHS[slot] });
       if (FLUNG.has(slot)) sounds.later(wait + 0.2, 'giant.screw', { x });
     } else {
