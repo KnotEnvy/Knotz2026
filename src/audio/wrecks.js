@@ -4,6 +4,7 @@ const VOID = 6, SKY = 5, ALOFT = 0.72, BROKEN = 0.1, WEARY = 0.7, FULL = 3, SHAR
 const FALLS = { clip: 'clip', burn: 'burn', bail: 'bail', glide: 'glide', knock: 'knock', tumble: 'knock', founder: 'founder', break: 'founder' };
 const LASTS = { clip: 1.16, burn: 1.34, bail: 1.5, glide: 2.1, knock: 0.88, tumble: 0.88, founder: 2.95, break: 2.95 };
 const DEEP = { bomber: 1, carrier: 0.88, boxBomber: 0.94 }, HEAVY = new Set(Object.keys(DEEP));
+const CLOSE = 0.5, CRACKS = [{}, { dark: 850, rate: 0.8, gain: 1, cut: 0.2 }, { rate: 1.34, gain: -3.5, cut: 0.13 }], CROWD = 1.6, BETWEEN = { gain: -7, cut: 0.34 };
 const TORN = new Set(['shred', 'cut']), VENTS = [0.7, 0.9], JET = 0.42;
 const splashes = (sounds, x, ...at) => at.forEach((after, i) => sounds.later(after, 'water.small', { x: x + (i % 2 ? 22 : -22), gain: -3, rate: 1.12 - 0.05 * i }));
 
@@ -11,6 +12,15 @@ export class Wrecks {
   constructor(sounds) {
     this.sounds = sounds;
     this.falling = new Map();
+    this.cracks = 0;
+    this.cracked = this.felled = -9;
+  }
+  crack(x, gain, rate) {
+    const { sounds } = this;
+    this.cracks = sounds.now - this.cracked < CLOSE ? this.cracks + 1 : 0;
+    this.cracked = sounds.now;
+    const { gain: less = 0, rate: turn = 1, ...how } = CRACKS[this.cracks && 1 + (this.cracks - 1) % 2];
+    sounds.play('boom.small', { x, gain: gain + less, rate: rate * turn, ...how });
   }
   hush(t) {
     for (const { voice } of this.falling.values()) this.sounds.voices.stop(voice, t, 0.05);
@@ -18,17 +28,21 @@ export class Wrecks {
   takes({ value, fate, wreck }) {
     return TORN.has(fate) || (Boolean(wreck) && fate in FALLS && value !== 'mini' && value !== 'turret');
   }
-  doom(e, stage) {
+  doom(e, { stage, enemies }) {
     const { sounds } = this, { x, fate } = e, away = stage === VOID ? -4 : 0;
+    let between = false;
     if (HEAVY.has(e.value) && e.wreck) {
+      between = sounds.now - this.felled < CROWD && enemies.some(o => o.type === e.value && !o.dead && o.y > 0 && o.y < 900);
+      this.felled = sounds.now;
       if (stage === VOID) {
         sounds.play('boom.small', { x, gain: 1, rate: 0.84 });
         sounds.play('fate.cap', { x, delay: 0.04, rate: 0.8 });
-      } else sounds.play(fate === 'break' ? 'boom.large' : 'boom.medium', { x, gain: fate === 'break' ? -1 : 2.5 });
-      if (stage < VOID) sounds.play('escort.chute', { x, delay: 0.55, gain: -5, rate: 0.94 });
-    } else sounds.play('boom.small', { x, gain: fate === 'shred' ? 0 : -2.5, rate: fate === 'shred' ? 0.92 : 1.05 });
+      } else if (between) sounds.play('boom.medium', { x, ...BETWEEN, gain: 0, rate: 0.8 });
+      else sounds.play(fate === 'break' ? 'boom.large' : 'boom.medium', { x, gain: fate === 'break' ? -1 : 2.5 });
+      if (stage < VOID && !between) sounds.play('escort.chute', { x, delay: 0.55, gain: -5, rate: 0.94 });
+    } else this.crack(x, fate === 'shred' ? 0 : -2.5, fate === 'shred' ? 0.92 : 1.05);
     if (TORN.has(fate)) sounds.play('fate.' + fate, { x, delay: 0.03, gain: away - 4 * sounds.tire('torn', 0.25, 3) });
-    if (e.wreck) this.falling.set(e.wreck, { voice: null, told: false, tired: sounds.tire('wreck', 0.16, 4), heavy: HEAVY.has(e.value) });
+    if (e.wreck) this.falling.set(e.wreck, { voice: null, told: false, tired: sounds.tire('wreck', 0.16, 4), heavy: HEAVY.has(e.value), between });
   }
   sail(w, f, stage, t) {
     const { sounds } = this, { x, fate, life, age } = w;
@@ -40,11 +54,12 @@ export class Wrecks {
       f.voice = sounds.play('escort.tumble', { x, gain: f.gain, rate: f.heavy ? 0.8 : 1.2 + 0.2 * sounds.random() });
       return;
     }
-    const others = [...this.falling.values()].filter(o => o.voice && !o.voice.stopped && o.voice.end > t).length;
+    const others = [...this.falling.values()].filter(o => o.voice).length;
     if (!f.heavy && (others >= FULL || (f.tired > WEARY && sounds.random() < SHARE))) return;
     const rate = Math.max(0.6, Math.min(1.7, LASTS[fate] / Math.max(0.1, life - age)));
     f.gain = -5 * f.tired;
-    f.voice = sounds.play('fate.' + FALLS[fate], { x, rate, gain: f.gain });
+    if (f.between) f.gain = BETWEEN.gain;
+    f.voice = sounds.play('fate.' + FALLS[fate], { x, rate, gain: f.gain, cut: f.between ? 1.1 : f.tired > WEARY / 2 ? 0.55 : 0 });
     if (fate === 'bail') sounds.play('escort.chute', { x, delay: 0.3, gain: -4 });
   }
   boat({ x, fate }) {
@@ -102,8 +117,8 @@ export class Wrecks {
       return;
     }
     if (stage === SKY) {
-      sounds.play('fate.below', { x, gain: heavy ? 5 : -2, rate: heavy ? 0.62 : 0.85 + 0.15 * sounds.random() });
-      if (heavy) sounds.play('fate.below', { x: x - 28, delay: 0.22, gain: 2, rate: 0.7 });
+      sounds.play('fate.below', { x, gain: f.between ? 0 : heavy ? 5 : -2, rate: heavy ? 0.62 : 0.85 + 0.15 * sounds.random() });
+      if (heavy && !f.between) sounds.play('fate.below', { x: x - 28, delay: 0.22, gain: 2, rate: 0.7 });
       return;
     }
     const land = ashore(game, x, y);
@@ -147,8 +162,8 @@ export class Wrecks {
       }
       if (f.heavy && s.stage !== VOID && !f.broke && w.age >= w.life * (w.fate === 'break' ? BROKEN : ALOFT)) {
         f.broke = true;
-        if (w.fate !== 'break') sounds.play('boom.large', { x, gain: -2.5 });
-        sounds.play('fate.break', { x, rate: DEEP[w.type] });
+        if (w.fate !== 'break' && !f.between) sounds.play('boom.large', { x, gain: -2.5 });
+        sounds.play('fate.break', { x, rate: DEEP[w.type], ...(f.between && BETWEEN) });
       }
     }
   }

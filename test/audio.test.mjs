@@ -1675,6 +1675,46 @@ test('each kind of pickup has a sound of its own, and a wingman slides in from t
   assert.equal(found.size, kinds.length);
 });
 
+test('interceptors shot down in a row crack in turn, dull and brittle, and only the first in full', async () => {
+  const e = await engine({ stage: 5 }), game = field({ stage: 5 }), cracks = [], play = e.audio.voices.play;
+  await e.audio.settle();
+  e.audio.voices.play = function (name, now, options) {
+    if (name === 'boom.small') cracks.push(options.dark ? 'dull' : options.cut ? 'brittle' : 'full');
+    return play.call(this, name, now, options);
+  };
+  for (const wait of [0.3, 0.3, 0.3, 1, 0.3]) {
+    send(e, game, { type: 'explode', x: 200, y: 300, value: 'interceptor', fate: 'burst' });
+    e.step(game, wait);
+  }
+  assert.deepEqual(cracks, ['full', 'dull', 'brittle', 'dull', 'full']);
+});
+
+test('of a row of bombers only the first and the last go down in full', async () => {
+  const e = await engine({ stage: 5 }), row = [0, 1, 2, 3].map(id => ({ type: 'boxBomber', id, x: 100 + 90 * id, y: 200 })), game = field({ stage: 5, enemies: [...row] }), { count } = listen(e), full = [];
+  await e.audio.settle();
+  for (const [i, { x }] of row.entries()) {
+    const before = count('escort.chute');
+    game.enemies.shift();
+    send(e, game, { type: 'explode', x, y: 200, value: 'boxBomber', fate: 'founder', wreck: 40 + i });
+    full.push(count('escort.chute') - before);
+    e.step(game, 0.5);
+  }
+  assert.deepEqual(full, [1, 0, 0, 1]);
+});
+
+test('a find is heard over the bells that ring with it', async () => {
+  const e = await engine(), game = field(), { heard } = listen(e), dips = [], { duck } = e.audio.mixer;
+  await e.audio.settle();
+  e.audio.mixer.duck = function (spec, now) {
+    dips.push(...Object.keys(spec));
+    return duck.call(this, spec, now);
+  };
+  send(e, game, { type: 'medal', x: 270, y: 400, value: 1 });
+  assert.ok(heard.includes('medal') && !dips.includes('bells'));
+  e.audio.voices.play('pick.shield', e.audio.ctx.currentTime, { x: 270 });
+  assert.ok(dips.includes('bells'));
+});
+
 test('many medals pour instead of rattling, and a finished route pours too', async () => {
   const e = await engine(), game = field(), { count } = listen(e);
   for (let i = 0; i < 40; i++) {

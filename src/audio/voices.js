@@ -29,7 +29,7 @@ export class Voices {
     this.takes.set(name, next);
     return next;
   }
-  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0, front = 0, vary } = {}) {
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0, front = 0, vary, dark = CUES[name]?.dark } = {}) {
     const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
     if (!cue || !entry) return null;
     const t = now + delay;
@@ -70,10 +70,10 @@ export class Voices {
       level.gain.setValueAtTime(amp(cue.level + trim + gain + front), t);
       level.gain.setTargetAtTime(amp(cue.level + trim + gain), t + FRONT, 0.02);
     }
-    const tone = cue.dark ? this.ctx.createBiquadFilter() : level;
-    if (cue.dark) {
+    const tone = dark ? this.ctx.createBiquadFilter() : level;
+    if (dark) {
       tone.type = 'lowpass';
-      tone.frequency.value = cue.dark;
+      tone.frequency.value = dark;
       tone.connect(level);
     }
     source.connect(tone);

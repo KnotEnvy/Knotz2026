@@ -42,12 +42,13 @@ function explode(c, e, g) {
     return;
   }
   if (c.wrecks.takes(e)) {
-    c.wrecks.doom(e, g.stage);
+    c.wrecks.doom(e, g);
     if (!e.wreck) remains(c, e, g.stage, 'small');
     return;
   }
   const size = HUGE.has(e.value) ? 'huge' : LARGE.has(e.value) ? 'large' : MEDIUM.has(e.value) ? 'medium' : 'small';
-  c.play('boom.' + size, { x: e.x, gain: size === 'small' && c.batch.booms > 3 ? -2.5 : 0 });
+  if (size === 'small') c.wrecks.crack(e.x, 0, 1);
+  else c.play('boom.' + size, { x: e.x });
   if (e.value === 'turret') c.wrecks.boat(e);
   else remains(c, e, g.stage, size);
   if (LIDS.has(e.value)) c.wrecks.lid(e, g);
