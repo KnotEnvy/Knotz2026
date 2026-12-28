@@ -128,7 +128,7 @@ export class Tells {
   }
   watch(game, s) {
     for (const mark of game.tells ?? [])
-      if (!this.marks.has(mark)) {
+      if (!(mark.age < 0) && !this.marks.has(mark)) {
         this.marks.add(mark);
         this.say(mark.dy < 0 ? 'alert.climb' : mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x);
       }

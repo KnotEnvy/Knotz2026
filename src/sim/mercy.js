@@ -38,6 +38,7 @@ export const mercy = {
       if (e.drop) for (const type of [].concat(e.drop)) add(type, 1);
       if (e.rescue && this.threat < RESCUE_THREAT) add('power', 1);
     }
+    for (const squad of this._squads.values()) add(squad.bounty, 1);
     for (const entry of pending) add(entry.type || entry, entry.value || 1);
     return held;
   },

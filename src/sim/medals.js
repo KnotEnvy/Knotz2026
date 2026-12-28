@@ -22,7 +22,7 @@ export const medals = {
     return this.combo >= 6 ? 4 : this.combo >= 4 ? 3 : this.combo >= 2 ? 2 : 1;
   },
   _payMedals(e, squad = 0) {
-    const n = Math.min(MOST, Math.max(squad, CAPITAL_MEDALS[e.type] || 0)), tier = this._medalTier();
+    const n = Math.min(MOST, Math.max(squad, e.purse || 0, CAPITAL_MEDALS[e.type] || 0)), tier = this._medalTier();
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996, speed = 110 + (i / n) * 190;
       this.medals.push({ x: e.x, y: e.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 40, age: -i * 0.035, tier });

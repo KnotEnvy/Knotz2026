@@ -41,6 +41,8 @@ import { halcyon } from './sim/bosses/halcyon.js';
 import { sovereign } from './sim/bosses/sovereign.js';
 import { boats } from './sim/boats.js';
 import { strays } from './sim/strays.js';
+import { herons } from './sim/herons.js';
+import { tally } from './sim/tally.js';
 
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
 
@@ -104,4 +106,6 @@ Object.assign(
   sovereign,
   boats,
   strays,
+  herons,
+  tally,
 );
