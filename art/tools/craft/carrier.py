@@ -60,7 +60,8 @@ CRADLE = ["..1111111..",
           ".100000002.",
           "..2222222.."]
 EXHAUST = ["2332", "1001"]
-SLICES = {"gun_l": (22, 54), "gun_r": (42, 54), "nozzle_l": (20, 9), "nozzle_r": (44, 9)}
+SLICES = {"gun_l": (22, 54), "gun_r": (42, 54), "nozzle_l": (20, 9), "nozzle_r": (44, 9),
+          "well_l": (24, 21), "well_r": (40, 21), "lamp_l": (30, 3), "lamp_r": (34, 3)}
 
 
 def well(r):

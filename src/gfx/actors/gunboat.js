@@ -3,6 +3,7 @@ import { SILHOUETTE, WHITE, crop, rgba } from '../core/batch.js';
 import { coverWithLand } from '../sectors/stage.js';
 import { effect } from '../registry.js';
 import { hot, sail } from './common.js';
+import { deckhand } from './fittings.js';
 import { charge } from './life.js';
 import { blast, embers, flotsam, smoulder, splash } from '../fx/combat.js';
 import { FIRE, GOLD } from '../fx/effects.js';
@@ -42,6 +43,7 @@ export function gunboat(e, view) {
   const turn = gun.dir(Math.atan2(p.x - e.x, e.y - p.y));
   view.sea.surface.sprite(gun, turn, at.x + mx, at.y + my, 0, WHITE, hot(e));
   charge(view, gun, turn, e, at.x + mx, at.y + my, 'magenta');
+  deckhand(view, boat, frame, e, at.x, at.y);
   if (e.lee) {
     mask.count = marks;
     afloat(view.sea, boat, frame, at);
