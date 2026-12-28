@@ -1,7 +1,7 @@
 const table = moves => (c, e) => {
   for (const [name, extra] of moves[e.value] ?? moves.other) c.play(name, { x: e.x, ...extra });
 };
-const BREATH = 1.9, SEEN = [-20, 760], ROW = 1.12, STAIR = 0.055, AFTER = 0.34, FLING = 0.12;
+const BREATH = 2.6, SWELLS = 0.55, FRESH = 0.3, SEEN = [-20, 760], ROW = 1.12, STAIR = 0.055, AFTER = 0.34, FLING = 0.12;
 const THROWN = {
   sandbag: ['fall.heavy', { rate: 0.9 }],
   scope: ['fall.metal', { rate: 1.3, gain: 2 }],
@@ -61,7 +61,7 @@ export const CAST_CUES = {
 export class Snores {
   constructor(sounds) {
     this.sounds = sounds;
-    this.next = 0;
+    this.turn = -1;
     this.voice = null;
   }
   watch(game, s, t) {
@@ -69,9 +69,11 @@ export class Snores {
     if (!sleeper) {
       this.sounds.voices.stop(this.voice, t, 0.03);
       this.voice = null;
-    } else if (t >= this.next) {
-      this.next = t + BREATH;
-      this.voice = this.sounds.play('sleeper.snore', { x: sleeper.x });
+      this.turn = -1;
+      return;
     }
+    const breath = (sleeper.age - SWELLS) / BREATH, turn = Math.floor(breath);
+    if (turn > this.turn && (breath - turn) * BREATH < FRESH) this.voice = this.sounds.play('sleeper.snore', { x: sleeper.x });
+    this.turn = turn;
   }
 }

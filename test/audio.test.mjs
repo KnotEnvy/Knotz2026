@@ -1296,13 +1296,13 @@ test('each of the six characters has a voice of its own', async () => {
       e.step(game, 2);
     }
   }
-  const e = await engine({ stage: 3 }), bat = { type: 'sleeper', snores: true, asleep: true, x: 200, y: 300 }, game = field({ stage: 3, enemies: [bat] }), { count } = listen(e);
+  const e = await engine({ stage: 3 }), bat = { type: 'sleeper', snores: true, asleep: true, age: 0, x: 200, y: 300 }, game = field({ stage: 3, enemies: [bat] }), { count } = listen(e);
   await e.audio.settle();
-  e.step(game, 5);
-  assert.equal(count('sleeper.snore'), 3);
+  for (; bat.age < 3.5; bat.age += 0.1) e.step(game, 0.1);
+  assert.equal(count('sleeper.snore'), 2, 'one snore to each bubble');
   bat.asleep = false;
   e.step(game, 3);
-  assert.equal(count('sleeper.snore'), 3, 'nobody snores awake');
+  assert.equal(count('sleeper.snore'), 2, 'nobody snores awake');
   assert.ok(!e.audio.voices.live.some(v => v.name === 'sleeper.snore' && !v.stopped));
 });
 
