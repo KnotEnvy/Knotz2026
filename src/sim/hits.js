@@ -6,11 +6,12 @@ const PLATING = {
   hull: { by: ['turretsAlive'], armor: 0.35 },
   foundry: { by: ['baysAlive'], armor: 0.35 },
   station: { by: ['turretsAlive'], armor: 0.35 },
+  giant: { by: ['braced'], armor: 0.12 },
   boss: { by: ['turretsAlive', 'baysAlive', 'escortsAlive'], armor: 0.25 },
 };
 const BIG_TARGETS = new Set([
   'boss', 'bomber', 'turret', 'carrier', 'mini', 'hull', 'hullTurret', 'boxBomber', 'foundry', 'foundryBay', 'station', 'stationTurret',
-  'satellite', 'mirrorEscort', 'fireboat', 'periscope',
+  'satellite', 'mirrorEscort', 'fireboat', 'periscope', 'giant', 'giantPart',
 ]);
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;
@@ -52,7 +53,7 @@ export const hits = {
     return dx * dx + dy * dy < ((shot.hitR || shot.r) + e.r * 0.78) ** 2;
   },
   _crewed(e) {
-    return e.turretsAlive > 0 || e.baysAlive > 0 || e.gunnersAlive > 0 || e.escortsAlive > 0;
+    return e.turretsAlive > 0 || e.baysAlive > 0 || e.gunnersAlive > 0 || e.escortsAlive > 0 || e.partsAlive > 0;
   },
   _turretUnder(parent, shot) {
     const reach = shot.hitR || shot.r, speed = Math.hypot(shot.vx, shot.vy) || 1;

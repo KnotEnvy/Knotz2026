@@ -36,7 +36,7 @@ test('courses mirror from side to side and never jump', () => {
 });
 
 test('every craft of a beat comes in over an edge of the field, and all of a wave leaves again', () => {
-  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites']);
+  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites', 'giant']);
   for (let stage = 1; stage <= 6; stage++)
     for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
       if (heralded.has(pattern)) continue;

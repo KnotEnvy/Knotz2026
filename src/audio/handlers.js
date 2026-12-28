@@ -4,7 +4,7 @@ import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
-  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
+  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'giantPart']);
 const SINKS = new Set(['turret', 'fireboat', 'periscope']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const PICKUP = {
   power: 'pick.power',
@@ -23,7 +23,7 @@ const HEAVY_WAVE = new Set(['bomber', 'mini', 'turret', 'destroyer', 'cruiser', 
 const p = (name, extra) => (c, e) => c.play(name, { x: e.x, ...extra });
 
 function explode(c, e, g) {
-  if (e.value === 'boss') return;
+  if (e.value === 'boss' || e.value === 'giant') return;
   const middle = e.value === 'mini' && MIDBOSS[g.stage];
   if (middle) {
     c.play('boom.huge', { x: e.x, gain: -2 });
@@ -250,6 +250,16 @@ export const HANDLERS = {
   flightEnter: p('flyby.light', { rate: 0.8 }),
   flightWiped: p('squadron', { delay: 0.12, rate: 1.25 }),
   flightEscaped: p('salvage.lost', { gain: -4 }),
+  surfRise: (c, e) => {
+    c.play('water.small', { x: e.x, gain: -3 });
+    c.play('flyby.light', { x: e.x, rate: 0.85, gain: -5, delay: 0.1 });
+  },
+  giantShadow: p('flyby.heavy', { rate: 0.6, gain: 2 }),
+  giantFire: p('shot.fan', { gain: -3 }),
+  giantHurt: (c, e) => c.play(e.value === 'hull' ? 'boom.large' : 'plate.hit', { x: e.x, rate: 0.8 }),
+  giantDown: p('boom.huge', { rate: 0.85 }),
+  giantFall: (c, e) => c.play(e.value === 'sink' ? 'hull.quench' : 'water.large', { x: e.x, rate: e.value === 'dip' ? 0.9 : 0.7 }),
+  giantGone: p('salvage.lost', { gain: -4 }),
   sluice: p('sluice', { x: 270 }),
   fuse: (c, e) => c.play('fuse', { sweep: [e.x, e.x + (e.dx || 0)].map(x => panOf(x)) }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),

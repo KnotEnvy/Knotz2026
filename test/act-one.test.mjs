@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, STAGE_BEATS, actOf, kit as outfit, pilot, quiet as still, sortie } from './support/steady.js';
+import { GIANT } from '../src/sim/giant.js';
 
 const quiet = (ship, stage = 1) => Object.assign(still(ship), { stage });
 const kit = (game, loadout) => outfit(game, { escorts: 0, sidewinder: 0, signature: 0, ...loadout });
@@ -41,9 +42,9 @@ test('the authored drop schedule carries one escort pair, sidewinder and signatu
     );
   for (const s of [1, 2, 3]) assert.deepEqual(wraith(s), tally(authored(s)), 'Wraith flies sector ' + s + ' on the same ledger');
   for (const s of [1, 2, 3]) {
-    const beats = STAGE_BEATS[s], i = beats.findIndex(([, , d]) => [].concat(d?.heavy || [], d?.lead || []).includes('escort'));
+    const beats = STAGE_BEATS[s], wait = b => (b[1] === 'giant' ? GIANT.lead + GIANT.pass + GIANT.holds : 0), i = beats.findIndex(([, , d]) => [].concat(d?.heavy || [], d?.lead || []).includes('escort'));
     assert.ok(
-      beats.slice(i + 1).some(([at, pattern]) => pattern === 'flank' && at < beats[i][0] + 10),
+      beats.slice(i + 1).some(([at, pattern]) => pattern === 'flank' && at < beats[i][0] + wait(beats[i]) + 10),
       'sector ' + s + ': the escort pair meets side entries within ten seconds',
     );
   }
@@ -285,7 +286,7 @@ test('entering Act II opens the bonus ladder on its equipment cycle', () => {
 });
 
 const SHOWS = {
-  1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 25.4 },
+  1: { escort: 40.8, sidewinder: 49.4, signature: 55.4, shield: 40.8 },
   2: { signature: 20.5, escort: 33.5, sidewinder: 51 },
   3: { shield: 22, signature: 32, escort: 46 },
 };
