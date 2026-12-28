@@ -537,6 +537,7 @@ try {
         passes: ['pass.'],
         falls: ['fall.'],
         'take-off': ['deck.'],
+        hunters: ['hunter.'],
         'giant comes': ['giant.loom', 'giant.engine'],
         'giant is hurt': ['giant.seize', 'giant.glass', 'giant.screw'],
         'giant falls': ['giant.tear', 'giant.wall', 'giant.snap', 'giant.rear', 'giant.bubble'],
@@ -579,6 +580,7 @@ try {
         furnace: second,
         'reactor open': second,
         'reactor break': second,
+        hunters: { ...charged, seconds: 32, fells: [23, 3, 'hunter'] },
         'full power': charged,
         crawl: charged,
         breath: charged,
@@ -605,7 +607,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|hunters|full power|crawl|growl)$/.test(k) ? 32 : 6,
                 /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];

@@ -238,7 +238,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
     if (type === 'wreckDown') continue;
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4 }[type],
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4, hunters: 4 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : /^deck/.test(type) ? 1 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -1252,6 +1252,28 @@ test('a take-off roars down the deck, lets go early when the pilot does, and onl
   assert.deepEqual(['deck.ready', 'deck.run', 'deck.away', 'place.1'].map(count), [1, 1, 1, 1]);
   await e.run(Object.assign(game, { stageTime: 12, deck: null }), 1);
   assert.ok(!e.audio.bank.ready.has('sfx-deck-wide'), 'and the deck is let go');
+});
+
+test('the hunters call, crackle before each volley, and are taken by lightning half a second after they are seized', async () => {
+  const e = await engine({ stage: 5 }), hunter = { type: 'hunter', id: 4, x: 100, y: 200, state: 'circle', age: 1, fireAt: 2 }, game = field({ stage: 5, dread: { age: 20, struck: true }, enemies: [hunter] }), { heard, count } = listen(e);
+  e.step(game);
+  await e.audio.settle();
+  send(e, game, { type: 'hunters', x: 270, y: 874, value: 'call' });
+  assert.equal(count('hunter.call'), 1);
+  assert.equal(count('hunter.charge'), 0);
+  for (const fireAt of [2, 3.7]) {
+    hunter.age = fireAt - 0.3;
+    hunter.fireAt = fireAt;
+    e.step(game, 0.25);
+  }
+  assert.equal(count('hunter.charge'), 2, 'once for each volley');
+  game.enemies = [];
+  send(e, game, { type: 'explode', x: 100, y: 200, value: 'hunter', fate: 'burst' });
+  assert.deepEqual([count('hunter.charge'), count('power.strike'), count('boom.small')], [3, 0, 0]);
+  e.step(game, 0.7);
+  assert.deepEqual([count('power.strike'), count('hunter.fall')], [1, 1]);
+  send(e, game, { type: 'hunters', x: 60, y: 0, value: 'home' });
+  assert.equal(heard.at(-1), 'hunter.home');
 });
 
 test('ALBATROSS drones on six engines, one voice fewer for each she loses, and leaves a quiet when she is gone', async () => {

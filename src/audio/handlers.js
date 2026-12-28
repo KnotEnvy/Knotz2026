@@ -33,6 +33,7 @@ function remains(c, e, stage, size) {
 }
 function explode(c, e, g) {
   if (e.value === 'boss' || e.value === 'giant' || e.value === 'giantPart') return;
+  if (e.value === 'hunter') return c.power.seize(e);
   const middle = e.value === 'mini' && MIDBOSS[g.stage];
   if (middle) {
     c.play('boom.huge', { x: e.x, gain: -2 });
@@ -266,8 +267,8 @@ export const HANDLERS = {
   giantDown: (c, e) => c.giant.breaks(e),
   giantFall: (c, e) => c.giant.falls(e),
   giantGone: p('giant.loom', { offset: 2.9, edge: 0.5, gain: -9, rate: 1.15 }),
-  hunters: (c, e) => c.play(e.value === 'call' ? 'power.again' : e.value === 'down' ? 'squadron' : 'salvage.lost', { x: e.x, rate: e.value === 'call' ? 0.7 : 1 }),
-  hunter: (c, e) => c.play('flyby.light', { x: e.x, rate: e.value === 'rise' ? 0.75 : 1 }),
+  hunters: (c, e) => c.power.pack(e),
+  hunter: (c, e) => c.power.hunter(e),
   sluice: p('sluice', { x: 270 }),
   fuse: (c, e) => c.play('fuse', { sweep: [e.x, e.x + (e.dx || 0)].map(x => panOf(x)) }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),
