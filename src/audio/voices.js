@@ -45,7 +45,7 @@ export class Voices {
     const same = this.live.filter(v => v.name === name && !v.stopped);
     if (same.length >= cue.max) this.stop(same[0], t, 0.012);
     if (this.live.length >= MAX_VOICES) {
-      const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'ui');
+      const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'bells' && v.bus !== 'ui');
       if (!spare) return null;
       this.stop(spare, now, 0.012);
     }

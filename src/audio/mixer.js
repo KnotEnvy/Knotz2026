@@ -91,6 +91,7 @@ export class Mixer {
       ['alert', this.gate],
     ])
       this.groups.set(name, { node: gain(1, to), holds: [], target: 0 });
+    this.groups.set('bells', { node: gain(1, this.groups.get('player').node), holds: [], target: 0 });
     const ambience = this.groups.get('ambience').node;
     this.groups.set('place', { node: gain(1, ambience), holds: [], target: 0 });
     this.yield('gun', gain(1, this.gate));
