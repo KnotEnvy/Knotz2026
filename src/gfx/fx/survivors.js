@@ -1,9 +1,9 @@
 import { art } from '../core/atlas.js';
-import { LIT } from '../core/batch.js';
+import { LIT, rgba } from '../core/batch.js';
 import { smoulder, splash, wet } from './combat.js';
 
 const CHUTE = art('fx/chute'), ADRIFT = art('fx/adrift'), OIL = art('fx/oil_fire'), OIL_SMALL = art('fx/oil_fire_small');
-const HEIGHT = 24, SINK = 9, SWAY = 1.5, ADRIFT_FOR = 12;
+const HEIGHT = 24, SINK = 9, SWAY = 1.5, ADRIFT_FOR = 12, SWALLOWED = 1.3, DEEP = 0.4, DUSK = rgba(92, 78, 124);
 const HANDS = ['float', 'swim', 'raft', 'belt', 'swim', 'float'];
 
 function settle(view, x, y, mood) {
@@ -40,14 +40,21 @@ export function bailOut(view, x, y, vx, vy, mood = 'wave', wait = 0) {
       w.vy *= ease;
       w.x += w.vx * dt + v.drift * k;
       w.y += (w.vy + SINK) * dt + v.slide * k;
-      const px = Math.round(w.x + (w.age > open ? Math.sin(w.age * 2.1 + sway) * SWAY : 0)), py = Math.round(w.y);
-      if (k >= 1) {
-        settle(v, px, py, mood);
-        return false;
+      const px = Math.round(w.x + (w.age > open ? Math.sin(w.age * 2.1 + sway) * SWAY : 0)), py = Math.round(w.y), { sky } = v;
+      const depth = sky ? Math.max(0, (w.age - lasts) / SWALLOWED) : 0;
+      if (k >= 1 && !sky) settle(v, px, py, mood);
+      if (sky ? depth >= 1 : k >= 1) return false;
+      const frame = w.age < open ? CHUTE.at(w.age, 'open') : CHUTE.at(w.age, k > 0.3 && k < 0.78 ? mood : 'swing'), lift = Math.round(HEIGHT * (1 - k));
+      if (depth > DEEP) {
+        sky.deep.sprite(CHUTE, frame, px, py, 0, DUSK);
+        return true;
       }
-      const frame = w.age < open ? CHUTE.at(w.age, 'open') : CHUTE.at(w.age, k > 0.3 && k < 0.78 ? mood : 'swing');
-      v.sea.shadow(CHUTE, frame, px, py, Math.round(HEIGHT * (1 - k)));
-      v.air.sprite(CHUTE, frame, px, py, LIT);
+      if (v.sector.sea) v.sea.shadow(CHUTE, frame, px, py, lift);
+      if (sky) {
+        sky.shadow(CHUTE, frame, px, py, lift);
+        sky.sink(CHUTE, frame, px, py, depth);
+      }
+      (depth > 0 ? v.low : v.air).sprite(CHUTE, frame, px, py, LIT);
       return true;
     },
   });

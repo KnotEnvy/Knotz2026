@@ -26,9 +26,13 @@ LIGHT = {
     "scout_crown": {"wing": 5.4, "keel": .4, "waist": .6, "ditch": ((24, .5), (52, 2.0))},
     "wing_crown": {"wing": 6.4, "keel": .4, "waist": 1.0, "ditch": ((24, .6), (52, 2.2))},
     "ace_crown": {"wing": 8.4, "keel": .5, "waist": 2.0, "ditch": ((22, .6), (50, 2.4))},
-    "interceptor": {"wing": 5.4, "keel": .4, "waist": 0, "ditch": ((24, .6), (52, 2.4)), "livery": "interceptor"},
-    "interceptor_forge": {"wing": 5.4, "keel": .4, "waist": 0, "ditch": None, "livery": "foundry_interceptor"},
+    "interceptor": {"wing": 5.4, "keel": .4, "waist": 0, "ditch": ((24, .6), (52, 2.4)), "module": "interceptor", "set": {"LIVERY": "interceptor"}},
+    "interceptor_forge": {"wing": 5.4, "keel": .4, "waist": 0, "ditch": None, "module": "interceptor", "set": {"LIVERY": "foundry_interceptor"},
+                          "far": (.72, .5), "title": "interceptor_downed_forge"},
+    "sky_ace": {"wing": 5.6, "keel": .4, "waist": 1.0, "ditch": None, "far": (.72, .5), "title": "sky_ace_downed"},
 }
+FAR = {"box_bomber": {"headings": (180, 0), "scales": (.86, .72, .58, .46), "title": "box_bomber_far"}}
+SMALLER = ("far_a", "far_b")
 PIECES = ("clip_l", "clip_r", "tip_l", "tip_r", "port", "starboard", "fore", "aft", "ditch_a", "ditch_b")
 
 
@@ -91,7 +95,12 @@ def cold(r):
 
 
 def colours(mod):
-    return mod.INK.colours if hasattr(mod, "INK") else getattr(mod, "COLOURS", FLEET)
+    if hasattr(mod, "INK"):
+        return mod.INK.colours
+    if not hasattr(mod, "sky"):
+        return FLEET
+    names = {n for n, _ in FLEET}
+    return FLEET + [c for c in mod.sky.COLOURS + [(f"{ramp} {i}", c) for ramp in ("chrome", "violet") for i, c in enumerate(palette.RAMPS[ramp])] if c[0] not in names]
 
 
 def rimmed(mod, r):
@@ -105,8 +114,26 @@ def rimmed(mod, r):
 
 
 def title(name):
+    known = {**LIGHT, **FAR}.get(name, {})
+    if "title" in known:
+        return known["title"]
     base, _, squadron = name.partition("_")
     return f"{base}_downed_{squadron}" if squadron else f"{base}_downed"
+
+
+def source(name, cuts):
+    mod = importlib.import_module(f"craft.{cuts.get('module', name)}")
+    for key, value in cuts.get("set", {}).items():
+        setattr(mod, key, value)
+    return mod
+
+
+def distant(mod, heading, scale):
+    """The craft seen further down: the same model drawn smaller and without its lights."""
+    r = forge.render(mod.model(), mod.SIZE, forge.spin(heading=heading) * scale, centre=mod.CENTRE)
+    navy.tidy(r)
+    whole_parts(r)
+    return cold(r)
 
 
 def piece(mod, whole, k, planes, pitch=0.0, embers=2):
@@ -132,9 +159,7 @@ def piece(mod, whole, k, planes, pitch=0.0, embers=2):
 def light(name):
     """Sixteen headings of every piece of a small aircraft."""
     cuts = LIGHT[name]
-    mod = importlib.import_module(f"craft.{name.partition('_')[0] if 'livery' in cuts else name}")
-    if "livery" in cuts:
-        mod.LIVERY = cuts["livery"]
+    mod = source(name, cuts)
     level = mod.frames()[:16]
     x, keel, waist = cuts["wing"], cuts["keel"], cuts["waist"]
     planes = {
@@ -152,6 +177,8 @@ def light(name):
                 out.append(piece(mod, level[k], k, [(-up, -sea)], pitch=pitch))
             else:
                 out.append(piece(mod, level[k], k, planes[part], embers=1 if part.startswith("tip") else 2))
+    for scale in cuts.get("far", ()):
+        out += [distant(mod, k * 22.5, scale) for k in range(16)]
     return mod, out
 
 
@@ -162,7 +189,17 @@ def save(name, mod, frames, tags, slices=(), ms=80):
 
 def small(name):
     mod, frames = light(name)
-    save(name, mod, frames, [(part, n * 16, n * 16 + 15) for n, part in enumerate(PIECES[:len(frames) // 16])])
+    parts = [p for p in PIECES if LIGHT[name]["ditch"] or not p.startswith("ditch")] + list(SMALLER[:len(LIGHT[name].get("far", ()))])
+    save(name, mod, frames, [(part, n * 16, n * 16 + 15) for n, part in enumerate(parts)])
+
+
+def far(name):
+    """A heavy that has no parts of its own, drawn twice further down for each way it flies."""
+    cuts = FAR[name]
+    mod = source(name, cuts)
+    frames = [distant(mod, heading, scale) for heading in cuts["headings"] for scale in cuts["scales"]]
+    count = len(cuts["scales"])
+    save(name, mod, frames, [("far" if not n else f"far_{n}", n * count, n * count + count - 1) for n in range(len(cuts["headings"]))])
 
 
 def spot(mod, x, y, z=5.0):
@@ -259,4 +296,5 @@ def heavy(name):
 
 
 def jobs():
-    return {**{title(name): (lambda name=name: small(name)) for name in LIGHT}, **{title(name): (lambda name=name: heavy(name)) for name in HEAVY}}
+    return {**{title(name): (lambda name=name: small(name)) for name in LIGHT}, **{title(name): (lambda name=name: heavy(name)) for name in HEAVY},
+            **{title(name): (lambda name=name: far(name)) for name in FAR}}

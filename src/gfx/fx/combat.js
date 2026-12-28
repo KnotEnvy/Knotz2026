@@ -156,7 +156,7 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = t
   }
 }
 
-const SCORCHED = rgba(214, 208, 204);
+const SCORCHED = rgba(214, 208, 204), CHARRED = rgba(150, 140, 140);
 const TEARS = [
   (t, n) => [0, 2, 1, 3, 1, 0, 2, 1][n % 8] - 1,
   (t, n, w) => Math.round((t - 0.5) * w * 0.6) + (n % 2),
@@ -263,6 +263,35 @@ export function cargo(view, x, y, vx, vy, lift) {
       if (wet(v, px, py)) flotsam(v, px, py, 1, 1);
       else if (!v.sector.airless) smoulder(v, px, py);
       return false;
+    },
+  });
+}
+
+export function lid(view, gun, x, y, side) {
+  const lasts = view.fx.random(0.6, 0.85), turn0 = Math.floor(view.fx.random(16));
+  view.fx.wreck({
+    x,
+    y,
+    vx: side * view.fx.random(26, 52),
+    vy: view.fx.random(-58, -24),
+    light: true,
+    draw(w, v) {
+      const k = w.age / lasts, slow = Math.exp(-v.dt * 1.6);
+      w.x += w.vx * v.dt + v.drift * k;
+      w.y += (w.vy + 80 * k) * v.dt + v.slide * k;
+      w.vx *= slow;
+      const px = Math.round(w.x), py = Math.round(w.y), high = Math.round(12 * Math.sin(Math.min(1, k) * Math.PI) + 2 * (1 - k));
+      if (k >= 1) {
+        if (v.sky) v.sky.burst(px, py, 0, false);
+        else if (wet(v, px, py)) splash(v, px, py, 0);
+        else blast(v, px, py, 0, true, 'steel', false);
+        return false;
+      }
+      const frame = gun.tag('dir')[0] + ((turn0 + Math.floor(w.age * 14) * side + 64) % 16);
+      if (v.sector.sea) v.sea.shadow(gun, frame, px, py - high, high + 2);
+      v.sky?.shadow(gun, frame, px, py - high, high + 2);
+      v.air.sprite(gun, frame, px, py - high, LIT, CHARRED);
+      return true;
     },
   });
 }

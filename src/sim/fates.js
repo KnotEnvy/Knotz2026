@@ -9,7 +9,7 @@ const LIGHT = {
   skyAce: { bail: 0.14, glide: 0.06, burn: 0.24, clip: 0.5, cut: 0.7, shred: 0.5 },
 };
 const LOOSE = { scavenger: 1, drone: 0.35, echo: 0.6 };
-const HEAVY = { bomber: { life: 2.9, strikes: 2 }, carrier: { life: 3.5, strikes: 3 } };
+const HEAVY = { bomber: { life: 2.9, strikes: 2 }, carrier: { life: 3.5, strikes: 3 }, boxBomber: { life: 2.6, strikes: 2 } };
 const TORN = new Set(['missile', 'torpedo', 'blast', 'bomb', 'flak', 'sidewinder']);
 const FALLS = {
   clip: { life: 1.15, keep: 0.6, settle: 2.2, strikes: 1 },
