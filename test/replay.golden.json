@@ -2,16 +2,16 @@
  "kestrel": {
   "runs": {
    "mash": {
-    "end": "7200 playing stage 1 score 0",
-    "marks": "b1d3458846 a4f535b2b7 5f1603c91d 467ef3ad52 f6b3154957 adcb9c4d9d 86dd667e20 e83083b520 365e5634c7 4dd6183b0e 00500c542c 1dc63551ef 819fa57874"
+    "end": "7200 playing stage 1 score 11168",
+    "marks": "b1d3458846 e04d63820f ba8c6b048d 0b7840fc05 646c58aa48 533702486f 1645cf504f 1894a00078 2a16ab8f80 19ddf31f2b c1b5301133 77efd28b17 7cf1538c59"
    },
    "campaign": {
-    "end": "46372 victory stage 6 score 8960732",
-    "marks": "7c974879c4 2af75a1da1 2e63564f66 1fb4f650b9 96babb268f 9457b3372c 523ef6a128 caeaa5e094 f7f7da4ac8 3773ba741c 1ec6bb359c 0a367dc24c 6fabd3a679 7b75cdc513 4d69a7bfa3 95ddef9bdc c73f67b8ea 4c2140ca1c 9a0cd0674b de12245be5 b2b2b7c19b bb9e6ded98 ae27a3a191 01ff80aadf 807f7d997d 366a094ce2 6b3e7c8975 0a0080921e 4105594d5b a60955c8a0 28022ee03b 0b20dae0b4 cc6fa91fb2 c94e6d7942 27558deb01 56a12a7be9 5fce624e30 57b47a618c a37f4c0d66 95ec5b4f0d e94e8903eb 23bb8d8a89 d547623728 859c511224 74a2a756ac 3575a9462d bc878454cc 4c53e0d37b 0022834b48 a91f48a025 cd31a38173 c70cae512b eb3c76c63f 69cf6f7a09 15388d1412 d242937e2a aa1e546b5d 3884fc05d7 18e70828e5 6fc53f79ac 194bc9ad30 bf692d2b36 0ee322776f c97e23101c 42d7c3c3de 2038e3a1ea a219321a69 a61337fda3 a2159e38dc d1b91f0e9e a5c553801c 96b1d2613a 685831d43a e6043ca40c 00757a7f89 9b04c7472c 6ec6451ea5 c8ba086bc7"
+    "end": "46680 victory stage 6 score 8250365",
+    "marks": "7c974879c4 d1c6b7bfe7 76cb5bfd3f dbf9a29c3c 603a71ea48 1d80b7f519 24f6ebe673 f2be21f688 e71b7943ed a80be30557 43893500f5 529bc008ae 8ca69a397f a5eb8863b2 ba1533adb7 0aa912373c 5e14610742 c3a47289ea eef4f53141 05bdb5b81a 5fe0fcd1b6 69019aac41 0d2a966232 ed32939958 691ad045c0 162cfb6290 589d0aabea 29679cafab 3ac0317203 1b249fa37b 8008201ea6 0d5d49de76 bffada5d78 585f1c6349 23d008f9e5 f075ce3677 748e973c60 4a9f7d170f 6f254d0464 5fd4290e85 d95e0e6879 be77037d16 38a20a23d8 bec69c08e4 7f86343430 5cc4aea86e 30a4cf5244 0a7c727ef5 f49c71b04d dc1ca2a6f0 e4099de8e6 2a7b3700d5 cecf659e03 ba2b7887d5 a05f412446 e1243397f3 7da634d0d3 961e552e7d 4e41836bc5 0fd40538fd 4dcea915bc b8553ce698 c37988dcca a1998df22e 59fe22aa36 2d993d1451 21cc28e4e6 416fb87ab9 1ab53c3cc4 39cd51aafd dc3af216fa 60bef1712d fe99e4d48b 39c2b8b518 d768d00a8c 80e58db670 45849e12aa df16c792b3"
    },
    "sector1-mid": {
-    "end": "5220 playing stage 2 score 117792",
-    "marks": "c9a91b18b8 745770f2f2 f200910c26 eeee119048 2aac50ee3e 594e05a262 f6d5820307 1bef6f12ed cd24f1bcb2"
+    "end": "5220 playing stage 2 score 105675",
+    "marks": "c9a91b18b8 3c08145c81 20d8bf1594 ade75fe7f7 20c6c7d402 85edc44a04 6d7d8e4452 ef9da0eb6f dea55c6117"
    },
    "drill1": {
     "end": "1953 victory stage 1 score 35201",
@@ -102,22 +102,22 @@
     "marks": "a2ff49c064 2780d70eb1 36b35ab1af"
    }
   },
-  "events": "actTwo actTwoComplete angler arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush ceasefire chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortHit escortJoin explode extend fireboat flakBurst flakEat flakMark flank flightEnter flightEscaped flightWiped foundryDown foundryEnter fullPower fullStrike fuse gameover graze gunnerFire hermit hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit pause periscope pickup plateBreak plateCrack playerHit powerFade powerUp puffer reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut tetherLaunch tetherLost torch torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
+  "events": "actTwo actTwoComplete angler arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush ceasefire chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortHit escortJoin explode extend fireboat flakBurst flakEat flakMark flank flightEnter flightEscaped flightWiped foundryDown foundryEnter fullPower fullStrike fuse gameover giantDown giantFall giantFire giantGone giantHurt giantShadow graze gunnerFire hermit hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit pause periscope pickup plateBreak plateCrack playerHit powerFade powerUp puffer reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary surfRise tetherCut tetherLaunch tetherLost torch torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
   "phases": "1.1 1.2 1.3 2.1 2.2 2.3 3.1 3.2 3.3 4.1 4.2 4.3 5.1 5.2 5.3 6.1 6.2 6.3"
  },
  "manta": {
   "runs": {
    "mash": {
-    "end": "7200 playing stage 1 score 48249",
-    "marks": "02ba4fbcf8 5768e417f8 3a76441511 8ba30abca5 5ee11f50e6 9bc09dbf7d 0cdfbc030a 7c49596c4a e6ef5f6686 13e6113650 c31cd5ed69 c66fe7e152 26a89ea796"
+    "end": "7200 playing stage 1 score 26710",
+    "marks": "02ba4fbcf8 581700038c d577d0d097 2d3cd54b8e c73e668d3a 5cf054ce59 3e8b504287 a0368572b1 af759d2ca6 2c6f706753 bae45120da e4860b951d c4c37afabd"
    },
    "campaign": {
-    "end": "46014 victory stage 6 score 8391456",
-    "marks": "fb67db95ea d3b6f1ced1 d3ed34a039 a08f416ba3 54d834728c bcda43498a 81022f9d3e 794a510bcd 4c9b2a0aee cadce2fa6b 4be47d6b8c 6ba6402e19 0e41a0af9f 6aa0171436 48272c804e f1428c3cf1 1094e687ac caee687b15 e4d7d03218 222334114d 945c9a96e1 6159e55a67 ea30f54872 1910c64f62 09224bc990 8407fd492b 4ddc01958a 04520278d9 4b552490bf 30e1eb40af de37a78afd 944600672f c1558947d3 ec964084ee 1eca97017e 3a83d893c1 afaa47c1a9 8a05d97979 8b4d4370a7 938d626c83 a5957145fd a76351526c ccc0436099 deba405959 8b0573d858 8cb242e5a3 b8d34b23fd 0a1adcf8a4 23e947af3e f5d67b734c 37bc0feaa6 989d4adfec a31f34cdd4 3a74ea8cad 10c4c39d5d a266dc7808 1cd0eb0f1b e9850cb0f4 34ca600791 20520f7b26 32c1ff975f 2abce97769 d8e622f869 26bddd2c61 6ec3b58486 a23c5b72c4 1b3a9f9347 13319cef55 84735839ae c54771315b 6b54a8b2b4 77ea9a446c ff31f20f10 304597b947 85aa9a2c5d 2695f025db 950ea36193"
+    "end": "46154 victory stage 6 score 9870686",
+    "marks": "fb67db95ea e7245ada52 db3d66ca62 643cfeddc8 22abf450e6 a76487409b 56ae2dfa31 da8bfe4687 dee2f90d14 2a0474a5c0 50a0fdccb5 ff9b27e99f 2e6e76bbce e4b628f56a 003ca6fe98 2906531484 cff2d86cb6 692c7cbef2 b29375baff d9b2c41284 155b176738 eaf99f4fed 5a1a0707fa adba2afbc8 f4b23d1bbf 14e707945c 5328efd003 49d782bbdd 449f34acde 68453adc96 920026287c 5d62266078 8a2448be0b 6ad7d75804 8c330e441c 07165fa612 38e9cede2b d69897fcc7 64d7c59e75 7b5082e826 9127417bac 7808fcd6ba 77f95b0b73 e56b9193cc ef3592ed31 7e93d07dd7 4615749521 e033cd67d8 e7cf503754 390b540989 4cde478921 405d5feb1b f35e3f01ee 2a35d7163f 4e416b908a 096cab73c6 e5218e45c5 f16ff91ad2 e0fa449501 82c983d367 34ce2d0420 d7d2c26fef f423fd7a3c 7299cbe18b d67ec1b41e 00f2e7b635 e8c06c0fc2 38f04da0e7 c4c0250182 3a08e0b625 7ce906fed0 a31604b454 608afc343a 99b0c964d8 23cc216484 308de8f996 34744e61f2"
    },
    "sector1-full": {
-    "end": "5220 playing stage 2 score 110362",
-    "marks": "dda7611377 acdb83e761 60848aab72 066478cb97 4b829ed3f1 aaf8444974 bbb5b52e66 bff791f8c9 f299500ae3"
+    "end": "5220 playing stage 2 score 104697",
+    "marks": "dda7611377 8ee5c698b0 f4626a9d33 78f9c0b375 2164144d18 bf709854c6 101de41c30 f81b658c80 2646180d58"
    },
    "drill1": {
     "end": "2015 victory stage 1 score 28932",
@@ -208,22 +208,22 @@
     "marks": "3cdef161db 7a7ca91b61 dddbc2c59a"
    }
   },
-  "events": "actTwo actTwoComplete angler arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush ceasefire chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortHit escortJoin explode extend fireboat flakBurst flakEat flakMark flank flightEnter flightEscaped flightWiped foundryDown foundryEnter fullPower fullStrike fuse gameover graze gunnerFire hermit hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit missileLaunch pause periscope pickup plateBreak plateCrack playerHit powerFade powerUp puffer reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldRestore shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut tetherLaunch tetherLost torch torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
+  "events": "actTwo actTwoComplete angler arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush ceasefire chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortHit escortJoin explode extend fireboat flakBurst flakEat flakMark flank flightEnter flightEscaped flightWiped foundryDown foundryEnter fullPower fullStrike fuse gameover giantDown giantFall giantFire giantGone giantHurt giantShadow graze gunnerFire hermit hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit missileLaunch pause periscope pickup plateBreak plateCrack playerHit powerFade powerUp puffer reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike routeBonus salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldRestore shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice sovereignGrow special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary surfRise tetherCut tetherLaunch tetherLost torch torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
   "phases": "1.1 1.2 1.3 2.1 2.2 2.3 3.1 3.2 3.3 4.1 4.2 4.3 5.1 5.2 5.3 6.1 6.2 6.3"
  },
  "wraith": {
   "runs": {
    "mash": {
-    "end": "7200 playing stage 1 score 57560",
-    "marks": "2bf2201c07 81050d1190 614c43e212 850c19ae21 868d4046c3 10ea45972c d468bee0df 46b9f88fc6 04dc9ec941 9d18056128 39111a80e0 b726f3ebc4 f843db21d7"
+    "end": "7200 playing stage 1 score 2336",
+    "marks": "2bf2201c07 59d93135f6 9059177df0 b1f12a2e5c 75f4bad72a 1bcfabec7e be46be1be1 7fa603ffb0 8bf0d729fa d672aa5c6d cd2e817e7e 318e09c839 449d9a89db"
    },
    "campaign": {
-    "end": "46169 victory stage 6 score 7781000",
-    "marks": "aede3f446a 0afc69968c 1acc121810 60a3f0391c e3175afec3 12784d01c8 003792ccd7 41b5c9773f 5217f15c84 bb08de2715 1b15e40f10 ed8bb5ba6f 73568308be 90db7839e3 be66f5b76c e4bef40f39 eed1437466 7b711e6781 4f9fcef5f9 d9189cd63c 5ac08129c9 94d6d16b04 be5ef84550 73cbe3bb9d 43cee98648 477b021230 5a70742dde b97f2eaec8 077d2c0b9b 9166b4233c 0b03fba588 f42bcfcee9 2361fd6346 99aa34fd5d 5a84369656 d60d55a56d 677095f772 f69e651d95 321a56f199 ac74f2d735 ef2de2c5c6 e298262784 5bf4a7d502 ba2b3bebd1 083c7f3852 5f8835471a 4a15d01f67 43b458de3d addad97fdf 53dd20c7ec a7cdeb231f e45d1996ce 1cac831c3d ee55339ad7 92a37e7938 9c1fb18f07 3cc64d72c6 ae5fa5e470 45f114d513 aaa577a1d8 b6d878b8d1 f3c18eb700 6827e6396e c2c3341e3a ce951e8aad b6b400518c 461e0ebe68 716c6588dd 1841e4fc09 5b4eb5d674 42dd7d610b 5709d9f982 2ac8547c31 79b0ec70c3 57e57a0087 a97ac66157 86f5395fe7"
+    "end": "46287 victory stage 6 score 8903384",
+    "marks": "aede3f446a 205c0e15ee d9cdf929e8 9e93129518 6ec8cf8778 cf07406d12 feebe8a7e7 2980cef377 57ca4aed7f fe219ab801 5ff07ba8c1 ec7e3cf74f 9a14951d3a 4773761da6 d449d5816d 05474fa5bd 09f727450e 1ed83172df ad5d242cea e44aebeec5 d6c0ab2fc3 d72e476fe9 bebe2c0a72 a9d50de1b4 03f5455506 7b73a362b1 79d3783c15 4a3e24145a a66e9934d0 e1b898441d 49b1babd8d cd53ad7539 5ceb78f1d5 9e6b41ad44 bdb18fcbff ee36134a3c 6f7b1c9f95 13933e0a0d 2219c03c81 35afa0fa79 f62c0d7889 7ff5cc25e9 930566a917 98ed638c50 0df86d9a3d c0c009efc6 92d7b56d66 032b333c36 4158b26bf2 82ef2ebc5a 9a9f4aecfd fce379f267 88ea937d20 2461c455fa fb01ba8a07 c2215b8551 a11afcf355 0995167a40 5331c0a32c fb4d954346 038cd96c4d a5f2f8df40 557fdcb894 dc32455bfe 36318f2c7d 84765eae8f a9ea1a9ac5 2c3cc4a142 2dbdebf79e ee0a47ba04 8af9b3c749 3d5a83a465 87e5545fb1 3ab00ab581 00616ad400 5249128e56 9ad0e278a0 158f8a9c57"
    },
    "sector1-bare": {
-    "end": "5220 playing stage 2 score 119932",
-    "marks": "08325dd563 c98ba05d5e aa67457b2b 756af3567b daad578823 e7b1ccfc44 a83a796697 d1958fce1f 98ecbb238a"
+    "end": "5220 playing stage 2 score 90183",
+    "marks": "08325dd563 55fd16fe09 5a5924453f 6d02af4f26 2935adbf47 34f113b17c 8a72f29898 9057200309 c9e7483905"
    },
    "drill1": {
     "end": "1989 victory stage 1 score 41319",
@@ -314,7 +314,7 @@
     "marks": "6ec5d5836e 44b305acb5 8e5aa950c8"
    }
   },
-  "events": "actTwo actTwoComplete angler arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush ceasefire chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortHit escortJoin explode extend fireboat flakBurst flakMark flank flightEnter flightEscaped flightWiped foundryDown foundryEnter fullPower fullStrike fuse gameover graze gunnerFire hermit hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit orbitalEat pause periscope pickup plateBreak plateCrack playerHit powerFade powerUp puffer railHit reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary tetherCut torch torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
+  "events": "actTwo actTwoComplete angler arsenalScatter bayDown bomb bossArmorHit bossCoreHit bossDown bossEnter bossGuard bossGuardEnd bossPhase bossShot boxEnter broadside brush ceasefire chipHit coreExposed droneLaunch drop echoFire echoSpawn empCharge empClear empPulse enemyDown escortHit escortJoin explode extend fireboat flakBurst flakMark flank flightEnter flightEscaped flightWiped foundryDown foundryEnter fullPower fullStrike fuse gameover giantDown giantFall giantFire giantGone giantHurt giantShadow graze gunnerFire hermit hit hullDown hullEnter lanceCancel lanceFire lanceLock lane laserFire laserWarn lifeLost medal mineBurst mirrorCopy mirrorEscortDown mirrorMemory mirrorShatter missileHit orbitalEat pause periscope pickup plateBreak plateCrack playerHit powerFade powerUp puffer railHit reactorBreak reactorOpen reflect reflectorDown reflectorUp roll rollReady rollStrike routeBonus salvageExpire salvageRecover satelliteDown satelliteEnter scavengerDrop scavengerEscape scavengerSteal shades shardBreak shardCurtain shieldBreak shieldHit shieldUp shoot sidewinderLaunch signatureUp skyAceDodge sluice special squadronBonus squadronEnter stage stationDown stationEnter stationTurretDown summary surfRise tetherCut torch torpedoLaunch turretDown victory wakeConvert wakeReady wakeRoll wave wingBreak",
   "phases": "1.1 1.2 1.3 2.1 2.2 2.3 3.1 3.2 3.3 4.1 4.2 4.3 5.1 5.2 5.3 6.1 6.2 6.3"
  }
 }

@@ -1,9 +1,9 @@
 import { keep } from './lists.js';
 import { SALVAGE_GRACE } from './pickups.js';
-import { ACT_TWO_TYPES, CHILD_TYPES } from './enemies.js';
+import { ACT_TWO_TYPES, CAST, CHILD_TYPES } from './enemies.js';
 
 const CONTACT = 0.72;
-const NO_CONTACT_TYPES = new Set(['hull', 'hullTurret', 'foundry', 'foundryBay', 'tailGunner', 'station', 'stationTurret', 'tether', 'heron']);
+const NO_CONTACT_TYPES = new Set(['hull', 'hullTurret', 'foundry', 'foundryBay', 'tailGunner', 'station', 'stationTurret', 'tether', 'heron', 'giantPart']);
 const LONG_TYPES = new Set(['hull', 'foundry', 'station']);
 const ESCAPE_TYPES = new Set(['interceptor', 'scavenger', 'torpedoEnemy', 'boxBomber', 'skyAce', 'drone', 'echo']);
 
@@ -78,7 +78,7 @@ export const collisions = {
     keep(this.pickups, i => !i.dead && i.y < 950);
   },
   _gone(e) {
-    if (e.ring || (e.berth && e.age < 1)) return false;
+    if (e.ring || CAST[e.type]?.stays || (e.berth && e.age < 1)) return false;
     return (
       (e.vy < 0 && e.y < -60 && !ACT_TWO_TYPES.has(e.type)) ||
       (LONG_TYPES.has(e.type) ? e.y - e.h >= 920 : e.y >= (e.hidden ? 1200 : 990)) ||
