@@ -19,6 +19,7 @@ const FALLS = {
 };
 const CLOSE = 190, EDGE = 24, SIDE = 0.4, OVERKILL = 1.5, WOUNDED = 1.6;
 const KNOCK = 340, SHOVE = 56, ARMED = 0.2, ALOFT = 0.72, REACH = 0.5;
+const NEAR = 90, HURRY = 3;
 const WRECKS = 14, WRECK_POWER = 0.8, WRECK_BONUS = 200, WRECK_CHAIN = 0.2, GENERATIONS = 2;
 const SURFACE = new Set(['turret', 'fireboat', 'periscope', 'hull', 'mine']);
 
@@ -86,10 +87,10 @@ export const fates = {
   },
   _updateWrecks(h) {
     if (!this.wrecks.length) return;
-    const rest = SCROLL_RATE(this.stage);
+    const rest = SCROLL_RATE(this.stage), p = this.player;
     for (const w of [...this.wrecks]) {
       const ease = Math.min(1, w.settle * h);
-      w.age += h;
+      w.age += h * (Math.abs(w.x - p.x) < NEAR && Math.abs(w.y - p.y) < NEAR ? HURRY : 1);
       w.vx -= w.vx * ease;
       w.vy += (rest - w.vy) * ease;
       w.x += w.vx * h;

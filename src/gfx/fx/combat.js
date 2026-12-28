@@ -241,6 +241,32 @@ export function flotsam(view, x, y, count, reach) {
   }
 }
 
+export function cargo(view, x, y, vx, vy, lift) {
+  const { fx } = view, tag = pick(fx, 'crate', 'crate', 'panel'), falls = fx.random(0.6, 0.85);
+  fx.wreck({
+    x,
+    y,
+    vx,
+    vy,
+    light: true,
+    draw(w, v) {
+      const k = w.age / falls, slow = Math.exp(-v.dt * 1.5);
+      w.x += w.vx * v.dt + v.drift * k;
+      w.y += w.vy * v.dt + v.slide * k;
+      w.vx *= slow;
+      const px = Math.round(w.x), py = Math.round(w.y), high = Math.round(lift * (1 - k * k)), frame = FLOTSAM.at(w.age * 2, tag);
+      if (k < 1) {
+        if (v.sector.sea) v.sea.shadow(FLOTSAM, frame, px, py, high);
+        (high > 5 ? v.air : v.low).sprite(FLOTSAM, frame, px, py, LIT);
+        return true;
+      }
+      if (wet(v, px, py)) flotsam(v, px, py, 1, 1);
+      else if (!v.sector.airless) smoulder(v, px, py);
+      return false;
+    },
+  });
+}
+
 const ROLLS = ['dir', 'right', 'dir', 'left'];
 export function crash(view, sprite, x, y, vx, vy, landed = null) {
   const { fx } = view;

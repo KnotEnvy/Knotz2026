@@ -11,7 +11,7 @@ const downed = names => Object.fromEntries(names.map(name => [name, art(`enemies
 const PARTS = downed(['scout', 'wing', 'ace']), HULKS = downed(['bomber', 'carrier']);
 const WOUND = art('enemies/wound'), FLAME = art('enemies/mini_fire'), SMALL = art('fx/blast_small');
 const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
-const HEIGHT = 13, LOW = 5, STUNNED = 0.045;
+const HEIGHT = 9, LOW = 5, STUNNED = 0.045;
 const ROLLS = ['dir', 'right', 'dir', 'left'], WOBBLE = ['dir', 'left', 'dir', 'right'];
 const MOODS = { scout: 'wave', wing: 'wave', ace: 'fist' };
 const SOAKED = rgba(168, 172, 180), SUNK = rgba(70, 104, 124);
@@ -25,15 +25,15 @@ const FIRES = ['fire_1', 'fire_2', 'fire_3', 'fire_4', 'fire_5'], SPREAD = [0, 0
 const have = sprite => sprite.frames.length > 0 && sprite.frames[0].page >= 0;
 const dim = k => {
   const s = Math.round(k * 3) / 3;
-  return rgba(214 - 54 * s, 190 - 62 * s, 186 - 60 * s);
+  return rgba(172 - 44 * s, 150 - 46 * s, 152 - 44 * s);
 };
 const course = (vx, vy) => Math.atan2(vx, -vy);
 
-function show(view, sprite, frame, x, y, lift, tint = WHITE) {
+function show(view, sprite, frame, x, y, lift, tint = WHITE, embers = true) {
   const layer = lift > LOW ? view.air : view.low;
   view.sea.shadow(sprite, frame, x, y, lift);
   layer.sprite(sprite, frame, x, y, LIT, tint);
-  if (sprite.glow) layer.frame(sprite, sprite.glow[frame], x, y);
+  if (embers && sprite.glow) layer.frame(sprite, sprite.glow[frame], x, y);
 }
 
 function ditch(view, x, y, size, kind) {
@@ -132,7 +132,7 @@ function tumbling(e, view, x, y, type, turn0, kind) {
     (w, v) => {
       w.turn = (w.turn || 0) + v.dt * 26 * way;
       const frame = live.tag(ROLLS[Math.floor(w.age * 9) % ROLLS.length])[0] + wrap(turn0 + Math.floor(w.turn), 16);
-      show(v, live, frame, w.x, w.y, Math.round(HEIGHT * (1 - w.k * w.k)), dim(w.k));
+      show(v, live, frame, w.x, w.y, Math.round(HEIGHT * (1 - w.k * w.k)), dim(w.k), false);
       trail(v, w.x, w.y, 4);
     },
     (w, v) => ditch(v, w.x, w.y, 1, kind),
@@ -162,7 +162,7 @@ function flying(e, view, x, y, type, kind) {
       const a = course(s.vx, s.vy), lean = glides ? 'dir' : WOBBLE[Math.floor(w.age * (burns ? 7 : 2.4) + w.id) % WOBBLE.length];
       const frame = live.dir(a, live.tags[lean] ? lean : 'dir'), tx = w.x - Math.round(Math.sin(a) * 5), ty = w.y + Math.round(Math.cos(a) * 5);
       const lift = Math.round(HEIGHT * (glides ? 1 - w.k * 0.85 : 1 - w.k * w.k));
-      show(v, live, frame, w.x, w.y, lift, dim(w.k));
+      show(v, live, frame, w.x, w.y, lift, dim(w.k), false);
       w.vx = s.vx / 2;
       w.vy = s.vy / 2;
       w.turn = live.dir(a) - live.tag('dir')[0];
@@ -207,7 +207,7 @@ function skipping(view, x, y, vx, vy, type, live, turn) {
           splash(v, px, py, 0);
         }
         if (hop < 1.5 && wet(v, px, py)) v.sea.splat(px, py + 2, 4, 3, { foam: 0.5, air: 0.5, up: 0.1 });
-        show(v, live, level, px, py - Math.round(hop), 1, dim(1));
+        show(v, live, level, px, py - Math.round(hop), 1, dim(1), false);
         return true;
       }
       if (w.hops < 2) {
