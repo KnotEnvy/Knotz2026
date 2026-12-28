@@ -221,7 +221,7 @@ export class Readout {
     else if (type === 'extend')
       this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
     else if (type === 'escortDown') {
-      this.teach('escort', 'WINGMAN LOST', 2.2, { tone: 'alert', note: 'Three hits each', rank: 1 });
+      this.teach('escort', 'WINGMAN LOST', 2.2, { tone: 'alert', note: 'Each takes three hits', rank: 1 });
       this.speak(COUNTERS.escorts[0], 'escorts', String(value));
     } else if (type === 'fullPower') {
       if (value > 1) this.say('FULL POWER', 3, { tone: 'alert', note: 'The storm has seen you', rank: 3 });
