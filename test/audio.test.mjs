@@ -237,8 +237,8 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    if (type === 'wreckDown') continue;
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4, hunters: 4 }[type],
+    if (type === 'wreckDown' || type === 'sleeper') continue;
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4, hunters: 4, crane: 2, sleeper: 3, tug: 4, duckling: 4, balloonist: 5, copycat: 6 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : /^deck/.test(type) ? 1 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -1274,6 +1274,60 @@ test('the hunters call, crackle before each volley, and are taken by lightning h
   assert.deepEqual([count('power.strike'), count('hunter.fall')], [1, 1]);
   send(e, game, { type: 'hunters', x: 60, y: 0, value: 'home' });
   assert.equal(heard.at(-1), 'hunter.home');
+});
+
+test('each of the six characters has a voice of its own', async () => {
+  const says = {
+    1: [['postman', 'sack', 'postman.sack', 'postman.horn'], ['postman', 'bump', 'postman.horn']],
+    2: [['crane', 'heave', 'crane.winch'], ['crane', 'twang', 'crane.twang'], ['crane', 'drop', 'crane.snap'], ['crane', 'splash', 'crane.box', 'water.large']],
+    3: [['sleeper', 'yawn', 'sleeper.yawn'], ['sleeper', 'bump', 'sleeper.bonk'], ['sleeper', 'lull', 'sleeper.settle']],
+    4: [['tug', 'toot', 'tug.whistle'], ['tug', 'panic', 'tug.toots'], ['duckling', 'pop', 'duckling.squeak']],
+    5: [['balloonist', 'point', 'balloonist.heave'], ['balloonist', 'stove', 'balloonist.heave', 'balloonist.stove'], ['balloonist', 'trousers', 'balloonist.heave', 'balloonist.trousers'], ['balloonist', 'down', 'balloonist.burst']],
+    6: [['copycat', 'glance', 'copycat.ping'], ['copycat', 'try', 'copycat.wobble'], ['copycat', 'dizzy', 'copycat.dizzy'], ['copycat', 'unmask', 'copycat.shell']],
+  };
+  for (const [stage, lines] of Object.entries(says)) {
+    const e = await engine({ stage: Number(stage) }), game = field({ stage: Number(stage), stageTime: 53 });
+    e.step(game);
+    await e.audio.settle();
+    for (const [type, value, ...cues] of lines) {
+      const { heard } = listen(e);
+      send(e, game, { type, value, x: 200, y: 300, rank: 1 });
+      assert.deepEqual(heard, cues, type + ' ' + value);
+      e.step(game, 2);
+    }
+  }
+  const e = await engine({ stage: 3 }), bat = { type: 'sleeper', snores: true, asleep: true, x: 200, y: 300 }, game = field({ stage: 3, enemies: [bat] }), { count } = listen(e);
+  await e.audio.settle();
+  e.step(game, 5);
+  assert.equal(count('sleeper.snore'), 3);
+  bat.asleep = false;
+  e.step(game, 3);
+  assert.equal(count('sleeper.snore'), 3, 'nobody snores awake');
+  assert.ok(!e.audio.voices.live.some(v => v.name === 'sleeper.snore' && !v.stopped));
+});
+
+test('a hurt hull spits sparks now and then, more often the worse it is', async () => {
+  const sparks = async hp => {
+    const e = await engine(), game = field({ player: player({ hp }) }), { count } = listen(e);
+    e.step(game, 40);
+    return count('hull.spark');
+  };
+  const [well, hurt, last] = [await sparks(4), await sparks(2), await sparks(1)];
+  assert.equal(well, 0);
+  assert.ok(hurt >= 5 && last > 1.5 * hurt && last < 40, [hurt, last].join());
+});
+
+test('the ringer answers the warning once, and the people below cheer when the flagship is down', async () => {
+  const e = await engine({ stage: 3 }), game = field({ stage: 3, time: 50, stageTime: 50 }), { count } = listen(e);
+  await e.run(game, 9.5);
+  assert.equal(count('folk.bell'), 5);
+  game.stageTime = 80;
+  game._transition = 7;
+  send(e, game, { type: 'bossDown', x: 270, y: 150, value: 3 });
+  e.step(game, 3);
+  assert.equal(count('folk.cheer'), 0);
+  e.step(game, 1);
+  assert.equal(count('folk.cheer'), 1);
 });
 
 test('ALBATROSS drones on six engines, one voice fewer for each she loses, and leaves a quiet when she is gone', async () => {

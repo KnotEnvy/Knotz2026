@@ -69,8 +69,8 @@ function calling(r) {
   arcs(p, r, 6, { at: 0.55, over: 0.7, gain: 0.35 }); return p.drive(1.8).room('hall', 0.22).eq(['hp', 48, 0.7], ['pk', 480, 0.7, 3], ['lp', 4600, 0.6]).out(0.45);
 }
 function kindle(r, take) {
-  const p = new Patch(0.6, r), len = 0.44, up = t => (t < len ? 0.12 + 0.88 * (t / len) ** 1.6 : exp(t - len, 0.012)), spit = grain(r, 64, 0); p.hiss(t => up(t) * (spit(t) > 0.42 ? spit(t) : 0.06), null, { gain: 1.6, sweep: ['bp', t => (take ? 1700 : 2000) + 2300 * (t / len) ** 2, 0.45] });
-  for (const m of [1, 1.0595]) p.tone(t => N('D4') * m * (0.94 + 0.12 * t / len), t => up(t) * (0.4 + 0.6 * spit(t + 1)), { gain: 0.4, wave: 4 }); arcs(p, r, 5, { over: 0.34, gain: 0.6 }); return p.drive(1.5).room('field', 0.12).eq(['hp', 260, 0.7], ['lp', 7200, 0.6]).out(0.06);
+  const p = new Patch(0.68, r), len = 0.56, up = t => (t < len ? 0.12 + 0.88 * (t / len) ** 1.6 : exp(t - len, 0.012)), spit = grain(r, 64, 0); p.hiss(t => up(t) * (spit(t) > 0.42 ? spit(t) : 0.06), null, { gain: 1.6, sweep: ['bp', t => (take ? 1700 : 2000) + 2300 * (t / len) ** 2, 0.45] });
+  for (const m of [1, 1.0595]) p.tone(t => N('D4') * m * (0.94 + 0.12 * t / len), t => up(t) * (0.4 + 0.6 * spit(t + 1)), { gain: 0.4, wave: 4 }); arcs(p, r, 6, { over: 0.46, gain: 0.6 }); return p.drive(1.5).room('field', 0.12).eq(['hp', 260, 0.7], ['lp', 7200, 0.6]).out(0.06);
 }
 function hollow(r) {
   const p = new Patch(1.7, r), env = t => ease(t / 0.12) * (1 - ease((t - 1.05) / 0.3)), turn = t => 0.55 + 0.45 * Math.sin(TAU * (3.4 * t + 1.6 * t * t)), note = t => N('A3') * (1 - 0.62 * ease(t / 1.25));

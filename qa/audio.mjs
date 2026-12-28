@@ -202,6 +202,14 @@ async function record(
   return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
 }
 
+const CAST = {
+  postman: [{ from: 50, seconds: 12, level: 4, seed: 3 }, ['postman.']],
+  crane: [{ stage: 2, from: 26, seconds: 12, level: 4, seed: 3 }, ['crane.']],
+  sleepers: [{ stage: 3, from: 9, seconds: 14, level: 4, seed: 3 }, ['sleeper.']],
+  tug: [{ stage: 4, from: 45, seconds: 13, level: 6, seed: 3 }, ['tug.', 'duckling.']],
+  balloonist: [{ stage: 5, from: 27, seconds: 14, level: 6, seed: 3 }, ['balloonist.']],
+  copycat: [{ stage: 6, from: 82, seconds: 18, level: 6, seed: 3 }, ['copycat.']],
+};
 const LEGS = {
   'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 },
   'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
@@ -538,6 +546,7 @@ try {
         falls: ['fall.'],
         'take-off': ['deck.'],
         hunters: ['hunter.'],
+        ...Object.fromEntries(Object.entries(CAST).map(([who, [, cues]]) => [who, cues])),
         'giant comes': ['giant.loom', 'giant.engine'],
         'giant is hurt': ['giant.seize', 'giant.glass', 'giant.screw'],
         'giant falls': ['giant.tear', 'giant.wall', 'giant.snap', 'giant.rear', 'giant.bubble'],
@@ -562,6 +571,7 @@ try {
         behind: LEGS['sector5-kestrel'],
         herons: LEGS['sector4-manta'],
         'take-off': { seconds: 8, deck: true },
+        ...Object.fromEntries(Object.entries(CAST).map(([who, [leg]]) => [who, leg])),
         'giant comes': meeting,
         'giant is hurt': meeting,
         'giant falls': meeting,
@@ -607,7 +617,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|hunters|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|hunters|postman|crane|sleepers|tug|balloonist|copycat|full power|crawl|growl)$/.test(k) ? 32 : 6,
                 /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];

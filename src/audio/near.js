@@ -22,6 +22,7 @@ const PASSED = {
   5: { flare_stack: { cue: 'near.flare', every: 130 }, crane: { cue: 'near.skein', every: CRY }, airship, sky_liner: { ...airship, rate: 0.82, gain: 1 }, sky_works: { ...yard, every: 150 }, sky_town: yard, sky_pipeline: { cue: 'near.flare', rate: 0.8 }, pipeline_severed: { cue: 'near.flare', every: 110 }, mooring_mast: { ...yard, rate: 1.22, gain: -3 } },
   6: { atlas: { ...tick, rate: 0.75 }, station_hub: { cue: 'near.beacon' }, station_gate: { cue: 'near.beacon', rate: 0.84 }, dead_satellite: { cue: 'near.ghost' }, dead_hull: tick, dead_quay: tick, dead_ferry: { ...tick, rate: 1.15 } },
 };
+const DOGS = { 1: ['skiff_moored', 16, 13], 2: ['barge', 17, 9] }, LOW = 46, BARKS = 7;
 const RAIN = ['near.glass'], STONE = ['near.basalt', 'near.cave', 'near.basalt'];
 const NOW_AND_THEN = { 2: [RAIN, 1.3, 2.4], 3: [STONE, 5, 5], 4: [RAIN, 1.1, 1.9], 6: [['near.ghost'], 6, 8] };
 const IDLE = ['gull', 4.5, 6], INSIDE = [900, 4500], WET = 12;
@@ -55,12 +56,19 @@ export function nearAt(stage, scroll) {
   }
   return found;
 }
+export function dogsAt(stage, scroll) {
+  const [host, dx, dy] = DOGS[stage] ?? [];
+  if (!host) return [];
+  return passing(stage, (scroll * PACE) / SCROLL_RATE(stage))
+    .filter(({ item }) => item.sprite.name === 'world/' + host)
+    .map(({ item: { x, sprite }, y }) => ({ x: x + dx - (sprite.px || 0), y: y + dy - (sprite.py || 0) }));
+}
 
 export class Near {
   constructor(sounds) {
     this.sounds = sounds;
     this.told = new Set();
-    this.free = this.next = this.time = this.looked = -9;
+    this.free = this.next = this.time = this.looked = this.barked = -9;
     this.turn = 0;
     this.stage = 0;
   }
@@ -88,7 +96,15 @@ export class Near {
       if (this.say(it, game.player)) this.free = t + ROOM;
     }
     shots.length = 0;
+    this.greet(game, s, t);
     this.weather(s, t, game);
+  }
+  greet({ scroll, player }, s, t) {
+    if (!player || t < this.barked) return;
+    const dog = dogsAt(s.stage, scroll || 0).find(({ x, y }) => Math.abs(player.x / 2 - x) < LOW && Math.abs(player.y / 2 - y) < LOW);
+    if (!dog) return;
+    this.barked = t + BARKS;
+    this.sounds.play('folk.bark', { x: dog.x * 2, rate: s.stage > 1 ? 0.86 : 1 });
   }
   scare(it, shots, player) {
     const key = 'fled' + it.id.split(',', 3);

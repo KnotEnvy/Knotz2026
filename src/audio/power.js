@@ -1,6 +1,6 @@
 import { BREATH } from '../timeline.js';
 
-const CARRIED = 60, CALM = 2.5, FRAME = 0.05, KINDLES = 0.44, HELD = 0.5;
+const CARRIED = 60, CALM = 2.5, FRAME = 0.05, KINDLES = 0.56, HELD = 0.5;
 
 export class Power {
   constructor(sounds) {

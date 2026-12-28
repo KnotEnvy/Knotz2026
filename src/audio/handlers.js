@@ -1,6 +1,6 @@
 import { SECTORS as BOOK, STAGES } from '../campaign.js';
 import { CAST_CUES } from './cast.js';
-import { collapse } from './downfall.js';
+import { CHEERS, collapse } from './downfall.js';
 import { CRAFT } from './passes.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
@@ -213,6 +213,7 @@ export const HANDLERS = {
     c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
     c.wings.salutes = g.time + SALUTE;
+    if (CHEERS[g.stage]) c.later(CHEERS[g.stage], 'folk.cheer', { x: 270 });
   },
   plateCrack: (c, e, g) => {
     const second = Number(e.value) > 1;
