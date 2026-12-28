@@ -2,6 +2,7 @@ import { SECTORS as BOOK, STAGES } from '../campaign.js';
 import { collapse } from './downfall.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
+import { SALUTE, inKey } from './wings.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
   MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'giantPart']);
@@ -138,8 +139,8 @@ export const HANDLERS = {
   powerFade: (c, e) => c.has('playerHit') || c.play('power.fade', { x: e.x }),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }),
   escortJoin: (c, e) => c.has('pickup') || c.has('salvageRecover') || c.finds.picked('escort', e.x),
-  escortHit: (c, e) => c.has('escortDown') || c.play('hit.missile', { x: e.x, gain: -5 }),
-  escortDown: p('boom.small', { gain: 5, rate: 0.9 }),
+  escortHit: (c, e) => c.has('escortDown') || c.wings.hit(e),
+  escortDown: (c, e, g) => c.wings.down(e, g),
   signatureUp: (c, e) => c.has('pickup') || c.has('salvageRecover') || c.play('pick.signature', { x: e.x }),
   reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
   reflectorDown: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x }),
@@ -198,6 +199,7 @@ export const HANDLERS = {
     c.disarm(t);
     c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
+    c.wings.salutes = g.time + SALUTE;
   },
   plateCrack: (c, e, g) => {
     const second = Number(e.value) > 1;
@@ -233,13 +235,10 @@ export const HANDLERS = {
   satelliteEnter: p('flyby.heavy'),
   boxEnter: p('flyby.heavy'),
   squadronEnter: p('flyby.light'),
-  flightEnter: p('flyby.light', { rate: 0.8 }),
-  flightWiped: p('squadron', { delay: 0.12, rate: 1.25 }),
-  flightEscaped: p('salvage.lost', { gain: -4 }),
-  surfRise: (c, e) => {
-    c.play('water.small', { x: e.x, gain: -3 });
-    c.play('flyby.light', { x: e.x, rate: 0.85, gain: -5, delay: 0.1 });
-  },
+  flightEnter: (c, e, g) => c.play('heron.enter', { sweep: [panOf(e.x), -0.4 * panOf(e.x)], rate: inKey(g.stage) }),
+  flightWiped: (c, e, g) => c.play('heron.wiped', { x: (e.x + 270) / 2, delay: 0.1, rate: inKey(g.stage) }),
+  flightEscaped: (c, e, g) => c.play('heron.escaped', { x: e.x, gain: e.downed ? 0 : -5, rate: inKey(g.stage) }),
+  surfRise: p('alert.surf'),
   giantShadow: p('flyby.heavy', { rate: 0.6, gain: 2 }),
   giantFire: p('shot.fan', { gain: -3 }),
   giantHurt: (c, e) => c.play(e.value === 'hull' ? 'boom.large' : 'plate.hit', { x: e.x, rate: 0.8 }),

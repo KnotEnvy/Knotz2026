@@ -1,3 +1,4 @@
+import { CELL } from '../core/atlas.js';
 import { LIT, crop } from '../core/batch.js';
 
 const FLOCK = [[0, 0], [-13, 9], [12, 13], [-24, 21], [22, 27], [-3, 24]];
@@ -46,6 +47,15 @@ export function coverWithLand(view, x, y, w, h) {
     const { sprite } = item, px = item.x - view.across, part = crop(sprite.frames[0], x - px + sprite.px, y - at + sprite.py, w, h);
     view.sea.surface.frame(sprite, part, px, at);
   }
+}
+
+export function landAt({ pieces, loop }, scroll, x, y) {
+  return along(pieces, loop, scroll, tall).some(({ item, y: at }) => {
+    const { solid } = item.sprite;
+    if (!solid) return false;
+    const col = Math.floor((x - item.x - solid.left) / CELL), row = Math.floor((y - at - solid.top) / CELL);
+    return col >= 0 && row >= 0 && col < solid.cols && row < solid.rows && solid.cells[row * solid.cols + col] > 0;
+  });
 }
 
 export function drawStage(plan, view) {
