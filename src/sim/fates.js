@@ -30,7 +30,7 @@ const lot = (id, salt) => {
 
 export const fates = {
   _struck(e, by, x, y) {
-    e.by = by;
+    e.blow = by;
     e.hx = this._clamp(x - e.x, -e.r, e.r);
     e.hy = this._clamp(y - e.y, -e.r, e.r);
   },
@@ -55,7 +55,7 @@ export const fates = {
     return !torn && Math.abs(e.hx || 0) > e.r * SIDE && lot(e.id, 5) < odds.clip ? 'clip' : 'burst';
   },
   _doom(e) {
-    const by = e.by || 'blast', over = Math.max(0, -e.hp) / e.maxHp, fate = this._fateOf(e, by, over), heavy = HEAVY[e.type];
+    const by = e.blow || 'blast', over = Math.max(0, -e.hp) / e.maxHp, fate = this._fateOf(e, by, over), heavy = HEAVY[e.type];
     const hx = e.hx || 0, hy = e.hy || 0, side = hx < 0 ? -1 : 1, fall = FALLS[fate];
     const told = { by, hx, hy, over: Math.min(9, over), fate, side, wreck: 0 };
     if (!fall || (e.gen || 0) >= GENERATIONS) return told;
