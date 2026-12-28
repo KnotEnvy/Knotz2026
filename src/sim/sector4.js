@@ -4,7 +4,7 @@ import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 export const SECTOR_FOUR_BEATS = [
   [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15, 'herons'], [18.5, 'sweepL'],
   [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'periscope'], [38.6, 'low'], [42.4, 'swoopR'],
-  [44.6, 'fork'], [46, 'minefield'], [49.6, 'fanL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
+  [44.6, 'fork'], [46, 'tug'], [49.6, 'fanL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
   [58.2, 'cruiser'], [61.4, 'roundL'], [65, 'herons'], [69.4, 'wolfpack'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
   [85.6, 'split'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
 ];
@@ -49,6 +49,9 @@ export const sectorFour = {
       case 'wolfpack':
         this._hunt(pattern === 'periscope' ? 1 : 2).forEach((e, i) => Object.assign(e, { rescue: true, drop: i ? null : 'power' }));
         break;
+      case 'tug':
+        this._towBrood();
+        break;
       case 'helix':
         this._spawnHelix();
         break;
@@ -60,10 +63,9 @@ export const sectorFour = {
     }
   },
   _spawnMinefield() {
-    const first = this.stageTime < 50;
     for (let row = 0; row < 3; row++)
       for (let k = 0; k < 4; k++) {
-        if ((row + k) % 2 === (first ? 0 : 1) && k % 3 !== 0) continue;
+        if ((row + k) % 2 === 1 && k % 3 !== 0) continue;
         const x = 72 + k * 132 + this._range(-16, 16), y = -24 - row * 96;
         this._enemy('mine', x, y, { fuse: 3.5 + row * 0.6 + this._range(0, 0.3), amp: this._range(-14, 14), freq: 0.9, phase: this._rand() * 6 });
       }

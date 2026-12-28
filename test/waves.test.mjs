@@ -444,6 +444,9 @@ test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garriso
     watch(game, 1.1, () => {});
     assert.ok(man.phasing, 'out of reach while he waits beyond the edge');
     watch(game, 0.9, () => {});
+    game._damageEnemy(man, 1, 'shot', man.x, man.y);
+    watch(game, 0.05, () => {});
+    assert.ok(Number.isFinite(man.y) && Number.isFinite(man.by), 'a hit leaves him his way and his beacon its place');
     game._killEnemy(man);
     assert.deepEqual([game.medals.length, game._garrison], [3, 'doused']);
     assert.ok(game.events.some(e => e.type === 'torch' && e.value === 'doused' && e.bx === man.bx));

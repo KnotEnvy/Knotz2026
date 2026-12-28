@@ -223,7 +223,11 @@ export class Readout {
       if (value === 'hull') this.say('HULL OPEN', 1.8, { tone: 'gain', note: 'Bring her down', rank: 1 });
     } else if (type === 'giantDown') this.say('ALBATROSS DOWN', 2.6, { tone: 'prize', rank: 2 });
     else if (type === 'giantGone') this.say('ALBATROSS GOT AWAY', 2, { note: 'Shoot out her guns and engines', rank: 1 });
-    else if (type === 'reactorOpen')
+    else if (type === 'crane') {
+      if (value === 'swing') this.teach('crane', 'CRANE', 2.4, { tone: 'gain', note: 'Shoot the cable, drop the box' });
+    } else if (type === 'copycat') {
+      if (value === 'glance') this.teach('copycat', 'COPYCAT', 2.6, { tone: 'alert', note: 'It does what you do. Roll' });
+    } else if (type === 'reactorOpen')
       this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, {
         tone: 'gain',
         note: value < 0 ? 'Break it for cover' : 'Break it, end a spiral',

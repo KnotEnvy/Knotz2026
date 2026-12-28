@@ -10,7 +10,7 @@ export const GIANT_RIG = [
 ];
 export const WRECK = [['tear', 1.3, 26], ['dip', 1.1, 74], ['break', 0.9, GROUND], ['float', 1.3, GROUND], ['sink', 1.5, GROUND]];
 export const WRECK_TIME = WRECK.reduce((sum, [, lasts]) => sum + lasts, 0);
-const GIANTS = [null, { side: 1, hull: 1650, engine: 540, gun: 740 }];
+const GIANTS = [null, { side: 1, hull: 1400, engine: 470, gun: 630 }];
 const GUNS = {
   nose: { home: -Math.PI / 2, arc: 2.7, turn: 0.9, first: 1.2, every: 1.1, rounds: 1, gap: 0, speed: 134, kind: 'rose', r: 6, fan: 1, step: 0 },
   back: { home: Math.PI / 2, arc: 3.2, turn: 1, first: 0.8, every: 1.35, rounds: 1, gap: 0, speed: 152, kind: 'magenta', r: 5, fan: 5, step: 0.17 },
@@ -130,7 +130,7 @@ export const giants = {
     const at = (row, ahead) => ((this.scroll / SCROLL_RATE(this.stage) + ahead) * GROUND + 900 - row) / 2;
     const touch = at(e.y + 60, WRECK[0][1] + 0.4), [left, right] = this._channel(touch - 60, touch + 60);
     const low = left > 45 ? left * 2 + SEAT : 0, high = right < 225 ? right * 2 - SEAT : 540, seat = low < high ? this._clamp(e.x, low, high) : left + right;
-    const roll = Math.abs(e.lean) > 0.2 ? Math.sign(e.lean) : e.side;
+    const roll = Math.abs(e.lean) > 0.2 ? Math.sign(e.lean) : -e.side;
     this._enter('giantWreck', e.x, e.y, { side: e.side, roll, lean: e.lean, seat, parts: e.parts, phasing: true, afloat: true, step: 0, state: 'tear', vx: 0, vy: e.vy, value: 0 });
     Object.assign(this._event('giantDown', e.x, e.y, WRECK_TIME), { side: e.side, roll, seat });
   },

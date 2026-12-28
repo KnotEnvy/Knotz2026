@@ -36,6 +36,7 @@ export const projectiles = {
       b.x += b.vx * h;
       b.y += b.vy * h;
       b.age += h;
+      if (b.sway) b.x += b.sway * Math.cos(b.age * 2.6) * h;
       if (b.ttl !== undefined && (b.ttl -= h) <= 0) b.dead = true;
       if (b.fuse !== undefined && !b.dead && (b.fuse -= h) <= 0) {
         b.dead = true;

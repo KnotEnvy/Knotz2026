@@ -2,7 +2,7 @@ import { keep } from './lists.js';
 
 const BURST = 0.32, TURNED = 0.12, PULL = 2600, SPEED = 1150, REACH = 26, MOST = 16;
 const POINTS = [0, 50, 100, 200, 400];
-const ROUTE_SPEED = 165, ROUTE_GAP = 46, ROUTE_REACH = 62, ROUTE_TIER = 3, ROUTE_PRIZE = 150;
+const ROUTE_SPEED = 165, ROUTE_GAP = 46, ROUTE_REACH = 62, ROUTE_TIER = 3, ROUTE_PRIZE = 150, FLUTTER = 58;
 const HERALD_SPEED = 235, HERALD_TOP = -30;
 const oval = (n, w, h) => Array.from({ length: n }, (_, i) => [w * Math.sin((i / n) * 2 * Math.PI), h * (1 - Math.cos((i / n) * 2 * Math.PI))]);
 const mirrored = points => points.flatMap(([x, y]) => (x ? [[-x, y], [x, y]] : [[x, y]]));
@@ -47,7 +47,7 @@ export const medals = {
     });
   },
   _routeOut() {
-    return this.medals.some(m => m.laid);
+    return this.medals.some(m => m.laid && !m.flutter);
   },
   _layRoute(shape) {
     if (shape === 'herald') {
@@ -65,7 +65,11 @@ export const medals = {
   _driftMedal(m, h) {
     const p = this.player;
     m.y += m.vy * h;
-    if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < ROUTE_REACH * ROUTE_REACH) {
+    if (m.flutter) {
+      m.vx -= m.vx * Math.min(1, 2.2 * h);
+      m.x = this._clamp(m.x + (m.vx + FLUTTER * Math.cos(m.age * 3.1 + m.flutter)) * h, 20, 520);
+    }
+    if ((p.x - m.x) ** 2 + (p.y - m.y) ** 2 < ROUTE_REACH * ROUTE_REACH || (m.flutter && this._heralding())) {
       m.laid = false;
       m.age = BURST;
       m.tier = Math.max(ROUTE_TIER, this._medalTier());

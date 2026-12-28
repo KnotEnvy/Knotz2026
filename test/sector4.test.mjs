@@ -753,7 +753,6 @@ test('the cruiser fires torpedo pairs every 3.2 s; mines fuse in 3.5-5.0 s', () 
 
   const field = quietSector4();
   field._spawnSectorFourBeat('minefield');
-  field.stageTime = 60;
   field._spawnSectorFourBeat('minefield');
   const fuses = field.enemies.filter(e => e.type === 'mine').map(e => e.fuse);
   assert.ok(
