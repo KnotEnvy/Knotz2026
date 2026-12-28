@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { engine, origin, session } from './session.mjs';
 
 const { browser, report, file, open } = await session('audio', {
@@ -46,6 +47,7 @@ async function record(
     crew = 0,
     fells = null,
     deck = false,
+    kept = true,
   },
 ) {
   const page = await blank();
@@ -188,8 +190,9 @@ async function record(
     { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew, fells, deck },
   );
   await page.close();
-  const pcm = Buffer.from(result.pcm, 'base64');
+  const pcm = Buffer.from(result.pcm, 'base64'), samples = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4);
   delete result.pcm;
+  if (!kept) return { ...result, samples };
   const f32 = file(name + '.f32'), wav = file(name + '.wav');
   await writeFile(f32, pcm);
   spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f32, '-c:a', 'pcm_s24le', wav]);
@@ -199,7 +202,17 @@ async function record(
   result.range = Number(/LRA:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   result.peak = Number(/Peak:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   await writeFile(file(name + '.json'), JSON.stringify(result));
-  return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
+  return { ...result, samples };
+}
+
+async function inTurn(jobs, wide = Math.min(8, availableParallelism())) {
+  const done = [], queue = jobs.entries();
+  await Promise.all(
+    Array.from({ length: wide }, async () => {
+      for (const [i, job] of queue) done[i] = await job();
+    }),
+  );
+  return done;
 }
 
 const CAST = {
@@ -462,12 +475,7 @@ try {
         ['sector-effects', { ...first, levels: [0, 0.8, 0] }],
         ['sector-ambience', { ...first, levels: [0, 0, 0.6] }],
       ],
-      all = [];
-    await Promise.all(
-      Array.from({ length: 5 }, async (_, k) => {
-        for (let i = k; i < queue.length; i += 5) all[i] = await record(...queue[i]);
-      }),
-    );
+      all = await inTurn(queue.map(take => () => record(...take)), 5);
     report.mixes = Object.fromEntries(
       [...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [
         n,
@@ -601,15 +609,15 @@ try {
         ...Object.fromEntries(NEAR.map((leg, i) => ['near ' + (i + 1), LEGS[leg]])),
       };
     const chosen = process.argv[3]?.split(','),
-      pairs = await Promise.all(
+      pairs = await inTurn(
         Object.entries(groups)
           .filter(([k]) => !chosen || chosen.includes(k))
-          .map(async ([k, list]) => {
+          .map(([k, list]) => async () => {
             const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
               leg = staged[k] ?? LEGS[boss] ?? first,
               [solo, rest] = await Promise.all([
-                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0.6] }),
-                record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
+                record('solo-' + k, { ...leg, only: list, levels: [0, 0.8, 0.6], kept: false }),
+                record('rest-' + k, { ...leg, except: list, kept: false }),
               ]);
             return [
               k,
