@@ -7,6 +7,7 @@ import './act1.js';
 import './boats.js';
 import './herons.js';
 import './giant.js';
+import './giant-fall.js';
 import './hunters.js';
 import './strays.js';
 import './cast.js';
