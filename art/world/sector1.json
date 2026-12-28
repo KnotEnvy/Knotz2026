@@ -5,6 +5,8 @@
   "loop": [4140, 6060],
   "speed": 60,
   "pieces": [
+    {"chunk": "shallows_offing_w", "x": 63, "y": -270},
+    {"chunk": "shallows_offing_e", "x": 206, "y": -270},
     {"chunk": "shallows_00w", "x": 63, "y": 150},
     {"chunk": "shallows_00e", "x": 206, "y": 150},
     {"chunk": "shallows_01w", "x": 63, "y": 450},

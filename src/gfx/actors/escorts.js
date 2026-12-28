@@ -88,7 +88,7 @@ function dinghy(view, x, y) {
   });
 }
 
-function bailOut(view, x, y, side) {
+export function bailOut(view, x, y, side) {
   view.fx.wreck({
     x,
     y,

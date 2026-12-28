@@ -15,6 +15,7 @@ import crown as warships
 import flats
 import flora
 import harbour
+import offing
 import palette
 import sea
 import stage
@@ -501,7 +502,7 @@ def tiles():
     """Cut the chart into sprites and write the layout that puts them back together."""
     c = build()
     tone, waves, net = sea.compose(c)
-    maps, bed, ground, over, pieces = coded(c, tone, net), c.floor(), c.ground.image(), c.over, []
+    maps, bed, ground, over, pieces = coded(c, tone, net), c.floor(), c.ground.image(), c.over, offing.pieces()
     for name, x, y, at in c.cells():
         h, w = maps[at].shape[:2]
         aseio.write(ART / f"world/shallows_{name}.aseprite", (w, h), [("chart", [maps[at]]), ("seabed", [bed[at]]), ("ground", [ground[at]]), ("standing", [over[at]])],

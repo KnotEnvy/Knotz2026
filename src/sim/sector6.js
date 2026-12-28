@@ -41,12 +41,11 @@ export const SECTOR_SIX_BEATS = [
   [75, 'braid'],
   [78.5, 'echoWing', { lead: 'reflector' }],
   [80.8, 'remixBox'],
-  [83.2, 'flakPair'],
-  [84.4, 'remixAces'],
+  [83.4, 'copycat'],
   [87.4, 'hush', { lasts: 2.4 }],
   [89.4, 'procession'],
   [93.4, 'shardCurtainShort'],
-  [96, 'fold'],
+  [96, 'flakPair'],
   [97.4, 'riseBoth', { lead: 'power' }],
   [98.8, 'herald'],
 ];
@@ -89,6 +88,9 @@ export const sectorSix = {
       case 'echoWing':
         this._spawnEchoes(elite ? [...ECHO_WING, ...ECHO_WING_ELITE] : ECHO_WING, lead, rescue, 0.3);
         break;
+      case 'copycat':
+        this._sendCopycat();
+        break;
       case 'hermit':
         this._lodge(1);
         break;
@@ -120,9 +122,6 @@ export const sectorSix = {
         break;
       case 'gate':
         this._spawnStation(drops);
-        break;
-      case 'remixAces':
-        this._spawnAces(ACE_PAIR, lead);
         break;
       case 'remixBox':
         this._spawnBox(true, p.x, 3, lead);

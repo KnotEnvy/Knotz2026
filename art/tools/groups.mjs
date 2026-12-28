@@ -15,13 +15,13 @@ export const UNITS = {
 
 const RULES = [
   [/^title\/ending/, 'ending'], [/^title\/interlude/, 'act'], [/^title\//, 'title'], [/^ui\/chart_route/, 'route'],
-  [/^ui\/(?:chart|place)_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^fx\/bullet(\d)_\w+$/, 'sector$1'], [/^enemies\/(angler\w*|heron|giant\w*)$/, 'sector1'], [/^enemies\/\w+_downed$/, 'sector1'], [/^enemies\/\w+_harbour$/, 'sector2'], [/^enemies\/\w+_crown$/, 'sector3'],
-  [/^enemies\/(cruiser|destroyer|periscope\w*|scavenger|heron_monsoon)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber|puffer\w*|heron_forge)$/, 'sector5'],
-  [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether|heron_mirror)$/, 'sector6'], [/^aircraft\/shade_/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
+  [/^ui\/(?:chart|place)_sector(\d)/, 'sector$1'], [/^ui\//, 'base'], [/^fx\/bullet(\d)_\w+$/, 'sector$1'], [/^enemies\/(angler\w*|heron|giant\w*|postman\w*)$/, 'sector1'], [/^enemies\/\w+_downed$/, 'sector1'], [/^enemies\/(\w+_harbour|crane_\w+)$/, 'sector2'], [/^enemies\/(\w+_crown|sleeper\w*)$/, 'sector3'],
+  [/^enemies\/(cruiser|destroyer|periscope\w*|scavenger|heron_monsoon|tug\w*|duckling|line_monsoon)$/, 'sector4'], [/^enemies\/(foundry_\w+|box_bomber|puffer\w*|heron_forge|balloonist\w*)$/, 'sector5'],
+  [/^enemies\/(station\w*|echo_\w+|mirror_\w+|satellite|tether|heron_mirror|copycat\w*)$/, 'sector6'], [/^aircraft\/shade_/, 'sector6'], [/^bosses\/vesper/, 'sector1'], [/^bosses\/aurelia/, 'sector2'],
   [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
 ];
 const OWN = {
-  sector1: ['sea_marks', 'sea_net', 'sea_lace', 'sea_leaf', 'sea_wash', 'folk1'],
+  sector1: ['sea_marks', 'sea_net', 'sea_lace', 'sea_leaf', 'sea_wash', 'homeship', 'homeship_crew', 'folk1'],
   sector2: ['trolley', 'harbour_marks', 'harbour_leaf', 'harbour_lace', 'folk2'],
   sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large', 'folk3'],
   sector4: ['sea_fire', 'sea_fire_small', 'pall', 'typhoon_leaf', 'typhoon_lace', 'typhoon_marks', 'folk4'],

@@ -121,24 +121,27 @@ function loose(p, view, craft, parts, frame, x, y) {
   }
 }
 
+let shade = WHITE;
+
 function show(hero, parts, bank, x, y, flash, rest, state) {
   const tag = (state && parts.tags[state]) || parts.tags[rest];
   if (!tag) return;
-  hero.sprite(parts, tag[0] + bank, x, y, LIT, WHITE, flash);
+  hero.sprite(parts, tag[0] + bank, x, y, LIT, shade, flash);
   hero.frame(parts, parts.glow[tag[0] + bank], x, y);
 }
 
 export function airframe(p, view, craft, frame, x, y, flash) {
   const { hero } = view, parts = PARTS[p.shipId], bank = frame - craft.tags.bank[0];
+  shade = view.dusk || WHITE;
   if (p.roll > 0 || !parts.tags.bare) {
-    hero.sprite(craft, frame, x, y, LIT, WHITE, flash);
+    hero.sprite(craft, frame, x, y, LIT, shade, flash);
     hero.frame(craft, craft.glow[frame], x, y);
     rig.tips[1] = rig.tips[3] = 0;
     return;
   }
   const roll = rig.spin > ROLLING ? 1 : rig.spin < -ROLLING ? -1 : 0, sink = p.vy > CLIMB, kicked = p.firePulse > RECOIL, wide = p.shipId === 'kestrel' && p.level > 4, stowed = rig.heat < STOW && !!parts.tags['rack_l.load'];
   const stop = rig.brake > 0 || sink;
-  hero.sprite(parts, bank, x, y, LIT, WHITE, flash);
+  hero.sprite(parts, bank, x, y, LIT, shade, flash);
   show(hero, parts, bank, x, y, flash, 'hurt', HURT[rig.lost]);
   show(hero, parts, bank, x, y, flash, 'ail_l', roll > 0 || (sink && !roll) ? 'ail_l.dn' : roll < 0 ? 'ail_l.up' : null);
   show(hero, parts, bank, x, y, flash, 'ail_r', roll < 0 || (sink && !roll) ? 'ail_r.dn' : roll > 0 ? 'ail_r.up' : null);

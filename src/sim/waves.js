@@ -310,6 +310,15 @@ const WAVES = {
   giant() {
     return this._callGiant();
   },
+  postman() {
+    this._sendPostman();
+  },
+  crane() {
+    this._raiseCrane();
+  },
+  sleepers() {
+    return [this._hangRoost()];
+  },
   curtain() {
     const craft = rank(7, i => this._enemy('wing', 55 + i * 72, -28 - i * 57, { amp: i % 2 ? 18 : -18, fireAt: 1.35 + i * 0.12, fireRate: 2.65 }));
     return [craft[3], this._enemy('turret', this._berths(1).xs[0], -500, { fireAt: 2.2, fireRate: 2.8 })];
