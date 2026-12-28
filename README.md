@@ -1,13 +1,38 @@
 # 2026: Storm Atlas
 
-**Play now: https://knotenvy.github.io/Knotz2026/**
+[![Storm Atlas: three aircraft over the Pacific under a breaking storm. Play the game.](assets/brand/og-image.png)](https://knotenvy.github.io/Knotz2026/)
 
-An original vertical arcade shooter from Hacktivate Nation Studios, playable in your browser. Choose one of three aircraft and fight through six sectors across two acts, each ending in a flagship battle.
+**[Play free in your browser](https://knotenvy.github.io/Knotz2026/)** · [itch.io game page](https://hacktivatenation.itch.io/2026-storm-atlas) · [Gameplay on X](https://x.com/Hacktivate16708/status/2136970126494929141) · [Storm Atlas on YouTube](https://www.youtube.com/playlist?list=PLEJkVq92W5Lg)
 
-- **Act I / Operation Long Meridian:** the Shallows, the Storm Wall and the Crown.
-- **Act II / Iron Monsoon:** LEVIATHAN in the typhoon, HALCYON above the clouds at SKYFORGE, and THE SOVEREIGN at the edge of space in ZERO MERIDIAN.
+Three aircraft. One flight through the storm. Pick a plane and fly from the reefs of **The Shallows** to **Zero Meridian**, where the last flagship copies your guns. Storm Atlas is a free, original pixel-art arcade shooter from **Hacktivate Nation Studios**, playable with a keyboard, touch or gamepad.
 
-Your arsenal builds as you collect power, escorts, sidewinders and shields. Taking a hit scatters it as salvage you can sweep back up. Graze bullets to charge WAKE, then roll to turn them into score.
+## The run
+
+The tempting part isn't the safe gap. It's the bullet you can *almost* touch. Graze enemy fire to charge **WAKE**, then barrel-roll through the pattern to turn shots into score. Getting hit scatters your upgrades; it's up to you whether that last piece of salvage is worth flying back for.
+
+| Aircraft | What it feels like to fly |
+| --- | --- |
+| **Kestrel** · Nova | The all-rounder. Spread fire covers crowded lanes; Nova clears space when you run out of room. |
+| **Manta** · Barrier | The heavy. Let homing missiles find their marks while layered shields buy you time. |
+| **Wraith** · Storm | Quick and fragile. Line up piercing rail shots to build the chain. |
+
+The current campaign spans **six sectors in two playable acts**. Operation Long Meridian takes you through The Shallows, Storm Wall and The Crown. Iron Monsoon runs from the typhoon through Skyforge to the edge of space. Every sector ends in its own flagship fight.
+
+## Flight gallery
+
+Actual screenshots from the browser game. Select a frame to open the full 1440 × 900 capture.
+
+| | |
+| --- | --- |
+| [![The Shallows: the aircraft leaves the reef with the sector chart beside the playfield.](docs/media/sector1_lagoon.png)](docs/media/sector1_lagoon.png) **01 · The Shallows** | [![The Crown: blue shots cross dark water over the swirling sector marked on the flight chart.](docs/media/sector3_maelstrom.png)](docs/media/sector3_maelstrom.png) **03 · The Crown** |
+| [![Leviathan in the third phase of its typhoon encounter.](docs/media/boss_leviathan_p3.png)](docs/media/boss_leviathan_p3.png) **04 · Leviathan** | [![Skyforge: enemy formations and purple fire fill a crowded lane.](docs/media/sector5_busy.png)](docs/media/sector5_busy.png) **05 · Skyforge** |
+| [![The Halcyon carrier sends a purple laser lattice down the screen.](docs/media/boss_halcyon_p3.png)](docs/media/boss_halcyon_p3.png) **05 · Halcyon** | [![The Sovereign and its reflection face the player at Zero Meridian.](docs/media/sector6_mirrored_sovereign.png)](docs/media/sector6_mirrored_sovereign.png) **06 · Zero Meridian** |
+
+## Watch it move
+
+[![Animated full-power flight in Storm Atlas. Select to watch the mirrored battle clip on X.](docs/media/full-power.gif)](https://x.com/Hacktivate16708/status/2136970126494929141)
+
+**[Watch the mirrored battle on X](https://x.com/Hacktivate16708/status/2136970126494929141)** · **[Gameplay, trailers & behind the build on YouTube](https://www.youtube.com/playlist?list=PLEJkVq92W5Lg)**
 
 ## Controls
 
