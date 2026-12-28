@@ -16,8 +16,8 @@ export const SECTOR_FIVE_BEATS = [
   [23.4, 'flakCorridor'],
   [26.4, 'route'],
   [26.6, 'hush', { lasts: 2.6 }],
-  [29.5, 'fanR', { lead: 'power' }],
-  [31, 'acePair'],
+  [27.8, 'balloonist'],
+  [30.4, 'fanR', { lead: 'power' }],
   [34, 'foundry1', { heavy: ['power', 'power'], bays: ['power', 'signature', 'power'] }],
   [37, 'low', { lead: 'power' }],
   [39.6, 'stoopR', { lead: 'reflector' }],
@@ -88,6 +88,9 @@ export const sectorFive = {
     switch (pattern) {
       case 'puffer':
         this._loosePuffers(drops?.at);
+        break;
+      case 'balloonist':
+        this._floatBalloonist();
         break;
       case 'acePair':
         this._spawnAces(ACE_PAIR, lead);

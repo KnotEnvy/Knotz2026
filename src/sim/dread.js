@@ -18,6 +18,7 @@ export const dread = {
     if (!this.dread) this._ascend();
     this.dread.age += h;
     if (!this.dread.struck && this.dread.age >= STRIKE_AT) this._callDown();
+    this._callHunters(h);
   },
   _ascend() {
     const p = this.player, first = !this._risen;

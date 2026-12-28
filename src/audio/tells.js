@@ -128,9 +128,9 @@ export class Tells {
   }
   watch(game, s) {
     for (const mark of game.tells ?? [])
-      if (!(mark.age < 0) && !this.marks.has(mark)) {
+      if (!(mark.age < 0) && mark.kind !== 'heron' && !this.marks.has(mark)) {
         this.marks.add(mark);
-        this.say(mark.dy < 0 ? 'alert.climb' : mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x);
+        this.say(mark.dy < 0 ? 'alert.behind' : mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x);
       }
     if (MIDBOSS[s.stage]) for (const e of game.enemies ?? []) if (e.type === 'mini' && !e.dead) this.mini(e, s.stage);
     const boss = s.boss ? game.boss : null;

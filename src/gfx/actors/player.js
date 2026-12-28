@@ -1,8 +1,9 @@
 import { art } from '../core/atlas.js';
-import { FLIP, LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
+import { FLIP, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
 import { octant } from '../core/math.js';
 import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
+import { airframe, leads, sense } from './airframe.js';
 import { drawEscorts } from './escorts.js';
 
 const kit = name => ({
@@ -103,21 +104,12 @@ actor('player', (p, view) => {
     hero.whole(flame, flame.at(time + dx), x + dx, y + dy + throttle);
   }
   drawEscorts(p, view, x, y, blink);
-  const heft = view.game._heft(), kick = p.firePulse > 0.7 && !view.reduced && p.roll <= 0 ? Math.min(2, heft) : 0;
-  hero.sprite(
-    craft,
-    frame,
-    x,
-    y + kick,
-    LIT,
-    view.dusk || WHITE,
-    p.roll > 0 ? rgba(156, 246, 236, 110) : roll.glint > 0 && !view.reduced ? rgba(230, 246, 255, 190) : blink ? BLINK : 0,
-  );
-  hero.frame(craft, craft.glow[frame], x, y + kick);
+  const heft = view.game._heft(), kick = (p.firePulse > 0.7 && !view.reduced && p.roll <= 0 ? Math.min(2, heft) : 0) + sense(p, view).bob;
+  airframe(p, view, craft, frame, x, y + kick, p.roll > 0 ? rgba(156, 246, 236, 110) : roll.glint > 0 && !view.reduced ? rgba(230, 246, 255, 190) : blink ? BLINK : 0);
   if (p.firePulse > 0.4 && p.roll <= 0)
     for (const name of p.shipId === 'kestrel' && p.level > 4 ? FAN : GUNS) {
       const [dx, dy] = craft.point(name, frame);
-      hero.whole(muzzle, p.firePulse > 0.7 ? 0 : 1, x + dx, y + dy);
+      hero.whole(muzzle, p.firePulse > 0.7 && leads(name) ? 0 : 1, x + dx, y + dy);
       if (heft > 1 && p.firePulse > 0.7) {
         const flick = FLICK.glow[FLICK.tag(heft > 2 ? 'three' : 'two')[0] + (Math.floor(time * 30) & 1)];
         hero.frame(FLICK, flick, x + dx + 4, y + dy);

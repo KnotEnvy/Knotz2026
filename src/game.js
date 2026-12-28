@@ -16,6 +16,7 @@ import { collisions } from './sim/collisions.js';
 import { hits } from './sim/hits.js';
 import { defence } from './sim/defence.js';
 import { kills } from './sim/kills.js';
+import { fates } from './sim/fates.js';
 import { enemies } from './sim/enemies.js';
 import { threat } from './sim/threat.js';
 import { stages, STAGE_BEATS } from './sim/stages.js';
@@ -43,6 +44,9 @@ import { boats } from './sim/boats.js';
 import { strays } from './sim/strays.js';
 import { herons } from './sim/herons.js';
 import { giants } from './sim/giant.js';
+import { hunters } from './sim/hunters.js';
+import { castOne } from './sim/cast-one.js';
+import { castTwo } from './sim/cast-two.js';
 import { tally } from './sim/tally.js';
 
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
@@ -82,6 +86,7 @@ Object.assign(
   hits,
   defence,
   kills,
+  fates,
   enemies,
   threat,
   stages,
@@ -109,5 +114,8 @@ Object.assign(
   strays,
   herons,
   giants,
+  hunters,
+  castOne,
+  castTwo,
   tally,
 );

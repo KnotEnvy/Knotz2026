@@ -115,6 +115,7 @@ export class AudioEngine {
       ...placeFiles(flying ? stage : 1, this.near),
       ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank((!this.near || this.guest) && MIDBOSS[stage])] : []),
       ...(flying && this.charged ? bank('dread') : []),
+      ...(flying ? bank('wings') : []),
       ...(flying && !this.near ? bank('field-' + stage) : []),
       ...(!flying || stage < 3 ? ['sfx-gull'] : []),
       ...(this.near || !flying ? ['sfx-boss'] : []),
