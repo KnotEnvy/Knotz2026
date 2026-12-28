@@ -8,7 +8,7 @@ import { SALUTE, inKey } from './wings.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
   MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'tug', 'balloonist', 'copycat']);
-const GUN_RATES = { nose: 0.8, back: 0.9, waist: 1.08, tail: 1.25 };
+const GUN_RATES = { bay: 0.68, nose: 0.8, back: 0.9, waist: 1.08, tail: 1.25 };
 const LIDS = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const SINKS = new Set(['turret', 'fireboat', 'periscope', 'tug']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -8, rate: 0.72 } };
