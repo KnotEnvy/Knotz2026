@@ -24,7 +24,7 @@ export const GIANT_TYPES = {
   giantPart: { update: '_updateGiantPart', hurt: '_hurtGiant', fall: '_fellGiantPart', stays: true },
   giantWreck: { update: '_updateGiantWreck', stays: true },
 };
-export const GIANT_SPECS = { giant: [900, 34, 0, 4000], giantPart: [200, 14, 0, 300], giantWreck: [1, 34, 0, 0] };
+export const GIANT_SPECS = { giant: [900, 34, 0, 10000], giantPart: [200, 14, 0, 300], giantWreck: [1, 34, 0, 0] };
 
 export const giants = {
   _callGiant() {
