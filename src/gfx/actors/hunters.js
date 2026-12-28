@@ -11,6 +11,7 @@ const LIFT = 16, REACH = 7, GLANCE = 0.46, SWING = 12, SHUDDER = 0.5, CRAWL = 0.
 const WINGS = [['arc_l0', 'arc_l1', 'arc_l2', 'eye_l'], ['arc_r0', 'arc_r1', 'arc_r2', 'eye_r']], EYES = ['eye_l', 'eye_r'];
 const packs = new WeakMap();
 const STRIKE = art('fx/strike'), PALE = rgba(200, 228, 255);
+const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]], NIGHT = new Set([4, 6]), RIM = rgba(70, 150, 240);
 const SEIZED = 0.5, BEAT = 0.07, PACE = 1.5, SEATS = [[-9, 3, 2], [9, 3, 6], [-5, -4, 4], [5, -4, 4], [0, 8, 0], [0, -9, 4], [-7, 8, 1], [7, 8, 7]];
 const shown = new Map();
 
@@ -46,6 +47,15 @@ actor('hunter', (e, view) => {
   const state = flight(e, view, s.angle), frame = leaning(HUNTER, s.angle, state), shaking = s.shock > 0;
   const x = view.px(e.x) + (shaking ? (Math.floor(time * 30) & 1 ? 1 : -1) : 0), y = view.px(e.y);
   if (view.sector.sea) view.sea.shadow(HUNTER, frame, x, y, LIFT);
+  if (NIGHT.has(game.stage)) {
+    const beat = 0.75 + 0.25 * Math.sin(time * 6 + e.id * 2);
+    view.light.add(x, y, 74, '#6fb4ff', 1.1 * beat);
+    view.light.add(x, y, 36, '#a8d8ff', 0.9 * beat);
+    for (const [dx, dy] of view.sector.airless ? AROUND : []) {
+      view.air.sprite(HUNTER, frame, x + dx * 2, y + dy * 2, SILHOUETTE, rgba(38, 92, 190, 190 * beat));
+      view.air.sprite(HUNTER, frame, x + dx, y + dy, SILHOUETTE, RIM);
+    }
+  }
   put(view.air, HUNTER, frame, x, y, s.wrath && s.shock > -0.07 ? struck(1) : hot(e));
   if (s.wrath) s.shock -= dt;
   view.light.add(x, y, s.wrath ? 46 : 30, '#8fd0ff', s.wrath ? 0.8 : 0.5);
