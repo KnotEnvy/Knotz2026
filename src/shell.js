@@ -128,7 +128,7 @@ export class Shell {
     const { screen, game, flight, renderer } = this;
     const atlas = renderer.atlas;
     if (screen === 'play' && !flight.card && !flight.outro && atlas.key) {
-      const key = `${game.stage}|${game._transition > 0 ? 1 : 0}|${game.boss ? 1 : 0}|${game.practiceStage ? 1 : 0}|${flight.paged ? 1 : 0}`;
+      const key = `${game.stage}|${game._transition > 0 ? 1 : 0}|${game.boss ? 1 : 0}|${game.practiceStage ? 1 : 0}`;
       if (key === this._stockKey) {
         atlas.step();
         return;

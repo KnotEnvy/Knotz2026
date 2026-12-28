@@ -70,7 +70,6 @@ export class Readout {
       hurtFor: 0,
       hull: 0,
       lives: 0,
-      unsaved: 0,
       batch: null,
       since: null,
       signal: '',
@@ -84,7 +83,6 @@ export class Readout {
     try {
       localStorage.setItem(BEST, String(this.best));
     } catch {}
-    this.unsaved = 0;
   }
 
   teach(key, ...rest) {

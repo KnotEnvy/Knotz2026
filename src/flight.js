@@ -13,6 +13,7 @@ export class Flight {
     this.shell = shell;
     this.readout = new Readout();
     this.card = this.outro = null;
+    this.paged = false;
   }
 
   launch({ ship, drill = 0, firing = false, card = false }) {
@@ -22,6 +23,7 @@ export class Flight {
     this.readout.reset();
     this.drill = Math.max(0, Math.min(career.bossSeen, drill));
     this.outro = this.result = null;
+    this.paged = false;
     if (game.mode !== 'title') game.reset();
     game.selectShip(ship);
     if (this.drill) game.startDrill(this.drill);
@@ -43,7 +45,6 @@ export class Flight {
     const { game } = this.shell, stage = this.card?.stage ?? game.stage, sector = 'sector' + stage, soon = [], later = [],
       last = stage === STAGES.length || game.practiceStage;
     if (this.card) return [['route'], ['play', sector], later];
-    if (this.paged && !paused && !last) return [['act'], ['play', 'route'], ['sector' + (stage + 1)]];
     if (!last) {
       later.push('sector' + (stage + 1));
       (game._transition > 0 ? soon : later).push('route', ...(stage + 1 === ACT_TWO_STAGE ? ['act'] : []));
@@ -157,6 +158,7 @@ export class Flight {
     if (game.boss && !game.practiceStage && markEncounter(career, game.stage)) saveProgress(career);
     if (game.stage !== stage && game.mode === 'playing') {
       this.card = { stage: game.stage, age: 0 };
+      this.paged = false;
       this.lesson = null;
       if (markArrival(career, game.stage)) saveProgress(career);
       this.shell.sweep();

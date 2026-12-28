@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 import { Game } from '../src/game.js';
+import { Flight } from '../src/flight.js';
+import { ACT_PAGE } from '../src/gfx/transitions.js';
 import { art, Atlas } from '../src/gfx/core/atlas.js';
 import { Layer } from '../src/gfx/core/batch.js';
 import { fieldArt, Renderer } from '../src/gfx/renderer.js';
@@ -177,4 +179,115 @@ test('the pictures with a height in place of their alpha keep their colours on a
     }
     assert.ok(worst <= 8, name + ' loses ' + worst + ' of 255');
   }
+});
+
+test('flight atlas stock never overlaps adjacent sectors and never evicts active sector across Act II page or pause', async () => {
+  const game = new Game({ seed: 11 });
+  game.selectShip('kestrel');
+  game.update(0, {});
+  game.update(0, { start: true });
+  game.takeOff();
+  const shell = { game, layout: { field: {}, leaf: {} }, settings: {}, career: { ships: {}, bossSeen: 0 } };
+  const flight = new Flight(shell);
+
+  for (let stage = 1; stage <= 6; stage++) {
+    for (const transition of [0, 3]) {
+      for (const paused of [false, true]) {
+        for (const paged of [false, true]) {
+          game.stage = stage;
+          game._transition = transition;
+          game.practiceStage = 0;
+          flight.card = null;
+          flight.paged = paged;
+          const [now, soon, later] = flight.stock(paused);
+          const resident = new Set(['base', ...now, ...soon]);
+          for (const group of fieldArt(stage)) assert.ok(resident.has(group), `stage ${stage} missing ${group}`);
+          const sectors = [...resident].filter(name => name.startsWith('sector'));
+          assert.deepEqual(sectors, ['sector' + stage], `stage ${stage} resident sectors overlap: ${sectors}`);
+          if (stage < 6) assert.ok(later.includes('sector' + (stage + 1)), `stage ${stage} should prefetch next sector`);
+        }
+      }
+    }
+  }
+
+  // Simulate Sector 3 actBreak -> actPage -> pause/resume -> Sector 4 card -> Sector 4 airborne with fake Atlas
+  const groups = Object.fromEntries(
+    ['base', 'play', 'route', 'act', 'title', 'sector3', 'sector4', 'sector5'].map((name, i) => [name, [i, [name + '.png']]]),
+  );
+  const { atlas, settle } = fake(groups);
+  const pages = [];
+  let drawn = 0;
+  const renderer = {
+    atlas,
+    ready: names => atlas.has(names),
+    page: (_fn, need = ['base']) => {
+      pages.push(need);
+      return atlas.has(need);
+    },
+    draw: () => {
+      drawn++;
+      return true;
+    },
+  };
+  const controls = {
+    tapped: () => false,
+    read: () => ({}),
+    clear() {},
+    shots: new Set(),
+  };
+  const fullShell = {
+    game,
+    renderer,
+    controls,
+    audio: { update() {}, stamped() {} },
+    settings: { autoFire: false, reducedEffects: false },
+    career: { ships: {}, bossSeen: 0, farthestStage: 3 },
+    layout: { field: { coarse: false }, leaf: { left: 0, right: 0, top: 0 } },
+    hand: 'keys',
+    sweep() {},
+  };
+  const live = new Flight(fullShell);
+  const sync = paused => {
+    const [now, soon, later] = live.stock(paused);
+    atlas.keep(['base', ...now], soon, later);
+  };
+
+  game.stage = 3;
+  game.boss = null;
+  game.enemies = [];
+  game._transition = ACT_PAGE - 0.1;
+  sync(false);
+  await settle();
+  assert.ok(atlas.has(['base', 'play', 'sector3', 'route', 'act']));
+  assert.ok(!atlas.has(['sector4']), 'sector4 must not upload while sector3 is resident');
+
+  // Step on actPage, then pause and resume while on actPage
+  live.frame(1 / 60, 1 / 60);
+  assert.equal(live.paged, true);
+  assert.equal(live.card, null, 'must not fall back to hold/card on actPage');
+  sync(true);
+  await settle();
+  assert.ok(atlas.has(fieldArt(3)), 'pausing on actPage must keep sector3 loaded');
+  sync(false);
+  await settle();
+  live.frame(1 / 60, 1 / 60);
+  assert.equal(live.card, null, 'resuming on actPage must not softlock');
+
+  // Cross into Sector 4 -> route card -> release sector3 & act before landing sector4 -> airborne Sector 4
+  game._transition = 1 / 120;
+  live.frame(1 / 60, 1 / 60);
+  assert.equal(game.stage, 4);
+  assert.equal(live.paged, false);
+  assert.equal(live.card?.stage, 4);
+  sync(false);
+  assert.ok(!atlas.has(['sector3']) && !atlas.has(['act']), 'sector3 and act must release on Sector 4 card');
+  await settle();
+  assert.ok(atlas.has(fieldArt(4)), 'sector4 must finish loading during route card');
+  live.card.age = 10;
+  live.frame(1 / 60, 1 / 60);
+  assert.equal(live.card, null);
+  sync(false);
+  const before = drawn;
+  live.frame(1 / 60, 1 / 60);
+  assert.ok(drawn > before, 'Sector 4 must draw airborne frames without stalling');
 });
