@@ -9,7 +9,8 @@ CENTRE = (26.5, 27)
 HEADING = 180
 BARREL = [(-1, 0), (-.82, .62), (-.34, 1), (.34, 1), (.82, .62), (1, 0), (.62, -.45), (-.62, -.45)]
 NACELLE_X = 11.6
-SLICES = {"gun_dorsal": (26, 30), "gun_nose": (26, 51), "nozzle_l": (14, 15), "nozzle_r": (38, 15)}
+SLICES = {"gun_dorsal": (26, 30), "gun_nose": (26, 51), "nozzle_l": (14, 15), "nozzle_r": (38, 15),
+          "lamp_l": (3, 23), "lamp_r": (49, 23), "seat_top": (25, 35), "seat_bow": (25, 45)}
 
 GLAZING = ["554443321",
            "3cC2cN2n1",
