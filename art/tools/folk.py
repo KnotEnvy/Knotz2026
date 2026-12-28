@@ -7,6 +7,7 @@ import palette
 from palette import ART
 
 W, H, FOOT = 13, 12, (6, 11)
+REACH = {1: 4}
 SKIN, ARM = ("pearl", 3), ("pearl", 5)
 
 STAND = """
@@ -317,6 +318,30 @@ ajjj.
 .t.t.
 ..^.."""),
 )
+BOY = dict(
+    stand="""
+.hhh.
+..f..
+.jjj.
+.jjj.
+.t.t.
+..^..""",
+    hail="""
+.......hhh
+...n..a...
+...f.a....
+..jjja....
+..jjj.....
+.t.t......
+..^.......""",
+    sweep="""
+...n......
+...f......
+..jjjaahhh
+..jjj.....
+.t.t......
+..^.......""",
+)
 SIT = ("""
 ..h..
 ..f..
@@ -580,14 +605,15 @@ YYYYY
 )
 
 
-def cut(text, ink):
+def cut(text, ink, reach=0):
+    """reach: columns added on each side, for a sheet whose people lean out further than the others."""
     lines = text.strip("\n").splitlines()
     anchor, top = lines.pop().index("^"), H - len(lines) + 1
-    art, glow = np.zeros((H, W, 4), np.uint8), np.zeros((H, W, 4), np.uint8)
+    art, glow = np.zeros((H, W + reach * 2, 4), np.uint8), np.zeros((H, W + reach * 2, 4), np.uint8)
     for r, line in enumerate(lines):
         for q, mark in enumerate(line):
             if mark != ".":
-                (glow if mark.isupper() else art)[top + r - 1, FOOT[0] - anchor + q] = (*palette.rgb(*ink[mark]), 255)
+                (glow if mark.isupper() else art)[top + r - 1, FOOT[0] + reach - anchor + q] = (*palette.rgb(*ink[mark]), 255)
     return art, glow
 
 
@@ -615,7 +641,9 @@ SHEETS = {
     1: {
         "fisher": (clothes(("ochre", 4), ("cobalt", 2), r=("ochre", 3)), person(idle=[(ROD[0], 2800), (ROD[1], 500)])),
         "keeper": (clothes(("ivory", 5), ("slate", 2), ("slate", 3)), person(warn=[(a, 200) for a in ALARM])),
-        "boy": (clothes(("timber", 1), ("scarlet", 2), legs=("slate", 2)), child()),
+        "boy": (clothes(("ivory", 5), ("scarlet", 2), legs=("slate", 2), n=("timber", 1)),
+                child(idle=[(BOY["stand"], 1300), (BOY["hail"], 130), (BOY["sweep"], 130), (BOY["hail"], 130), (BOY["sweep"], 130)],
+                      near=[(BOY["hail"], 110), (BOY["sweep"], 110)])),
         "dog": (dict(d=("steel", 1), e=("timber", 3), n=("steel", 0)), BARKS),
     },
     2: {
@@ -669,17 +697,18 @@ SHEETS = {
 
 
 def sheet(number):
-    frames, lights, durations, tags, colours = [], [], [], [], {}
+    frames, lights, durations, tags, colours, reach = [], [], [], [], {}, REACH.get(number, 0)
     for kind, (ink, modes) in SHEETS[number].items():
         colours |= {f"{ramp} {step}": palette.rgb(ramp, step) for ramp, step in ink.values()}
         for mode, poses in modes.items():
             tags.append((f"{kind}.{mode}", len(frames), len(frames) + len(poses) - 1))
             for pose, ms in poses:
-                art, glow = cut(pose, ink)
+                art, glow = cut(pose, ink, reach)
                 frames.append(art)
                 lights.append(glow)
                 durations.append(ms)
-    aseio.write(ART / f"world/folk{number}.aseprite", (W, H), [("art", frames), ("glow", lights)], durations, tags, [("pivot", [(0, *FOOT)])], list(colours.items()))
+    aseio.write(ART / f"world/folk{number}.aseprite", (W + reach * 2, H), [("art", frames), ("glow", lights)], durations, tags, [("pivot", [(0, FOOT[0] + reach, FOOT[1])])],
+                list(colours.items()))
 
 
 JOBS = {f"world/folk{n}": (lambda n=n: sheet(n)) for n in SHEETS}

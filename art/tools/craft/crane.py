@@ -1,4 +1,4 @@
-"""THE CRANE-MAN: a round harbour-yellow cab on a steel plinth with the man in his red cap at the window, asleep, heaving, working his two levers, both hands in the air;
+"""THE CRANE-MAN: a round harbour-yellow cab on a steel plinth with the man in his red cap at the window, asleep, heaving, working his two levers and hailing his crate with a glove flung clear of the cab, both hands in the air;
 a long thin lattice jib, worn and rusty, in thirty-three steps from straight left to straight up; a steel link of its chain; and his container, number 07, whole, battered, and broken adrift."""
 import math
 
@@ -61,6 +61,7 @@ HEAD = {"left": [".....STTTTS.....",
                  ".....ql0l0q.....",
                  "......qqqq......"]}
 LEVER = ["T", "4", "4", "4", "4", "4"]
+MITT = [".ll.", "llll", "lllk", ".kj."]
 
 
 def turret():
@@ -121,10 +122,17 @@ def cab(mood, beat=0):
         hand(r, 1, 6)
         hand(r, 2, 8)
     elif mood == "work":
-        for x, up in ((2, beat), (13, 1 - beat)):
+        hails = beat == 2
+        for x, up in ((2, beat % 2), (13, 1 - beat % 2)):
             INK.stamp(r, (WINDOW[0] + x, WINDOW[1] + 7 + 2 * up), LEVER[:4 + 2 * (1 - up)])
+            if hails and x < 8:
+                continue
             arm(r, (4 if x < 8 else 10, 11), (x - (x > 8), 9 + 2 * up))
             hand(r, x - (x > 8), 7 + 2 * up)
+        if hails:
+            for dy, key in enumerate("edc"):
+                arm(r, (4, 10 + dy), (-9, 5 + dy), key)
+            INK.stamp(r, (0, WINDOW[1] + 4), MITT)
     else:
         for side in (-1, 1):
             x, top = (1 if side < 0 else 13), -4 + (beat if side < 0 else 1 - beat)
@@ -230,7 +238,7 @@ def adrift(bob=0):
 
 def jobs():
     def house():
-        troupe.save("crane_cab", CAB, [("doze", [cab("doze"), cab("doze", 1)], 1100), ("heave", [cab("heave")], 550), ("work", [cab("work"), cab("work", 1)], 260),
+        troupe.save("crane_cab", CAB, [("doze", [cab("doze"), cab("doze", 1)], 1100), ("heave", [cab("heave")], 550), ("work", [cab("work"), cab("work", 1), cab("work"), cab("work", 2)], 260),
                                        ("up", [cab("up"), cab("up", 1)], 140)], INK)
 
     def boom():

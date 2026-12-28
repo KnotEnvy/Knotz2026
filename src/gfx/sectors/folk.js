@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { WHITE, color } from '../core/batch.js';
+import { LIT, WHITE, color } from '../core/batch.js';
 import { effect } from '../registry.js';
 import { bossWarningProgress } from '../../timeline.js';
 
@@ -11,7 +11,7 @@ const MODES = ['idle', 'near', 'boom', 'joy', 'warn', 'run', 'walk'];
 const CAST = {
   1: {
     fisher: [['fisher', 14, 24]],
-    skiff: [['boy', 10, 18]],
+    skiff: [['boy', 10, 18, { leans: true }]],
     skiff_moored: [['dog', 16, 13]],
     shallows_08w: [['keeper', 112, 200]],
   },
@@ -135,7 +135,8 @@ export function folk(view, host, x, y, layer = view.sea.surface, glow = view.sea
     }
     const frame = sheet.at(clock, tag), lit = sheet.glow?.[frame];
     if (role.tether) for (let k = 1; k < 4; k++) layer.rect(fx + Math.round((role.tether[0] * k) / 4), fy - 4 + Math.round((role.tether[1] * k) / 4), 1, 1, LINE);
-    layer.sprite(sheet, frame, fx, fy, flags, tint);
+    if (role.leans) view.low.sprite(sheet, frame, fx, fy, LIT, tint);
+    else layer.sprite(sheet, frame, fx, fy, flags, tint);
     if (lit) glow.frame(sheet, lit, fx, fy);
     if (role.light) view.light.add(fx + role.light[0], fy + role.light[1], 22, LANTERN, tag === tags.boom ? 0.3 + 0.2 * Math.sin(now * 31) : 0.5);
   }
