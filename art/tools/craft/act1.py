@@ -13,12 +13,14 @@ FLICKER = [120, 90, 90, 90]
 
 
 def turning(craft, name, module):
-    """Sixteen headings level, banked left and banked right; every anchor is carried round with the airframe."""
+    """Sixteen headings level, banked left and banked right, then any further banks the module rolls through; every anchor is carried round
+    with the airframe."""
     mod = importlib.import_module(f"craft.{module}")
-    turns = [(k * 22.5, bank) for bank in navy.BANKS for k in range(16)]
+    rolls = getattr(mod, "ROLLS", ())
+    turns = [(k * 22.5, bank) for bank in navy.BANKS + rolls for k in range(16)]
     slices = [(n, [(i, *navy.project(p, heading, mod.CENTRE, bank=bank)) for i, (heading, bank) in enumerate(turns)])
               for n, p in mod.ANCHORS.items()]
-    craft(module, "enemies", [80] * len(turns), navy.TURNS, HEADINGS, name=name, pivots=slices)
+    craft(module, "enemies", [80] * len(turns), navy.TURNS + ([("roll", 48, len(turns) - 1)] if rolls else []), HEADINGS, name=name, pivots=slices)
 
 
 def states(craft, name, module):
