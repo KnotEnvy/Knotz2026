@@ -1,5 +1,5 @@
 const FRAME = 2;
-export const STOPS = { shield: 3, hit: 7, life: 12, bomb: 6, heavy: 3, capital: 5, phase: 8, flagship: 14 };
+export const STOPS = { shield: 3, wing: 4, hit: 7, life: 12, bomb: 6, heavy: 3, capital: 5, phase: 8, flagship: 14 };
 const KILL_REST = 0.45;
 const HEAVY = new Set(['bomber', 'carrier', 'turret', 'boxBomber', 'satellite', 'foundryBay', 'mirrorEscort', 'fireboat', 'periscope', 'giantPart']);
 const CAPITAL = new Set(['mini', 'hull', 'foundry', 'station', 'giant']);

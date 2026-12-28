@@ -2,7 +2,7 @@ import { ACT_TWO_STAGE } from './constants.js';
 
 const LANE_OPEN = 68, LANE_WARN = 0.8, GATE_BEAT = 1.05, SWEEP_BEAT = 0.84;
 const LAYER_SPEED = 620, LAYER_HEIGHT = 66, LAYER_EDGE = 34, LAYER_HP = 180;
-const LAYS = [null, 'amber', 'rose', 'magenta', 'rose'];
+const LAYS = [null, 'rose', 'rose', 'magenta', 'rose'];
 const across = (from, step) => Array.from({ length: Math.floor((526 - from) / step) + 1 }, (_, i) => from + i * step);
 
 export const lanes = {

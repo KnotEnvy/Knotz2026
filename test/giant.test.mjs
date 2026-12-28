@@ -75,6 +75,18 @@ test('guns follow the pilot, never fire point-blank or while they are below them
   assert.deepEqual([...new Set(shots.map(s => s[2]))], ['rose']);
 });
 
+test('with every gun gone her open bay fires on, in slow fans with room between the shots', () => {
+  const { giant, fly, hangs, parts, down, log } = meet(200, 780), bays = () => said(log, 'giantFire').filter(e => e.value === 'bay').length;
+  hangs();
+  down(parts.filter(e => e.kind !== 'engine').slice(1));
+  fly(2);
+  assert.equal(bays(), 0);
+  down(parts.filter(e => e.kind !== 'engine'));
+  fly(GIANT.bay.first + GIANT.bay.every * 1.5);
+  assert.ok(!giant.dead && bays() === 2, bays() + ' fans');
+  assert.ok(Math.sin(GIANT.bay.step) * 300 > 60);
+});
+
 test('her engines carry her: lost on one side she leans and slides, and without the last one she falls', () => {
   const { giant, fly, hangs, down, of, log } = meet();
   hangs();

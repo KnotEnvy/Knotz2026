@@ -150,6 +150,7 @@ export const escorts = {
   },
   _loseEscorts() {
     const p = this.player;
+    this._hold('wing');
     p.escortSlots.forEach((slot, i) => {
       if (slot.hp <= 0) Object.assign(this._event('escortDown', slot.x, slot.y, --p.escorts), { slot: i, side: slot.side });
     });

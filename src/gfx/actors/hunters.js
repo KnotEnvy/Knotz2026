@@ -4,6 +4,7 @@ import { debris } from '../fx/combat.js';
 import { CYAN } from '../fx/effects.js';
 import { actor, death } from '../registry.js';
 import { hot, put } from './common.js';
+import { HUNTER as HUNT } from '../../sim/hunters.js';
 import { charge, flight, leaning, wound } from './life.js';
 
 const HUNTER = art('enemies/hunter'), ARC = art('fx/dread_arc');
@@ -11,8 +12,8 @@ const LIFT = 16, REACH = 7, GLANCE = 0.46, SWING = 12, SHUDDER = 0.5, CRAWL = 0.
 const WINGS = [['arc_l0', 'arc_l1', 'arc_l2', 'eye_l'], ['arc_r0', 'arc_r1', 'arc_r2', 'eye_r']], EYES = ['eye_l', 'eye_r'];
 const packs = new WeakMap();
 const STRIKE = art('fx/strike'), PALE = rgba(200, 228, 255);
-const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]], NIGHT = new Set([4, 6]), RIM = rgba(70, 150, 240);
-const SEIZED = 0.5, BEAT = 0.07, PACE = 1.5, SEATS = [[-9, 3, 2], [9, 3, 6], [-5, -4, 4], [5, -4, 4], [0, 8, 0], [0, -9, 4], [-7, 8, 1], [7, 8, 7]];
+const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]], NIGHT = [0, 0, 0, 0, 1, 0.6, 1], RIM = rgba(70, 150, 240);
+const SEIZED = 0.5, BEAT = 0.07, PACE = 1.5, WARN = HUNT.warn, SEATS = [[-9, 3, 2], [9, 3, 6], [-5, -4, 4], [5, -4, 4], [0, 8, 0], [0, -9, 4], [-7, 8, 1], [7, 8, 7]];
 const shown = new Map();
 
 const nearer = (from, to, most) => from + Math.max(-most, Math.min(most, Math.atan2(Math.sin(to - from), Math.cos(to - from))));
@@ -31,9 +32,16 @@ function eyes(view, frame, x, y, size) {
   }
 }
 
+function ahead(e, view, k) {
+  const x = view.px(e.x) - e.side * Math.round(26 * k), y = Math.round(500 - 560 * k * k), frame = HUNTER.dir(0);
+  if (view.sector.sea) view.sea.shadow(HUNTER, frame, x, y, 0);
+  view.sky?.shadow(HUNTER, frame, x, y, 30);
+  view.light.add(x, 446, 60, '#6fb4ff', 0.9 * k);
+}
+
 actor('hunter', (e, view) => {
-  if (e.state === 'stalk') return;
   const { game, dt, time } = view, p = game.player, t = e.age - e.since, mate = game._pack(e);
+  if (e.state === 'stalk') return ahead(e, view, t / WARN);
   let s = packs.get(e);
   if (!s) packs.set(e, (s = { angle: e.aim + Math.PI / 2, paired: !!mate, shock: 0, wrath: false }));
   if (s.paired && !mate && e.state === 'circle') s.shock = SHUDDER;
@@ -47,8 +55,8 @@ actor('hunter', (e, view) => {
   const state = flight(e, view, s.angle), frame = leaning(HUNTER, s.angle, state), shaking = s.shock > 0;
   const x = view.px(e.x) + (shaking ? (Math.floor(time * 30) & 1 ? 1 : -1) : 0), y = view.px(e.y);
   if (view.sector.sea) view.sea.shadow(HUNTER, frame, x, y, LIFT);
-  if (NIGHT.has(game.stage)) {
-    const beat = 0.75 + 0.25 * Math.sin(time * 6 + e.id * 2);
+  if (NIGHT[game.stage]) {
+    const beat = NIGHT[game.stage] * (0.75 + 0.25 * Math.sin(time * 6 + e.id * 2));
     view.light.add(x, y, 74, '#6fb4ff', 1.1 * beat);
     view.light.add(x, y, 36, '#a8d8ff', 0.9 * beat);
     for (const [dx, dy] of view.sector.airless ? AROUND : []) {

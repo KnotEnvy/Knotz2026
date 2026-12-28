@@ -1,7 +1,7 @@
 import { ACT_TWO_STAGE } from './constants.js';
 
 export const HUNTER = {
-  first: 13, again: 42, early: 6, clear: 19, crowd: 8, warn: 1.5, from: 960, flank: 216, top: 196, rise: 1.25,
+  first: 13, again: 42, early: 6, clear: 19, crowd: 8, eager: { first: 7, clear: 15, crowd: 14 }, warn: 1.5, from: 960, flank: 216, top: 196, rise: 1.25,
   round: [172, 58], spin: 0.95, stays: 13, opens: 0.7, every: 1.7, alone: 0.6, rounds: 6, gap: 0.07, jaw: 0.1, shot: 285, leave: 420, medals: 5, par: 30,
 };
 const LARGE = new Set(['hull', 'foundry', 'station', 'periscope', 'satellite', 'heron', 'giant']);
@@ -13,9 +13,11 @@ export const hunters = {
   _callHunters(h) {
     const H = HUNTER, { dread } = this;
     if (this.stage < ACT_TWO_STAGE || !dread.struck || this._transition > 0 || this.boss) return;
-    dread.hunt = (dread.hunt ?? H.first) - h;
-    if (dread.hunt > 0 || !this._skyIsOpen()) return;
+    const eager = dread.first && !dread.called;
+    dread.hunt = (dread.hunt ?? (eager ? H.eager : H).first) - h;
+    if (dread.hunt > 0 || !this._skyIsOpen(eager)) return;
     dread.hunt = H.again;
+    dread.called = true;
     const hp = HUNTER_SPECS.hunter[0] * this._mettle(H.par) * this._actTwoScale('hunter');
     for (const side of [-1, 1]) {
       this._tell(270 + side * H.flank, 874, 0, -1, H.warn + 0.3);
@@ -23,9 +25,9 @@ export const hunters = {
     }
     this._event('hunters', 270, 874, 'call');
   },
-  _skyIsOpen() {
-    const H = HUNTER, t = this.stageTime, crowd = this.enemies.filter(e => !e.dead);
-    return t > H.early && t < this.stageGoal[this.stage] - H.clear && crowd.length <= H.crowd && !this.hazards.length && !crowd.some(e => LARGE.has(e.type));
+  _skyIsOpen(eager) {
+    const H = HUNTER, { clear, crowd: most } = eager ? H.eager : H, t = this.stageTime, crowd = this.enemies.filter(e => !e.dead);
+    return t > H.early && t < this.stageGoal[this.stage] - clear && crowd.length <= most && (eager || !(this.hazards.length || crowd.some(e => LARGE.has(e.type))));
   },
   _updateHunter(e, h, p) {
     const H = HUNTER, t = e.age - e.since, { x, y } = e;
