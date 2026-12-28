@@ -166,7 +166,7 @@ export const sectorSix = {
       const from = r % 2 ? 27 : 14, stud = this._range(0, 5) | 0;
       return { drops: Array.from({ length: Math.floor((526 - from) / 27) + 1 }, (_, k) => ({ x: from + k * 27, kind: (k + stud) % every ? 'shard' : 'void' })) };
     });
-    this._callLayers(curtain, { beat: SHARD_ROWS / speed, side: this.player.x < 270 ? 1 : -1, speed });
+    this._callLayers(curtain, { beat: SHARD_ROWS / (speed * this._haste()), side: this.player.x < 270 ? 1 : -1, speed });
     this.events.push({ type: 'shardCurtain', x: 270, y: 0, value: rows, speed });
   },
   _spawnStation(drops) {

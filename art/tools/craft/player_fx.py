@@ -473,47 +473,28 @@ MUZZLES = {
 """]),
 }
 
-CORE = (9, 9, [140, 90, 90, 140], ["""
-..NNNNN..
-.NNIIINN.
-NNINNNINN
-NINNINNIN
-NINIIININ
-NINNINNIN
-NNINNNINN
-.NNIIINN.
-..NNNNN..
-""", """
-..NNNNN..
-.NN444NN.
-NN4NNN4NN
-N4NN3NN4N
-N4N3I3N4N
-N4NN3NN4N
-NN4NNN4NN
-.NN444NN.
-..NNNNN..
-""", """
-..NNNNN..
-.NN333NN.
-NN3NNN3NN
-N3NNNNN3N
-N3NNINN3N
-N3NNNNN3N
-NN3NNN3NN
-.NN333NN.
-..NNNNN..
-""", """
-..NNNNN..
-.NN444NN.
-NN4NNN4NN
-N4NN3NN4N
-N4N3I3N4N
-N4NN3NN4N
-NN4NNN4NN
-.NN444NN.
-..NNNNN..
-"""])
+HULLS = {"kestrel": (11, 21, (3, 1, 1)), "manta": (15, 23, (5, 3, 2, 1, 1)), "wraith": (9, 19, (3, 1, 1))}
+PULSE = [("I", ".I.", "III", 140), ("4", ".3.", "3I3", 90), ("3", "...", ".I.", 90), ("4", ".3.", "3I3", 140)]
+
+
+def hull(w, h, inset, ring, arm="...", bar="...", rim="N"):
+    """The fuselage that shots must hit: a bright outline with a dark rim and a small cross while danger is near, a panel line otherwise."""
+    art = [["."] * (w + 2) for _ in range(h + 2)]
+    span = [inset[min(y, h - 1 - y)] if min(y, h - 1 - y) < len(inset) else 0 for y in range(h)]
+    body = {(x, y) for y in range(h) for x in range(span[y], w - span[y])}
+    edge = {(x, y) for x, y in body if any((x + i, y + j) not in body for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    for x, y in edge:
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                if (x + i, y + j) not in body:
+                    art[y + j + 1][x + i + 1] = rim
+    for x, y in edge:
+        art[y + 1][x + 1] = ring
+    for j, row in enumerate((arm, bar, arm)):
+        for i, c in enumerate(row):
+            if c != ".":
+                art[h // 2 + j][w // 2 + i] = c
+    return "\n".join("".join(row) for row in art)
 
 
 def centred(rows, legend, pal, w, h):
@@ -549,10 +530,14 @@ def build():
         out.append(s)
     for craft, (w, h, pivot, frames) in MUZZLES.items():
         out.append(glowing("fx", f"{craft}_muzzle", w, h, frames, [33, 33], "flash", COLD, pal, pivot))
-    w, h, ms, frames = CORE
+    w, h = (max(size[k] for size in HULLS.values()) + 2 for k in (0, 1))
     core = Sheet("fx", "hit_core", w, h, pal)
-    for rows, t in zip(frames, ms):
-        core.frame({"art": centred(rows, COLD, pal, w, h)}, t)
-    core.tag("pulse", 0, len(frames) - 1)
+    for n, (craft, size) in enumerate(HULLS.items()):
+        for rows, t in [(hull(*size, *look), t) for *look, t in PULSE] + [(hull(*size, "n", rim="."), 100)]:
+            art = stamp(rows, COLD, pal)
+            core.frame({"art": put(blank(w, h), art, (w - art.shape[1]) // 2, (h - art.shape[0]) // 2)}, t)
+        first = n * (len(PULSE) + 1)
+        core.tag(craft, first, first + len(PULSE) - 1)
+        core.tag(craft + "_calm", first + len(PULSE), first + len(PULSE))
     out.append(core)
     return out

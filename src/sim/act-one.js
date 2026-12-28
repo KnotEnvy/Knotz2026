@@ -98,13 +98,13 @@ export const ACT_ONE_LANES = [
   [[20, 380], [43, 180], [57.5, 360]],
 ];
 export const ACT_ONE_HP = {
-  scout: [18, 36, 60],
-  wing: [26, 50, 84],
-  ace: [50, 85, 150],
-  bomber: [85, 250, 600],
-  turret: [115, 420, 760],
-  carrier: [150, 650, 1100],
-  mini: [450, 2000, 3200],
+  scout: [26, 56, 98],
+  wing: [44, 94, 160],
+  ace: [85, 165, 290],
+  bomber: [240, 640, 1400],
+  turret: [150, 540, 1000],
+  carrier: [340, 1150, 2000],
+  mini: [540, 2300, 3700],
 };
 const HOVER = 0.06;
 const ACT_ONE_STAGE_PACE = [0, 1.15, 1.1, 1];

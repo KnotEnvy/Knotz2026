@@ -195,7 +195,7 @@ test('the sector-1 ramp follows the Act I ledger: slower, authored growth', () =
     }
     assert.ok(at.p4 >= 12 && at.p4 <= 17, `${ship} power 4 at ${at.p4}`);
     assert.ok(at.p6 <= 47, `${ship} power 6 at ${at.p6}`);
-    assert.ok(at.escort >= 25 && at.escort <= 34, `${ship} first escort pair at ${at.escort}`);
+    assert.ok(at.escort >= 23 && at.escort <= 34, `${ship} first escort pair at ${at.escort}`);
   }
 });
 

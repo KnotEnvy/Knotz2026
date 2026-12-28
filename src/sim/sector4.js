@@ -154,7 +154,7 @@ export const sectorFour = {
       const speed = this._vel(205), dist = Math.hypot(p.x - x, p.y - y),
         shell = this._bullet(x, y, Math.atan2(p.y - y, p.x - x), speed, 'amber', 7);
       if (shell) {
-        shell.fuse = Math.max(0.45, (dist - 130) / speed);
+        shell.fuse = Math.max(0.45, (dist - 130) / (speed * this._haste()));
         shell.burst = { count: 10 + Math.round(5 * v), speed: 125, kind: 'amber', r: 4.4, offset: e.seed * 6 };
       }
       e.fireRate = 2.3 * pace;
