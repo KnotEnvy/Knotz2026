@@ -89,25 +89,6 @@ def crane():
     save("crane_crate", [("whole", [crate(0)]), ("hurt", [crate(1)])])
 
 
-def boat(turn, mood="tow"):
-    s = Sheet((44, 44), turn)
-    s.poly([(0, -19), (7, -13), (9, 0), (8, 15), (-8, 15), (-9, 0), (-7, -13)], RED).poly([(0, -14), (5, -9), (6, 12), (-6, 12), (-5, -9)], WOOD).box(0, -2, 9, 9, BONE).disc(0, 7, 3, IRON)
-    return s if mood == "empty" else s.disc(0, -3, 3, SKIN).box(0, -5, 5, 2, BLUE)
-
-
-def tug():
-    ring = [i * math.pi / 8 for i in range(16)]
-    save("tug", [("dir", [boat(a) for a in ring]), ("empty", [boat(a, "empty") for a in ring])])
-    save("tug_captain", [("jump", [Sheet((18, 18), i * 1.57).disc(0, -3, 3, SKIN).line([(-6, -6), (0, 1), (6, -6)], BLUE, 2).line([(-4, 7), (0, 1), (4, 7)], BLUE, 2) for i in range(4)]), ("whistle", [Sheet((18, 18)).disc(0, -6 + i, 2 + i, BONE, rim=None) for i in range(3)])])
-    def duck(mood, beat):
-        s = Sheet((22, 22)).disc(0, beat, 7, ("brass", 4) if mood != "lit" else FIRE).disc(0, beat, 3, IRON)
-        for a in range(6):
-            s.disc(8 * math.cos(a * 1.047), beat + 8 * math.sin(a * 1.047), 1, IRON)
-        return s if mood == "follow" else s.disc(-2, beat - 1, 1, BONE, rim=None).disc(3, beat - 1, 1, BONE, rim=None)
-    save("duckling", [(m, [duck(m, 0), duck(m, 1)]) for m in ("follow", "lost", "lit")])
-    save("line_monsoon", [("knot", [Sheet((4, 4)).disc(0, 0, 1, SHADE, rim=None)])])
-
-
 def chrome(turn=0, squash=1.0, mood="copy", beat=0):
     s = Sheet((44, 44), turn)
     s.poly([(0, 19), (5 * squash, 6), (19 * squash, -5), (18 * squash, -11), (5 * squash, -9), (7 * squash, -17), (-7 * squash, -17), (-5 * squash, -9), (-18 * squash, -11), (-19 * squash, -5), (-5 * squash, 6)], ("chrome", 5), DARK)
@@ -135,5 +116,5 @@ def stars(i):
 
 
 def build():
-    for make in (crane, tug, copycat):
+    for make in (crane, copycat):
         make()

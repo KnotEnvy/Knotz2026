@@ -103,7 +103,7 @@ const stern = (view, e, reach) => {
   return at && [Math.round(at.x - ((e.vx || 0) / v) * reach), Math.round(at.y - ((e.vy || 0) / v) * reach)];
 };
 actor('tug', (e, view) => {
-  const angle = Math.atan2(e.vx || 0, -(e.vy || 0)), at = sail(TUG, TUG.dir(angle, e.adrift ? 'empty' : 'dir'), e, view, { reach: 0.5, wash: e.state === 'run' ? 0.9 : 0.5 });
+  const angle = Math.atan2(e.vx || 0, -(e.vy || 0)), at = sail(TUG, TUG.dir(angle, e.adrift ? 'empty' : e.state === 'tow' ? 'dir' : 'alarm'), e, view, { reach: 0.5, wash: e.state === 'run' ? 0.9 : 0.5 });
   if (view.fx.random() < view.dt * (e.state === 'run' ? 16 : 5)) smoulder(view, at.x, at.y - 3, true, true);
   if (e.state === 'toot') view.air.whole(CAPTAIN, CAPTAIN.at(e.age - e.since, 'whistle'), at.x, at.y - 12);
   if (e.state === 'tow' || e.state === 'panic') {
@@ -117,9 +117,10 @@ actor('tug', (e, view) => {
 });
 actor('duckling', (e, view) => sail(DUCKLING, DUCKLING.at(e.age + e.rank * 0.17, e.lit || (e.fuse && e.fuse - (e.age - e.since) < two.TUG.blink) ? 'lit' : e.state), e, view, { reach: 0.3, wash: 0.4 }));
 effect('tug', (e, view, x, y) => {
-  const side = x < 135 ? 1 : -1;
-  if (e.value === 'jump')
-    view.fx.play(CAPTAIN, x, y - 4, { tag: 'jump', vx: side * 46, vy: -22, life: 0.8, layer: 'air', then: (v, px, py) => (splash(v, px, py, 0), overboard(v, px, py, 1, 1, 0)) });
+  if (e.value !== 'jump') return;
+  const o = view.game.enemies.find(o => o.type === 'tug' && o.adrift), v = Math.hypot(o?.vx || 0, o?.vy || 0) || 1, ux = (o?.vx || 0) / v, uy = (o?.vy || 0) / v;
+  const next = o && view.game.enemies.find(d => d.type === 'duckling' && d.tug === o.id && !d.dead), side = (next ? ux * (next.y - o.y) - uy * (next.x - o.x) : 135 - x) > 0 ? 1 : -1;
+  view.fx.play(CAPTAIN, x, y - 4, { tag: 'jump', vx: ux * 24 + uy * side * 54, vy: uy * 24 - ux * side * 54 - 20, life: 0.8, layer: 'air', then: (w, px, py) => (splash(w, px, py, 0), overboard(w, px, py, 1, 1, 0)) });
 });
 death('duckling', (e, view, x, y) => {
   blast(view, x, y, 1, wet(view, x, y));
