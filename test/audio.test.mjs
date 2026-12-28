@@ -219,6 +219,7 @@ test('sounds that repeat constantly have several takes and never play the same o
 const QUIET = new Set([
   'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
   'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter', 'wreckHit', 'wreckDown',
+  'deckReady', 'deckRun', 'deckAway',
 ]);
 test('every event the game emits is voiced or deliberately silent', () => {
   const source = [

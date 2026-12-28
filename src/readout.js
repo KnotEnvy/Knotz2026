@@ -139,7 +139,7 @@ export class Readout {
       strip.left -= dt;
       if (strip.left <= 0) this.strip = null;
     }
-    if (beat) {
+    if (beat && !game._onDeck()) {
       beat.age += dt;
       if (beat.age >= BEAT) this.beat = null;
     }

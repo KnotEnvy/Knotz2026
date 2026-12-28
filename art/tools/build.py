@@ -17,6 +17,7 @@ import build_world
 import build_yards
 import forge
 import fortress
+import offing
 import palette
 import sea
 import shallows
@@ -118,10 +119,12 @@ JOBS = {
     **{k: sculpted(k) for k in SCULPTED},
     **{k: sculpted(k) for k in ("aurelia", "aurelia_parts")},
     **{k: sculpted(k) for k in ("crown", "crown_parts")},
+    "homeship": sculpted("homeship"),
     "gunboat_north": gunboat,
     "deck_turret": deck_turret,
     **build_world.JOBS,
     **shallows.JOBS,
+    **offing.JOBS,
     **sea.JOBS,
     **fortress.JOBS,
     **build_fx.JOBS,

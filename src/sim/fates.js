@@ -5,8 +5,11 @@ const LIGHT = {
   scout: { bail: 0.05, glide: 0.08, burn: 0.2, clip: 0.55, cut: 0.45, shred: 0.6 },
   wing: { bail: 0.06, glide: 0.1, burn: 0.26, clip: 0.6, cut: 0.6, shred: 0.6 },
   ace: { bail: 0.16, glide: 0.06, burn: 0.24, clip: 0.5, cut: 0.7, shred: 0.5 },
+  interceptor: { bail: 0.05, glide: 0.07, burn: 0.22, clip: 0.55, cut: 0.5, shred: 0.6 },
+  skyAce: { bail: 0.14, glide: 0.06, burn: 0.24, clip: 0.5, cut: 0.7, shred: 0.5 },
 };
-const HEAVY = { bomber: { life: 2.9, strikes: 2 }, carrier: { life: 3.5, strikes: 3 } };
+const LOOSE = { scavenger: 1, drone: 0.35, echo: 0.6 };
+const HEAVY = { bomber: { life: 2.9, strikes: 2 }, carrier: { life: 3.5, strikes: 3 }, boxBomber: { life: 2.6, strikes: 2 } };
 const TORN = new Set(['missile', 'torpedo', 'blast', 'bomb', 'flak', 'sidewinder']);
 const FALLS = {
   clip: { life: 1.15, keep: 0.6, settle: 2.2, strikes: 1 },
@@ -14,11 +17,13 @@ const FALLS = {
   bail: { life: 1.5, keep: 0.95, settle: 0.5, strikes: 1 },
   glide: { life: 2.1, keep: 0.8, settle: 0.45, strikes: 0 },
   knock: { life: 0.85, keep: 0, settle: 1.9, strikes: 1 },
+  tumble: { life: 1, keep: 0.5, settle: 1.4, strikes: 1 },
   founder: { keep: 0.55, settle: 0.8 },
   break: { keep: 0.5, settle: 1.1 },
 };
 const CLOSE = 190, EDGE = 24, SIDE = 0.4, OVERKILL = 1.5, WOUNDED = 1.6;
 const KNOCK = 340, SHOVE = 56, ARMED = 0.2, ALOFT = 0.72, REACH = 0.5;
+const NEAR = 90, HURRY = 3, AIRLESS = 6, DRIFTS = 2;
 const WRECKS = 14, WRECK_POWER = 0.8, WRECK_BONUS = 200, WRECK_CHAIN = 0.2, GENERATIONS = 2;
 const SURFACE = new Set(['turret', 'fireboat', 'periscope', 'hull', 'mine']);
 
@@ -38,13 +43,14 @@ export const fates = {
     const { type } = e, torn = TORN.has(by);
     if (HEAVY[type]) return torn || over > 0.5 || lot(e.id, 1) < 0.3 ? 'break' : 'founder';
     if (type === 'turret') return torn || by === 'pierce' || lot(e.id, 1) < 0.4 ? 'broke' : 'founder';
-    const odds = LIGHT[type];
-    if (!odds) return type === 'mini' ? 'founder' : 'burst';
+    const odds = LIGHT[type], loose = LOOSE[type];
+    if (!odds && !loose) return type === 'mini' ? 'founder' : 'burst';
     const p = this.player;
     if (by === 'ram' || e.x < EDGE || e.x > 540 - EDGE || e.y < EDGE) return 'burst';
     if (by === 'roll') return 'knock';
     if (e.y > p.y - CLOSE && Math.abs(e.x - p.x) < CLOSE) return 'burst';
     if (by === 'wreck') return 'knock';
+    if (loose) return lot(e.id, 6) < loose ? 'tumble' : 'burst';
     if (over > OVERKILL || (torn && lot(e.id, 2) < odds.shred)) return 'shred';
     if (by === 'pierce' && lot(e.id, 3) < odds.cut) return 'cut';
     const wounded = e.wounded ? WOUNDED : 1;
@@ -58,8 +64,10 @@ export const fates = {
     const by = e.blow || 'blast', over = Math.max(0, -e.hp) / e.maxHp, fate = this._fateOf(e, by, over), heavy = HEAVY[e.type];
     const hx = e.hx || 0, hy = e.hy || 0, side = hx < 0 ? -1 : 1, fall = FALLS[fate];
     const told = { by, hx, hy, over: Math.min(9, over), fate, side, wreck: 0 };
+    if (e.gun) told.gun = e.gun;
+    if (e.carrying) told.cargo = e.carrying.type;
     if (!fall || (e.gen || 0) >= GENERATIONS) return told;
-    const knocked = fate === 'knock', from = by === 'wreck' ? { x: e.x + hx, y: e.y + hy } : this.player;
+    const knocked = fate === 'knock', adrift = this.stage === AIRLESS, from = by === 'wreck' ? { x: e.x + hx, y: e.y + hy } : this.player;
     const far = Math.hypot(e.x - from.x, e.y - from.y) || 1;
     const wreck = {
       id: ++this._id,
@@ -70,9 +78,9 @@ export const fates = {
       y: e.y,
       vx: knocked ? ((e.x - from.x) / far) * KNOCK : (e.vx || 0) * fall.keep - (fate === 'clip' ? side * SHOVE : 0),
       vy: knocked ? ((e.y - from.y) / far) * KNOCK : (e.vy || 0) * fall.keep,
-      settle: fall.settle,
+      settle: adrift ? 0 : fall.settle,
       age: 0,
-      life: heavy ? (fate === 'break' ? heavy.life * 0.6 : heavy.life) : fall.life,
+      life: (heavy ? (fate === 'break' ? heavy.life * 0.6 : heavy.life) : fall.life) * (adrift ? DRIFTS : 1),
       r: e.r,
       power: e.maxHp * WRECK_POWER,
       strikes: heavy ? heavy.strikes : fall.strikes,
@@ -86,10 +94,10 @@ export const fates = {
   },
   _updateWrecks(h) {
     if (!this.wrecks.length) return;
-    const rest = SCROLL_RATE(this.stage);
+    const rest = SCROLL_RATE(this.stage), p = this.player;
     for (const w of [...this.wrecks]) {
       const ease = Math.min(1, w.settle * h);
-      w.age += h;
+      w.age += h * (Math.abs(w.x - p.x) < NEAR && Math.abs(w.y - p.y) < NEAR ? HURRY : 1);
       w.vx -= w.vx * ease;
       w.vy += (rest - w.vy) * ease;
       w.x += w.vx * h;

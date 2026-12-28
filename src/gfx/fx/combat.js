@@ -156,7 +156,7 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = t
   }
 }
 
-const SCORCHED = rgba(214, 208, 204);
+const SCORCHED = rgba(214, 208, 204), CHARRED = rgba(150, 140, 140);
 const TEARS = [
   (t, n) => [0, 2, 1, 3, 1, 0, 2, 1][n % 8] - 1,
   (t, n, w) => Math.round((t - 0.5) * w * 0.6) + (n % 2),
@@ -194,8 +194,9 @@ export function fling(view, look, x, y) {
           to = side < 0 ? cut : f.w;
         if (to > from) v.air.put(left + from, top + row, to - from, Math.min(2, f.h - row), f.page, f.u + from, f.v + row, LIT, 255, SCORCHED, 0);
       }
-      v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), 0.28, FIRE, { size: 2 });
-      if (!v.sector.airless && v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
+      if (v.sector.airless) v.fx.particle(px + side * 3, py, v.fx.random(-30, 30), v.fx.random(-30, 30), 0.3, SPARK, { drag: 0 });
+      else v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), 0.28, FIRE, { size: 2 });
+      if (v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
       return true;
     },
   });
@@ -239,6 +240,61 @@ export function flotsam(view, x, y, count, reach) {
       },
     });
   }
+}
+
+export function cargo(view, x, y, vx, vy, lift) {
+  const { fx } = view, tag = pick(fx, 'crate', 'crate', 'panel'), falls = fx.random(0.6, 0.85);
+  fx.wreck({
+    x,
+    y,
+    vx,
+    vy,
+    light: true,
+    draw(w, v) {
+      const k = w.age / falls, slow = Math.exp(-v.dt * 1.5);
+      w.x += w.vx * v.dt + v.drift * k;
+      w.y += w.vy * v.dt + v.slide * k;
+      w.vx *= slow;
+      const px = Math.round(w.x), py = Math.round(w.y), high = Math.round(lift * (1 - k * k)), frame = FLOTSAM.at(w.age * 2, tag);
+      if (k < 1) {
+        if (v.sector.sea) v.sea.shadow(FLOTSAM, frame, px, py, high);
+        (high > 5 ? v.air : v.low).sprite(FLOTSAM, frame, px, py, LIT);
+        return true;
+      }
+      if (wet(v, px, py)) flotsam(v, px, py, 1, 1);
+      else if (!v.sector.airless) smoulder(v, px, py);
+      return false;
+    },
+  });
+}
+
+export function lid(view, gun, x, y, side) {
+  const lasts = view.fx.random(0.6, 0.85), turn0 = Math.floor(view.fx.random(16));
+  view.fx.wreck({
+    x,
+    y,
+    vx: side * view.fx.random(26, 52),
+    vy: view.fx.random(-58, -24),
+    light: true,
+    draw(w, v) {
+      const k = w.age / lasts, slow = Math.exp(-v.dt * 1.6);
+      w.x += w.vx * v.dt + v.drift * k;
+      w.y += (w.vy + 80 * k) * v.dt + v.slide * k;
+      w.vx *= slow;
+      const px = Math.round(w.x), py = Math.round(w.y), high = Math.round(12 * Math.sin(Math.min(1, k) * Math.PI) + 2 * (1 - k));
+      if (k >= 1) {
+        if (v.sky) v.sky.burst(px, py, 0, false);
+        else if (wet(v, px, py)) splash(v, px, py, 0);
+        else blast(v, px, py, 0, true, 'steel', false);
+        return false;
+      }
+      const frame = gun.tag('dir')[0] + ((turn0 + Math.floor(w.age * 14) * side + 64) % 16);
+      if (v.sector.sea) v.sea.shadow(gun, frame, px, py - high, high + 2);
+      v.sky?.shadow(gun, frame, px, py - high, high + 2);
+      v.air.sprite(gun, frame, px, py - high, LIT, CHARRED);
+      return true;
+    },
+  });
 }
 
 const ROLLS = ['dir', 'right', 'dir', 'left'];

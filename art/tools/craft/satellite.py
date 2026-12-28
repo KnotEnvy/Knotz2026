@@ -16,10 +16,10 @@ PIECES = [[(0, 0), (21, 0), (24, 12), (19, 22), (23, 41), (0, 41)],
           [(36, 0), (57, 0), (57, 41), (34, 41), (38, 24), (33, 14)]]
 
 
-def panel(side, roll):
+def panel(side, roll, reach=24):
     """One wing, rolled about the x axis: dark cells on its face, bare ribbed plate on its back."""
     m = Model()
-    x0, x1 = sorted((side * 9, side * 24))
+    x0, x1 = sorted((side * 9, side * reach))
     m.face([(x0, -7.5, .4), (x1, -7.5, .4), (x1, 7.5, .4), (x0, 7.5, .4)], "chrome", "cells", base=2.0, gain=2.4)
     m.face([(x0, -7.5, -.4), (x1, -7.5, -.4), (x1, 7.5, -.4), (x0, 7.5, -.4)], "chrome", "back", base=3.2, gain=2.6)
     for x in np.arange(x0 + 3.5, x1 - 1, 4):
@@ -61,11 +61,14 @@ def details(r, k, dead=False):
         zero.paint(r, x - 5, y + 2, "g" if k % 4 < 2 else "a", "glow")
 
 
-def frame(k, dead=False):
+FOLDS = ((22, 42), (20, 52), (18, 60))
+
+
+def frame(k, dead=False, fold=None):
     wobble = 9 * np.sin(k * np.pi / 6)
     m = model()
     for side, offset in ((-1, 0), (1, 1)):
-        wing = panel(side, k * 30 + offset * 12)
+        wing = panel(side, fold[1] + offset * 4, fold[0]) if fold else panel(side, k * 30 + offset * 12)
         m.faces += wing.faces
         m.decals += wing.decals
     r = forge.render(m, SIZE, forge.spin(heading=wobble * .7, pitch=wobble * .4), centre=CENTRE, clean=False)
@@ -78,7 +81,8 @@ def frame(k, dead=False):
 
 def frames():
     out = [frame(k) for k in range(12)]
-    broken = frame(1, dead=True)
+    folding = [frame(1, dead=True, fold=fold) for fold in FOLDS]
     for n, at in enumerate(((19, 20), (30, 14), (38, 22))):
-        zero.arc(broken, at, 5 + n)
-    return out + [zero.torn(broken, p, 11 + n) for n, p in enumerate(PIECES)]
+        for dying in folding[n:]:
+            zero.arc(dying, at, 5 + n)
+    return out + [zero.torn(folding[-1], p, 11 + n) for n, p in enumerate(PIECES)] + folding

@@ -1,4 +1,5 @@
-"""Who gets out: a pilot under a parachute, sailors in the water with a lifebelt or a raft, and the oil that burns where a heavy went in."""
+"""Who gets out: a pilot under a parachute, sailors in the water with a lifebelt or a raft, the oil that burns where a heavy went in,
+and above the air a capsule with a lamp, its pilot at the hatch with a torch."""
 import numpy as np
 
 import aseio
@@ -58,6 +59,15 @@ RAFT = [[".aAAa..",
          "AA1.1Ad",
          "aAAAAad",
          ".adddd."]]
+
+POD = ["..343..",
+       ".35543.",
+       "35nN432",
+       "34Nn422",
+       "3443221",
+       ".32211.",
+       "..211.."]
+TORCH = [["...W.", "..wa.", "..A..", "..a.."], [".W...", ".aw..", "..A..", "..a.."]]
 
 OIL = [["......F...f......",
         "...F.Ff..FeF..F..",
@@ -138,10 +148,17 @@ def oil():
         aseio.write(ART / f"fx/{name}.aseprite", (w, h), [("glow", frames)], [110] * len(frames), [("burn", 0, len(frames) - 1)], [("pivot", [(0, w // 2, h - 1)])], INKS)
 
 
+def capsule():
+    size = (9, 11)
+    frames = [cell(size, [((1, 4), POD), ((6, 4), [lamp])]) for lamp in "dY"] + [cell(size, [((1, 4), POD), ((2, 1), rows)]) for rows in TORCH]
+    aseio.write(ART / "fx/capsule.aseprite", size, [("art", frames)], [700, 160, 240, 240], [("drift", 0, 1), ("wave", 2, 3)], [("pivot", [(0, 4, 7)])], INKS)
+
+
 def build():
     chute()
     adrift()
     oil()
+    capsule()
 
 
 JOBS = {"fx/survivors": build}
