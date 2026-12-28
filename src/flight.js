@@ -43,8 +43,11 @@ export class Flight {
     const { game } = this.shell, stage = this.card?.stage ?? game.stage, sector = 'sector' + stage, soon = [], later = [],
       last = stage === STAGES.length || game.practiceStage;
     if (this.card) return [['route'], ['play', sector], later];
-    if (!last) (game._transition > 0 ? soon : later).push('sector' + (stage + 1), 'route', ...(stage + 1 === ACT_TWO_STAGE ? ['act'] : []));
-    else (game.boss || game._transition > 0 || this.outro ? soon : later).push(game.practiceStage ? 'title' : 'ending');
+    if (this.paged && !paused && !last) return [['act'], ['play', 'route'], ['sector' + (stage + 1)]];
+    if (!last) {
+      later.push('sector' + (stage + 1));
+      (game._transition > 0 ? soon : later).push('route', ...(stage + 1 === ACT_TWO_STAGE ? ['act'] : []));
+    } else (game.boss || game._transition > 0 || this.outro ? soon : later).push(game.practiceStage ? 'title' : 'ending');
     if (paused || game.mode === 'gameover') soon.push('title');
     return [['play', sector], soon, later];
   }
