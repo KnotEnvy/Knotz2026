@@ -26,6 +26,8 @@ LIGHT = {
     "scout_crown": {"wing": 5.4, "keel": .4, "waist": .6, "ditch": ((24, .5), (52, 2.0))},
     "wing_crown": {"wing": 6.4, "keel": .4, "waist": 1.0, "ditch": ((24, .6), (52, 2.2))},
     "ace_crown": {"wing": 8.4, "keel": .5, "waist": 2.0, "ditch": ((22, .6), (50, 2.4))},
+    "interceptor": {"wing": 5.4, "keel": .4, "waist": 0, "ditch": ((24, .6), (52, 2.4)), "livery": "interceptor"},
+    "interceptor_forge": {"wing": 5.4, "keel": .4, "waist": 0, "ditch": None, "livery": "foundry_interceptor"},
 }
 PIECES = ("clip_l", "clip_r", "tip_l", "tip_r", "port", "starboard", "fore", "aft", "ditch_a", "ditch_b")
 
@@ -129,7 +131,10 @@ def piece(mod, whole, k, planes, pitch=0.0, embers=2):
 
 def light(name):
     """Sixteen headings of every piece of a small aircraft."""
-    mod, cuts = importlib.import_module(f"craft.{name}"), LIGHT[name]
+    cuts = LIGHT[name]
+    mod = importlib.import_module(f"craft.{name.partition('_')[0] if 'livery' in cuts else name}")
+    if "livery" in cuts:
+        mod.LIVERY = cuts["livery"]
     level = mod.frames()[:16]
     x, keel, waist = cuts["wing"], cuts["keel"], cuts["waist"]
     planes = {
@@ -138,6 +143,8 @@ def light(name):
     }
     out = []
     for part in PIECES:
+        if part.startswith("ditch") and not cuts["ditch"]:
+            continue
         for k in range(16):
             if part.startswith("ditch"):
                 pitch, sea = cuts["ditch"][part == "ditch_b"]
@@ -155,7 +162,7 @@ def save(name, mod, frames, tags, slices=(), ms=80):
 
 def small(name):
     mod, frames = light(name)
-    save(name, mod, frames, [(part, n * 16, n * 16 + 15) for n, part in enumerate(PIECES)])
+    save(name, mod, frames, [(part, n * 16, n * 16 + 15) for n, part in enumerate(PIECES[:len(frames) // 16])])
 
 
 def spot(mod, x, y, z=5.0):

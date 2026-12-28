@@ -13,7 +13,10 @@ const FLEETS = {
   1: { ...downed(LIGHT), ...downed(['bomber', 'carrier']) },
   2: { ...downed(LIGHT, '_harbour'), ...downed(['bomber', 'carrier'], '_harbour') },
   3: { ...downed(LIGHT, '_crown'), ...downed(['carrier'], '_crown') },
+  4: downed(['interceptor']),
+  5: downed(['interceptor'], '_forge'),
 };
+const FALLERS = new Set([...LIGHT, 'interceptor', 'skyAce', 'scavenger', 'drone', 'echo']);
 const NONE = { frames: [] };
 const wreckage = (view, type) => FLEETS[view.game.stage]?.[type] || NONE;
 const WOUND = art('enemies/wound'), FLAME = art('enemies/mini_fire'), SMALL = art('fx/blast_small');
@@ -148,8 +151,8 @@ function clipped(e, view, x, y, type, turn0, kind) {
   );
 }
 
-function tumbling(e, view, x, y, type, turn0, kind) {
-  const live = airframe(view, type), way = e.side || 1;
+function tumbling(e, view, x, y, live, turn0, kind) {
+  const way = e.side || 1, rolls = ROLLS.filter(tag => live.tags[tag]), turns = rolls.length ? 16 : live.frames.length;
   view.fx.burst(x, y, 6, 170, 0.3, SPARK, { drag: 2.4 });
   fall(
     view,
@@ -158,7 +161,7 @@ function tumbling(e, view, x, y, type, turn0, kind) {
     y,
     (w, v) => {
       w.turn = (w.turn || 0) + v.dt * 26 * way;
-      const frame = live.tag(ROLLS[Math.floor(w.age * 9) % ROLLS.length])[0] + wrap(turn0 + Math.floor(w.turn), 16);
+      const frame = (rolls.length ? live.tag(rolls[Math.floor(w.age * 9) % rolls.length])[0] : 0) + wrap(turn0 + Math.floor(w.turn), turns);
       show(v, live, frame, w.x, w.y, Math.round(HEIGHT * (1 - w.k * w.k)), dim(w.k), false);
       trail(v, w.x, w.y, 4);
     },
@@ -174,11 +177,11 @@ function skid(view, x, y, vx, vy) {
   }
 }
 
-function flying(e, view, x, y, type, kind) {
-  const live = airframe(view, type), fate = e.fate, burns = fate === 'burn', glides = fate === 'glide';
+function flying(e, view, x, y, type, live, kind) {
+  const fate = e.fate, burns = fate === 'burn', glides = fate === 'glide';
   if (fate === 'bail') {
     view.fx.burst(x, y - 2, 4, 90, 0.25, SPARK, { drag: 2.4 });
-    bailOut(view, x, y, e.vx / 2, e.vy / 2, MOODS[type]);
+    bailOut(view, x, y, e.vx / 2, e.vy / 2, MOODS[type] || 'wave');
   }
   fall(
     view,
@@ -279,15 +282,16 @@ function shredded(e, view, x, y, type, turn0, kind) {
 }
 
 function small(e, view, x, y, type, look, kind, aim) {
-  const whole = have(wreckage(view, type)), turn0 = look ? look.frame % 16 : airframe(view, type).dir(course(e.vx, e.vy)), { fate } = e;
+  const live = look ? look.sprite : airframe(view, type), whole = have(wreckage(view, type)), { fate } = e;
+  const turn0 = look ? look.frame % 16 : live.dir(course(e.vx, e.vy));
   if (fate === 'shred') return shredded(e, view, x, y, type, turn0, kind);
   pop(view, x, y, kind, aim);
-  if (type === 'wing' || type === 'ace') view.fx.play(SMALL, x + view.fx.random(-9, 9), y + view.fx.random(-7, 7), { tag: 'burst_b', delay: 0.07 });
+  if (type === 'wing' || type === 'ace' || type === 'skyAce') view.fx.play(SMALL, x + view.fx.random(-9, 9), y + view.fx.random(-7, 7), { tag: 'burst_b', delay: 0.07 });
   if (fate === 'cut') return whole ? severed(e, view, x, y, type, turn0, kind) : look && fling(view, look, x, y);
   if (!e.wreck) return null;
   if (fate === 'clip' && whole) return clipped(e, view, x, y, type, turn0, kind);
-  if (fate === 'knock' || fate === 'clip') return tumbling(e, view, x, y, type, turn0, kind);
-  return flying(e, view, x, y, type, kind);
+  if (fate === 'knock' || fate === 'clip' || fate === 'tumble' || !live.tags.dir) return tumbling(e, view, x, y, live, turn0, kind);
+  return flying(e, view, x, y, type, live, kind);
 }
 
 function stun(view, look) {
@@ -383,7 +387,7 @@ effect('explode', (e, view, x, y) => {
   const kind = scrap(view), look = lastLook(x, y, view.time), p = view.game.player;
   const direct = e.by && e.by !== 'bomb' && e.by !== 'blast' && e.by !== 'wreck';
   const aim = direct ? { angle: Math.atan2(e.y - p.y, e.x - p.x), spread: 0.7 } : null;
-  if (view.sector.sea && LIGHT.includes(type)) return small(e, view, x, y, type, look, kind, aim);
+  if (view.sector.sea && FALLERS.has(type) && (look || LIGHT.includes(type))) return small(e, view, x, y, type, look, kind, aim);
   if (view.sector.sea && HEAVY[type] && e.wreck && look) return heavy(e, view, x, y, type, look, kind, aim);
   const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1;
   if (!size && look && !view.sector.airless) pop(view, x, y, kind, aim);
