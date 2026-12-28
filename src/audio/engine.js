@@ -1,3 +1,4 @@
+import { STAGES } from '../campaign.js';
 import { STORMS, bossWarningProgress, interludeProgress, interludeLength } from '../timeline.js';
 import { SHIP_IDS } from '../game.js';
 import { MANIFEST } from './manifest.js';
@@ -25,7 +26,7 @@ const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const same = (a, b) => a.size === b.size && [...a].every(key => b.has(key));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
-const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide'], BOSS_LEAD = 10;
+const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide', 'sfx-finds'], BOSS_LEAD = 10, RISING = 14;
 const bank = name => (name ? ['sfx-' + name, `sfx-${name}-wide`].filter(file => MANIFEST.files[file]) : []);
 
 export class AudioEngine {
@@ -113,9 +114,15 @@ export class AudioEngine {
       'sfx-gun-' + (this.ship ?? 'kestrel'),
       ...placeFiles(flying ? stage : 1, this.near),
       ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank((!this.near || this.guest) && MIDBOSS[stage])] : []),
-      ...((flying ? stage < 3 : this.screen === 'end') ? ['sfx-gull'] : []),
+      ...(flying && this.charged ? bank('dread') : []),
+      ...(flying ? ['wings', 'fates', 'field-folk', 'cast-' + stage, stage === 1 && !this.near && 'giant'].flatMap(bank) : []),
+      ...(flying && !this.near ? bank('field-' + stage) : []),
+      ...(!flying || stage < 3 ? ['sfx-gull'] : []),
       ...(this.near || !flying ? ['sfx-boss'] : []),
-      ...(this.near || this.arriving || !flying ? ['sfx-place'] : []),
+      ...(this.leaving || this.arriving || !flying || (this.near && stage === STAGES.length) ? ['sfx-place'] : []),
+      ...(!flying || (this.arriving && stage === 1) ? bank('deck') : []),
+      ...(this.near || this.arriving || !flying ? bank('card-' + stage) : []),
+      ...(this.leaving ? bank('card-' + (stage + 1)) : []),
       ...bank(this.near && SECTORS[stage]?.boss),
     ];
   }
@@ -130,8 +137,10 @@ export class AudioEngine {
     this.near = state.near;
     this.guest = state.guest;
     this.arriving = state.stageTime < 2;
+    this.leaving = state.interlude >= 0;
+    this.charged = state.charged;
     this.ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
-    const scene = `${this.ship} ${this.screen} ${this.near} ${this.guest} ${this.arriving}`;
+    const scene = `${this.ship} ${this.screen} ${this.near} ${this.guest} ${this.arriving} ${this.leaving} ${this.charged}`;
     if (this.music && scene === this.scene && same(music, this.music)) return;
     this.music = music;
     this.scene = scene;
@@ -270,6 +279,7 @@ export class AudioEngine {
       enemies: near,
       heavies,
       guest,
+      charged: Boolean(g.dread) || g.stage > 2 || (player?.level ?? 1) >= RISING,
       bullets: g.bullets?.length || 0,
       player,
       ship: player?.shipId,

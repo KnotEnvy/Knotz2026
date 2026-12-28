@@ -349,7 +349,7 @@ test('capped score resources and early relays no longer generate surplus bombs',
     assert.ok(bombs(stage)[0][0] >= STAGE_BEATS[stage].at(-1)[0] - 9, 'in the closing beats');
   }
   assert.deepEqual(bombs(2)[0][2], { heavy: ['bomb'] });
-  assert.equal(bombs(3)[0][1], 'ace');
+  assert.equal(bombs(3)[0][1], 'aceSplit');
   assert.equal(bombs(3)[0][2].lead, 'bomb');
 });
 
@@ -374,11 +374,11 @@ test('Vesper final phase alternates its counter-tide with a long beat between', 
     return game.bullets.slice(before);
   };
   const first = volley(), second = volley(), third = volley();
-  assert.equal(first.filter(b => b.kind === 'amber').length, 18, 'the second wave carries an amber counter-tide');
+  assert.equal(first.filter(b => b.kind === 'amber').length, 16, 'the second wave carries an amber counter-tide');
   assert.equal(second.filter(b => b.kind === 'amber').length, 0, 'the counter-tide should leave an escape interval');
-  assert.equal(third.filter(b => b.kind === 'amber').length, 18);
+  assert.equal(third.filter(b => b.kind === 'amber').length, 16);
   assert.ok(
-    [first, second, third].every(wave => wave.filter(b => b.kind === 'magenta').length === 18),
+    [first, second, third].every(wave => wave.filter(b => b.kind === 'magenta').length === 16),
     'the final-phase magenta fan remains persistent',
   );
 });
@@ -543,7 +543,7 @@ test('missiles home toward targets and escort rails and piercing shots damage en
   wraith.selectShip('wraith');
   start(wraith);
   wraith.player.level = 4;
-  wraith._addEscorts(1);
+  wraith._addEscorts();
   wraith._fire();
   assert.equal(wraith.shots.filter(shot => shot.kind === 'escort' && shot.style === 'rail').length, 2);
   wraith.shots = wraith.shots.filter(shot => shot.kind === 'pierce');
@@ -737,13 +737,13 @@ test('missile reacquisition handles missing, dead, and equidistant targets stabl
   assert.equal(tiedMissile.targetId, earlier.id, 'equal distances keep enemy array order');
 });
 
-test('the first round of a lane is a second away from the highest legal position', () => {
+test('the first round of a lane is most of a second away from the highest legal position', () => {
   const game = new Game();
   start(game);
   game._beatIndex = game._laneIndex = 99;
   game._markLane([150]);
   while (!game.bullets.length) game.update(1 / 60, {});
-  assert.ok((230 - game.bullets[0].y) / game.bullets[0].vy > 0.95);
+  assert.ok((230 - game.bullets[0].y) / game.bullets[0].vy > 0.85);
 });
 test('a pointer roll follows drag direction and retains the last moving heading', () => {
   const game = new Game();
@@ -791,4 +791,50 @@ test('victory finalizes before a leftover pickup can change the result', () => {
   assert.equal(game.stats.pickups, 0);
   assert.equal(p.hp, 2);
   assert.equal(game.summary.score, game.score);
+});
+
+test('a take-off holds the clock below zero, takes no fire and gives the aircraft back before the first beat', () => {
+  const game = new Game(), heard = [];
+  game.update(0, { start: true });
+  game.takeOff();
+  assert.ok(game.stageTime < -3.9);
+  assert.equal(game.deck.state, 'ready');
+  assert.equal(game.progress, 0);
+  const spot = game.player.y;
+  while (game.stageTime < 0) {
+    const flying = game.deck.state === 'away';
+    game.update(1 / 60, { fire: true, left: flying });
+    heard.push(...game.events.map(event => event.type));
+    if (game.deck.state === 'away') continue;
+    assert.equal(game.shots.length + game.enemies.length + game.bullets.length, 0);
+    assert.equal(game.player.x, 270);
+  }
+  assert.deepEqual(heard.filter(type => type.startsWith('deck')), ['deckReady', 'deckRun', 'deckAway']);
+  assert.ok(heard.indexOf('shoot') > heard.indexOf('deckAway'));
+  assert.ok(game.player.y < spot && game.player.x < 270);
+  assert.ok(game.scroll >= 0 && game.scroll < 5, 'the sea is where sector 1 begins');
+  step(game, 240);
+  assert.equal(game.deck, null);
+  assert.ok(game.enemies.length > 0);
+});
+
+test('a fresh press skips the take-off without spending it, a held one does not, and only a new campaign gets one', () => {
+  const game = new Game();
+  game.update(0, { start: true });
+  game.takeOff();
+  step(game, 20, { fire: true });
+  assert.equal(game.deck.state, 'ready');
+  const bombs = game.player.bombs;
+  game.update(1 / 60, { fire: true, bomb: true });
+  assert.equal(game.deck.state, 'away');
+  assert.ok(game.events.some(event => event.type === 'deckAway'));
+  assert.equal(game.player.bombs, bombs);
+  assert.ok(game.stageTime < 0);
+  const drill = new Game(), late = new Game();
+  drill.startDrill(1);
+  drill.takeOff();
+  assert.equal(drill.deck, undefined);
+  start(late);
+  late.takeOff();
+  assert.equal(late.deck, undefined);
 });

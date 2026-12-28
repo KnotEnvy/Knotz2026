@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { SR, TAU, applyGain, db, eq, limiterGain, mixStereo, scale, secs } from './lib/dsp.mjs';
 import { integrated, punch } from './lib/meter.mjs';
 import { f32, loadPieces, readF32 } from './lib/files.mjs';
-import { cues } from './sfx/index.mjs';
+import { cues, parts } from './sfx/index.mjs';
 import loops from './ambience/index.mjs';
 
 const root = resolve(import.meta.dirname, '../..'), cache = join(root, 'artifacts/audio/render'), assets = join(root, 'assets/audio');
@@ -14,7 +14,7 @@ const round = (v, k = 1e4) => Math.round(v * k) / k;
 
 const GLOSS = [['pk', 340, 0.7, -2.2], ['hs', 4200, 0.7, 4]];
 function finish(name, chans) {
-  if (!/^(gun|ui|hit|water)\.|^(stamp|gull)$|^boom\.(small|medium|large|huge)|^alert\.(lane|aim|dive|climb|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(plate|place|card|hull|vesper|aurelia|crown|leviathan|halcyon|sovereign|mirror|grapnel|dropforge|rod)\.|^(alert\.boss|boss\.(phase|last|burst|end)|hit\..*|intercept|brush|medal|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
+  if (!/^(gun|ui|hit|water|pass|fall|near)\.|^(stamp|gull)$|^boom\.(small|medium|large|huge)|^alert\.(lane|aim|dive|climb|behind|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(plate|place|card|hull|vesper|aurelia|crown|leviathan|halcyon|sovereign|mirror|grapnel|dropforge|rod)\.|^(alert\.boss|boss\.(phase|last|burst|end)|hit\..*|intercept|brush|medal|medal\.pour|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
   let top = 0; for (const c of chans) for (const v of c) top = Math.max(top, Math.abs(v));
   if (top > 0.89) for (const c of chans) scale(c, 0.89 / top);
   return chans;
@@ -76,23 +76,28 @@ function takes() {
   }
   return banks;
 }
-const RATE = 32000, SOFT = 24000, DARK = new Set(['weather', 'leviathan', 'halcyon', 'sovereign', 'grapnel', 'dropforge', 'rod', 'gull', 'place']);
+const DULL = /^(field-|cast-|fates$|giant$)/;
+const rateOf = bank => (bank.startsWith('ui') ? 32000 : DULL.test(bank) ? 16000 : 24000);
+const FINE = new Set(['gun-kestrel', 'gun-manta', 'boss', 'dread-wide', 'sovereign-wide', 'dropforge-wide', 'ui-wide']), BUSY = /^(combat|crown|wings|giant|fates)$/, MURKY = /^(field-|cast-)/;
+const qualityOf = (bank, channels) => (bank === 'ui' ? 3 : MURKY.test(bank) ? 7 : channels === 2 ? (FINE.has(bank) ? 6 : 7) : BUSY.test(bank) ? 6 : 5);
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};
   items.forEach((x, k) => { const cue = entry[x.name] ||= { file, takes: [] }, chans = b.channels === 1 ? [x.data[0], x.data[0]].map(d => scale(Float32Array.from(d), Math.SQRT1_2)) : x.data; if (x.loop) cue.loop = true; cue.takes.push([round(places[k] + (x.loop ? LEAD : 0), 1e6), round(x.data[0].length / SR, 1e6), round(-punch(chans), 100)]); });
-  return { ...encode(file, out, bank === 'ui' ? 3 : b.channels === 1 && !DARK.has(bank) ? 4 : 5, DARK.has(bank) ? SOFT : RATE), entry };
+  for (const [part, [of, skip, length]] of Object.entries(parts)) if (entry[of]) entry[part] = { file, takes: entry[of].takes.map(([at, , level]) => [round(at + skip, 1e6), length, level]) };
+  return { ...encode(file, out, qualityOf(bank, b.channels), rateOf(bank)), entry };
 }
 function packLoop(name) {
-  const x = readF32(join(cache, `amb.${name}.f32`)), n = x[0].length, pad = secs(0.3), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i - pad + n * 2) % n] * Math.min(1, i / 480); return o; });
+  const x = readF32(join(cache, `amb.${name}.f32`), name === 'slip' ? 1 : 2), n = x[0].length, pad = secs(0.3), from = secs(loops[name].from ?? 0), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i + from - pad + n * 2) % n] * Math.min(1, i / 480); return o; });
   return { ...encode('amb-' + name, out, loops[name].quality ?? 7, loops[name].rate), entry: { file: 'amb-' + name, at: round(SYNC.start + pad / SR, 1e6), seconds: n / SR, level: round(-integrated(x), 100) } };
 }
 export const packUnit = ({ part, name }) => part === 'music' ? packMusic(name) : part === 'bank' ? packBank(name) : packLoop(name);
-export const packUnits = async () => [...Object.keys(await loadPieces()).map(name => ({ part: 'music', name })), ...Object.keys(takes()).map(name => ({ part: 'bank', name })), ...Object.keys(loops).map(name => ({ part: 'loop', name }))];
+export const packUnits = async (scored = true) => [...Object.keys(scored ? await loadPieces() : {}).map(name => ({ part: 'music', name })), ...Object.keys(takes()).map(name => ({ part: 'bank', name })), ...Object.keys(loops).map(name => ({ part: 'loop', name }))];
 const printed = (value, depth = 0) => depth > 1 && !value.sections ? JSON.stringify(value) : `{\n${Object.entries(value).map(([key, inner]) => ' '.repeat(depth + 1) + JSON.stringify(key) + ': ' + (Object(inner) === inner && !Array.isArray(inner) ? printed(inner, depth + 1) : JSON.stringify(inner))).join(',\n')}\n${' '.repeat(depth)}}`;
-export function writePack(units, results) {
-  const manifest = { sync: SYNC, files: {}, music: {}, cues: {}, ambience: {} }, report = [];
-  mkdirSync(assets, { recursive: true }); for (const f of readdirSync(assets)) if (f.endsWith('.mp3')) rmSync(join(assets, f));
+export async function writePack(units, results) {
+  const kept = units.some(u => u.part === 'music') ? { files: {}, music: {} } : (await import('../../src/audio/manifest.js')).MANIFEST, stays = f => f.startsWith('music-') && f in kept.files;
+  const manifest = { sync: SYNC, files: Object.fromEntries(Object.entries(kept.files).filter(([f]) => stays(f))), music: { ...kept.music }, cues: {}, ambience: {} }, report = [];
+  mkdirSync(assets, { recursive: true }); for (const f of readdirSync(assets)) if (f.endsWith('.mp3') && !stays(f.slice(0, -4))) rmSync(join(assets, f));
   units.forEach(({ part, name }, i) => {
     const r = results[i]; writeFileSync(join(assets, r.file + '.mp3'), r.bytes); manifest.files[r.file] = { ...r.info, bytes: r.bytes.length };
     if (part === 'music') { manifest.music[name] = r.entry; report.push(r.report); } else if (part === 'bank') Object.assign(manifest.cues, r.entry); else manifest.ambience[name] = r.entry;

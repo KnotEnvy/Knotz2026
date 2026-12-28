@@ -46,7 +46,7 @@ export function flight(e, view, angle) {
   return f;
 }
 
-export const leaning = (sprite, angle, state) => sprite.dir(angle, sprite.tags.left ? LEANS[state.lean + 1] : 'dir');
+export const leaning = (sprite, angle, state, lean = state.lean) => sprite.dir(angle, sprite.tags.left ? LEANS[lean + 1] : 'dir');
 
 export function flame(view, x, y, way, power, seed = 0) {
   const jet = JETS[view.game.stage] || JET;

@@ -1,49 +1,60 @@
 import { SECTORS as BOOK, STAGES } from '../campaign.js';
-import { collapse } from './downfall.js';
+import { CAST_CUES } from './cast.js';
+import { CHEERS, collapse } from './downfall.js';
+import { CRAFT } from './passes.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
+import { SALUTE, inKey } from './wings.js';
 
-const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
-  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing']);
-const SINKS = new Set(['turret', 'fireboat', 'periscope']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
-const PICKUP = {
-  power: 'pick.power',
-  shield: 'pick.shield',
-  bomb: 'pick.bomb',
-  life: 'pick.life',
-  score: 'pick.score',
-  escort: 'pick.weapon',
-  sidewinder: 'pick.weapon',
-  signature: 'pick.weapon',
-  reflector: 'reflector.up',
-};
+const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
+  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'tug', 'balloonist', 'copycat']);
+const GUN_RATES = { bay: 0.68, nose: 0.8, back: 0.9, waist: 1.08, tail: 1.25 };
+const LIDS = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
+const SINKS = new Set(['turret', 'fireboat', 'periscope', 'tug']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -8, rate: 0.72 } };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
 const HEAVY_WAVE = new Set(['bomber', 'mini', 'turret', 'destroyer', 'cruiser', 'foundry1', 'foundry2', 'gate']);
 const p = (name, extra) => (c, e) => c.play(name, { x: e.x, ...extra });
 
+const LITTER = [null, ['fall.wood', 'water.small'], ['fall.metal', 'water.small', 'fall.wood'], ['fall.metal', 'water.small'], ['fall.metal', 'water.small'], ['fall.away']], DROPS = { 5: 0.35 };
+function remains(c, e, stage, size) {
+  const litter = LITTER[stage], x = e.x + (e.vx || 0) * 0.3;
+  if (!litter) return;
+  if (size === 'small') {
+    if (c.random() < (DROPS[stage] ?? 0.6)) c.play(litter[Math.floor(c.random() * litter.length)], { x, delay: (stage > 4 ? 0.2 : 0.55) + c.random() * 0.25, gain: -1.5 });
+    return;
+  }
+  if (stage > 4) {
+    c.play('fall.away', { x, delay: 0.3, rate: size === 'medium' ? 0.85 : 0.62, gain: 2 });
+    return;
+  }
+  if (size !== 'medium') c.play('water.large', { x, delay: size === 'huge' ? 0.5 : 0.28 });
+  else c.play(SINKS.has(e.value) ? 'water.small' : 'fall.heavy', { x, delay: 0.32 });
+}
 function explode(c, e, g) {
-  if (e.value === 'boss') return;
+  if (e.value === 'boss' || e.value === 'giant' || e.value === 'giantPart') return;
+  if (e.value === 'hunter') return c.power.seize(e, g);
   const middle = e.value === 'mini' && MIDBOSS[g.stage];
   if (middle) {
     c.play('boom.huge', { x: e.x, gain: -2 });
     c.play(middle + '.down', { x: e.x });
+    c.wrecks.guest(e, g.stage);
+    return;
+  }
+  if (c.wrecks.takes(e)) {
+    c.wrecks.doom(e, g);
+    if (!e.wreck) remains(c, e, g.stage, 'small');
     return;
   }
   const size = HUGE.has(e.value) ? 'huge' : LARGE.has(e.value) ? 'large' : MEDIUM.has(e.value) ? 'medium' : 'small';
-  c.play('boom.' + size, { x: e.x, gain: size === 'small' && c.batch.booms > 3 ? -2.5 : 0 });
-  if (g.stage > 4) return;
-  if (size === 'small') {
-    if (c.random() < 0.6) c.play('water.small', { x: e.x, delay: 0.55 + c.random() * 0.25, gain: -1.5 });
-    return;
-  }
-  c.play(size === 'medium' ? 'water.small' : 'water.large', { x: e.x, delay: size === 'huge' ? 0.5 : 0.28 });
-  if (SINKS.has(e.value)) quench(c, e);
+  if (size === 'small') c.wrecks.crack(e.x, 0, 1);
+  else c.play('boom.' + size, { x: e.x });
+  if (e.value === 'turret') c.wrecks.boat(e);
+  else remains(c, e, g.stage, size);
+  if (LIDS.has(e.value)) c.wrecks.lid(e, g);
+  if (SINKS.has(e.value) && e.value !== 'turret') quench(c, e);
 }
-function pickup(c, e) {
-  c.play(PICKUP[e.value] ?? 'pick.score', { x: e.x });
-}
-
+const SQUEALS = [1.3, 0.98, 1.52, 1.14];
 const FRESH = 0.7;
 const struck = (name, grip, every, first) => (c, e, g, t) => {
   c.trigger.touch(t, grip);
@@ -81,15 +92,6 @@ function brush(c, e, g) {
     rate: 0.92 + near * 0.22,
   });
 }
-const CHAIN = [0, 4, 2, 7, 4, 9, 7, 12, 9];
-function medal(c, e, g, t) {
-  if (!c.once('medal')) return;
-  if (t - (c.medalAt ?? -9) > 0.7) c.medals = 0;
-  c.medalAt = t;
-  const k = c.medals++;
-  c.play('medal', { x: e.x, gain: (Number(e.value) || 1) * 0.6 - (k && Math.min(6, 3 + k * 0.4)), rate: 2 ** (CHAIN[Math.min(k, 7 + (k % 2))] / 12) });
-}
-
 const FELT = 0.25, SLIP = [2, -3, -10];
 function slip(c, g) {
   if (c.combo - g.combo > FELT) SLIP.forEach((k, i) => c.play('medal', { x: 270, delay: 0.16 + 0.15 * i, gain: 4, rate: 2 ** (k / 12) }));
@@ -140,17 +142,25 @@ export const HANDLERS = {
   rollStrike: p('roll.strike'),
   explode,
   squadronBonus: p('squadron', { x: 270, delay: 0.09 }),
-  routeBonus: p('route'),
+  routeBonus: (c, e) => {
+    c.play('route', { x: e.x });
+    c.play('medal.pour', { x: e.x, delay: 0.3, gain: 2, rate: 1.12 });
+  },
   drop: p('drop'),
-  pickup,
-  powerUp: (c, e, g, t) => (c.trigger.rise(t), c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
+  pickup: (c, e) => c.finds.picked(e.value, e.x),
+  powerUp: (c, e, g, t) => (c.trigger.rise(t), c.has('fullPower') || c.play('power.up', { x: e.x, delay: c.has('pickup') ? 0.075 : 0, rate: step(Number(e.value) || 0) })),
+  fullPower: (c, e) => c.play(e.value < 2 ? 'power.again' : 'power.dread', { x: e.x }),
+  fullStrike: p('power.strike', { x: 270 }),
+  powerFade: (c, e) => c.has('playerHit') || c.play('power.fade', { x: e.x }),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }),
-  escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
-  signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
+  escortJoin: (c, e) => c.has('pickup') || c.has('salvageRecover') || c.finds.picked('escort', e.x),
+  escortHit: (c, e) => c.has('escortDown') || c.wings.hit(e),
+  escortDown: (c, e, g) => c.wings.down(e, g),
+  signatureUp: (c, e) => c.has('pickup') || c.has('salvageRecover') || c.play('pick.signature', { x: e.x }),
   reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
   reflectorDown: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x }),
   extend: p('extend', { x: 270 }),
-  salvageRecover: (c, e) => c.once('salvage') && c.play('salvage.get', { x: e.x, rate: step(c.chain++) }),
+  salvageRecover: (c, e) => c.once('salvage') && c.finds.salvaged(e, step(c.chain++)),
   salvageExpire: p('salvage.lost'),
   arsenalScatter: p('scatter', { delay: 0.12 }),
   shieldHit(c, e, g) {
@@ -166,7 +176,7 @@ export const HANDLERS = {
   },
   lifeLost: p('player.lost'),
   brush,
-  medal,
+  medal: (c, e, g, t) => c.finds.medal(e, t),
   wakeReady: p('wake.ready'),
   roll: (c, e) => c.has('wakeRoll') || c.play('roll', { x: e.x }),
   wakeRoll: p('roll.wake'),
@@ -204,6 +214,8 @@ export const HANDLERS = {
     c.disarm(t);
     c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
+    c.wings.salutes = g.time + SALUTE;
+    if (CHEERS[g.stage]) c.later(CHEERS[g.stage], 'folk.cheer', { x: 270 });
   },
   plateCrack: (c, e, g) => {
     const second = Number(e.value) > 1;
@@ -239,6 +251,31 @@ export const HANDLERS = {
   satelliteEnter: p('flyby.heavy'),
   boxEnter: p('flyby.heavy'),
   squadronEnter: p('flyby.light'),
+  flightEnter: (c, e, g) => c.play('heron.enter', { sweep: [panOf(e.x), -0.4 * panOf(e.x)], rate: inKey(g.stage) }),
+  flightWiped: (c, e, g) => c.play('heron.wiped', { x: (e.x + 270) / 2, delay: 0.1, rate: inKey(g.stage) }),
+  flightEscaped: (c, e, g) => c.play('heron.escaped', { x: e.x, gain: e.downed ? 0 : -5, rate: inKey(g.stage) }),
+  surfRise: (c, e, g, t) => {
+    c.launched = t - (c.launchedAt ?? -9) < 1.2 ? c.launched + 1 : 0;
+    c.launchedAt = t;
+    c.play('alert.surf', { x: e.x, rate: 0.84 * 2 ** (LADDER[c.launched % LADDER.length] / 24) });
+  },
+  deckReady: (c, e, g) => c.play('deck.ready', { x: e.x, rate: CRAFT[g.player?.shipId] }),
+  deckRun: (c, e, g) => {
+    c.run = c.play('deck.run', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
+    c.later(0.6, 'near.startle', { x: e.x, gain: 1 });
+  },
+  deckAway: (c, e, g, t) => {
+    c.voices.stop(c.run, t, 0.05);
+    c.play('deck.away', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
+  },
+  giantShadow: (c, e) => c.giant.comes(e),
+  giantFire: (c, e) => c.play('giant.fire', { x: e.x, rate: GUN_RATES[e.value], gain: -4 * c.tire('giant', 0.3, 2) }),
+  giantHurt: (c, e) => c.giant.hurt(e),
+  giantDown: (c, e) => c.giant.breaks(e),
+  giantFall: (c, e) => c.giant.falls(e),
+  giantGone: p('giant.loom', { offset: 2.9, edge: 0.5, gain: -9, rate: 1.15 }),
+  hunters: (c, e) => c.power.pack(e),
+  hunter: (c, e) => c.power.hunter(e),
   sluice: p('sluice', { x: 270 }),
   fuse: (c, e) => c.play('fuse', { sweep: [e.x, e.x + (e.dx || 0)].map(x => panOf(x)) }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),
@@ -246,9 +283,19 @@ export const HANDLERS = {
   hullDown: (c, e) => {
     c.play('boom.huge', { x: e.x });
     quench(c, e);
+    c.wrecks.hull(e);
   },
-  foundryDown: p('boom.huge'),
-  stationDown: p('boom.huge'),
+  foundryDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    c.later(1.75, 'fate.below', { x: e.x, gain: 5, rate: 0.58 });
+  },
+  stationDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    c.wrecks.station(e);
+  },
+  satelliteDown: (c, e) => c.wrecks.satellite(e),
+  wreckHit: (c, e) => c.wrecks.hit(e),
+  wreckDown: (c, e, g, t) => c.wrecks.down(e, g, t),
   scavengerSteal: p('salvage.lost'),
   scavengerEscape: p('salvage.lost'),
   scavengerDrop: p('drop'),
@@ -287,7 +334,8 @@ export const HANDLERS = {
   fireboat: (c, e) =>
     e.value === 'hiss' ? c.play('water.small', { x: e.x, gain: -5, rate: 1.4 }) : c.play(e.value === 'hose' ? 'water.large' : e.value === 'dry' ? 'hull.quench' : 'plate.hit', { x: e.x, ...(e.value === 'hose' ? { gain: -3 } : { rate: 0.8 }) }),
   periscope: (c, e) =>
-    c.play(e.value === 'beat' ? 'alert.dive' : e.value === 'lie' ? 'water.small' : 'water.large', { x: e.x, ...(e.value === 'beat' ? { rate: 1.4, gain: 3 } : e.value === 'dive' ? { rate: 0.75, gain: -3 } : { gain: -1 }) }),
+    c.play(e.value === 'beat' ? 'alert.dive' : e.value === 'lie' ? 'water.small' : 'water.large', { x: e.x, ...(e.value === 'beat' ? { rate: SQUEALS[(c.squeals = (c.squeals ?? -1) + 1) % SQUEALS.length], gain: -1 } : e.value === 'dive' ? { rate: 0.75, gain: -3 } : { gain: -1 }) }),
+  ...CAST_CUES,
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 

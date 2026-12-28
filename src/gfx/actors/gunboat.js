@@ -3,16 +3,18 @@ import { SILHOUETTE, WHITE, crop, rgba } from '../core/batch.js';
 import { coverWithLand } from '../sectors/stage.js';
 import { effect } from '../registry.js';
 import { hot, sail } from './common.js';
+import { deckhand } from './fittings.js';
 import { charge } from './life.js';
 import { blast, embers, flotsam, smoulder, splash } from '../fx/combat.js';
 import { FIRE, GOLD } from '../fx/effects.js';
+import { oilFire, overboard } from '../fx/survivors.js';
 
 const fleet = (boat, gun, debris) => ({ boat: art(`enemies/${boat}`), gun: art(`enemies/${gun}`), debris });
 const RED = fleet('gunboat_north', 'deck_turret', 'oxblood');
 const FLEETS = { 2: fleet('gunboat_harbour', 'deck_turret_harbour', 'steel'), 3: fleet('gunboat_crown', 'deck_turret_crown', 'steel') };
 const of = view => FLEETS[view.game.stage] || RED;
 const BLAST = art('fx/blast_ship');
-const SWAP = 0.33, FOUNDER = 1.5, SINKING = 4.2;
+const SWAP = 0.33, FOUNDER = { founder: 2.4, broke: 0.9 }, SINKING = { founder: 4.2, broke: 3 };
 
 function afloat(sea, sprite, frame, { x, y }) {
   const cut = sprite.frames[frame], left = x - sprite.px, top = y - sprite.py, hull = rgba(0, 255, 0, 0);
@@ -42,6 +44,7 @@ export function gunboat(e, view) {
   const turn = gun.dir(Math.atan2(p.x - e.x, e.y - p.y));
   view.sea.surface.sprite(gun, turn, at.x + mx, at.y + my, 0, WHITE, hot(e));
   charge(view, gun, turn, e, at.x + mx, at.y + my, 'magenta');
+  deckhand(view, boat, frame, e, at.x, at.y);
   if (e.lee) {
     mask.count = marks;
     afloat(view.sea, boat, frame, at);
@@ -52,8 +55,8 @@ export function gunboat(e, view) {
   if (hurt) view.light.add(at.x + 3, at.y + 2, 26, '#ff8a3c', 0.35 + 0.1 * Math.sin(view.time * 23 + e.id));
 }
 
-function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y) {
-  const { fx } = view, speed = 13;
+function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y, fate) {
+  const { fx } = view, speed = 13, broke = fate === 'broke', holds = FOUNDER[fate] || FOUNDER.broke, sinking = SINKING[fate] || SINKING.broke;
   fx.play(BLAST, x, y, { sea: true });
   view.light.flash(x, y, 130, '#ff9a48', 0.9, 1.7, true);
   fx.ring(x, y, { from: 10, to: 84, life: 1, foam: 0.75, up: 0.2, width: 5 });
@@ -70,10 +73,13 @@ function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y) {
     0.5,
     (v, sx, sy) => {
       flotsam(v, sx, sy, 5, 20);
+      if (broke) oilFire(v, sx + 2, sy + 12, false, 3);
     },
     x,
     y,
   );
+  if (broke) splash(view, x + 3, y + 2, 2);
+  overboard(view, x, y, broke ? 3 : 5, 16, broke ? 0.5 : 0.9);
   embers(view, x, y, 8, 14);
   const wreck = sprite.tag('wreck')[0], start = sprite.tag('damaged')[0], [mx, my] = sprite.point('turret', start);
   fx.wreck({
@@ -81,7 +87,7 @@ function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y) {
     y,
     sea: true,
     draw(w, v) {
-      const { sea } = v, r = (a, b) => v.fx.random(a, b), px = Math.round(w.x), k = (w.age - FOUNDER) / SINKING;
+      const { sea } = v, r = (a, b) => v.fx.random(a, b), px = Math.round(w.x), k = (w.age - holds) / sinking;
       w.y -= speed * Math.exp(-w.age * 1.6) * v.dt;
       const py = Math.round(w.y);
       if (k >= 1.2) return false;
@@ -107,7 +113,7 @@ function founder(view, { boat: sprite, gun: turret, debris }, gun, x, y) {
 effect('explode', (e, view, x, y) => {
   if (e.value !== 'turret' || !view.sector.sea) return;
   const boat = of(view), p = view.game.player;
-  founder(view, boat, boat.gun.dir(Math.atan2(p.x - e.x, e.y - p.y)), x, y);
+  founder(view, boat, boat.gun.dir(Math.atan2(p.x - e.x, e.y - p.y)), x, y, e.fate);
 });
 
 effect('sluice', (e, view) => {

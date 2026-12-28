@@ -7,6 +7,11 @@ import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
 import { SOVEREIGN_SPECS } from './bosses/sovereign.js';
 import { BOATS, BOAT_SPECS } from './boats.js';
 import { STRAYS, STRAY_SPECS } from './strays.js';
+import { HERONS, HERON_SPECS } from './herons.js';
+import { GIANT_SPECS, GIANT_TYPES } from './giant.js';
+import { HUNTER_SPECS, HUNTERS } from './hunters.js';
+import { CAST_ONE, CAST_ONE_SPECS } from './cast-one.js';
+import { CAST_TWO, CAST_TWO_SPECS } from './cast-two.js';
 
 const UPDATES = {
   interceptor: '_updateInterceptor', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
@@ -14,9 +19,9 @@ const UPDATES = {
   foundry: '_updateFoundry', foundryBay: '_updateFoundryBay', drone: '_updateDrone', echo: '_updateEcho', satellite: '_updateSatellite',
   station: '_updateStation', stationTurret: '_updateStationTurret', mirrorEscort: '_updateMirrorEscort', tether: '_updateTether',
 };
-export const CAST = { ...BOATS, ...STRAYS };
+export const CAST = { ...BOATS, ...STRAYS, ...HERONS, ...GIANT_TYPES, ...HUNTERS, ...CAST_ONE, ...CAST_TWO };
 export const ACT_TWO_TYPES = new Set(Object.keys(UPDATES));
-export const CREWS = { hullTurret: 'turretsAlive', stationTurret: 'turretsAlive', foundryBay: 'baysAlive', tailGunner: 'gunnersAlive', mirrorEscort: 'escortsAlive' };
+export const CREWS = { hullTurret: 'turretsAlive', stationTurret: 'turretsAlive', foundryBay: 'baysAlive', tailGunner: 'gunnersAlive', mirrorEscort: 'escortsAlive', giantPart: 'partsAlive' };
 export const CHILD_TYPES = new Set(Object.keys(CREWS));
 const SPECS = {
   scout: [22, 15, 150, 160],
@@ -32,6 +37,11 @@ const SPECS = {
   ...SOVEREIGN_SPECS,
   ...BOAT_SPECS,
   ...STRAY_SPECS,
+  ...HERON_SPECS,
+  ...GIANT_SPECS,
+  ...HUNTER_SPECS,
+  ...CAST_ONE_SPECS,
+  ...CAST_TWO_SPECS,
 };
 const ACT_TWO_HP_SCALE = [1, 1, 1, 1, 1, 2.2, 3.1];
 const POPCORN_HP_SCALE = [1, 1, 1, 1, 1, 1.35, 1.6];
@@ -40,10 +50,12 @@ const oval = (w, h, x = 0, y = 0) => [x, y, w, h];
 const SHAPES = {
   scout: [oval(24, 20)],
   wing: [oval(28, 24)],
+  heron: [oval(30, 26)],
   ace: [oval(30, 32)],
   bomber: [oval(46, 24), oval(20, 44)],
   turret: [oval(24, 54)],
   carrier: [oval(54, 42)],
+  giant: [oval(26, 148), oval(200, 32, 0, -44), oval(66, 18, 0, 122)],
   interceptor: [oval(24, 24)],
   fireboat: [oval(20, 48, 0, -14)],
   periscope: [oval(17, 66)],
@@ -172,7 +184,7 @@ export const enemies = {
     return !!this.boss || this.stageTime >= this.stageGoal[this.stage] - BOSS_WARNING_LEAD - CEASEFIRE;
   },
   _mayFire(e, p) {
-    return (this.boss || !this._heralding()) && e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
+    return !(e.rattle > this.time) && (this.boss || !this._heralding()) && e.x > 6 && e.x < 534 && e.y > FIELD_TOP && Math.hypot(e.x - p.x, e.y - p.y) >= POINT_BLANK;
   },
   _enemyById(id) {
     for (const e of this.enemies) if (e.id === id) return e;
@@ -193,7 +205,7 @@ export const enemies = {
     return angle + this._clamp(Math.atan2(Math.sin(diff), Math.cos(diff)), -most, most);
   },
   _leadPlayer(e, speed) {
-    const p = this.player, time = Math.hypot(p.x - e.x, p.y - e.y) / speed;
+    const p = this.player, time = Math.hypot(p.x - e.x, p.y - e.y) / (speed * this._haste());
     return [this._clamp(p.x + p.vx * time, 20, 520), p.y + this._clamp(p.vy * time, -80, 80)];
   },
   _load(e, rounds) {

@@ -5,13 +5,28 @@ import { CYAN, GOLD, VIOLET } from '../fx/effects.js';
 import { actor } from '../registry.js';
 import { telling } from './life.js';
 
-const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint'), CRAFT = art('bosses/halcyon_emitter');
+const EMP = art('bosses/halcyon_emp'), TELL = art('fx/tell'), BIRD = art('fx/tell_heron'), FUSE = art('fx/flak_fuse'), GLINT = art('fx/gun_glint'), CRAFT = art('bosses/halcyon_emitter');
 const WARMUP = 0.28, COMMIT = 0.26, CHASE = [2, 1, 0, 0];
+
+const VIC = [[0, 0], [-1, -1], [-1, 1], [-2, -2], [-2, 2]];
+function herald(t, view) {
+  const flags = t.dx < 0 ? FLIP : 0, [first] = BIRD.tag(t.dx ? 'side' : t.dy > 0 ? 'down' : 'up'), beat = Math.floor(t.age / 0.11);
+  VIC.forEach(([back, out], k) => {
+    const ahead = 30 + back * 11, look = beat < k * 2 ? 0 : beat % 5 === k ? 2 : 1;
+    view.over.sprite(BIRD, first + look, view.px(t.x) + t.dx * ahead + t.dy * out * 12, view.px(t.y) + t.dy * ahead + t.dx * out * 12, flags);
+  });
+}
 
 function tells(view) {
   for (const t of view.game.tells) {
+    if (t.age < 0) continue;
+    if (t.kind === 'heron') {
+      herald(t, view);
+      continue;
+    }
     const beat = Math.floor(t.age / 0.09), x = view.px(t.x), y = view.px(t.y), flags = t.dx < 0 ? FLIP : 0,
       [first] = TELL.tag(t.dx ? 'side' : t.dy > 0 ? 'down' : 'up'), half = (t.spread || 0) / 2;
+    view.light.add(x + t.dx * 8, y + t.dy * 8, 34, '#ff4a30', beat & 1 ? 0.75 : 0.5);
     for (let k = 0; k < 3; k++) view.over.sprite(TELL, first + CHASE[wrap(beat - k, 4)], x + t.dx * k * 7, y + t.dy * k * 7, flags);
     if (half > 12)
       for (const side of [-1, 1]) view.over.sprite(TELL, first + CHASE[wrap(beat - 2, 4)], x + side * half * Math.abs(t.dy) + t.dx * 14, y + side * half * Math.abs(t.dx) + t.dy * 14, flags);

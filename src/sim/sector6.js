@@ -13,14 +13,15 @@ export const SECTOR_SIX_BEATS = [
   [14, 'echoPair'],
   [15.5, 'sweepR', { lead: 'shield' }],
   [18.5, 'hermit'],
-  [21, 'shoeR', { lead: 'power' }],
+  [19.8, 'herons'],
+  [21.6, 'split', { lead: 'power' }],
   [24, 'satellites', { lead: 'power' }],
   [27.5, 'echoPair'],
-  [29, 'sweepR', { lead: 'power' }],
+  [29, 'fanL', { lead: 'power' }],
   [34, 'shardCurtain'],
   [36.4, 'hermits'],
   [38, 'echoPair', { lead: 'signature' }],
-  [40.5, 'hookL', { lead: 'power' }],
+  [40.5, 'low', { lead: 'power' }],
   [42.6, 'route'],
   [42.8, 'hush', { lasts: 2 }],
   [44.5, 'satellite'],
@@ -35,16 +36,16 @@ export const SECTOR_SIX_BEATS = [
   [64, 'satellite', { afterGate: 1 }],
   [66.5, 'echoPair'],
   [69, 'shardCurtainShort'],
-  [72, 'skimR', { lead: 'power' }],
+  [72, 'roundR', { lead: 'power' }],
+  [73.2, 'herons'],
   [75, 'braid'],
   [78.5, 'echoWing', { lead: 'reflector' }],
   [80.8, 'remixBox'],
-  [83.2, 'flakPair'],
-  [84.4, 'remixAces'],
+  [83.4, 'copycat'],
   [87.4, 'hush', { lasts: 2.4 }],
   [89.4, 'procession'],
   [93.4, 'shardCurtainShort'],
-  [96, 'scissor'],
+  [96, 'flakPair'],
   [97.4, 'riseBoth', { lead: 'power' }],
   [98.8, 'herald'],
 ];
@@ -87,6 +88,9 @@ export const sectorSix = {
       case 'echoWing':
         this._spawnEchoes(elite ? [...ECHO_WING, ...ECHO_WING_ELITE] : ECHO_WING, lead, rescue, 0.3);
         break;
+      case 'copycat':
+        this._sendCopycat();
+        break;
       case 'hermit':
         this._lodge(1);
         break;
@@ -118,9 +122,6 @@ export const sectorSix = {
         break;
       case 'gate':
         this._spawnStation(drops);
-        break;
-      case 'remixAces':
-        this._spawnAces(ACE_PAIR, lead);
         break;
       case 'remixBox':
         this._spawnBox(true, p.x, 3, lead);
@@ -166,7 +167,7 @@ export const sectorSix = {
       const from = r % 2 ? 27 : 14, stud = this._range(0, 5) | 0;
       return { drops: Array.from({ length: Math.floor((526 - from) / 27) + 1 }, (_, k) => ({ x: from + k * 27, kind: (k + stud) % every ? 'shard' : 'void' })) };
     });
-    this._callLayers(curtain, { beat: SHARD_ROWS / speed, side: this.player.x < 270 ? 1 : -1, speed });
+    this._callLayers(curtain, { beat: SHARD_ROWS / (speed * this._haste()), side: this.player.x < 270 ? 1 : -1, speed });
     this.events.push({ type: 'shardCurtain', x: 270, y: 0, value: rows, speed });
   },
   _spawnStation(drops) {

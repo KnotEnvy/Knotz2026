@@ -2,11 +2,11 @@ import { FIELD_TOP } from './constants.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
 export const SECTOR_FOUR_BEATS = [
-  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15.4, 'shoeR'], [18.5, 'sweepL'],
-  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'periscope'], [38.6, 'hookL'], [42.4, 'swoopR'],
-  [44.6, 'fork'], [46, 'minefield'], [49.6, 'sweepL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
-  [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'wolfpack'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
-  [85.6, 'scissor'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
+  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15, 'herons'], [18.5, 'sweepL'],
+  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'periscope'], [38.6, 'low'], [42.4, 'swoopR'],
+  [44.6, 'fork'], [46, 'tug'], [49.6, 'fanL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
+  [58.2, 'cruiser'], [61.4, 'roundL'], [65, 'herons'], [69.4, 'wolfpack'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
+  [85.6, 'split'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
 ];
 export const SECTOR_FOUR_LANES = [[19.6, 150], [40.6, 385], [55.4, 210], [71, 165], [85, 375]];
 export const SECTOR_FOUR_SPECS = {
@@ -20,7 +20,8 @@ export const HULL_CLASSES = {
   destroyer: { hp: 5600, w: 46, h: 132, vy: 40, value: 9000, turretHp: 1100 },
   cruiser: { hp: 9000, w: 62, h: 176, vy: 38, value: 20000, turretHp: 1600 },
 };
-const CRUISER_TORPEDO_CYCLE = 3.2;
+const CRUISER_TORPEDO_CYCLE = 3.2, ASTERN = 150;
+export const TUBES = { opens: 0.6, across: 26, down: 0.72 };
 
 export const sectorFour = {
   _spawnSectorFourBeat(pattern) {
@@ -49,6 +50,9 @@ export const sectorFour = {
       case 'wolfpack':
         this._hunt(pattern === 'periscope' ? 1 : 2).forEach((e, i) => Object.assign(e, { rescue: true, drop: i ? null : 'power' }));
         break;
+      case 'tug':
+        this._towBrood();
+        break;
       case 'helix':
         this._spawnHelix();
         break;
@@ -60,10 +64,9 @@ export const sectorFour = {
     }
   },
   _spawnMinefield() {
-    const first = this.stageTime < 50;
     for (let row = 0; row < 3; row++)
       for (let k = 0; k < 4; k++) {
-        if ((row + k) % 2 === (first ? 0 : 1) && k % 3 !== 0) continue;
+        if ((row + k) % 2 === 1 && k % 3 !== 0) continue;
         const x = 72 + k * 132 + this._range(-16, 16), y = -24 - row * 96;
         this._enemy('mine', x, y, { fuse: 3.5 + row * 0.6 + this._range(0, 0.3), amp: this._range(-14, 14), freq: 0.9, phase: this._rand() * 6 });
       }
@@ -103,10 +106,12 @@ export const sectorFour = {
         e.angle = e.heading - Math.PI / 2;
     }
   },
-  _updateHull(e, h) {
+  _updateHull(e, h, p) {
     e.y += e.vy * h;
-    if (e.age < e.torpedoAt || e.y <= 40 || e.y >= 520) return;
-    for (const side of [-1, 1]) this._enemy('torpedoEnemy', e.x + side * 26, e.y + e.h * 0.72, { heading: Math.PI / 2 + side * 0.35, speed: 70 });
+    const stern = e.y + e.h * TUBES.down;
+    if (e.y <= 40 || e.y >= 520 || p.y < stern + ASTERN) e.torpedoAt = Math.max(e.torpedoAt, e.age + TUBES.opens);
+    if (e.age < e.torpedoAt) return;
+    for (const side of [-1, 1]) this._enemy('torpedoEnemy', e.x + side * TUBES.across, stern, { heading: Math.PI / 2 + side * 0.35, speed: 70 });
     e.torpedoAt = e.age + CRUISER_TORPEDO_CYCLE;
     this._eventCoalesced('torpedoLaunch', e.x, e.y + e.h * 0.7, 'enemy');
   },
@@ -154,7 +159,7 @@ export const sectorFour = {
       const speed = this._vel(205), dist = Math.hypot(p.x - x, p.y - y),
         shell = this._bullet(x, y, Math.atan2(p.y - y, p.x - x), speed, 'amber', 7);
       if (shell) {
-        shell.fuse = Math.max(0.45, (dist - 130) / speed);
+        shell.fuse = Math.max(0.45, (dist - 130) / (speed * this._haste()));
         shell.burst = { count: 10 + Math.round(5 * v), speed: 125, kind: 'amber', r: 4.4, offset: e.seed * 6 };
       }
       e.fireRate = 2.3 * pace;

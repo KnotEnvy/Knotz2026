@@ -1,5 +1,8 @@
 """VULCAN box bomber: a fat glazed gondola slung between twin booms under a thick ivory wing with four soot-cowled
-furnace engines, the booms bridged by a gun gallery. Built nose north (climbing) and nose south (diving)."""
+furnace engines, the booms bridged by a gun gallery. Built nose north (climbing) and nose south (diving); the mirrored one of orbit
+also turns a little either way, for the dead hull that coasts with one engine venting."""
+import numpy as np
+
 from forge import Model, rect
 
 from craft import navy, sky_ace, skyforge as sky
@@ -11,6 +14,7 @@ BARREL = [(-1, 0), (-.82, .62), (-.34, 1), (.34, 1), (.82, .62), (1, 0), (.62, -
 GALLERY_Y = 12
 HEADING = 180
 SKIN = "box_bomber"
+ADRIFT = (-11, -22, -34, 11, 22, 34)
 
 
 def model():
@@ -45,12 +49,18 @@ def spot(point, heading):
     return sky.project(point, heading, CENTRE)
 
 
-def seats(r, heading):
+def swung(x, y, turn):
+    """A hand-placed pixel carried round the middle with the hull."""
+    a, dx, dy = np.radians(turn), x + .5 - CENTRE[0], y + .5 - CENTRE[1]
+    return int(np.floor(CENTRE[0] + dx * np.cos(a) - dy * np.sin(a))), int(np.floor(CENTRE[1] + dx * np.sin(a) + dy * np.cos(a)))
+
+
+def seats(r, heading, turn=0):
     """Three ring mounts across the gallery: the lead carries the outer pair, wingmen the middle one."""
     sign = -1 if heading == 180 else 1
     cx, cy = int(CENTRE[0]), int(CENTRE[1])
     for x in (-7, 0, 7):
-        at = (cx + x, cy + GALLERY_Y * sign)
+        at = swung(cx + x, cy + GALLERY_Y * sign, turn)
         sky.disc(r, at, 2.9, sky.lit("2", "2", "4", "5"), inner=1.7, only="solid")
         sky.disc(r, at, 1.7, sky.lit("1", "1", "b", "b"), only="solid")
 
@@ -121,10 +131,11 @@ INTAKE_SMALL = [".edd.",
                 ".cbb."]
 
 
-def details(r, heading):
+def details(r, heading, turn=0):
     cx, cy = int(CENTRE[0]), int(CENTRE[1])
     if heading == 0:
-        glazing(r, (cx - 4, cy - 26), GLAZING_UP)
+        x, y = swung(cx, cy - 23, turn)
+        glazing(r, (x - 4, y - 3), GLAZING_UP)
     else:
         glazing(r, (cx - 4, cy + 18), GLAZING_DOWN)
         for s in (1, -1):
@@ -133,10 +144,10 @@ def details(r, heading):
             x, y = spot((OUTER * s, -16.6, 3.6), heading)
             sky.stamp(r, (x - 2, y - 2), INTAKE_SMALL, only="solid")
     for s in (1, -1):
-        exhaust(r, spot((INNER * s, 4.6, 6.4), heading), heading)
-        exhaust(r, spot((OUTER * s, 6.0, 5.6), heading), heading)
-    furnace(r, spot((0, 5.2, 9.0), heading))
-    seats(r, heading)
+        exhaust(r, spot((INNER * s, 4.6, 6.4), heading + turn), heading)
+        exhaust(r, spot((OUTER * s, 6.0, 5.6), heading + turn), heading)
+    furnace(r, spot((0, 5.2, 9.0), heading + turn))
+    seats(r, heading, turn)
 
 
 def panels(r, heading):
@@ -154,17 +165,17 @@ def panels(r, heading):
             sky.run(r, spot(((x - 2.6) * s, y, 6.6), heading), spot(((x + 2.6) * s, y, 6.6), heading), "2")
 
 
-def draw(heading):
-    r = sky.render(model(), SIZE, CENTRE, heading=heading)
-    panels(r, heading)
-    details(r, heading)
+def draw(heading, turn=0):
+    r = sky.render(model(), SIZE, CENTRE, heading=heading + turn)
+    panels(r, heading + turn)
+    details(r, heading, turn)
     return r
 
 
-def scars(r, heading):
+def scars(r, heading, turn=0):
     sign = 1 if heading == 0 else -1
     cx, cy = int(CENTRE[0]), int(CENTRE[1])
-    at = lambda x, y: (cx + x * sign, cy + y * sign)
+    at = lambda x, y: swung(cx + x * sign, cy + y * sign, turn)
     for x, y, rows in ((18, -2, sky.HOLE), (-22, -6, sky.GASH), (-3, 4, sky.SPLIT), (9, 14, sky.SPLIT)):
         px, py = at(x, y)
         sky.breach(r, (px - 4, py - 3), rows)
@@ -194,4 +205,10 @@ def frames(heading=None):
         scars(r, heading)
         fires(r, heading, k)
         out.append(r)
-    return [sky_ace.mirrored(r) for r in out] if SKIN.startswith("mirror") else out
+    if not SKIN.startswith("mirror"):
+        return out
+    for turn in ADRIFT:
+        r = draw(heading, turn)
+        scars(r, heading, turn)
+        out.append(r)
+    return [sky_ace.mirrored(r) for r in out]

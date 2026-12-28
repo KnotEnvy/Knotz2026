@@ -33,12 +33,14 @@ export const kills = {
     if (e.type === 'boss') this._fallBoss(e);
     else if (silent) this._fallSilent(e);
     else this._fall(e);
-    Object.assign(this._event('explode', e.x, e.y, e.type), { angle: e.angle || 0, afloat: !!e.afloat, vx: e.vx, vy: e.vy, state: e.state });
+    const doom = e.type === 'boss' || silent ? null : this._doom(e);
+    Object.assign(this._event('explode', e.x, e.y, e.type), { angle: e.angle || 0, afloat: !!e.afloat, vx: e.vx, vy: e.vy, state: e.state }, doom);
     if (!this.practiceStage && !bomb && this.score > this.best) this.best = this.score;
   },
   _fallBoss(e) {
     this.stats.bossesDefeated++;
     this._awardScore(Math.round(e.value * this.combo));
+    this._payTally();
     this.flash = 1;
     this._hold('flagship');
     this._drag('flagship');
@@ -83,12 +85,14 @@ export const kills = {
   },
   _fallSilent(e) {
     this.stats.kills++;
+    this._tallyKill(e);
     this._awardScore(Math.round(e.value * 0.5));
     if (CHILD_TYPES.has(e.type)) this._childLost(e);
   },
   _fall(e) {
     const actOne = this.stage < ACT_TWO_STAGE;
     this.stats.kills++;
+    this._tallyKill(e);
     this._growChain(e.type === 'mini' ? 0.45 : 0.13);
     this._awardScore(Math.round(e.value * this.combo));
     this._killStop(e);
@@ -117,12 +121,12 @@ export const kills = {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
       if (type) drops.push(type);
     }
-    if (!actOne) for (let i = 0; i < (e.bonusDrops || 0); i++) drops.push(this._bonusDropType());
+    if (!actOne) for (let i = 0; i < (e.bonusDrops || 0); i++) drops.push(...this._bonusDrops());
     return drops;
   },
   _wipeSquad(e, actOne, drops) {
     const squad = e.squad && this._squads.get(e.squad);
-    if (!squad || ++squad.killed < squad.total) return null;
+    if (!squad || ++squad.killed < squad.total || squad.herons) return null;
     this._squads.delete(e.squad);
     const wipe = { value: squad.total, drops: 0, points: 0 };
     if (actOne) {
@@ -130,7 +134,7 @@ export const kills = {
       this._awardScore(wipe.points);
       if (this._rand() < ACT_ONE_SQUAD_ITEM) wipe.drops = 1;
     } else if (!squad.plain) wipe.drops = 1;
-    if (wipe.drops) drops.push(actOne ? this._rollTable(ACT_ONE_SQUAD_FLAVOUR) : this._randomDropType(true));
+    if (wipe.drops) drops.push(...(actOne ? [this._rollTable(ACT_ONE_SQUAD_FLAVOUR)] : this._squadDrops()));
     return wipe;
   },
   _dropFrom(e, drops) {

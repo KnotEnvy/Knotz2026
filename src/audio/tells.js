@@ -2,7 +2,7 @@ import { panOf } from './voices.js';
 
 export const MIDBOSS = { 1: 'grapnel', 2: 'dropforge', 3: 'rod' };
 const HOLED = [0.26, 0.2, 0.14, 0.09, 0.05];
-const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6, BRIEF = { offset: 0.08, edge: 0.002, rate: 1.25 };
+const EASE = 7, HEAVY = 0.7, SPACE = 2.6, AIM_SPACE = 4.6, AFTER_CALL = 1.3, BRIEF = { offset: 0.08, edge: 0.002, rate: 1.25 };
 const STRAIGHT = new Set(['escort', 'sidewinder']);
 
 const BOSSES = {
@@ -127,10 +127,12 @@ export class Tells {
     }
   }
   watch(game, s) {
+    const { sounds } = this;
     for (const mark of game.tells ?? [])
-      if (!this.marks.has(mark)) {
+      if (!(mark.age < 0) && mark.kind !== 'heron' && !this.marks.has(mark)) {
         this.marks.add(mark);
-        this.say(mark.dy < 0 ? 'alert.climb' : mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x);
+        if (mark.dy < 0) this.say('alert.behind', mark.x, { ease: 2, delay: sounds.told === sounds.now && sounds.has('hunters') ? AFTER_CALL : 0 });
+        else this.say(mark.dy > 0 ? 'alert.dive' : 'alert.flank', mark.x);
       }
     if (MIDBOSS[s.stage]) for (const e of game.enemies ?? []) if (e.type === 'mini' && !e.dead) this.mini(e, s.stage);
     const boss = s.boss ? game.boss : null;

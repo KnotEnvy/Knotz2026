@@ -2,7 +2,7 @@ import { art, arts } from '../core/atlas.js';
 import { actor } from '../registry.js';
 import { muzzle } from '../fx/combat.js';
 
-const magenta = art('fx/bullet_magenta');
+const magenta = art('fx/bullet_magenta'), JUNK = art('enemies/balloonist_junk');
 const fleet = (sector, kinds) => arts(`fx/bullet${sector}_`, kinds);
 const FLEETS = {
   1: fleet(1, ['amber', 'red', 'magenta', 'rose', 'cyan']),
@@ -42,6 +42,10 @@ actor('bullets', (list, view) => {
   let fired = 0;
   for (const b of list) {
     if (b.dead) continue;
+    if (b.item) {
+      layer.whole(JUNK, JUNK.at(b.age, b.item), Math.round(b.x / 2), Math.round(b.y / 2));
+      continue;
+    }
     const sprite = look(b, game.stage), x = Math.round(b.x / 2), y = Math.round(b.y / 2);
     layer.whole(sprite, cell(sprite, b, b.own && game.stage === EYES ? stare(b, game) : undefined), x, y);
     if (b.age > FRESH || y < 0 || view.dt === 0) continue;

@@ -351,8 +351,8 @@ export class Sea {
     return see;
   }
 
-  shadow(sprite, frame, x, y, lift = 12, flags = 0) {
-    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * 0.62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
+  shadow(sprite, frame, x, y, lift = 12, flags = 0, depth = 255) {
+    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * 0.62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(depth, 0, 0, 0));
   }
 
   trail({ outline, x, y, vx, vy, power }) {
@@ -374,14 +374,15 @@ export class Sea {
       spot(line.at, line.low - 1, 2, 2.2, { up: 0.05 * fast * k, foam: strength });
       spot(line.at, line.high + 1, 2, 2.2, { up: 0.05 * fast * k, foam: strength });
     }
-    const spread = Math.min(0.62, 9 / Math.max(14, speed) + 0.16);
-    for (let s = 0; s < length * 0.95; s += 3) {
-      const fade = 1 - s / (length * 0.95), wide = beam * 0.3 + s * spread, gate = r();
-      if (gate > 0.75) continue;
+    const long = length > 300, spread = long ? 0.44 : Math.min(0.62, 9 / Math.max(14, speed) + 0.16);
+    const arm = long ? 180 : length * 0.95;
+    for (let s = 0; s < arm; s += 3) {
+      const fade = 1 - s / arm, wide = beam * 0.3 + s * spread, gate = r();
+      if (gate > 0.75 && !long) continue;
       for (const side of [-1, 1])
-        spot(bow + back * (s + 5), side * wide + (r() - 0.5) * 2, 1.6, 2 + s * 0.03, {
+        spot(bow + back * (s + 5), side * wide + (r() - 0.5) * (long ? 0.6 : 2), long ? 2.6 : 1.6, long ? 1.4 + s * 0.01 : 2 + s * 0.03, {
           up: 0.035 * fast * fade,
-          foam: 0.42 * fast * fade * (0.35 + gate),
+          foam: (long ? 0.24 + gate * 0.1 : 0.42 * (0.35 + gate)) * fast * fade,
         });
     }
     const wash = beam * 0.3, swirl = r() - 0.5;

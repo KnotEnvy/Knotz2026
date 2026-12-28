@@ -197,7 +197,7 @@ export const strays = {
     this._turnToMedals(b => near(b));
     for (const o of this.enemies) {
       if (o === e || o.dead || o.hidden || o.phasing || o.type === 'boss' || !near(o, o.r / 2)) continue;
-      this._damageEnemy(o, P.blast);
+      this._damageEnemy(o, P.blast, 'blast', e.x, e.y);
       o.flash = 1;
       if (o.hp <= 0) this._killEnemy(o);
     }

@@ -1,6 +1,6 @@
 import { ACT_TWO_STAGE } from './constants.js';
 import { SHIELD_CAP, MAX_BOMBS, BERTH } from './player.js';
-import { MAX_ESCORTS } from './arsenal.js';
+import { ESCORT_PAIR } from './escorts.js';
 import { RESCUE_THREAT } from './threat.js';
 
 export const SALVAGE_LIFE = 9;
@@ -43,7 +43,7 @@ export const pickups = {
   },
   _canHold(type) {
     const p = this.player;
-    return type === 'escort' ? p.escorts < MAX_ESCORTS : type === 'shield' ? p.shield < SHIELD_CAP : true;
+    return type === 'escort' ? !this._escortsWhole() : type === 'shield' ? p.shield < SHIELD_CAP : true;
   },
   _rollTable(table) {
     let roll = this._rand() * table.reduce((sum, [, w]) => sum + w, 0);
@@ -65,6 +65,14 @@ export const pickups = {
       if (this._canHold(type)) break;
     }
     return type;
+  },
+  _bonusDrops() {
+    const type = this._bonusDropType();
+    return type === 'escort' ? [type, this._bonusDropType()] : [type];
+  },
+  _squadDrops() {
+    const type = this._randomDropType(true);
+    return type === 'escort' ? [type, this._rollTable(EQUIPMENT_WEIGHTS.filter(([t]) => t !== type && this._canHold(t)))] : [type];
   },
   _updatePickups(h) {
     const p = this.player, interlude = this._transition > 0;
@@ -127,7 +135,7 @@ export const pickups = {
     }
   },
   _collect(item) {
-    const p = this.player, value = Math.max(1, Math.floor(item.value || 1));
+    const p = this.player, value = Math.max(1, Math.floor(item.value || (item.type === 'escort' ? ESCORT_PAIR : 1)));
     let reported = item.type;
     this.stats.pickups++;
     if (item.type === 'power') this._increasePower(value);
@@ -154,7 +162,7 @@ export const pickups = {
     const p = this.player;
     const levels = p.level - 1, kept = levels - Math.floor(levels * SCATTER_BURN);
     const tokens = [];
-    for (const [type, amount] of [['power', kept], ['escort', p.escorts / 2], ['sidewinder', p.sidewinder], ['signature', p.signature]]) {
+    for (const [type, amount] of [['power', kept], ['escort', p.escorts], ['sidewinder', p.sidewinder], ['signature', p.signature]]) {
       const half = type === 'power' && amount >= SPLIT_POWER ? amount >> 1 : 0;
       for (const value of [amount - half, half]) if (value) tokens.push({ type, value });
     }

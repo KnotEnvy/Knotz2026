@@ -3,11 +3,16 @@ export const SMALL_SHOTS = new Set(['shot', 'lance', 'escort', 'flak', 'orbital'
 const VOID_MIN_RADIUS = 5;
 const SHARD_R = 5.4;
 const LOCK_TOP = 140, LOCK_SIDE = 50;
+const SHOT_HASTE = [1, 1.12, 1.12, 1.12, 1.08, 1.07, 1.06];
 
 export const projectiles = {
+  _haste() {
+    return SHOT_HASTE[this.stage];
+  },
   _bullet(x, y, angle, speed, kind, r) {
     if (this.bullets.length >= this.bulletCap) return null;
     if (kind === 'void' && r < VOID_MIN_RADIUS) r = VOID_MIN_RADIUS;
+    speed *= this._haste();
     const b = { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, kind, age: 0, grazed: false };
     this.bullets.push(b);
     return b;
@@ -31,6 +36,7 @@ export const projectiles = {
       b.x += b.vx * h;
       b.y += b.vy * h;
       b.age += h;
+      if (b.sway) b.x += b.sway * Math.cos(b.age * 2.6) * h;
       if (b.ttl !== undefined && (b.ttl -= h) <= 0) b.dead = true;
       if (b.fuse !== undefined && !b.dead && (b.fuse -= h) <= 0) {
         b.dead = true;

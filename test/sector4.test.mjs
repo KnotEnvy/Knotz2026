@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP, count, kit, quietSector, seeker, sortie, step } from './support/steady.js';
 import { actBreak } from '../src/timeline.js';
 import { LEVIATHAN_BERTHS } from '../src/sim/bosses/leviathan.js';
+import { TUBES } from '../src/sim/sector4.js';
 import { readProgress, markEncounter, recordFlight, readDrillRecords, recordDrill, drillClearTier } from '../src/progress.js';
 
 const REFERENCE = { level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 };
@@ -97,6 +98,23 @@ test('career and drill records accept sector 4 and clamp at CAMPAIGN_STAGES', ()
   assert.deepEqual(recordDrill(records, clear, storage), { bestTime: 70.5, fewestHits: 3 });
   assert.deepEqual(readDrillRecords(storage)['kestrel-4'], { bestTime: 70.5, fewestHits: 3 });
   assert.equal(recordDrill(records, { ...clear, practiceStage: last + 1 }, storage), null);
+});
+
+test("the cruiser looses her torpedoes only with open water under her stern, and her tubes stand open first", () => {
+  const loose = py => {
+    const game = quietSector4(), hull = game._spawnHull('cruiser', 270, [], [], { torpedoes: true });
+    Object.assign(hull, { y: 300, vy: 0, age: 9, torpedoAt: 9.05 });
+    game.player.invuln = 999;
+    Object.assign(game.player, { x: 60, y: py });
+    return [game, hull];
+  };
+  const [near, under] = loose(300 + 176 * TUBES.down + 100);
+  assert.equal(count(step(near, 4), 'torpedoLaunch'), 0, 'never into a pilot right behind her');
+  near.player.y = 820;
+  assert.equal(count(step(near, TUBES.opens - 0.1), 'torpedoLaunch'), 0);
+  assert.ok(under.torpedoAt > under.age, 'the tubes are open and can be seen');
+  assert.equal(count(step(near, 0.2), 'torpedoLaunch'), 1);
+  assert.equal(count(step(loose(820)[0], 0.2), 'torpedoLaunch'), 1);
 });
 
 test('a hull takes 35% damage while any turret lives; turrets ride their hull and die with it', () => {
@@ -595,16 +613,21 @@ test('Kestrel flak eats two ordinary bullets a shot near the wing; void rounds p
   assert.ok(!red5.dead, 'only the Kestrel signature screens');
 });
 
-test('Kestrel and Wraith share a 6 px hurtbox; Manta has 8', () => {
-  for (const [ship, r] of [['kestrel', 6], ['manta', 8], ['wraith', 6]]) {
+test('the fuselage can be hit, the wings cannot; MANTA is the widest, WRAITH the slimmest', () => {
+  const at = (ship, dx, dy) => {
     const game = new Game();
     game.selectShip(ship);
-    assert.equal(game.player.r, r, ship);
     game.update(0, { start: true });
-    assert.equal(game.player.r, r, ship + ' after launch');
+    const p = Object.assign(game.player, { invuln: 0, shield: 0 });
+    game.bullets.push({ x: p.x + dx, y: p.y + dy, vx: 0, vy: 0, r: 4.5, kind: 'red', grazed: false });
+    game._meetBullets();
+    return p.hp < 4;
+  };
+  for (const ship of ['kestrel', 'manta', 'wraith']) {
+    assert.ok(at(ship, 0, -17) && at(ship, 0, 17) && at(ship, 8, 8), ship + ' is hit along the fuselage');
+    assert.ok(!at(ship, 24, 6) && !at(ship, -24, 6) && !at(ship, 0, -30), ship + ' is not hit on a wing or past the nose');
   }
-  const fresh = new Game();
-  assert.equal(fresh.player.r, 6, 'the default airframe is the Kestrel');
+  assert.ok(at('manta', 13, 0) && !at('kestrel', 13, 0) && at('kestrel', 10.5, 0) && !at('wraith', 10.5, 0));
 });
 
 test('threat curve: 0 bare, ~0.25 mid, ~0.69 reference, 0.85-0.88 Crown arrival, saturating and monotone', () => {
@@ -748,7 +771,6 @@ test('the cruiser fires torpedo pairs every 3.2 s; mines fuse in 3.5-5.0 s', () 
 
   const field = quietSector4();
   field._spawnSectorFourBeat('minefield');
-  field.stageTime = 60;
   field._spawnSectorFourBeat('minefield');
   const fuses = field.enemies.filter(e => e.type === 'mine').map(e => e.fuse);
   assert.ok(

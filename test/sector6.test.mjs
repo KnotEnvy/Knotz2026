@@ -997,7 +997,7 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
         if (e.type === 'laserFire' && e.rotating) mark('lance');
         if (e.type === 'shardCurtain') first.curtain ??= game.stageTime + 520 / e.speed;
       }
-      if (game.stageTime > 84 && game.bullets.some(b => b.kind === 'cyan')) mark('remixAces');
+      if (game.stageTime > 84 && game.bullets.some(b => b.kind === 'cyan')) mark('copycat');
     }
     const check = (tag, attack, label) =>
       assert.ok(
@@ -1009,6 +1009,6 @@ test('key drops are collected 2 s or more before the attack they answer (engaged
     check('29.0:power', 'curtain', 'the first shard curtain');
     check('38.0:signature', 'echo@48', 'the echo wing');
     check('53.0:shield', 'gate', 'the Meridian Gate');
-    check('78.5:reflector', 'remixAces', "the remix gauntlet's ace pair");
+    check('78.5:reflector', 'copycat', 'the copycat');
   }
 });

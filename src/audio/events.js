@@ -3,10 +3,17 @@ import { BOSS_WARNING_LEAD } from '../sim/constants.js';
 import { sectorAt } from '../campaign.js';
 import { CAMPAIGN_STAGES } from '../game.js';
 import { ENTRY } from './score.js';
-import { criesAt } from './flocks.js';
 import { HANDLERS, PRIORITY } from './handlers.js';
+import { Finds } from './finds.js';
+import { Snores } from './cast.js';
+import { Giant } from './giant.js';
+import { Near } from './near.js';
+import { Passes } from './passes.js';
+import { Power } from './power.js';
 import { Tells } from './tells.js';
 import { Trigger } from './trigger.js';
+import { Wings } from './wings.js';
+import { Wrecks } from './wrecks.js';
 
 const SHOT = {
   red: 'shot.small',
@@ -21,8 +28,8 @@ const RESULTS = 7.35, NIGHT = 15, LIGHT = 4.6;
 const HERALD = 1.8, FLASHES = [0.9, 2.2];
 const ARRIVALS = { 1: ['vesper', HERALD], 2: ['aurelia', 0.75], 3: ['crown', HERALD + 0.05], 4: ['leviathan', FLASHES[1]], 5: ['halcyon', HERALD], 6: ['sovereign', HERALD] };
 const ALONE = { music: [-20, 0.1, 0.3], gun: [-12, 0], enemy: [-12, 0], combat: [-9, 0], ambience: [-12, -0.1] };
-const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
-  PRIZE = /^(pick\.(?!life)|power|squadron|route|salvage\.get|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route)/, SHARP = /shield/, EBB = 0.7;
+const VOLLEY = 12, BRIGHT = /^(pick|heron|power\.up|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
+  PRIZE = /^(pick\.(?!life|draw|missed)|power\.up|squadron|route|heron\.wiped|salvage\.(get|last)|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route|heron)/, SHARP = /shield/, EBB = 0.7, SPARKS = 2.4, PEAL = [0.4, 0.72, 1.02, 1.34, 1.64];
 
 export class Events {
   constructor(voices) {
@@ -42,12 +49,23 @@ export class Events {
     this.touched = new Map();
     this.answers = 0;
     this.falling = null;
-    this.reel = null;
-    this.cries = new Set();
+    this.reel = this.run = null;
     this.shore = null;
     this.laneAt = -9;
     this.landed = this.dealt = this.stamped = 0;
     this.tells = new Tells(this);
+    this.finds = new Finds(this);
+    this.near = new Near(this);
+    this.passes = new Passes(this);
+    this.power = new Power(this);
+    this.wings = new Wings(this);
+    this.wrecks = new Wrecks(this);
+    this.giant = new Giant(this);
+    this.snores = new Snores(this);
+    this.queue = [];
+    this.sparks = 0;
+    this.shots = [];
+    this.clock = this.stage = 0;
     this.batch = { types: new Set(), booms: 0, used: new Set() };
   }
   random() {
@@ -78,6 +96,18 @@ export class Events {
     }
     return this.voices.play(name, this.now, options);
   }
+  later(after, name, options) {
+    this.queue.push({ at: this.clock + after, name, options });
+  }
+  keep(s) {
+    if (s.time < this.clock || s.stage !== this.stage) this.queue.length = 0;
+    this.clock = s.time;
+    this.stage = s.stage;
+    const due = this.queue.filter(o => s.time >= o.at);
+    if (!due.length) return;
+    this.queue = this.queue.filter(o => s.time < o.at);
+    for (const { name, options } of due) this.play(name, options);
+  }
   award() {
     for (const { name, ...prize } of this.prizes.sort((a, b) => a.delay - b.delay)) {
       const kind = BONUS.test(name) ? 'bonus' : 'pickup', delay = Math.max(prize.delay, this.awarded + BEAT - this.now), group = this.now + delay - (this.gained[kind] ?? -9) < GROUP;
@@ -91,7 +121,7 @@ export class Events {
     for (const v of this.voices.live) if (v.bus === 'alert' && v.name !== 'critical') this.voices.stop(v, t, 0.02);
   }
   dispatch(events, game, t) {
-    this.now = t;
+    this.now = this.told = t;
     this.batch = { types: new Set(events.map(e => e?.type)), booms: events.filter(e => e?.type === 'explode').length, used: new Set() };
     if (this.has('salvageRecover') || this.has('wakeConvert')) {
       if (t - this.chainAt > 1) this.chain = 0;
@@ -99,6 +129,7 @@ export class Events {
     }
     for (const first of [true, false]) for (const e of events) if (e && PRIORITY.has(e.type) === first) HANDLERS[e.type]?.(this, e, game, t);
     this.award();
+    for (const e of events) if (e?.type === 'explode' || e?.type === 'shoot') this.shots.push(e);
   }
   unreel(g, t) {
     if (!g.enemies?.some(e => e.type === 'tether' && !e.dead)) this.voices.stop(this.reel, t, 0.03);
@@ -124,15 +155,6 @@ export class Events {
       if (voice) this.falling.voices.push(voice);
     }
   }
-  flocks(game, s) {
-    if (s.time < this.criedAt) this.cries.clear();
-    this.criedAt = s.time;
-    for (const cry of criesAt(s.stage, game.scroll || 0))
-      if (!this.cries.has(cry.id)) {
-        this.cries.add(cry.id);
-        if (!this.falling) this.play('gull', { x: cry.x });
-      }
-  }
   ending(s, t) {
     if (s.screen !== 'end' || s.outcome !== 'victory') {
       this.shore = null;
@@ -155,7 +177,14 @@ export class Events {
     if (!s.card) this.dealt = 0;
     else if (s.still && this.dealt !== s.stage && this.play('card.' + s.stage, { x: 270, delay: Math.max(0.1, s.ringing - 0.4) })) this.dealt = s.stage;
     if (s.practice || (game.stageTime || 0) > 0.5 || (s.screen !== 'play' && s.screen !== 'pause')) this.landed = 0;
-    else if (s.live && !s.card && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: 0.1 })) this.landed = s.stage;
+    else if (s.live && !s.card && !game._onDeck?.() && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: game.deck ? 0.5 : 0.1 })) this.landed = s.stage;
+  }
+  ails({ player }, t) {
+    if (!(player?.hp < 3) || this.falling) this.sparks = t + SPARKS;
+    else if (t >= this.sparks) {
+      this.sparks = t + SPARKS * (player.hp < 2 ? 0.7 : 1.7) * (0.6 + this.random());
+      this.play('hull.spark', { x: player.x, gain: player.hp < 2 ? 0 : -3 });
+    }
   }
   spell(game, s) {
     const typed = s.warning < 0 || game.steady ? 0 : Math.max(0, Math.floor((s.warning * BOSS_WARNING_LEAD - SPELL) / LETTER));
@@ -164,11 +193,15 @@ export class Events {
   }
   herald(s) {
     if (s.warning < 0) {
-      if (!s.boss) this.arrival = this.flashed = this.hushed = null;
+      if (!s.boss) this.arrival = this.flashed = this.hushed = this.rung = null;
       return;
     }
     const now = s.warning * BOSS_WARNING_LEAD, [name, from] = ARRIVALS[s.stage] ?? [], late = now - from;
     if (!name) return;
+    if (s.stage === 3 && !this.rung) {
+      this.rung = true;
+      for (const at of PEAL) this.later(at, 'folk.bell', { x: 440, gain: -2 * at });
+    }
     if (this.arrival?.stopped && now < BOSS_WARNING_LEAD - 0.1) this.arrival = this.hushed = null;
     if (s.stage === 4 && now >= FLASHES[0] && !this.flashed) {
       this.play('thunder', { x: 270, gain: 15 });
@@ -185,16 +218,22 @@ export class Events {
   watch(game, dt, s, t) {
     this.now = t;
     this.combo = game.combo;
+    this.keep(s);
     if (dt > 0) this.arrive(game, s);
+    this.power.watch(game, dt, s, t);
     this.fall(s);
     this.ending(s, t);
+    this.near.idle(s, t);
     if (!s.live) {
       this.voices.stop(this.siren, t, 0.02);
       this.siren = null;
       this.trigger.release(t, true);
+      this.wings.hush(t);
+      this.wrecks.hush(t);
+      this.giant.hush(t);
       return;
     }
-    this.trigger.follow(game.player, t, dt * (game.tempo ?? 1));
+    this.trigger.follow(game.player, t, dt * (game.tempo ?? 1), Boolean(game.dread?.struck));
     if (s.warning >= 0 && s.warning < 0.95) {
       if (!this.siren) this.siren = this.play('alert.boss', { x: 270, offset: s.warning > 0.02 ? s.warning * BOSS_WARNING_LEAD : 0 });
     } else this.siren = null;
@@ -206,11 +245,18 @@ export class Events {
     if (!strike) this.strike = null;
     else if (strike.id !== this.strike) {
       this.strike = strike.id;
-      this.play('thunder', { x: strike.x * 540, delay: 0.15 + strike.distance * 1.5, gain: -7 * strike.distance });
+      this.play('thunder', { x: strike.x * 540, delay: 0.15 + strike.distance * 1.7, gain: -8 * strike.distance, rate: 1.16 - 0.34 * strike.distance });
     }
     if (!(dt > 0)) return;
+    this.ails(game, t);
     this.tells.watch(game, s);
-    this.flocks(game, s);
+    this.finds.watch(game, dt, s, t);
+    this.passes.watch(game, dt, t);
+    this.wings.watch(game, s, t);
+    this.wrecks.watch(game, s, t);
+    this.giant.watch(game, s, t);
+    this.snores.watch(game, s, t);
+    this.near.watch(game, s, t, this.shots);
     const seen = {}, volley = { x: 0, n: 0 };
     for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) {
       const b = game.bullets[i];

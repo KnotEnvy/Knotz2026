@@ -1,9 +1,11 @@
 import { art } from '../core/atlas.js';
 import { clamp } from '../core/math.js';
 import { actor, effect } from '../registry.js';
-import { blast, embers, flotsam, muzzle, smoulder, splash, wet } from '../fx/combat.js';
+import { blast, cargo, embers, flotsam, muzzle, smoulder, splash, wet } from '../fx/combat.js';
+import { bailOut, oilFire } from '../fx/survivors.js';
 import { SPARK, VIOLET } from '../fx/effects.js';
 import { fly, put, watch } from './common.js';
+import { rigging } from './fittings.js';
 
 const FIRE = art('enemies/mini_fire');
 const TELL = 0.7, AFTER = 0.45, LIFT = 22, HEIGHT = 240, WASH = 0.2, SHUDDER = 0.35;
@@ -22,13 +24,16 @@ const SHIPS = {
     charge: '#ffb24a',
     sheds: [part(0, 0, -64, 34, 0.85, 1, true), part(0, 1, 64, 34, 0.85, 1, true)],
     death: [
-      part(0.3, 0, -70, 30, 0.8, 0, true),
-      part(0.45, 1, 70, 30, 0.8, 0, true),
-      part(0.85, 2, 0, -46, 0.9, 1),
-      part(1.3, 3, -10, 6, 0.7, 2),
-      part(1.3, 4, 0, 64, 0.6, -1, true),
+      part(0.5, 0, -70, 30, 0.9, 0, true),
+      part(0.95, 1, 70, 30, 0.9, 0, true),
+      part(1.6, 2, 0, -46, 0.9, 1),
+      part(2.35, 3, -10, 6, 0.8, 2),
+      part(2.35, 4, 0, 64, 0.75, -1, true),
     ],
-    pops: [0.02, 0.2, 0.42, 0.62, 1.05],
+    pops: [0.02, 0.28, 0.72, 1.2, 1.45, 1.9, 2.15],
+    spill: [[1.05, -9, 6, -1], [1.25, 8, -2, 1], [1.45, -5, 16, -1], [1.7, 11, 12, 1], [1.85, -12, -4, -1], [2.05, 6, 22, 1]],
+    crew: [[0.7, -8, -30], [1.3, 7, -24], [1.9, -3, 4]],
+    slick: 2.6,
   },
   2: {
     hull: art('enemies/mini_harbour'),
@@ -189,6 +194,7 @@ actor('mini', (e, view) => {
   const [high, dip] = arriving(e, s, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
   const shown = dip || reels ? { ...e, x: e.x + reels * 2, y: e.y + dip * 2 } : e;
   const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + high });
+  rigging(view, hull, frame, x, y, hurt);
   const [hx, hy] = hull.point('heavy', frame);
   if (hull.points.watch) {
     const [wx, wy] = hull.point('watch', frame);
@@ -231,6 +237,22 @@ function breakUp(view, ship, s) {
   const parts = ship.death.filter(p => !gone.has(p.piece)).map(p => loosed(p, s.x, s.y));
   const last = Math.max(...parts.map(p => p.at));
   let pop = 0;
+  for (const [at, dx, dy, side] of ship.spill || [])
+    view.fx.after(at, (v, sx, sy) => cargo(v, sx, sy + at * 5, side * v.fx.random(28, 52), v.fx.random(-6, 22), LIFT), s.x + dx, s.y + dy);
+  (ship.crew || []).forEach(([at, dx, dy], n) => bailOut(view, s.x + dx, s.y + dy, (n % 2 ? 1 : -1) * view.fx.random(14, 30), 8, n % 2 ? 'fist' : 'wave', at));
+  if (ship.slick)
+    view.fx.after(
+      ship.slick + 0.8,
+      (v, sx, sy) => {
+        if (!wet(v, sx, sy)) return;
+        oilFire(v, sx, sy, true, 4);
+        oilFire(v, sx - 16, sy + 9, false, 3);
+        flotsam(v, sx, sy, 6, 22);
+        v.camera.kick(0, 1, 3);
+      },
+      s.x,
+      s.y + LIFT + 20,
+    );
   view.fx.wreck({
     x: s.x,
     y: s.y,

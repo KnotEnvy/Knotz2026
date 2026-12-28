@@ -63,7 +63,7 @@ test('lance collision is local to the firing lane and honors protection and expi
   assert.equal(p.hp, 4, 'outside edge remains safe');
   p.x = l.x;
   p.y = l.y - p.r;
-  g._collide();
+  g._meetBeams();
   assert.equal(p.hp, 4, 'space above the vertical lance remains safe');
   p.y = 750;
   p.invuln = 0.2;

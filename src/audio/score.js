@@ -227,8 +227,8 @@ export class Score {
         if (playing !== sector.boss) want(keysOf(sector.boss, order[0]));
         if (s.boss && this.phase !== s.bossPhase) want(keysOf(sector.boss, phases[s.bossPhase][0]));
       }
-      want(opening('phase'));
-      want(opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : fanfare(s.stage)));
+      if (s.boss && s.bossPhase < 3) want(opening('phase'));
+      if (s.bossPhase > 2) want(opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : fanfare(s.stage)));
       if (!s.boss) want(opening('warning'));
       return keys;
     }

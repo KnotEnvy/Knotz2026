@@ -1,12 +1,14 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP } from './sim/constants.js';
 import { core } from './sim/core.js';
 import { tempo } from './sim/tempo.js';
+import { dread } from './sim/dread.js';
 import { reserves } from './sim/reserves.js';
 import { rings } from './sim/rings.js';
 import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
 import { player, SHIP_IDS } from './sim/player.js';
 import { arsenal, overpowerGrowth } from './sim/arsenal.js';
+import { escorts } from './sim/escorts.js';
 import { pickups } from './sim/pickups.js';
 import { projectiles } from './sim/projectiles.js';
 import { hazards } from './sim/hazards.js';
@@ -14,6 +16,7 @@ import { collisions } from './sim/collisions.js';
 import { hits } from './sim/hits.js';
 import { defence } from './sim/defence.js';
 import { kills } from './sim/kills.js';
+import { fates } from './sim/fates.js';
 import { enemies } from './sim/enemies.js';
 import { threat } from './sim/threat.js';
 import { stages, STAGE_BEATS } from './sim/stages.js';
@@ -39,6 +42,13 @@ import { halcyon } from './sim/bosses/halcyon.js';
 import { sovereign } from './sim/bosses/sovereign.js';
 import { boats } from './sim/boats.js';
 import { strays } from './sim/strays.js';
+import { herons } from './sim/herons.js';
+import { giants } from './sim/giant.js';
+import { hunters } from './sim/hunters.js';
+import { castOne } from './sim/cast-one.js';
+import { castTwo } from './sim/cast-two.js';
+import { tally } from './sim/tally.js';
+import { takeoff } from './sim/takeoff.js';
 
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
 
@@ -52,7 +62,7 @@ export class Game {
     this.reset();
   }
   get progress() {
-    return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.min(1, this.stageTime / this.stageGoal[this.stage]);
+    return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.max(0, Math.min(1, this.stageTime / this.stageGoal[this.stage]));
   }
   get bulletCap() {
     return this.stage >= ACT_TWO_STAGE ? ACT_TWO_BULLET_CAP : BULLET_CAP;
@@ -62,12 +72,14 @@ Object.assign(
   Game.prototype,
   core,
   tempo,
+  dread,
   reserves,
   rings,
   waters,
   medals,
   player,
   arsenal,
+  escorts,
   pickups,
   projectiles,
   hazards,
@@ -75,6 +87,7 @@ Object.assign(
   hits,
   defence,
   kills,
+  fates,
   enemies,
   threat,
   stages,
@@ -100,4 +113,11 @@ Object.assign(
   sovereign,
   boats,
   strays,
+  herons,
+  giants,
+  hunters,
+  castOne,
+  castTwo,
+  tally,
+  takeoff,
 );

@@ -427,7 +427,7 @@ void main(){
     vec3 lamp=floor(light*6.+dither*.45+.2)/6.;
     float under_=texelFetch(uMask,here,0).r;
     bool hull=mask.g>.99;
-    vec3 day=(hull?uHull:uAmbient*(1.-gloom*uCloud.z*.13)*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,under_)*(hull?.45:.8));
+    vec3 day=(hull?uHull:uAmbient*(1.-gloom*uCloud.z*.13)*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,under_)*(hull?.45+.4*clamp((.9-under_)/.3,0.,1.):.8));
     vec3 paint=surface.rgb/surface.a,near=min(lamp,.4),over=lamp-near;
     vec3 lit=paint*(day+near*1.1)+near*surface.rgb*surface.rgb*.3,more=1.+over*(1.1+paint*.3)/(day+near*1.1);
     result=min(lit*more/(1.+lit*(more-1.)),1.);
@@ -670,7 +670,7 @@ void main(){
   if(keep>.5){
     lamp=floor(lamp*6.+dither*.45+.2)/6.;
     bool hull=mask.g>.99;
-    vec3 day=(hull?uHull:uAmbient*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,mask.r)*(hull?.45:.8));
+    vec3 day=(hull?uHull:uAmbient*mix(uCool,vec3(1.),smoothstep(.12,.62,dot(surface.rgb/surface.a,vec3(.3,.6,.1)))))*mix(vec3(1.),uShade,step(.5,mask.r)*(hull?.45+.4*heavy:.8));
     vec3 paint=surface.rgb/surface.a,near=min(lamp,.4),over=lamp-near;
     vec3 lit=paint*(day+near*1.1)+near*surface.rgb*surface.rgb*.3,more=1.+over*(1.1+paint*.3)/(day+near*1.1);
     result=min(lit*more/(1.+lit*(more-1.)),1.);

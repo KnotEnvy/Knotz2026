@@ -1,8 +1,7 @@
 import { art, arts } from '../core/atlas.js';
 import { LIT, rgba } from '../core/batch.js';
 import { wrap } from '../core/math.js';
-import { lastLook } from '../actors/common.js';
-import { deathFor, effect } from '../registry.js';
+import { effect } from '../registry.js';
 import { FIRE, SPARK, FOAM, SMOKE, GOLD, SAND, CYAN } from './effects.js';
 
 const BLAST = [art('fx/blast_small'), art('fx/blast_medium'), art('fx/blast_large')], POP = art('fx/pop');
@@ -18,26 +17,13 @@ export const scrap = view => FLEETS[view.game.stage] || 'steel';
 const FLOTSAM = art('fx/flotsam');
 const falling = suffix => ({ scout: art(`enemies/scout${suffix}`), wing: art(`enemies/wing${suffix}`), ace: art(`enemies/ace${suffix}`) });
 const FALLING = falling(''), GARRISONS = { 2: falling('_harbour'), 3: falling('_crown') };
+export const airframe = (view, type) => (GARRISONS[view.game.stage] || FALLING)[type];
 
-const SIZE = {
-  scout: 0,
-  wing: 0,
-  drone: 0,
-  torpedoEnemy: 0,
-  hullTurret: 0,
-  tailGunner: 0,
-  stationTurret: 0,
-  foundryBay: 0,
-  tether: 0,
-  mini: 2,
-  station: 2,
-  foundry: 2,
-  hull: 2,
-};
 const SUNK = rgba(70, 104, 124), SOAKED = rgba(148, 156, 168);
-const AFLOAT = new Set(['hull', 'mine', 'torpedoEnemy']);
-const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
+export const AFLOAT = new Set(['hull', 'mine', 'torpedoEnemy']);
+export const MOUNTED = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const PLATED = new Set([...AFLOAT, ...MOUNTED, 'turret', 'station', 'foundry', 'mini', 'tether']);
+const PUSH = 46;
 const pick = (fx, ...names) => names[Math.floor(fx.random(names.length))];
 const LOOKS = ['burst', 'burst_b', 'burst_c'];
 const variant = (fx, sprite) => pick(fx, ...LOOKS.filter(tag => sprite.tags[tag]));
@@ -57,10 +43,10 @@ export function splash(view, x, y, size = 0) {
   if (size > 1) fx.ring(x, y, { from: 6, to: 34, life: 0.9, foam: 0.5, up: 0.12 });
 }
 
-export function debris(view, x, y, count, speed, kind = 'steel') {
+export function debris(view, x, y, count, speed, kind = 'steel', aim = null) {
   const { fx } = view;
   for (let i = 0; i < count; i++) {
-    const a = fx.random(Math.PI * 2), v = speed * fx.random(0.45, 1);
+    const a = aim && i % 3 ? aim.angle + fx.random(-aim.spread, aim.spread) : fx.random(Math.PI * 2), v = speed * fx.random(0.45, 1) * (aim && i % 3 ? 1.25 : 1);
     if (view.sector.airless) {
       fx.play(DEBRIS[kind], x, y, {
         tag: pick(fx, 'a', 'b', 'c'),
@@ -110,6 +96,18 @@ export function smoulder(view, x, y, wisp = true, sea = false) {
   });
 }
 
+function shove(view, x, y, reach) {
+  for (const a of view.fx.anims) {
+    if (a.sprite !== PUFF || a.age < 0) continue;
+    const dx = a.x - x, dy = a.y - y, far = Math.hypot(dx, dy);
+    if (far > reach || far < 1) continue;
+    const push = (PUSH * (1 - far / reach)) / far;
+    a.vx += dx * push;
+    a.vy += dy * push;
+    a.drag = a.drag || 2;
+  }
+}
+
 function vacuum(view, x, y, size, kind) {
   const { fx, light } = view, delay = Math.min(0.2, fx.salvo++ * 0.035);
   fx.play(SHELL[size], x, y, { tag: variant(fx, SHELL[size]), delay, speed: fx.random(0.9, 1.1) });
@@ -121,12 +119,13 @@ function vacuum(view, x, y, size, kind) {
   debris(view, x, y, [2, 5, 12][size], [55, 80, 120][size], kind);
 }
 
-export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = true) {
+export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = true, aim = null) {
   if (view.sector.airless) {
     vacuum(view, x, y, size, kind);
     return;
   }
   const { fx, light } = view, lift = afloat ? 0 : 14, delay = Math.min(0.2, fx.salvo++ * 0.035);
+  shove(view, x, y, [26, 44, 70][size]);
   fx.play(BLAST[size], x, y, { tag: variant(fx, BLAST[size]), sea: afloat, delay, speed: fx.random(0.9, 1.12) });
   if (size > 1)
     for (let i = 0; i < 2; i++)
@@ -138,11 +137,12 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = t
       });
   light.flash(x + lift * 0.4, y + lift, [54, 96, 170][size], '#ff9a48', [0.35, 0.6, 1][size], [1, 1.3, 1.8][size], afloat);
   fx.burst(x, y, [3, 6, 16][size], [80, 150, 330][size], [0.35, 0.45, 0.6][size], SPARK, { drag: 2.4 });
-  debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind);
+  debris(view, x, y, [2, 4, 9][size], [70, 95, 140][size], kind, aim);
   embers(view, x, y, [0, 3, 8][size], [6, 14, 30][size], [0, 0.2, 0.45][size]);
   if (!size && !afloat && fx.random() < 0.6) fx.after(0.24 + delay, (v, sx, sy) => smoulder(v, sx, sy - 3), x, y);
   view.sky?.burst(x, y, size, heat);
   if (!view.sector.sea || !wet(view, x, y)) return;
+  if (!afloat && size === 1) fx.ring(x + 9, y + lift, { from: 5, to: 30, life: 0.6, foam: 0.3, up: 0.14, width: 3 });
   if (afloat || size > 1) {
     fx.ring(x, y + lift, {
       from: 8,
@@ -156,13 +156,13 @@ export function blast(view, x, y, size, afloat = false, kind = 'steel', heat = t
   }
 }
 
-const SCORCHED = rgba(214, 208, 204);
+const SCORCHED = rgba(214, 208, 204), CHARRED = rgba(150, 140, 140);
 const TEARS = [
   (t, n) => [0, 2, 1, 3, 1, 0, 2, 1][n % 8] - 1,
   (t, n, w) => Math.round((t - 0.5) * w * 0.6) + (n % 2),
   (t, n, w) => Math.round(w * 0.14) - (t > 0.35 && t < 0.7 ? Math.round(w * 0.3) : 0) + (n % 3 ? 0 : 1),
 ];
-function fling(view, look, x, y) {
+export function fling(view, look, x, y) {
   const { fx } = view, { sprite } = look, side = fx.random() < 0.5 ? -1 : 1, turns = sprite.tags.dir || sprite.tags.spin,
     life = fx.random(0.55, 0.8), tear = TEARS[look.id % TEARS.length];
   fx.wreck({
@@ -194,20 +194,23 @@ function fling(view, look, x, y) {
           to = side < 0 ? cut : f.w;
         if (to > from) v.air.put(left + from, top + row, to - from, Math.min(2, f.h - row), f.page, f.u + from, f.v + row, LIT, 255, SCORCHED, 0);
       }
-      v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), 0.28, FIRE, { size: 2 });
-      if (!v.sector.airless && v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
+      if (v.sector.airless) v.fx.particle(px + side * 3, py, v.fx.random(-30, 30), v.fx.random(-30, 30), 0.3, SPARK, { drag: 0 });
+      else v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), 0.28, FIRE, { size: 2 });
+      if (v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
       return true;
     },
   });
 }
 
-function pop(view, x, y, kind) {
+export function pop(view, x, y, kind, aim = null) {
   const { fx, light } = view;
+  shove(view, x, y, 22);
   fx.play(POP, x, y, { tag: variant(fx, POP), delay: Math.min(0.12, fx.salvo++ * 0.03), speed: fx.random(0.95, 1.1) });
   light.flash(x + 6, y + 14, 76, '#ffb060', 0.28, 1.3);
   fx.burst(x, y, 7, 150, 0.32, SPARK, { drag: 2.4 });
-  debris(view, x, y, 3, 90, kind);
+  debris(view, x, y, 3, 90, kind, aim);
   view.sky?.burst(x, y, 0);
+  if (wet(view, x + 8, y + 13)) view.sea.splat(x + 8, y + 13, 8, 6, { ring: 2, up: 0.3, air: 0.25 });
 }
 
 export function flotsam(view, x, y, count, reach) {
@@ -237,6 +240,61 @@ export function flotsam(view, x, y, count, reach) {
       },
     });
   }
+}
+
+export function cargo(view, x, y, vx, vy, lift) {
+  const { fx } = view, tag = pick(fx, 'crate', 'crate', 'panel'), falls = fx.random(0.6, 0.85);
+  fx.wreck({
+    x,
+    y,
+    vx,
+    vy,
+    light: true,
+    draw(w, v) {
+      const k = w.age / falls, slow = Math.exp(-v.dt * 1.5);
+      w.x += w.vx * v.dt + v.drift * k;
+      w.y += w.vy * v.dt + v.slide * k;
+      w.vx *= slow;
+      const px = Math.round(w.x), py = Math.round(w.y), high = Math.round(lift * (1 - k * k)), frame = FLOTSAM.at(w.age * 2, tag);
+      if (k < 1) {
+        if (v.sector.sea) v.sea.shadow(FLOTSAM, frame, px, py, high);
+        (high > 5 ? v.air : v.low).sprite(FLOTSAM, frame, px, py, LIT);
+        return true;
+      }
+      if (wet(v, px, py)) flotsam(v, px, py, 1, 1);
+      else if (!v.sector.airless) smoulder(v, px, py);
+      return false;
+    },
+  });
+}
+
+export function lid(view, gun, x, y, side) {
+  const lasts = view.fx.random(0.6, 0.85), turn0 = Math.floor(view.fx.random(16));
+  view.fx.wreck({
+    x,
+    y,
+    vx: side * view.fx.random(26, 52),
+    vy: view.fx.random(-58, -24),
+    light: true,
+    draw(w, v) {
+      const k = w.age / lasts, slow = Math.exp(-v.dt * 1.6);
+      w.x += w.vx * v.dt + v.drift * k;
+      w.y += (w.vy + 80 * k) * v.dt + v.slide * k;
+      w.vx *= slow;
+      const px = Math.round(w.x), py = Math.round(w.y), high = Math.round(12 * Math.sin(Math.min(1, k) * Math.PI) + 2 * (1 - k));
+      if (k >= 1) {
+        if (v.sky) v.sky.burst(px, py, 0, false);
+        else if (wet(v, px, py)) splash(v, px, py, 0);
+        else blast(v, px, py, 0, true, 'steel', false);
+        return false;
+      }
+      const frame = gun.tag('dir')[0] + ((turn0 + Math.floor(w.age * 14) * side + 64) % 16);
+      if (v.sector.sea) v.sea.shadow(gun, frame, px, py - high, high + 2);
+      v.sky?.shadow(gun, frame, px, py - high, high + 2);
+      v.air.sprite(gun, frame, px, py - high, LIT, CHARRED);
+      return true;
+    },
+  });
 }
 
 const ROLLS = ['dir', 'right', 'dir', 'left'];
@@ -292,18 +350,6 @@ export function muzzle(view, x, y, vx, vy, kind) {
   view.light.flash(x, y, 30, FLASHES[kind] || FLASHES.amber, 0.08, 0.6);
 }
 
-effect('explode', (e, view, x, y) => {
-  const type = e.value, { fx } = view, own = deathFor(type);
-  if (own) own(e, view, x, y);
-  if (own || type === 'boss' || type === 'mini' || (type === 'turret' && view.sector.sea)) return;
-  const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1, kind = scrap(view), look = lastLook(x, y, view.time);
-  const falls = (view.sector.sea || view.sky) && FALLING[type] && fx.random() < 0.38;
-  if (!size && look && !view.sector.airless) pop(view, x, y, kind);
-  else blast(view, x, y, size, afloat || (MOUNTED.has(type) && !!view.sector.sea), MOUNTED.has(type) ? 'steel' : kind);
-  if (type === 'wing') fx.play(BLAST[0], x + fx.random(-9, 9), y + fx.random(-7, 7), { tag: 'burst_b', delay: 0.07 });
-  if (falls) crash(view, (GARRISONS[view.game.stage] || FALLING)[type], x, y, fx.random(-30, 30), 24);
-  else if (look && look.sprite.w < 48 && (!size || fx.random() < 0.5)) fling(view, look, x, y);
-});
 const BROADSIDE_TOLL = [
   [0, -98, -12, 1], [0.12, 84, 20, 0], [0.26, -74, 22, 0], [0.4, 104, -8, 1], [0.95, -108, 14, 1], [1.2, 70, -28, 0], [1.45, 96, 16, 1],
   [1.7, -84, -20, 0],
@@ -327,9 +373,14 @@ function glint(view, x, y, radius, tint, power) {
 }
 effect(['chipHit', 'railHit', 'hit'], (e, view, x, y) => glint(view, x, y - 3, 30, '#ffe6c0', 0.6));
 const spark = (view, metal, x, y) => view.fx.play(SPARKS[metal], x, y, { tag: pick(view.fx, 'a', 'b') });
-effect(['chipHit', 'railHit'], (e, view, x, y) =>
-  spark(view, PLATED.has(e.value) ? 'hull' : 'steel', x + Math.round(view.fx.random(-2, 2)), y + Math.round(view.fx.random(-2, 2))),
-);
+effect(['chipHit', 'railHit'], (e, view, x, y) => {
+  const { fx } = view, p = view.game.player, dx = e.x - p.x, dy = e.y - p.y, far = Math.hypot(dx, dy) || 1, rail = e.type === 'railHit';
+  spark(view, PLATED.has(e.value) ? 'hull' : 'steel', x + Math.round(fx.random(-2, 2)), y + Math.round(fx.random(-2, 2)));
+  for (let i = rail ? 3 : 2; i--;) {
+    const speed = fx.random(90, 190), lean = fx.random(-0.5, 0.5), ux = dx / far, uy = dy / far;
+    fx.particle(x, y, (ux - uy * lean) * speed, (uy + ux * lean) * speed, fx.random(0.12, 0.22), rail ? CYAN : SPARK, { drag: 3 });
+  }
+});
 effect('bossCoreHit', (e, view, x, y) => {
   spark(view, 'core', x, y);
   glint(view, x, y, 34, '#ffb060', 0.7);

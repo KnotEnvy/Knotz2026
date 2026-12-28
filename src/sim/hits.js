@@ -6,11 +6,12 @@ const PLATING = {
   hull: { by: ['turretsAlive'], armor: 0.35 },
   foundry: { by: ['baysAlive'], armor: 0.35 },
   station: { by: ['turretsAlive'], armor: 0.35 },
+  giant: { by: ['braced'], armor: 0.12 },
   boss: { by: ['turretsAlive', 'baysAlive', 'escortsAlive'], armor: 0.25 },
 };
 const BIG_TARGETS = new Set([
   'boss', 'bomber', 'turret', 'carrier', 'mini', 'hull', 'hullTurret', 'boxBomber', 'foundry', 'foundryBay', 'station', 'stationTurret',
-  'satellite', 'mirrorEscort', 'fireboat', 'periscope',
+  'satellite', 'mirrorEscort', 'fireboat', 'periscope', 'giant', 'giantPart', 'crane',
 ]);
 const WEAK_KIT_TYPES = new Set([...CHILD_TYPES, 'boxBomber', 'skyAce', 'foundry', 'satellite', 'station']);
 const WEAK_KIT_TURRET_BONUS = 1.5;
@@ -52,7 +53,7 @@ export const hits = {
     return dx * dx + dy * dy < ((shot.hitR || shot.r) + e.r * 0.78) ** 2;
   },
   _crewed(e) {
-    return e.turretsAlive > 0 || e.baysAlive > 0 || e.gunnersAlive > 0 || e.escortsAlive > 0;
+    return e.turretsAlive > 0 || e.baysAlive > 0 || e.gunnersAlive > 0 || e.escortsAlive > 0 || e.partsAlive > 0;
   },
   _turretUnder(parent, shot) {
     const reach = shot.hitR || shot.r, speed = Math.hypot(shot.vx, shot.vy) || 1;
@@ -92,7 +93,7 @@ export const hits = {
   _strike(e, shot) {
     const burst = shot.kind === 'missile' || (shot.kind === 'torpedo' && BIG_TARGETS.has(e.type));
     const before = e.hp, lined = shot.kind === 'pierce' && shot.hitIds.length > 0;
-    this._damageEnemy(e, shot.damage);
+    this._damageEnemy(e, shot.damage, shot.style === 'rail' ? 'pierce' : shot.kind, shot.x, shot.y);
     const stopped = this._armored(e) || (e.type === 'boss' && e.hp === before);
     if (!stopped || e.plate) e.flash = HIT_FLASH[shot.kind] ?? 0.5;
     this._spend(shot, e.id, burst);
@@ -110,7 +111,7 @@ export const hits = {
     const { radius, share } = BLAST[shot.kind];
     for (const other of this.enemies) {
       if (other === e || other.dead || other.phasing || Math.hypot(other.x - shot.x, other.y - shot.y) >= radius) continue;
-      this._damageEnemy(other, shot.damage * share);
+      this._damageEnemy(other, shot.damage * share, 'blast', shot.x, shot.y);
       if (other.hp <= 0) this._killEnemy(other);
     }
     if (e.burstCooldown > 0) return;
@@ -131,7 +132,7 @@ export const hits = {
       const boss = e.type === 'boss', reach = boss ? (charged ? 90 : 75) : e.r + (charged ? 30 : 20);
       if (Math.hypot(e.x - p.x, e.y - p.y) > reach) continue;
       e.lastRollHit = this._rollSerial;
-      this._damageEnemy(e, boss ? (charged ? 175 : 60) : charged ? 135 : 45);
+      this._damageEnemy(e, boss ? (charged ? 175 : 60) : charged ? 135 : 45, 'roll', p.x, p.y);
       e.flash = 1;
       this._event('rollStrike', e.x, e.y, e.type).charged = charged;
       if (e.hp <= 0) this._killEnemy(e);
@@ -145,7 +146,8 @@ export const hits = {
     const crew = e.sovereign ? e.escortsAlive / e.escortCount : e.leviathan ? e.turretsAlive / e.turrets.length : 1;
     return 1 - (1 - armor) * crew;
   },
-  _damageEnemy(e, amount) {
+  _damageEnemy(e, amount, by, x, y) {
+    if (by) this._struck(e, by, x, y);
     if (e.type === 'boss') {
       this._damageBoss(e, amount);
       return;
@@ -153,6 +155,7 @@ export const hits = {
     if (this._armored(e)) amount *= this._armor(e);
     if (WEAK_KIT_TYPES.has(e.type) && this.threat < LOW_THREAT) amount *= WEAK_KIT_TURRET_BONUS;
     if (CAST[e.type]?.hurt) amount = this[CAST[e.type].hurt](e, amount);
+    e.wounded = e.hp < e.maxHp * 0.5;
     e.hp -= amount;
   },
   _damageBoss(e, amount) {

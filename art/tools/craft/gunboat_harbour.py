@@ -13,6 +13,7 @@ INK = sq.HARBOUR
 HULL = [(0, -29.5), (5.8, -27.8), (9.6, -22.4), (11.8, -12), (12.3, 4), (11.8, 18), (9.6, 29.4)]
 turns = gunboat.turns
 WOUNDS = [(8.4, -4, 6), (-7.8, 12, 6), (3, 9, 10)]
+WALK = {"walk_aft": (0, 27, 4.8), "walk_gun": (0, 1, 18)}
 
 
 def ring(scale=1.0, bow=0.0, stern=0.0):

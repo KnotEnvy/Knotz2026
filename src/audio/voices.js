@@ -29,7 +29,7 @@ export class Voices {
     this.takes.set(name, next);
     return next;
   }
-  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0, front = 0, vary } = {}) {
+  play(name, now, { x, delay = 0, gain = 0, rate = 1, offset = 0, sweep = null, hold = 0, take = null, edge = 0.02, cut = 0, front = 0, vary, dark = CUES[name]?.dark } = {}) {
     const cue = CUES[name], data = MANIFEST.cues[name], entry = data && this.bank.get(data.file);
     if (!cue || !entry) return null;
     const t = now + delay;
@@ -45,7 +45,7 @@ export class Voices {
     const same = this.live.filter(v => v.name === name && !v.stopped);
     if (same.length >= cue.max) this.stop(same[0], t, 0.012);
     if (this.live.length >= MAX_VOICES) {
-      const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'ui');
+      const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'bells' && v.bus !== 'ui');
       if (!spare) return null;
       this.stop(spare, now, 0.012);
     }
@@ -70,10 +70,10 @@ export class Voices {
       level.gain.setValueAtTime(amp(cue.level + trim + gain + front), t);
       level.gain.setTargetAtTime(amp(cue.level + trim + gain), t + FRONT, 0.02);
     }
-    const tone = cue.dark ? this.ctx.createBiquadFilter() : level;
-    if (cue.dark) {
+    const tone = dark ? this.ctx.createBiquadFilter() : level;
+    if (dark) {
       tone.type = 'lowpass';
-      tone.frequency.value = cue.dark;
+      tone.frequency.value = dark;
       tone.connect(level);
     }
     source.connect(tone);
@@ -119,10 +119,11 @@ export class Voices {
     voice.level.gain.setTargetAtTime(0, t, fade);
     voice.source.stop(t + fade * 5);
   }
-  steer(voice, t, { x, gain }) {
+  steer(voice, t, { x, gain, rate }) {
     const side = panOf(x), loud = amp(voice.base + gain);
     if (side !== voice.side) voice.pan.pan.setTargetAtTime((voice.side = side), t, 0.08);
     if (loud !== voice.loud) voice.level.gain.setTargetAtTime((voice.loud = loud), t, 0.08);
+    if (rate && rate !== voice.rate) voice.source.playbackRate.setTargetAtTime((voice.rate = rate), t, 0.1);
   }
   silence(t) {
     for (const v of this.live) if (v.bus !== 'ui') this.stop(v, t, 0.03);

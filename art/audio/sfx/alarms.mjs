@@ -60,5 +60,11 @@ function incoming(r, from, to, len) {
   const p = new Patch(len + 0.12, r), env = t => ease(t / (len * 0.35)) * (1 - ease((t - len + 0.22) / 0.22)), f = t => from * (to / from) ** ease(t / len) * (1 + 0.014 * Math.sin(TAU * 11 * t));
   for (const [m, g] of [[1, 0.5], [1.26, 0.34], [2.02, 0.16]]) p.tone(t => m * f(t), env, { gain: g, wave: 2.6 }); p.hiss(env, null, { gain: 0.7, sweep: ['bp', t => 2.2 * f(t), 0.6] }); return p.drive(1.5).room('field', 0.26).eq(['hp', 260, 0.7], ['pk', 1700, 1, 3], ['lp', 5600, 0.6]).out(0.1);
 }
-export default { 'alert.aim': { n: 2, make: aimed, bank: 'combat' }, 'alert.dive': { n: 1, make: r => incoming(r, 1320, 440, 1.05), bank: 'combat' }, 'alert.climb': { n: 1, make: r => incoming(r, 360, 1180, 1), bank: 'combat' }, 'alert.flank': { n: 1, make: r => incoming(r, 700, 760, 0.85), bank: 'combat' },
+function behind(r) {
+  const from = 0.21, len = 1.04, p = new Patch(from + len + 0.14, r), up = t => Math.max(0, Math.min(1, t / len)), shut = t => 1 - ease((t - len + 0.05) / 0.06), note = t => 118 * (430 / 118) ** (up(t) ** 1.25), chop = t => 0.74 + 0.26 * Math.sin(TAU * (12 * t + 11 * t * t));
+  for (const at of [0.0001, 0.095]) { smack(p, r, 0.003, 420, 2600, 0.5, at); p.ring([[655, 0.7, 0.026], [1010, 0.5, 0.018], [1560, 0.2, 0.01]], { gain: 0.8, at, len: 0.12 }); }
+  for (let m = 1; m < 9; m++) p.tone(t => m * note(t), t => (0.05 + 0.95 * up(t) ** 2.2) * up(t) ** (0.34 * (m - 1)) * shut(t) * chop(t), { gain: 0.5 / m ** 0.55, at: from, wave: 1.3 });
+  p.hiss(t => up(t) ** 2.6 * shut(t) * chop(t), null, { gain: 1.1, colour: 'pink', at: from, sweep: ['bp', t => 260 * (2900 / 260) ** up(t), 0.5] }); return p.drive(1.4).room('field', 0.12).eq(['hp', 130, 0.7], ['pk', 900, 0.7, 3], ['lp', 5200, 0.6]).out(0.08);
+}
+export default { 'alert.aim': { n: 2, make: aimed, bank: 'combat' }, 'alert.dive': { n: 1, make: r => incoming(r, 1320, 440, 1.05), bank: 'combat' }, 'alert.climb': { n: 1, make: r => incoming(r, 360, 1180, 1), bank: 'combat' }, 'alert.behind': { n: 1, make: behind, bank: 'combat' }, 'alert.flank': { n: 1, make: r => incoming(r, 700, 760, 0.85), bank: 'combat' },
   'alert.boss': { n: 1, make: quarters, bank: 'boss' }, 'boss.phase': { n: 1, make: sheared, bank: 'boss' }, 'boss.last': { n: 1, make: gutted, bank: 'boss' } };

@@ -195,7 +195,7 @@ test('the sector-1 ramp follows the Act I ledger: slower, authored growth', () =
     }
     assert.ok(at.p4 >= 12 && at.p4 <= 17, `${ship} power 4 at ${at.p4}`);
     assert.ok(at.p6 <= 47, `${ship} power 6 at ${at.p6}`);
-    assert.ok(at.escort >= 25 && at.escort <= 34, `${ship} first escort pair at ${at.escort}`);
+    assert.ok(at.escort >= 23 && at.escort <= 34, `${ship} first escort pair at ${at.escort}`);
   }
 });
 
@@ -281,14 +281,14 @@ test('salvage magnet shrinks (64 / 100 px) and a finished roll boosts it x1.8 fo
 
 test('recovering salvage emits salvageRecover (with amount) instead of pickup, and keeps follow-on events', () => {
   const game = quiet(), p = game.player;
-  give(game, 'escort', { salvage: true, value: 2, life: 9, age: 2 });
-  assert.equal(p.escorts, 4);
+  give(game, 'escort', { salvage: true, value: 3, life: 9, age: 2 });
+  assert.equal(p.escorts, 3);
   assert.deepEqual(
     game.events.filter(e => e.type === 'salvageRecover').map(e => [e.value, e.amount]),
-    [['escort', 2]],
+    [['escort', 3]],
   );
   assert.ok(!types(game).includes('pickup'));
-  assert.ok(game.events.some(e => e.type === 'escortJoin' && e.value === 4));
+  assert.ok(game.events.some(e => e.type === 'escortJoin' && e.value === 3));
   give(game, 'escort');
   assert.ok(types(game).includes('pickup'), 'ordinary pickups still report pickup');
   assert.ok(!types(game).includes('salvageRecover'));

@@ -1,8 +1,10 @@
 import { art } from '../core/atlas.js';
 import { LIT, rgba } from '../core/batch.js';
-import { blast } from '../fx/combat.js';
-import { actor, actorFor, effect } from '../registry.js';
+import { blast, lid } from '../fx/combat.js';
+import { bailOut } from '../fx/survivors.js';
+import { actor, actorFor, death, deathFor, effect } from '../registry.js';
 import { fly, hot, lost, mounted, put, watch } from './common.js';
+import { aircrew, gunner, works } from './fittings.js';
 import { charge, exhaust, flight, leaning, wound } from './life.js';
 
 const BOMBER = { dive: art('enemies/box_bomber'), climb: art('enemies/box_bomber_north') };
@@ -14,29 +16,37 @@ const FOUNDRY = { small: art('enemies/foundry_small'), large: art('enemies/found
 const BAY = art('enemies/foundry_bay');
 const BATTERY = art('enemies/foundry_turret');
 const PUFF = art('fx/smoke');
-const ACE_ROLL = 0.42, LIFT = 28, DUSK = [48, 40, 84], FALLS = 2.8, WATCH = { large: [0, -36], small: [24, -22] };
+const ACE_ROLL = 0.42, SALUTE = [0.36, 0.72], BEAT = 0.12, LIFT = 28, CREW = 4, DUSK = [48, 40, 84], FALLS = 2.8, WATCH = { large: [0, -36], small: [24, -22] };
 
 const smoke = (view, x, y, speed = 0.7) => view.fx.play(PUFF, x, y, { layer: 'air', vx: view.fx.random(-4, 8), vy: view.fx.random(-26, -14), speed });
 
 actor('boxBomber', (e, view) => {
-  const fleet = BOMBERS[view.game.stage] || BOMBER, gunner = GUNNERS[view.game.stage] || GUNNER;
+  const fleet = BOMBERS[view.game.stage] || BOMBER, turret = GUNNERS[view.game.stage] || GUNNER;
   const sprite = e.climb ? fleet.climb : fleet.dive, worn = e.hp < e.maxHp * 0.5;
   const at = fly(sprite, sprite.at(e.age, worn ? 'damaged' : 'level'), e, view, { lift: 22 });
-  for (const { x, y } of lost(e, at, view.game)) put(view.air, gunner, gunner.tag('stump')[0], x, y);
+  aircrew(view, sprite, e, at.x, at.y);
+  for (const { x, y } of lost(e, at, view.game)) put(view.air, turret, turret.tag('stump')[0], x, y);
   if (worn && view.fx.random() < view.dt * 7) smoke(view, at.x + view.fx.random(-20, 20), at.y, 1);
 });
 
 actor('tailGunner', (e, view) => {
-  const at = mounted(e, view), gunner = GUNNERS[view.game.stage] || GUNNER;
-  const frame = gunner.dir(e.aim + Math.PI / 2);
-  put(view.air, gunner, frame, at.x, at.y, hot(e));
-  charge(view, gunner, frame, e, at.x, at.y, e.round || 'red');
+  const at = mounted(e, view), turret = GUNNERS[view.game.stage] || GUNNER;
+  const frame = turret.dir(e.aim + Math.PI / 2);
+  put(view.air, turret, frame, at.x, at.y, hot(e));
+  gunner(view, e, at.x, at.y);
+  charge(view, turret, frame, e, at.x, at.y, e.round || 'red');
+});
+
+death('tailGunner', (e, view, x, y) => {
+  const turret = GUNNERS[view.game.stage] || GUNNER;
+  blast(view, x, y, 0, false, 'steel');
+  if (!view.sector.airless) lid(view, turret, x, y, e.side || 1);
 });
 
 actor('skyAce', (e, view) => {
   const sprite = ACES[view.game.stage] || SKY_ACE, angle = Math.PI + e.angle, state = flight(e, view, angle), way = sprite.dir(angle),
-    rolling = e.dodge > 0;
-  let frame = leaning(sprite, angle, state);
+    rolling = e.dodge > 0, lead = e.fireAt - e.age;
+  let frame = lead > SALUTE[0] && lead < SALUTE[1] ? sprite.dir(angle, Math.floor(lead / BEAT) & 1 ? 'left' : 'right') : leaning(sprite, angle, state);
   if (rolling) {
     const [from, to] = sprite.tag('roll'), step = Math.min(to - from, Math.floor((1 - e.dodge / ACE_ROLL) * (to - from + 1)));
     frame = e.dodgeDir > 0 ? to - step : from + step;
@@ -61,6 +71,7 @@ actor('foundry', (e, view) => {
   const at = fly(sprite, frame, e, view, { lift: 28 }), [wx, wy] = WATCH[e.foundryClass];
   watch(view, at.x + wx, at.y + wy, { seed: e.id, large: true });
   view.mounts.get(e.id).foundry = true;
+  works(view, sprite, e.foundryClass, e, at.x, at.y);
   for (const { type, x, y } of lost(e, at, view.game)) {
     const [mount, tag] = type === 'foundryBay' ? [BAY, 'destroyed'] : [BATTERY, 'stump'];
     put(view.air, mount, mount.tag(tag)[0], x, y);
@@ -90,6 +101,13 @@ actor('hullTurret', (e, view) => {
   if (!view.mounts.get(e.parentId)?.foundry) return deckTurret(e, view);
   const at = mounted(e, view);
   put(view.air, BATTERY, BATTERY.dir(e.aim + Math.PI / 2), at.x, at.y, hot(e));
+});
+
+const deckGun = deathFor('hullTurret');
+death('hullTurret', (e, view, x, y) => {
+  if (!view.sky) return deckGun(e, view, x, y);
+  blast(view, x, y, 0, false, 'steel');
+  lid(view, BATTERY, x, y, e.side || 1);
 });
 
 function founder(view, sprite, frame, x, y) {
@@ -128,6 +146,8 @@ function founder(view, sprite, frame, x, y) {
 effect('foundryDown', (e, view, x, y) => {
   const sprite = FOUNDRY[e.value] || FOUNDRY.small, [from, to] = sprite.tag('wreck');
   for (let frame = from; frame <= to; frame++) founder(view, sprite, frame, x, y);
+  for (let i = 0; i < CREW; i++)
+    bailOut(view, x + view.fx.random(-0.3, 0.3) * sprite.w, y + view.fx.random(-0.2, 0.2) * sprite.h, view.fx.random(-40, 40), 10, i % 2 ? 'fist' : 'wave', 0.3 + i * 0.45);
   for (let i = 0; i < 7; i++)
     view.fx.after(0.12 + i * 0.17, v =>
       blast(v, x + v.fx.random(-0.42, 0.42) * sprite.w, y + v.fx.random(-0.3, 0.4) * sprite.h + i * 4, i % 3 === 1 ? 1 : 0),

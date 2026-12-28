@@ -22,7 +22,9 @@ def bomber(craft, name, heading):
     mod.SKIN = name
     single = mod.frames
     mod.frames = lambda: single(heading)
-    craft("box_bomber", "enemies", FLICKER, [("level", 0, 0), ("damaged", 1, 3)], STATES, name=name, colours=sky.COLOURS + COLD)
+    turns = len(mod.ADRIFT) if name.startswith("mirror") else 0
+    tags = [("level", 0, 0), ("damaged", 1, 3)] + ([("adrift", 4, 3 + turns)] if turns else [])
+    craft("box_bomber", "enemies", FLICKER + [120] * turns, tags, STATES, name=name, colours=sky.COLOURS + COLD)
     mod.frames = single
 
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, STAGE_BEATS } from './support/steady.js';
 import { COURSES, courseAt } from '../src/sim/courses.js';
 import { RINGS, ringAt } from '../src/sim/rings.js';
+import { praiseOf } from '../src/sim/tally.js';
 
 const FRAME = 1 / 60;
 const flying = (stage, at = -1e6) => {
@@ -35,7 +36,7 @@ test('courses mirror from side to side and never jump', () => {
 });
 
 test('every craft of a beat comes in over an edge of the field, and all of a wave leaves again', () => {
-  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites']);
+  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites', 'giant']);
   for (let stage = 1; stage <= 6; stage++)
     for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
       if (heralded.has(pattern)) continue;
@@ -47,7 +48,7 @@ test('every craft of a beat comes in over an edge of the field, and all of a wav
         for (const e of wave) {
           if (seen.has(e) || e.hidden || e.dead || e.y < -20) continue;
           seen.add(e);
-          if (e.age > 0.2 && !e.course && !e.path) continue;
+          if ((e.age > 0.2 && !e.course && !e.path) || e.wade) continue;
           assert.ok(e.x < 40 || e.x > 500 || e.y < 60 || e.y > 860, `sector ${stage} ${pattern} at ${t.toFixed(2)}: ${e.type} appears at ${e.x | 0}, ${e.y | 0}`);
         }
       });
@@ -443,6 +444,9 @@ test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garriso
     watch(game, 1.1, () => {});
     assert.ok(man.phasing, 'out of reach while he waits beyond the edge');
     watch(game, 0.9, () => {});
+    game._damageEnemy(man, 1, 'shot', man.x, man.y);
+    watch(game, 0.05, () => {});
+    assert.ok(Number.isFinite(man.y) && Number.isFinite(man.by), 'a hit leaves him his way and his beacon its place');
     game._killEnemy(man);
     assert.deepEqual([game.medals.length, game._garrison], [3, 'doused']);
     assert.ok(game.events.some(e => e.type === 'torch' && e.value === 'doused' && e.bx === man.bx));
@@ -480,6 +484,17 @@ test('the fireboat fires one burst of three at the pilot, only when her tank is 
     for (const b of game.bullets) if (!shots.has(b)) shots.set(b, boat.state);
   });
   assert.deepEqual([...shots.values()], ['dry', 'dry', 'dry']);
+});
+
+test('an arrow for craft that come back from below goes out when none of them is left to come', () => {
+  const [name] = Object.entries(COURSES).find(([, c]) => c.back), shown = left => {
+    const game = flying(2), craft = game._courseFile('scout', name, 1, 3), arrow = game.tells.find(t => t.crew);
+    assert.deepEqual(arrow.crew, craft.map(e => e.id));
+    for (const e of craft.slice(left)) game._killEnemy(e);
+    watch(game, 0.05, () => {});
+    return game.tells.includes(arrow);
+  };
+  assert.deepEqual([3, 1, 0].map(shown), [true, true, false]);
 });
 
 test("the fireboat's wall stops ordinary shots and holds the chain; missiles, sidewinders, torpedoes and rails pass, and it is open at both sides and beneath", () => {
@@ -759,4 +774,102 @@ test('one burst sets off the next puffer', () => {
   assert.deepEqual([a.dead, b.dead, b.state], [true, undefined, 'strain']);
   watch(game, 0.9, () => {});
   assert.equal(b.dead, true);
+});
+
+test('craft from behind or low at the side are told by a sign at least 0.9 s before they show', () => {
+  for (let stage = 1; stage <= 6; stage++)
+    for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
+      const game = flying(stage, at), told = [], seen = new Set();
+      watch(game, 0.02, () => {});
+      game._spawnStageBeat(pattern, drops);
+      const wave = game.enemies.filter(e => e.course || e.path);
+      if (!wave.length) continue;
+      watch(game, 8, t => {
+        for (const mark of game.tells) if (mark.age >= 0 && !told.some(k => k.mark === mark)) told.push({ mark, t });
+        for (const e of wave) {
+          if (seen.has(e) || e.hidden || e.dead || !game.enemies.includes(e) || e.x < 0 || e.x > 540 || e.y < 0 || e.y > 900) continue;
+          seen.add(e);
+          if (e.y < 560) continue;
+          const sign = told.find(({ mark }) => (mark.dy < 0 ? e.y > 780 && Math.abs(mark.x - e.x) < 130 : Math.abs(mark.y - e.y) < 130));
+          assert.ok(sign && t - sign.t >= 0.88, `sector ${stage} ${pattern}: ${e.type} at ${e.x | 0}, ${e.y | 0} told ${sign ? (t - sign.t).toFixed(2) : 'never'}`);
+        }
+      });
+    }
+});
+
+test('planes lift off the surf out of reach behind the spit, and can be hit once they are clear of it', () => {
+  const at = STAGE_BEATS[1].find(b => b[1] === 'point')[0], game = flying(1, at);
+  game._spawnStageBeat('point');
+  const surf = game.enemies.filter(e => e.wade), out = new Set();
+  assert.equal(surf.length, 6);
+  watch(game, 6, () => {
+    for (const e of surf) {
+      if (e.hidden || e.dead) continue;
+      assert.equal(e.phasing, e.age < e.wade.hidden);
+      if (!e.phasing) out.add(e);
+    }
+  });
+  assert.equal(out.size, surf.length);
+});
+
+const flight = (stage, kit = {}, drops) => {
+  const game = flying(stage, 20), seen = [];
+  Object.assign(game.player, kit);
+  game.stageGoal = game.stageGoal.map(() => 1e9);
+  game._spawnStageBeat('herons', drops);
+  const craft = game.enemies.filter(e => e.type === 'heron');
+  return { game, craft, seen, fly: seconds => watch(game, seconds, () => seen.push(...game.events)) };
+};
+
+test('the herons announce themselves, fly in one V, fire once between them and pay only for all five', () => {
+  for (let stage = 1; stage <= 6; stage++) {
+    const { game, craft, seen, fly } = flight(stage);
+    assert.equal(craft.length, 5);
+    assert.equal(craft.filter(e => e.fireAt < 90).length, 1);
+    assert.deepEqual(game.events.filter(e => e.type === 'flightEnter').map(e => e.value), [5]);
+    assert.ok(game.tells.some(t => t.kind === 'heron'));
+    fly(1.2);
+    assert.ok(craft.every(e => e.hidden));
+    fly(1.4);
+    assert.ok(craft.every(e => !e.hidden && game.enemies.includes(e)));
+    const { player } = game, { x, y, invuln, lives, shield } = player;
+    Object.assign(player, { x: craft[0].x, y: craft[0].y, invuln: 0 });
+    game._meetCraft();
+    assert.deepEqual([player.lives, player.shield, craft[0].hp], [lives, shield, craft[0].maxHp], 'they pass by without harm');
+    Object.assign(player, { x, y, invuln });
+    game._killEnemy(craft[1]);
+    fly(16);
+    assert.equal(craft.filter(e => game.enemies.includes(e)).length, 0, 'sector ' + stage + ': all away');
+    assert.deepEqual(seen.filter(e => e.type.startsWith('flight') && e.type !== 'flightEnter').map(e => [e.type, e.value, e.downed]), [['flightEscaped', 4, 1]]);
+  }
+});
+
+test("the herons' prize is a wingman, else a special, else a fall of medals", () => {
+  const prize = (stage, kit, drops) => {
+    const { game, craft, seen, fly } = flight(stage, kit, drops);
+    fly(2);
+    for (const e of craft) game._killEnemy(e);
+    seen.push(...game.events);
+    return seen.find(e => e.type === 'flightWiped').value;
+  };
+  assert.equal(prize(1, { escorts: 0, bombs: 2 }, { lead: 'escort' }), 'escort');
+  assert.equal(prize(5, { escorts: 4, bombs: 2 }), 'escort');
+  assert.equal(prize(5, { escorts: 6, bombs: 1 }), 'bomb');
+  assert.equal(prize(5, { escorts: 6, bombs: 2 }), 'medals');
+});
+
+test('the tally counts every craft that came into view once, and praises a high share', () => {
+  const game = flying(1, 10);
+  game._spawnStageBeat('fold');
+  const craft = [...game.enemies];
+  assert.deepEqual(game.sector, { entered: 0, downed: 0, bonus: 0 });
+  watch(game, 2.4, () => {});
+  assert.equal(game.sector.entered, craft.length);
+  game._killEnemy(craft[0]);
+  game._killEnemy(craft[1]);
+  watch(game, 12, () => {});
+  assert.deepEqual([game.sector.entered, game.sector.downed], [craft.length, 2]);
+  assert.deepEqual(praiseOf({ entered: 10, downed: 10 })[1], 'NOT ONE GOT HOME');
+  assert.deepEqual(praiseOf({ entered: 10, downed: 2 }), [0, '', 0]);
+  assert.deepEqual(praiseOf({ entered: 0, downed: 0 }), [0, '', 0]);
 });

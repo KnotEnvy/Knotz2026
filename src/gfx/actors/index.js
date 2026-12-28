@@ -1,11 +1,17 @@
 import './player.js';
+import './takeoff.js';
 import './shots.js';
 import './bullets.js';
 import './hazards.js';
 import './pickups.js';
 import './act1.js';
 import './boats.js';
+import './herons.js';
+import './giant.js';
+import './giant-fall.js';
+import './hunters.js';
 import './strays.js';
+import './cast.js';
 import './midboss.js';
 import './sector4.js';
 import './sector5.js';

@@ -32,8 +32,10 @@ export class Flight {
     this.lesson =
       !this.drill && career.ships[ship] && !Object.values(career.ships).some(record => record.sorties) ? { age: 0, tried: new Set() } : null;
     this.leafed = 9;
+    this.sortie = Object.values(career.ships).reduce((sum, record) => sum + record.sorties, 0);
     this.readout.update(game, 0);
     this.card = card && !this.drill ? { stage: game.stage, age: 0 } : null;
+    if (!this.card) game.takeOff();
     if (firing) controls.hold('Space');
   }
 
@@ -60,6 +62,7 @@ export class Flight {
       head: box.head,
       lesson: !!this.lesson,
       known: this.known,
+      sortie: this.sortie,
       leafed: this.shell.settings.reducedEffects ? 9 : this.leafed,
     });
   }
@@ -131,6 +134,7 @@ export class Flight {
     if (!ready || (card.age < CARD_TIME && !card.skip)) return;
     this.card = null;
     this.held = 0;
+    shell.game.takeOff();
     shell.controls.shots.clear();
     shell.sweep();
     this.still();
@@ -139,6 +143,7 @@ export class Flight {
   fly(dt, tapped) {
     const { game, renderer, controls, settings, career } = this.shell, { stage } = game;
     const input = controls.read(settings.autoFire), slip = this.readout.slip;
+    input.tap = tapped;
     this.teach(input, dt);
     if (tapped && slip?.age > SLIP_READ && !actBreak(game)) this.depart();
     game.update(dt, input);
@@ -174,7 +179,7 @@ export class Flight {
   teach(input, dt) {
     const { lesson } = this;
     this.leafed += dt;
-    if (!lesson) return;
+    if (!lesson || this.shell.game._onDeck()) return;
     lesson.age += dt;
     if (input.left || input.right || input.up || input.down || input.moveX || input.moveY || input.pointerActive) lesson.tried.add('move');
     for (const name of ['fire', 'roll']) if (input[name]) lesson.tried.add(name);

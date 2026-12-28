@@ -3,6 +3,7 @@ import { LIT, color } from '../core/batch.js';
 import { between } from '../core/math.js';
 import { sector } from '../registry.js';
 import { Clouds, rising } from '../sky/clouds.js';
+import { folk } from './folk.js';
 import { along } from './stage.js';
 
 const STAGE = layout('world/sector5');
@@ -90,6 +91,7 @@ function stand(view, e, x, y, tint) {
   sky.shadow(e.sprite, 0, x, y, 62);
   low.sprite(e.sprite, e.look, x, y, LIT, tint);
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y);
+  folk(view, e, x, y, low, low, LIT, tint);
   if (!e.burn) return;
   low.frame(FLARE, FLARE.glow[FLARE.at(time + e.y * 0.13)], x - 6, y - 87);
   light.add(x + 6, y - 98, 84, FURNACE, 0.46 + 0.1 * Math.sin(time * 13 + e.y) + 0.06 * Math.sin(time * 31));
@@ -101,6 +103,7 @@ function hang(view, e, x, y, tint) {
   if (e.pour) low.frame(SLAG, SLAG.glow[SLAG.at(time + e.y)], x - 48, y + bob + 1);
   low.sprite(e.sprite, look, x, y + bob, LIT, tint);
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y + bob);
+  folk(view, e, x, y + bob, low, low, LIT, tint);
   if (e.lamps) for (const [dx, dy, size, power] of e.lamps) light.add(x + dx, y + bob + dy, size, LANTERN, power);
   if (e.torn) wound(view, e, x, y + bob);
   if (e.steam) steam(view, e, x, y + bob, tint);

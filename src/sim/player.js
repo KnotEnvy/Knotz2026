@@ -32,7 +32,7 @@ const PACE = {
   manta: [[355, 430], [180, 190]],
   wraith: [[440, 510], [215, 235]],
 };
-const HULL_RADIUS = { kestrel: 6, manta: 8, wraith: 6 };
+const FUSELAGE = { kestrel: { r: 7.5, long: 9.6 }, manta: { r: 11, long: 9 }, wraith: { r: 6.5, long: 9 } };
 const ROLL_SPEED = 740, ROLL_TIME = 0.25, ROLL_TIME_CHARGED = 0.34;
 const ROLL_REST = 1.6, ROLL_REST_CHARGED = 1.8;
 const ROLL_TAIL = 0.12;
@@ -45,7 +45,7 @@ export const player = {
       shipId: id,
       weaponType: weapon,
       specialType: special,
-      r: HULL_RADIUS[id],
+      ...FUSELAGE[id],
       level: SORTIE_POWER,
       shield,
       maxShield: shield,

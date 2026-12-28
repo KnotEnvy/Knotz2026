@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { engine, origin, session } from './session.mjs';
 
 const { browser, report, file, open } = await session('audio', {
@@ -41,13 +42,21 @@ async function record(
     burst = null,
     at = 0,
     wear = [],
+    full = 0,
+    lapse = 0,
+    crew = 0,
+    fells = null,
+    deck = false,
+    kept = true,
   },
 ) {
   const page = await blank();
   const result = await page.evaluate(
     async o => {
       const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio/engine.js'),
-        { MANIFEST } = await import('/src/audio/manifest.js');
+        { MANIFEST } = await import('/src/audio/manifest.js'), { arrange } = await import('/src/gfx/core/atlas.js'),
+        { layouts } = await (await fetch('/assets/atlas/atlas.json')).json();
+      for (const [name, plan] of Object.entries(layouts)) arrange(name, plan);
       if (o.turn)
         for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) {
           const m = MANIFEST.music[p];
@@ -60,6 +69,7 @@ async function record(
       audio.screen = 'hangar';
       await audio.attach(ctx, { manualClock: true });
       audio.setScreen('play');
+      if (o.only) audio.scape.update = () => {};
       const play = audio.voices.play.bind(audio.voices);
       audio.voices.play = (cue, now, options = {}) => {
         const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))),
@@ -82,6 +92,11 @@ async function record(
       if (o.level) {
         game.player.level = o.level;
         game._syncArsenal();
+      }
+      if (o.crew) game._addEscorts(o.crew);
+      if (o.deck) {
+        game.stageTime = 0;
+        game.takeOff();
       }
       let tx = 270, ty = 720, peak = 0;
       const bot = () => {
@@ -125,10 +140,25 @@ async function record(
         for (; done < Math.round(until * 60); done++) {
           if (o.god && game.player.hp < 3) game.player.hp = 3;
           for (const [age, left] of o.wear) if (game.boss?.age > age) game.boss.hp = Math.min(game.boss.hp, Math.max(1, game.boss.maxHp * left));
+          if (o.full) game.player.level = done < o.full * 60 ? 24 : done >= o.lapse * 60 && done < (o.lapse + 2) * 60 ? 20 : 25;
           if (stage && game.stage !== stage) card = 144;
           stage = game.stage;
           if (card > 0) card--;
           else game.update(1 / 60, game.mode === 'playing' ? bot() : {});
+          if (o.fells && done >= o.fells[0] * 60 && Math.round(done - o.fells[0] * 60) % Math.round(o.fells[1] * 60) === 0) {
+            const next = game.enemies.filter(e => e.type === o.fells[2] && !e.dead).at(-1);
+            if (next) game._killEnemy(next);
+          }
+          if (o.crew && done % 480 === 240) for (const mate of game.player.escortSlots) if (mate.hp < 3) mate.mend = 60;
+          if (o.crew && done % 240 === 120) {
+            const [mate] = game.player.escortSlots;
+            if (!mate) game._addEscorts(o.crew);
+            else {
+              mate.hp = mate.hp > 1 ? 2 : 1;
+              game._hurtEscort(mate);
+              if (!mate.hp) game._loseEscorts();
+            }
+          }
           if (!card) for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
           audio.update(game, 1 / 60);
           peak = Math.max(peak, audio.voices.live.length);
@@ -157,11 +187,12 @@ async function record(
       for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
     },
-    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew, fells, deck },
   );
   await page.close();
-  const pcm = Buffer.from(result.pcm, 'base64');
+  const pcm = Buffer.from(result.pcm, 'base64'), samples = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4);
   delete result.pcm;
+  if (!kept) return { ...result, samples };
   const f32 = file(name + '.f32'), wav = file(name + '.wav');
   await writeFile(f32, pcm);
   spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f32, '-c:a', 'pcm_s24le', wav]);
@@ -171,9 +202,27 @@ async function record(
   result.range = Number(/LRA:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   result.peak = Number(/Peak:\s+(-?[\d.]+)/.exec(tail)?.[1]);
   await writeFile(file(name + '.json'), JSON.stringify(result));
-  return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
+  return { ...result, samples };
 }
 
+async function inTurn(jobs, wide = Math.min(8, availableParallelism())) {
+  const done = [], queue = jobs.entries();
+  await Promise.all(
+    Array.from({ length: wide }, async () => {
+      for (const [i, job] of queue) done[i] = await job();
+    }),
+  );
+  return done;
+}
+
+const CAST = {
+  postman: [{ from: 50, seconds: 12, level: 4, seed: 3 }, ['postman.']],
+  crane: [{ stage: 2, from: 26, seconds: 12, level: 4, seed: 3 }, ['crane.']],
+  sleepers: [{ stage: 3, from: 9, seconds: 14, level: 4, seed: 3 }, ['sleeper.']],
+  tug: [{ stage: 4, from: 45, seconds: 13, level: 6, seed: 3 }, ['tug.', 'duckling.']],
+  balloonist: [{ stage: 5, from: 27, seconds: 14, level: 6, seed: 3 }, ['balloonist.']],
+  copycat: [{ stage: 6, from: 82, seconds: 18, level: 6, seed: 3 }, ['copycat.']],
+};
 const LEGS = {
   'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 },
   'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
@@ -233,7 +282,8 @@ const LEGS = {
   'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 },
   'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
 };
-const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
+const NEAR = ['sector1', 'sector2-manta', 'sector3-wraith', 'sector4-manta', 'sector5-kestrel', 'sector6-wraith'];
+const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]], DEEP = [[40, 80], [80, 160], [160, 320]];
 function bandpass(x, lo, hi) {
   const f = Math.sqrt(lo * hi), w = (2 * Math.PI * f) / 48000, al = Math.sin(w) / ((2 * f) / (hi - lo)), c = -2 * Math.cos(w),
     n = x.length / 2, out = new Float32Array(n);
@@ -248,8 +298,8 @@ function bandpass(x, lo, hi) {
   }
   return out;
 }
-function prominence(solo, rest, times, frames = 6) {
-  const bands = BANDS.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
+function prominence(solo, rest, times, frames = 6, range = BANDS) {
+  const bands = range.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
   for (const t of times) {
     let best = -99;
     for (const [s, r] of bands)
@@ -425,12 +475,7 @@ try {
         ['sector-effects', { ...first, levels: [0, 0.8, 0] }],
         ['sector-ambience', { ...first, levels: [0, 0, 0.6] }],
       ],
-      all = [];
-    await Promise.all(
-      Array.from({ length: 5 }, async (_, k) => {
-        for (let i = k; i < queue.length; i += 5) all[i] = await record(...queue[i]);
-      }),
-    );
+      all = await inTurn(queue.map(take => () => record(...take)), 5);
     report.mixes = Object.fromEntries(
       [...takes.map(t => t[0]), 'sector-music', 'sector-effects', 'sector-ambience'].map((n, i) => [
         n,
@@ -470,7 +515,7 @@ try {
         'boom.small': ['boom.small'],
         'boom.medium': ['boom.medium'],
         'boom.large': ['boom.large', 'boom.huge'],
-        pickups: ['pick.', 'power.up'],
+        pickups: ['power', 'escort', 'sidewinder', 'signature', 'shield', 'bomb', 'score', 'life'].map(name => 'pick.' + name).concat('power.up'),
         squadron: ['squadron'],
         medal: ['medal'],
         brush: ['brush'],
@@ -488,41 +533,91 @@ try {
         sovereign: ['sovereign.', 'mirror.'],
         aim: ['alert.aim'],
         tells: ['crown.tell', 'crown.seek', 'crown.lock'],
-        dives: ['alert.dive', 'alert.climb', 'alert.flank'],
+        dives: ['alert.dive', 'alert.flank'],
+        behind: ['alert.behind'],
+        herons: ['heron.enter', 'heron.wiped'],
+        surf: ['alert.surf'],
+        knock: ['escort.hit'],
+        loss: ['escort.down'],
+        mend: ['escort.mend'],
+        whine: ['escort.fall', 'escort.tumble', 'escort.land', 'escort.chute'],
+        smoke: ['escort.smoke'],
+        waves: ['escort.wave'],
         'mid-boss': ['dropforge.'],
         'mid-boss tell': ['dropforge.tell'],
         lance: ['crown.seek', 'crown.lock'],
         volleys: ['shot.volley'],
         armour: ['plate.crack', 'plate.break'],
         drain: ['plate.hit'],
+        finds: ['pick.draw', 'pick.missed'],
+        passes: ['pass.'],
+        falls: ['fall.'],
+        'take-off': ['deck.'],
+        hunters: ['hunter.'],
+        ...Object.fromEntries(Object.entries(CAST).map(([who, [, cues]]) => [who, cues])),
+        'giant comes': ['giant.loom', 'giant.engine'],
+        'giant turns': ['giant.beat'],
+        'giant is hurt': ['giant.seize', 'giant.glass', 'giant.screw'],
+        'giant falls': ['giant.tear', 'giant.wall', 'giant.snap', 'giant.rear', 'giant.bubble'],
+        fates: ['fate.', 'wreck.hit'],
+        'fates in the cloud': ['fate.', 'wreck.hit'],
+        'full power': ['power.dread', 'power.strike'],
+        crawl: ['power.crawl'],
+        breath: ['power.breath'],
+        'deep guns': ['power.gun'],
+        growl: ['power.again'],
+        ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), ['near.', 'gull']])),
+      };
+    const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 24, full: 3, lapse: 99, seconds: 28, seed: 7 },
+      guarded = { stage: 3, crew: 4, seconds: 48, level: 5, seed: 611 },
+      meeting = { from: 8, seconds: 28, level: 4, seed: 11, fells: [11, 1.1, 'giantPart'] },
+      staged = {
+        charge: LEGS['sector6-wraith'],
+        aim: LEGS['sovereign-kestrel'],
+        tells: LEGS['crown-kestrel'],
+        lance: LEGS['crown-kestrel'],
+        dives: LEGS['sector5-kestrel'],
+        behind: LEGS['sector5-kestrel'],
+        herons: LEGS['sector4-manta'],
+        'take-off': { seconds: 8, deck: true },
+        ...Object.fromEntries(Object.entries(CAST).map(([who, [leg]]) => [who, leg])),
+        'giant comes': meeting,
+        'giant turns': meeting,
+        'giant is hurt': meeting,
+        'giant falls': meeting,
+        fates: LEGS['sector3-wraith'],
+        'fates in the cloud': LEGS['sector5-kestrel'],
+        knock: guarded,
+        loss: guarded,
+        mend: guarded,
+        whine: guarded,
+        smoke: guarded,
+        waves: guarded,
+        armour: plated,
+        drain: plated,
+        'mid-boss': foundry,
+        'mid-boss tell': foundry,
+        furnace: second,
+        'reactor open': second,
+        'reactor break': second,
+        hunters: { ...charged, seconds: 32, fells: [23, 3, 'hunter'] },
+        'full power': charged,
+        crawl: charged,
+        breath: charged,
+        'deep guns': charged,
+        growl: { ...charged, lapse: 9 },
+        ...Object.fromEntries(NEAR.map((leg, i) => ['near ' + (i + 1), LEGS[leg]])),
       };
     const chosen = process.argv[3]?.split(','),
-      pairs = await Promise.all(
+      pairs = await inTurn(
         Object.entries(groups)
           .filter(([k]) => !chosen || chosen.includes(k))
-          .map(async ([k, list]) => {
+          .map(([k, list]) => async () => {
             const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
-              leg =
-                k === 'charge'
-                  ? LEGS['sector6-wraith']
-                  : k === 'aim'
-                    ? LEGS['sovereign-kestrel']
-                    : /tells|lance/.test(k)
-                      ? LEGS['crown-kestrel']
-                      : /armour|drain/.test(k)
-                        ? { drill: 1, level: 6, seconds: 36, seed: 77 }
-                        : k === 'dives'
-                          ? LEGS['sector5-kestrel']
-                          : k.startsWith('mid-boss')
-                            ? { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }
-                            : boss
-                              ? LEGS[boss]
-                              : /reactor|furnace/.test(k)
-                                ? second
-                                : first,
+              leg = staged[k] ?? LEGS[boss] ?? first,
               [solo, rest] = await Promise.all([
-                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }),
-                record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
+                record('solo-' + k, { ...leg, only: list, levels: [0, 0.8, 0.6], kept: false }),
+                record('rest-' + k, { ...leg, except: list, kept: false }),
               ]);
             return [
               k,
@@ -532,7 +627,8 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(tells|dives|lance|mid-boss.*)$/.test(k) ? 32 : 6,
+                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|hunters|postman|crane|sleepers|tug|balloonist|copycat|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(breath|deep guns|giant comes)$/.test(k) ? DEEP : BANDS,
               ),
             ];
           }),
@@ -547,6 +643,19 @@ try {
       furnace: -9,
       medal: -3,
       drain: -8,
+      falls: -8,
+      fates: -6,
+      'fates in the cloud': -8,
+      crawl: -6,
+      smoke: -14,
+      mend: -3,
+      whine: -3,
+      waves: -8,
+      breath: -9,
+      'deep guns': -12,
+      passes: -5,
+      finds: -3,
+      ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), -6])),
       crown: -9,
       leviathan: -9,
       halcyon: -9,

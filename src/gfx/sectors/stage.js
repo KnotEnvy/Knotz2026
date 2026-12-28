@@ -1,4 +1,6 @@
+import { CELL } from '../core/atlas.js';
 import { LIT, crop } from '../core/batch.js';
+import { folk } from './folk.js';
 
 const FLOCK = [[0, 0], [-13, 9], [12, 13], [-24, 21], [22, 27], [-3, 24]];
 const BOTTOM = 450;
@@ -24,7 +26,8 @@ const LIFE = {
     view.sea.under.sprite(e.sprite, e.sprite.at(view.time + e.x * 0.13), x, y);
   },
   sea(e, x, y, view) {
-    view.sea.vessel(e.sprite, e.sprite.at(view.time + e.x * 0.37), x, y, { vx: e.vx || 0, vy: -(e.vy || 0), wash: 0.8, reach: 0.5 });
+    const at = view.sea.vessel(e.sprite, e.sprite.at(view.time + e.x * 0.37), x, y, { vx: e.vx || 0, vy: -(e.vy || 0), wash: 0.8, reach: 0.5 });
+    folk(view, e, x, y + at.y);
   },
   shore(e, x, y, view) {
     view.low.sprite(e.sprite, e.sprite.at(view.time + e.x * 0.77 + e.y * 0.31, e.tag), x, y);
@@ -48,9 +51,21 @@ export function coverWithLand(view, x, y, w, h) {
   }
 }
 
+export function landAt({ pieces, loop }, scroll, x, y) {
+  return along(pieces, loop, scroll, tall).some(({ item, y: at }) => {
+    const { solid } = item.sprite;
+    if (!solid) return false;
+    const col = Math.floor((x - item.x - solid.left) / CELL), row = Math.floor((y - at - solid.top) / CELL);
+    return col >= 0 && row >= 0 && col < solid.cols && row < solid.rows && solid.cells[row * solid.cols + col] > 0;
+  });
+}
+
 export function drawStage(plan, view) {
   view.plan = plan;
-  for (const { item, y } of along(plan.pieces, plan.loop, view.scroll, tall)) view.sea.ground(item.sprite, 0, item.x - view.across, y);
+  for (const { item, y } of along(plan.pieces, plan.loop, view.scroll, tall)) {
+    view.sea.ground(item.sprite, 0, item.x - view.across, y);
+    folk(view, item, item.x - view.across, y);
+  }
   for (const { item, y } of along(plan.life, plan.loop, view.scroll, roaming)) {
     const seen = Math.max(0, y + 40) / view.sector.pace;
     LIFE[item.layer](item, Math.round(item.x - view.across + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen), view);
