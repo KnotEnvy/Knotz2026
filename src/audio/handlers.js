@@ -1,6 +1,7 @@
 import { SECTORS as BOOK, STAGES } from '../campaign.js';
 import { CAST_CUES } from './cast.js';
 import { collapse } from './downfall.js';
+import { CRAFT } from './passes.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 import { SALUTE, inKey } from './wings.js';
@@ -250,6 +251,15 @@ export const HANDLERS = {
   flightWiped: (c, e, g) => c.play('heron.wiped', { x: (e.x + 270) / 2, delay: 0.1, rate: inKey(g.stage) }),
   flightEscaped: (c, e, g) => c.play('heron.escaped', { x: e.x, gain: e.downed ? 0 : -5, rate: inKey(g.stage) }),
   surfRise: p('alert.surf'),
+  deckReady: (c, e, g) => c.play('deck.ready', { x: e.x, rate: CRAFT[g.player?.shipId] }),
+  deckRun: (c, e, g) => {
+    c.run = c.play('deck.run', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
+    c.later(0.6, 'near.startle', { x: e.x, gain: 1 });
+  },
+  deckAway: (c, e, g, t) => {
+    c.voices.stop(c.run, t, 0.05);
+    c.play('deck.away', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
+  },
   giantShadow: (c, e) => c.giant.comes(e),
   giantFire: (c, e) => c.play('giant.fire', { x: e.x, rate: GUN_RATES[e.value], gain: -4 * c.tire('giant', 0.3, 2) }),
   giantHurt: (c, e) => c.giant.hurt(e),

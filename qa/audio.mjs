@@ -45,6 +45,7 @@ async function record(
     lapse = 0,
     crew = 0,
     fells = null,
+    deck = false,
   },
 ) {
   const page = await blank();
@@ -91,6 +92,10 @@ async function record(
         game._syncArsenal();
       }
       if (o.crew) game._addEscorts(o.crew);
+      if (o.deck) {
+        game.stageTime = 0;
+        game.takeOff();
+      }
       let tx = 270, ty = 720, peak = 0;
       const bot = () => {
         const p = game.player;
@@ -180,7 +185,7 @@ async function record(
       for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
     },
-    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew, fells },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew, fells, deck },
   );
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64');
@@ -531,6 +536,7 @@ try {
         finds: ['pick.draw', 'pick.missed'],
         passes: ['pass.'],
         falls: ['fall.'],
+        'take-off': ['deck.'],
         'giant comes': ['giant.loom', 'giant.engine'],
         'giant is hurt': ['giant.seize', 'giant.glass', 'giant.screw'],
         'giant falls': ['giant.tear', 'giant.wall', 'giant.snap', 'giant.rear', 'giant.bubble'],
@@ -554,6 +560,7 @@ try {
         dives: LEGS['sector5-kestrel'],
         behind: LEGS['sector5-kestrel'],
         herons: LEGS['sector4-manta'],
+        'take-off': { seconds: 8, deck: true },
         'giant comes': meeting,
         'giant is hurt': meeting,
         'giant falls': meeting,
@@ -598,7 +605,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|full power|crawl|growl)$/.test(k) ? 32 : 6,
                 /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];

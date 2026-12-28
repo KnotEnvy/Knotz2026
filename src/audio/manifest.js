@@ -75,6 +75,8 @@ export const MANIFEST = {
   "sfx-fates": {"seconds":44.59,"rate":24000,"bytes":219048},
   "sfx-giant": {"seconds":10.6367,"rate":24000,"bytes":55944},
   "sfx-giant-wide": {"seconds":11.0033,"rate":24000,"bytes":74520},
+  "sfx-deck": {"seconds":1.56,"rate":24000,"bytes":8664},
+  "sfx-deck-wide": {"seconds":4.09,"rate":24000,"bytes":30528},
   "amb-downpour": {"seconds":11.6,"rate":16000,"bytes":61308},
   "amb-maelstrom": {"seconds":16.8,"rate":16000,"bytes":111348},
   "amb-swell": {"seconds":13.8,"rate":16000,"bytes":127764},
@@ -605,7 +607,10 @@ export const MANIFEST = {
   "giant.loom": {"file":"sfx-giant-wide","takes":[[0.2,5.1,10.42]]},
   "giant.tear": {"file":"sfx-giant-wide","takes":[[5.33,1.8,8.17]]},
   "giant.wall": {"file":"sfx-giant-wide","takes":[[7.16,2.1,8.37]]},
-  "giant.snap": {"file":"sfx-giant-wide","takes":[[9.29,1.6,7.87]]}
+  "giant.snap": {"file":"sfx-giant-wide","takes":[[9.29,1.6,7.87]]},
+  "deck.ready": {"file":"sfx-deck","takes":[[0.2,1.25,12.41]]},
+  "deck.run": {"file":"sfx-deck-wide","takes":[[0.2,1.65,8.02]]},
+  "deck.away": {"file":"sfx-deck-wide","takes":[[1.88,2.1,7.45]]}
  },
  "ambience": {
   "downpour": {"file":"amb-downpour","at":0.5,"seconds":10.8,"level":13.05},

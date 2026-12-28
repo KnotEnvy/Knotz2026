@@ -48,7 +48,7 @@ export class Events {
     this.touched = new Map();
     this.answers = 0;
     this.falling = null;
-    this.reel = null;
+    this.reel = this.run = null;
     this.shore = null;
     this.laneAt = -9;
     this.landed = this.dealt = this.stamped = 0;
@@ -174,7 +174,7 @@ export class Events {
     if (!s.card) this.dealt = 0;
     else if (s.still && this.dealt !== s.stage && this.play('card.' + s.stage, { x: 270, delay: Math.max(0.1, s.ringing - 0.4) })) this.dealt = s.stage;
     if (s.practice || (game.stageTime || 0) > 0.5 || (s.screen !== 'play' && s.screen !== 'pause')) this.landed = 0;
-    else if (s.live && !s.card && !game._onDeck?.() && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: 0.1 })) this.landed = s.stage;
+    else if (s.live && !s.card && !game._onDeck?.() && this.landed !== s.stage && this.play('place.' + s.stage, { x: 270, delay: game.deck ? 0.5 : 0.1 })) this.landed = s.stage;
   }
   spell(game, s) {
     const typed = s.warning < 0 || game.steady ? 0 : Math.max(0, Math.floor((s.warning * BOSS_WARNING_LEAD - SPELL) / LETTER));

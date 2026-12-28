@@ -26,7 +26,7 @@ const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
 const same = (a, b) => a.size === b.size && [...a].every(key => b.has(key));
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
-const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide', 'sfx-finds'], BOSS_LEAD = 10, RISING = 14, GIANT = 1;
+const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide', 'sfx-finds'], BOSS_LEAD = 10, RISING = 14;
 const bank = name => (name ? ['sfx-' + name, `sfx-${name}-wide`].filter(file => MANIFEST.files[file]) : []);
 
 export class AudioEngine {
@@ -115,11 +115,12 @@ export class AudioEngine {
       ...placeFiles(flying ? stage : 1, this.near),
       ...(flying ? [...bank(STORMS[stage] && 'weather'), ...bank((!this.near || this.guest) && MIDBOSS[stage])] : []),
       ...(flying && this.charged ? bank('dread') : []),
-      ...(flying ? ['wings', 'fates', stage === GIANT && !this.near && 'giant'].flatMap(bank) : []),
+      ...(flying ? ['wings', 'fates', stage === 1 && !this.near && 'giant'].flatMap(bank) : []),
       ...(flying && !this.near ? bank('field-' + stage) : []),
       ...(!flying || stage < 3 ? ['sfx-gull'] : []),
       ...(this.near || !flying ? ['sfx-boss'] : []),
       ...(this.leaving || this.arriving || !flying || (this.near && stage === STAGES.length) ? ['sfx-place'] : []),
+      ...(!flying || (this.arriving && stage === 1) ? bank('deck') : []),
       ...(this.near || this.arriving || !flying ? bank('card-' + stage) : []),
       ...(this.leaving ? bank('card-' + (stage + 1)) : []),
       ...bank(this.near && SECTORS[stage]?.boss),

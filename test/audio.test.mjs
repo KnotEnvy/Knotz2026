@@ -219,7 +219,6 @@ test('sounds that repeat constantly have several takes and never play the same o
 const QUIET = new Set([
   'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
   'stationTurretDown', 'mirrorEscortDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
-  'deckReady', 'deckRun', 'deckAway',
 ]);
 test('every event the game emits is voiced or deliberately silent', () => {
   const source = [
@@ -241,7 +240,7 @@ test('every handler plays without error and only known cues', async () => {
     if (type === 'wreckDown') continue;
     const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
-      game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
+      game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : /^deck/.test(type) ? 1 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
     await e.audio.settle();
     console.warn = (...a) => warnings.push(a.join(' '));
@@ -1233,6 +1232,26 @@ test('a gunboat, a satellite and the crane ship go down in their own time, and a
   const before = heard.length;
   e.step(game, 4);
   assert.deepEqual(heard.slice(before), []);
+});
+
+test('a take-off roars down the deck, lets go early when the pilot does, and only then says where we are', async () => {
+  const e = await engine(), game = field({ stageTime: -4, deck: {}, _onDeck: () => game.stageTime < -1.8 }), { count } = listen(e), roar = () => e.audio.voices.live.find(v => v.name === 'deck.run');
+  e.step(game);
+  await e.audio.settle();
+  assert.ok(e.audio.bank.ready.has('sfx-deck') && e.audio.bank.ready.has('sfx-deck-wide'));
+  send(e, game, { type: 'deckReady', x: 270, y: 624 });
+  e.step(game, 0.5);
+  send(e, game, { type: 'deckRun', x: 270, y: 624 });
+  e.step(game, 0.3);
+  assert.equal(roar().stopped, false);
+  assert.equal(count('place.1'), 0);
+  game.stageTime = -1.8;
+  send(e, game, { type: 'deckAway', x: 270, y: 560 });
+  assert.equal(roar()?.stopped ?? true, true);
+  e.step(game, 1);
+  assert.deepEqual(['deck.ready', 'deck.run', 'deck.away', 'place.1'].map(count), [1, 1, 1, 1]);
+  await e.run(Object.assign(game, { stageTime: 12, deck: null }), 1);
+  assert.ok(!e.audio.bank.ready.has('sfx-deck-wide'), 'and the deck is let go');
 });
 
 test('ALBATROSS drones on six engines, one voice fewer for each she loses, and leaves a quiet when she is gone', async () => {

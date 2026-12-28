@@ -105,6 +105,9 @@ export const CUES = {
   'fate.below': { level: -19.5, dark: 420, bus: 'combat', max: 2, gap: 0.15, jitter: 0.1 },
   'wreck.hit': { level: -17, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08, duck: { gun: [-3, 0.12] } },
 
+  'deck.ready': { level: -17, bus: 'player', max: 1 },
+  'deck.run': { level: -10, bus: 'player', max: 1, duck: { music: [-4, 1, 0.5], ambience: [-4, 1, 0.8] } },
+  'deck.away': { level: -9, bus: 'player', max: 1, duck: { music: [-3, 0.35, 0.6], gun: [-7, 0.5, 0.5] } },
   'giant.engine': { level: -22, bus: 'combat', max: 6 },
   'giant.loom': { level: -9, bus: 'player', max: 1, gap: 1, duck: { music: [-5, 3.4, 1.4], ambience: [-5, 3, 1.4], gun: [-4, 3, 0.8] } },
   'giant.fire': { level: -19, bus: 'enemy', max: 2, gap: 0.12, jitter: 0.05 },
