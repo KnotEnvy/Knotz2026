@@ -8,11 +8,11 @@ import { WRECK } from '../../sim/giant.js';
 
 const FORE = art('enemies/giant_fore'), AFT = art('enemies/giant_aft'), ADRIFT = art('enemies/giant_panel_loose'), LOOSE = art('enemies/giant_engine_loose');
 const COLUMN = art('fx/splash_large'), FLAME = art('enemies/mini_fire');
-const LOW = 8, STAGGERS = 0.5, RIPS = [[0.15, 5, 0], [0.55, 2, 3]], SNAPS = 0.4, TIP = 96, CHORD = -22, WALL = 5, STEP = 12;
+const LOW = 8, STAGGERS = 0.5, RIPS = [[0.15, 5, 0], [0.55, 2, 3]], SNAPS = 0.4, TIP = 96, CHORD = -22, WALL = 7, STEP = 12, CREST = 15;
 const HATCHES = [[0, -43], [-3, -17], [2, -16], [-2, 38], [3, 22]], LEAVES = 0.3, JUMPS = 0.75;
 const LEVEL = 4, MOST = 4, DRIFTS = 3, PARTS = 3.2;
 const FIRES = [[-22, -24, 0], [20, -20, 0], [-4, -40, 0], [3, 30, 1], [-14, 58, 1], [-40, -18, 0]];
-const NOSE_DOWN = 0.62, REARS = 0.18, STANDS = 0.38, SLIDES = 0.72, UNDER = 0.97, STAYS = 2.6, SINKS = 1.3, SUNK = rgba(70, 104, 124);
+const NOSE_DOWN = 0.62, REARS = 0.18, STANDS = 0.38, SLIDES = 0.72, UNDER = 0.97, STAYS = 2.6, SINKS = 1.3, HEAVE = 26, SUNK = rgba(70, 104, 124);
 const RAFTS = [[0.1, -18, 4, -7], [0.5, 16, 26, 8], [1.0, -6, 52, -4]];
 
 const told = new WeakMap();
@@ -117,7 +117,10 @@ function aloft(view, e, x, y, t, k) {
     view.camera.kick(way, 1, 3);
     for (let i = 0; i < WALL && bites; i++) {
       const wx = tipX - way * i * STEP;
-      fx.play(COLUMN, wx, y + CHORD + droop(frame, (wx - px) * 2) + 5, { layer: 'low', sea: true, delay: i * 0.08, speed: fx.random(0.62, 0.74) });
+      const wy = y + CHORD + droop(frame, (wx - px) * 2) + 5;
+      fx.play(COLUMN, wx, wy, { layer: 'low', sea: true, delay: i * 0.07, speed: fx.random(0.6, 0.72) });
+      if (i % 2) fx.play(COLUMN, wx + way * 5, wy - CREST, { layer: 'low', sea: true, delay: 0.1 + i * 0.07, speed: fx.random(0.56, 0.66) });
+      view.sea.splat(wx, wy, 9, 7, { up: 0.5, foam: 1, air: 0.5 });
     }
     if (bites) fx.ring(tipX, tipY, { from: 10, to: 76, life: 1.1, foam: 0.7, up: 0.25, width: 5 });
     else {
@@ -174,13 +177,13 @@ function afloat(view, e, x, y, t, k) {
     embers(view, x, y + 14, 8, 16);
   }
   for (const [at, dx, dy, push] of RAFTS) if (since >= WRECK[2][1] + at && cue(e, 'raft' + at)) raft(view, x + dx - way * 30, y + dy, push - way * 5);
-  const noseDown = sinking ? Math.min(1, k / NOSE_DOWN) : 0;
+  const noseDown = sinking ? Math.min(1, k / NOSE_DOWN) : 0, heave = sinking ? clamp((k - REARS) / (STANDS - REARS), 0, 1) : 0;
   if (!sinking) sea.vessel(FORE, fore, fx0, fy, { wash: 0.8, wake: 0, reach: 0.3 });
   else if (noseDown < 1) founder(view, FORE, fore, fx0, fy + Math.round(noseDown * 6), noseDown);
   if (!sinking || k < REARS) sea.vessel(AFT, aft, ax, ay, { wash: 0.8, wake: 0, reach: 0.3 });
   else if (k < UNDER) {
     const [rear] = AFT.tag('rear'), frame = k < STANDS ? rear + Math.min(1, Math.floor(((k - REARS) / (STANDS - REARS)) * 2)) : AFT.at(time, 'up');
-    founder(view, AFT, frame, ax, ay, k < SLIDES ? (k < STANDS ? 0.08 : 0.16) : 0.16 + (0.84 * (k - SLIDES)) / (UNDER - SLIDES));
+    founder(view, AFT, frame, ax, ay - Math.round(HEAVE * heave), k < SLIDES ? (k < STANDS ? 0.08 : 0.16) : 0.16 + (0.84 * (k - SLIDES)) / (UNDER - SLIDES));
   }
   FIRES.forEach(([dx, dy, half], n) => {
     const burns = half ? !sinking || k < REARS : noseDown < 0.25 + (dy + 60) / 160;
@@ -193,8 +196,8 @@ function afloat(view, e, x, y, t, k) {
   if (fx.random() < dt * 9) sea.splat(x + fx.random(-44, 44), y + fx.random(-40, 60), 6, 5, { foam: 0.5, air: 0.5, up: 0.06 });
   if (fx.random() < dt * 5) sea.splat(x + fx.random(-30, 30), y + fx.random(-20, 50), 9, 8, { oil: 0.3 });
   if (sinking && k > SLIDES && cue(e, 'cap')) {
-    fx.wreck({ x: ax + 8, y: ay + 50, sea: true, stays: true, draw: (w, v) => (v.sea.surface.sprite(CREW, CREW.at(w.age, 'cap'), Math.round(w.x), Math.round(w.y) + v.sea.bob(w.x, w.y, 0.6).y, 0), true) });
-    for (let i = 0; i < 9; i++) fx.after(i * 0.16, (v, bx, by) => v.sea.splat(bx + v.fx.random(-9, 9), by + v.fx.random(-7, 7), 9 - i * 0.6, 7 - i * 0.5, { foam: 0.5, air: 0.9, up: 0.12 }), ax, ay + 58);
+    fx.wreck({ x: ax + 8, y: ay + 50 - HEAVE, sea: true, stays: true, draw: (w, v) => (v.sea.surface.sprite(CREW, CREW.at(w.age, 'cap'), Math.round(w.x), Math.round(w.y) + v.sea.bob(w.x, w.y, 0.6).y, 0), true) });
+    for (let i = 0; i < 9; i++) fx.after(i * 0.16, (v, bx, by) => v.sea.splat(bx + v.fx.random(-9, 9), by + v.fx.random(-7, 7), 9 - i * 0.6, 7 - i * 0.5, { foam: 0.5, air: 0.9, up: 0.12 }), ax, ay + 58 - HEAVE);
   }
 }
 

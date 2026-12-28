@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { LIT, WHITE } from '../core/batch.js';
+import { LIT, WHITE, rgba } from '../core/batch.js';
 import { clamp } from '../core/math.js';
 import { actor, death, effect } from '../registry.js';
 import { hot, put } from './common.js';
@@ -12,11 +12,12 @@ import { GIANT } from '../../sim/giant.js';
 export const HULL = art('enemies/giant'), WING = art('enemies/giant_wing'), PANEL = art('enemies/giant_panel');
 export const CREW = art('enemies/giant_crew');
 const POD = art('enemies/giant_engine'), SCREW = art('enemies/giant_propeller'), FLUNG = art('enemies/giant_propeller_loose');
-const GUN = art('enemies/giant_gun'), FLAG = art('enemies/giant_pennant');
+const GUN = art('enemies/giant_gun'), FLAG = art('enemies/giant_pennant'), GULL = art('world/gull'), WASH = art('world/sea_wash');
 export const HIGH = 26;
 const SHADE = 160, FAR = 150, SEIZES = 0.8, BURNS = 5, COUGH = 0.9, MAST = [0, -31], SEATS = [[-3, -50], [3, -50]];
 const GUNS = { back: 'magenta', nose: 'rose', waist: 'red', tail: 'amber' }, SLUMPS = new Set(['nose', 'waist']), THROWS = new Set([1, 4]);
 const WALK = -14, DOOR = 12, PACE = 34, WAKES = 0.5, GIVES_UP = 0.9, OUTER = 100, FLEX = 0.45;
+const GULLS = 6, FLEES = 3, DUSK = rgba(188, 196, 216), SPAN = 100, CHORD = [-38, -4], BEAM = 14, LONG = [-76, 76];
 
 export const bank = lean => WING.bank(lean);
 export const droop = (frame, ox) => Math.floor((ox / 2) * GIANT.droop * ((frame - 2) / 2) + 0.5);
@@ -45,7 +46,7 @@ function engine(view, air, e, part, slot, own, x, y, flying) {
   else air.sprite(SCREW, coughs || !flying ? SCREW.at(beat * (flying ? 2.4 : 1), 'slow') : SCREW.at(beat, 'spin'), x, y, LIT);
   if (burns) light.add(x, y + 2, 24, '#ff8a3c', 0.3);
   if (!lost && !hurt) return;
-  if (fx.random() < dt * (lost ? (burns ? 8 : 2) : coughs ? 16 : 3)) smoulder(view, x + fx.random(-1, 2), y + 8 + fx.random(4), !lost || fx.random() < 0.5);
+  if (fx.random() < dt * (lost ? (burns ? 4 : 1.5) : coughs ? 10 : 0)) smoulder(view, x + fx.random(-1, 2), y + 8 + fx.random(4), !lost || fx.random() < 0.7);
 }
 
 function gunner(view, air, part, own, x, y) {
@@ -108,11 +109,46 @@ export function shade(view, e, frame, x, y, lift, depth = SHADE) {
   if (!off[1]) sea.shadow(PANEL, PANEL.tag('right')[0] + frame, x, y, lift, 0, depth);
 }
 
+const scared = new WeakSet();
+function scatter(view, e, x) {
+  if (scared.has(e)) return;
+  scared.add(e);
+  for (let i = 0; i < GULLS; i++) {
+    const way = i % 3 ? -e.side : e.side, north = i % 2 === 0, tag = (north ? 'n' : 's') + (way > 0 ? 'e' : 'w');
+    view.fx.wreck({
+      x: x - e.side * (16 + i * 19),
+      y: 250 + ((i * 53) % 150),
+      age: -i * 0.13,
+      draw(w, v) {
+        if (w.age < 0) return true;
+        w.x += way * 48 * v.dt;
+        w.y += (north ? -40 : 24) * v.dt;
+        const frame = GULL.at(w.age * 1.7 + i, tag), gx = Math.round(w.x), gy = Math.round(w.y);
+        v.low.sprite(GULL, frame, gx, gy, LIT);
+        v.sea.shadow(GULL, frame, gx, gy, 13);
+        return w.age < FLEES && gx > -12 && gx < 282;
+      },
+    });
+  }
+}
+
+function overhead(view, x, y) {
+  const p = view.game.player, dx = view.px(p.x) - x, dy = view.px(p.y) - y;
+  const wing = Math.abs(dx) < SPAN && dy > CHORD[0] && dy < CHORD[1], body = Math.abs(dx) < BEAM && dy > LONG[0] && dy < LONG[1];
+  if (wing || body) view.dusk = DUSK;
+}
+
 actor('giant', (e, view) => {
   const x = view.px(e.x), y = view.px(e.y), frame = bank(e.lean), away = clamp((e.y - GIANT.top) / (GIANT.from - GIANT.top), 0, 1);
-  const ahead = e.state === 'shadow' ? 0.35 + 0.65 * (1 - (e.age - e.since) / GIANT.lead) : 1;
-  if (view.sector.sea) shade(view, e, frame, x, y + Math.round(HIGH - FAR * away * (2 - ahead)), HIGH);
+  const ahead = e.state === 'shadow' ? 0.35 + 0.65 * (1 - (e.age - e.since) / GIANT.lead) : 1, dark = y + Math.round(HIGH - FAR * away * (2 - ahead));
+  if (view.sector.sea) {
+    shade(view, e, frame, x, dark, HIGH);
+    scatter(view, e, x);
+    if (e.state !== 'shadow' && e.state !== 'leave') view.sea.press(WASH, x + 16, y + HIGH + 24);
+  }
+  overhead(view, x + Math.round(HIGH * 0.62), dark + HIGH);
   if (e.state === 'shadow') return;
+  overhead(view, x, y);
   const flex = [0, 1].map(n => +(Math.sin(view.time * 2.3 + n * 2.6 + e.lean * 3) > 1 - FLEX));
   airframe(view, view.air, e, frame, x, y, flex, hot(e));
   rig(view, view.air, e, frame, x, y, view.game.enemies.filter(o => o.type === 'giantPart' && o.parentId === e.id && !o.dead), flex);

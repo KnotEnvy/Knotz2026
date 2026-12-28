@@ -110,7 +110,7 @@ actor('player', (p, view) => {
     x,
     y + kick,
     LIT,
-    WHITE,
+    view.dusk || WHITE,
     p.roll > 0 ? rgba(156, 246, 236, 110) : roll.glint > 0 && !view.reduced ? rgba(230, 246, 255, 190) : blink ? BLINK : 0,
   );
   hero.frame(craft, craft.glow[frame], x, y + kick);
