@@ -15,7 +15,7 @@ const DRILL = {
   null: ['One more approach', 'Flagship standing'],
 };
 const ROWS = [
-  ['Score', 'endScore'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'],
+  ['Score', 'endScore'], ['Shot down', 'endDowned'], ['Grazes', 'endGrazes'], ['Rolls', 'endRolls'], ['Lives kept', 'endLives'], ['Hits taken', 'endHits'],
   ['Accuracy', 'endAccuracy'], ['Flight time', 'endFlightTime'],
 ];
 const WORDS = 2.8, RESULTS = 7, NIGHT = RESULTS + 10, BACK = NIGHT + LIGHT + 8, GRACE = 1200, ASK = 2.5, SHUT = 400;
@@ -113,6 +113,7 @@ export class FlightRecord {
     this.grade.className = 'art grade-' + s.grade.toLowerCase();
     const values = {
       endScore: comma(s.score),
+      endDowned: comma(s.downed) + '/' + comma(s.entered),
       endGrazes: comma(s.grazes),
       endRolls: comma(s.rolls),
       endLives: Math.max(0, s.livesRemaining),

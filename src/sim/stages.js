@@ -78,7 +78,8 @@ export const stages = {
       this._layRoute(ROUTES[pattern]);
       return;
     }
-    if (this.stage === 6) this._spawnSectorSixBeat(pattern, drops);
+    if (pattern === 'herons') this._callHerons(drops);
+    else if (this.stage === 6) this._spawnSectorSixBeat(pattern, drops);
     else if (this.stage === 5) this._spawnSectorFiveBeat(pattern, drops);
     else if (this.stage === 4) this._spawnSectorFourBeat(pattern);
     else {
@@ -123,6 +124,8 @@ export const stages = {
     this.player.bombs = Math.min(MAX_BOMBS, this.player.bombs + 1);
     this.player.invuln = 3;
     this._resetReserves();
+    this._resetTally();
+    this._heronCalls = 0;
     this._event('stage', 270, 170, this.stage);
   },
   _awardScore(points) {
@@ -165,6 +168,8 @@ export const stages = {
       bombsRemaining: p.bombs,
       time: this.time,
       kills: s.kills,
+      entered: s.entered,
+      downed: s.downed,
       grazes: s.grazes,
       shotsFired: s.shotsFired,
       shotsHit: s.shotsHit,

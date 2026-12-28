@@ -7,6 +7,7 @@ import { SECTOR_SIX_SPECS, STATION_CLASS } from './sector6.js';
 import { SOVEREIGN_SPECS } from './bosses/sovereign.js';
 import { BOATS, BOAT_SPECS } from './boats.js';
 import { STRAYS, STRAY_SPECS } from './strays.js';
+import { HERONS, HERON_SPECS } from './herons.js';
 
 const UPDATES = {
   interceptor: '_updateInterceptor', hull: '_updateHull', hullTurret: '_updateHullTurret', scavenger: '_updateScavenger',
@@ -14,7 +15,7 @@ const UPDATES = {
   foundry: '_updateFoundry', foundryBay: '_updateFoundryBay', drone: '_updateDrone', echo: '_updateEcho', satellite: '_updateSatellite',
   station: '_updateStation', stationTurret: '_updateStationTurret', mirrorEscort: '_updateMirrorEscort', tether: '_updateTether',
 };
-export const CAST = { ...BOATS, ...STRAYS };
+export const CAST = { ...BOATS, ...STRAYS, ...HERONS };
 export const ACT_TWO_TYPES = new Set(Object.keys(UPDATES));
 export const CREWS = { hullTurret: 'turretsAlive', stationTurret: 'turretsAlive', foundryBay: 'baysAlive', tailGunner: 'gunnersAlive', mirrorEscort: 'escortsAlive' };
 export const CHILD_TYPES = new Set(Object.keys(CREWS));
@@ -32,6 +33,7 @@ const SPECS = {
   ...SOVEREIGN_SPECS,
   ...BOAT_SPECS,
   ...STRAY_SPECS,
+  ...HERON_SPECS,
 };
 const ACT_TWO_HP_SCALE = [1, 1, 1, 1, 1, 2.2, 3.1];
 const POPCORN_HP_SCALE = [1, 1, 1, 1, 1, 1.35, 1.6];
@@ -40,6 +42,7 @@ const oval = (w, h, x = 0, y = 0) => [x, y, w, h];
 const SHAPES = {
   scout: [oval(24, 20)],
   wing: [oval(28, 24)],
+  heron: [oval(30, 26)],
   ace: [oval(30, 32)],
   bomber: [oval(46, 24), oval(20, 44)],
   turret: [oval(24, 54)],

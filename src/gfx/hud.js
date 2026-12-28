@@ -245,7 +245,7 @@ function tally(hud, game, slip, reduced, bold) {
     since = age - slip.stampAt, press = reduced ? -1 : PRESS.findLastIndex(([at]) => since >= at),
     jolt = press === 2 ? 2 : press === 3 && since < 0.11 ? 1 : 0;
   const pitch = bold ? 19 : 13, wide = bold ? 232 : 201, right = wide - 15, x = bold ? 20 : 36,
-    y = (game.stage === 6 ? LOW - drop : (bold ? 70 : 88) + drop) + jolt, h = 126 + (bold ? 8 : 0) + rows.length * pitch, ink = [x + wide - 127, y + h - 61],
+    y = (game.stage === 6 ? LOW - drop : (bold ? 70 : 88) + drop) + jolt, h = 126 + (bold ? 8 : 0) + (rows.length + (slip.praise ? 1 : 0)) * pitch, ink = [x + wide - 127, y + h - 61],
     stage = game.stage - 1, { name } = sectorAt(game.stage), top = bold ? y + 8 : y, face = bold ? 'display' : 'label';
   panel(hud, 'paper', x, y, wide, h);
   if (bold) write(hud, two(game.stage) + ' ' + name, x + (wide >> 1) - 1, y + 10, { tint: INK, shade: null, size: 'display', align: 0.5 });
@@ -255,9 +255,20 @@ function tally(hud, game, slip, reduced, bold) {
   }
   place(hud, HEAD, stage, x + ((wide - 179) >> 1), top + 25);
   rule(hud, 'double', x + 12, top + 58, wide - 27);
-  rows.forEach(([label, value], k) => {
+  const praised = slip.praise && (reduced || age >= 1 + rows.length * 0.14);
+  if (praised) {
+    const at = top + 71 + rows.length * pitch, [words, bonus] = slip.praise;
+    write(hud, words, x + 12, at, { tint: oxblood[3], shade: null, size: face });
+    if (bold) write(hud, bonus.slice(1), x + 12, at + pitch, { tint: oxblood[3], shade: null, size: face });
+    else write(hud, bonus, x + right, at - 2, { tint: oxblood[3], shade: null, align: 1, size: 'numeral' });
+  }
+  rows.forEach(([label, value, share], k) => {
     if (age < 1 + k * 0.14 && !reduced) return;
-    write(hud, label, x + 12, top + 69 + k * pitch, { tint: INK_SOFT, shade: null, size: face });
+    write(hud, share && bold ? 'DOWNED' : label, x + 12, top + 69 + k * pitch, { tint: INK_SOFT, shade: null, size: face });
+    if (share && !bold) {
+      write(hud, value, x + right - 34, top + 69 + k * pitch, { tint: INK_SOFT, shade: null, align: 1 });
+      value = share;
+    }
     write(hud, typeof value === 'number' ? comma(value) : value, x + right, top + (bold ? 69 : 67) + k * pitch, {
       tint: INK,
       shade: null,
