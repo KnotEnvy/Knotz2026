@@ -4,7 +4,7 @@ const VOID = 6, SKY = 5, ALOFT = 0.72, BROKEN = 0.1, WEARY = 0.7, FULL = 3, SHAR
 const FALLS = { clip: 'clip', burn: 'burn', bail: 'bail', glide: 'glide', knock: 'knock', tumble: 'knock', founder: 'founder', break: 'founder' };
 const LASTS = { clip: 1.16, burn: 1.34, bail: 1.5, glide: 2.1, knock: 0.88, tumble: 0.88, founder: 2.95, break: 2.95 };
 const DEEP = { bomber: 1, carrier: 0.88, boxBomber: 0.94 }, HEAVY = new Set(Object.keys(DEEP));
-const TORN = new Set(['shred', 'cut']), VENTS = [0.7, 0.9];
+const TORN = new Set(['shred', 'cut']), VENTS = [0.7, 0.9], JET = 0.42;
 const splashes = (sounds, x, ...at) => at.forEach((after, i) => sounds.later(after, 'water.small', { x: x + (i % 2 ? 22 : -22), gain: -3, rate: 1.12 - 0.05 * i }));
 
 export class Wrecks {
@@ -21,7 +21,10 @@ export class Wrecks {
   doom(e, stage) {
     const { sounds } = this, { x, fate } = e, away = stage === VOID ? -4 : 0;
     if (HEAVY.has(e.value) && e.wreck) {
-      sounds.play(fate === 'break' ? 'boom.large' : 'boom.medium', { x, gain: fate === 'break' ? -1 : 2.5 });
+      if (stage === VOID) {
+        sounds.play('boom.small', { x, gain: 1, rate: 0.84 });
+        sounds.play('fate.cap', { x, delay: 0.04, rate: 0.8 });
+      } else sounds.play(fate === 'break' ? 'boom.large' : 'boom.medium', { x, gain: fate === 'break' ? -1 : 2.5 });
       if (stage < VOID) sounds.play('escort.chute', { x, delay: 0.55, gain: -5, rate: 0.94 });
     } else sounds.play('boom.small', { x, gain: fate === 'shred' ? 0 : -2.5, rate: fate === 'shred' ? 0.92 : 1.05 });
     if (TORN.has(fate)) sounds.play('fate.' + fate, { x, delay: 0.03, gain: away - 4 * sounds.tire('torn', 0.25, 3) });
@@ -95,7 +98,7 @@ export class Wrecks {
     if (stage !== VOID || heavy || early) sounds.voices.stop(f.voice, t, early ? 0.12 : 0.03);
     if (early || y > 940) return;
     if (stage === VOID) {
-      if (heavy) sounds.play('boom.large', { x, gain: -5, rate: 0.9 });
+      if (heavy) sounds.play('boom.large', { x, gain: -1, rate: 0.9 });
       return;
     }
     if (stage === SKY) {
@@ -139,10 +142,10 @@ export class Wrecks {
       const { x } = w;
       if (f.voice && !f.voice.stopped && t > f.voice.start + 0.05) sounds.voices.steer(f.voice, t, { x, gain: f.gain });
       if (s.stage === VOID && t > f.next) {
-        f.next = t + VENTS[0] + VENTS[1] * sounds.random();
-        sounds.play('fate.vent', { x, gain: -5 * sounds.tire('vent', 0.3, 3) });
+        f.next = t + (f.heavy ? JET : VENTS[0]) + VENTS[1] * sounds.random() * (f.heavy ? 0.3 : 1);
+        sounds.play('fate.vent', { x, gain: -5 * sounds.tire('vent', 0.3, 3), rate: f.heavy ? 0.7 : 1 });
       }
-      if (f.heavy && !f.broke && w.age >= w.life * (w.fate === 'break' ? BROKEN : ALOFT)) {
+      if (f.heavy && s.stage !== VOID && !f.broke && w.age >= w.life * (w.fate === 'break' ? BROKEN : ALOFT)) {
         f.broke = true;
         if (w.fate !== 'break') sounds.play('boom.large', { x, gain: -2.5 });
         sounds.play('fate.break', { x, rate: DEEP[w.type] });

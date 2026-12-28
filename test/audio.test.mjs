@@ -1194,6 +1194,19 @@ test('a craft that falls is heard all the way and ends where it lands, whenever 
   assert.deepEqual(ends, { scout: 'water.small', wing: 'water.small', ace: 'fate.skip', interceptor: 'fate.below', drone: undefined, bomber: 'water.large' });
 });
 
+test('a bomber adrift in orbit hisses from one engine until its single blast at the end', async () => {
+  const e = await engine({ stage: 6 }), { event, wreck } = shotDown(9, 'boxBomber', 'founder', 5), game = field({ stage: 6, wrecks: [wreck] }), { heard, count } = listen(e);
+  await e.audio.settle();
+  e.step(game);
+  send(e, game, event);
+  for (; wreck.age < 4.8; wreck.age += 0.1) e.step(game, 0.1);
+  assert.ok(count('fate.vent') >= 7, 'it vents all the way: ' + count('fate.vent'));
+  assert.equal(heard.filter(name => /^boom.(medium|large)|^fate.break/.test(name)).length, 0);
+  game.wrecks = [];
+  send(e, game, { type: 'wreckDown', x: 300, y: 380, value: 'boxBomber', wreck: 9, fate: 'founder', early: false });
+  assert.equal(count('boom.large'), 1);
+});
+
 test('a sky full of wrecks never becomes a choir, and the plain burst stays what it was', async () => {
   const e = await engine(), game = field({ wrecks: [] }), whines = () => e.audio.voices.live.filter(v => /^fate/.test(v.name) && !v.stopped).length;
   let most = 0;
