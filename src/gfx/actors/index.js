@@ -9,6 +9,7 @@ import './herons.js';
 import './giant.js';
 import './hunters.js';
 import './strays.js';
+import './cast.js';
 import './midboss.js';
 import './sector4.js';
 import './sector5.js';
