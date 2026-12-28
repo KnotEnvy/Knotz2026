@@ -12,7 +12,8 @@ HEADING = 180
 BOOM_X = 9.6
 ROTORS = [(12, 13), (52, 13), (12, 41), (52, 41)]
 ROTOR = 9.4
-SLICES = {"gun_l": (22, 52), "gun_r": (42, 52), "nozzle_l": (22, 6), "nozzle_r": (42, 6)}
+SLICES = {"gun_l": (22, 52), "gun_r": (42, 52), "nozzle_l": (22, 6), "nozzle_r": (42, 6),
+          "well_l": (25, 20), "well_r": (39, 20), "lamp_l": (3, 13), "lamp_r": (61, 13)}
 
 
 def model():

@@ -3,6 +3,7 @@ import { LIT, color } from '../core/batch.js';
 import { between, ease } from '../core/math.js';
 import { sector } from '../registry.js';
 import { Orbit } from '../sky/orbit.js';
+import { folk } from './folk.js';
 
 const STAGE = layout('world/sector6');
 const TILES = [art('world/night_earth'), art('world/orbit_weather'), art('world/orbit_aurora'), art('world/orbit_limb')];
@@ -62,6 +63,7 @@ function dead(view, e) {
   const x = Math.round(e.x - orbit.lean * e.pace * 5);
   low.sprite(e.sprite, frame, x, y, LIT, SHADE);
   if (e.sprite.glow) low.frame(e.sprite, e.sprite.glow[0], x, y);
+  folk(view, e, x, y, low, low, LIT, SHADE);
 }
 
 sector(6, {

@@ -4,7 +4,9 @@ import { actor, death, effect } from '../registry.js';
 import { blast, lid } from '../fx/combat.js';
 import { overboard } from '../fx/survivors.js';
 import { fly, heading, hot, lost, mounted, put, sail, watch } from './common.js';
+import { company, greed } from './fittings.js';
 import { charge, exhaust, firing, flight, leaning, wash, wound } from './life.js';
+import { manner } from './manners.js';
 import { pickup } from './pickups.js';
 
 const INTERCEPTOR = art('enemies/interceptor');
@@ -25,7 +27,7 @@ const GRIPS = [['left', 'dir', 'right'], ['closed_left', 'closed', 'closed_right
 
 actor('interceptor', (e, view) => {
   const sprite = INTERCEPTORS[view.game.stage] || INTERCEPTOR, angle = heading(e, view.game), state = flight(e, view, angle);
-  const frame = leaning(sprite, angle, state), way = sprite.dir(angle);
+  const frame = leaning(sprite, angle, state, manner(e, view, angle, state)), way = sprite.dir(angle);
   const at = fly(sprite, frame, e, view, { under: (x, y) => exhaust(view, sprite, frame, x, y, way, state.power, e.id) });
   wound(view, e, at.x, at.y, angle, 4, state);
   charge(view, sprite, frame, e, at.x, at.y, 'red');
@@ -34,6 +36,7 @@ actor('interceptor', (e, view) => {
 actor('hull', (e, view) => {
   const { sprite, reach } = HULLS[e.hullClass] || HULLS.destroyer, hurt = e.hp < e.maxHp * 0.5;
   const at = sail(sprite, sprite.at(e.age, hurt ? 'damaged' : 'level'), e, view, { reach });
+  company(view, sprite, sprite === CRUISER ? 'cruiser' : 'destroyer', e, at.x, at.y);
   stumps(e, at, view);
   if (sprite === CRUISER) searchlights(e, at, view);
   if (hurt && view.fx.random() < view.dt * 14) smoke(view, at.x + view.fx.random(-8, 8), at.y + view.fx.random(-30, 30));
@@ -75,7 +78,8 @@ actor('scavenger', (e, view) => {
     const loot = pickup(e.carrying.type);
     view.air.whole(loot, loot.at(e.age), view.px(e.x) + Math.round(Math.sin(angle) * 7), view.px(e.y) - Math.round(Math.cos(angle) * 7));
   }
-  const state = flight(e, view, angle), way = SCAVENGER.dir(angle), frame = SCAVENGER.tag(GRIPS[e.carrying ? 1 : 0][state.lean + 1])[0] + way;
+  const state = flight(e, view, angle), way = SCAVENGER.dir(angle), open = SCAVENGER.tag(GRIPS[0][state.lean + 1])[0] + way;
+  const snaps = greed(view, SCAVENGER, open, e, view.px(e.x), view.px(e.y)), frame = e.carrying || snaps ? SCAVENGER.tag(GRIPS[1][state.lean + 1])[0] + way : open;
   const at = fly(SCAVENGER, frame, e, view, { under: (x, y) => exhaust(view, SCAVENGER, frame, x, y, way, state.power, e.id) });
   charge(view, SCAVENGER, frame, e, at.x, at.y, 'rose');
   wash(view, at.x, at.y, 14, 3, 12);

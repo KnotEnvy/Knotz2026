@@ -9,7 +9,8 @@ INK = sq.HARBOUR
 HEADING = 180
 BOAT = [(-1, 0), (-.82, .62), (-.34, 1), (.34, 1), (.82, .62), (1, 0), (.5, -.6), (-.5, -.6)]
 ENGINE_X, FLOAT_X = 10.8, 20.6
-SLICES = {"gun_dorsal": (26, 22), "gun_nose": (26, 50), "nozzle_l": (15, 16), "nozzle_r": (37, 16)}
+SLICES = {"gun_dorsal": (26, 22), "gun_nose": (26, 50), "nozzle_l": (15, 16), "nozzle_r": (37, 16),
+          "lamp_l": (2, 26), "lamp_r": (50, 26), "seat_top": (27, 38), "seat_bow": (26, 45)}
 
 
 def model():

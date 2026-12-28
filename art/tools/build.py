@@ -10,6 +10,7 @@ import aseio
 import arms
 import bullets
 import dread
+import folk
 import build_fx
 import build_ocean
 import build_sky
@@ -23,7 +24,7 @@ import sea
 import shallows
 import shots
 import survivors
-from craft import act1, act1_fleets, act5, angler, downed, torch_crown, giant, giant_parts, giant_wreck, hermit, fireboat, periscope, halcyon, leviathan, memory, monsoon, omens, puffer, signs, sovereign, tether, zero
+from craft import act1, act1_fleets, act5, angler, downed, torch_crown, giant, giant_parts, giant_wreck, hermit, fireboat, hunter, periscope, halcyon, leviathan, memory, monsoon, omens, puffer, signs, sovereign, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -123,6 +124,7 @@ JOBS = {
     "gunboat_north": gunboat,
     "deck_turret": deck_turret,
     **build_world.JOBS,
+    **folk.JOBS,
     **shallows.JOBS,
     **offing.JOBS,
     **sea.JOBS,
@@ -149,6 +151,7 @@ JOBS = {
     **sovereign.jobs(),
     **memory.jobs(),
     **act5.jobs(craft),
+    **hunter.jobs(craft),
     **zero.jobs(craft),
     **tether.jobs(plain),
     **bullets.jobs(plain),

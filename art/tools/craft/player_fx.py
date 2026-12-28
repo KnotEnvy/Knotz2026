@@ -499,24 +499,32 @@ def hull(w, h, inset, ring, arm="...", bar="...", rim="N"):
 
 
 GREY = {"S": "smoke4", "s": "smoke3", "d": "smoke2", "k": "smoke1"}
-KIT = (5, 5, [("smoke", 70, ["""
-.S.
-SSs
-.s.
-""", """
+KIT = (7, 7, [("smoke", 70, ["""
 .SS.
-SSss
-.sss
-..s.
+SSSs
+.Ss.
 """, """
-.S..
-S.s.
-..ss
-.s..
+.SSS.
+SSSss
+SSsss
+.sss.
 """, """
-....
-.s..
-...s
+.SS...
+SS.ss.
+S..sss
+.ssss.
+..ss..
+""", """
+.S....
+S...s.
+....ss
+.s..s.
+..ss..
+""", """
+......
+....s.
+.s....
+...s..
 """]), ("wisp", 80, ["""
 kd.
 .dk
