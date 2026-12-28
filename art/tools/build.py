@@ -9,6 +9,7 @@ import numpy as np
 import aseio
 import arms
 import bullets
+import dread
 import build_fx
 import build_ocean
 import build_sky
@@ -121,6 +122,7 @@ JOBS = {
     **sea.JOBS,
     **fortress.JOBS,
     **build_fx.JOBS,
+    **dread.JOBS,
     **build_yards.JOBS,
     **build_ocean.JOBS,
     **build_sky.JOBS,

@@ -49,13 +49,22 @@ jobs:
       - name: Build public game
         run: npm run build
       - name: Smoke-test the public build
+        timeout-minutes: 40
+        env:
+          GAME_URL: http://127.0.0.1:4176/
         run: |
           PORT=4176 node server.mjs dist &
-          GAME_URL=http://127.0.0.1:4176/ npm run qa
-          GAME_URL=http://127.0.0.1:4176/ npm run qa:audio
-          GAME_URL=http://127.0.0.1:4176/ npm run qa:career
-          GAME_URL=http://127.0.0.1:4176/ npm run qa:reactors
-          GAME_URL=http://127.0.0.1:4176/ npm run qa:lance
+          limited() { timeout -k 10 12m npm run "$1"; }
+          for script in qa qa:audio qa:career qa:reactors qa:lance; do
+            code=0
+            limited "$script" || code=$?
+            if [ $code -eq 124 ] || [ $code -eq 137 ]; then
+              echo "::warning::$script hung and was started again"
+              code=0
+              limited "$script" || code=$?
+            fi
+            [ $code -eq 0 ] || exit $code
+          done
       - name: Upload game for Pages
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

@@ -223,6 +223,9 @@ export class Readout {
     else if (type === 'escortDown') {
       this.teach('escort', 'WINGMAN LOST', 2.2, { tone: 'alert', note: 'Three hits each', rank: 1 });
       this.speak(COUNTERS.escorts[0], 'escorts', String(value));
+    } else if (type === 'fullPower') {
+      if (value > 1) this.say('FULL POWER', 3, { tone: 'alert', note: 'The storm has seen you', rank: 3 });
+      else this.say('FULL POWER', 1.2, { tone: 'gain', rank: 1 });
     } else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it while it falls', rank: 2 });
     else if (type === 'lifeLost' && game.player.lives > 0)
       this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
