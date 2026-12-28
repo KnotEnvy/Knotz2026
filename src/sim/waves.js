@@ -135,7 +135,7 @@ const WAVES = {
     const squad = this._newSquad();
     const lead = this._enemy('ace', 80, -42, { vx: 90, turnAt: 2.2, turnVx: -145, amp: 24, fireRate: 1.38, squad });
     this._enemy('ace', 460, -76, { vx: -90, turnAt: 2.2, turnVx: 145, amp: -24, phase: 2, fireRate: 1.38, squad });
-    if (course) this._escort('wing', course, (5 + s) >> 1, squad, { wait: 1.2 });
+    if (course) this._escort('wing', course, (5 + s) >> 1, squad, { wait: 1.2, fireAt: course === 'fold' ? 99 : 1.2 });
     else for (let i = 0; i < 5 + s; i++) this._enemy('wing', 65 + i * (410 / (4 + s)), -90 - i * 24, { fireAt: 1.6, squad });
     return [lead];
   },

@@ -818,6 +818,11 @@ test('the herons announce themselves, fly in one V, fire once between them and p
     assert.ok(craft.every(e => e.hidden));
     fly(1.4);
     assert.ok(craft.every(e => !e.hidden && game.enemies.includes(e)));
+    const { player } = game, { x, y, invuln, lives, shield } = player;
+    Object.assign(player, { x: craft[0].x, y: craft[0].y, invuln: 0 });
+    game._meetCraft();
+    assert.deepEqual([player.lives, player.shield, craft[0].hp], [lives, shield, craft[0].maxHp], 'they pass by without harm');
+    Object.assign(player, { x, y, invuln });
     game._killEnemy(craft[1]);
     fly(16);
     assert.equal(craft.filter(e => game.enemies.includes(e)).length, 0, 'sector ' + stage + ': all away');
