@@ -85,7 +85,7 @@ function packBank(bank) {
   return { ...encode(file, out, bank === 'ui' ? 3 : rateOf(bank) === FAR ? 7 : b.channels === 2 ? 6 : 5, rateOf(bank)), entry };
 }
 function packLoop(name) {
-  const x = readF32(join(cache, `amb.${name}.f32`), name === 'slip' ? 1 : 2), n = x[0].length, pad = secs(0.3), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i - pad + n * 2) % n] * Math.min(1, i / 480); return o; });
+  const x = readF32(join(cache, `amb.${name}.f32`), name === 'slip' ? 1 : 2), n = x[0].length, pad = secs(0.3), from = secs(loops[name].from ?? 0), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i + from - pad + n * 2) % n] * Math.min(1, i / 480); return o; });
   return { ...encode('amb-' + name, out, loops[name].quality ?? 7, loops[name].rate), entry: { file: 'amb-' + name, at: round(SYNC.start + pad / SR, 1e6), seconds: n / SR, level: round(-integrated(x), 100) } };
 }
 export const packUnit = ({ part, name }) => part === 'music' ? packMusic(name) : part === 'bank' ? packBank(name) : packLoop(name);

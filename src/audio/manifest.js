@@ -71,16 +71,16 @@ export const MANIFEST = {
   "sfx-field-6": {"seconds":12.19,"rate":16000,"bytes":35964},
   "sfx-dread-wide": {"seconds":8.4533,"rate":24000,"bytes":65136},
   "sfx-dread": {"seconds":10.92,"rate":24000,"bytes":45456},
-  "amb-downpour": {"seconds":11.6,"rate":16000,"bytes":61128},
-  "amb-maelstrom": {"seconds":16.8,"rate":16000,"bytes":111312},
-  "amb-swell": {"seconds":13.8,"rate":16000,"bytes":82728},
-  "amb-foundry": {"seconds":13.175,"rate":16000,"bytes":81000},
-  "amb-orbit": {"seconds":12.8,"rate":16000,"bytes":91368},
-  "amb-reef": {"seconds":14.8,"rate":16000,"bytes":96516},
-  "amb-harbour": {"seconds":14.8,"rate":16000,"bytes":83484},
-  "amb-furnace": {"seconds":11.8,"rate":16000,"bytes":75132},
-  "amb-slip": {"seconds":5.8,"rate":16000,"bytes":17460},
-  "amb-engine": {"seconds":6.8,"rate":16000,"bytes":49752}
+  "amb-downpour": {"seconds":11.6,"rate":16000,"bytes":61308},
+  "amb-maelstrom": {"seconds":16.8,"rate":16000,"bytes":111348},
+  "amb-swell": {"seconds":13.8,"rate":16000,"bytes":127764},
+  "amb-foundry": {"seconds":13.175,"rate":16000,"bytes":81324},
+  "amb-orbit": {"seconds":12.8,"rate":16000,"bytes":91260},
+  "amb-reef": {"seconds":14.8,"rate":16000,"bytes":96372},
+  "amb-harbour": {"seconds":14.8,"rate":16000,"bytes":131472},
+  "amb-furnace": {"seconds":11.8,"rate":16000,"bytes":75384},
+  "amb-slip": {"seconds":5.8,"rate":16000,"bytes":37512},
+  "amb-engine": {"seconds":6.8,"rate":16000,"bytes":49824}
  },
  "music": {
   "title": {
