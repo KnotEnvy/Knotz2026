@@ -618,7 +618,7 @@ try {
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
                 /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|hunters|postman|crane|sleepers|tug|balloonist|copycat|full power|crawl|growl)$/.test(k) ? 32 : 6,
-                /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
+                /^(breath|deep guns|giant comes)$/.test(k) ? DEEP : BANDS,
               ),
             ];
           }),

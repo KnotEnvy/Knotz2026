@@ -17,13 +17,13 @@ export class Giant {
   comes({ x }) {
     const { sounds } = this;
     sounds.play('giant.loom', { x });
-    for (const [after, side] of [[0.25, -150], [0.95, 120], [1.7, -40]]) sounds.later(after, 'near.startle', { x: x + side, gain: 1 });
+    for (const [after, side] of [[0.25, -150], [0.95, 120], [1.7, -40]]) sounds.later(after, 'near.startle', { x: x + side, gain: -1 });
   }
   hurt({ x, value, slot }) {
     const { sounds } = this;
     if (value === 'hull') {
-      sounds.play('boom.large', { x, rate: 0.85 });
-      sounds.play('fate.break', { x, rate: 0.7, gain: 1 });
+      sounds.play('boom.large', { x, rate: 0.85, gain: -3.5 });
+      sounds.play('fate.break', { x, rate: 0.7, gain: -3 });
     } else if (value === 'engine') {
       sounds.play('giant.seize', { x });
       if (FLUNG.has(slot)) sounds.later(0.2, 'giant.screw', { x });
