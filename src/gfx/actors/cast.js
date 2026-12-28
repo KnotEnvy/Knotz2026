@@ -119,7 +119,7 @@ death('tug', (e, view, x, y) => {
 });
 
 actor('balloonist', (e, view) => {
-  const x = view.px(e.x), y = view.px(e.y), n = e.thrown, mood = e.state === 'point' && n < 3 ? 'point' + n : e.state === 'toss' ? 'toss' + n : n >= 6 ? 'bare' : 'watch' + n, frame = BALLOONIST.at(e.age, mood);
+  const x = view.px(e.x), y = view.px(e.y), n = e.thrown, mood = e.state === 'point' && n < 3 ? 'point' + n : e.state === 'toss' ? 'toss' + n : n >= 6 ? 'bare' : 'watch' + n, frame = BALLOONIST.at(mood === 'bare' || mood.startsWith('watch') ? e.age : e.age - e.since, mood);
   view.sky?.pass(BALLOONIST, frame, e, x, y, 14, LIT);
   put(view.air, BALLOONIST, frame, x, y, hot(e));
   view.mounts.set(e.id, { x, y });

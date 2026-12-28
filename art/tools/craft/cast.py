@@ -135,45 +135,6 @@ def tug():
     save("line_monsoon", [("knot", [Sheet((4, 4)).disc(0, 0, 1, SHADE, rim=None)])])
 
 
-STOCK = "sandbag", "sandbag", "scope", "stove", "chair", "trousers"
-
-
-def balloon(thrown, mood="watch", beat=0):
-    s = Sheet((52, 72))
-    s.disc(0, -14, 20, BONE, 19)
-    for x, w in ((-11, 4), (0, 5), (11, 4)):
-        s.disc(x, -14, w // 2 + 1, RED, 17 if x == 0 else 14, rim=None)
-    s.line([(-13, 0), (-7, 17)], WOOD).line([(13, 0), (7, 17)], WOOD).box(0, 23, 16, 12, WOOD)
-    if thrown < 1: s.disc(-10, 25, 3, SHADE)
-    if thrown < 2: s.disc(10, 25, 3, SHADE)
-    if thrown < 4: s.box(5, 14, 5, 6, IRON)
-    if thrown < 5: s.box(-7, 14, 3, 7, ("timber", 3))
-    s.disc(0, 14, 4, SKIN)
-    if thrown >= 6: s.disc(0, 19, 3, LIT, 2)
-    if mood == "watch" and thrown < 3: s.line([(1, 14), (9 if beat else 7, 20)], BRASS, 2)
-    if mood == "point": s.line([(3, 16), (12, 22)], SKIN, 2).box(-7, 7 - beat * 3, 5, 4, LIT)
-    if mood == "toss": s.line([(-3, 12), (-9, 5 - beat)], SKIN, 2).line([(3, 12), (9, 5 - beat)], SKIN, 2)
-    if mood == "bare": s.line([(-3, 16), (-6, 10)], SKIN, 2).line([(3, 16), (6, 10)], SKIN, 2)
-    return s
-
-
-def junk(item, i):
-    s = Sheet((26, 26), i * math.pi / 2)
-    if item == "sandbag": s.disc(0, 0, 7, GOLD, 6).box(0, -6, 5, 3, WOOD)
-    if item == "scope": s.box(0, 0, 4, 16, BRASS).box(0, 7, 6, 4, GOLD)
-    if item == "stove": s.box(0, 0, 14, 16, IRON, FIRE).box(0, 3, 8, 6, FIRE)
-    if item == "chair": s.box(0, 3, 12, 4, GOLD).box(-5, -4, 3, 12, GOLD).box(5, 7, 3, 6, GOLD)
-    if item == "trousers": s.poly([(-6, -8), (6, -8), (8 - i % 2 * 2, 8), (3, 8), (0, -1), (-3, 8), (-8 + i % 2 * 2, 8)], BONE, FIRE).line([(-6, -7), (6, -7)], RED, 2)
-    return s
-
-
-def balloonist():
-    moods = [("watch%d" % n, [balloon(n), balloon(n, "watch", 1)]) for n in range(6)] + [("point%d" % n, [balloon(n, "point"), balloon(n, "point", 1)]) for n in range(3)] + [("toss%d" % n, [balloon(n, "toss"), balloon(n, "toss", 1)]) for n in range(1, 7)]
-    save("balloonist", moods + [("bare", [balloon(6, "bare")])])
-    save("balloonist_junk", [(item, [junk(item, i) for i in range(4)]) for item in STOCK[1:]])
-    save("balloonist_brolly", [("sink", [Sheet((26, 32)).poly([(-11, -6), (-6, -13), (6, -13), (11, -6)], IRON).line([(0, -6), (0, 3)], WOOD).disc(b, 5, 3, SKIN).box(b, 11, 5, 5, LIT).line([(b - 2, 14), (b - 3, 15)], SKIN) for b in (-1, 1)])])
-
-
 def chrome(turn=0, squash=1.0, mood="copy", beat=0):
     s = Sheet((44, 44), turn)
     s.poly([(0, 19), (5 * squash, 6), (19 * squash, -5), (18 * squash, -11), (5 * squash, -9), (7 * squash, -17), (-7 * squash, -17), (-5 * squash, -9), (-18 * squash, -11), (-19 * squash, -5), (-5 * squash, 6)], ("chrome", 5), DARK)
@@ -201,5 +162,5 @@ def stars(i):
 
 
 def build():
-    for make in (crane, sleepers, tug, balloonist, copycat):
+    for make in (crane, sleepers, tug, copycat):
         make()
