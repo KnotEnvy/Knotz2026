@@ -47,7 +47,9 @@ async function record(
   const result = await page.evaluate(
     async o => {
       const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio/engine.js'),
-        { MANIFEST } = await import('/src/audio/manifest.js');
+        { MANIFEST } = await import('/src/audio/manifest.js'), { arrange } = await import('/src/gfx/core/atlas.js'),
+        { layouts } = await (await fetch('/assets/atlas/atlas.json')).json();
+      for (const [name, plan] of Object.entries(layouts)) arrange(name, plan);
       if (o.turn)
         for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) {
           const m = MANIFEST.music[p];
@@ -60,6 +62,7 @@ async function record(
       audio.screen = 'hangar';
       await audio.attach(ctx, { manualClock: true });
       audio.setScreen('play');
+      if (o.only) audio.scape.update = () => {};
       const play = audio.voices.play.bind(audio.voices);
       audio.voices.play = (cue, now, options = {}) => {
         const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))),
@@ -233,6 +236,7 @@ const LEGS = {
   'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 },
   'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
 };
+const NEAR = ['sector1', 'sector2-manta', 'sector3-wraith', 'sector4-manta', 'sector5-kestrel', 'sector6-wraith'];
 const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
 function bandpass(x, lo, hi) {
   const f = Math.sqrt(lo * hi), w = (2 * Math.PI * f) / 48000, al = Math.sin(w) / ((2 * f) / (hi - lo)), c = -2 * Math.cos(w),
@@ -495,6 +499,10 @@ try {
         volleys: ['shot.volley'],
         armour: ['plate.crack', 'plate.break'],
         drain: ['plate.hit'],
+        finds: ['pick.draw', 'pick.missed'],
+        passes: ['pass.'],
+        falls: ['fall.'],
+        ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), ['near.', 'gull']])),
       };
     const chosen = process.argv[3]?.split(','),
       pairs = await Promise.all(
@@ -503,7 +511,9 @@ try {
           .map(async ([k, list]) => {
             const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
               leg =
-                k === 'charge'
+                k.startsWith('near')
+                  ? LEGS[NEAR[k.at(-1) - 1]]
+                  : k === 'charge'
                   ? LEGS['sector6-wraith']
                   : k === 'aim'
                     ? LEGS['sovereign-kestrel']
@@ -521,7 +531,7 @@ try {
                                 ? second
                                 : first,
               [solo, rest] = await Promise.all([
-                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }),
+                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0.6] }),
                 record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
               ]);
             return [
@@ -532,7 +542,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(tells|dives|lance|mid-boss.*)$/.test(k) ? 32 : 6,
+                k.startsWith('near') ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls)$/.test(k) ? 32 : 6,
               ),
             ];
           }),
@@ -547,6 +557,10 @@ try {
       furnace: -9,
       medal: -3,
       drain: -8,
+      falls: -8,
+      passes: -5,
+      finds: -3,
+      ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), -6])),
       crown: -9,
       leviathan: -9,
       halcyon: -9,

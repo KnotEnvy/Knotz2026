@@ -1,6 +1,6 @@
 import { panOf } from './voices.js';
 
-const REACH = 92, FAST = 170, SPACE = 0.32, LONG = 3.5, SHORT = 0.4;
+const REACH = 104, FAST = 170, SPACE = 0.32, LONG = 3.5, SHORT = 0.4;
 const VOICE = { scout: 1.08, wing: 1, interceptor: 1.22, ace: 0.9, skyAce: 1.05, bomber: 0.68, carrier: 0.6, boxBomber: 0.62, scavenger: 1.3, drone: 1.42, echo: 1.3, torch: 1.15 };
 const CRAFT = { kestrel: 1, manta: 0.86, wraith: 1.16 };
 

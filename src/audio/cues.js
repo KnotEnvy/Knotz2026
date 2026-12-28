@@ -16,8 +16,8 @@ const GROUPED = [
 export const groupOf = name => GROUPED.find(([test]) => test.test(name))?.[1];
 
 const NEAR = {
-  startle: -20, bell: -23, petrel: -23, surf: -22, palm: -25, piper: -24, egret: -25, skiff: -24, shoal: -26, horn: -21, crane: -22, chain: -24, tug: -23, glass: -27, weld: -26, basalt: -20.5, cave: -22, timber: -22,
-  foghorn: -20.5, whale: -20.5, blow: -23, spout: -21, blaze: -22, hull: -21.5, flare: -21, yard: -23, skein: -22, airship: -21, ghost: -22, tick: -21.5, beacon: -23,
+  startle: -23, bell: -23, petrel: -23, surf: -22, palm: -25, piper: -25, egret: -23.5, skiff: -21.5, shoal: -26, horn: -20, crane: -22, chain: -22.5, tug: -20.5, glass: -27, weld: -26, basalt: -19, cave: -20, timber: -22,
+  foghorn: -20.5, whale: -20.5, blow: -23, spout: -18.5, blaze: -22, hull: -21.5, flare: -19, yard: -20.5, skein: -22, airship: -19.5, ghost: -22, tick: -21.5, beacon: -23,
 };
 export const CUES = {
   'ui.focus': { level: -27, bus: 'ui', max: 2 },
@@ -81,9 +81,9 @@ export const CUES = {
   'boss.burst': { level: -12.5, bus: 'player', max: 3, gap: 0.05, jitter: 0.08 },
   'boss.end': { level: -7, bus: 'player', max: 1, duck: { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 0.7, 1.4] } },
   'hull.quench': { level: -24, bus: 'combat', max: 2, gap: 0.3, jitter: 0.1, vary: 2 },
-  'fall.wood': { level: -26, bus: 'combat', max: 2, gap: 0.12, jitter: 0.12, vary: 3 },
-  'fall.metal': { level: -26.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.12, vary: 3 },
-  'fall.heavy': { level: -23, bus: 'combat', max: 2, gap: 0.2, jitter: 0.1 },
+  'fall.wood': { level: -24, bus: 'combat', max: 2, gap: 0.12, jitter: 0.12, vary: 3 },
+  'fall.metal': { level: -24.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.12, vary: 3 },
+  'fall.heavy': { level: -21, bus: 'combat', max: 2, gap: 0.2, jitter: 0.1 },
   'fall.away': { level: -26, bus: 'combat', max: 2, gap: 0.3, jitter: 0.12, vary: 3 },
   'water.small': { level: -27, bus: 'combat', max: 3, gap: 0.08, jitter: 0.08 },
   'water.large': { level: -19.5, bus: 'combat', max: 2, gap: 0.15, jitter: 0.06 },
@@ -94,7 +94,7 @@ export const CUES = {
   'shot.heavy': { level: -22, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.05 },
   'shot.volley': { level: -14, bus: 'enemy', max: 1, gap: 0.9, jitter: 0.04, duck: { gun: [-5, 0.26] } },
   'boss.shot': { level: -18.5, bus: 'enemy', max: 4, gap: 0.07, jitter: 0.05 },
-  'pass.near': { level: -21, bus: 'enemy', max: 2, gap: 0.2, jitter: 0.06 },
+  'pass.near': { level: -17.5, bus: 'enemy', max: 2, gap: 0.2, jitter: 0.06 },
   'flyby.light': { level: -27, bus: 'enemy', max: 3, gap: 0.2, jitter: 0.08 },
   'flyby.heavy': { level: -23, bus: 'enemy', max: 2, gap: 0.3, jitter: 0.06 },
 
