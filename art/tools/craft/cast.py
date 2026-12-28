@@ -52,29 +52,6 @@ def save(name, groups):
     aseio.write(ART / f"enemies/{name}.aseprite", size, [("stand-in", frames)], [110] * len(frames), tags, [("pivot", [(0, size[0] // 2, size[1] // 2)])], INKS)
 
 
-def mail(mood, beat):
-    s = Sheet((60, 46))
-    s.poly([(-20, -3), (-25, -9), (-22, 9), (-20, 3)], BLUE).box(2, 0, 11, 40, CREAM).box(2, 0, 11, 14, BLUE)
-    s.poly([(-24, -3), (-12, -8), (12, -8), (20, -4), (20, 4), (12, 8), (-12, 8), (-24, 3)], CREAM).box(17, 0, 5, 9, BLUE)
-    s.line([(22, -9 if beat else -4), (22, 9 if beat else 4)], GLASS, 2)
-    look = {"round": (1, 0), "aghast": (-5, 3), "hurry": (4, 0), "away": (-1, -2)}[mood]
-    s.disc(*look, 4, SKIN)
-    if mood == "round":
-        s.box(8, 1, 4, 7, BONE)
-    if mood == "aghast":
-        s.disc(look[0] - 1, 4, 1, DARK).line([(1, -7), (5, -11)], SKIN, 2)
-    if mood == "away":
-        s.line([(1, -5), (4, -12 - 2 * beat)], SKIN, 2).disc(4, -13 - 2 * beat, 2, SKIN)
-    return s
-
-
-def postman():
-    save("postman", [(m, [mail(m, 0), mail(m, 1)]) for m in ("round", "aghast", "hurry", "away")])
-    save("postman_sack", [("hung", [Sheet((14, 14)).disc(0, 1, 5, WOOD).box(0, -4, 4, 3, SHADE)]), ("torn", [Sheet((14, 14)).poly([(-5, -4), (0, -1), (5, -5), (4, 4), (-4, 5)], WOOD)])])
-    save("postman_letter", [("fall", [Sheet((12, 12)).box(0, 0, 8, 6, BONE).line([(-3, -2), (0, 1), (3, -2)], BLUE), Sheet((12, 12)).poly([(-4, -1), (3, -4), (4, 1), (-3, 4)], BONE),
-                                      Sheet((12, 12)).box(0, 0, 8, 3, SHADE), Sheet((12, 12)).poly([(-3, -4), (4, -1), (3, 4), (-4, 1)], BONE)])])
-
-
 def cab(mood, beat=0):
     s = Sheet((40, 40)).box(0, 0, 30, 30, BRASS).box(0, 0, 18, 18, IRON)
     hands = {"doze": (4, 5), "heave": (-7, 5), "work": (-7, 5 - 3 * beat), "up": (-8, -9 - 2 * beat)}[mood]
@@ -224,5 +201,5 @@ def stars(i):
 
 
 def build():
-    for make in (postman, crane, sleepers, tug, balloonist, copycat):
+    for make in (crane, sleepers, tug, balloonist, copycat):
         make()

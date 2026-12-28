@@ -29,10 +29,10 @@ function strand(layer, sprite, x, y, tx, ty, sag = 0, step = 3) {
 }
 
 actor('postman', (e, view) => {
-  const x = view.px(e.x), y = view.px(e.y), flags = e.side < 0 ? FLIP : 0, frame = POSTMAN.at(e.age, e.state);
+  const x = view.px(e.x), y = view.px(e.y), flags = e.side < 0 ? FLIP : 0, frame = POSTMAN.at(e.age - e.since, e.state);
   if (view.sector.sea) view.sea.shadow(POSTMAN, frame, x, y, 14, flags);
   view.air.sprite(POSTMAN, frame, x, y, LIT | flags, undefined, hot(e));
-  for (const [dx, dy] of RACKS.slice(0, e.sacks)) view.air.sprite(SACK, SACK.tag('hung')[0], x + dx * e.side, y + dy, LIT);
+  for (const [dx, dy] of RACKS.slice(0, e.sacks)) view.air.sprite(SACK, SACK.at(e.age + dx * 0.02, 'hung'), x + dx * e.side, y + dy, LIT | flags);
   view.mounts.set(e.id, { x, y });
 });
 effect('postman', (e, view, x, y) => {
