@@ -48,7 +48,7 @@ function airscrew(view, frame, x, y, angle) {
   view.air.whole(KIT, KIT.tag('prop')[0] + k + (Math.floor(view.time * 30) & 1), x + nx, y + ny);
 }
 
-function spray(view, x, y, angle, power) {
+export function spray(view, x, y, angle, power) {
   const { fx, sea, dt } = view, bx = -Math.sin(angle), by = Math.cos(angle);
   for (const side of [-1, 1]) {
     const sx = x + bx * 8 + by * side * 4, sy = y + by * 8 - bx * side * 4;

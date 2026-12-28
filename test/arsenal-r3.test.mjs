@@ -72,6 +72,17 @@ test('generated drops are kit-aware: no escort pair for a full wing, no S for a 
   assert.equal(skipped.filter(t => t === 'power').length, 1, 'only the one starter power rung pays power');
 });
 
+test('in Act II a new wingman comes beside the weapon a carrier or a squadron owes, never instead of it', () => {
+  const game = quiet('kestrel', 4), gifts = [];
+  kit(game, { escorts: 4 });
+  game._bonusIndex = 6;
+  for (let i = 0; i < 200; i++) gifts.push(game._bonusDrops(), game._squadDrops());
+  assert.ok(gifts.some(g => g[0] === 'escort'));
+  assert.ok(gifts.every(g => g.filter(t => t !== 'escort').length === 1));
+  kit(game, { escorts: 6 });
+  assert.ok(Array.from({ length: 50 }, () => [game._bonusDrops(), game._squadDrops()]).flat().every(g => g.length === 1 && g[0] !== 'escort'), 'a whole crew gets no extra');
+});
+
 test('authored drops keep converting at a full kit: escort pair +1, each shield charge +1', () => {
   const game = quiet(), p = game.player;
   kit(game, { escorts: 6, shield: 3 });

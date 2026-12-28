@@ -1,4 +1,4 @@
-import { MAX_ESCORTS } from '../arsenal.js';
+import { ESCORT_PAIR } from '../escorts.js';
 import { SALVAGE_LIFE } from '../pickups.js';
 import { RESCUE_THREAT_S6 } from '../threat.js';
 
@@ -45,7 +45,7 @@ export const sovereign = {
     return l >= 40 ? 2 : l >= 20 ? 1 : 0;
   },
   _rigSovereign(boss) {
-    const p = this.player, n = Math.min(MAX_ESCORTS, p.escorts);
+    const p = this.player, n = p.escorts;
     Object.assign(boss, {
       sovereign: true,
       shapes: SOVEREIGN_GLASS,
@@ -116,7 +116,7 @@ export const sovereign = {
     this._sovereignKeepsake(e);
   },
   _sovereignKeepsake(e) {
-    const p = this.player, short = KEEPSAKE_BELOW - p.arsenal, held = { signature: p.signature, escort: p.escorts / 2, sidewinder: p.sidewinder };
+    const p = this.player, short = KEEPSAKE_BELOW - p.arsenal, held = { signature: p.signature, escort: p.escorts / ESCORT_PAIR, sidewinder: p.sidewinder };
     e.keepsakeAt = e.age + KEEPSAKE_EVERY;
     if (short <= 0) return;
     const least = Object.keys(held).reduce((a, b) => (held[b] < held[a] ? b : a));

@@ -54,8 +54,10 @@ export const hazards = {
     if (emp.state === 'charge' && emp.age >= emp.chargeTime) this._empPulse(emp);
     return emp.state !== 'pulse' || emp.age < emp.chargeTime + EMP_SHOW;
   },
-  _tell(x, y, dx, dy, life = 0.9, spread = 0) {
-    this.tells.push({ x, y, dx, dy, age: 0, life, spread });
+  _tell(x, y, dx, dy, life = 0.9, spread = 0, wait = 0) {
+    const tell = { x, y, dx, dy, age: -wait, life, spread };
+    this.tells.push(tell);
+    return tell;
   },
   _updateTells(h) {
     keep(this.tells, t => (t.age += h) < t.life);

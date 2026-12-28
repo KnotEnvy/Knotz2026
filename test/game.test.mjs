@@ -349,7 +349,7 @@ test('capped score resources and early relays no longer generate surplus bombs',
     assert.ok(bombs(stage)[0][0] >= STAGE_BEATS[stage].at(-1)[0] - 9, 'in the closing beats');
   }
   assert.deepEqual(bombs(2)[0][2], { heavy: ['bomb'] });
-  assert.equal(bombs(3)[0][1], 'ace');
+  assert.equal(bombs(3)[0][1], 'aceSplit');
   assert.equal(bombs(3)[0][2].lead, 'bomb');
 });
 
@@ -543,7 +543,7 @@ test('missiles home toward targets and escort rails and piercing shots damage en
   wraith.selectShip('wraith');
   start(wraith);
   wraith.player.level = 4;
-  wraith._addEscorts(1);
+  wraith._addEscorts();
   wraith._fire();
   assert.equal(wraith.shots.filter(shot => shot.kind === 'escort' && shot.style === 'rail').length, 2);
   wraith.shots = wraith.shots.filter(shot => shot.kind === 'pierce');
