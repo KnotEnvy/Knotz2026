@@ -11,21 +11,18 @@ const rgb = hex => {
   const c = color(hex);
   return [(c & 255) / 255, ((c >> 8) & 255) / 255, ((c >> 16) & 255) / 255];
 };
-const hash = n => {
+export const hash = n => {
   const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
   return x - Math.floor(x);
 };
 
-const FRAGMENT =
-  BAYER +
-  `
-uniform sampler2D uDeck,uBank,uSea,uMask,uStir,uLight,uDeep;
-uniform ivec2 uBankAt,uSeaAt,uDeckOn;
+const CLEAR = [0, 0, 0, 0];
+
+const COMMON = `
+uniform ivec2 uDeckOn;
 uniform ivec3 uTop;
-uniform vec3 uWall[3],uShade,uRim,uFire[4],uBolt,uAmbient;
-uniform bool uVeil;
-out vec4 oColor;${chosen('wallAt', 'uWall', 3)}${chosen('fireAt', 'uFire', 4)}
-vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p+n)%n,0); }
+uniform vec3 uRim,uFire[4],uBolt,uAmbient;
+out vec4 oColor;${chosen('fireAt', 'uFire', 4)}
 vec4 deck(ivec2 p){
   int y=uTop.x-p.y;
   if(y>=uTop.z) y=uTop.y+(y-uTop.y)%(uTop.z-uTop.y);
@@ -43,7 +40,17 @@ vec3 lit(ivec2 p){ return texelFetch(uLight,clamp(p>>1,ivec2(0),textureSize(uLig
 float shine(ivec2 p){ return dot(lit(p),vec3(1.)); }
 float facing(vec2 slope,vec2 way){ return clamp(dot(slope,way/(length(way)+.02))*9.-.3,0.,1.); }
 float gap(ivec2 p,vec3 s){ return .02+max(0.,s.r-.3)*(.5+1.4*drift(p+uDeckOn,19.)); }
-float crest(ivec2 p){ return deck(p).a; }
+float crest(ivec2 p){ return deck(p).a; }`;
+
+const FRAGMENT =
+  BAYER +
+  `
+uniform sampler2D uDeck,uBank,uSea,uMask,uStir,uLight,uDeep;
+uniform ivec2 uBankAt,uSeaAt;
+uniform vec3 uWall[3],uShade;${chosen('wallAt', 'uWall', 3)}` +
+  COMMON +
+  `
+vec4 tile(sampler2D t,ivec2 p){ ivec2 n=textureSize(t,0); return texelFetch(t,(p+n)%n,0); }
 
 vec3 below(ivec2 p,vec3 s){
   vec4 c=tile(uBank,p+uBankAt);
@@ -65,13 +72,10 @@ vec3 below(ivec2 p,vec3 s){
 
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
-  float sunk=0.;
-  if(uVeil){ sunk=mask(p).y; if(sunk<=0.) discard; }
   vec3 s=stir(p);
   float cut=gap(p,s);
   vec4 c=deck(p);
   bool solid=c.a>cut,torn=cut>.03;
-  if(uVeil&&(!solid||c.a<1.-sunk)) discard;
   vec3 col;
   float glow=0.;
   if(solid){
@@ -80,17 +84,14 @@ void main(){
       if(crest(p-ivec2(1,1))<=cut) col=mix(col,uRim,.4);
       else if(crest(p+ivec2(1,1))<=cut) col*=.8;
     }
-    if(uVeil&&c.a<1.05-sunk) col=mix(col,uRim,.4);
-    if(!uVeil){
-      vec2 shadow=mask(p+ivec2(vec2(5.,8.)*c.a));
-      if(shadow.x>.5) col*=uShade;
-    }
+    vec2 shadow=mask(p+ivec2(vec2(5.,8.)*c.a));
+    if(shadow.x>.5) col*=uShade;
     glow=.4+(1.-min(1.,(c.a-cut)*1.6))*.7;
     float under=floor(s.b*max(0.,1.1-c.a*2.8)*4.+.25)/4.;
     col=mix(col,uBolt,under*.78);
   } else {
     int wall=0;
-    if(torn) for(int k=1;k<8;k++) if(crest(p-ivec2(0,k))>cut){ if(float(k)<cut*18.) wall=k; break; }
+    if(torn) for(int k=1;k<8;k++){ if(float(k)>=cut*18.) break; if(crest(p-ivec2(0,k))>cut){ wall=k; break; } }
     if(wall>0){ col=wallAt(wall<2?0:wall<5?1:2); glow=.8; col=mix(col,uBolt,floor(s.b*4.)/4.*.35); }
     else {
       col=below(p,s);
@@ -98,12 +99,63 @@ void main(){
     }
   }
   vec3 lamp=lit(p);
-  if(dot(lamp,vec3(1.))>.03||s.g>.02){
+  bool hasLamp=dot(lamp,vec3(1.))>.03,hasHeat=s.g>.02;
+  if(hasLamp||hasHeat){
+    bool needFrom=solid&&s.g>0.;
+    if(hasLamp||needFrom){
+      vec2 slope=vec2(crest(p-ivec2(2,0))-crest(p+ivec2(2,0)),crest(p-ivec2(0,2))-crest(p+ivec2(0,2)));
+      if(hasLamp){
+        vec2 way=vec2(shine(p+ivec2(5,0))-shine(p-ivec2(5,0)),shine(p+ivec2(0,5))-shine(p-ivec2(0,5)));
+        lamp=floor(lamp*(.3+facing(slope,way)*8.)+.2)/4.;
+      } else lamp=vec3(0.);
+      if(needFrom){
+        vec2 from=vec2(stir(p+ivec2(6,0)).g-stir(p-ivec2(6,0)).g,stir(p+ivec2(0,6)).g-stir(p-ivec2(0,6)).g);
+        s.g*=.22+facing(slope,from)*1.7;
+      }
+    } else lamp=vec3(0.);
+  }
+  col=col*uAmbient+lamp*(glow*.42+.06)+lamp*col*.6;
+  float heat=s.g*(glow+.25)+(c.a-.5)*.25*step(.02,s.g);
+  int fire=int(floor(heat*4.6+.2));
+  if(fire>0) col=mix(col,fireAt(fire-1),fire==1?.4:.72);
+  oColor=vec4(min(col,1.),1.);
+}`;
+
+const VEIL_FRAGMENT =
+  BAYER +
+  `
+uniform sampler2D uDeck,uMask,uStir,uLight;` +
+  COMMON +
+  `
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);
+  float sunk=mask(p).y;
+  if(sunk<=0.) discard;
+  vec3 s=stir(p);
+  float cut=gap(p,s);
+  vec4 c=deck(p);
+  if(c.a<=cut||c.a<1.-sunk) discard;
+  vec3 col=c.rgb;
+  if(cut>.03){
+    if(crest(p-ivec2(1,1))<=cut) col=mix(col,uRim,.4);
+    else if(crest(p+ivec2(1,1))<=cut) col*=.8;
+  }
+  if(c.a<1.05-sunk) col=mix(col,uRim,.4);
+  float glow=.4+(1.-min(1.,(c.a-cut)*1.6))*.7;
+  float under=floor(s.b*max(0.,1.1-c.a*2.8)*4.+.25)/4.;
+  col=mix(col,uBolt,under*.78);
+  vec3 lamp=lit(p);
+  bool hasLamp=dot(lamp,vec3(1.))>.03,hasHeat=s.g>.02;
+  if(hasLamp||hasHeat){
     vec2 slope=vec2(crest(p-ivec2(2,0))-crest(p+ivec2(2,0)),crest(p-ivec2(0,2))-crest(p+ivec2(0,2)));
-    vec2 way=vec2(shine(p+ivec2(5,0))-shine(p-ivec2(5,0)),shine(p+ivec2(0,5))-shine(p-ivec2(0,5)));
-    vec2 from=vec2(stir(p+ivec2(6,0)).g-stir(p-ivec2(6,0)).g,stir(p+ivec2(0,6)).g-stir(p-ivec2(0,6)).g);
-    lamp=floor(lamp*(.3+facing(slope,way)*8.)+.2)/4.;
-    if(solid) s.g*=.22+facing(slope,from)*1.7;
+    if(hasLamp){
+      vec2 way=vec2(shine(p+ivec2(5,0))-shine(p-ivec2(5,0)),shine(p+ivec2(0,5))-shine(p-ivec2(0,5)));
+      lamp=floor(lamp*(.3+facing(slope,way)*8.)+.2)/4.;
+    } else lamp=vec3(0.);
+    if(s.g>0.){
+      vec2 from=vec2(stir(p+ivec2(6,0)).g-stir(p-ivec2(6,0)).g,stir(p+ivec2(0,6)).g-stir(p-ivec2(0,6)).g);
+      s.g*=.22+facing(slope,from)*1.7;
+    }
   }
   col=col*uAmbient+lamp*(glow*.42+.06)+lamp*col*.6;
   float heat=s.g*(glow+.25)+(c.a-.5)*.25*step(.02,s.g);
@@ -123,15 +175,24 @@ export class Clouds {
     this.layers = [this.mask, this.stirs.layer, this.deep];
     this.trails = new Map();
     this.offsets = new Int32Array(6);
+    this.boxes = [];
+    this.boxCount = 0;
+    this._maskOpts = { light: null, blend: 'max' };
+    this._deepOpts = { light: null };
+    this._stirOpts = { light: null, blend: 'add' };
   }
 
   build(gpu, batch, w, h) {
     this.gpu = gpu;
     this.batch = batch;
+    this.w = w;
+    this.h = h;
     this.program = gpu.program('clouds', FULLSCREEN, FRAGMENT, ['uDeck', 'uBank', 'uSea', 'uMask', 'uStir', 'uLight', 'uDeep']);
+    this.veilProgram = gpu.program('clouds_veil', FULLSCREEN, VEIL_FRAGMENT, ['uDeck', 'uMask', 'uStir', 'uLight']);
     this.maskTarget = gpu.target(w, h);
     this.deepTarget = gpu.target(w, h);
     this.stirTarget = gpu.target(w >> 1, h >> 1);
+    this.maskBare = this.deepBare = this.stirBare = false;
     const o = this.options, flat = list => new Float32Array(list.flatMap(rgb));
     this.colors = {
       wall: flat(o.wall),
@@ -148,8 +209,11 @@ export class Clouds {
     this.deep.clear();
     this.stirs.clear();
     this.stirs.step(view.dt, view.slide, view.drift);
-    this.box = null;
-    if (this.trails.size > 60) this.trails.clear();
+    this.boxCount = 0;
+    if (this.trails.size > 60) {
+      const now = view.time;
+      for (const [id, last] of this.trails) if (now < last || now - last >= 0.09) this.trails.delete(id);
+    }
     this.weather(view);
   }
 
@@ -184,9 +248,43 @@ export class Clouds {
 
   sink(sprite, frame, x, y, depth, flags = 0) {
     if (depth <= 0.02) return;
-    this.mask.frame(sprite, sprite.frames[frame], x, y, (flags & FLIP) | SILHOUETTE, rgba(0, Math.min(255, depth * 255), 0, 0));
-    const b = (this.box ||= [1e4, 1e4, -1e4, -1e4]), w = sprite.w, h = sprite.h;
-    this.box = [Math.min(b[0], x - w), Math.min(b[1], y - h), Math.max(b[2], x + w), Math.max(b[3], y + h)];
+    const f = sprite.frames[frame];
+    if (!f || f.page < 0) return;
+    this.mask.frame(sprite, f, x, y, (flags & FLIP) | SILHOUETTE, rgba(0, Math.min(255, depth * 255), 0, 0));
+    let x0 = ((flags & FLIP ? x + sprite.px - f.ox - f.w : x - sprite.px + f.ox) + MARGIN) | 0;
+    let y0 = (y - sprite.py + f.oy + MARGIN) | 0;
+    let x1 = x0 + f.w, y1 = y0 + f.h;
+    const limW = this.w || 270 + MARGIN * 2, limH = this.h || 450 + MARGIN * 2;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > limW) x1 = limW;
+    if (y1 > limH) y1 = limH;
+    if (x1 <= x0 || y1 <= y0) return;
+    const boxes = this.boxes;
+    let merged = true;
+    while (merged) {
+      merged = false;
+      for (let i = 0; i < this.boxCount; i++) {
+        const b = boxes[i];
+        if (x0 <= b[2] && x1 >= b[0] && y0 <= b[3] && y1 >= b[1]) {
+          if (b[0] < x0) x0 = b[0];
+          if (b[1] < y0) y0 = b[1];
+          if (b[2] > x1) x1 = b[2];
+          if (b[3] > y1) y1 = b[3];
+          const last = boxes[--this.boxCount];
+          boxes[i] = last;
+          boxes[this.boxCount] = b;
+          merged = true;
+          break;
+        }
+      }
+    }
+    const dst = (boxes[this.boxCount] ||= [0, 0, 0, 0]);
+    dst[0] = x0;
+    dst[1] = y0;
+    dst[2] = x1;
+    dst[3] = y1;
+    this.boxCount++;
   }
 
   wash(id, x, y, size, power) {
@@ -211,52 +309,80 @@ export class Clouds {
   }
 
   place({ scroll, across }) {
-    const o = this.offsets, { pace } = this.options;
-    this.tiles.slice(1).forEach((tile, i) => {
-      o[i * 2] = wrap(Math.floor(across * pace[i]), tile.w);
-      o[i * 2 + 1] = wrap(-Math.floor(scroll * pace[i]), tile.h);
-    });
+    const o = this.offsets, { pace } = this.options, tiles = this.tiles;
+    for (let i = 1; i < tiles.length; i++) {
+      const tile = tiles[i], k = (i - 1) * 2;
+      o[k] = wrap(Math.floor(across * pace[i - 1]), tile.w);
+      o[k + 1] = wrap(-Math.floor(scroll * pace[i - 1]), tile.h);
+    }
     o[4] = 4096 + across;
     o[5] = (1 << 20) - Math.floor(scroll);
   }
 
-  paint(scene, light, ambient, veil) {
-    const { gpu, colors: k, offsets: o, maskTarget, stirTarget } = this, gl = gpu.gl;
+  paint(scene, light, ambient) {
+    const { gpu, colors: k, offsets: o, maskTarget, stirTarget, tiles } = this, gl = gpu.gl, loop = this.options.plan.loop;
     gpu.into(scene);
     gpu.blend('none');
-    const u = gpu.use(this.program, ...this.tiles.map(tile => tile.relief), maskTarget, stirTarget, light, this.deepTarget);
-    ['uBankAt', 'uSeaAt', 'uDeckOn'].forEach((name, i) => gl.uniform2i(u[name], o[i * 2], o[i * 2 + 1]));
-    gl.uniform3i(u.uTop, Math.floor(this.view.scroll) + 450 + MARGIN, ...this.options.plan.loop);
+    const u = gpu.use(this.program, tiles[0].relief, tiles[1].relief, tiles[2].relief, maskTarget, stirTarget, light, this.deepTarget);
+    gl.uniform2i(u.uBankAt, o[0], o[1]);
+    gl.uniform2i(u.uSeaAt, o[2], o[3]);
+    gl.uniform2i(u.uDeckOn, o[4], o[5]);
+    gl.uniform3i(u.uTop, Math.floor(this.view.scroll) + 450 + MARGIN, loop[0], loop[1]);
     gl.uniform3fv(u.uWall, k.wall);
     gl.uniform3fv(u.uFire, k.fire);
     gl.uniform3fv(u.uShade, k.shade);
     gl.uniform3fv(u.uRim, k.rim);
     gl.uniform3fv(u.uBolt, k.bolt);
     gl.uniform3fv(u.uAmbient, ambient);
-    gl.uniform1i(u.uVeil, veil ? 1 : 0);
     gpu.fill();
   }
 
   render(scene, light, view, ambient, reuse = false) {
     const { gpu, batch } = this;
     this.place(view);
-    gpu.into(this.maskTarget, [0, 0, 0, 0]);
-    batch.draw(this.mask, this.maskTarget, { light, blend: 'max' });
-    gpu.into(this.deepTarget, [0, 0, 0, 0]);
-    batch.draw(this.deep, this.deepTarget, { light });
-    gpu.into(this.stirTarget, [0, 0, 0, 0]);
-    batch.draw(this.stirs.layer, this.stirTarget, { light, blend: 'add' });
-    if (!reuse) this.paint(scene, light, ambient, false);
+    if (reuse && !this.boxCount) return;
+    if (this.mask.count || !this.maskBare) {
+      gpu.into(this.maskTarget, CLEAR);
+      this._maskOpts.light = light;
+      batch.draw(this.mask, this.maskTarget, this._maskOpts);
+      this.maskBare = !this.mask.count;
+    }
+    if (!reuse && (this.deep.count || !this.deepBare)) {
+      gpu.into(this.deepTarget, CLEAR);
+      this._deepOpts.light = light;
+      batch.draw(this.deep, this.deepTarget, this._deepOpts);
+      this.deepBare = !this.deep.count;
+    }
+    if (this.stirs.layer.count || !this.stirBare) {
+      gpu.into(this.stirTarget, CLEAR);
+      this._stirOpts.light = light;
+      batch.draw(this.stirs.layer, this.stirTarget, this._stirOpts);
+      this.stirBare = !this.stirs.layer.count;
+    }
+    if (!reuse) this.paint(scene, light, ambient);
   }
 
   veil(scene, light, ambient) {
-    if (!this.box) return;
-    const gl = this.gpu.gl,
-      [x0, y0, x1, y1] = this.box.map((v, i) => Math.max(0, Math.min(i % 2 ? scene.h : scene.w, Math.round(v) + MARGIN)));
-    if (x1 <= x0 || y1 <= y0) return;
+    if (!this.boxCount) return;
+    const { gpu, colors: k, offsets: o, maskTarget, stirTarget, tiles, boxes } = this, gl = gpu.gl, loop = this.options.plan.loop;
+    gpu.into(scene);
+    gpu.blend('none');
+    const u = gpu.use(this.veilProgram, tiles[0].relief, maskTarget, stirTarget, light);
+    gl.uniform2i(u.uDeckOn, o[4], o[5]);
+    gl.uniform3i(u.uTop, Math.floor(this.view.scroll) + 450 + MARGIN, loop[0], loop[1]);
+    gl.uniform3fv(u.uFire, k.fire);
+    gl.uniform3fv(u.uRim, k.rim);
+    gl.uniform3fv(u.uBolt, k.bolt);
+    gl.uniform3fv(u.uAmbient, ambient);
     gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(x0, y0, x1 - x0, y1 - y0);
-    this.paint(scene, light, ambient, true);
+    for (let i = 0; i < this.boxCount; i++) {
+      const b = boxes[i];
+      const x0 = b[0] < 0 ? 0 : b[0], y0 = b[1] < 0 ? 0 : b[1];
+      const x1 = b[2] > scene.w ? scene.w : b[2], y1 = b[3] > scene.h ? scene.h : b[3];
+      if (x1 <= x0 || y1 <= y0) continue;
+      gl.scissor(x0, y0, x1 - x0, y1 - y0);
+      gpu.fill();
+    }
     gl.disable(gl.SCISSOR_TEST);
   }
 

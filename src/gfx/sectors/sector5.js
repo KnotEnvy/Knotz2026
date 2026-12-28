@@ -1,8 +1,8 @@
 import { art, layout } from '../core/atlas.js';
-import { LIT, color } from '../core/batch.js';
+import { LIT, color, rgba } from '../core/batch.js';
 import { between } from '../core/math.js';
 import { sector } from '../registry.js';
-import { Clouds, rising } from '../sky/clouds.js';
+import { Clouds, hash, rising } from '../sky/clouds.js';
 import { folk } from './folk.js';
 import { along } from './stage.js';
 
@@ -53,12 +53,11 @@ const sky = new Clouds(TILES, {
 });
 
 function tone() {
-  const [r, g, b] = ambient.map(v =>
-    Math.round(Math.min(1, v) * 255)
-      .toString(16)
-      .padStart(2, '0'),
+  return rgba(
+    Math.round(Math.min(1, ambient[0]) * 255),
+    Math.round(Math.min(1, ambient[1]) * 255),
+    Math.round(Math.min(1, ambient[2]) * 255),
   );
-  return color('#' + r + g + b);
 }
 
 let torn = 0;
@@ -122,25 +121,28 @@ function wound(view, e, x, y) {
   light.add(x, y + 50, 80, FURNACE, 0.4 + 0.1 * Math.sin(time * 9));
 }
 
-const chance = n => {
-  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
-  return x - Math.floor(x);
-};
 const PULSE = [[0.07, 0, 0], [0.16, 1, 0.25], [0.21, -1, 0.1], [0.3, 1, 1], [0.38, 0, 0.8]];
 
 function thunder({ low, light, time, reduced }, { x, size, look }, y) {
-  const period = 3.4, at = time / period + look * 0.31, slot = Math.floor(at), age = (at - slot) * period - chance(slot + look) * 2.4;
+  const period = 3.4, at = time / period + look * 0.31, slot = Math.floor(at), age = (at - slot) * period - hash(slot + look) * 2.4;
   if (age < 0 || age > 0.9) return;
-  const [, stage, power] = PULSE.find(([until]) => age < until) || [0, -1, 0.6 * (1 - (age - 0.38) / 0.52)];
+  let stage = -1, power = 0.6 * (1 - (age - 0.38) / 0.52);
+  for (let i = 0; i < PULSE.length; i++) {
+    if (age < PULSE[i][0]) {
+      stage = PULSE[i][1];
+      power = PULSE[i][2];
+      break;
+    }
+  }
   if (stage >= 0 && !reduced) low.frame(THUNDER, THUNDER.glow[look + stage], x, y);
-  light.add(x + (chance(slot + 5) - 0.5) * 30 * size, y - 6 * size, 90 + 170 * size * power, '#cdbcff', power * (reduced ? 0.25 : 2));
+  light.add(x + (hash(slot + 5) - 0.5) * 30 * size, y - 6 * size, 90 + 170 * size * power, '#cdbcff', power * (reduced ? 0.25 : 2));
 }
 
 function rain({ low, time }, { x, w, h, count }, y) {
   for (let i = 0; i < count; i++) {
-    const fall = (time * (1.1 + chance(i) * 0.5) + chance(i + 50)) % 1;
+    const fall = (time * (1.1 + hash(i) * 0.5) + hash(i + 50)) % 1;
     if (fall > 0.82) continue;
-    const from = Math.round(x + chance(i + 100) * w + fall * 12), top = Math.round(y - h * 0.5 + chance(i + 150) * h + fall * 40), tint = RAIN[i % 3 ? 0 : 1];
+    const from = Math.round(x + hash(i + 100) * w + fall * 12), top = Math.round(y - h * 0.5 + hash(i + 150) * h + fall * 40), tint = RAIN[i % 3 ? 0 : 1];
     low.rect(from, top, 1, 4, tint);
     low.rect(from + 1, top + 4, 1, 4, tint);
   }
@@ -172,6 +174,7 @@ function skein(view, e, x, y) {
 }
 
 const WAYS = { wisp, stand, hang, flock: skein }, LAYERS = Object.keys(WAYS);
+const stormReach = () => 110, rainReach = () => 150, lifeReach = e => e.sprite.h + 130;
 
 sector(5, {
   pace: 60,
@@ -192,18 +195,25 @@ sector(5, {
     hour(view.scroll);
     const tint = tone();
     rift(view, tint);
-    FLEET.forEach(([x, y], i) => {
+    for (let i = 0; i < FLEET.length; i++) {
+      const [x, y] = FLEET[i];
       const at = (y + Math.floor(view.scroll * 0.16 - view.time * 1.6)) % 700;
       sky.deep.sprite(SHIP, SHIP.at(view.time + i * 0.3), x, ((at + 700) % 700) - 60);
-    });
-    for (const { item, y } of along(STAGE.storms, STAGE.loop, view.scroll, () => 110)) thunder(view, item, Math.round(y));
-    for (const { item, y } of along(STAGE.rain, STAGE.loop, view.scroll, () => 150)) rain(view, item, y);
-    for (const layer of LAYERS)
-      for (const { item, y } of along(STAGE.life, STAGE.loop, view.scroll, e => e.sprite.h + 130)) {
+    }
+    const storms = along(STAGE.storms, STAGE.loop, view.scroll, stormReach);
+    for (let i = 0; i < storms.length; i++) thunder(view, storms[i].item, Math.round(storms[i].y));
+    const rains = along(STAGE.rain, STAGE.loop, view.scroll, rainReach);
+    for (let i = 0; i < rains.length; i++) rain(view, rains[i].item, rains[i].y);
+    const life = along(STAGE.life, STAGE.loop, view.scroll, lifeReach);
+    for (let l = 0; l < LAYERS.length; l++) {
+      const layer = LAYERS[l], fn = WAYS[layer];
+      for (let i = 0; i < life.length; i++) {
+        const { item, y } = life[i];
         if (item.layer !== layer) continue;
         const seen = Math.max(0, y + 60) / 60;
-        WAYS[layer](view, item, Math.round(item.x + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen), tint);
+        fn(view, item, Math.round(item.x + (item.vx || 0) * seen), Math.round(y - (item.vy || 0) * seen), tint);
       }
+    }
   },
   render(scene, light, view, reuse) {
     sky.render(scene, light, view, ambient, reuse);
