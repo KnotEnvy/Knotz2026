@@ -1,9 +1,11 @@
 import { art } from '../core/atlas.js';
 import { LIT, rgba } from '../core/batch.js';
 import { smoulder, splash, wet } from './combat.js';
+import { CYAN, STEEL } from './effects.js';
 
-const CHUTE = art('fx/chute'), ADRIFT = art('fx/adrift'), OIL = art('fx/oil_fire'), OIL_SMALL = art('fx/oil_fire_small');
+const CHUTE = art('fx/chute'), CAPSULE = art('fx/capsule'), ADRIFT = art('fx/adrift'), OIL = art('fx/oil_fire'), OIL_SMALL = art('fx/oil_fire_small');
 const HEIGHT = 24, SINK = 9, SWAY = 1.5, ADRIFT_FOR = 12, SWALLOWED = 1.3, DEEP = 0.4, DUSK = rgba(92, 78, 124);
+const LAMP = 0.9, HAILS = [1.4, 4.6], LEAVES = 8;
 const HANDS = ['float', 'swim', 'raft', 'belt', 'swim', 'float'];
 
 function settle(view, x, y, mood) {
@@ -24,7 +26,40 @@ function settle(view, x, y, mood) {
   });
 }
 
+function capsule(view, x, y, vx, vy, wait) {
+  const { fx } = view, a = fx.random(Math.PI * 2), beat = fx.random(LAMP);
+  fx.wreck({
+    x,
+    y,
+    vx: vx * 0.3 + Math.cos(a) * 20,
+    vy: vy * 0.3 + Math.sin(a) * 14 - 8,
+    age: -wait,
+    light: true,
+    draw(w, v) {
+      if (w.age < 0) return true;
+      const t = w.age, dt = v.dt, px = Math.round(w.x), py = Math.round(w.y), hails = t > HAILS[0] && t < HAILS[1];
+      if (!w.out) {
+        w.out = true;
+        v.fx.burst(px, py, 5, 70, 0.3, STEEL, { drag: 1 });
+      }
+      if (t > LEAVES) {
+        w.vy -= 120 * dt;
+        v.fx.particle(px, py + 4, v.fx.random(-8, 8), 70, 0.25, CYAN, { drag: 0.3 });
+      }
+      w.x += w.vx * dt;
+      w.y += w.vy * dt;
+      if (px < -8 || px > 278 || py < -8 || py > 458) return false;
+      const frame = hails ? CAPSULE.at(t, 'wave') : CAPSULE.tag('drift')[0] + ((t + beat) % LAMP < 0.16 ? 1 : 0);
+      v.air.sprite(CAPSULE, frame, px, py, LIT);
+      if (hails) v.light.add(px + (frame & 1 ? -2 : 2), py - 7, 9, '#eaf6ff', 0.8);
+      else if ((t + beat) % LAMP < 0.16) v.light.add(px + 2, py - 3, 13, '#ffc45a', 0.9);
+      return true;
+    },
+  });
+}
+
 export function bailOut(view, x, y, vx, vy, mood = 'wave', wait = 0) {
+  if (view.sector.airless) return capsule(view, x, y, vx, vy, wait);
   const { fx } = view, lasts = fx.random(2.7, 3.5), sway = fx.random(6.28);
   fx.wreck({
     x,

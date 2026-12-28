@@ -194,8 +194,9 @@ export function fling(view, look, x, y) {
           to = side < 0 ? cut : f.w;
         if (to > from) v.air.put(left + from, top + row, to - from, Math.min(2, f.h - row), f.page, f.u + from, f.v + row, LIT, 255, SCORCHED, 0);
       }
-      v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), 0.28, FIRE, { size: 2 });
-      if (!v.sector.airless && v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
+      if (v.sector.airless) v.fx.particle(px + side * 3, py, v.fx.random(-30, 30), v.fx.random(-30, 30), 0.3, SPARK, { drag: 0 });
+      else v.fx.particle(px + side * 3, py, v.fx.random(-10, 10), v.fx.random(-14, 4), 0.28, FIRE, { size: 2 });
+      if (v.fx.random() < v.dt * 9) smoulder(v, px + side * 3, py);
       return true;
     },
   });
