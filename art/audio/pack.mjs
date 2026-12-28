@@ -77,7 +77,7 @@ function takes() {
   return banks;
 }
 const rateOf = bank => (bank.startsWith('ui') ? 32000 : bank.startsWith('field-') ? 16000 : 24000);
-const FINE = new Set(['gun-kestrel', 'gun-manta', 'boss', 'dread-wide', 'sovereign-wide', 'dropforge-wide', 'ui-wide']), BUSY = new Set(['combat', 'crown', 'wings']);
+const FINE = new Set(['gun-kestrel', 'gun-manta', 'boss', 'dread-wide', 'sovereign-wide', 'dropforge-wide', 'ui-wide']), BUSY = new Set(['combat', 'crown', 'wings', 'fates']);
 const qualityOf = (bank, channels) => (bank === 'ui' ? 3 : bank.startsWith('field-') ? 7 : channels === 2 ? (FINE.has(bank) ? 6 : 7) : BUSY.has(bank) ? 6 : 5);
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
