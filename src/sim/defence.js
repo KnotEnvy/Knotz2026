@@ -8,8 +8,7 @@ const TORPEDO_BOW = 12, TORPEDO_FILL = 3, BOW_WAKE = 0.005;
 const SHARD_CELL = 24, SMASHING = 2, COLUMNS = Array.from({ length: 25 }, () => []);
 
 export const defence = {
-  _alongside(dy) {
-    const { long } = this.player;
+  _alongside(dy, long = this.player.long) {
     return dy - this._clamp(dy, -long, long);
   },
   _meetBullets() {

@@ -343,7 +343,7 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   riding._enemy('bomber', 100, 100, { drop: 'escort', fireAt: 99 });
   assert.deepEqual(tokens(riding), [], 'a carrier still flying with it counts');
   const salvage = at();
-  salvage.pickups.push({ x: 270, y: 400, r: 18, type: 'escort', age: 2, vy: 0, salvage: true, value: 1, life: 5 });
+  salvage.pickups.push({ x: 270, y: 400, r: 18, type: 'escort', age: 2, vy: 0, salvage: true, value: 2, life: 5 });
   assert.deepEqual(tokens(salvage), [], 'floating salvage counts');
   const clean = at();
   kit(clean, { level: 14, escorts: 4, sidewinder: 1, signature: 2 });

@@ -27,6 +27,7 @@ const PAGES = [
     [
       'Fallen aircraft leave these, and they stack. Pause counts them.',
       'A hit scatters part of the arsenal over the field. Fly through it to catch it again. From Act II, scavengers try to carry it off.',
+      'Wingmen can be shot down: three hits each. In quiet air they mend.',
       'Violet shots cannot be reflected. The rest can.',
       'The hull is repaired between sectors. A special comes back too.',
     ],

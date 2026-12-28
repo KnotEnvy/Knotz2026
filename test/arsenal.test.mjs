@@ -281,11 +281,11 @@ test('a scatter bundles the arsenal into at most five tokens and burns about 20%
     tokens.filter(t => t.type === 'power').every(t => t.value > 1),
     'power drops as multi-level tokens',
   );
-  assert.equal(sum('escort'), 3, 'escort tokens carry pairs');
+  assert.equal(sum('escort'), 6, 'escort tokens count single wingmen');
   assert.equal(sum('sidewinder'), 3);
   assert.equal(sum('signature'), 4);
   const scatter = game.events.find(e => e.type === 'arsenalScatter');
-  assert.equal(scatter.value, 18);
+  assert.equal(scatter.value, 21);
   assert.ok(types(game).includes('reflectorDown'), 'reflector time is lost');
   assert.deepEqual([p.level, p.escorts, p.escortSlots.length, p.sidewinder, p.signature, p.reflector], [1, 0, 0, 0, 0, 0]);
   for (const t of tokens) {
