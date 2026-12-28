@@ -179,7 +179,7 @@ export const CUES = {
   'pick.missed': { level: -23, bus: 'player', max: 1, gap: 0.5 },
   drop: { level: -24, bus: 'player', max: 2, gap: 0.08, jitter: 0.02 },
   'power.up': { level: -15.5, bus: 'player', max: 2, gap: 0.06, duck: reward },
-  squadron: { level: -14.5, bus: 'player', max: 1, gap: 0.15, duck: { gun: [-5, 0.4] } },
+  squadron: { level: -12.5, bus: 'player', max: 1, gap: 0.15, duck: { gun: [-5, 0.4] } },
   route: { level: -13.5, bus: 'player', max: 1, gap: 0.3, duck: { gun: [-6, 0.5], enemy: [-4, 0.4] } },
   extend: { level: -12.5, bus: 'player', max: 1, duck: { music: [-7, 0.9, 0.6], gun: [-5, 0.6] } },
   'heron.enter': { level: -17.5, bus: 'player', max: 1, gap: 1, duck: { gun: [-4, 0.7], enemy: [-3, 0.6] } },
