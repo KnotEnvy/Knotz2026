@@ -1,7 +1,7 @@
 import { art, arts } from '../core/atlas.js';
 import { LIT, WHITE, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
-import { actor, effect } from '../registry.js';
+import { actor, death, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
 import { CYAN, STEEL } from '../fx/effects.js';
 import { bailOut } from '../fx/survivors.js';
@@ -131,6 +131,10 @@ function drift(sprite, seconds, parts, folds = 0) {
           if (v.fx.random() < v.dt * 14) v.fx.burst(px + v.fx.random(-18, 18), py + v.fx.random(-4, 4), 2, 60, 0.3, STEEL, { drag: 2 });
           return true;
         }
+        if (folds && !w.gone) {
+          blast(v, Math.round(w.x), Math.round(w.y), 1);
+          v.camera.kick(0, 1, 2);
+        }
         w.gone ||= [];
         w.free ||= [];
         parts.forEach(([vx, vy, leaves = 0], i) => {
@@ -167,6 +171,7 @@ function drift(sprite, seconds, parts, folds = 0) {
 const satelliteBreaks = drift(SATELLITE, 3.5, [[-14, 5], [1, 11], [15, 3]], FOLDS);
 const stationBreaks = drift(STATION, 8, [[-9, 7, 0.5], [1, 12], [11, 5, 1.8]]);
 
+death('satellite', (e, view, x, y) => blast(view, x - 2, y - 10, 0));
 effect('satelliteDown', (e, view, x, y) => satelliteBreaks(view, x, y));
 effect('stationDown', (e, view, x, y) => {
   stationBreaks(view, x, y);
