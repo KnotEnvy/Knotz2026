@@ -474,7 +474,7 @@ try {
         'boom.small': ['boom.small'],
         'boom.medium': ['boom.medium'],
         'boom.large': ['boom.large', 'boom.huge'],
-        pickups: ['pick.', 'power.up'],
+        pickups: ['power', 'escort', 'sidewinder', 'signature', 'shield', 'bomb', 'score', 'life'].map(name => 'pick.' + name).concat('power.up'),
         squadron: ['squadron'],
         medal: ['medal'],
         brush: ['brush'],

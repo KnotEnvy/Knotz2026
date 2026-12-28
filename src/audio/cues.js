@@ -102,7 +102,7 @@ export const CUES = {
   'power.strike': { level: -8, bus: 'player', max: 1, gap: 1, duck: { gun: [-9, 0.5], enemy: [-7, 0.6] } },
   'power.again': { level: -13.5, bus: 'player', max: 1, gap: 0.5, duck: { music: [-4, 0.5, 0.5], gun: [-6, 0.4] } },
   'power.fade': { level: -16, bus: 'player', max: 1, gap: 0.5 },
-  'power.crawl': { level: -25, bus: 'player', max: 1, gap: 0.5, jitter: 0.1 },
+  'power.crawl': { level: -27, bus: 'player', max: 1, gap: 0.5, jitter: 0.1 },
   'pick.power': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.shield': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.escort': { level: -14, bus: 'player', max: 2, gap: 0.04, duck: reward },
