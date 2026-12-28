@@ -118,7 +118,7 @@ export const CUES = {
   'sleeper.settle': { level: -15.5, bus: 'player', max: 1, duck: notice },
   'tug.whistle': { level: -17, bus: 'player', max: 1, gap: 0.4, duck: notice },
   'tug.toots': { level: -17.5, bus: 'player', max: 1, gap: 0.4, duck: notice },
-  'duckling.squeak': { level: -17, bus: 'player', max: 3, gap: 0.06, jitter: 0.03 },
+  'duckling.squeak': { level: -18, bus: 'player', max: 3, gap: 0.06, jitter: 0.03 },
   'balloonist.heave': { level: -17.5, bus: 'player', max: 1, gap: 0.2, jitter: 0.05 },
   'balloonist.stove': { level: -14.5, bus: 'player', max: 1, duck: notice },
   'balloonist.trousers': { level: -18, bus: 'player', max: 1 },

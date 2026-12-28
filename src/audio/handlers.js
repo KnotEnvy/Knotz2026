@@ -54,6 +54,7 @@ function explode(c, e, g) {
   if (LIDS.has(e.value)) c.wrecks.lid(e, g);
   if (SINKS.has(e.value) && e.value !== 'turret') quench(c, e);
 }
+const SQUEALS = [1.3, 0.98, 1.52, 1.14];
 const FRESH = 0.7;
 const struck = (name, grip, every, first) => (c, e, g, t) => {
   c.trigger.touch(t, grip);
@@ -253,7 +254,11 @@ export const HANDLERS = {
   flightEnter: (c, e, g) => c.play('heron.enter', { sweep: [panOf(e.x), -0.4 * panOf(e.x)], rate: inKey(g.stage) }),
   flightWiped: (c, e, g) => c.play('heron.wiped', { x: (e.x + 270) / 2, delay: 0.1, rate: inKey(g.stage) }),
   flightEscaped: (c, e, g) => c.play('heron.escaped', { x: e.x, gain: e.downed ? 0 : -5, rate: inKey(g.stage) }),
-  surfRise: p('alert.surf'),
+  surfRise: (c, e, g, t) => {
+    c.launched = t - (c.launchedAt ?? -9) < 1.2 ? c.launched + 1 : 0;
+    c.launchedAt = t;
+    c.play('alert.surf', { x: e.x, rate: 0.84 * 2 ** (LADDER[c.launched % LADDER.length] / 24) });
+  },
   deckReady: (c, e, g) => c.play('deck.ready', { x: e.x, rate: CRAFT[g.player?.shipId] }),
   deckRun: (c, e, g) => {
     c.run = c.play('deck.run', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
@@ -329,7 +334,7 @@ export const HANDLERS = {
   fireboat: (c, e) =>
     e.value === 'hiss' ? c.play('water.small', { x: e.x, gain: -5, rate: 1.4 }) : c.play(e.value === 'hose' ? 'water.large' : e.value === 'dry' ? 'hull.quench' : 'plate.hit', { x: e.x, ...(e.value === 'hose' ? { gain: -3 } : { rate: 0.8 }) }),
   periscope: (c, e) =>
-    c.play(e.value === 'beat' ? 'alert.dive' : e.value === 'lie' ? 'water.small' : 'water.large', { x: e.x, ...(e.value === 'beat' ? { rate: 1.4, gain: 3 } : e.value === 'dive' ? { rate: 0.75, gain: -3 } : { gain: -1 }) }),
+    c.play(e.value === 'beat' ? 'alert.dive' : e.value === 'lie' ? 'water.small' : 'water.large', { x: e.x, ...(e.value === 'beat' ? { rate: SQUEALS[(c.squeals = (c.squeals ?? -1) + 1) % SQUEALS.length], gain: -1 } : e.value === 'dive' ? { rate: 0.75, gain: -3 } : { gain: -1 }) }),
   ...CAST_CUES,
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };

@@ -9,6 +9,7 @@ const THROWN = {
   chair: ['fall.wood', { gain: 3 }],
   trousers: ['balloonist.trousers'],
 };
+const GRUNTS = { sandbag: [{}, { rate: 0.86 }], scope: [{ rate: 1.36, cut: 0.16 }], stove: [{ rate: 0.68, gain: 2 }], chair: [{ rate: 1.12, cut: 0.3 }], trousers: [{ offset: 0.17, rate: 0.6, gain: 6 }] };
 
 export const CAST_CUES = {
   postman: table({
@@ -40,11 +41,15 @@ export const CAST_CUES = {
     else if (value === 'lull') c.play('sleeper.settle', { x });
   },
   tug: table({ run: [['tug.toots', { rate: 0.94 }]], panic: [['tug.toots']], jump: [['tug.toots', { rate: 1.12, gain: -3 }], ['water.small', { delay: 0.8, gain: 3 }]], other: [['tug.whistle']] }),
-  duckling: (c, e) => c.play('duckling.squeak', { x: e.x, rate: 0.94 + 0.07 * (e.rank ?? 0) }),
+  duckling: (c, e) => c.play('duckling.squeak', { x: e.x, rate: 0.9 + 0.06 * (e.rank ?? 0) }),
   balloonist: (c, e) => {
     const { x, value } = e, thrown = THROWN[value];
     if (value === 'down') c.play('balloonist.burst', { x });
-    else c.play('balloonist.heave', { x, ...(thrown ? {} : { rate: 1.22, gain: -3 }) });
+    else {
+      const grunts = GRUNTS[value] ?? [{ rate: 1.22, gain: -3 }];
+      c.heaves = (c.heaves ?? -1) + 1;
+      c.play('balloonist.heave', { x, ...grunts[c.heaves % grunts.length] });
+    }
     if (thrown) c.play(thrown[0], { x, delay: FLING, ...thrown[1] });
   },
   copycat: table({
