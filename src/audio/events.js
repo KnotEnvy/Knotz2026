@@ -5,6 +5,7 @@ import { CAMPAIGN_STAGES } from '../game.js';
 import { ENTRY } from './score.js';
 import { HANDLERS, PRIORITY } from './handlers.js';
 import { Finds } from './finds.js';
+import { Giant } from './giant.js';
 import { Near } from './near.js';
 import { Passes } from './passes.js';
 import { Power } from './power.js';
@@ -58,6 +59,7 @@ export class Events {
     this.power = new Power(this);
     this.wings = new Wings(this);
     this.wrecks = new Wrecks(this);
+    this.giant = new Giant(this);
     this.queue = [];
     this.shots = [];
     this.clock = this.stage = 0;
@@ -214,6 +216,7 @@ export class Events {
       this.trigger.release(t, true);
       this.wings.hush(t);
       this.wrecks.hush(t);
+      this.giant.hush(t);
       return;
     }
     this.trigger.follow(game.player, t, dt * (game.tempo ?? 1), Boolean(game.dread?.struck));
@@ -236,6 +239,7 @@ export class Events {
     this.passes.watch(game, dt, t);
     this.wings.watch(game, s, t);
     this.wrecks.watch(game, s, t);
+    this.giant.watch(game, s, t);
     this.near.watch(game, s, t, this.shots);
     const seen = {}, volley = { x: 0, n: 0 };
     for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) {

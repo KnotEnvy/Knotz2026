@@ -18,9 +18,10 @@ import passes from './passes.mjs';
 import dread from './dread.mjs';
 import wings from './wings.mjs';
 import fates from './fates.mjs';
+import giant from './giant.mjs';
 import face from './interface.mjs';
 
-export const cues = { ...face, ...guns, ...weapons, ...impacts, ...player, ...aurelia, ...flagships, ...alarms, ...bosses, ...armour, ...leviathan, ...arrivals, ...falls, ...places, ...finds, ...nature, ...passes, ...dread, ...wings, ...fates };
+export const cues = { ...face, ...guns, ...weapons, ...impacts, ...player, ...aurelia, ...flagships, ...alarms, ...bosses, ...armour, ...leviathan, ...arrivals, ...falls, ...places, ...finds, ...nature, ...passes, ...dread, ...wings, ...fates, ...giant };
 export const parts = { 'alert.lines': ['alert.aim', 0.205, 0.27], 'fate.below': ['boom.medium', 0, 0.8] };
 export const cueNames = Object.keys(cues);
 export const renderCue = name => Array.from({ length: cues[name].n }, (_, i) => cues[name].make(rng(name + '#' + i), i));

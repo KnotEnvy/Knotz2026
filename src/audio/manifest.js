@@ -73,6 +73,8 @@ export const MANIFEST = {
   "sfx-dread": {"seconds":10.92,"rate":24000,"bytes":45456},
   "sfx-wings": {"seconds":24.73,"rate":24000,"bytes":133848},
   "sfx-fates": {"seconds":44.59,"rate":24000,"bytes":219048},
+  "sfx-giant": {"seconds":10.6367,"rate":24000,"bytes":55944},
+  "sfx-giant-wide": {"seconds":11.0033,"rate":24000,"bytes":74520},
   "amb-downpour": {"seconds":11.6,"rate":16000,"bytes":61308},
   "amb-maelstrom": {"seconds":16.8,"rate":16000,"bytes":111348},
   "amb-swell": {"seconds":13.8,"rate":16000,"bytes":127764},
@@ -592,7 +594,18 @@ export const MANIFEST = {
   "fate.vent": {"file":"sfx-fates","takes":[[39,0.42,10.3],[39.45,0.42,9.58]]},
   "fate.cap": {"file":"sfx-fates","takes":[[39.9,0.75,11.52],[40.68,0.75,12.32]]},
   "fate.fold": {"file":"sfx-fates","takes":[[41.46,0.52,12.85]]},
-  "wreck.hit": {"file":"sfx-fates","takes":[[42.01,0.8,11.89],[42.843333,0.8,11.58],[43.676667,0.8,10.65]]}
+  "wreck.hit": {"file":"sfx-fates","takes":[[42.01,0.8,11.89],[42.843333,0.8,11.58],[43.676667,0.8,10.65]]},
+  "giant.engine": {"file":"sfx-giant","takes":[[0.3,2,12.07]],"loop":true},
+  "giant.fire": {"file":"sfx-giant","takes":[[2.43,0.38,11.13],[2.843333,0.38,10.9]]},
+  "giant.seize": {"file":"sfx-giant","takes":[[3.256667,1.25,11.78],[4.536667,1.25,13.18]]},
+  "giant.screw": {"file":"sfx-giant","takes":[[5.816667,1,13.27]]},
+  "giant.glass": {"file":"sfx-giant","takes":[[6.846667,0.72,12.51]]},
+  "giant.rear": {"file":"sfx-giant","takes":[[7.596667,1.75,11.67]]},
+  "giant.bubble": {"file":"sfx-giant","takes":[[9.376667,1.15,8.12]]},
+  "giant.loom": {"file":"sfx-giant-wide","takes":[[0.2,5.1,10.42]]},
+  "giant.tear": {"file":"sfx-giant-wide","takes":[[5.33,1.8,8.17]]},
+  "giant.wall": {"file":"sfx-giant-wide","takes":[[7.16,2.1,8.37]]},
+  "giant.snap": {"file":"sfx-giant-wide","takes":[[9.29,1.6,7.87]]}
  },
  "ambience": {
   "downpour": {"file":"amb-downpour","at":0.5,"seconds":10.8,"level":13.05},

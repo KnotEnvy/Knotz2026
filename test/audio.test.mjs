@@ -1235,6 +1235,41 @@ test('a gunboat, a satellite and the crane ship go down in their own time, and a
   assert.deepEqual(heard.slice(before), []);
 });
 
+test('ALBATROSS drones on six engines, one voice fewer for each she loses, and leaves a quiet when she is gone', async () => {
+  const e = await engine(), parts = [-120, -82, -44, 44, 82, 120].map((ox, slot) => ({ kind: 'engine', ox, id: 20 + slot, lost: 0 })), giant = { type: 'giant', id: 9, x: 405, y: 1060, age: 0, since: 0, state: 'shadow', parts },
+    game = field({ enemies: [giant] }), { heard, count } = listen(e), engines = () => e.audio.voices.live.filter(v => v.name === 'giant.engine' && !v.stopped), loud = () => engines()[0].level.gain.value;
+  send(e, game, { type: 'giantShadow', x: 405, y: 900, value: 1 });
+  assert.deepEqual([count('giant.loom'), engines().length], [1, 6]);
+  assert.equal(new Set(engines().map(v => v.source.playbackRate.value)).size, 6, 'no two turn alike');
+  const far = loud();
+  for (let i = 0; i < 30; i++) {
+    Object.assign(giant, { age: 2 + i / 10, state: 'pass', y: 1060 - 12 * i });
+    e.step(game, 0.1);
+  }
+  assert.ok(loud() > 5 * far, 'she swells as she comes');
+  assert.ok(count('near.startle') > 0);
+  parts[1].lost = 5;
+  send(e, game, { type: 'giantHurt', x: 330, y: 400, value: 'engine', slot: 1, left: 9 });
+  assert.deepEqual([engines().length, count('giant.seize')], [5, 1]);
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.equal(engines().length, 0);
+  game.mode = 'playing';
+  e.audio.setScreen('play');
+  e.step(game);
+  assert.equal(engines().length, 5, 'a pause does not kill her');
+  game.enemies = [];
+  send(e, game, { type: 'giantDown', x: 405, y: 220, value: 6.1, side: 1, roll: -1 });
+  assert.equal(engines().length, 0);
+  for (const [value, lasts] of [['dip', 1.1], ['break', 0.9], ['float', 1.3], ['sink', 3]]) {
+    send(e, game, { type: 'giantFall', x: 400, y: 300, value });
+    e.step(game, lasts);
+  }
+  assert.deepEqual(['tear', 'wall', 'snap', 'rear', 'bubble'].map(name => count('giant.' + name)), [1, 1, 1, 1, 1]);
+  assert.equal(heard.at(-1), 'giant.bubble');
+});
+
 test('a wingman that goes down whines to where it lands: water, land, cloud or nothing', async () => {
   const ends = {};
   for (const stage of [1, 2, 5, 6]) {

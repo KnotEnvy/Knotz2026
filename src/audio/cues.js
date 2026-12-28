@@ -105,6 +105,18 @@ export const CUES = {
   'fate.below': { level: -19.5, dark: 420, bus: 'combat', max: 2, gap: 0.15, jitter: 0.1 },
   'wreck.hit': { level: -17, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08, duck: { gun: [-3, 0.12] } },
 
+  'giant.engine': { level: -22, bus: 'combat', max: 6 },
+  'giant.loom': { level: -9, bus: 'player', max: 1, gap: 1, duck: { music: [-5, 3.4, 1.4], ambience: [-5, 3, 1.4], gun: [-4, 3, 0.8] } },
+  'giant.fire': { level: -19, bus: 'enemy', max: 2, gap: 0.12, jitter: 0.05 },
+  'giant.seize': { level: -11.5, bus: 'combat', max: 2, gap: 0.1, jitter: 0.03, duck: heavy },
+  'giant.screw': { level: -17, bus: 'combat', max: 1, gap: 0.2, jitter: 0.04 },
+  'giant.glass': { level: -14.5, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06, duck: heavy },
+  'giant.tear': { level: -8.5, bus: 'player', max: 1, duck: { music: [-7, 1.6, 1], gun: [-9, 1.8], enemy: [-9, 1.8], ambience: [-6, 1.5] } },
+  'giant.wall': { level: -7.5, bus: 'player', max: 1, duck: { music: [-5, 0.9, 0.9], gun: [-7, 1] } },
+  'giant.snap': { level: -7.5, bus: 'player', max: 1, duck: { music: [-6, 0.8, 1], gun: [-7, 0.8] } },
+  'giant.rear': { level: -11.5, bus: 'player', max: 1, duck: { music: [-7, 1.4, 0.6], gun: [-7, 1.2], ambience: [-6, 1.3] } },
+  'giant.bubble': { level: -15.5, bus: 'player', max: 1, duck: { music: [-11, 0.9, 1.8], ambience: [-13, 1, 1.6], gun: [-9, 0.8, 0.6], enemy: [-9, 0.8], combat: [-9, 0.7] } },
+
   'shot.small': { level: -22.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 },
   'shot.fan': { level: -23.5, bus: 'enemy', max: 3, gap: 0.07, jitter: 0.05 },
   'shot.fast': { level: -21.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.05 },
