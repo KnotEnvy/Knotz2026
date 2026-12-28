@@ -1,10 +1,11 @@
 import { layout } from '../gfx/core/atlas.js';
 import { landAt } from '../gfx/sectors/stage.js';
 import { SCROLL_RATE } from '../sim/constants.js';
+import { ESCORT_FALL } from '../sim/escorts.js';
 import { panOf } from './voices.js';
 
 const PACE = 60, SEAS = 4, VOID = 6, ROLLS = 0.55, RANK = 0.13;
-const FALLS = 1.05, ADRIFT = 3.4, SINKS = 100, SLIDES = 92, UNDER = 940, BAILS = 0.4, LANDS = 2.3;
+const { peels: PEELS, sinks: FALLS, drifts: ADRIFT } = ESCORT_FALL, SINKS = 100, SLIDES = 130, UNDER = 940, BAILS = 0.4, LANDS = 2.3;
 export const SALUTE = 1.1;
 const KEYS = [0, 0, 0, -1, 2, -3, 0];
 export const inKey = stage => 2 ** ((KEYS[stage] ?? 0) / 12);
@@ -31,7 +32,8 @@ export class Wings {
   }
   down({ x, y, value, side, slot }, { stage, time }) {
     const { sounds } = this, way = side || (slot % 2 ? 1 : -1), from = panOf(x), sweep = [from, panOf(x + way * SLIDES)], alone = !value;
-    sounds.play('escort.down', { x, gain: alone ? 1.5 : 0, rate: alone ? 0.92 : 1 });
+    sounds.play('escort.hit', { x, gain: 2, rate: 0.84 });
+    sounds.play('escort.down', { x, delay: PEELS, gain: alone ? 1.5 : 0, rate: alone ? 0.92 : 1 });
     sounds.play(stage === VOID ? 'escort.tumble' : 'escort.fall', { sweep, delay: 0.06 });
     this.ends.push({ at: time + (stage === VOID ? ADRIFT : FALLS), x: x + way * SLIDES, y: y + (stage === VOID ? 0 : SINKS) });
     if (this.lost++ % 3 || stage > SEAS) return;

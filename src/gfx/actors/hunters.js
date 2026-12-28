@@ -2,7 +2,7 @@ import { art } from '../core/atlas.js';
 import { SILHOUETTE, rgba, struck } from '../core/batch.js';
 import { debris } from '../fx/combat.js';
 import { CYAN } from '../fx/effects.js';
-import { actor, death } from '../registry.js';
+import { actor, death, effect } from '../registry.js';
 import { hot, put } from './common.js';
 import { HUNTER as HUNT } from '../../sim/hunters.js';
 import { charge, flight, leaning, wound } from './life.js';
@@ -48,6 +48,14 @@ function ahead(e, view, k) {
   view.light.add(x, 446, 60, '#6fb4ff', 0.9 * k);
 }
 
+function herald(view, x) {
+  view.fx.play(STRIKE, x, 452, { layer: 'bursts', speed: PACE * 1.2 });
+  view.light.flash(x, 440, 170, '#bcdcff', 0.4, 1.5);
+}
+
+effect('hunters', (e, view) => {
+  if (e.value === 'call') [-1, 1].forEach((side, i) => view.fx.after(0.01 + i * 0.14, herald, view.px(270 + side * HUNT.flank)));
+});
 actor('hunter', (e, view) => {
   const { game, dt, time } = view, p = game.player, t = e.age - e.since, mate = game._pack(e);
   if (e.state === 'stalk') return ahead(e, view, t / WARN);

@@ -183,6 +183,28 @@ test('one duckling shot: the blast runs along the line both ways, the captain ju
   assert.deepEqual(boat, ['panic', 'jump', 'tug']);
 });
 
+test('whichever duckling is shot first, the captain is off the tug half a second before she goes up, and leaps once', () => {
+  for (let rank = 1; rank <= TUG.young; rank++) {
+    const game = meet('tug'), at = {};
+    watch(game, 3);
+    let leaps = 0;
+    const note = () => {
+      for (const e of game.events) {
+        if (e.type === 'tug' && e.value === 'jump') {
+          leaps++;
+          at.leap = game.time;
+        }
+        if (e.type === 'explode' && e.value === 'tug') at.gone = game.time;
+      }
+    };
+    strike(game, all(game, 'duckling').find(d => d.rank === rank), 9999);
+    note();
+    watch(game, 3, note);
+    assert.equal(leaps, 1, 'duckling ' + rank);
+    assert.ok(at.gone - at.leap > 0.5, 'duckling ' + rank + ': ' + (at.gone - at.leap).toFixed(2) + ' s');
+  }
+});
+
 test('THE BALLOONIST throws out his stock in order, one thing a hit, and floats down when there is nothing left', () => {
   const game = meet('balloonist'), man = one(game, 'balloonist'), thrown = [];
   watch(game, 2.4);

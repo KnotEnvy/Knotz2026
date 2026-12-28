@@ -76,7 +76,7 @@ export const squadrons = {
     const craft = [], late = (beside && y0 > LOW_SIDE) || (low && y0 < DEEP) ? LOW_LEAD : beside || low ? SIDE_LEAD : 0, back = COURSES[path]?.back;
     if (low) this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
     else if (beside && y0 > 0) this._tell(side > 0 ? 26 : 514, y0, side, 0, late + 0.45);
-    if (back) this._tell(side > 0 ? back[0] : 540 - back[0], 874, 0, -1, BACK, 0, back[1] - BACK);
+    const again = back && this._tell(side > 0 ? back[0] : 540 - back[0], 874, 0, -1, BACK, 0, back[1] - BACK);
     for (let i = 0; i < count; i++)
       craft.push(
         this._enemy('interceptor', x0, y0, {
@@ -89,6 +89,7 @@ export const squadrons = {
           hp: o.hp,
         }),
       );
+    if (again) again.crew = craft.map(e => e.id);
     this.events.push({ type: 'squadronEnter', x: this._clamp(x0, 0, 540), y: this._clamp(y0, 0, 900), value: count, path, side });
     return craft;
   },

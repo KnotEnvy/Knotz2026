@@ -1376,7 +1376,7 @@ test('a wingman that goes down whines to where it lands: water, land, cloud or n
     e.step(game, 0.5);
     assert.equal(count('escort.chute'), stage < 5 ? 1 : 0);
     const before = heard.length;
-    e.step(game, 0.9);
+    e.step(game, 1.1);
     ends[stage] = heard.slice(before)[0];
     e.step(game, 3);
     assert.equal(count('boom.small'), stage < 5 ? 0 : 1);

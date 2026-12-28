@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, CAMPAIGN_STAGES, ACT_TWO_BULLET_CAP, count, kit, quietSector, seeker, sortie, step } from './support/steady.js';
 import { actBreak } from '../src/timeline.js';
 import { LEVIATHAN_BERTHS } from '../src/sim/bosses/leviathan.js';
+import { TUBES } from '../src/sim/sector4.js';
 import { readProgress, markEncounter, recordFlight, readDrillRecords, recordDrill, drillClearTier } from '../src/progress.js';
 
 const REFERENCE = { level: 25, escorts: 6, sidewinder: 4, signature: 4, shield: 3 };
@@ -97,6 +98,23 @@ test('career and drill records accept sector 4 and clamp at CAMPAIGN_STAGES', ()
   assert.deepEqual(recordDrill(records, clear, storage), { bestTime: 70.5, fewestHits: 3 });
   assert.deepEqual(readDrillRecords(storage)['kestrel-4'], { bestTime: 70.5, fewestHits: 3 });
   assert.equal(recordDrill(records, { ...clear, practiceStage: last + 1 }, storage), null);
+});
+
+test("the cruiser looses her torpedoes only with open water under her stern, and her tubes stand open first", () => {
+  const loose = py => {
+    const game = quietSector4(), hull = game._spawnHull('cruiser', 270, [], [], { torpedoes: true });
+    Object.assign(hull, { y: 300, vy: 0, age: 9, torpedoAt: 9.05 });
+    game.player.invuln = 999;
+    Object.assign(game.player, { x: 60, y: py });
+    return [game, hull];
+  };
+  const [near, under] = loose(300 + 176 * TUBES.down + 100);
+  assert.equal(count(step(near, 4), 'torpedoLaunch'), 0, 'never into a pilot right behind her');
+  near.player.y = 820;
+  assert.equal(count(step(near, TUBES.opens - 0.1), 'torpedoLaunch'), 0);
+  assert.ok(under.torpedoAt > under.age, 'the tubes are open and can be seen');
+  assert.equal(count(step(near, 0.2), 'torpedoLaunch'), 1);
+  assert.equal(count(step(loose(820)[0], 0.2), 'torpedoLaunch'), 1);
 });
 
 test('a hull takes 35% damage while any turret lives; turrets ride their hull and die with it', () => {

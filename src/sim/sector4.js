@@ -20,7 +20,8 @@ export const HULL_CLASSES = {
   destroyer: { hp: 5600, w: 46, h: 132, vy: 40, value: 9000, turretHp: 1100 },
   cruiser: { hp: 9000, w: 62, h: 176, vy: 38, value: 20000, turretHp: 1600 },
 };
-const CRUISER_TORPEDO_CYCLE = 3.2;
+const CRUISER_TORPEDO_CYCLE = 3.2, ASTERN = 150;
+export const TUBES = { opens: 0.6, across: 26, down: 0.72 };
 
 export const sectorFour = {
   _spawnSectorFourBeat(pattern) {
@@ -105,10 +106,12 @@ export const sectorFour = {
         e.angle = e.heading - Math.PI / 2;
     }
   },
-  _updateHull(e, h) {
+  _updateHull(e, h, p) {
     e.y += e.vy * h;
-    if (e.age < e.torpedoAt || e.y <= 40 || e.y >= 520) return;
-    for (const side of [-1, 1]) this._enemy('torpedoEnemy', e.x + side * 26, e.y + e.h * 0.72, { heading: Math.PI / 2 + side * 0.35, speed: 70 });
+    const stern = e.y + e.h * TUBES.down;
+    if (e.y <= 40 || e.y >= 520 || p.y < stern + ASTERN) e.torpedoAt = Math.max(e.torpedoAt, e.age + TUBES.opens);
+    if (e.age < e.torpedoAt) return;
+    for (const side of [-1, 1]) this._enemy('torpedoEnemy', e.x + side * TUBES.across, stern, { heading: Math.PI / 2 + side * 0.35, speed: 70 });
     e.torpedoAt = e.age + CRUISER_TORPEDO_CYCLE;
     this._eventCoalesced('torpedoLaunch', e.x, e.y + e.h * 0.7, 'enemy');
   },
