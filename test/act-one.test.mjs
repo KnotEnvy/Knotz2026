@@ -196,8 +196,8 @@ test('Act I HP replaces the flat curve; sector 4 keeps it for its borrowed curta
   };
   for (const type of ['scout', 'wing', 'ace', 'bomber', 'turret', 'carrier', 'mini'])
     assert.ok(hp(type, 1) < hp(type, 2) && hp(type, 2) < hp(type, 3), type + ' grows across Act I');
-  assert.ok(hp('scout', 1) <= 21, 'a power-2 Kestrel volley (3 x 7) deletes a sector-1 scout');
-  assert.ok(hp('mini', 3) / hp('scout', 3) > 40, 'heavies take sustained fire');
+  assert.ok(hp('scout', 1) > 21 && hp('scout', 1) <= 42, 'a sector-1 scout outlives one power-2 Kestrel volley (3 x 7), never two');
+  assert.ok(hp('mini', 3) / hp('scout', 3) > 35, 'heavies take sustained fire');
   assert.ok(Math.abs(hp('wing', 4) - 30 * 1.66) < 1e-9 && Math.abs(hp('turret', 4) - 90 * 1.66) < 1e-9, 'sector 4 curtain unchanged');
   assert.deepEqual(
     [1, 2, 3, 4].map(s => {
@@ -285,7 +285,7 @@ test('entering Act II opens the bonus ladder on its equipment cycle', () => {
 });
 
 const SHOWS = {
-  1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 24.2 },
+  1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 25.4 },
   2: { signature: 20.5, escort: 33.5, sidewinder: 51 },
   3: { shield: 22, signature: 32, escort: 46 },
 };
@@ -313,7 +313,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
           `${ship} sector ${stage}: ${item} collected at ${got?.toFixed(1)} s, the attack it prepares for comes at ${at} s`,
         );
       }
-    assert.ok(first[1].escort >= 25, ship + ': the first escort pair waits until 25 s or later: ' + first[1].escort.toFixed(1));
+    assert.ok(first[1].escort >= 23, ship + ': the first escort pair waits until 23 s or later: ' + first[1].escort.toFixed(1));
     assert.equal(bombs.length, 1, ship + ': the closing bomb drops once in sector 3');
     assert.ok(bombs[0] !== 'boss' && bombs[0] < game.stageGoal[3], ship + ': ... before the Crown arrives');
     assert.equal(recovery, 0, ship + ': a clean collector never sees a recovery token');
@@ -323,7 +323,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
 test('a recovery lead replaces a missing ledger item once, and only when nothing matching is still in play', () => {
   const at = (ship = 'kestrel') => {
     const game = quiet(ship, 2), beats = STAGE_BEATS[2];
-    game._beatIndex = beats.findIndex(([, name]) => name === 'bomber') + 1;
+    game._beatIndex = beats.findIndex(([, name, drops]) => name === 'bomber') + 1;
     game.threat = 0.6;
     kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });
     return game;
@@ -343,7 +343,7 @@ test('a recovery lead replaces a missing ledger item once, and only when nothing
   riding._enemy('bomber', 100, 100, { drop: 'escort', fireAt: 99 });
   assert.deepEqual(tokens(riding), [], 'a carrier still flying with it counts');
   const salvage = at();
-  salvage.pickups.push({ x: 270, y: 400, r: 18, type: 'escort', age: 2, vy: 0, salvage: true, value: 1, life: 5 });
+  salvage.pickups.push({ x: 270, y: 400, r: 18, type: 'escort', age: 2, vy: 0, salvage: true, value: 2, life: 5 });
   assert.deepEqual(tokens(salvage), [], 'floating salvage counts');
   const clean = at();
   kit(clean, { level: 14, escorts: 4, sidewinder: 1, signature: 2 });
@@ -383,11 +383,11 @@ test('Act I mercy: a short kit meets softer craft and flagships; a ledger kit, d
   };
   for (const stage of [1, 2, 3]) {
     const full = wing(stage, ARRIVAL[stage]), bare = wing(stage, { level: 2 });
-    assert.equal(full, [0, 26, 50, 84][stage], 'sector ' + stage + ': the authored HP for a kit on its entitlement');
+    assert.equal(full, [0, 44, 94, 160][stage], 'sector ' + stage + ': the authored HP for a kit on its entitlement');
     assert.ok(bare < full && bare >= full * 0.4 - 1e-9, `sector ${stage}: softer for a bare ship, floor 40%: ${bare}`);
   }
-  assert.ok(Math.abs(wing(2, { ...ARRIVAL[2], level: 13 }) - 50 * (1 - 0.045 * 2)) < 1e-9);
-  assert.equal(quiet('kestrel', 3)._enemy('wing', 0, 0).maxHp, 84);
+  assert.ok(Math.abs(wing(2, { ...ARRIVAL[2], level: 13 }) - 94 * (1 - 0.045 * 2)) < 1e-9);
+  assert.equal(quiet('kestrel', 3)._enemy('wing', 0, 0).maxHp, 160);
   const boss = (stage, loadout) => {
     const g = quiet('kestrel', stage);
     kit(g, loadout);

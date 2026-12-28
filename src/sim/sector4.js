@@ -2,11 +2,11 @@ import { FIELD_TOP } from './constants.js';
 import { VOID_BATTERY_WIDE_THREAT_S5 } from './sector5.js';
 
 export const SECTOR_FOUR_BEATS = [
-  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15.4, 'shoeR'], [18.5, 'sweepL'],
-  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'periscope'], [38.6, 'hookL'], [42.4, 'swoopR'],
-  [44.6, 'fork'], [46, 'minefield'], [49.6, 'sweepL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
-  [58.2, 'cruiser'], [61.4, 'riseL'], [65.4, 'hookR'], [69.4, 'wolfpack'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
-  [85.6, 'scissor'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
+  [1.3, 'scissor'], [2.6, 'skimR'], [4.8, 'riseL'], [7, 'route'], [7.2, 'swoopL'], [9.8, 'hookR'], [12, 'destroyer'], [15, 'herons'], [18.5, 'sweepL'],
+  [21.4, 'hush', { lasts: 2.2 }], [23.6, 'scavCurtain'], [27.6, 'helix'], [30.8, 'chase'], [33.5, 'periscope'], [38.6, 'low'], [42.4, 'swoopR'],
+  [44.6, 'fork'], [46, 'minefield'], [49.6, 'fanL'], [52.2, 'minefield'], [54.6, 'riseR'], [57, 'route'], [57.2, 'hush', { lasts: 2.6 }],
+  [58.2, 'cruiser'], [61.4, 'roundL'], [65, 'herons'], [69.4, 'wolfpack'], [73, 'skimL'], [75.6, 'hush', { lasts: 4 }], [79, 'eyewall'], [80.6, 'plumb'],
+  [85.6, 'split'], [86.8, 'riseBoth'], [88, 'pincerSweep'], [88.6, 'herald'], [88.8, 'braid'],
 ];
 export const SECTOR_FOUR_LANES = [[19.6, 150], [40.6, 385], [55.4, 210], [71, 165], [85, 375]];
 export const SECTOR_FOUR_SPECS = {
@@ -154,7 +154,7 @@ export const sectorFour = {
       const speed = this._vel(205), dist = Math.hypot(p.x - x, p.y - y),
         shell = this._bullet(x, y, Math.atan2(p.y - y, p.x - x), speed, 'amber', 7);
       if (shell) {
-        shell.fuse = Math.max(0.45, (dist - 130) / speed);
+        shell.fuse = Math.max(0.45, (dist - 130) / (speed * this._haste()));
         shell.burst = { count: 10 + Math.round(5 * v), speed: 125, kind: 'amber', r: 4.4, offset: e.seed * 6 };
       }
       e.fireRate = 2.3 * pace;

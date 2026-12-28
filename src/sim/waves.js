@@ -1,11 +1,13 @@
-import { COURSES, courseAt } from './courses.js';
+import { COURSES, FAN, courseAt, fan } from './courses.js';
 import { RINGS } from './rings.js';
 import { GROUND, SCROLL_RATE } from './constants.js';
 
-const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7;
+const EDGE = 26, WHEEL = 104, FLANK_LEAD = 0.7, LOW = 420, BACK = 1.2;
 const LIGHT = 4103, MAELSTROM = 3240, MOORED_HP = 3, RIBBON_HP = 11, WHIRL_HP = 14, ARM = 7, LEADER_HP = 0.32, WHIRL_VALUE = 1.8;
 const AMBUSH = { 1: [[2592, 218, 170, 110], [2738, 245, 180, 76]], 3: [[3800, 226, 158, 96], [3700, 62, 122, 150], [4120, 216, 146, 110], [4166, 58, 124, 90]] };
 const QUAY_FUSE = 0.42;
+const COVE = 170, WADE = { hidden: 0.42, wet: 1.25 };
+const LIMP = { hp: 0.45, medals: 3 };
 const both = [-1, 1];
 const rank = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const files = (type, course, sides, n, o) =>
@@ -62,25 +64,6 @@ const WAVES = {
     );
     return [craft[n >> 1]];
   },
-  climb() {
-    const squad = this._newSquad();
-    const [left] = both.map(side => {
-      const x = side < 0 ? 68 : 472;
-      this._tell(x, 900 - EDGE, 0, -1, 1.1);
-      return rank(4, i =>
-        this._enemy('scout', x, 1130 + i * 52, {
-          vy: -290,
-          vx: -side * 16,
-          amp: side * 20,
-          freq: 1.6,
-          fireAt: 2.1 + i * 0.12,
-          fireRate: 9,
-          squad,
-        }),
-      );
-    });
-    return [left[0]];
-  },
   wheel() {
     const hub = this._enemy('carrier', 270, -150, { vy: 120, fireAt: 2.4, fireRate: 2.6, hold: [215, 4] }),
       squad = this._newSquad(), n = 9;
@@ -124,8 +107,9 @@ const WAVES = {
     const craft = rank(4 + s, i => this._enemy('scout', 270 + (i % 2 ? 1 : -1) * (i >> 1) * 24, -190 - i * 38, { fireAt: i % 3 ? 99 : 1.9, squad }));
     return [craft[0], heavy];
   },
-  wing(s) {
-    const squad = this._newSquad(), n = 6 + s;
+  wing(s, course) {
+    const squad = this._newSquad(), n = 6 + s, heavy = () => this._enemy('carrier', 270, -125, { fireAt: 1.75, hold: [170, 5] });
+    if (course) return [this._escort('wing', course, n >> 1, squad, { gap: 0.24 }), heavy()];
     const craft = rank(n, i => {
       const x = 70 + i * (400 / (n - 1));
       return this._enemy('wing', x, -28 - Math.abs(i - (n - 1) / 2) * 24, {
@@ -136,21 +120,23 @@ const WAVES = {
         squad,
       });
     });
-    return [craft[n >> 1], this._enemy('carrier', 270, -125, { fireAt: 1.75, hold: [170, 5] })];
+    return [craft[n >> 1], heavy()];
   },
-  bomber(s) {
+  bomber(s, course) {
     const squad = this._newSquad();
     const lead = this._enemy('bomber', 132, -42, { amp: 42, fireRate: 2.05, fireAt: 1.35, squad, hold: [250, 3] });
     const heavy = this._enemy('bomber', 408, -88, { amp: -42, phase: 2, fireRate: 2.05, fireAt: 1.6, squad, hold: [180, 4] });
-    for (let i = 0; i < 5 + s; i++)
+    if (course) this._escort('scout', course, (5 + s) >> 1, squad, { wait: 1.6, fireAt: 2.2 });
+    else for (let i = 0; i < 5 + s; i++)
       this._enemy('scout', 58 + i * (424 / (4 + s)), -80 - i * 21, { amp: i % 2 ? 32 : -32, phase: i * 0.7, fireAt: 1.55, squad });
     return [lead, heavy];
   },
-  ace(s) {
+  ace(s, course) {
     const squad = this._newSquad();
     const lead = this._enemy('ace', 80, -42, { vx: 90, turnAt: 2.2, turnVx: -145, amp: 24, fireRate: 1.38, squad });
     this._enemy('ace', 460, -76, { vx: -90, turnAt: 2.2, turnVx: 145, amp: -24, phase: 2, fireRate: 1.38, squad });
-    for (let i = 0; i < 5 + s; i++) this._enemy('wing', 65 + i * (410 / (4 + s)), -90 - i * 24, { fireAt: 1.6, squad });
+    if (course) this._escort('wing', course, (5 + s) >> 1, squad, { wait: 1.2, fireAt: course === 'fold' ? 99 : 1.2 });
+    else for (let i = 0; i < 5 + s; i++) this._enemy('wing', 65 + i * (410 / (4 + s)), -90 - i * 24, { fireAt: 1.6, squad });
     return [lead];
   },
   mini() {
@@ -181,6 +167,33 @@ const WAVES = {
   shoeR: files('scout', 'shoe', [-1], 7, { fireAt: 0.8 }),
   scissor: files('scout', 'scissor', both, 5, { gap: 0.2, fireAt: 0.7 }),
   chase: files('scout', 'chase', both, 4, { fireAt: 2 }),
+  fold: files('scout', 'fold', both, 4, { gap: 0.2, fireAt: 2.3 }),
+  low: files('wing', 'low', both, 3, { gap: 0.24, fireAt: 2.2 }),
+  split: files('scout', 'split', both, 4, { gap: 0.2, fireAt: 0.8 }),
+  roundL: files('scout', 'round', [1], 5, { gap: 0.2, fireAt: 0.9, fireRate: 9 }),
+  roundR: files('scout', 'round', [-1], 5, { gap: 0.2, fireAt: 0.9, fireRate: 9 }),
+  wingSplit(s) {
+    return WAVES.wing.call(this, s, 'split');
+  },
+  bomberLow(s) {
+    return WAVES.bomber.call(this, s, 'low');
+  },
+  aceFold(s) {
+    return WAVES.ace.call(this, s, 'fold');
+  },
+  aceSplit(s) {
+    return WAVES.ace.call(this, s, 'split');
+  },
+  fan() {
+    const squad = this._newSquad();
+    return both.map(side => this._courseFile('scout', fan, side, FAN, { squad, wait: side > 0 ? 0 : 0.1, gap: 0.2, fireAt: 1.1, fireRate: 9 }))[0].slice(-1);
+  },
+  limp() {
+    const [e] = this._courseFile('wing', 'limp', this.wave % 2 ? 1 : -1, 1);
+    e.hp *= LIMP.hp;
+    e.purse = LIMP.medals;
+    return [e];
+  },
   flush() {
     const squad = this._newSquad();
     const files = [[130, 0], [330, 0.9], [210, 1.7], [440, 2.4]].map(([y, wait], i) =>
@@ -194,8 +207,9 @@ const WAVES = {
   },
   point() {
     const boat = this._enemy('turret', this._berths(1).xs[0], -50, { fireAt: 1.2, fireRate: 2.2 });
-    const wake = this._courseFile('scout', 'shoe', -1, 7, { squad: this._newSquad(), wait: 1.6, fireAt: 0.8 });
-    return [wake[1], boat];
+    const surf = this._courseFile('scout', 'surf', 1, 6, { squad: this._newSquad(), y: COVE, wait: 1.4, gap: 0.42, fireAt: 1.7 });
+    for (const e of surf) Object.assign(e, { wade: WADE, phasing: true });
+    return [surf[1], boat];
   },
   angler() {
     return this._moorAnglers(1);
@@ -341,14 +355,18 @@ export const waves = {
     if (lead && drops.recover) lead.recover = true;
     if (heavy && drops.heavy) heavy.drop = drops.heavy[0];
   },
-  _courseFile(type, course, side, n, { squad = 0, gap = 0.17, wait = null, y = 0, fall = 0, fireAt = 1.2, every = 3, fireRate = 2.8 } = {}) {
-    const { x: x0, y: y0 } = COURSES[course], x = side > 0 ? x0 : 540 - x0, low = y0 > 900, beside = x0 < 0 && y0 >= 0;
-    const lead = wait ?? (low || beside ? 0.7 : 0);
+  _escort(type, course, n, squad, o) {
+    return both.map(side => this._courseFile(type, course, side, n, { squad, ...o }))[0].at(-1);
+  },
+  _courseFile(type, way, side, n, { squad = 0, gap = 0.17, wait = null, y = 0, fall = 0, fireAt = 1.2, every = 3, fireRate = 2.8 } = {}) {
+    const pathOf = typeof way === 'string' ? () => way : way, { x: x0, y: y0, back } = COURSES[pathOf(0)], x = side > 0 ? x0 : 540 - x0, low = y0 > 900, beside = x0 < 0 && y0 >= 0;
+    const lead = wait ?? (low || y0 > LOW ? 0.9 : beside ? 0.7 : 0);
     if (low) this._tell(x, 874, 0, -1, lead + 0.4);
     else if (beside && !fall) this._tell(side > 0 ? EDGE : 540 - EDGE, y0 + y, side, 0, lead + 0.3);
+    if (back) this._tell(side > 0 ? back[0] : 540 - back[0], 874, 0, -1, BACK, 0, lead + back[1] - BACK);
     return rank(n, i => {
       const e = this._enemy(type, x, y0 + y, { delay: lead + i * gap, fireAt: i % every === 1 ? fireAt + i * 0.05 : 99, fireRate, squad });
-      return Object.assign(e, { course, side, y0: y, fall, hidden: true });
+      return Object.assign(e, { course: pathOf(i), side, y0: y, fall, hidden: true });
     });
   },
   _ringOf(ring, n, slot, { squad, y0, hp, fireAt, every }) {
@@ -382,6 +400,7 @@ export const waves = {
   _flyCourse(e) {
     e.hidden = e.age < 0;
     if (e.hidden) return;
+    if (e.wade) e.phasing = e.age < e.wade.hidden;
     const age = e.age - (e.since || 0), [x, y, vx, vy] = courseAt(COURSES[e.course], e.side, age);
     Object.assign(e, { x, y: y + e.y0 + e.fall * age, vx, vy: vy + e.fall, angle: Math.atan2(vx, vy + e.fall) * 0.35 });
   },

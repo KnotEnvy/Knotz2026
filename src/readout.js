@@ -1,6 +1,7 @@
 import { flightTime } from './progress.js';
 import { interludeProgress } from './timeline.js';
-import { sectorAt } from './campaign.js';
+import { comma, sectorAt } from './campaign.js';
+import { praiseOf } from './sim/tally.js';
 
 const REWARDS = { life: 'EXTRA LIFE', shield: 'HULL REPAIRED', bomb: 'EXTRA SPECIAL' };
 const BEST = '2026-high-score';
@@ -14,6 +15,7 @@ const COUNTERS = {
   bombs: ['SPECIALS', 'one clears the sky'],
   lives: ['LIVES', 'aircraft left'],
 };
+const PRIZES = { escort: 'Catch their wingman', bomb: 'Catch their special', medals: 'Catch their purse' };
 const NAMED = 2.4;
 const PICKUPS = { power: 'level', escort: 'escorts', sidewinder: 'sidewinder', signature: 'signature', shield: 'shield', reflector: 'reflector', bomb: 'bombs' };
 const WORD = 0.8, TURN = 0.3, LOSS = 1.1, FELT = 0.25, CHARGED = 0.7;
@@ -212,6 +214,10 @@ export class Readout {
     } else if (type === 'routeBonus') this.speak('MEDAL ROUTE', 'route', '', LOSS);
     else if (type === 'bossGuard') {
       if (game.boss?.plate) this.teach('plate', 'ARMOUR UP', 2, { tone: 'gain', note: 'Keep firing to break it' });
+    } else if (type === 'flightEnter') this.teach('herons', 'HERON FLIGHT', 2.4, { tone: 'gain', note: 'Down all five for a prize' });
+    else if (type === 'flightWiped') this.say('ALL FIVE HERONS', 2.2, { tone: 'prize', note: PRIZES[value], rank: 2 });
+    else if (type === 'flightEscaped') {
+      if (event.downed) this.say(value > 1 ? value + ' HERONS GOT AWAY' : 'ONE HERON GOT AWAY', 1.8, { note: 'All five pay a prize' });
     } else if (type === 'reactorOpen')
       this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, {
         tone: 'gain',
@@ -220,22 +226,30 @@ export class Readout {
       });
     else if (type === 'extend')
       this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
-    else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it while it falls', rank: 2 });
+    else if (type === 'escortDown') {
+      this.teach('escort', 'WINGMAN LOST', 2.2, { tone: 'alert', note: 'Each takes three hits', rank: 1 });
+      this.speak(COUNTERS.escorts[0], 'escorts', String(value));
+    } else if (type === 'fullPower') {
+      if (value > 1) this.say('FULL POWER', 3, { tone: 'alert', note: 'The storm has seen you', rank: 3 });
+      else this.say('FULL POWER', 1.2, { tone: 'gain', rank: 1 });
+    } else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it while it falls', rank: 2 });
     else if (type === 'lifeLost' && game.player.lives > 0)
       this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
   }
 
   account(game) {
-    const from = this.since || { score: 0, grazes: 0, hits: 0, time: 0 }, { stats } = game;
+    const from = this.since || { score: 0, grazes: 0, hits: 0, time: 0 }, { stats, sector } = game, { entered, downed, bonus } = sector, [, praise] = praiseOf(sector);
     return {
       age: 0,
       stampAt: STAMP_AT,
       rows: [
         ['SCORE', Math.floor(game.score - from.score)],
+        ...(entered ? [['SHOT DOWN', downed + ' OF ' + entered, Math.floor((100 * downed) / entered) + '%']] : []),
         ['GRAZES', stats.grazes - from.grazes],
         ['HITS TAKEN', stats.hitsTaken - from.hits],
         ['TIME', flightTime(game.time - from.time).split('.')[0]],
       ],
+      praise: bonus ? [praise, '+' + comma(bonus)] : null,
     };
   }
 

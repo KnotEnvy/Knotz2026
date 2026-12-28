@@ -8,11 +8,14 @@ const TORPEDO_BOW = 12, TORPEDO_FILL = 3, BOW_WAKE = 0.005;
 const SHARD_CELL = 24, SMASHING = 2, COLUMNS = Array.from({ length: 25 }, () => []);
 
 export const defence = {
+  _alongside(dy, long = this.player.long) {
+    return dy - this._clamp(dy, -long, long);
+  },
   _meetBullets() {
     const p = this.player, tally = { reflected: 0, eaten: 0 };
     for (const b of this.bullets) {
       if (b.dead) continue;
-      const dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy;
+      const dx = b.x - p.x, dy = this._alongside(b.y - p.y), d2 = dx * dx + dy * dy;
       if (p.roll > 0 && p.rollCharged && d2 < (WAKE_REACH + b.r) ** 2) {
         this._convert(b);
         continue;

@@ -1,5 +1,5 @@
 import { LOW_THREAT } from './threat.js';
-import { COURSES, courseAt } from './courses.js';
+import { COURSES, FAN, courseAt, fan } from './courses.js';
 
 const SQUADS = {
   stoopL: [['stoop', 1, 6]],
@@ -21,9 +21,17 @@ const SQUADS = {
   chase: [['chase', 1, 5], ['chase', -1, 5]],
   swoopL: [['swoop', 1, 6]],
   swoopR: [['swoop', -1, 6]],
+  roundL: [['round', 1, 5]],
+  roundR: [['round', -1, 5]],
+  fold: [['fold', 1, 5], ['fold', -1, 5]],
+  low: [['low', 1, 4], ['low', -1, 4]],
+  split: [['split', 1, 5], ['split', -1, 5]],
+  fanL: [['fan', 1, FAN]],
+  fanR: [['fan', -1, FAN]],
 };
 const START = { rise: [72, 468, 1090], helix: [270, 270, -50], sweep: [-40, 580, 170] };
 for (const [name, { x, y }] of Object.entries(COURSES)) START[name] = [x, 540 - x, y];
+START.fan = START.fan0;
 const EYEWALL = {
   hp: 620,
   flights: [['gyreDown', 0, 1.45], ['gyreOver', 0.8, 1.5], ['gyreUp', 1, 3.2], ['gyreDown', 2.1, 1.45], ['gyreOver', 2.7, 1.5]],
@@ -32,7 +40,7 @@ const EYEWALL = {
 };
 const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
 const SECOND_BURST_THREAT = 0.65;
-const SIDE_LEAD = 0.45;
+const SIDE_LEAD = 0.45, LOW_SIDE = 420, LOW_LEAD = 0.9, DEEP = 1000, BACK = 1.2;
 const AIM = 0.35, IDLE = 999;
 
 export const squadrons = {
@@ -65,13 +73,14 @@ export const squadrons = {
     const squad = o.bonus === false ? 0 : this._newSquad(o.plain), stagger = o.stagger ?? (path === 'rise' ? 0.17 : 0.2);
     const [left, right, top] = START[path], x0 = o.x0 ?? (side > 0 ? left : right), y0 = o.y0 ?? top;
     const beside = x0 < 0 || x0 > 540, low = y0 > 900;
-    const craft = [], late = beside || low ? SIDE_LEAD : 0;
+    const craft = [], late = (beside && y0 > LOW_SIDE) || (low && y0 < DEEP) ? LOW_LEAD : beside || low ? SIDE_LEAD : 0, back = COURSES[path]?.back;
     if (low) this._tell(this._clamp(x0, 20, 520), 874, 0, -1, 1);
-    else if (beside && y0 > 0) this._tell(side > 0 ? 26 : 514, y0, side, 0, 0.9);
+    else if (beside && y0 > 0) this._tell(side > 0 ? 26 : 514, y0, side, 0, late + 0.45);
+    if (back) this._tell(side > 0 ? back[0] : 540 - back[0], 874, 0, -1, BACK, 0, back[1] - BACK);
     for (let i = 0; i < count; i++)
       craft.push(
         this._enemy('interceptor', x0, y0, {
-          path,
+          path: path === 'fan' ? fan(i) : path,
           side,
           squad,
           delay: late + i * stagger,

@@ -3,12 +3,6 @@ import { SHIELD_CAP } from './player.js';
 
 const STREAM_CEILING = 8;
 const OVERPOWER_DAMAGE = 0.06;
-export const MAX_ESCORTS = 6;
-const ESCORT_BERTHS = {
-  kestrel: [[54, 20], [50, 54], [24, 66]],
-  manta: [[60, 18], [54, 52], [24, 62]],
-  wraith: [[54, 20], [50, 54], [24, 72]],
-};
 const ORBIT_RADIUS = 46;
 export const ORBITAL_COOL = 0.6, GHOST_REST = 2.6;
 const ORBITALS_SHOWN = 6;
@@ -27,18 +21,6 @@ export const arsenal = {
     p.level += amount;
     this.stats.powerPeak = Math.max(this.stats.powerPeak, p.level);
     this._event('powerUp', p.x, p.y, p.level);
-    this._syncArsenal();
-  },
-  _addEscorts(pairs) {
-    const p = this.player;
-    let converted = 0;
-    for (let i = 0; i < pairs; i++) {
-      if (p.escorts < MAX_ESCORTS) p.escorts += 2;
-      else converted++;
-    }
-    this._syncEscortSlots();
-    if (pairs > converted) this._event('escortJoin', p.x, p.y, p.escorts);
-    if (converted) this._increasePower(converted);
     this._syncArsenal();
   },
   _addShield(charges) {
@@ -76,18 +58,6 @@ export const arsenal = {
     p.orbitals.forEach((o, i) => {
       o.angle = (p.orbitAngle || 0) + (i / count) * Math.PI * 2;
     });
-  },
-  _escortBerth({ side, rank }) {
-    const p = this.player, [ox, oy] = p.focus ? [20 + rank * 13, -8 - rank * 12] : ESCORT_BERTHS[p.shipId][rank];
-    return [p.x + side * ox, p.y + oy];
-  },
-  _syncEscortSlots() {
-    const p = this.player;
-    while (p.escortSlots.length > p.escorts) p.escortSlots.pop();
-    while (p.escortSlots.length < p.escorts) {
-      const i = p.escortSlots.length, side = i % 2 ? 1 : -1;
-      p.escortSlots.push({ x: p.x + side * 90, y: Math.min(900, p.y + 110), side, rank: Math.floor(i / 2) });
-    }
   },
   _bomb() {
     const p = this.player;
@@ -228,44 +198,6 @@ export const arsenal = {
     p.firePulse = 1;
     this._event('shoot', p.x, p.y - 20);
   },
-  _fireEscorts(stretch) {
-    const p = this.player;
-    if (!p.escorts || p.empTime > 0) return;
-    p.escortBeat = !p.escortBeat;
-    if (!p.escortBeat) return;
-    const scale = 2 * (1 + (p.level - 1) * 0.04) * stretch;
-    for (const slot of p.escortSlots) {
-      const spread = p.focus ? 0 : slot.side * (0.035 + slot.rank * 0.02);
-      if (p.shipId === 'kestrel')
-        this._shot({
-          x: slot.x,
-          y: slot.y - 12,
-          vx: spread * 870,
-          vy: -960,
-          r: 3.6,
-          damage: 14 * scale,
-          kind: 'escort',
-          style: 'cannon',
-          age: 0,
-        });
-      else if (p.shipId === 'manta')
-        this._shot({ x: slot.x, y: slot.y - 12, vx: spread * 700, vy: -760, r: 3.4, damage: 8 * scale, kind: 'escort', style: 'rocket', age: 0 });
-      else
-        this._shot({
-          x: slot.x,
-          y: slot.y - 14,
-          vx: 0,
-          vy: -1080,
-          r: 2.6,
-          damage: 6.5 * scale,
-          kind: 'escort',
-          style: 'rail',
-          age: 0,
-          pierceRemaining: 2,
-          hitIds: [],
-        });
-    }
-  },
   _fireSupport() {
     const p = this.player;
     if (p.sidewinder > 0 && this._sidewinderClock <= 0) {
@@ -346,13 +278,7 @@ export const arsenal = {
       p.reflector = Math.max(0, p.reflector - h);
       if (p.reflector <= 0) this._event('reflectorDown', p.x, p.y, 0);
     }
-    this._syncEscortSlots();
-    for (const slot of p.escortSlots) {
-      const [tx, ty] = this._escortBerth(slot);
-      const k = Math.min(1, h * (15 - slot.rank * 2));
-      slot.x += (this._clamp(tx, 12, 528) - slot.x) * k;
-      slot.y += (ty - slot.y) * k;
-    }
+    this._flyEscorts(h);
     if (p.orbitals.length) {
       const haste = this._orbitalHaste();
       p.orbitAngle = ((p.orbitAngle || 0) + h * 2.4) % (Math.PI * 2);

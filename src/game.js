@@ -1,12 +1,14 @@
 import { CAMPAIGN_STAGES, ACT_TWO_STAGE, actOf, BULLET_CAP, ACT_TWO_BULLET_CAP } from './sim/constants.js';
 import { core } from './sim/core.js';
 import { tempo } from './sim/tempo.js';
+import { dread } from './sim/dread.js';
 import { reserves } from './sim/reserves.js';
 import { rings } from './sim/rings.js';
 import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
 import { player, SHIP_IDS } from './sim/player.js';
 import { arsenal, overpowerGrowth } from './sim/arsenal.js';
+import { escorts } from './sim/escorts.js';
 import { pickups } from './sim/pickups.js';
 import { projectiles } from './sim/projectiles.js';
 import { hazards } from './sim/hazards.js';
@@ -39,6 +41,8 @@ import { halcyon } from './sim/bosses/halcyon.js';
 import { sovereign } from './sim/bosses/sovereign.js';
 import { boats } from './sim/boats.js';
 import { strays } from './sim/strays.js';
+import { herons } from './sim/herons.js';
+import { tally } from './sim/tally.js';
 
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
 
@@ -62,12 +66,14 @@ Object.assign(
   Game.prototype,
   core,
   tempo,
+  dread,
   reserves,
   rings,
   waters,
   medals,
   player,
   arsenal,
+  escorts,
   pickups,
   projectiles,
   hazards,
@@ -100,4 +106,6 @@ Object.assign(
   sovereign,
   boats,
   strays,
+  herons,
+  tally,
 );

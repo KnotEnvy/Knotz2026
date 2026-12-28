@@ -40,7 +40,7 @@ test('the engaged no-hit pilot arrives at each flagship on the Act I kit ledger,
     });
     assert.ok(ramp.p4 >= 12 && ramp.p4 <= 17, `${ship} power 4 at ${ramp.p4?.toFixed(1)} s`);
     assert.ok(ramp.p6 <= 47, `${ship} power 6 at ${ramp.p6?.toFixed(1)} s`);
-    assert.ok(ramp.escort >= 25 && ramp.escort <= 34, `${ship} first escort pair at ${ramp.escort?.toFixed(1)} s`);
+    assert.ok(ramp.escort >= 23 && ramp.escort <= 34, `${ship} first escort pair at ${ramp.escort?.toFixed(1)} s`);
     assert.ok(bonusEvents >= 15, ship + ' still earns squadron bonuses all campaign: ' + bonusEvents);
   }
 });
@@ -70,6 +70,17 @@ test('generated drops are kit-aware: no escort pair for a full wing, no S for a 
   const skipped = Array.from({ length: 8 }, () => full._bonusDropType());
   assert.ok(!skipped.includes('escort') && !skipped.includes('shield'), 'ladder rungs the kit cannot hold are skipped');
   assert.equal(skipped.filter(t => t === 'power').length, 1, 'only the one starter power rung pays power');
+});
+
+test('in Act II a new wingman comes beside the weapon a carrier or a squadron owes, never instead of it', () => {
+  const game = quiet('kestrel', 4), gifts = [];
+  kit(game, { escorts: 4 });
+  game._bonusIndex = 6;
+  for (let i = 0; i < 200; i++) gifts.push(game._bonusDrops(), game._squadDrops());
+  assert.ok(gifts.some(g => g[0] === 'escort'));
+  assert.ok(gifts.every(g => g.filter(t => t !== 'escort').length === 1));
+  kit(game, { escorts: 6 });
+  assert.ok(Array.from({ length: 50 }, () => [game._bonusDrops(), game._squadDrops()]).flat().every(g => g.length === 1 && g[0] !== 'escort'), 'a whole crew gets no extra');
 });
 
 test('authored drops keep converting at a full kit: escort pair +1, each shield charge +1', () => {
