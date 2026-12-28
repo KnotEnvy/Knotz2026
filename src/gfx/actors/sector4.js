@@ -1,6 +1,8 @@
 import { art, arts } from '../core/atlas.js';
 import { WHITE } from '../core/batch.js';
-import { actor, effect } from '../registry.js';
+import { actor, death, effect } from '../registry.js';
+import { blast, lid } from '../fx/combat.js';
+import { overboard } from '../fx/survivors.js';
 import { fly, heading, hot, lost, mounted, put, sail, watch } from './common.js';
 import { charge, exhaust, firing, flight, leaning, wash, wound } from './life.js';
 import { pickup } from './pickups.js';
@@ -130,8 +132,17 @@ function sink(sprite, seconds, parts) {
     });
   };
 }
-const destroyerSinks = sink(DESTROYER, 9, [[-4, -9, 0.16], [2, 0, 0], [5, 9, 0.08]]);
-const cruiserSinks = sink(CRUISER, 11, [[-5, -10, 0.16], [2, 0, 0], [6, 10, 0.08]]);
+const destroyerSinks = sink(DESTROYER, 9, [[-4, -9, 0.05], [2, 0, 0], [5, 9, 0.3]]);
+const cruiserSinks = sink(CRUISER, 11, [[-5, -10, 0.05], [2, 0, 0], [6, 10, 0.3]]);
+const ABANDON = { destroyer: [[-1, -30, 3, 0.5], [1, 6, 3, 1.3], [-1, 34, 2, 2.2]], cruiser: [[-1, -44, 3, 0.5], [1, -8, 3, 1.2], [-1, 20, 3, 2], [1, 50, 2, 2.9]] };
 effect('hullDown', (e, view, x, y) => {
-  if (view.sector.sea) (e.value === 'cruiser' ? cruiserSinks : destroyerSinks)(view, x, y);
+  if (!view.sector.sea) return;
+  (e.value === 'cruiser' ? cruiserSinks : destroyerSinks)(view, x, y);
+  for (const [side, dy, hands, wait] of ABANDON[e.value] || ABANDON.destroyer) overboard(view, x + side * (e.value === 'cruiser' ? 12 : 8), y + dy, hands, 8, wait);
+});
+
+death('hullTurret', (e, view, x, y) => {
+  const gun = TURRETS[e.gun] || TURRETS.triple, afloat = !!view.sector.sea;
+  blast(view, x, y, 0, afloat, 'steel');
+  if (afloat && gun.frames[0]?.page >= 0) lid(view, gun, x, y, e.side || 1);
 });

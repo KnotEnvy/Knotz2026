@@ -129,7 +129,7 @@ def jobs(craft):
         out[f"mirror_{ship}"] = lambda s=ship: echo().mirror(s).save()
         out[f"shade_{ship}"] = lambda s=ship: importlib.import_module("craft.shade").shade(s).save()
     layers = ["hull", "damage", "markings", "glow"]
-    out["satellite"] = lambda: craft("satellite", "enemies", [190] * 12 + [100] * 3, [("tumble", 0, 11), ("wreck", 12, 14)], layers)
+    out["satellite"] = lambda: craft("satellite", "enemies", [190] * 12 + [100] * 3 + [130] * 3, [("tumble", 0, 11), ("wreck", 12, 14), ("fold", 15, 17)], layers)
     out["station"] = lambda: craft("station", "enemies", [220] * 4 + [90] * 3 + [100] * 3,
                                    [("level", 0, 3), ("damaged", 4, 6), ("wreck", 7, 9)], layers)
     for gun in ("mix", "shard", "void"):

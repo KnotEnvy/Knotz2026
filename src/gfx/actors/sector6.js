@@ -1,9 +1,10 @@
 import { art, arts } from '../core/atlas.js';
 import { LIT, WHITE, crop, struck } from '../core/batch.js';
 import { SHIP_IDS } from '../../ships.js';
-import { actor, effect } from '../registry.js';
+import { actor, death, effect } from '../registry.js';
 import { blast, debris } from '../fx/combat.js';
-import { STEEL } from '../fx/effects.js';
+import { CYAN, STEEL } from '../fx/effects.js';
+import { bailOut } from '../fx/survivors.js';
 import { fly, hot, lost, mounted, put, watch } from './common.js';
 import { charge, flame, flight } from './life.js';
 import { pickup } from './pickups.js';
@@ -18,7 +19,7 @@ const STUMP = art('enemies/station_stump');
 const TETHER = art('enemies/tether');
 const ARC = art('enemies/mirror_arc');
 const THRUST = { kestrel: 15, manta: 12, wraith: 16 };
-const EMITTER = 7, LENS = 9, CORE = 6, RISES = 0.5, LEAN = Math.cos(Math.PI / 10), SIGHT = { mix: 0, shard: -3, void: 1 };
+const HUB = 1, VENTS = 0.9, FOLDS = 0.39, EMITTER = 7, LENS = 9, CORE = 6, RISES = 0.5, LEAN = Math.cos(Math.PI / 10), SIGHT = { mix: 0, shard: -3, void: 1 };
 
 function facing(e) {
   if (e.age > e.leaveAt) return Math.PI * Math.max(0, 1 - (e.age - e.leaveAt) / 0.3);
@@ -115,20 +116,42 @@ actor('tether', (e, view) => {
   view.light.add(x, y, 26, '#8a5ad8', 0.7);
 });
 
-function drift(sprite, seconds, parts) {
+function drift(sprite, seconds, parts, folds = 0) {
   return (view, x, y) => {
-    const [first] = sprite.tag('wreck');
+    const [first] = sprite.tag('wreck'), [hx, hy] = parts[HUB];
     view.fx.wreck({
       x,
       y,
       draw(w, v) {
-        if (w.age >= seconds) return false;
+        const t = w.age - folds;
+        if (t >= seconds) return false;
+        if (t < 0) {
+          const px = Math.round(w.x), py = Math.round(w.y);
+          v.low.sprite(sprite, sprite.at(w.age, 'fold'), px, py, LIT);
+          if (v.fx.random() < v.dt * 14) v.fx.burst(px + v.fx.random(-18, 18), py + v.fx.random(-4, 4), 2, 60, 0.3, STEEL, { drag: 2 });
+          return true;
+        }
+        if (folds && !w.gone) {
+          blast(v, Math.round(w.x), Math.round(w.y), 1);
+          v.camera.kick(0, 1, 2);
+        }
         w.gone ||= [];
-        parts.forEach(([vx, vy], i) => {
+        w.free ||= [];
+        parts.forEach(([vx, vy, leaves = 0], i) => {
           if (w.gone[i]) return;
-          const px = Math.round(w.x + vx * w.age), py = Math.round(w.y + vy * w.age), cut = sprite.frames[first + i];
-          if (w.age > seconds - 0.35 * (parts.length - i)) {
-            const cx = px - sprite.px + cut.ox + cut.w / 2, cy = py - sprite.py + cut.oy + cut.h / 2, big = cut.w > 40;
+          const held = Math.min(t, leaves), loose = Math.max(0, t - leaves), cut = sprite.frames[first + i];
+          const px = Math.round(w.x + hx * held + vx * loose), py = Math.round(w.y + hy * held + vy * loose);
+          const cx = px - sprite.px + cut.ox + cut.w / 2, cy = py - sprite.py + cut.oy + cut.h / 2, way = Math.sign(vx - hx);
+          if (leaves && loose > 0 && !w.free[i]) {
+            w.free[i] = true;
+            blast(v, cx - (way * cut.w) / 2, cy, 0);
+            v.camera.kick(0, 1, 2);
+            bailOut(v, cx, cy, vx, vy, 'wave', 0.3);
+          }
+          if (leaves && loose > 0 && loose < VENTS)
+            for (const side of [-6, 6]) v.fx.particle(cx - (way * cut.w) / 2, cy + side, -way * v.fx.random(60, 110), v.fx.random(-14, 14), 0.3, CYAN, { drag: 0.4 });
+          if (t > seconds - 0.35 * (parts.length - i)) {
+            const big = cut.w > 40;
             w.gone[i] = true;
             blast(v, cx, cy, big ? 1 : 0);
             debris(v, cx, cy, big ? 9 : 4, big ? 90 : 60, 'mirror');
@@ -145,9 +168,10 @@ function drift(sprite, seconds, parts) {
   };
 }
 
-const satelliteBreaks = drift(SATELLITE, 3.5, [[-14, 5], [1, 11], [15, 3]]);
-const stationBreaks = drift(STATION, 8, [[-9, 7], [1, 12], [11, 5]]);
+const satelliteBreaks = drift(SATELLITE, 3.5, [[-14, 5], [1, 11], [15, 3]], FOLDS);
+const stationBreaks = drift(STATION, 8, [[-9, 7, 0.5], [1, 12], [11, 5, 1.8]]);
 
+death('satellite', (e, view, x, y) => blast(view, x - 2, y - 10, 0));
 effect('satelliteDown', (e, view, x, y) => satelliteBreaks(view, x, y));
 effect('stationDown', (e, view, x, y) => {
   stationBreaks(view, x, y);
