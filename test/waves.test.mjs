@@ -486,6 +486,17 @@ test('the fireboat fires one burst of three at the pilot, only when her tank is 
   assert.deepEqual([...shots.values()], ['dry', 'dry', 'dry']);
 });
 
+test('an arrow for craft that come back from below goes out when none of them is left to come', () => {
+  const [name] = Object.entries(COURSES).find(([, c]) => c.back), shown = left => {
+    const game = flying(2), craft = game._courseFile('scout', name, 1, 3), arrow = game.tells.find(t => t.crew);
+    assert.deepEqual(arrow.crew, craft.map(e => e.id));
+    for (const e of craft.slice(left)) game._killEnemy(e);
+    watch(game, 0.05, () => {});
+    return game.tells.includes(arrow);
+  };
+  assert.deepEqual([3, 1, 0].map(shown), [true, true, false]);
+});
+
 test("the fireboat's wall stops ordinary shots and holds the chain; missiles, sidewinders, torpedoes and rails pass, and it is open at both sides and beneath", () => {
   const met = (dx, over = {}, lean = 0) => {
     const game = flying(2, 9.5), boat = game._callFireboat(270, 200);

@@ -1,7 +1,7 @@
 import { SMALL_SHOTS } from './projectiles.js';
 
 export const TUG = {
-  young: 5, tow: 0.42, row: 118, pace: 120, dash: 1.45, wide: 180, sink: [7, 30, 3.4], spring: [15, 3.2], lit: 0.4, par: 25, blast: 74, burn: 50, power: 700, toot: 0.5, run: 330, stray: 46, fuse: [3.4, 0.45], blink: 0.9, shards: 9, shot: 135, jumps: 2, medals: 4, brood: 2,
+  young: 5, tow: 0.42, row: 118, pace: 120, dash: 1.45, wide: 180, sink: [7, 30, 3.4], spring: [15, 3.2], lit: 0.4, par: 25, leap: 0.65, blast: 74, burn: 50, power: 700, toot: 0.5, run: 330, stray: 46, fuse: [3.4, 0.45], blink: 0.9, shards: 9, shot: 135, jumps: 2, medals: 4, brood: 2,
 };
 export const BALLOONIST = {
   stock: ['sandbag', 'sandbag', 'scope', 'stove', 'chair', 'trousers'], from: -50, row: 236, high: 122, lift: 44, sink: 7, room: [90, 450], gust: 190, calm: 2.2, wind: 26, grip: 0.75, item: 380, bare: 700, calls: 1.7, every: 3.6, point: 0.7, aside: 120, stays: 14, climb: 210, medals: 6,
@@ -119,11 +119,10 @@ export const castTwo = {
     for (const o of this._brood(e.tug)) if (o.state === 'follow' && Math.abs(o.rank - e.rank) === 1) o.lit ||= T.lit;
     if (!tug || tug.dead) return;
     if (tug.state === 'tow') this._turn(tug, 'panic');
-    if (e.rank === T.jumps) {
-      tug.adrift = true;
-      this._event('tug', tug.x, tug.y, 'jump');
-    }
-    if (e.rank === 1) tug.lit = T.lit;
+    if (e.rank === 1) tug.lit = tug.adrift ? T.lit : T.leap;
+    if (e.rank > T.jumps || tug.adrift) return;
+    tug.adrift = true;
+    this._event('tug', tug.x, tug.y, 'jump');
   },
   _scuttle(e) {
     this._payMedals(e, TUG.medals * TUG.brood);

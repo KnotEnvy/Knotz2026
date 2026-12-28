@@ -1,5 +1,6 @@
 import { art, arts } from '../core/atlas.js';
-import { WHITE } from '../core/batch.js';
+import { FLIP, WHITE } from '../core/batch.js';
+import { TUBES } from '../../sim/sector4.js';
 import { actor, death, effect } from '../registry.js';
 import { blast, lid } from '../fx/combat.js';
 import { overboard } from '../fx/survivors.js';
@@ -15,7 +16,7 @@ const DESTROYER = art('enemies/destroyer');
 const CRUISER = art('enemies/cruiser');
 const SCAVENGER = art('enemies/scavenger');
 const MINE = art('enemies/mine');
-const TORPEDO = art('enemies/torpedo');
+const TORPEDO = art('enemies/torpedo'), FLARE = art('fx/gun_glint');
 const PUFF = art('fx/smoke');
 const STUMP = art('enemies/turret_stump');
 const ARC = art('fx/watch_arc');
@@ -39,6 +40,7 @@ actor('hull', (e, view) => {
   company(view, sprite, sprite === CRUISER ? 'cruiser' : 'destroyer', e, at.x, at.y);
   stumps(e, at, view);
   if (sprite === CRUISER) searchlights(e, at, view);
+  tubes(e, at, view);
   if (hurt && view.fx.random() < view.dt * 14) smoke(view, at.x + view.fx.random(-8, 8), at.y + view.fx.random(-30, 30));
 });
 
@@ -47,6 +49,16 @@ function stumps(hull, at, view) {
   for (const { x, y } of lost(hull, at, view.game)) {
     view.sea.surface.sprite(STUMP, size, x, y);
     if (view.fx.random() < view.dt * 3) smoke(view, x, y);
+  }
+}
+
+function tubes(hull, at, view) {
+  const left = hull.torpedoAt - hull.age;
+  if (left <= 0 || left >= TUBES.opens) return;
+  const step = Math.min(2, Math.floor((1 - left / TUBES.opens) * 4)), y = at.y + Math.round((hull.h * TUBES.down) / 2);
+  for (const side of [-1, 1]) {
+    view.over.sprite(FLARE, step, at.x + (side * TUBES.across) / 2, y, side > 0 ? FLIP : 0);
+    view.light.add(at.x + (side * TUBES.across) / 2, y, 16 + step * 6, '#ff8a3c', 0.8);
   }
 }
 
@@ -92,10 +104,11 @@ actor('mine', (e, view) => {
 actor('torpedoEnemy', (e, view) => {
   const x = view.px(e.x), y = view.px(e.y), tail = e.heading + Math.PI, frame = TORPEDO.dir(e.heading + Math.PI / 2);
   if (view.sector.sea) {
-    const up = e.deep && !e.phasing, size = up ? 3.4 : 2.4;
-    (up ? view.low : view.sea.under).sprite(TORPEDO, frame, x, y);
+    const up = !e.phasing, size = up ? 4.6 : 2.4;
+    (up ? view.bullets : view.sea.under).sprite(TORPEDO, frame, x, y);
     view.sea.splat(x + Math.cos(tail) * 12, y + Math.sin(tail) * 12, size, size, { foam: up ? 0.9 : 0.55, air: 0.3, up: up ? 0.1 : 0.03 });
-    if (up && e.age - e.deep < view.dt) view.fx.ring(x, y, { from: 4, to: 18, life: 0.5, foam: 0.7, up: 0.12 });
+    if (up) view.light.add(x - Math.cos(tail) * 9, y - Math.sin(tail) * 9, 15, '#ff5a48', 0.55 + 0.45 * Math.sin(e.age * 22));
+    if (up && e.deep && e.age - e.deep < view.dt) view.fx.ring(x, y, { from: 4, to: 18, life: 0.5, foam: 0.7, up: 0.12 });
   } else view.air.sprite(TORPEDO, frame, x, y);
 });
 

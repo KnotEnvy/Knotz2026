@@ -375,11 +375,13 @@ export const waves = {
     const lead = wait ?? (low || y0 > LOW ? 0.9 : beside ? 0.7 : 0);
     if (low) this._tell(x, 874, 0, -1, lead + 0.4);
     else if (beside && !fall) this._tell(side > 0 ? EDGE : 540 - EDGE, y0 + y, side, 0, lead + 0.3);
-    if (back) this._tell(side > 0 ? back[0] : 540 - back[0], 874, 0, -1, BACK, 0, lead + back[1] - BACK);
-    return rank(n, i => {
+    const again = back && this._tell(side > 0 ? back[0] : 540 - back[0], 874, 0, -1, BACK, 0, lead + back[1] - BACK);
+    const craft = rank(n, i => {
       const e = this._enemy(type, x, y0 + y, { delay: lead + i * gap, fireAt: i % every === 1 ? fireAt + i * 0.05 : 99, fireRate, squad });
       return Object.assign(e, { course: pathOf(i), side, y0: y, fall, hidden: true });
     });
+    if (again) again.crew = craft.map(e => e.id);
+    return craft;
   },
   _ringOf(ring, n, slot, { squad, y0, hp, fireAt, every }) {
     return rank(n, i => {

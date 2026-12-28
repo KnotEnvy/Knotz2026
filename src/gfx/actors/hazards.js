@@ -26,6 +26,7 @@ function tells(view) {
     }
     const beat = Math.floor(t.age / 0.09), x = view.px(t.x), y = view.px(t.y), flags = t.dx < 0 ? FLIP : 0,
       [first] = TELL.tag(t.dx ? 'side' : t.dy > 0 ? 'down' : 'up'), half = (t.spread || 0) / 2;
+    view.light.add(x + t.dx * 8, y + t.dy * 8, 34, '#ff4a30', beat & 1 ? 0.75 : 0.5);
     for (let k = 0; k < 3; k++) view.over.sprite(TELL, first + CHASE[wrap(beat - k, 4)], x + t.dx * k * 7, y + t.dy * k * 7, flags);
     if (half > 12)
       for (const side of [-1, 1]) view.over.sprite(TELL, first + CHASE[wrap(beat - 2, 4)], x + side * half * Math.abs(t.dy) + t.dx * 14, y + side * half * Math.abs(t.dx) + t.dy * 14, flags);

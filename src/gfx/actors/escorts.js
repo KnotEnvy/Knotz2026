@@ -1,5 +1,6 @@
 import { art } from '../core/atlas.js';
 import { FLIP, LIT, WHITE, rgba, struck } from '../core/batch.js';
+import { ESCORT_FALL } from '../../sim/escorts.js';
 import { effect } from '../registry.js';
 import { blast, debris, flotsam, smoulder, splash, wet } from '../fx/combat.js';
 import { FIRE, SMOKE, SPARK } from '../fx/effects.js';
@@ -10,7 +11,7 @@ const TRAIL = art('fx/escort_flame'), BURNING = art('fx/escort_fire'), CHUTE = a
 const BLINK = rgba(255, 255, 255, 150), BLOW = struck(1);
 const STATES = [null, 'burn', 'chip', 'bank'], LIFT = 18, LEAN = 360, FLASH = 0.1, STRUCK_FOR = 1.6;
 const GREET = [0.55, 1.25], SALUTE = 0.62, SALUTE_AFTER = 1.1, SALUTE_GAP = 0.13;
-const FALLS = 1.45, FLINCH = 0.7, ADRIFT = 3.4, HANGS = 1.9, BAILS = 0.4, FLOATS = 9;
+const { peels: PEELS, sinks: FALLS, drifts: ADRIFT } = ESCORT_FALL, FLINCH = 0.7, HANGS = 1.9, BAILS = 0.4, FLOATS = 9;
 const crew = { since: -1, shaken: 0, missed: 0, at: -1, seen: [] };
 
 function turned(sprite, k, left) {
@@ -113,14 +114,27 @@ export function bailOut(view, x, y, side) {
   });
 }
 
+function burst(view, x, y, side) {
+  if (view.sector.airless) view.fx.play(BREACH, x, y, { tag: 'burst' });
+  else blast(view, x, y, 1);
+  view.light.flash(x, y, 90, '#ffd9a8', 0.4, 1.3);
+  view.camera.kick(side, 1, 3);
+  debris(view, x, y, 3, 85);
+}
+
 function goDown(view, sprite, x, y, side) {
   const airless = !!view.sector.airless, tag = airless ? 'tumble' : side < 0 ? 'left' : 'right', [from, to] = sprite.tag(tag), lasts = airless ? ADRIFT : FALLS;
   view.fx.wreck({
     x,
     y,
-    vx: side * 26,
-    vy: -6,
+    vx: side * 84,
+    vy: -18,
     draw(w, v) {
+      if (w.age >= PEELS && !w.burst) {
+        w.burst = true;
+        w.vx = side * 30;
+        burst(v, Math.round(w.x), Math.round(w.y), side);
+      }
       const { dt, fx } = v, k = Math.min(1, w.age / lasts), n = to - from + 1;
       w.vx += side * (airless ? 6 : 34) * dt;
       w.vy += (airless ? 14 : 46) * dt;
@@ -133,7 +147,7 @@ function goDown(view, sprite, x, y, side) {
         v.sky.shadow(sprite, frame, px, py, lift);
         v.sky.sink(sprite, frame, px, py, k * k * 0.9);
       }
-      v.low.sprite(sprite, frame, px, py, LIT, airless ? WHITE : rgba(255 - 50 * dim, 255 - 60 * dim, 255 - 56 * dim));
+      (w.burst ? v.low : v.hero).sprite(sprite, frame, px, py, LIT, airless ? WHITE : rgba(255 - 50 * dim, 255 - 60 * dim, 255 - 56 * dim), w.age < FLASH ? BLOW : 0);
       fx.particle(px + wx, py + wy, fx.random(-8, 8), fx.random(-16, 4), 0.26, FIRE, { size: 2 });
       if (!airless && fx.random() < dt * 26) fx.particle(px + wx, py + wy, fx.random(-7, 7), fx.random(-22, -6), fx.random(0.5, 0.9), SMOKE, { size: 2, drag: 1 });
       if (!airless && fx.random() < dt * 6) smoulder(v, px + wx, py + wy);
@@ -178,12 +192,8 @@ effect('escortHit', (e, view, x, y) => {
 effect('escortDown', (e, view, x, y) => {
   const { fx, game } = view, side = e.side || (e.slot % 2 ? 1 : -1);
   crew.shaken = 1;
-  if (view.sector.airless) fx.play(BREACH, x, y, { tag: 'burst' });
-  else blast(view, x, y, 1);
-  view.light.flash(x, y, 90, '#ffd9a8', 0.4, 1.3);
-  view.camera.kick(side, 1, 3);
   fx.burst(x, y, 9, 110, 0.4, SPARK, { drag: 2 });
-  debris(view, x, y, 3, 85);
+  view.light.flash(x, y, 40, '#ffffff', 0.12, 1.2);
   goDown(view, CRAFTS[game.player.shipId].fall, x, y, side);
   crew.missed++;
   if (view.sector.sea && (crew.missed % 3 === 1 || fx.random() < 0.2)) bailOut(view, x - side * 3, y - 4, side);

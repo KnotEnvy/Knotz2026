@@ -60,7 +60,11 @@ export const hazards = {
     return tell;
   },
   _updateTells(h) {
-    keep(this.tells, t => (t.age += h) < t.life);
+    keep(this.tells, t => (t.age += h) < t.life && !(t.crew && t.crew.every(id => !this._flies(id))));
+  },
+  _flies(id) {
+    const e = this._enemyById(id);
+    return !!e && !e.dead;
   },
   _clearHazards() {
     this.hazards.length = 0;

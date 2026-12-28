@@ -39,7 +39,7 @@ export const boats = {
       this._fly(e, h, course, speed);
       if (k < 1) return;
       Object.assign(e, { afloat: false, course });
-      this._tell(e.x + e.side * A.reach, 874, 0, -1, (A.low - e.y) / A.speed + Math.PI / A.turn);
+      this._tell(e.x + e.side * A.reach, 874, 0, -1, (A.low - e.y) / A.speed + Math.PI / A.turn).crew = [e.id];
       this._turn(e, 'out');
     } else this._flyAngler(e, h, p);
   },
