@@ -12,7 +12,7 @@ const LOW = 8, STAGGERS = 0.5, RIPS = [[0.15, 5, 0], [0.55, 2, 3]], SNAPS = 0.4,
 const HATCHES = [[0, -43], [-3, -17], [2, -16], [-2, 38], [3, 22]], LEAVES = 0.3, JUMPS = 0.75;
 const LEVEL = 4, MOST = 4, DRIFTS = 3, PARTS = 3.2;
 const FIRES = [[-22, -24, 0], [20, -20, 0], [-4, -40, 0], [3, 30, 1], [-14, 58, 1], [-40, -18, 0]];
-const NOSE_DOWN = 0.62, REARS = 0.18, STANDS = 0.38, SLIDES = 0.72, UNDER = 0.97, STAYS = 2.6, SINKS = 1.3, HEAVE = 26, SUNK = rgba(70, 104, 124);
+const NOSE_DOWN = 0.55, DIPS = 0.45, SETTLES = 0.12, NOSE = 34, REARS = 0.18, STANDS = 0.38, SLIDES = 0.72, UNDER = 0.97, STAYS = 2.6, SINKS = 1.3, HEAVE = 26, SUNK = rgba(70, 104, 124);
 const RAFTS = [[0.1, -18, 4, -7], [0.5, 16, 26, 8], [1.0, -6, 52, -4]];
 
 const told = new WeakMap();
@@ -137,14 +137,14 @@ function aloft(view, e, x, y, t, k) {
   }
 }
 
-function founder(view, sprite, index, x, y, under) {
-  const f = sprite.frames[index], { sea, fx, dt } = view;
+function founder(view, sprite, index, x, y, under, wide = Infinity) {
+  const f = sprite.frames[index], { sea, fx, dt } = view, span = Math.min(f ? f.w : 0, wide);
   if (!f || f.page < 0) return;
   const cut = Math.round(f.h * under), rest = crop(f, 0, f.oy + cut, sprite.w, sprite.h), top = y - sprite.py + f.oy + cut;
   if (under < 0.85) sea.under.frame(sprite, f, x + 2, y + 4 + Math.round(under * 6), 0, SUNK);
   if (!rest) return;
   sea.surface.frame(sprite, rest, x, y, 0, WHITE);
-  sea.splat(x + fx.random(-f.w * 0.3, f.w * 0.3), top + fx.random(-2, 3), f.w * 0.22, 4, { foam: 12 * dt, air: 9 * dt, up: 0.6 * dt });
+  sea.splat(x + fx.random(-span * 0.3, span * 0.3), top + fx.random(-2, 3), span * 0.22, 4, { foam: 12 * dt, air: 9 * dt, up: 0.6 * dt });
 }
 
 function raft(view, x, y, drift) {
@@ -177,9 +177,10 @@ function afloat(view, e, x, y, t, k) {
     embers(view, x, y + 14, 8, 16);
   }
   for (const [at, dx, dy, push] of RAFTS) if (since >= WRECK[2][1] + at && cue(e, 'raft' + at)) raft(view, x + dx - way * 30, y + dy, push - way * 5);
-  const noseDown = sinking ? Math.min(1, k / NOSE_DOWN) : 0, heave = sinking ? clamp((k - REARS) / (STANDS - REARS), 0, 1) : 0;
-  if (!sinking) sea.vessel(FORE, fore, fx0, fy, { wash: 0.8, wake: 0, reach: 0.3 });
-  else if (noseDown < 1) founder(view, FORE, fore, fx0, fy + Math.round(noseDown * 6), noseDown);
+  const dips = e.step === 3 ? DIPS * clamp((k - SETTLES) / (1 - SETTLES), 0, 1) : 0, noseDown = sinking ? DIPS + (1 - DIPS) * Math.min(1, k / NOSE_DOWN) : dips;
+  const heave = sinking ? clamp((k - REARS) / (STANDS - REARS), 0, 1) : 0;
+  if (!noseDown) sea.vessel(FORE, fore, fx0, fy, { wash: 0.8, wake: 0, reach: 0.3 });
+  else if (noseDown < 1) founder(view, FORE, fore, fx0, fy + Math.round(noseDown * 6), noseDown, noseDown < DIPS ? NOSE : Infinity);
   if (!sinking || k < REARS) sea.vessel(AFT, aft, ax, ay, { wash: 0.8, wake: 0, reach: 0.3 });
   else if (k < UNDER) {
     const [rear] = AFT.tag('rear'), frame = k < STANDS ? rear + Math.min(1, Math.floor(((k - REARS) / (STANDS - REARS)) * 2)) : AFT.at(time, 'up');
