@@ -31,6 +31,7 @@ export const collisions = {
     this._hurtPlayer(p.x, p.y);
     if (this.mode === 'gameover' || e.type === 'boss') return;
     e.hp -= 80;
+    this._struck(e, 'ram', p.x, p.y);
     if (e.hp <= 0) this._killEnemy(e);
   },
   _craftTouches(e) {

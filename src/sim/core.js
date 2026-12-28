@@ -52,6 +52,7 @@ export const core = {
     this.shots = [];
     this.pickups = [];
     this.hazards = [];
+    this.wrecks = [];
     this.stats = {
       kills: 0,
       grazes: 0,
@@ -171,6 +172,7 @@ export const core = {
     this._answerScavengerCall();
     if (this.mode !== 'playing') return;
     this._updateEnemies(h);
+    this._updateWrecks(h);
     this._updateShades(h);
     this._updateTells(h);
     this._updateHazards(h);
