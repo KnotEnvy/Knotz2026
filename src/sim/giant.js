@@ -10,7 +10,7 @@ export const GIANT_RIG = [
 ];
 export const WRECK = [['tear', 1.3, 26], ['dip', 1.1, 74], ['break', 0.9, GROUND], ['float', 1.3, GROUND], ['sink', 1.5, GROUND]];
 export const WRECK_TIME = WRECK.reduce((sum, [, lasts]) => sum + lasts, 0);
-const GIANTS = [null, { side: 1, hull: 1650, engine: 540, gun: 740 }];
+const GIANTS = [null, { side: 1, hull: 1400, engine: 470, gun: 630 }];
 const GUNS = {
   nose: { home: -Math.PI / 2, arc: 2.7, turn: 0.9, first: 1.2, every: 1.1, rounds: 1, gap: 0, speed: 134, kind: 'rose', r: 6, fan: 1, step: 0 },
   back: { home: Math.PI / 2, arc: 3.2, turn: 1, first: 0.8, every: 1.35, rounds: 1, gap: 0, speed: 152, kind: 'magenta', r: 5, fan: 5, step: 0.17 },
