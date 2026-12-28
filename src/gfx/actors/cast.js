@@ -1,5 +1,5 @@
 import { art } from '../core/atlas.js';
-import { FLIP, LIT } from '../core/batch.js';
+import { FLIP, LIT, rgba } from '../core/batch.js';
 import { clamp } from '../core/math.js';
 import { actor, death, effect } from '../registry.js';
 import { fly, heading, hot, put, sail } from './common.js';
@@ -17,7 +17,8 @@ const SLEEPER = art('enemies/sleeper'), SNORE = art('enemies/sleeper_snore'), LI
 const FLAPS = ['dir', 'dir1'], TOWERS = [67, 204], GRIP = 13, POST = 10, SLACK = 24, NOSE = [4, 10], SNORES = 2.6, BLOW = 0.75, POP = 0.13;
 const TUG = art('enemies/tug'), CAPTAIN = art('enemies/tug_captain'), DUCKLING = art('enemies/duckling'), HAWSER = art('enemies/line_monsoon');
 const BALLOONIST = art('enemies/balloonist'), BROLLY = art('enemies/balloonist_brolly');
-const COPYCAT = art('enemies/copycat'), STARS = art('enemies/copycat_stars'), PILOT = art('enemies/copycat_pilot');
+const COPYCAT = art('enemies/copycat'), TRIM = art('enemies/copycat_trim'), STARS = art('enemies/copycat_stars'), PILOT = art('enemies/copycat_pilot');
+const WEARS = { kestrel: rgba(246, 96, 48), manta: rgba(255, 184, 66), wraith: rgba(124, 216, 150) };
 const CLOTH = 'steel';
 
 function strand(layer, sprite, x, y, tx, ty, sag = 0, step = 3) {
@@ -147,6 +148,7 @@ actor('copycat', (e, view) => {
   const { game, fx } = view, t = e.age - e.since, x = view.px(e.x), y = view.px(e.y), dizzy = e.state === 'dizzy';
   const frame = e.state === 'try' ? COPYCAT.at(t, 'roll') : dizzy ? COPYCAT.at(t, 'dizzy') : COPYCAT.tag('bank')[0] + 2 - Math.round(clamp(game.player.bank || 0, -1, 1) * 2);
   put(view.air, COPYCAT, frame, x, y, hot(e));
+  view.air.sprite(TRIM, frame, x, y, LIT, WEARS[game.player.shipId], hot(e));
   if (dizzy) view.pickups.whole(STARS, STARS.at(t, 'spin'), x, y - 13);
   else if (fx.random() < view.dt * 22) fx.particle(x, y - 13, fx.random(-4, 4), -40, 0.3, SMOKE);
   view.mounts.set(e.id, { x, y });
@@ -157,5 +159,5 @@ effect('copycat', (e, view, x, y) => {
 death('copycat', (e, view, x, y) => {
   blast(view, x, y, 1, false, 'mirror');
   debris(view, x, y, 6, 90, 'mirror');
-  view.fx.play(PILOT, x, y, { tag: 'wave', vy: 9, life: 5, layer: 'air' });
+  view.fx.play(PILOT, x, y, { tag: 'wave', vx: x < 135 ? 7 : -7, vy: -11, life: 5, layer: 'air' });
 });
