@@ -15,7 +15,7 @@ const COUNTERS = {
   bombs: ['SPECIALS', 'one clears the sky'],
   lives: ['LIVES', 'aircraft left'],
 };
-const PRIZES = { escort: 'A wingman joins you', bomb: 'A special falls for you', medals: 'Their purse falls' };
+const PRIZES = { escort: 'Catch their wingman', bomb: 'Catch their special', medals: 'Catch their purse' };
 const NAMED = 2.4;
 const PICKUPS = { power: 'level', escort: 'escorts', sidewinder: 'sidewinder', signature: 'signature', shield: 'shield', reflector: 'reflector', bomb: 'bombs' };
 const WORD = 0.8, TURN = 0.3, LOSS = 1.1, FELT = 0.25, CHARGED = 0.7;

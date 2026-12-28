@@ -54,7 +54,6 @@ export const core = {
     this.hazards = [];
     this._resetTally();
     this._heronCalls = 0;
-    this._heronSide = 0;
     this.stats = {
       kills: 0,
       entered: 0,
