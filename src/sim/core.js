@@ -53,8 +53,12 @@ export const core = {
     this.pickups = [];
     this.hazards = [];
     this.wrecks = [];
+    this._resetTally();
+    this._heronCalls = 0;
     this.stats = {
       kills: 0,
+      entered: 0,
+      downed: 0,
       grazes: 0,
       shotsFired: 0,
       shotsHit: 0,
@@ -110,6 +114,7 @@ export const core = {
     this._shardBroken = 0;
     this._voidCount = 0;
     this._resetTempo();
+    this._resetDread();
     this._resetReserves();
     this._syncArsenal();
   },
@@ -167,12 +172,14 @@ export const core = {
     this._movePlayer(h, input);
     if (this.stage === 6) this._recordPath();
     this._pullTrigger(h, input, open);
+    this._feelPower(h);
     this._advance(h);
     this._easeThreat(h);
     this._answerScavengerCall();
     if (this.mode !== 'playing') return;
     this._updateEnemies(h);
     this._updateWrecks(h);
+    this._tallyArrivals();
     this._updateShades(h);
     this._updateTells(h);
     this._updateHazards(h);

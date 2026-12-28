@@ -6,6 +6,7 @@ import { Lights } from './core/lights.js';
 import { Sea, MARGIN } from './sea/sea.js';
 import { states } from './sea/states.js';
 import { Effects } from './fx/effects.js';
+import { Gloom } from './fx/gloom.js';
 import { words } from './core/text.js';
 import { drawHud } from './hud.js';
 import { drawSides, sidesKey } from './sides.js';
@@ -47,6 +48,7 @@ export class Renderer {
     this.passes = PASSES.map(names => ({ name: names[0], layers: names.map(name => this.layers[name]) }));
     this.wide = new Layer(512);
     this.fx = new Effects();
+    this.gloom = new Gloom();
     this.camera = new Camera();
     this.reducedEffects = false;
     this.showHitbox = false;
@@ -60,6 +62,7 @@ export class Renderer {
       sea: this.sea,
       light: this.lights,
       fx: this.fx,
+      gloom: this.gloom,
       camera: this.camera,
       mounts: new Map(),
       px: v => Math.round(v / 2),
@@ -120,6 +123,7 @@ export class Renderer {
     const gpu = this.gpu;
     this.batch = new Batch(gpu, this.atlas);
     this.screen.build(gpu);
+    this.gloom.build(gpu);
     this.scene = gpu.target(FULL_W, FULL_H, { linear: true });
     this.light = gpu.target(FULL_W >> 1, FULL_H >> 1);
     this.backdrop = gpu.target(FULL_W, FULL_H);
@@ -143,6 +147,7 @@ export class Renderer {
       this.sea.render(this.scene, this.light, [1, 1, 1]);
     }
     for (const entry of allSectors()) entry.warm?.(this.scene, this.light);
+    this.gloom.warm(this.scene);
     this.layers.over.clear();
     this.layers.over.rect(0, 0, 1, 1, 0xffffffff);
     this.batch.upload([this.layers.over]);
@@ -171,6 +176,7 @@ export class Renderer {
     this.camera.reset();
     this.fx.reset();
     this.lights.reset();
+    this.gloom.reset();
     this.stage = 0;
   }
 
@@ -226,6 +232,7 @@ export class Renderer {
     this.glare = this.glaring(game, dt);
     this.flashed = game.flash;
     this.camera.update(dt, this.reducedEffects);
+    const real = dt;
     if (game.mode === 'playing') dt *= Math.max(HELD, game.tempo);
     const view = this.view, { sea, lights, fx, sector, layers } = this;
     const now = performance.now(), quality = this.quality.step(now - this.lastDraw);
@@ -254,6 +261,7 @@ export class Renderer {
     actorFor('hazards')(game.hazards, view);
     actorFor('pickups')(game.pickups, view);
     fx.update(view);
+    this.gloom.update(real, view);
     lights.step(dt, view.slide, view.drift);
     drawHud(view);
     this.words = words.slice();
@@ -289,6 +297,7 @@ export class Renderer {
     this.reused = reuse;
     gpu.into(this.scene);
     const { hard, gloss = 0 } = sector, mirror = sector.mirror?.(), hero = raise(sector.ambient, HERO_LIGHT);
+    this.gloom.render(this.scene, MARGIN);
     for (const { name, layers: joined } of this.passes) {
       batch.draw(joined, this.scene, {
         light: this.light,
@@ -297,7 +306,9 @@ export class Renderer {
         gloss: name === 'air' ? gloss : gloss * 0.35,
         mirror,
       });
-      if (name === 'air') sector.veil?.(this.scene, this.light, view);
+      if (name !== 'air') continue;
+      sector.veil?.(this.scene, this.light, view);
+      this.gloom.render(this.scene, MARGIN, true);
     }
     this.stats.calls = batch.calls;
     this.stats.sprites = all.reduce((n, l) => n + l.count, 0);

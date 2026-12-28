@@ -1,8 +1,8 @@
 const DECKS = [
   null,
-  ['shoeR', 'file', 'skimL', 'vee', 'shoeL', 'skimR'],
-  ['vee', 'shoeL', 'climb', 'skimR', 'file', 'shoeR'],
-  ['climb', 'hookL', 'scissor', 'file', 'hookR', 'vee'],
+  ['low', 'file', 'skimL', 'split', 'shoeL', 'skimR'],
+  ['split', 'shoeL', 'fold', 'skimR', 'roundL', 'low'],
+  ['fold', 'hookL', 'low', 'split', 'hookR', 'roundR'],
   [['sweep', 1], ['shoe', -1], ['rise', 1], ['skim', -1], ['swoop', 1], ['chase', -1]],
   [['rise', -1], ['hook', 1], ['shoe', -1], ['sweep', 1], ['chase', -1], ['stoop', 1]],
   [['hook', -1], ['rise', 1], ['skim', 1], ['shoe', -1], ['sweep', -1], ['chase', 1]],

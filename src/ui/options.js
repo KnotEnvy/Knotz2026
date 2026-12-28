@@ -52,7 +52,7 @@ export class Options {
             'div.half',
             {},
             toggle(shell, 'setting-autoFire', 'Continuous fire', { name: 'autoFire', note: 'Fires by itself while you fly.' }),
-            toggle(shell, 'setting-hitbox', 'Show hitbox', { name: 'hitbox', note: 'Marks the point that shots must hit.' }),
+            toggle(shell, 'setting-hitbox', 'Show hitbox', { name: 'hitbox', note: 'Outlines the part of your aircraft that shots can hit.' }),
             line('pencil'),
             toggle(shell, 'setting-reducedEffects', 'Reduced effects', { name: 'reducedEffects', note: 'No shake, flashes or moving menus.' }),
             this.whole,

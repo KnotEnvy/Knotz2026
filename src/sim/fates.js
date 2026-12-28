@@ -18,7 +18,7 @@ const FALLS = {
   break: { keep: 0.5, settle: 1.1 },
 };
 const CLOSE = 190, EDGE = 24, SIDE = 0.4, OVERKILL = 1.5, WOUNDED = 1.6;
-const KNOCK = 340, SHOVE = 56, ARMED = 0.12, ALOFT = 0.72, REACH = 0.5;
+const KNOCK = 340, SHOVE = 56, ARMED = 0.2, ALOFT = 0.72, REACH = 0.5;
 const WRECKS = 14, WRECK_POWER = 0.8, WRECK_BONUS = 200, WRECK_CHAIN = 0.2, GENERATIONS = 2;
 const SURFACE = new Set(['turret', 'fireboat', 'periscope', 'hull', 'mine']);
 

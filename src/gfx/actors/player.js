@@ -91,6 +91,9 @@ function mirrored(p, sprite, bank, { hero, time, reduced }, x, y) {
   for (const side of [0, 3]) glint(hero, sprite, first, side + Math.min(2, step - SWEEP), 'mirror', step - SWEEP < 3 ? 0 : 1, x, y);
 }
 
+const NEAR = 110;
+const threatened = ({ bullets, player: p }) => bullets.some(b => Math.abs(b.x - p.x) < NEAR && Math.abs(b.y - p.y) < NEAR);
+
 actor('player', (p, view) => {
   const { hero, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y),
     { craft, wingman, flame, muzzle } = SHIPS[p.shipId];
@@ -140,7 +143,7 @@ actor('player', (p, view) => {
     if (p.shield > 0) shielded(p, SHIPS[p.shipId].shield, frame, view, x, y + kick);
     if (p.reflector > 0) mirrored(p, SHIPS[p.shipId].mirror, frame, view, x, y + kick);
   }
-  if (p.focus || view.showHitbox) over.whole(CORE, CORE.at(time), x, y);
+  if (p.focus || view.showHitbox) over.whole(CORE, p.focus || threatened(view.game) ? CORE.at(time, p.shipId) : CORE.tag(p.shipId + '_calm')[0], x, y);
 });
 
 effect(['shieldUp', 'shieldRestore', 'shieldHit'], () => {
