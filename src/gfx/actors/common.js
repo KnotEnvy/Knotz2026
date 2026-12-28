@@ -88,18 +88,31 @@ export function mounted(e, view) {
 }
 
 const crews = new WeakMap();
+let lostStamp = 0;
+const lostOut = [];
 export function lost(parent, at, game) {
   let known = crews.get(parent);
   if (!known) crews.set(parent, (known = new Map()));
-  const alive = new Set();
-  for (const e of game.enemies)
+  const stamp = ++lostStamp, enemies = game.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
     if (e.parentId === parent.id && !e.dead) {
-      known.set(e.id, e);
-      alive.add(e.id);
+      let entry = known.get(e.id);
+      if (!entry) known.set(e.id, (entry = { e, seen: stamp }));
+      else {
+        entry.e = e;
+        entry.seen = stamp;
+      }
     }
-  return [...known.values()]
-    .filter(e => !alive.has(e.id))
-    .map(e => ({ type: e.type, x: at.x + Math.round(e.ox / 2), y: at.y + Math.round(e.oy / 2) }));
+  }
+  lostOut.length = 0;
+  for (const entry of known.values()) {
+    if (entry.seen !== stamp) {
+      const e = entry.e;
+      lostOut.push({ type: e.type, x: at.x + Math.round(e.ox / 2), y: at.y + Math.round(e.oy / 2) });
+    }
+  }
+  return lostOut;
 }
 
 export function watch(view, x, y, { seed = 0, large = false, lead = 9, layer = view.air } = {}) {

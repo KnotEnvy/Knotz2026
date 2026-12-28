@@ -69,8 +69,12 @@ export class Shell {
     });
     document.addEventListener('visibilitychange', () => {
       this.last = performance.now();
-      if (document.hidden) this.pause();
+      if (document.hidden) {
+        this.flushScore();
+        this.pause();
+      }
     });
+    addEventListener('pagehide', () => this.flushScore());
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => this.audio.unlock(), { capture: true });
     this.renderer.canvas.addEventListener('webglcontextlost', () => this.pause());
     this.renderer.redraw = () => this.repaint();
@@ -116,11 +120,25 @@ export class Shell {
     this.focus(this.surface.home());
   }
 
+  flushScore() {
+    if (this.screen === 'play' && !this.game.practiceStage && this.flight.readout.best > 0) this.flight.readout.saveHighScore();
+  }
+
   stock() {
+    const { screen, game, flight, renderer } = this;
+    const atlas = renderer.atlas;
+    if (screen === 'play' && !flight.card && !flight.outro && atlas.key) {
+      const key = `${game.stage}|${game._transition > 0 ? 1 : 0}|${game.boss ? 1 : 0}|${game.practiceStage ? 1 : 0}`;
+      if (key === this._stockKey) {
+        atlas.step();
+        return;
+      }
+      this._stockKey = key;
+    } else this._stockKey = '';
     const [now, soon, later] =
-      this.screen === 'play' || this.screen === 'pause' ? this.flight.stock(this.screen === 'pause') : this.screens[this.screen].stock();
-    this.renderer.atlas.keep(['base', ...now], soon, later);
-    this.renderer.atlas.step();
+      screen === 'play' || screen === 'pause' ? flight.stock(screen === 'pause') : this.screens[screen].stock();
+    atlas.keep(['base', ...now], soon, later);
+    atlas.step();
   }
 
   sweep() {
@@ -332,6 +350,7 @@ export class Shell {
 
   pause() {
     if (this.screen !== 'play' || this.game.mode !== 'playing') return;
+    this.flushScore();
     this.flight.card = null;
     this.flight.setPaused(true);
     this.audio.ui('pause');

@@ -43,11 +43,25 @@ export class Cockpit {
       this.page = page;
       this.root.toggleAttribute('data-page', page);
     }
-    this.root.toggleAttribute('data-over', over(game));
+    const isOver = over(game);
+    if (this.over !== isOver) {
+      this.over = isOver;
+      this.root.toggleAttribute('data-over', isOver);
+    }
     const p = game.player, { special } = SHIPS[p.shipId];
-    this.roll.toggleAttribute('data-lit', p.wake >= 0.5 && !(p.rollCooldown > 0));
-    this.roll.toggleAttribute('data-spent', p.rollCooldown > 0);
-    this.special.toggleAttribute('data-spent', !p.bombs);
+    const rollSpent = p.rollCooldown > 0, lit = p.wake >= 0.5 && !rollSpent, bombSpent = !p.bombs;
+    if (this.lit !== lit) {
+      this.lit = lit;
+      this.roll.toggleAttribute('data-lit', lit);
+    }
+    if (this.rollSpent !== rollSpent) {
+      this.rollSpent = rollSpent;
+      this.roll.toggleAttribute('data-spent', rollSpent);
+    }
+    if (this.bombSpent !== bombSpent) {
+      this.bombSpent = bombSpent;
+      this.special.toggleAttribute('data-spent', bombSpent);
+    }
     if (this.named !== special) {
       this.named = special;
       setText(this.special.lastChild, special);

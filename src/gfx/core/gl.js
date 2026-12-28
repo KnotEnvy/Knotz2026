@@ -22,6 +22,8 @@ export class Gpu {
     this.programs.length = 0;
     this.bound = [];
     this.current = this.vao = this.mixed = null;
+    this.fbo = undefined;
+    this.vw = this.vh = -1;
     this.unit = -1;
     this.empty = gl.createVertexArray();
     gl.disable(gl.DEPTH_TEST);
@@ -133,23 +135,34 @@ export class Gpu {
     const gl = this.gl, texture = this.texture(w, h, options);
     texture.fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, texture.fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.id, 0);
+    this.fbo = texture.fbo;
     gl.clearColor(0, 0, 0, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.id, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     return texture;
   }
 
   free(texture) {
     if (!texture) return;
-    if (texture.fbo) this.gl.deleteFramebuffer(texture.fbo);
+    if (texture.fbo) {
+      if (this.fbo === texture.fbo) this.fbo = undefined;
+      this.gl.deleteFramebuffer(texture.fbo);
+    }
     this.gl.deleteTexture(texture.id);
   }
 
   into(target, clear) {
-    const gl = this.gl;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fbo : null);
-    if (target) gl.viewport(0, 0, target.w, target.h);
-    else gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    const gl = this.gl, fbo = target ? target.fbo : null;
+    if (fbo !== this.fbo) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      this.fbo = fbo;
+    }
+    const w = target ? target.w : this.canvas.width, h = target ? target.h : this.canvas.height;
+    if (w !== this.vw || h !== this.vh) {
+      gl.viewport(0, 0, w, h);
+      this.vw = w;
+      this.vh = h;
+    }
     if (clear) {
       gl.clearColor(clear[0], clear[1], clear[2], clear[3]);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -169,6 +182,7 @@ export class Gpu {
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.fbo);
     gl.blitFramebuffer(0, 0, w, h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, to.fbo);
+    this.fbo = to.fbo;
   }
 
   blend(mode) {

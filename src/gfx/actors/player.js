@@ -46,20 +46,25 @@ function afterimages(craft, frame, p, x, y, view) {
     roll.since = GHOST_GAP;
   }
   roll.live = rolling;
-  roll.ghosts = roll.ghosts.filter(g => {
+  const ghosts = roll.ghosts;
+  let gn = 0;
+  for (let i = 0; i < ghosts.length; i++) {
+    const g = ghosts[i];
     g.age += dt;
     const fade = 1 - g.age / 0.2;
-    if (fade <= 0) return false;
+    if (fade <= 0) continue;
+    const k = (Math.ceil(fade * 3) / 3) * 0.6;
     hero.frame(
       craft,
       craft.frames[g.frame],
       g.x,
       g.y,
       SILHOUETTE,
-      veil(...(p.rollCharged ? [156, 246, 236] : [66, 134, 236]), (Math.ceil(fade * 3) / 3) * 0.6),
+      p.rollCharged ? veil(156, 246, 236, k) : veil(66, 134, 236, k),
     );
-    return true;
-  });
+    ghosts[gn++] = g;
+  }
+  ghosts.length = gn;
   if (p.wake >= 0.5 && !rolling && fx.random() < dt * (14 + p.wake * 16))
     fx.particle(x + (fx.random() < 0.5 ? -1 : 1) * fx.random(9, 15), y + fx.random(2, 9), 0, 46, 0.3, CYAN);
 }

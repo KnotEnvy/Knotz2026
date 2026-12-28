@@ -30,7 +30,9 @@ export class Effects {
     this.pool = [];
     this.rings = [];
     this.wrecks = [];
+    this.wrecksBuf = [];
     this.tasks = [];
+    this.tasksBuf = [];
     this.breakers = [];
     this.seed = 99;
     this.thin = 1;
@@ -122,16 +124,23 @@ export class Effects {
     this.seen = game.events;
     let n = 0;
     const due = this.tasks;
-    this.tasks = [];
-    for (const task of due) {
+    this.tasks = this.tasksBuf;
+    this.tasks.length = 0;
+    this.tasksBuf = due;
+    for (let i = 0; i < due.length; i++) {
+      const task = due[i];
       task.x += drift;
       task.y += slide;
       if ((task.delay -= dt) <= 0) task.run(view, task.x, task.y);
       else this.tasks.push(task);
     }
+    due.length = 0;
     const wrecks = this.wrecks;
-    this.wrecks = [];
-    for (const w of wrecks) {
+    this.wrecks = this.wrecksBuf;
+    this.wrecks.length = 0;
+    this.wrecksBuf = wrecks;
+    for (let i = 0; i < wrecks.length; i++) {
+      const w = wrecks[i];
       w.age += dt;
       if (w.sea) {
         w.y += slide;
@@ -139,7 +148,11 @@ export class Effects {
       }
       if (w.draw(w, view) !== false && w.y < 560) this.wrecks.push(w);
     }
-    this.rings = this.rings.filter(r => {
+    wrecks.length = 0;
+    const rings = this.rings;
+    let rn = 0;
+    for (let i = 0; i < rings.length; i++) {
+      const r = rings[i];
       r.age += dt;
       r.y += slide;
       r.x += drift;
@@ -151,14 +164,18 @@ export class Effects {
           air: r.foam * (1 - k) * 9 * dt,
           up: r.up * (1 - k) * 60 * dt,
         });
-      return k < 1;
-    });
-    this.breakers = this.breakers.filter(b => {
+      if (k < 1) rings[rn++] = r;
+    }
+    rings.length = rn;
+    const breakers = this.breakers;
+    let bn = 0;
+    for (let i = 0; i < breakers.length; i++) {
+      const b = breakers[i];
       b.age += dt;
       b.y += slide;
       b.x += drift;
       if (b.age < 0.25)
-        for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++)
           this.particle(b.x + this.random(-7, 7) * b.size, b.y, this.random(-14, 22), this.random(-62, -20) * b.size, this.random(0.35, 0.75), FOAM, {
             size: this.random() < 0.4 ? 2 : 1,
             drag: 1,
@@ -166,8 +183,9 @@ export class Effects {
             sea: true,
           });
       sea.splat(b.x, b.y - 2, 9 * b.size, 4, { foam: 30 * dt * Math.max(0, 1 - b.age * 2), up: 3 * dt });
-      return b.age < 0.5;
-    });
+      if (b.age < 0.5) breakers[bn++] = b;
+    }
+    breakers.length = bn;
     const landed = this.landed;
     this.salvo = 0;
     for (const a of this.anims) {

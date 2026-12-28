@@ -17,6 +17,7 @@ const COUNTERS = {
 };
 const PRIZES = { escort: 'Catch their wingman', bomb: 'Catch their special', medals: 'Catch their purse' };
 const NAMED = 2.4;
+const COUNTER_KEYS = Object.keys(COUNTERS);
 const PICKUPS = { power: 'level', escort: 'escorts', sidewinder: 'sidewinder', signature: 'signature', shield: 'shield', reflector: 'reflector', bomb: 'bombs' };
 const WORD = 0.8, TURN = 0.3, LOSS = 1.1, FELT = 0.25, CHARGED = 0.7;
 
@@ -158,12 +159,13 @@ export class Readout {
     if (!this.since) this.open(game);
     this.watchHull(p, dt);
     this.watchStores(p);
-    this.salvage = game.pickups.reduce((n, item) => n + (item.salvage && !item.dead ? 1 : 0), 0);
+    let salvage = 0;
+    const pickups = game.pickups;
+    for (let i = 0; i < pickups.length; i++) if (pickups[i].salvage && !pickups[i].dead) salvage++;
+    this.salvage = salvage;
     this.signal = this.describe(game);
     if (game.practiceStage) return;
     this.best = Math.max(this.best, Math.floor(game.score));
-    this.unsaved += dt;
-    if (this.unsaved > 2.5 && this.best > 0) this.saveHighScore();
   }
 
   open(game) {
@@ -184,14 +186,26 @@ export class Readout {
   }
 
   watchStores(p) {
-    const { stores, unnamed, named } = this, now = {};
-    for (const key of Object.keys(COUNTERS)) {
-      now[key] = Math.ceil(p[key] || 0);
-      if (!stores || stores[key] === now[key] || named.has(key)) continue;
-      named.add(key);
-      unnamed.push(key);
+    const { unnamed, named } = this;
+    let stores = this.stores;
+    if (!stores) {
+      stores = this.stores = {};
+      for (let i = 0; i < COUNTER_KEYS.length; i++) {
+        const key = COUNTER_KEYS[i];
+        stores[key] = Math.ceil(p[key] || 0);
+      }
+    } else {
+      for (let i = 0; i < COUNTER_KEYS.length; i++) {
+        const key = COUNTER_KEYS[i], val = Math.ceil(p[key] || 0);
+        if (stores[key] !== val) {
+          stores[key] = val;
+          if (!named.has(key)) {
+            named.add(key);
+            unnamed.push(key);
+          }
+        }
+      }
     }
-    this.stores = now;
     if (!unnamed.length || this.strip || this.beat || this.slip || this.word) return;
     const [text, note] = COUNTERS[unnamed.shift()];
     this.say(text, NAMED, { note, tone: 'prize', rank: 0 });

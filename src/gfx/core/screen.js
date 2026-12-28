@@ -24,11 +24,15 @@ void main(){
   oColor=vec4(mix(c,uFlash.rgb,uFlash.a),1.);
 }`;
 
+const ZERO_FLASH = [0, 0, 0, 0];
+
 export class Screen {
   constructor(canvas) {
     this.canvas = canvas;
     this.field = { x: 0, y: 0, w: 1, h: 1 };
     this.scale = 1;
+    this._beside = [];
+    this._single = [[0, 0, 0, 0]];
   }
 
   build(gpu) {
@@ -51,17 +55,18 @@ export class Screen {
       w: Math.round(w * box.scale),
       h: Math.round(h * box.scale),
     });
-  }
-
-  beside() {
-    const { x, y, w, h } = this.field, { width, height } = this.canvas, left = Math.max(0, x), right = Math.min(width, x + w),
-      top = Math.max(0, y), bottom = Math.min(height, y + h);
-    return [
+    const { x, y, w: fw, h: fh } = this.field, { width, height } = canvas, left = Math.max(0, x), right = Math.min(width, x + fw),
+      top = Math.max(0, y), bottom = Math.min(height, y + fh);
+    this._beside = [
       [0, 0, left, height], [right, 0, width - right, height], [left, 0, right - left, top], [left, bottom, right - left, height - bottom],
     ].filter(r => r[2] > 0 && r[3] > 0);
   }
 
-  show(image, field, source, flash = [0, 0, 0, 0], dusk = 0, parts = null) {
+  beside() {
+    return this._beside;
+  }
+
+  show(image, field, source, flash = ZERO_FLASH, dusk = 0, parts = null) {
     const { gpu, canvas } = this, gl = gpu.gl;
     gpu.into(null);
     gpu.blend('none');
@@ -72,7 +77,14 @@ export class Screen {
     gl.uniform4fv(u.uFlash, flash);
     gl.uniform1f(u.uDusk, dusk);
     gl.enable(gl.SCISSOR_TEST);
-    for (const [x, y, w, h] of parts || [[field.x, field.y, field.w, field.h]]) {
+    let rects = parts;
+    if (!rects) {
+      const r = this._single[0];
+      r[0] = field.x; r[1] = field.y; r[2] = field.w; r[3] = field.h;
+      rects = this._single;
+    }
+    for (let i = 0; i < rects.length; i++) {
+      const [x, y, w, h] = rects[i];
       const left = Math.max(0, Math.floor(x)), top = Math.max(0, Math.floor(y)), right = Math.min(canvas.width, Math.ceil(x + w)),
         bottom = Math.min(canvas.height, Math.ceil(y + h));
       if (right <= left || bottom <= top) continue;

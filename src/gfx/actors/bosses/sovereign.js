@@ -42,12 +42,24 @@ export function within(layer, sprite, index, x, y, gx, gy, { flags = 0, tint = W
   const f = sprite.frames[index];
   if (!f || f.page < 0) return;
   const left = x - sprite.px + f.ox, up = y - sprite.py + f.oy;
-  for (let row = 0; row < f.h; row += 2) {
+  let row = 0;
+  while (row < f.h) {
     const dy = up + row - gy, tall = Math.min(2, f.h - row, bottom - dy + 1);
-    if (dy < top || tall <= 0) continue;
+    if (tall <= 0) break;
+    if (dy < top) {
+      row += 2;
+      continue;
+    }
+    if (dy >= SPRING) {
+      const flat = Math.min(f.h - row, bottom - dy + 1);
+      const x0 = Math.max(left, gx - HALF), x1 = Math.min(left + f.w, gx + HALF);
+      if (flat > 0 && x1 > x0) layer.put(x0, up + row, x1 - x0, flat, f.page, f.u + x0 - left, f.v + row, flags, 255, tint, flash);
+      break;
+    }
     const half = Math.floor(Math.min(span(dy), span(dy + tall - 1))), x0 = Math.max(left, gx - half),
       x1 = Math.min(left + f.w, gx + half);
     if (x1 > x0) layer.put(x0, up + row, x1 - x0, tall, f.page, f.u + x0 - left, f.v + row, flags, 255, tint, flash);
+    row += 2;
   }
 }
 

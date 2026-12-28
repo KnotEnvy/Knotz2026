@@ -1,5 +1,5 @@
 import { art } from '../../core/atlas.js';
-import { LIT, SILHOUETTE, WHITE, color, crop, rgba, struck, strikes } from '../../core/batch.js';
+import { LIT, SILHOUETTE, WHITE, color, rgba, struck, strikes } from '../../core/batch.js';
 import { TAU, clamp, settle } from '../../core/math.js';
 import { actor, effect } from '../../registry.js';
 import { blast, debris, embers, muzzle, smoulder } from '../../fx/combat.js';
@@ -41,7 +41,7 @@ function seat(s, x, y, side) {
 
 function ashore(view, sprite, index, x, y, lift) {
   const { sea, low } = view, f = sprite.frames[index];
-  if (!f || f.page < 0) return;
+  if (!f || f.page < 0 || !sea.landCount) return;
   const dx = Math.round(lift * 0.62), left = x - sprite.px + f.ox + dx, top = y - sprite.py + f.oy + lift;
   for (let cx = 0; cx < f.w; cx += GRAIN) {
     const w = Math.min(GRAIN, f.w - cx);
@@ -49,7 +49,7 @@ function ashore(view, sprite, index, x, y, lift) {
       const on = cy < f.h && sea.landAt(left + cx + 1, top + cy + 1);
       if (on && from < 0) from = cy;
       if (on || from < 0) continue;
-      low.frame(sprite, crop(f, f.ox + cx, f.oy + from, w, cy - from), x + dx, y + lift, SILHOUETTE, DUSK);
+      low.put(left + cx, top + from, w, cy - from, f.page, f.u + cx, f.v + from, SILHOUETTE, 255, DUSK, 0);
       from = -1;
     }
   }

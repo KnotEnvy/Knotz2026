@@ -9,7 +9,6 @@ export const DIRECTIONS = {
   KeyS: 'down',
 };
 const KEYS = { ...DIRECTIONS, Space: 'fire', KeyZ: 'fire', ShiftLeft: 'focus', ShiftRight: 'focus', KeyX: 'bomb', KeyC: 'roll' };
-const HOLDS = ['left', 'right', 'up', 'down', 'fire', 'focus'];
 const SHOTS = ['bomb', 'roll'];
 const BUTTONS = { 0: 'accept', 1: 'back', 9: 'start', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const DEAD = 0.18;
@@ -23,6 +22,25 @@ export class Controls {
     this.touch = new Set();
     this.buttons = new Set();
     this.pad = { x: 0, y: 0, down: new Set() };
+    this._down = new Set();
+    this._pressed = [];
+    this._input = {
+      start: false,
+      pause: false,
+      left: false,
+      right: false,
+      up: false,
+      down: false,
+      fire: false,
+      focus: false,
+      bomb: false,
+      roll: false,
+      moveX: 0,
+      moveY: 0,
+      pointerActive: false,
+      pointerX: 270,
+      pointerY: 700,
+    };
     this.pointer = null;
     this.aim = { x: 270, y: 700 };
     this.fresh = false;
@@ -95,11 +113,21 @@ export class Controls {
   }
 
   poll() {
-    const found = [...(navigator.getGamepads?.() || [])].find(pad => pad && pad.connected !== false), pad = this.pad,
-      pressed = [];
+    const pads = navigator.getGamepads?.(), pad = this.pad, pressed = this._pressed;
+    pressed.length = 0;
+    let found = null;
+    if (pads) {
+      for (let i = 0; i < pads.length; i++) {
+        const p = pads[i];
+        if (p && p.connected !== false) {
+          found = p;
+          break;
+        }
+      }
+    }
     if (!found) {
       pad.x = pad.y = 0;
-      pad.down.clear();
+      if (pad.down.size) pad.down.clear();
       this.stick = null;
       return pressed;
     }
@@ -112,18 +140,22 @@ export class Controls {
       strength = Math.min(1, Math.max(0, (reach - DEAD) / (1 - DEAD)));
     pad.x = reach ? (x / reach) * strength : 0;
     pad.y = reach ? (y / reach) * strength : 0;
-    const down = new Set();
-    found.buttons.forEach((button, i) => {
-      if (button?.pressed) down.add(i);
-    });
-    for (const i of down)
-      if (!pad.down.has(i)) {
-        if (i === 0 || i === 7) this.fresh = true;
-        pressed.push(BUTTONS[i] || 'other');
-        if (i === 1) this.shots.add('bomb');
-        if (i === 2) this.shots.add('roll');
+    const down = this._down, prev = pad.down;
+    down.clear();
+    const btns = found.buttons;
+    for (let i = 0; i < btns.length; i++) {
+      if (btns[i]?.pressed) {
+        down.add(i);
+        if (!prev.has(i)) {
+          if (i === 0 || i === 7) this.fresh = true;
+          pressed.push(BUTTONS[i] || 'other');
+          if (i === 1) this.shots.add('bomb');
+          if (i === 2) this.shots.add('roll');
+        }
       }
+    }
     pad.down = down;
+    this._down = prev;
     const lean = Math.max(Math.abs(x), Math.abs(y)) < 0.45 ? null : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up';
     if (lean && lean !== this.stick) pressed.push(lean);
     this.stick = lean;
@@ -131,20 +163,27 @@ export class Controls {
   }
 
   read(autoFire) {
-    const keys = new Set([...this.held].map(code => KEYS[code])), { down } = this.pad, input = { start: false, pause: false };
-    const padded = {
-      left: down.has(14),
-      right: down.has(15),
-      up: down.has(12),
-      down: down.has(13),
-      fire: down.has(0) || down.has(7),
-      focus: down.has(4) || down.has(6),
-    };
-    for (const name of HOLDS) input[name] = keys.has(name) || this.touch.has(name) || padded[name];
-    for (const name of SHOTS) input[name] = this.shots.has(name);
-    input.fire ||= !!this.pointer || autoFire;
-    Object.assign(input, { moveX: this.pad.x, moveY: this.pad.y, pointerActive: !!this.pointer, pointerX: this.aim.x, pointerY: this.aim.y });
-    this.shots.clear();
+    const { down } = this.pad, input = this._input;
+    input.start = false;
+    input.pause = false;
+    input.left = down.has(14) || this.touch.has('left');
+    input.right = down.has(15) || this.touch.has('right');
+    input.up = down.has(12) || this.touch.has('up');
+    input.down = down.has(13) || this.touch.has('down');
+    input.fire = down.has(0) || down.has(7) || this.touch.has('fire') || !!this.pointer || autoFire;
+    input.focus = down.has(4) || down.has(6) || this.touch.has('focus');
+    for (const code of this.held) {
+      const action = KEYS[code];
+      if (action && action !== 'bomb' && action !== 'roll') input[action] = true;
+    }
+    input.bomb = this.shots.has('bomb');
+    input.roll = this.shots.has('roll');
+    input.moveX = this.pad.x;
+    input.moveY = this.pad.y;
+    input.pointerActive = !!this.pointer;
+    input.pointerX = this.aim.x;
+    input.pointerY = this.aim.y;
+    if (this.shots.size) this.shots.clear();
     return input;
   }
 

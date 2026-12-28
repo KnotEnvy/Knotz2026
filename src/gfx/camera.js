@@ -25,14 +25,17 @@ export class Camera {
       this.kicks.length = 0;
       return;
     }
-    this.kicks = this.kicks.filter(kick => {
-      const swing = SWING[Math.floor(kick.age / BEAT)];
+    const kicks = this.kicks;
+    let kept = 0;
+    for (let i = 0; i < kicks.length; i++) {
+      const kick = kicks[i], swing = SWING[Math.floor(kick.age / BEAT)];
       kick.age += dt;
-      if (swing === undefined) return false;
+      if (swing === undefined) continue;
       this.x += kick.x * swing;
       this.y += kick.y * swing;
-      return true;
-    });
+      kicks[kept++] = kick;
+    }
+    kicks.length = kept;
     this.x = Math.max(-LIMIT, Math.min(LIMIT, Math.round(this.x)));
     this.y = Math.max(-LIMIT, Math.min(LIMIT, Math.round(this.y)));
   }
