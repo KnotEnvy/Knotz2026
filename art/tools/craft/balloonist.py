@@ -254,10 +254,19 @@ FLAPS = {"trousers": [["00000000000",
                        "..00000..00000"]]}
 
 
-def thing(rows, turn=0):
-    """One thing overboard at a quarter turn, lit again from the upper left."""
+COOLED = {"W": "Q", "Q": "P", "P": "O", "O": "N"}
+
+
+def thing(rows, turn=0, lead=True):
+    """One thing overboard at a quarter turn. The half that falls first burns in a shot's pink and white, so nobody takes it for a find."""
     grid = np.array([list(row.ljust(max(len(q) for q in rows), ".")) for row in rows])
-    grid = np.rot90(grid, -turn)
+    grid = np.rot90(grid, -turn).copy()
+    reach = max(4, len(grid) // 2)
+    for column in grid.T if lead else ():
+        body = [y for y, c in enumerate(column) if c in "OPQW"]
+        for y in body:
+            depth = body[-1] - y
+            column[y] = "V" if depth == 0 else "U" if depth == 1 else "T" if depth < reach - 1 else "S" if depth == reach - 1 else COOLED[column[y]]
     r = troupe.blank((26, 26))
     h, w = grid.shape
     INK.stamp(r, (13 - w // 2, 13 - h // 2), ["".join("A" if c == "0" else c for c in row) for row in grid])
@@ -267,7 +276,7 @@ def thing(rows, turn=0):
 def junk(item):
     if item in FLAPS:
         a, b = FLAPS[item]
-        return [thing(JUNK[item]), thing(a), thing(JUNK[item]), thing(b)]
+        return [thing(rows, lead=False) for rows in (JUNK[item], a, JUNK[item], b)]
     return [thing(JUNK[item], k) for k in range(4)]
 
 
