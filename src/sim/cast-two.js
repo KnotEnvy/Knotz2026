@@ -1,7 +1,7 @@
 import { SMALL_SHOTS } from './projectiles.js';
 
 export const TUG = {
-  young: 5, tow: 0.42, row: 118, pace: 120, dash: 1.45, wide: 180, sink: [7, 30, 3.4], spring: [15, 3.2], lit: 0.24, blast: 74, burn: 50, power: 700, toot: 0.5, run: 330, stray: 46, fuse: [3.4, 0.45], blink: 0.9, shards: 9, shot: 135, jumps: 2, medals: 4, brood: 2,
+  young: 5, tow: 0.42, row: 118, pace: 120, dash: 1.45, wide: 180, sink: [7, 30, 3.4], spring: [15, 3.2], lit: 0.4, par: 25, blast: 74, burn: 50, power: 700, toot: 0.5, run: 330, stray: 46, fuse: [3.4, 0.45], blink: 0.9, shards: 9, shot: 135, jumps: 2, medals: 4, brood: 2,
 };
 export const BALLOONIST = {
   stock: ['sandbag', 'sandbag', 'scope', 'stove', 'chair', 'trousers'], from: -50, row: 236, high: 122, lift: 44, sink: 7, room: [90, 450], gust: 190, calm: 2.2, wind: 26, grip: 0.75, item: 380, bare: 700, calls: 1.7, every: 3.6, point: 0.7, aside: 120, stays: 14, climb: 210, medals: 6,
@@ -18,16 +18,17 @@ export const CAST_TWO = {
   balloonist: { update: '_updateBalloonist', hurt: '_jettison', fall: '_brolly' },
   copycat: { update: '_updateCopycat', hurt: '_glance', fall: '_unmask' },
 };
-export const CAST_TWO_SPECS = { tug: [3600, 20, 0, 3200], duckling: [650, 13, 0, 420], balloonist: [BALLOONIST.item, 24, 0, 2600], copycat: [COPYCAT.hp, 17, 0, 4200] };
+export const CAST_TWO_SPECS = { tug: [3600, 20, 0, 3200], duckling: [1500, 13, 0, 420], balloonist: [BALLOONIST.item, 24, 0, 2600], copycat: [COPYCAT.hp, 17, 0, 4200] };
 
 export const castTwo = {
   _towBrood() {
     const T = TUG, side = this.player.x < 270 ? -1 : 1, tug = this._enter('tug', 270, T.row, { side, state: 'tow', afloat: true, heading: 0 });
     [tug.x, tug.y] = this._course(side, 0);
     this._tell(side > 0 ? 26 : 514, T.row, side, 0, 0.9);
+    const hp = CAST_TWO_SPECS.duckling[0] * this._mettle(T.par);
     for (let i = 1; i <= T.young; i++) {
       const [x, y] = this._course(side, -i * T.tow);
-      this._enter('duckling', x, y, { state: 'follow', tug: tug.id, rank: i, side, swing: 0, lit: 0, last: i === T.young });
+      this._enter('duckling', x, y, { hp, maxHp: hp, state: 'follow', tug: tug.id, rank: i, side, swing: 0, lit: 0, last: i === T.young });
     }
   },
   _course(side, t) {
