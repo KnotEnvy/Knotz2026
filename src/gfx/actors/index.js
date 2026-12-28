@@ -6,6 +6,7 @@ import './pickups.js';
 import './act1.js';
 import './boats.js';
 import './herons.js';
+import './giant.js';
 import './strays.js';
 import './midboss.js';
 import './sector4.js';

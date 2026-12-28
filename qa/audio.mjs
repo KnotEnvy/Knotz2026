@@ -41,13 +41,17 @@ async function record(
     burst = null,
     at = 0,
     wear = [],
+    full = 0,
+    lapse = 0,
   },
 ) {
   const page = await blank();
   const result = await page.evaluate(
     async o => {
       const { Game } = await import('/src/game.js'), { AudioEngine } = await import('/src/audio/engine.js'),
-        { MANIFEST } = await import('/src/audio/manifest.js');
+        { MANIFEST } = await import('/src/audio/manifest.js'), { arrange } = await import('/src/gfx/core/atlas.js'),
+        { layouts } = await (await fetch('/assets/atlas/atlas.json')).json();
+      for (const [name, plan] of Object.entries(layouts)) arrange(name, plan);
       if (o.turn)
         for (const p of ['sector1', 'sector2', 'sector3', 'sector4', 'sector5'].filter(k => MANIFEST.music[k])) {
           const m = MANIFEST.music[p];
@@ -60,6 +64,7 @@ async function record(
       audio.screen = 'hangar';
       await audio.attach(ctx, { manualClock: true });
       audio.setScreen('play');
+      if (o.only) audio.scape.update = () => {};
       const play = audio.voices.play.bind(audio.voices);
       audio.voices.play = (cue, now, options = {}) => {
         const mute = (o.only && !o.only.some(k => cue.startsWith(k))) || (o.except && o.except.some(k => cue.startsWith(k))),
@@ -125,6 +130,7 @@ async function record(
         for (; done < Math.round(until * 60); done++) {
           if (o.god && game.player.hp < 3) game.player.hp = 3;
           for (const [age, left] of o.wear) if (game.boss?.age > age) game.boss.hp = Math.min(game.boss.hp, Math.max(1, game.boss.maxHp * left));
+          if (o.full) game.player.level = done < o.full * 60 ? 24 : done >= o.lapse * 60 && done < (o.lapse + 2) * 60 ? 20 : 25;
           if (stage && game.stage !== stage) card = 144;
           stage = game.stage;
           if (card > 0) card--;
@@ -157,7 +163,7 @@ async function record(
       for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
     },
-    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse },
   );
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64');
@@ -233,7 +239,8 @@ const LEGS = {
   'sector2-late-kestrel': { stage: 2, from: 40, level: 8, seconds: 33, seed: 958, turn: 4 },
   'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
 };
-const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
+const NEAR = ['sector1', 'sector2-manta', 'sector3-wraith', 'sector4-manta', 'sector5-kestrel', 'sector6-wraith'];
+const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]], DEEP = [[40, 80], [80, 160], [160, 320]];
 function bandpass(x, lo, hi) {
   const f = Math.sqrt(lo * hi), w = (2 * Math.PI * f) / 48000, al = Math.sin(w) / ((2 * f) / (hi - lo)), c = -2 * Math.cos(w),
     n = x.length / 2, out = new Float32Array(n);
@@ -248,8 +255,8 @@ function bandpass(x, lo, hi) {
   }
   return out;
 }
-function prominence(solo, rest, times, frames = 6) {
-  const bands = BANDS.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
+function prominence(solo, rest, times, frames = 6, range = BANDS) {
+  const bands = range.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
   for (const t of times) {
     let best = -99;
     for (const [s, r] of bands)
@@ -470,7 +477,7 @@ try {
         'boom.small': ['boom.small'],
         'boom.medium': ['boom.medium'],
         'boom.large': ['boom.large', 'boom.huge'],
-        pickups: ['pick.', 'power.up'],
+        pickups: ['power', 'escort', 'sidewinder', 'signature', 'shield', 'bomb', 'score', 'life'].map(name => 'pick.' + name).concat('power.up'),
         squadron: ['squadron'],
         medal: ['medal'],
         brush: ['brush'],
@@ -495,6 +502,36 @@ try {
         volleys: ['shot.volley'],
         armour: ['plate.crack', 'plate.break'],
         drain: ['plate.hit'],
+        finds: ['pick.draw', 'pick.missed'],
+        passes: ['pass.'],
+        falls: ['fall.'],
+        'full power': ['power.dread', 'power.strike'],
+        crawl: ['power.crawl'],
+        breath: ['power.breath'],
+        'deep guns': ['power.gun'],
+        growl: ['power.again'],
+        ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), ['near.', 'gull']])),
+      };
+    const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 24, full: 3, lapse: 99, seconds: 28, seed: 7 },
+      staged = {
+        charge: LEGS['sector6-wraith'],
+        aim: LEGS['sovereign-kestrel'],
+        tells: LEGS['crown-kestrel'],
+        lance: LEGS['crown-kestrel'],
+        dives: LEGS['sector5-kestrel'],
+        armour: plated,
+        drain: plated,
+        'mid-boss': foundry,
+        'mid-boss tell': foundry,
+        furnace: second,
+        'reactor open': second,
+        'reactor break': second,
+        'full power': charged,
+        crawl: charged,
+        breath: charged,
+        'deep guns': charged,
+        growl: { ...charged, lapse: 9 },
+        ...Object.fromEntries(NEAR.map((leg, i) => ['near ' + (i + 1), LEGS[leg]])),
       };
     const chosen = process.argv[3]?.split(','),
       pairs = await Promise.all(
@@ -502,26 +539,9 @@ try {
           .filter(([k]) => !chosen || chosen.includes(k))
           .map(async ([k, list]) => {
             const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
-              leg =
-                k === 'charge'
-                  ? LEGS['sector6-wraith']
-                  : k === 'aim'
-                    ? LEGS['sovereign-kestrel']
-                    : /tells|lance/.test(k)
-                      ? LEGS['crown-kestrel']
-                      : /armour|drain/.test(k)
-                        ? { drill: 1, level: 6, seconds: 36, seed: 77 }
-                        : k === 'dives'
-                          ? LEGS['sector5-kestrel']
-                          : k.startsWith('mid-boss')
-                            ? { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }
-                            : boss
-                              ? LEGS[boss]
-                              : /reactor|furnace/.test(k)
-                                ? second
-                                : first,
+              leg = staged[k] ?? LEGS[boss] ?? first,
               [solo, rest] = await Promise.all([
-                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0] }),
+                record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0.6] }),
                 record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
               ]);
             return [
@@ -532,7 +552,8 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(tells|dives|lance|mid-boss.*)$/.test(k) ? 32 : 6,
+                /^(near|breath)/.test(k) ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];
           }),
@@ -547,6 +568,13 @@ try {
       furnace: -9,
       medal: -3,
       drain: -8,
+      falls: -8,
+      crawl: -6,
+      breath: -9,
+      'deep guns': -12,
+      passes: -5,
+      finds: -3,
+      ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), -6])),
       crown: -9,
       leviathan: -9,
       halcyon: -9,

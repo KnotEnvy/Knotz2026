@@ -218,7 +218,12 @@ export class Readout {
     else if (type === 'flightWiped') this.say('ALL FIVE HERONS', 2.2, { tone: 'prize', note: PRIZES[value], rank: 2 });
     else if (type === 'flightEscaped') {
       if (event.downed) this.say(value > 1 ? value + ' HERONS GOT AWAY' : 'ONE HERON GOT AWAY', 1.8, { note: 'All five pay a prize' });
-    } else if (type === 'reactorOpen')
+    } else if (type === 'giantShadow') this.say('ALBATROSS', 2.6, { tone: 'alert', note: value > 0 ? 'From behind, on the right' : 'From behind, on the left', rank: 2 });
+    else if (type === 'giantHurt') {
+      if (value === 'hull') this.say('HULL OPEN', 1.8, { tone: 'gain', note: 'Bring her down', rank: 1 });
+    } else if (type === 'giantDown') this.say('ALBATROSS DOWN', 2.6, { tone: 'prize', rank: 2 });
+    else if (type === 'giantGone') this.say('ALBATROSS GOT AWAY', 2, { note: 'Shoot out her guns and engines', rank: 1 });
+    else if (type === 'reactorOpen')
       this.teach('reactor' + value, value < 0 ? 'LEFT REACTOR OPEN' : 'RIGHT REACTOR OPEN', 2.3, {
         tone: 'gain',
         note: value < 0 ? 'Break it for cover' : 'Break it, end a spiral',

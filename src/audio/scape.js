@@ -4,10 +4,11 @@ import { panOf } from './voices.js';
 
 const PLACES = { 1: 'reef', 2: 'harbour', 3: 'maelstrom', 4: 'swell', 5: 'foundry', 6: 'orbit' }, LAIRS = { 2: 'furnace' }, POURS = { 2: 'downpour' };
 const TRIM = { orbit: -2 }, CARD = { reef: -22, harbour: -19, maelstrom: -19, swell: -21.5, foundry: -18, orbit: -21 };
+const SLIP = { from: 0.3, low: -37, span: 9 };
 const SHIP = { kestrel: 1, manta: 0.8, wraith: 1.2 };
 const EVERYWHERE = [...new Set(Object.values(PLACES))], LAIR = [...new Set(Object.values(LAIRS))], RAIN = Object.entries(POURS).map(([stage, name]) => [Number(stage), name]);
 export const placeFiles = (stage, boss = false) =>
-  [PLACES[stage], POURS[stage], boss && LAIRS[stage], 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
+  [PLACES[stage], POURS[stage], boss && LAIRS[stage], stage < 6 && 'slip', 'engine'].filter(Boolean).map(name => MANIFEST.ambience[name].file);
 
 export class Scape {
   constructor(ctx, mixer, bank) {
@@ -63,6 +64,9 @@ export class Scape {
     for (const name of LAIR) this.loop(name, t, flying && s.boss && name === LAIRS[s.stage] ? -23 : -60);
     const storm = Math.min(1, Math.max(0, (s.stageTime - 3) / 55)), pour = s.falling ? -30 : s.card ? -27 : -27 + 4 * storm;
     for (const [stage, name] of RAIN) this.loop(name, t, flying && s.stage === stage ? Math.round(pour * 4) / 4 : -60, s.falling ? 0.2 : 0.6);
+    const fast = Math.max(0, (s.thrust - SLIP.from) / (1 - SLIP.from));
+    if (!s.paused) this.speed = (this.speed ?? 0) + (fast - (this.speed ?? 0)) * (fast > (this.speed ?? 0) ? 0.12 : 0.05);
+    const slip = this.loop('slip', t, flying && !s.outcome && s.stage < 6 && this.speed > 0.04 ? Math.round((SLIP.low + SLIP.span * this.speed) * 2) / 2 : -60, 0.12);
     const engine = this.loop('engine', t, flying && !s.outcome ? -27 : -60);
     if (engine && s.player && !s.paused) {
       const rate = (SHIP[s.ship] ?? 1) * (1 + 0.05 * s.thrust);
@@ -71,6 +75,7 @@ export class Scape {
         engine.source.playbackRate.setTargetAtTime(rate, t, 0.12);
       }
       const side = panOf(s.player.x) * 0.6;
+      if (slip && side !== slip.side) slip.pan.pan.setTargetAtTime((slip.side = side), t, 0.1);
       if (side !== engine.side) engine.pan.pan.setTargetAtTime((engine.side = side), t, 0.1);
     }
   }

@@ -1,4 +1,5 @@
 import { FULLSCREEN } from '../core/gl.js';
+import { BREATH, SWELL } from '../../timeline.js';
 import { crawl } from './dread.js';
 
 const FRAGMENT = `
@@ -25,7 +26,7 @@ void main(){
   oColor=vec4(mix(vec3(1.),uTint,ceil(deep*4.)/4.),1.);
 }`;
 
-const NIGHT = [0.2, 0.22, 0.4], FAR = 330, CLOSE = 64, OPEN = 168, BREATH = 11, SWELL = 2.6;
+const NIGHT = [0.2, 0.22, 0.4], FAR = 330, CLOSE = 64, OPEN = 168;
 const ease = k => k * k * (3 - 2 * k), clamp = v => Math.max(0, Math.min(1, v));
 export const breath = age => {
   const at = age % BREATH;
