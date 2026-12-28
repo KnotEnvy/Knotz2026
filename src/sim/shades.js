@@ -1,4 +1,3 @@
-import { keep } from './lists.js';
 import { PATH_HZ } from './echoes.js';
 
 const SHADE = { rises: 0.7, passes: 0.5, looks: 0.42, ahead: 190 };
@@ -37,8 +36,11 @@ export const shades = {
     return paired && !fits(-side) ? 2 * side * reach : side * reach;
   },
   _updateShades(h) {
-    if (!this.shades.length) return;
-    keep(this.shades, s => {
+    const list = this.shades;
+    if (!list.length) return;
+    let kept = 0;
+    for (let idx = 0; idx < list.length; idx++) {
+      const s = list[idx];
       s.age += h;
       const was = s.x, i = this._pathIndex(Math.round(LAG * PATH_HZ)), left = s.age - s.parts;
       if (left <= 0) {
@@ -57,7 +59,8 @@ export const shades = {
         if (going > 0) s.y -= (LEAP * going * going) / 2;
       }
       s.vx = (s.x - was) / h;
-      return s.y > -60;
-    });
+      if (s.y > -60) list[kept++] = s;
+    }
+    list.length = kept;
   },
 };

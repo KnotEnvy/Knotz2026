@@ -75,16 +75,20 @@ export const pickups = {
     return type === 'escort' ? [type, this._rollTable(EQUIPMENT_WEIGHTS.filter(([t]) => t !== type && this._canHold(t)))] : [type];
   },
   _updatePickups(h) {
-    const p = this.player, interlude = this._transition > 0;
-    for (const item of this.pickups) {
+    const p = this.player, interlude = this._transition > 0, list = this.pickups;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
       if (item.dead) continue;
       item.age += h;
-      const dx = p.x - item.x, dy = p.y - item.y, dist = Math.hypot(dx, dy);
+      const dx = p.x - item.x, dy = p.y - item.y;
       if (interlude) {
-        if (item.y > -20 && dist > 1) {
-          const speed = Math.min(900, 260 + item.age * 120);
-          item.x += (dx / dist) * Math.min(dist, speed * h);
-          item.y += (dy / dist) * Math.min(dist, speed * h);
+        if (item.y > -20) {
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1) {
+            const speed = Math.min(900, 260 + item.age * 120);
+            item.x += (dx / dist) * Math.min(dist, speed * h);
+            item.y += (dy / dist) * Math.min(dist, speed * h);
+          }
         }
         continue;
       }
@@ -127,6 +131,8 @@ export const pickups = {
       const attract =
         (item.salvage ? (p.focus ? SALVAGE_MAGNET_FOCUS : SALVAGE_MAGNET) : p.focus ? PICKUP_MAGNET_FOCUS : PICKUP_MAGNET) *
         (p.magnetBoost > 0 ? ROLL_MAGNET_SCALE : 1);
+      if (dx > attract || dx < -attract || dy > attract || dy < -attract) continue;
+      const dist = Math.hypot(dx, dy);
       if (dist < attract && dist > 1) {
         const speed = 230 + (attract - dist) * 3;
         item.x += (dx / dist) * speed * h;

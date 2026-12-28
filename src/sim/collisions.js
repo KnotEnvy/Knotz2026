@@ -1,4 +1,3 @@
-import { keep } from './lists.js';
 import { SALVAGE_GRACE } from './pickups.js';
 import { ACT_TWO_TYPES, CAST, CHILD_TYPES } from './enemies.js';
 
@@ -36,13 +35,26 @@ export const collisions = {
     if (e.hp <= 0) this._killEnemy(e);
   },
   _rammedBy(body, r) {
-    return this.enemies.find(o => !o.dead && !o.hidden && !o.phasing && !o.afloat && !o.asleep && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o, body, r));
+    const enemies = this.enemies;
+    for (let i = 0; i < enemies.length; i++) {
+      const o = enemies[i];
+      if (!o.dead && !o.hidden && !o.phasing && !o.afloat && !o.asleep && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o, body, r)) return o;
+    }
+    return undefined;
   },
-  _craftTouches(e, { x, y, long = 0 } = this.player, r = this.player.r) {
-    const dx = x - e.x, dy = this._alongside(y - e.y, long);
-    return e.shapes
-      ? e.shapes.some(([ox, oy, w, h]) => ((dx - ox) / (w * CONTACT + r)) ** 2 + ((dy - oy) / (h * CONTACT + r)) ** 2 < 1)
-      : dx * dx + dy * dy < (r + e.r * 0.66) ** 2;
+  _craftTouches(e, body = this.player, r = this.player.r) {
+    const dx = body.x - e.x, dy = this._alongside(body.y - e.y, body.long || 0);
+    const shapes = e.shapes;
+    if (shapes) {
+      for (let i = 0; i < shapes.length; i++) {
+        const s = shapes[i], rw = s[2] * CONTACT + r, rh = s[3] * CONTACT + r;
+        const ddx = (dx - s[0]) / rw, ddy = (dy - s[1]) / rh;
+        if (ddx * ddx + ddy * ddy < 1) return true;
+      }
+      return false;
+    }
+    const reach = r + e.r * 0.66;
+    return dx * dx + dy * dy < reach * reach;
   },
   _meetBeams() {
     const p = this.player, lance = this.boss?.lance;
@@ -51,7 +63,15 @@ export const collisions = {
       if (this.mode === 'gameover') return;
     }
     if (p.invuln > 0 || p.roll > 0) return;
-    const bar = this.hazards.find(o => o.kind === 'laser' && o.state === 'fire' && this._laserTouches(o, p));
+    const hazards = this.hazards;
+    let bar = null;
+    for (let i = 0; i < hazards.length; i++) {
+      const o = hazards[i];
+      if (o.kind === 'laser' && o.state === 'fire' && this._laserTouches(o, p)) {
+        bar = o;
+        break;
+      }
+    }
     if (bar && !(bar.mirror && this._ghostsTake(bar))) this._hurtPlayer(p.x, p.y);
   },
   _takePickups() {
@@ -66,17 +86,51 @@ export const collisions = {
     }
   },
   _cleanup() {
-    const station = this.enemies.find(e => e.type === 'station' && !e.dead && e.state === 'leave' && e.y + e.h < 0);
-    keep(this.enemies, e => {
-      if (e.dead) return false;
-      if (!this._gone(e) && !(station && (e === station || (e.type === 'stationTurret' && e.parentId === station.id)))) return true;
-      if (CHILD_TYPES.has(e.type)) this._childLost(e);
+    const enemies = this.enemies;
+    let station = null;
+    if (this.stage === 6) {
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (e.type === 'station' && !e.dead && e.state === 'leave' && e.y + e.h < 0) {
+          station = e;
+          break;
+        }
+      }
+    }
+    let kept = 0;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.dead) continue;
+      if (!this._gone(e) && !(station && (e === station || (e.type === 'stationTurret' && e.parentId === station.id)))) {
+        enemies[kept++] = e;
+      } else if (CHILD_TYPES.has(e.type)) this._childLost(e);
       else if (e.squad) this._leaveSquad(e);
-      return false;
-    });
-    keep(this.bullets, b => !b.dead && b.x > -35 && b.x < 575 && b.y > -180 && b.y < 945);
-    keep(this.shots, s => !s.dead && s.y > -40 && s.y < 940 && s.x > -30 && s.x < 570);
-    keep(this.pickups, i => !i.dead && i.y < 950);
+    }
+    enemies.length = kept;
+
+    const bullets = this.bullets;
+    kept = 0;
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i];
+      if (!b.dead && b.x > -35 && b.x < 575 && b.y > -180 && b.y < 945) bullets[kept++] = b;
+    }
+    bullets.length = kept;
+
+    const shots = this.shots;
+    kept = 0;
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots[i];
+      if (!s.dead && s.y > -40 && s.y < 940 && s.x > -30 && s.x < 570) shots[kept++] = s;
+    }
+    shots.length = kept;
+
+    const pickups = this.pickups;
+    kept = 0;
+    for (let i = 0; i < pickups.length; i++) {
+      const item = pickups[i];
+      if (!item.dead && item.y < 950) pickups[kept++] = item;
+    }
+    pickups.length = kept;
   },
   _gone(e) {
     if (e.ring || CAST[e.type]?.stays || (e.berth && e.age < 1)) return false;

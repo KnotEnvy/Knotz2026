@@ -42,6 +42,9 @@ const HELIX = { hp: 190, time: 5.4, depth: 500, reach: 128 };
 const SECOND_BURST_THREAT = 0.65;
 const SIDE_LEAD = 0.45, LOW_SIDE = 420, LOW_LEAD = 0.9, DEEP = 1000, BACK = 1.2;
 const AIM = 0.35, IDLE = 999;
+const PATH_OUT = [0, 0, 0, 0];
+const AHEAD_OUT = [0, 0, 0, 0];
+const AHEAD_POS = { x: 0, y: 0 };
 
 export const squadrons = {
   _spawnSquads(pattern, lead) {
@@ -107,8 +110,14 @@ export const squadrons = {
     });
   },
   _updateInterceptor(e, h, p) {
-    const [x, y, vx, vy] = this._interceptorPath(e);
-    Object.assign(e, { x, y, vx, vy, angle: Math.atan2(-vx, vy), hidden: e.age < 0 || y > 905 || x < -20 || x > 560 });
+    const out = this._interceptorPath(e, e.age, PATH_OUT);
+    const x = out[0], y = out[1], vx = out[2], vy = out[3];
+    e.x = x;
+    e.y = y;
+    e.vx = vx;
+    e.vy = vy;
+    e.angle = Math.atan2(-vx, vy);
+    e.hidden = e.age < 0 || y > 905 || x < -20 || x > 560;
     if (e.age < 0) return;
     if (e.fired === 0 && this.threat < LOW_THREAT) e.fired = 1;
     const early = this.threat >= SECOND_BURST_THREAT;
@@ -129,13 +138,17 @@ export const squadrons = {
   },
   _interceptorAhead(e) {
     const age = e.age + AIM;
-    const [x, y, , vy] = this._interceptorPath({ ...e, age });
-    return { x, y, vy, age };
+    const out = this._interceptorPath(e, age, AHEAD_OUT);
+    return { x: out[0], y: out[1], vy: out[3], age };
   },
   _interceptorReady(e, early, p) {
     if (e.fired > 2) return false;
-    const { x, y, vy, age } = this._interceptorAhead(e), first = e.fired === 0;
-    if (y >= p.y - 120 || !this._mayFire({ x, y }, p)) return false;
+    const age = e.age + AIM;
+    const out = this._interceptorPath(e, age, AHEAD_OUT);
+    const x = out[0], y = out[1], vy = out[3], first = e.fired === 0;
+    AHEAD_POS.x = x;
+    AHEAD_POS.y = y;
+    if (y >= p.y - 120 || !this._mayFire(AHEAD_POS, p)) return false;
     if (e.berth) return e.fired < 2 && age >= e.passAt + e.fired * EYEWALL.again;
     if (e.fired === 2) return e.extraAt > 0 && age >= e.extraAt;
     if (e.path === 'rise') return first ? y < p.y - 170 && y < 600 : y < 260;
@@ -144,41 +157,54 @@ export const squadrons = {
     if (!first) return e.side > 0 ? x > 330 : x < 210;
     return early ? x > 0 && x < 540 : x > 40 && x < 500;
   },
-  _flightPath({ path, berth: [back, right], sway }, t) {
+  _flightPath({ path, berth: [back, right], sway }, t, out) {
     const [x, y, vx, vy] = courseAt(COURSES[path], 1, t), speed = Math.hypot(vx, vy), ux = vx / speed, uy = vy / speed;
     const gust = 9 * Math.sin(1.7 * t + sway * 0.2), drift = right + 6 * Math.sin(2.6 * t + sway), lag = back + 5 * Math.cos(2.1 * t + sway);
-    return [x - ux * lag - uy * drift + gust, y - uy * lag + ux * drift, vx, vy];
+    const rx = x - ux * lag - uy * drift + gust, ry = y - uy * lag + ux * drift;
+    if (out) {
+      out[0] = rx; out[1] = ry; out[2] = vx; out[3] = vy;
+      return out;
+    }
+    return [rx, ry, vx, vy];
   },
-  _interceptorPath(e) {
-    const t = Math.max(0, e.age), s = e.side, v = e.speed;
-    if (e.berth) return this._flightPath(e, t);
+  _interceptorPath(e, age = e.age, out = null) {
+    const t = Math.max(0, age), s = e.side, v = e.speed;
+    if (e.berth) return this._flightPath(e, t, out);
+    let rx, ry, rvx, rvy;
     if (COURSES[e.path]) {
       const [left, right, top] = START[e.path], [x, y, vx, vy] = courseAt(COURSES[e.path], s, t);
-      return [x + e.x0 - (s > 0 ? left : right), y + e.y0 - top, vx, vy];
-    }
-    if (e.path === 'rise') {
+      rx = x + e.x0 - (s > 0 ? left : right); ry = y + e.y0 - top; rvx = vx; rvy = vy;
+    } else if (e.path === 'rise') {
       const drift = (150 * (1 - Math.cos(Math.min(Math.PI, t * 0.9)))) / 2;
-      return [e.x0 + s * drift, e.y0 - v * t, s * 150 * 0.45 * Math.sin(Math.min(Math.PI, t * 0.9)), -v];
-    }
-    if (e.path === 'helix') {
+      rx = e.x0 + s * drift; ry = e.y0 - v * t; rvx = s * 150 * 0.45 * Math.sin(Math.min(Math.PI, t * 0.9)); rvy = -v;
+    } else if (e.path === 'helix') {
       const w = Math.PI / HELIX.time, r = 2.3;
-      return [
-        e.x0 + s * HELIX.reach * Math.cos(r * t),
-        e.y0 + HELIX.depth * Math.sin(w * t),
-        -s * HELIX.reach * r * Math.sin(r * t),
-        HELIX.depth * w * Math.cos(w * t),
-      ];
-    }
-    if (e.turnX !== undefined) {
+      rx = e.x0 + s * HELIX.reach * Math.cos(r * t);
+      ry = e.y0 + HELIX.depth * Math.sin(w * t);
+      rvx = -s * HELIX.reach * r * Math.sin(r * t);
+      rvy = HELIX.depth * w * Math.cos(w * t);
+    } else if (e.turnX !== undefined) {
       const tt = ((e.turnX - e.x0) * s) / v;
       if (t > tt) {
         const ut = this._clamp(((e.turnX - e.x0) * s) / 620, 0, 1), yt = e.y0 + 150 * Math.sin(Math.PI * ut), R = 46,
           phi = ((t - tt) * v) / R;
-        if (phi < Math.PI) return [e.turnX + s * R * Math.sin(phi), yt + R * (1 - Math.cos(phi)), s * v * Math.cos(phi), v * Math.sin(phi)];
-        return [e.turnX - s * v * (t - tt - (Math.PI * R) / v), yt + 2 * R, -s * v, 0];
+        if (phi < Math.PI) {
+          rx = e.turnX + s * R * Math.sin(phi); ry = yt + R * (1 - Math.cos(phi)); rvx = s * v * Math.cos(phi); rvy = v * Math.sin(phi);
+        } else {
+          rx = e.turnX - s * v * (t - tt - (Math.PI * R) / v); ry = yt + 2 * R; rvx = -s * v; rvy = 0;
+        }
+      } else {
+        const x = e.x0 + s * v * t, u = this._clamp(((x - e.x0) * s) / 620, 0, 1);
+        rx = x; ry = e.y0 + 150 * Math.sin(Math.PI * u); rvx = s * v; rvy = (150 * Math.PI * Math.cos(Math.PI * u) * v) / 620;
       }
+    } else {
+      const x = e.x0 + s * v * t, u = this._clamp(((x - e.x0) * s) / 620, 0, 1);
+      rx = x; ry = e.y0 + 150 * Math.sin(Math.PI * u); rvx = s * v; rvy = (150 * Math.PI * Math.cos(Math.PI * u) * v) / 620;
     }
-    const x = e.x0 + s * v * t, u = this._clamp(((x - e.x0) * s) / 620, 0, 1);
-    return [x, e.y0 + 150 * Math.sin(Math.PI * u), s * v, (150 * Math.PI * Math.cos(Math.PI * u) * v) / 620];
+    if (out) {
+      out[0] = rx; out[1] = ry; out[2] = rvx; out[3] = rvy;
+      return out;
+    }
+    return [rx, ry, rvx, rvy];
   },
 };

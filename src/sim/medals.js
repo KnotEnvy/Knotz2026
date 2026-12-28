@@ -77,10 +77,15 @@ export const medals = {
     return m.y < 930;
   },
   _updateMedals(h) {
-    keep(this.medals, m => {
+    const list = this.medals;
+    if (!list.length) return;
+    let kept = 0;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
       m.age += h;
-      return m.laid ? this._driftMedal(m, h) : this._pullMedal(m, h);
-    });
+      if (m.laid ? this._driftMedal(m, h) : this._pullMedal(m, h)) list[kept++] = m;
+    }
+    list.length = kept;
   },
   _pullMedal(m, h) {
     const p = this.player;

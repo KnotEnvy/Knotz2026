@@ -20,47 +20,119 @@ const HIT_FLASH = { missile: 0.95, torpedo: 0.95, pierce: 0.72 };
 const BOSS_HOLDS_CHAIN = 1.5, BOSS_PAYS = 100, BOSS_PAY = 15;
 const HIT_CUE_GAP = 0.065, BURST_CUE_GAP = 0.085;
 const BLAST = { missile: { radius: 44, share: 0.3 }, torpedo: { radius: 70, share: 0.5 } };
+const HITTABLES = [];
+const CHILDREN = new Map();
+const SHAPE_BOUNDS = new WeakMap();
+let childrenActive = false;
+
+function shapeBound(shapes) {
+  let b = SHAPE_BOUNDS.get(shapes);
+  if (b) return b;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < shapes.length; i++) {
+    const s = shapes[i], ox = s[0], oy = s[1], w = s[2], h = s[3];
+    if (ox - w < minX) minX = ox - w;
+    if (ox + w > maxX) maxX = ox + w;
+    if (oy - h < minY) minY = oy - h;
+    if (oy + h > maxY) maxY = oy + h;
+  }
+  b = [minX - 1, maxX + 1, minY - 1, maxY + 1];
+  SHAPE_BOUNDS.set(shapes, b);
+  return b;
+}
 
 export const hits = {
   _meetTargets() {
-    for (const shot of this.shots) {
-      if (shot.dead) continue;
-      for (const e of this.enemies) {
-        if (e.dead || e.hidden || e.phasing || !this._inSight(e) || shot.hitIds?.includes(e.id)) continue;
-        if (this._reactorUnder(e, shot)) this._strikeReactor(e, shot);
-        else if (this._shotTouches(e, shot)) {
-          const target = this._crewed(e) ? this._turretUnder(e, shot) : e;
-          if (target) this._strike(target, shot);
+    const shots = this.shots, enemies = this.enemies;
+    if (!shots.length || !enemies.length) return;
+    let anyCrewed = false;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.dead || e.hidden || e.phasing || !this._inSight(e)) continue;
+      HITTABLES.push(e);
+      if (!anyCrewed && this._crewed(e)) anyCrewed = true;
+    }
+    if (!HITTABLES.length) return;
+    if (anyCrewed) {
+      for (let i = 0; i < enemies.length; i++) {
+        const t = enemies[i];
+        if (!t.dead && CHILD_TYPES.has(t.type)) {
+          let list = CHILDREN.get(t.parentId);
+          if (!list) {
+            list = [];
+            CHILDREN.set(t.parentId, list);
+          }
+          list.push(t);
         }
-        if (shot.dead) break;
+      }
+      childrenActive = true;
+    }
+    try {
+      for (let si = 0; si < shots.length; si++) {
+        const shot = shots[si];
+        if (shot.dead) continue;
+        const hitIds = shot.hitIds;
+        for (let ei = 0; ei < HITTABLES.length; ei++) {
+          const e = HITTABLES[ei];
+          if (e.dead || e.hidden || e.phasing) continue;
+          if (hitIds && hitIds.length && hitIds.includes(e.id)) continue;
+          if (this._reactorUnder(e, shot)) this._strikeReactor(e, shot);
+          else if (this._shotTouches(e, shot)) {
+            const target = this._crewed(e) ? this._turretUnder(e, shot) : e;
+            if (target) this._strike(target, shot);
+          }
+          if (shot.dead) break;
+        }
+      }
+    } finally {
+      HITTABLES.length = 0;
+      if (childrenActive) {
+        CHILDREN.clear();
+        childrenActive = false;
       }
     }
   },
   _reactorUnder(e, shot) {
     const reactor = e.reactor;
-    return (
-      reactor &&
-      !reactor.broken &&
-      e.age >= reactor.opensAt &&
-      !shot.hitIds?.includes(reactor.id) &&
-      Math.hypot(shot.x - reactor.x, shot.y - reactor.y) < reactor.r + (shot.hitR || shot.r)
-    );
+    if (!reactor || reactor.broken || e.age < reactor.opensAt) return false;
+    if (shot.hitIds && shot.hitIds.length && shot.hitIds.includes(reactor.id)) return false;
+    const dx = shot.x - reactor.x, dy = shot.y - reactor.y, r = reactor.r + (shot.hitR || shot.r);
+    if (dx > r || dx < -r || dy > r || dy < -r) return false;
+    return Math.hypot(dx, dy) < r;
   },
   _shotTouches(e, shot) {
     const dx = shot.x - e.x, dy = shot.y - e.y;
-    if (e.shapes) return e.shapes.some(([ox, oy, w, h]) => ((dx - ox) * (dx - ox)) / (w * w) + ((dy - oy) * (dy - oy)) / (h * h) < 1);
-    if (e.w) return (dx * dx) / (e.w * e.w) + (dy * dy) / (e.h * e.h) < 1;
-    return dx * dx + dy * dy < ((shot.hitR || shot.r) + e.r * 0.78) ** 2;
+    const shapes = e.shapes;
+    if (shapes) {
+      const b = shapeBound(shapes);
+      if (dx < b[0] || dx > b[1] || dy < b[2] || dy > b[3]) return false;
+      for (let i = 0; i < shapes.length; i++) {
+        const s = shapes[i], ddx = dx - s[0], ddy = dy - s[1], w = s[2], h = s[3];
+        if ((ddx * ddx) / (w * w) + (ddy * ddy) / (h * h) < 1) return true;
+      }
+      return false;
+    }
+    if (e.w) {
+      if (dx > e.w || dx < -e.w || dy > e.h || dy < -e.h) return false;
+      return (dx * dx) / (e.w * e.w) + (dy * dy) / (e.h * e.h) < 1;
+    }
+    const r = (shot.hitR || shot.r) + e.r * 0.78;
+    if (dx > r || dx < -r || dy > r || dy < -r) return false;
+    return dx * dx + dy * dy < r * r;
   },
   _crewed(e) {
     return e.turretsAlive > 0 || e.baysAlive > 0 || e.gunnersAlive > 0 || e.escortsAlive > 0 || e.partsAlive > 0;
   },
   _turretUnder(parent, shot) {
+    const list = childrenActive ? CHILDREN.get(parent.id) : this.enemies;
+    if (!list || !list.length) return parent;
     const reach = shot.hitR || shot.r, speed = Math.hypot(shot.vx, shot.vy) || 1;
-    const ux = shot.vx / speed, uy = shot.vy / speed;
+    const ux = shot.vx / speed, uy = shot.vy / speed, hitIds = shot.hitIds;
     let ahead = false;
-    for (const t of this.enemies) {
-      if (!CHILD_TYPES.has(t.type) || t.parentId !== parent.id || t.dead || shot.hitIds?.includes(t.id)) continue;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      if (t.dead || (!childrenActive && (!CHILD_TYPES.has(t.type) || t.parentId !== parent.id))) continue;
+      if (hitIds && hitIds.length && hitIds.includes(t.id)) continue;
       const dx = t.x - shot.x, dy = t.y - shot.y, r = reach + t.r;
       if (dx * dx + dy * dy < r * r) return t;
       const along = dx * ux + dy * uy;
@@ -139,7 +211,11 @@ export const hits = {
     }
   },
   _armored(e) {
-    return !!PLATING[e.type]?.by.some(crew => e[crew] > 0);
+    const plate = PLATING[e.type];
+    if (!plate) return false;
+    const by = plate.by;
+    for (let i = 0; i < by.length; i++) if (e[by[i]] > 0) return true;
+    return false;
   },
   _armor(e) {
     const { armor } = PLATING[e.type];

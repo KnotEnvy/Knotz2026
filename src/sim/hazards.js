@@ -6,6 +6,7 @@ export const LASER_WARN = 0.9;
 export const LASER_ON = 0.8;
 const LASER_WIDTH = 9;
 const EMP_TIME = 2, EMP_SHOW = 0.35;
+const BAR_TRIG = new WeakMap();
 
 export const hazards = {
   _updateHazards(h) {
@@ -18,13 +19,17 @@ export const hazards = {
       const q = this._flakQueue.shift();
       if (!this.boss && this._transition <= 0) this._spawnFlakBand(this._clamp(p.y + q.dy, 300, 800), q.gaps);
     }
-    keep(this.hazards, hz => {
+    const list = this.hazards;
+    if (!list.length) return;
+    let kept = 0;
+    for (let i = 0; i < list.length; i++) {
+      const hz = list[i];
       hz.age += h;
-      if (hz.kind === 'lane') return this._updateLane(hz);
-      if (hz.kind === 'flakBand') return this._updateFlakBand(hz);
-      if (hz.kind === 'laser') return this._updateLaser(hz);
-      return this._updateEmp(hz);
-    });
+      const alive =
+        hz.kind === 'lane' ? this._updateLane(hz) : hz.kind === 'flakBand' ? this._updateFlakBand(hz) : hz.kind === 'laser' ? this._updateLaser(hz) : this._updateEmp(hz);
+      if (alive) list[kept++] = hz;
+    }
+    list.length = kept;
   },
   _updateFlakBand(band) {
     if (band.state === 'mark' && band.age >= band.warn) this._burstFlakBand(band);
@@ -60,7 +65,25 @@ export const hazards = {
     return tell;
   },
   _updateTells(h) {
-    keep(this.tells, t => (t.age += h) < t.life && !(t.crew && t.crew.every(id => !this._flies(id))));
+    const list = this.tells;
+    if (!list.length) return;
+    let kept = 0;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      if ((t.age += h) >= t.life) continue;
+      if (t.crew) {
+        let any = false;
+        for (let j = 0; j < t.crew.length; j++) {
+          if (this._flies(t.crew[j])) {
+            any = true;
+            break;
+          }
+        }
+        if (!any) continue;
+      }
+      list[kept++] = t;
+    }
+    list.length = kept;
   },
   _flies(id) {
     const e = this._enemyById(id);
@@ -131,7 +154,18 @@ export const hazards = {
   },
   _laserTouches(bar, p) {
     if (bar.rotating) {
-      const dx = p.x - bar.pivotX, dy = p.y - bar.pivotY, c = Math.cos(bar.angle), sn = Math.sin(bar.angle);
+      let trig = BAR_TRIG.get(bar);
+      if (!trig || trig.angle !== bar.angle) {
+        if (!trig) {
+          trig = { angle: bar.angle, c: Math.cos(bar.angle), s: Math.sin(bar.angle) };
+          BAR_TRIG.set(bar, trig);
+        } else {
+          trig.angle = bar.angle;
+          trig.c = Math.cos(bar.angle);
+          trig.s = Math.sin(bar.angle);
+        }
+      }
+      const dx = p.x - bar.pivotX, dy = p.y - bar.pivotY, c = trig.c, sn = trig.s;
       const along = dx * c + dy * sn;
       return along > 0 && along < bar.len && Math.abs(dx * sn - dy * c) < bar.width + p.r;
     }

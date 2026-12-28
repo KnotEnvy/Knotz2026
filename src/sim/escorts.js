@@ -13,6 +13,7 @@ const PULL = [0, 0.4, 0.8, 1], TRAIL = [0, 9, 0, 0];
 const WARY = 0.45, SLIP = 24, NEAR = 3, SETTLED = 0.2, LOOKS = 1 / 30, RISK = [0, 0, 0];
 const HEED = 0.55, BERTH_ROOM = 5, SWEEP_ROOM = 22;
 const COLUMN = [8, 34, 34, 16], ABREAST = [28, 24, 6];
+const BEAMS_BUF = [], FIRE_BEAMS = [], BERTH_OUT = [0, 0], SHELTER_OUT = [0, 0], PROBE = { x: 0, y: 0, r: 0 };
 
 export const escorts = {
   _addEscorts(crew = ESCORT_PAIR) {
@@ -38,11 +39,26 @@ export const escorts = {
     const p = this.player;
     return p.escorts >= MAX_ESCORTS && p.escortSlots.every(slot => slot.hp >= ESCORT_HITS);
   },
-  _escortBerth({ side, rank, hp }) {
+  _escortBerth({ side, rank, hp }, out = null) {
     const p = this.player, late = TRAIL[hp];
-    if (!side) return [p.x, p.y + (p.focus ? TAIL_FOCUS : TAIL) + late];
-    const [ox, oy] = p.focus ? [20 + rank * 13, -8 - rank * 12] : BERTHS[p.shipId][rank];
-    return [p.x + side * ox, p.y + oy + late];
+    let rx, ry;
+    if (!side) {
+      rx = p.x;
+      ry = p.y + (p.focus ? TAIL_FOCUS : TAIL) + late;
+    } else if (p.focus) {
+      rx = p.x + side * (20 + rank * 13);
+      ry = p.y - 8 - rank * 12 + late;
+    } else {
+      const pair = BERTHS[p.shipId][rank];
+      rx = p.x + side * pair[0];
+      ry = p.y + pair[1] + late;
+    }
+    if (out) {
+      out[0] = rx;
+      out[1] = ry;
+      return out;
+    }
+    return [rx, ry];
   },
   _syncEscortSlots() {
     const p = this.player, slots = p.escortSlots;
@@ -65,45 +81,86 @@ export const escorts = {
         });
     if (slots.length % 2) Object.assign(across[half], { side: 0, rank: half });
   },
-  _beamsDue() {
-    const lance = this.boss?.lance, due = this.hazards.filter(o => o.kind === 'laser' && (o.state === 'fire' || (o.state === 'warn' && o.age >= o.warn - HEED)));
+  _beamsDue(out = null) {
+    const due = out || [];
+    due.length = 0;
+    const hazards = this.hazards;
+    for (let i = 0; i < hazards.length; i++) {
+      const o = hazards[i];
+      if (o.kind === 'laser' && (o.state === 'fire' || (o.state === 'warn' && o.age >= o.warn - HEED))) due.push(o);
+    }
+    const lance = this.boss?.lance;
     if (lance && !lance.cancelled && (lance.active || (lance.locked && this.boss.age < lance.firesAt))) due.push(lance);
     return due;
   },
   _beamMeets(beam, x, y, room) {
-    if (beam.kind === 'laser') return this._laserTouches(beam, { x, y, r: room });
+    if (beam.kind === 'laser') {
+      PROBE.x = x;
+      PROBE.y = y;
+      PROBE.r = room;
+      return this._laserTouches(beam, PROBE);
+    }
     return Math.abs(x - beam.x) < beam.width / 2 + room && y + room > beam.y;
   },
-  _shelter(slot, beams) {
-    const p = this.player, way = slot.side || 1, berth = this._escortBerth(slot);
-    const clear = ([x, y]) => beams.every(beam => !this._beamMeets(beam, x, y, HULL + (beam.rotating ? SWEEP_ROOM : BERTH_ROOM)));
-    const [cx, cy, down, apart] = COLUMN, [ax, out, ay] = ABREAST;
-    const spots = [berth, [p.x + slot.side * cx, p.y + cy + slot.rank * down + (slot.side > 0 ? apart : 0)], [p.x + way * (ax + slot.rank * out), p.y + ay]];
-    return spots.find(clear) || berth;
+  _spotClear(beams, x, y) {
+    for (let i = 0; i < beams.length; i++) {
+      const beam = beams[i];
+      if (this._beamMeets(beam, x, y, HULL + (beam.rotating ? SWEEP_ROOM : BERTH_ROOM))) return false;
+    }
+    return true;
+  },
+  _shelter(slot, beams, out = null) {
+    const p = this.player, way = slot.side || 1, berth = this._escortBerth(slot, BERTH_OUT);
+    let rx = berth[0], ry = berth[1];
+    if (!this._spotClear(beams, rx, ry)) {
+      const sx1 = p.x + slot.side * COLUMN[0], sy1 = p.y + COLUMN[1] + slot.rank * COLUMN[2] + (slot.side > 0 ? COLUMN[3] : 0);
+      if (this._spotClear(beams, sx1, sy1)) {
+        rx = sx1; ry = sy1;
+      } else {
+        const sx2 = p.x + way * (ABREAST[0] + slot.rank * ABREAST[1]), sy2 = p.y + ABREAST[2];
+        if (this._spotClear(beams, sx2, sy2)) {
+          rx = sx2; ry = sy2;
+        }
+      }
+    }
+    if (out) {
+      out[0] = rx; out[1] = ry;
+      return out;
+    }
+    return [rx, ry];
   },
   _sidestep(slot) {
     const room = HULL + NEAR, held = Math.sign(Math.round(slot.slip / SLIP));
-    RISK.fill(0);
+    RISK[0] = RISK[1] = RISK[2] = 0;
     RISK[held + 1] = -SETTLED;
-    for (const b of this.bullets) {
-      const dx = b.x - slot.x, dy = b.y - slot.y;
-      if (dy > 40 || dy < -170 || dx > 90 || dx < -90) continue;
-      const v2 = b.vx * b.vx + b.vy * b.vy || 1;
+    const bullets = this.bullets, sx = slot.x, sy = slot.y, sslip = slot.slip;
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i], dy = b.y - sy;
+      if (dy > 40 || dy < -170) continue;
+      const dx = b.x - sx;
+      if (dx > 90 || dx < -90) continue;
+      const bvx = b.vx, bvy = b.vy, v2 = bvx * bvx + bvy * bvy || 1, rr = (room + b.r) * (room + b.r);
       for (let way = -1; way <= 1; way++) {
-        const ox = dx - (way * SLIP - slot.slip), t = -(ox * b.vx + dy * b.vy) / v2;
-        if (t <= 0 || t >= WARY || (ox + b.vx * t) ** 2 + (dy + b.vy * t) ** 2 > (room + b.r) ** 2) continue;
+        const ox = dx - (way * SLIP - sslip), t = -(ox * bvx + dy * bvy) / v2;
+        if (t <= 0 || t >= WARY) continue;
+        const px = ox + bvx * t, py = dy + bvy * t;
+        if (px * px + py * py > rr) continue;
         RISK[way + 1] += 1 + WARY - t;
       }
     }
-    return RISK.indexOf(Math.min(...RISK)) - 1;
+    return RISK[0] <= RISK[1] && RISK[0] <= RISK[2] ? -1 : RISK[1] <= RISK[2] ? 0 : 1;
   },
   _flyEscorts(h) {
     const p = this.player;
     this._syncEscortSlots();
     if (!p.escorts) return;
-    const beams = this._beamsDue();
-    for (const slot of p.escortSlots) {
-      const [tx, ty] = beams.length ? this._shelter(slot, beams) : this._escortBerth(slot), was = slot.x;
+    const hasHazards = this.hazards.length > 0 || !!this.boss?.lance;
+    const beams = hasHazards ? this._beamsDue(BEAMS_BUF) : (BEAMS_BUF.length = 0, BEAMS_BUF);
+    const slots = p.escortSlots;
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      const target = beams.length ? this._shelter(slot, beams, SHELTER_OUT) : this._escortBerth(slot, BERTH_OUT);
+      const tx = target[0], ty = target[1], was = slot.x;
       const k = Math.min(1, h * (15 - slot.rank * 2) * PULL[slot.hp]);
       if ((slot.look -= h) <= 0) {
         slot.look += LOOKS;
@@ -120,26 +177,56 @@ export const escorts = {
         slot.mend = 0;
       }
     }
+    BEAMS_BUF.length = 0;
   },
   _meetEscorts() {
     const p = this.player, crew = p.escortSlots;
     if (!crew.length || p.invuln > 0 || p.roll > 0) return;
-    const beams = this._beamsDue().filter(beam => beam.active || beam.state === 'fire');
-    for (const slot of crew) {
+    FIRE_BEAMS.length = 0;
+    if (this.hazards.length || this.boss?.lance) {
+      const due = this._beamsDue(BEAMS_BUF);
+      for (let i = 0; i < due.length; i++) {
+        const beam = due[i];
+        if (beam.active || beam.state === 'fire') FIRE_BEAMS.push(beam);
+      }
+      BEAMS_BUF.length = 0;
+    }
+    const bullets = this.bullets;
+    let lost = false;
+    for (let ci = 0; ci < crew.length; ci++) {
+      const slot = crew[ci];
       if (slot.guard > 0) continue;
-      const b = this.bullets.find(o => !o.dead && this._strikesEscort(o, slot));
-      if (b) {
-        b.dead = true;
+      let hitBullet = null;
+      for (let bi = 0; bi < bullets.length; bi++) {
+        const o = bullets[bi];
+        if (!o.dead && this._strikesEscort(o, slot)) {
+          hitBullet = o;
+          break;
+        }
+      }
+      if (hitBullet) {
+        hitBullet.dead = true;
         this._hurtEscort(slot);
+        if (slot.hp <= 0) lost = true;
         continue;
       }
       const e = this._rammedBy(slot, HULL);
       if (e) {
         this._hurtEscort(slot);
+        if (slot.hp <= 0) lost = true;
         if (e.type !== 'boss' && (e.hp -= RAM) <= 0) this._killEnemy(e);
-      } else if (beams.some(beam => this._beamMeets(beam, slot.x, slot.y, HULL))) this._hurtEscort(slot);
+      } else if (FIRE_BEAMS.length) {
+        for (let bi = 0; bi < FIRE_BEAMS.length; bi++) {
+          if (this._beamMeets(FIRE_BEAMS[bi], slot.x, slot.y, HULL)) {
+            this._hurtEscort(slot);
+            if (slot.hp <= 0) lost = true;
+            break;
+          }
+        }
+      }
     }
-    if (crew.some(slot => slot.hp <= 0)) this._loseEscorts();
+    FIRE_BEAMS.length = 0;
+    if (lost) this._loseEscorts();
   },
   _strikesEscort(b, slot) {
     const reach = HULL + b.r * 0.68, dy = b.y - slot.y;

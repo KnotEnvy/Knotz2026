@@ -26,21 +26,32 @@ export const rings = {
     return this._clamp(root * Math.max(1, Math.sqrt(root)), 0.5, 2.1) * (weaponType === 'pierce' ? PIERCED : 1);
   },
   _closeRanks(h) {
-    const packs = new Map();
-    for (const e of this.enemies) {
+    let packs = null;
+    const enemies = this.enemies;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
       if (!e.ring || e.dead) continue;
+      if (!packs) packs = new Map();
       const key = e.ring + (RINGS[e.ring].arms ? Math.floor(e.slot) : '');
-      if (!packs.has(key)) packs.set(key, []);
-      packs.get(key).push(e);
+      let list = packs.get(key);
+      if (!list) {
+        list = [];
+        packs.set(key, list);
+      }
+      list.push(e);
     }
+    if (!packs) return;
     for (const pack of packs.values()) {
       const n = pack.length, { arms } = RINGS[pack[0].ring], arm = Math.floor(pack[0].slot), most = CLOSE_MOST * h;
       pack.sort((a, b) => a.slot - b.slot);
-      const lead = pack.reduce((sum, e, k) => sum + e.slot - k / n, 0) / n;
-      pack.forEach((e, k) => {
+      let sum = 0;
+      for (let k = 0; k < n; k++) sum += pack[k].slot - k / n;
+      const lead = sum / n;
+      for (let k = 0; k < n; k++) {
+        const e = pack[k];
         const want = arms ? arm + (n > 1 ? (0.999 * k) / (n - 1) : 0.5) : lead + k / n;
         e.slot += this._clamp((want - e.slot) * CLOSE_RATE * h, -most, most);
-      });
+      }
     }
   },
   _breakArm(leader) {

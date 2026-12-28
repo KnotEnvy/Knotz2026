@@ -130,24 +130,24 @@ export const core = {
   update(dt, input = {}) {
     dt = this._clamp(Number.isFinite(dt) ? dt : 0, 0, 0.08);
     this.events = [];
-    const pressed = k => !!input[k] && !this._last[k];
-    if (['title', 'gameover', 'victory'].includes(this.mode)) {
-      if (pressed('start') || pressed('fire')) this._start();
+    const last = this._last, mode = this.mode;
+    if (mode === 'title' || mode === 'gameover' || mode === 'victory') {
+      if ((input.start && !last.start) || (input.fire && !last.fire)) this._start();
       this._last = { ...input };
       return;
     }
-    if (pressed('pause')) {
-      this.mode = this.mode === 'paused' ? 'playing' : 'paused';
+    if (input.pause && !last.pause) {
+      this.mode = mode === 'paused' ? 'playing' : 'paused';
       this._event('pause', this.player.x, this.player.y);
     }
     if (this.mode !== 'playing') {
       this._last = { ...input };
       return;
     }
-    if (this._onDeck()) this._watchDeck(input, this._last);
+    if (this._onDeck()) this._watchDeck(input, last);
     else {
-      if (pressed('bomb')) this._bomb();
-      if (pressed('roll')) this._rollWanted = ROLL_BUFFER;
+      if (input.bomb && !last.bomb) this._bomb();
+      if (input.roll && !last.roll) this._rollWanted = ROLL_BUFFER;
     }
     this._last = { ...input };
     this._acc = Math.min(0.16, this._acc + dt);
@@ -242,10 +242,13 @@ export const core = {
     return event;
   },
   _eventCoalesced(type, x, y, value) {
-    const existing = this.events.find(event => event.type === type && event.value === value);
-    if (existing) {
-      existing.count = (existing.count || 1) + 1;
-      return existing;
+    const events = this.events;
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i];
+      if (event.type === type && event.value === value) {
+        event.count = (event.count || 1) + 1;
+        return event;
+      }
     }
     return Object.assign(this._event(type, x, y, value), { count: 1 });
   },

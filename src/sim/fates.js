@@ -26,6 +26,8 @@ const KNOCK = 340, SHOVE = 56, ARMED = 0.2, ALOFT = 0.72, REACH = 0.5;
 const NEAR = 90, HURRY = 3, AIRLESS = 6, DRIFTS = 2;
 const WRECKS = 14, WRECK_POWER = 0.8, WRECK_BONUS = 200, WRECK_CHAIN = 0.2, GENERATIONS = 2;
 const SURFACE = new Set(['turret', 'fireboat', 'periscope', 'hull', 'mine']);
+const WRECK_SNAP = [];
+const WRECK_LIVE = [];
 
 const lot = (id, salt) => {
   let n = Math.imul(id + salt * 977, 0x9e3779b1);
@@ -93,23 +95,32 @@ export const fates = {
     return told;
   },
   _updateWrecks(h) {
-    if (!this.wrecks.length) return;
+    const wrecks = this.wrecks;
+    if (!wrecks.length) return;
     const rest = SCROLL_RATE(this.stage), p = this.player;
-    for (const w of [...this.wrecks]) {
-      const ease = Math.min(1, w.settle * h);
-      w.age += h * (Math.abs(w.x - p.x) < NEAR && Math.abs(w.y - p.y) < NEAR ? HURRY : 1);
-      w.vx -= w.vx * ease;
-      w.vy += (rest - w.vy) * ease;
-      w.x += w.vx * h;
-      w.y += w.vy * h;
-      if (w.strikes > 0 && w.age > ARMED && w.age < w.life * ALOFT) this._wreckStrikes(w, false);
-    }
-    const live = this.wrecks;
-    this.wrecks = [];
-    for (const w of live) {
-      if (w.spent) continue;
-      if (w.age < w.life && w.y < 960 && w.x > -60 && w.x < 600) this.wrecks.push(w);
-      else this._wreckDown(w, false);
+    for (let i = 0; i < wrecks.length; i++) WRECK_SNAP.push(wrecks[i]);
+    try {
+      for (let i = 0; i < WRECK_SNAP.length; i++) {
+        const w = WRECK_SNAP[i];
+        const ease = Math.min(1, w.settle * h);
+        w.age += h * (Math.abs(w.x - p.x) < NEAR && Math.abs(w.y - p.y) < NEAR ? HURRY : 1);
+        w.vx -= w.vx * ease;
+        w.vy += (rest - w.vy) * ease;
+        w.x += w.vx * h;
+        w.y += w.vy * h;
+        if (w.strikes > 0 && w.age > ARMED && w.age < w.life * ALOFT) this._wreckStrikes(w, false);
+      }
+      for (let i = 0; i < wrecks.length; i++) WRECK_LIVE.push(wrecks[i]);
+      wrecks.length = 0;
+      for (let i = 0; i < WRECK_LIVE.length; i++) {
+        const w = WRECK_LIVE[i];
+        if (w.spent) continue;
+        if (w.age < w.life && w.y < 960 && w.x > -60 && w.x < 600) wrecks.push(w);
+        else this._wreckDown(w, false);
+      }
+    } finally {
+      WRECK_SNAP.length = 0;
+      WRECK_LIVE.length = 0;
     }
   },
   _wreckStrikes(w, landing) {

@@ -5,31 +5,35 @@ const WAKE_REACH = 46, TURNED_DAMAGE = 14;
 const GRAZE_REACH = 24, GRAZE_WAKE = 0.045, GRAZE_WAKE_CLOSE = 0.05, GRAZE_POINTS = 25, GRAZE_DARING = 3;
 const FLAK_SCREEN_TIME = 0.3, FLAK_CHAIN = 0.02, GHOST_CHAIN = 0.05;
 const TORPEDO_BOW = 12, TORPEDO_FILL = 3, BOW_WAKE = 0.005;
-const SHARD_CELL = 24, SMASHING = 2, COLUMNS = Array.from({ length: 25 }, () => []);
+const SHARD_CELL = 24, SMASHING = 2, COLUMNS = Array.from({ length: 25 }, () => []), DIRTY_COLS = [];
+const TALLY = { reflected: 0, eaten: 0 };
 
 export const defence = {
   _alongside(dy, long = this.player.long) {
     return dy - this._clamp(dy, -long, long);
   },
   _meetBullets() {
-    const p = this.player, tally = { reflected: 0, eaten: 0 };
-    for (const b of this.bullets) {
+    const p = this.player, bullets = this.bullets;
+    if (!bullets.length) return;
+    TALLY.reflected = TALLY.eaten = 0;
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i];
       if (b.dead) continue;
       const dx = b.x - p.x, dy = this._alongside(b.y - p.y), d2 = dx * dx + dy * dy;
       if (p.roll > 0 && p.rollCharged && d2 < (WAKE_REACH + b.r) ** 2) {
         this._convert(b);
         continue;
       }
-      if (b.kind !== 'void' && this._ward(b, d2, tally)) continue;
+      if (b.kind !== 'void' && this._ward(b, d2, TALLY)) continue;
       const reach = p.r + b.r * 0.68;
       if (d2 < reach * reach && p.invuln <= 0) {
         b.dead = true;
-        this._reportWards(tally);
+        this._reportWards(TALLY);
         this._hurtPlayer(b.x, b.y);
         if (this.mode === 'gameover') return;
       } else if (!b.grazed && d2 < (p.r + b.r + GRAZE_REACH) ** 2) this._brush(b, 1 - Math.max(0, Math.sqrt(d2) - reach) / GRAZE_REACH);
     }
-    this._reportWards(tally);
+    this._reportWards(TALLY);
   },
   _convert(b) {
     const p = this.player, points = Math.round(180 * this.combo);
@@ -38,7 +42,13 @@ export const defence = {
     p.wake = Math.min(1, p.wake + 0.025);
     this._returnFire(b, TURNED_DAMAGE + p.level * 0.5);
     this.stats.conversions++;
-    const event = this.events.find(o => o.type === 'wakeConvert');
+    let event = null;
+    for (let i = 0; i < this.events.length; i++) {
+      if (this.events[i].type === 'wakeConvert') {
+        event = this.events[i];
+        break;
+      }
+    }
     if (event) {
       event.value++;
       event.points += points;
@@ -53,7 +63,9 @@ export const defence = {
       tally.reflected++;
       return true;
     }
-    for (const o of p.orbitals) {
+    const orbitals = p.orbitals;
+    for (let i = 0; i < orbitals.length; i++) {
+      const o = orbitals[i];
       if (o.cool > 0) continue;
       const ox = b.x - o.x, oy = b.y - o.y;
       if (ox * ox + oy * oy >= (9 + b.r) ** 2) continue;
@@ -65,11 +77,18 @@ export const defence = {
     return false;
   },
   _ghostsTake(bar) {
-    const p = this.player, ready = p.orbitals.filter(o => o.cool <= 0);
-    if (!ready.length) return false;
-    for (const o of ready) o.cool = GHOST_REST * this._orbitalHaste();
+    const p = this.player, orbitals = p.orbitals, cool = GHOST_REST * this._orbitalHaste();
+    let count = 0;
+    for (let i = 0; i < orbitals.length; i++) {
+      const o = orbitals[i];
+      if (o.cool <= 0) {
+        o.cool = cool;
+        count++;
+      }
+    }
+    if (!count) return false;
     bar.state = 'off';
-    this._event('orbitalEat', p.x, p.y, ready.length);
+    this._event('orbitalEat', p.x, p.y, count);
     return true;
   },
   _reportWards(tally) {
@@ -112,16 +131,20 @@ export const defence = {
     this._shot({ x: b.x, y: b.y, vx: Math.cos(angle) * 760, vy: Math.sin(angle) * 760, r: 4, damage, kind: 'reflect', age: 0 });
   },
   _flakScreen() {
+    const bullets = this.bullets, shots = this.shots;
+    if (!bullets.length || !shots.length) return;
     let eaten = 0, first = null;
-    const bullets = this.bullets;
-    for (const shot of this.shots) {
+    for (let si = 0; si < shots.length; si++) {
+      const shot = shots[si];
       if (shot.dead || shot.kind !== 'flak' || shot.age > FLAK_SCREEN_TIME) continue;
       const sx = shot.x, sy = shot.y, sr = shot.r;
-      for (const b of bullets) {
+      for (let bi = 0; bi < bullets.length; bi++) {
+        const b = bullets[bi];
         if (b.dead || b.kind === 'void') continue;
-        const dx = b.x - sx, r = sr + b.r;
+        const r = sr + b.r, dx = b.x - sx;
         if (dx > r || dx < -r) continue;
         const dy = b.y - sy;
+        if (dy > r || dy < -r) continue;
         if (dx * dx + dy * dy < r * r) {
           b.dead = true;
           if (--shot.eats <= 0) shot.dead = true;
@@ -135,47 +158,69 @@ export const defence = {
     this._screened(eaten, first);
   },
   _torpedoBow() {
+    const bullets = this.bullets, shots = this.shots;
+    if (!bullets.length || !shots.length) return;
     let eaten = 0, first = null;
-    for (const shot of this.shots) {
-      if (shot.dead || shot.kind !== 'torpedo') continue;
-      for (const b of this.bullets) {
-        if ((shot.eaten || 0) >= TORPEDO_FILL) break;
-        if (b.dead || b.kind === 'void' || (b.x - shot.x) ** 2 + (b.y - shot.y) ** 2 >= (TORPEDO_BOW + b.r) ** 2) continue;
+    for (let si = 0; si < shots.length; si++) {
+      const shot = shots[si];
+      if (shot.dead || shot.kind !== 'torpedo' || (shot.eaten || 0) >= TORPEDO_FILL) continue;
+      const sx = shot.x, sy = shot.y;
+      let count = shot.eaten || 0;
+      for (let bi = 0; bi < bullets.length; bi++) {
+        const b = bullets[bi];
+        if (b.dead || b.kind === 'void') continue;
+        const r = TORPEDO_BOW + b.r, dx = b.x - sx;
+        if (dx > r || dx < -r) continue;
+        const dy = b.y - sy;
+        if (dy > r || dy < -r) continue;
+        if (dx * dx + dy * dy >= r * r) continue;
         b.dead = true;
-        shot.eaten = (shot.eaten || 0) + 1;
+        count++;
         first ||= b;
         eaten++;
+        if (count >= TORPEDO_FILL) break;
       }
+      if (count !== (shot.eaten || 0)) shot.eaten = count;
     }
     if (eaten) this._chargeWake(BOW_WAKE * eaten);
     this._screened(eaten, first);
   },
   _screened(eaten, first) {
     if (!eaten) return;
-    const existing = this.events.find(event => event.type === 'flakEat');
-    if (existing) existing.value += eaten;
-    else this._event('flakEat', first.x, first.y, eaten);
+    for (let i = 0; i < this.events.length; i++) {
+      if (this.events[i].type === 'flakEat') {
+        this.events[i].value += eaten;
+        return;
+      }
+    }
+    this._event('flakEat', first.x, first.y, eaten);
   },
   _breakFragile() {
+    const bullets = this.bullets, shots = this.shots;
+    if (!bullets.length || !shots.length) return;
     let any = false;
-    for (const list of COLUMNS) list.length = 0;
-    for (const b of this.bullets) {
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i];
       if (b.dead || !b.fragile) continue;
       const c = Math.floor(b.x / SHARD_CELL);
       if (c < -1 || c > 23) continue;
-      COLUMNS[c + 1].push(b);
+      const col = COLUMNS[c + 1];
+      if (!col.length) DIRTY_COLS.push(col);
+      col.push(b);
       any = true;
     }
     if (!any) return;
     let broke = 0;
-    for (const shot of this.shots) {
+    for (let si = 0; si < shots.length; si++) {
+      const shot = shots[si];
       if (shot.dead) continue;
       const c = Math.floor(shot.x / SHARD_CELL) + 1, reach = shot.hitR || shot.r;
       let spent = false;
       for (let k = c - 1; k <= c + 1 && !spent; k++) {
         const list = COLUMNS[k];
-        if (!list?.length) continue;
-        for (const b of list) {
+        if (!list || !list.length) continue;
+        for (let bi = 0; bi < list.length; bi++) {
+          const b = list[bi];
           if (b.dead) continue;
           const dx = b.x - shot.x, dy = b.y - shot.y, r = reach + b.r;
           if (dx * dx + dy * dy >= r * r) continue;
@@ -189,6 +234,8 @@ export const defence = {
         }
       }
     }
+    for (let i = 0; i < DIRTY_COLS.length; i++) DIRTY_COLS[i].length = 0;
+    DIRTY_COLS.length = 0;
     if (!broke) return;
     this._shardBroken += broke;
     this._awardScore(10 * broke);
