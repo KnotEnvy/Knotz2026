@@ -1,47 +1,79 @@
 const table = moves => (c, e) => {
   for (const [name, extra] of moves[e.value] ?? moves.other) c.play(name, { x: e.x, ...extra });
 };
-const THROWN = { sandbag: ['fall.heavy'], scope: ['fall.metal', { rate: 1.3 }], stove: ['fall.heavy', { rate: 0.75, gain: 2 }], chair: ['fall.wood'], trousers: ['flyby.light', { rate: 1.6, gain: -7 }] };
+const BREATH = 2.6, SWELLS = 0.55, FRESH = 0.3, SEEN = [-20, 760], ROW = 1.12, STAIR = 0.055, AFTER = 0.34, FLING = 0.12;
+const THROWN = {
+  sandbag: ['fall.heavy', { rate: 0.9 }],
+  scope: ['fall.metal', { rate: 1.3, gain: 2 }],
+  stove: ['balloonist.stove'],
+  chair: ['fall.wood', { gain: 3 }],
+  trousers: ['balloonist.trousers'],
+};
 
 export const CAST_CUES = {
   postman: table({
-    sack: [['drop', { rate: 0.8 }], ['fall.wood', { gain: 2 }]],
-    bump: [['plate.hit', { rate: 1.3 }]],
-    other: [['drop', { rate: 0.8 }], ['flyby.light', { rate: 1.35, delay: 0.1 }]],
+    bump: [['postman.horn', { rate: 1.1 }]],
+    sack: [['postman.sack'], ['postman.horn', { delay: AFTER }]],
+    away: [['postman.sack'], ['postman.horn', { delay: AFTER, rate: 1.14 }], ['flyby.light', { delay: 0.1, rate: 1.3, gain: 2 }]],
+    other: [['postman.horn']],
   }),
   crane: (c, e) => {
-    if (e.value === 'twang') c.play('intercept', { x: e.x, gain: -9, rate: 1.5 });
-    else if (e.value === 'heave') c.play('plate.hit', { x: e.x, rate: 0.5 });
-    else if (e.value === 'drop') c.play('plate.crack', { x: e.x, rate: 0.7 });
-    else if (e.value === 'splash') {
-      c.play('water.large', { x: e.x, rate: 0.75, gain: 3 });
-      if (e.crushed) c.play('boom.large', { x: e.x, gain: -2 });
-    } else c.play('fall.metal', { x: e.x, rate: 0.6, gain: 3 });
+    const { x, value } = e;
+    if (value === 'twang') c.play('crane.twang', { x, gain: -5 * c.tire('twang', 0.2, 1.5) });
+    else if (value === 'drop') c.play('crane.snap', { x });
+    else if (value !== 'splash') c.play('crane.winch', { x, rate: value === 'heave' ? 1 : 0.88, gain: value === 'heave' ? 0 : -3 });
+    else {
+      c.play('crane.box', { x });
+      c.play('water.large', { x, rate: 0.72, gain: 3 });
+      if (e.crushed) c.play('boom.large', { x, gain: -2 });
+      c.later(0.8, 'fate.sink', { x, gain: -2 });
+    }
   },
-  sleeper: table({
-    yawn: [['flyby.light', { rate: 0.7, gain: -7 }]],
-    tumble: [],
-    bump: [['plate.hit', { rate: 1.5, gain: -5 }]],
-    glare: [['fuse', { rate: 1.5, gain: -6 }]],
-    other: [['convert', { rate: 0.6 }]],
-  }),
-  tug: table({
-    jump: [['water.small', { delay: 0.8 }]],
-    panic: [['alert.dive', { rate: 1.9 }]],
-    other: [['alert.dive', { rate: 1.5, gain: 2 }]],
-  }),
-  duckling: table({ other: [['water.small', { rate: 0.9 }]] }),
+  sleeper: (c, e) => {
+    const { x, value } = e;
+    if (value === 'yawn') {
+      c.stirred = c.now - (c.stirredAt ?? -9) < ROW ? c.stirred + 1 : 0;
+      c.stirredAt = c.now;
+      c.play('sleeper.yawn', { x, rate: 0.86 + STAIR * c.stirred });
+    } else if (value === 'bump') c.play('sleeper.bonk', { x });
+    else if (value === 'glare') c.play('sleeper.bonk', { x, gain: -7, rate: 1.7 });
+    else if (value === 'lull') c.play('sleeper.settle', { x });
+  },
+  tug: table({ run: [['tug.toots', { rate: 0.94 }]], panic: [['tug.toots']], jump: [['tug.toots', { rate: 1.12, gain: -3 }], ['water.small', { delay: 0.8, gain: 3 }]], other: [['tug.whistle']] }),
+  duckling: (c, e) => c.play('duckling.squeak', { x: e.x, rate: 0.94 + 0.07 * (e.rank ?? 0) }),
   balloonist: (c, e) => {
-    const [name, extra] = THROWN[e.value] ?? ['flyby.light', { rate: e.value === 'down' ? 0.6 : 0.8, gain: -3 }];
-    c.play(name, { x: e.x, ...extra });
-    if (THROWN[e.value]) c.play('flyby.light', { x: e.x, rate: 0.75, gain: -8, delay: 0.12 });
+    const { x, value } = e, thrown = THROWN[value];
+    if (value === 'down') c.play('balloonist.burst', { x });
+    else c.play('balloonist.heave', { x, ...(thrown ? {} : { rate: 1.22, gain: -3 }) });
+    if (thrown) c.play(thrown[0], { x, delay: FLING, ...thrown[1] });
   },
   copycat: table({
-    glance: [['reflect', { gain: -9, rate: 1.4 }]],
+    glance: [['copycat.ping']],
     fire: [['shot.fan', { gain: -4, rate: 1.2 }]],
-    try: [['roll', { rate: 1.3, gain: -2 }]],
-    dizzy: [['roll', { rate: 0.6, gain: 2 }]],
-    unmask: [['plate.break', {}]],
-    other: [['flyby.light', { rate: 1.3 }]],
+    try: [['copycat.wobble']],
+    dizzy: [['copycat.dizzy']],
+    leave: [['flyby.light', { rate: 1.5 }]],
+    unmask: [['copycat.shell']],
+    other: [['copycat.ping']],
   }),
 };
+
+export class Snores {
+  constructor(sounds) {
+    this.sounds = sounds;
+    this.turn = -1;
+    this.voice = null;
+  }
+  watch(game, s, t) {
+    const sleeper = s.stage === 3 && game.enemies.find(e => e.snores && e.asleep && !e.dead && e.y > SEEN[0] && e.y < SEEN[1]);
+    if (!sleeper) {
+      this.sounds.voices.stop(this.voice, t, 0.03);
+      this.voice = null;
+      this.turn = -1;
+      return;
+    }
+    const breath = (sleeper.age - SWELLS) / BREATH, turn = Math.floor(breath);
+    if (turn > this.turn && (breath - turn) * BREATH < FRESH) this.voice = this.sounds.play('sleeper.snore', { x: sleeper.x });
+    this.turn = turn;
+  }
+}

@@ -218,8 +218,7 @@ test('sounds that repeat constantly have several takes and never play the same o
 
 const QUIET = new Set([
   'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
-  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter', 'wreckHit', 'wreckDown',
-  'deckReady', 'deckRun', 'deckAway',
+  'stationTurretDown', 'mirrorEscortDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
 ]);
 test('every event the game emits is voiced or deliberately silent', () => {
   const source = [
@@ -238,9 +237,10 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4 }[type],
+    if (type === 'wreckDown' || type === 'sleeper') continue;
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4, hunters: 4, crane: 2, sleeper: 3, tug: 4, duckling: 4, balloonist: 5, copycat: 6 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
-      game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
+      game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : /^deck/.test(type) ? 1 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
     await e.audio.settle();
     console.warn = (...a) => warnings.push(a.join(' '));
@@ -1161,6 +1161,208 @@ test('one engine sputters for every wingman with one hit left, and stops with th
   crew[0].hp = crew[1].hp = 3;
   e.step(game, 1);
   assert.equal(count('escort.mend'), 2, 'a crew rested between sectors says nothing');
+});
+
+const shotDown = (id, value, fate, life, extra) => ({ event: { type: 'explode', x: 270, y: 300, value, fate, wreck: id }, wreck: { id, type: value, fate, x: 270, y: 300, age: 0, life, ...extra } });
+test('a craft that falls is heard all the way and ends where it lands, whenever that is', async () => {
+  const ends = {};
+  for (const [stage, value, fate] of [[1, 'scout', 'clip'], [1, 'wing', 'burn'], [2, 'ace', 'glide'], [5, 'interceptor', 'knock'], [6, 'drone', 'tumble'], [1, 'bomber', 'founder']]) {
+    const e = await engine({ stage }), { event, wreck } = shotDown(9, value, fate, 1.2), game = field({ stage, scroll: 900, wrecks: [wreck] }), { heard, count } = listen(e), fall = stage === 6 ? 'escort.tumble' : 'fate.' + fate;
+    await e.audio.settle();
+    e.step(game);
+    send(e, game, event);
+    const [voice] = e.audio.voices.live.filter(v => v.name === fall);
+    assert.ok(voice && count(fall) === 1, fall);
+    for (let i = 0; i < 4; i++) {
+      wreck.age += 0.3;
+      wreck.x += 40;
+      e.step(game, 0.3);
+    }
+    assert.ok(voice.pan.pan.value > 0.2, 'it moves with the wreck');
+    assert.equal(count('fate.break'), value === 'bomber' ? 1 : 0);
+    const before = heard.length;
+    game.wrecks = [];
+    send(e, game, { type: 'wreckDown', x: 430, y: 380, value, wreck: 9, fate, early: false });
+    ends[value] = heard[before];
+    assert.equal(voice.stopped, stage < 6);
+    e.step(game, 1.2);
+    assert.deepEqual([count('fate.oil'), count('fate.sink')], value === 'bomber' ? [1, 1] : [0, 0]);
+    const last = heard.length;
+    send(e, game, { type: 'wreckDown', x: 430, y: 380, value, wreck: 8, fate, early: false });
+    assert.equal(heard.length, last, 'a wreck nobody saw fall makes no sound');
+  }
+  assert.deepEqual(ends, { scout: 'water.small', wing: 'water.small', ace: 'fate.skip', interceptor: 'fate.below', drone: undefined, bomber: 'water.large' });
+});
+
+test('a sky full of wrecks never becomes a choir, and the plain burst stays what it was', async () => {
+  const e = await engine(), game = field({ wrecks: [] }), whines = () => e.audio.voices.live.filter(v => /^fate/.test(v.name) && !v.stopped).length;
+  let most = 0;
+  for (let id = 1; id < 60; id++) {
+    const { event, wreck } = shotDown(id, 'scout', id % 2 ? 'clip' : 'burn', 1.3);
+    for (const w of game.wrecks) w.age += 0.15;
+    game.wrecks = [...game.wrecks.filter(w => w.age < w.life), wreck];
+    send(e, game, event);
+    e.step(game, 0.15);
+    most = Math.max(most, whines());
+  }
+  assert.ok(most >= 2 && most <= 4, String(most));
+  game.wrecks = [];
+  e.step(game, 0.5);
+  assert.equal(whines(), 0, 'nothing whines on without its wreck');
+  const { count } = listen(e);
+  send(e, game, { type: 'explode', x: 270, y: 300, value: 'scout', fate: 'burst', wreck: 0 });
+  assert.equal(count('boom.small'), 1);
+  assert.equal(whines(), 0);
+});
+
+test('a gunboat, a satellite and the crane ship go down in their own time, and a restart forgets them', async () => {
+  const e = await engine(), game = field(), { heard, count } = listen(e);
+  send(e, game, { type: 'explode', x: 270, y: 300, value: 'turret', fate: 'founder' });
+  e.step(game, 1);
+  assert.equal(count('fate.sink'), 0);
+  e.step(game, 1.5);
+  assert.deepEqual([count('fate.sink'), count('water.small')], [1, 3]);
+  send(e, game, { type: 'satelliteDown', x: 270, y: 300 });
+  assert.deepEqual([count('fate.fold'), count('boom.large')], [1, 0]);
+  e.step(game, 0.5);
+  assert.equal(count('boom.large'), 1);
+  send(e, game, { type: 'explode', x: 270, y: 300, value: 'mini', fate: 'founder' });
+  game.time = 0;
+  e.step(game, 0.1);
+  const before = heard.length;
+  e.step(game, 4);
+  assert.deepEqual(heard.slice(before), []);
+});
+
+test('a take-off roars down the deck, lets go early when the pilot does, and only then says where we are', async () => {
+  const e = await engine(), game = field({ stageTime: -4, deck: {}, _onDeck: () => game.stageTime < -1.8 }), { count } = listen(e), roar = () => e.audio.voices.live.find(v => v.name === 'deck.run');
+  e.step(game);
+  await e.audio.settle();
+  assert.ok(e.audio.bank.ready.has('sfx-deck') && e.audio.bank.ready.has('sfx-deck-wide'));
+  send(e, game, { type: 'deckReady', x: 270, y: 624 });
+  e.step(game, 0.5);
+  send(e, game, { type: 'deckRun', x: 270, y: 624 });
+  e.step(game, 0.3);
+  assert.equal(roar().stopped, false);
+  assert.equal(count('place.1'), 0);
+  game.stageTime = -1.8;
+  send(e, game, { type: 'deckAway', x: 270, y: 560 });
+  assert.equal(roar()?.stopped ?? true, true);
+  e.step(game, 1);
+  assert.deepEqual(['deck.ready', 'deck.run', 'deck.away', 'place.1'].map(count), [1, 1, 1, 1]);
+  await e.run(Object.assign(game, { stageTime: 12, deck: null }), 1);
+  assert.ok(!e.audio.bank.ready.has('sfx-deck-wide'), 'and the deck is let go');
+});
+
+test('the hunters call, crackle before each volley, and are taken by lightning half a second after they are seized', async () => {
+  const e = await engine({ stage: 5 }), hunter = { type: 'hunter', id: 4, x: 100, y: 200, state: 'circle', age: 1, fireAt: 2 }, game = field({ stage: 5, dread: { age: 20, struck: true }, enemies: [hunter] }), { heard, count } = listen(e);
+  e.step(game);
+  await e.audio.settle();
+  send(e, game, { type: 'hunters', x: 270, y: 874, value: 'call' });
+  assert.equal(count('hunter.call'), 1);
+  assert.equal(count('hunter.charge'), 0);
+  for (const fireAt of [2, 3.7]) {
+    hunter.age = fireAt - 0.3;
+    hunter.fireAt = fireAt;
+    e.step(game, 0.25);
+  }
+  assert.equal(count('hunter.charge'), 2, 'once for each volley');
+  game.enemies = [];
+  send(e, game, { type: 'explode', x: 100, y: 200, value: 'hunter', fate: 'burst' });
+  assert.deepEqual([count('hunter.charge'), count('power.strike'), count('boom.small')], [3, 0, 0]);
+  e.step(game, 0.7);
+  assert.deepEqual([count('power.strike'), count('hunter.fall')], [1, 1]);
+  send(e, game, { type: 'hunters', x: 60, y: 0, value: 'home' });
+  assert.equal(heard.at(-1), 'hunter.home');
+});
+
+test('each of the six characters has a voice of its own', async () => {
+  const says = {
+    1: [['postman', 'sack', 'postman.sack', 'postman.horn'], ['postman', 'bump', 'postman.horn']],
+    2: [['crane', 'heave', 'crane.winch'], ['crane', 'twang', 'crane.twang'], ['crane', 'drop', 'crane.snap'], ['crane', 'splash', 'crane.box', 'water.large']],
+    3: [['sleeper', 'yawn', 'sleeper.yawn'], ['sleeper', 'bump', 'sleeper.bonk'], ['sleeper', 'lull', 'sleeper.settle']],
+    4: [['tug', 'toot', 'tug.whistle'], ['tug', 'panic', 'tug.toots'], ['duckling', 'pop', 'duckling.squeak']],
+    5: [['balloonist', 'point', 'balloonist.heave'], ['balloonist', 'stove', 'balloonist.heave', 'balloonist.stove'], ['balloonist', 'trousers', 'balloonist.heave', 'balloonist.trousers'], ['balloonist', 'down', 'balloonist.burst']],
+    6: [['copycat', 'glance', 'copycat.ping'], ['copycat', 'try', 'copycat.wobble'], ['copycat', 'dizzy', 'copycat.dizzy'], ['copycat', 'unmask', 'copycat.shell']],
+  };
+  for (const [stage, lines] of Object.entries(says)) {
+    const e = await engine({ stage: Number(stage) }), game = field({ stage: Number(stage), stageTime: 53 });
+    e.step(game);
+    await e.audio.settle();
+    for (const [type, value, ...cues] of lines) {
+      const { heard } = listen(e);
+      send(e, game, { type, value, x: 200, y: 300, rank: 1 });
+      assert.deepEqual(heard, cues, type + ' ' + value);
+      e.step(game, 2);
+    }
+  }
+  const e = await engine({ stage: 3 }), bat = { type: 'sleeper', snores: true, asleep: true, age: 0, x: 200, y: 300 }, game = field({ stage: 3, enemies: [bat] }), { count } = listen(e);
+  await e.audio.settle();
+  for (; bat.age < 3.5; bat.age += 0.1) e.step(game, 0.1);
+  assert.equal(count('sleeper.snore'), 2, 'one snore to each bubble');
+  bat.asleep = false;
+  e.step(game, 3);
+  assert.equal(count('sleeper.snore'), 2, 'nobody snores awake');
+  assert.ok(!e.audio.voices.live.some(v => v.name === 'sleeper.snore' && !v.stopped));
+});
+
+test('a hurt hull spits sparks now and then, more often the worse it is', async () => {
+  const sparks = async hp => {
+    const e = await engine(), game = field({ player: player({ hp }) }), { count } = listen(e);
+    e.step(game, 40);
+    return count('hull.spark');
+  };
+  const [well, hurt, last] = [await sparks(4), await sparks(2), await sparks(1)];
+  assert.equal(well, 0);
+  assert.ok(hurt >= 5 && last > 1.5 * hurt && last < 40, [hurt, last].join());
+});
+
+test('the ringer answers the warning once, and the people below cheer when the flagship is down', async () => {
+  const e = await engine({ stage: 3 }), game = field({ stage: 3, time: 50, stageTime: 50 }), { count } = listen(e);
+  await e.run(game, 9.5);
+  assert.equal(count('folk.bell'), 5);
+  game.stageTime = 80;
+  game._transition = 7;
+  send(e, game, { type: 'bossDown', x: 270, y: 150, value: 3 });
+  e.step(game, 3);
+  assert.equal(count('folk.cheer'), 0);
+  e.step(game, 1);
+  assert.equal(count('folk.cheer'), 1);
+});
+
+test('ALBATROSS drones on six engines, one voice fewer for each she loses, and leaves a quiet when she is gone', async () => {
+  const e = await engine(), parts = [-120, -82, -44, 44, 82, 120].map((ox, slot) => ({ kind: 'engine', ox, id: 20 + slot, lost: 0 })), giant = { type: 'giant', id: 9, x: 405, y: 1060, age: 0, since: 0, state: 'shadow', parts },
+    game = field({ enemies: [giant] }), { heard, count } = listen(e), engines = () => e.audio.voices.live.filter(v => v.name === 'giant.engine' && !v.stopped), loud = () => engines()[0].level.gain.value;
+  send(e, game, { type: 'giantShadow', x: 405, y: 900, value: 1 });
+  assert.deepEqual([count('giant.loom'), engines().length], [1, 6]);
+  assert.equal(new Set(engines().map(v => v.source.playbackRate.value)).size, 6, 'no two turn alike');
+  const far = loud();
+  for (let i = 0; i < 30; i++) {
+    Object.assign(giant, { age: 2 + i / 10, state: 'pass', y: 1060 - 12 * i });
+    e.step(game, 0.1);
+  }
+  assert.ok(loud() > 5 * far, 'she swells as she comes');
+  assert.ok(count('near.startle') > 0);
+  parts[1].lost = 5;
+  send(e, game, { type: 'giantHurt', x: 330, y: 400, value: 'engine', slot: 1, left: 9 });
+  assert.deepEqual([engines().length, count('giant.seize')], [5, 1]);
+  game.mode = 'paused';
+  e.audio.setScreen('pause');
+  e.step(game);
+  assert.equal(engines().length, 0);
+  game.mode = 'playing';
+  e.audio.setScreen('play');
+  e.step(game);
+  assert.equal(engines().length, 5, 'a pause does not kill her');
+  game.enemies = [];
+  send(e, game, { type: 'giantDown', x: 405, y: 220, value: 6.1, side: 1, roll: -1 });
+  assert.equal(engines().length, 0);
+  for (const [value, lasts] of [['dip', 1.1], ['break', 0.9], ['float', 1.3], ['sink', 3]]) {
+    send(e, game, { type: 'giantFall', x: 400, y: 300, value });
+    e.step(game, lasts);
+  }
+  assert.deepEqual(['tear', 'wall', 'snap', 'rear', 'bubble'].map(name => count('giant.' + name)), [1, 1, 1, 1, 1]);
+  assert.equal(heard.at(-1), 'giant.bubble');
 });
 
 test('a wingman that goes down whines to where it lands: water, land, cloud or nothing', async () => {

@@ -1,12 +1,15 @@
 import { SECTORS as BOOK, STAGES } from '../campaign.js';
 import { CAST_CUES } from './cast.js';
-import { collapse } from './downfall.js';
+import { CHEERS, collapse } from './downfall.js';
+import { CRAFT } from './passes.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 import { SALUTE, inKey } from './wings.js';
 
-const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
-  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'giantPart', 'tug', 'balloonist', 'copycat']);
+const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
+  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'tug', 'balloonist', 'copycat']);
+const GUN_RATES = { bay: 0.68, nose: 0.8, back: 0.9, waist: 1.08, tail: 1.25 };
+const LIDS = new Set(['hullTurret', 'tailGunner', 'foundryBay', 'stationTurret']);
 const SINKS = new Set(['turret', 'fireboat', 'periscope', 'tug']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -8, rate: 0.72 } };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
@@ -29,17 +32,26 @@ function remains(c, e, stage, size) {
   else c.play(SINKS.has(e.value) ? 'water.small' : 'fall.heavy', { x, delay: 0.32 });
 }
 function explode(c, e, g) {
-  if (e.value === 'boss' || e.value === 'giant') return;
+  if (e.value === 'boss' || e.value === 'giant' || e.value === 'giantPart') return;
+  if (e.value === 'hunter') return c.power.seize(e);
   const middle = e.value === 'mini' && MIDBOSS[g.stage];
   if (middle) {
     c.play('boom.huge', { x: e.x, gain: -2 });
     c.play(middle + '.down', { x: e.x });
+    c.wrecks.guest(e, g.stage);
+    return;
+  }
+  if (c.wrecks.takes(e)) {
+    c.wrecks.doom(e, g.stage);
+    if (!e.wreck) remains(c, e, g.stage, 'small');
     return;
   }
   const size = HUGE.has(e.value) ? 'huge' : LARGE.has(e.value) ? 'large' : MEDIUM.has(e.value) ? 'medium' : 'small';
   c.play('boom.' + size, { x: e.x, gain: size === 'small' && c.batch.booms > 3 ? -2.5 : 0 });
-  remains(c, e, g.stage, size);
-  if (SINKS.has(e.value)) quench(c, e);
+  if (e.value === 'turret') c.wrecks.boat(e);
+  else remains(c, e, g.stage, size);
+  if (LIDS.has(e.value)) c.wrecks.lid(e, g);
+  if (SINKS.has(e.value) && e.value !== 'turret') quench(c, e);
 }
 const FRESH = 0.7;
 const struck = (name, grip, every, first) => (c, e, g, t) => {
@@ -201,6 +213,7 @@ export const HANDLERS = {
     c.play('boom.boss', { x: e.x, ...SLAM[g.stage] });
     c.falling = collapse(e.x, g.stage);
     c.wings.salutes = g.time + SALUTE;
+    if (CHEERS[g.stage]) c.later(CHEERS[g.stage], 'folk.cheer', { x: 270 });
   },
   plateCrack: (c, e, g) => {
     const second = Number(e.value) > 1;
@@ -240,14 +253,23 @@ export const HANDLERS = {
   flightWiped: (c, e, g) => c.play('heron.wiped', { x: (e.x + 270) / 2, delay: 0.1, rate: inKey(g.stage) }),
   flightEscaped: (c, e, g) => c.play('heron.escaped', { x: e.x, gain: e.downed ? 0 : -5, rate: inKey(g.stage) }),
   surfRise: p('alert.surf'),
-  giantShadow: p('flyby.heavy', { rate: 0.6, gain: 2 }),
-  giantFire: p('shot.fan', { gain: -3 }),
-  giantHurt: (c, e) => c.play(e.value === 'hull' ? 'boom.large' : 'plate.hit', { x: e.x, rate: 0.8 }),
-  giantDown: p('boom.huge', { rate: 0.85 }),
-  giantFall: (c, e) => c.play(e.value === 'sink' ? 'hull.quench' : 'water.large', { x: e.x, rate: e.value === 'dip' ? 0.9 : 0.7 }),
-  giantGone: p('salvage.lost', { gain: -4 }),
-  hunters: (c, e) => c.play(e.value === 'call' ? 'power.again' : e.value === 'down' ? 'squadron' : 'salvage.lost', { x: e.x, rate: e.value === 'call' ? 0.7 : 1 }),
-  hunter: (c, e) => c.play('flyby.light', { x: e.x, rate: e.value === 'rise' ? 0.75 : 1 }),
+  deckReady: (c, e, g) => c.play('deck.ready', { x: e.x, rate: CRAFT[g.player?.shipId] }),
+  deckRun: (c, e, g) => {
+    c.run = c.play('deck.run', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
+    c.later(0.6, 'near.startle', { x: e.x, gain: 1 });
+  },
+  deckAway: (c, e, g, t) => {
+    c.voices.stop(c.run, t, 0.05);
+    c.play('deck.away', { x: e.x, rate: 0.5 + 0.5 * (CRAFT[g.player?.shipId] ?? 1) });
+  },
+  giantShadow: (c, e) => c.giant.comes(e),
+  giantFire: (c, e) => c.play('giant.fire', { x: e.x, rate: GUN_RATES[e.value], gain: -4 * c.tire('giant', 0.3, 2) }),
+  giantHurt: (c, e) => c.giant.hurt(e),
+  giantDown: (c, e) => c.giant.breaks(e),
+  giantFall: (c, e) => c.giant.falls(e),
+  giantGone: p('giant.loom', { offset: 2.9, edge: 0.5, gain: -9, rate: 1.15 }),
+  hunters: (c, e) => c.power.pack(e),
+  hunter: (c, e) => c.power.hunter(e),
   sluice: p('sluice', { x: 270 }),
   fuse: (c, e) => c.play('fuse', { sweep: [e.x, e.x + (e.dx || 0)].map(x => panOf(x)) }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),
@@ -255,9 +277,19 @@ export const HANDLERS = {
   hullDown: (c, e) => {
     c.play('boom.huge', { x: e.x });
     quench(c, e);
+    c.wrecks.hull(e);
   },
-  foundryDown: p('boom.huge'),
-  stationDown: p('boom.huge'),
+  foundryDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    c.later(1.75, 'fate.below', { x: e.x, gain: 5, rate: 0.58 });
+  },
+  stationDown: (c, e) => {
+    c.play('boom.huge', { x: e.x });
+    c.wrecks.station(e);
+  },
+  satelliteDown: (c, e) => c.wrecks.satellite(e),
+  wreckHit: (c, e) => c.wrecks.hit(e),
+  wreckDown: (c, e, g, t) => c.wrecks.down(e, g, t),
   scavengerSteal: p('salvage.lost'),
   scavengerEscape: p('salvage.lost'),
   scavengerDrop: p('drop'),

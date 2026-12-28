@@ -100,6 +100,7 @@ const DEATHS = {
   ),
 };
 const LAST_BLOW = { 1: 2.62, 2: 2.8, 3: 2.9, 4: 7.86, 5: 2.35, 6: 5 }, SETTLE = 0.6;
+export const CHEERS = { 1: 3.4, 2: 3.6, 3: 3.7, 4: 5.2, 5: 3.2 };
 export const collapse = (x, stage) => ({
   x,
   voices: [],

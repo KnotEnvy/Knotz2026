@@ -76,9 +76,10 @@ function takes() {
   }
   return banks;
 }
-const rateOf = bank => (bank.startsWith('ui') ? 32000 : bank.startsWith('field-') ? 16000 : 24000);
-const FINE = new Set(['gun-kestrel', 'gun-manta', 'boss', 'dread-wide', 'sovereign-wide', 'dropforge-wide', 'ui-wide']), BUSY = new Set(['combat', 'crown', 'wings']);
-const qualityOf = (bank, channels) => (bank === 'ui' ? 3 : bank.startsWith('field-') ? 7 : channels === 2 ? (FINE.has(bank) ? 6 : 7) : BUSY.has(bank) ? 6 : 5);
+const DULL = /^(field-|cast-|fates$|giant$)/;
+const rateOf = bank => (bank.startsWith('ui') ? 32000 : DULL.test(bank) ? 16000 : 24000);
+const FINE = new Set(['gun-kestrel', 'gun-manta', 'boss', 'dread-wide', 'sovereign-wide', 'dropforge-wide', 'ui-wide']), BUSY = /^(combat|crown|wings|giant|fates)$/, MURKY = /^(field-|cast-)/;
+const qualityOf = (bank, channels) => (bank === 'ui' ? 3 : MURKY.test(bank) ? 7 : channels === 2 ? (FINE.has(bank) ? 6 : 7) : BUSY.test(bank) ? 6 : 5);
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};

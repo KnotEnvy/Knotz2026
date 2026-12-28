@@ -8,7 +8,7 @@ const FALLS = 1.05, ADRIFT = 3.4, SINKS = 100, SLIDES = 92, UNDER = 940, BAILS =
 export const SALUTE = 1.1;
 const KEYS = [0, 0, 0, -1, 2, -3, 0];
 export const inKey = stage => 2 ** ((KEYS[stage] ?? 0) / 12);
-const ashore = ({ stage, scroll = 0 }, x, y) => stage <= SEAS && landAt(layout('world/sector' + stage), (scroll * PACE) / SCROLL_RATE(stage), x / 2, y / 2);
+export const ashore = ({ stage, scroll = 0 }, x, y) => stage <= SEAS && landAt(layout('world/sector' + stage), (scroll * PACE) / SCROLL_RATE(stage), x / 2, y / 2);
 
 export class Wings {
   constructor(sounds) {

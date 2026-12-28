@@ -44,6 +44,8 @@ async function record(
     full = 0,
     lapse = 0,
     crew = 0,
+    fells = null,
+    deck = false,
   },
 ) {
   const page = await blank();
@@ -90,6 +92,10 @@ async function record(
         game._syncArsenal();
       }
       if (o.crew) game._addEscorts(o.crew);
+      if (o.deck) {
+        game.stageTime = 0;
+        game.takeOff();
+      }
       let tx = 270, ty = 720, peak = 0;
       const bot = () => {
         const p = game.player;
@@ -137,6 +143,10 @@ async function record(
           stage = game.stage;
           if (card > 0) card--;
           else game.update(1 / 60, game.mode === 'playing' ? bot() : {});
+          if (o.fells && done >= o.fells[0] * 60 && Math.round(done - o.fells[0] * 60) % Math.round(o.fells[1] * 60) === 0) {
+            const next = game.enemies.filter(e => e.type === o.fells[2] && !e.dead).at(-1);
+            if (next) game._killEnemy(next);
+          }
           if (o.crew && done % 480 === 240) for (const mate of game.player.escortSlots) if (mate.hp < 3) mate.mend = 60;
           if (o.crew && done % 240 === 120) {
             const [mate] = game.player.escortSlots;
@@ -175,7 +185,7 @@ async function record(
       for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
     },
-    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew, fells, deck },
   );
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64');
@@ -192,6 +202,14 @@ async function record(
   return { ...result, samples: new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4) };
 }
 
+const CAST = {
+  postman: [{ from: 50, seconds: 12, level: 4, seed: 3 }, ['postman.']],
+  crane: [{ stage: 2, from: 26, seconds: 12, level: 4, seed: 3 }, ['crane.']],
+  sleepers: [{ stage: 3, from: 9, seconds: 14, level: 4, seed: 3 }, ['sleeper.']],
+  tug: [{ stage: 4, from: 45, seconds: 13, level: 6, seed: 3 }, ['tug.', 'duckling.']],
+  balloonist: [{ stage: 5, from: 27, seconds: 14, level: 6, seed: 3 }, ['balloonist.']],
+  copycat: [{ stage: 6, from: 82, seconds: 18, level: 6, seed: 3 }, ['copycat.']],
+};
 const LEGS = {
   'sector3-wraith': { stage: 3, ship: 'wraith', level: 5, seconds: 82, seed: 611 },
   'crown-kestrel': { drill: 3, level: 3, burst: [4, 2], seconds: 60, seed: 90 },
@@ -526,6 +544,14 @@ try {
         finds: ['pick.draw', 'pick.missed'],
         passes: ['pass.'],
         falls: ['fall.'],
+        'take-off': ['deck.'],
+        hunters: ['hunter.'],
+        ...Object.fromEntries(Object.entries(CAST).map(([who, [, cues]]) => [who, cues])),
+        'giant comes': ['giant.loom', 'giant.engine'],
+        'giant is hurt': ['giant.seize', 'giant.glass', 'giant.screw'],
+        'giant falls': ['giant.tear', 'giant.wall', 'giant.snap', 'giant.rear', 'giant.bubble'],
+        fates: ['fate.', 'wreck.hit'],
+        'fates in the cloud': ['fate.', 'wreck.hit'],
         'full power': ['power.dread', 'power.strike'],
         crawl: ['power.crawl'],
         breath: ['power.breath'],
@@ -535,6 +561,7 @@ try {
       };
     const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 24, full: 3, lapse: 99, seconds: 28, seed: 7 },
       guarded = { stage: 3, crew: 4, seconds: 48, level: 5, seed: 611 },
+      meeting = { from: 8, seconds: 28, level: 4, seed: 11, fells: [11, 1.1, 'giantPart'] },
       staged = {
         charge: LEGS['sector6-wraith'],
         aim: LEGS['sovereign-kestrel'],
@@ -543,6 +570,13 @@ try {
         dives: LEGS['sector5-kestrel'],
         behind: LEGS['sector5-kestrel'],
         herons: LEGS['sector4-manta'],
+        'take-off': { seconds: 8, deck: true },
+        ...Object.fromEntries(Object.entries(CAST).map(([who, [leg]]) => [who, leg])),
+        'giant comes': meeting,
+        'giant is hurt': meeting,
+        'giant falls': meeting,
+        fates: LEGS['sector3-wraith'],
+        'fates in the cloud': LEGS['sector5-kestrel'],
         knock: guarded,
         loss: guarded,
         mend: guarded,
@@ -556,6 +590,7 @@ try {
         furnace: second,
         'reactor open': second,
         'reactor break': second,
+        hunters: { ...charged, seconds: 32, fells: [23, 3, 'hunter'] },
         'full power': charged,
         crawl: charged,
         breath: charged,
@@ -582,8 +617,8 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(near|breath|smoke)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
-                /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
+                /^(near|breath|smoke|giant comes)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|fates.*|giant.*|take-off|hunters|postman|crane|sleepers|tug|balloonist|copycat|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(breath|deep guns|giant comes)$/.test(k) ? DEEP : BANDS,
               ),
             ];
           }),
@@ -599,6 +634,8 @@ try {
       medal: -3,
       drain: -8,
       falls: -8,
+      fates: -6,
+      'fates in the cloud': -8,
       crawl: -6,
       smoke: -14,
       mend: -3,

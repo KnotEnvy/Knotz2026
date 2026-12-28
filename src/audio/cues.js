@@ -1,4 +1,5 @@
 const heavy = { music: [-3.5, 0.3, 0.6], gun: [-4, 0.22], enemy: [-4, 0.2] };
+const burst = { gun: [-4, 0.22], enemy: [-4, 0.2] };
 const alarm = { music: [-3, 0.45, 0.4], melody: [-9, 0.6, 0.4], player: [-6, 0.4, 0.25], gun: [-6, 0.4], enemy: [-6, 0.4], combat: [-4, 0.35], ambience: [-6, 0.4] },
   locked = { music: [-1.5, 0.8, 0.3], melody: [-9, 0.85, 0.3], player: [-6, 0.8, 0.25], gun: [-4, 0.8], enemy: [-4, 0.6] };
 const special = { music: [-9, 0.9, 1.4], gun: [-10, 0.7], enemy: [-9, 0.8], ambience: [-9, 1], alert: [-3, 0.4] };
@@ -7,9 +8,10 @@ const reward = { gun: [-7, 0.24], enemy: [-5, 0.2], combat: [-4, 0.16] }, notice
   sight = { gun: [-4, 0.32], enemy: [-3, 0.25] };
 const entrance = { music: [-6, 1.3, 0.7], gun: [-6, 1.3], enemy: [-5, 1.2], combat: [-3, 1.2] };
 const ending = { gun: [-9, 1.2], enemy: [-12, 1.5], combat: [-9, 1], ambience: [-10, 1.6, 1.4] };
-export const GROUPS = { reward: { most: 3, hush: 4 }, blast: { shorten: 0.3 }, near: { most: 3 } };
+export const GROUPS = { reward: { most: 3, hush: 4 }, blast: { shorten: 0.3 }, near: { most: 3 }, fate: { most: 4 } };
 const GROUPED = [
   [/^near\./, 'near'],
+  [/^fate\.(clip|burn|bail|glide|knock)/, 'fate'],
   [/^(pick\.(?!life|draw|missed)|power\.up|salvage\.(get|last)|shield\.(up|restore)|reflector\.up|convert|drop)/, 'reward'],
   [/^(boom\.(medium|large|huge|boss)|bomb|reactor\.break|water\.large|plate\.break)/, 'blast'],
 ];
@@ -88,6 +90,62 @@ export const CUES = {
   'water.small': { level: -27, bus: 'combat', max: 3, gap: 0.08, jitter: 0.08 },
   'water.large': { level: -19.5, bus: 'combat', max: 2, gap: 0.15, jitter: 0.06 },
 
+  ...Object.fromEntries(
+    Object.entries({ clip: -26, burn: -25.5, bail: -26, glide: -25.5, knock: -24.5 }).map(([name, level]) => ['fate.' + name, { level, bus: 'combat', max: 2, gap: 0.12, jitter: 0.09 }]),
+  ),
+  'fate.skip': { level: -24, bus: 'combat', max: 2, gap: 0.2, jitter: 0.07 },
+  'fate.cut': { level: -22, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08 },
+  'fate.shred': { level: -22.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.1 },
+  'fate.founder': { level: -21.5, bus: 'combat', max: 2, gap: 0.2, jitter: 0.05 },
+  'fate.break': { level: -18.5, bus: 'combat', max: 2, gap: 0.2, jitter: 0.05 },
+  'fate.sink': { level: -23.5, bus: 'combat', max: 2, gap: 0.3, jitter: 0.07 },
+  'fate.oil': { level: -25, bus: 'combat', max: 2, gap: 0.3, jitter: 0.09 },
+  'fate.vent': { level: -25, bus: 'combat', max: 2, gap: 0.12, jitter: 0.12 },
+  'fate.cap': { level: -22.5, bus: 'combat', max: 2, gap: 0.12, jitter: 0.1 },
+  'fate.fold': { level: -18.5, bus: 'combat', max: 1, gap: 0.3, jitter: 0.04 },
+  'fate.below': { level: -19.5, dark: 420, bus: 'combat', max: 2, gap: 0.15, jitter: 0.1 },
+  'wreck.hit': { level: -20, bus: 'combat', max: 2, gap: 0.12, jitter: 0.08, duck: { gun: [-3, 0.12] } },
+
+  'postman.sack': { level: -19, bus: 'player', max: 2, gap: 0.1, jitter: 0.04, duck: notice },
+  'postman.horn': { level: -19, bus: 'player', max: 1, gap: 0.3, jitter: 0.02 },
+  'crane.winch': { level: -11.5, bus: 'player', max: 1, gap: 0.3, duck: notice },
+  'crane.twang': { level: -16.5, bus: 'player', max: 2, gap: 0.08, jitter: 0.07 },
+  'crane.snap': { level: -12.5, bus: 'player', max: 1, duck: notice },
+  'crane.box': { level: -12.5, bus: 'player', max: 1, duck: heavy },
+  'sleeper.snore': { level: -17.5, bus: 'player', max: 1, gap: 0.5, jitter: 0.03 },
+  'sleeper.yawn': { level: -18, bus: 'player', max: 2, gap: 0.12, jitter: 0.02 },
+  'sleeper.bonk': { level: -17.5, bus: 'player', max: 3, gap: 0.06, jitter: 0.06 },
+  'sleeper.settle': { level: -15.5, bus: 'player', max: 1, duck: notice },
+  'tug.whistle': { level: -17, bus: 'player', max: 1, gap: 0.4, duck: notice },
+  'tug.toots': { level: -17.5, bus: 'player', max: 1, gap: 0.4, duck: notice },
+  'duckling.squeak': { level: -17, bus: 'player', max: 3, gap: 0.06, jitter: 0.03 },
+  'balloonist.heave': { level: -17.5, bus: 'player', max: 1, gap: 0.2, jitter: 0.05 },
+  'balloonist.stove': { level: -14.5, bus: 'player', max: 1, duck: notice },
+  'balloonist.trousers': { level: -18, bus: 'player', max: 1 },
+  'balloonist.burst': { level: -14, bus: 'player', max: 1, duck: notice },
+  'copycat.ping': { level: -22.5, bus: 'player', max: 2, gap: 0.09, jitter: 0.05, vary: 3 },
+  'copycat.wobble': { level: -17, bus: 'player', max: 1, gap: 0.3 },
+  'copycat.dizzy': { level: -17, bus: 'player', max: 1, gap: 0.3 },
+  'copycat.shell': { level: -13.5, bus: 'player', max: 1, duck: heavy },
+  'folk.cheer': { level: -21, bus: 'ambience', max: 1, gap: 5 },
+  'folk.bark': { level: -21, bus: 'ambience', max: 1, gap: 2, jitter: 0.05 },
+  'folk.bell': { level: -22, bus: 'ambience', max: 3, gap: 0.2, jitter: 0.01 },
+  'hull.spark': { level: -25, bus: 'player', max: 1, gap: 0.5, jitter: 0.1 },
+  'deck.ready': { level: -17, bus: 'player', max: 1 },
+  'deck.run': { level: -10, bus: 'player', max: 1, duck: { music: [-4, 1, 0.5], ambience: [-4, 1, 0.8] } },
+  'deck.away': { level: -9, bus: 'player', max: 1, duck: { music: [-3, 0.35, 0.6], gun: [-7, 0.5, 0.5] } },
+  'giant.engine': { level: -25, bus: 'combat', max: 6 },
+  'giant.loom': { level: -13.5, bus: 'player', max: 1, gap: 1, duck: { ambience: [-5, 3, 1.4], gun: [-4, 3, 0.8] } },
+  'giant.fire': { level: -19, bus: 'enemy', max: 2, gap: 0.12, jitter: 0.05 },
+  'giant.seize': { level: -16.5, bus: 'combat', max: 2, gap: 0.1, jitter: 0.03, duck: burst },
+  'giant.screw': { level: -17, bus: 'combat', max: 1, gap: 0.2, jitter: 0.04 },
+  'giant.glass': { level: -17.5, bus: 'combat', max: 2, gap: 0.1, jitter: 0.06, duck: burst },
+  'giant.tear': { level: -8.5, bus: 'player', max: 1, duck: { music: [-7, 1.6, 1], gun: [-9, 1.8], enemy: [-9, 1.8], ambience: [-6, 1.5] } },
+  'giant.wall': { level: -7.5, bus: 'player', max: 1, duck: { music: [-5, 0.9, 0.9], gun: [-7, 1] } },
+  'giant.snap': { level: -7.5, bus: 'player', max: 1, duck: { music: [-6, 0.8, 1], gun: [-7, 0.8] } },
+  'giant.rear': { level: -16.5, bus: 'player', max: 1, duck: { music: [-1.5, 1.2, 0.6], gun: [-7, 1.2], ambience: [-6, 1.3] } },
+  'giant.bubble': { level: -16.5, bus: 'player', max: 1, duck: { music: [-5, 0.7, 1.2], ambience: [-13, 1, 1.6], gun: [-9, 0.8, 0.6], enemy: [-9, 0.8], combat: [-9, 0.7] } },
+
   'shot.small': { level: -22.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.06 },
   'shot.fan': { level: -23.5, bus: 'enemy', max: 3, gap: 0.07, jitter: 0.05 },
   'shot.fast': { level: -21.5, bus: 'enemy', max: 3, gap: 0.09, jitter: 0.05 },
@@ -105,6 +163,10 @@ export const CUES = {
   'power.breath': { level: -17, bus: 'ambience', max: 1, gap: 5 },
   'power.gun': { level: -20.5, bus: 'gun', max: 1 },
   'power.crawl': { level: -27, bus: 'player', max: 1, gap: 0.5, jitter: 0.1 },
+  'hunter.call': { level: -10, bus: 'alert', max: 1, gap: 2, duck: { music: [-10, 1.4, 0.8], gun: [-9, 1.3], enemy: [-9, 1.3], combat: [-6, 1.2], ambience: [-9, 1.3] } },
+  'hunter.home': { level: -14, bus: 'player', max: 1, gap: 1 },
+  'hunter.charge': { level: -17, bus: 'alert', max: 2, gap: 0.15, jitter: 0.04, duck: notice },
+  'hunter.fall': { level: -14.5, bus: 'player', max: 2, gap: 0.2, jitter: 0.03 },
   'pick.power': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.shield': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.escort': { level: -14, bus: 'player', max: 2, gap: 0.04, duck: reward },
