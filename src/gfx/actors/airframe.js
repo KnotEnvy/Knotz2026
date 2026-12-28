@@ -146,6 +146,7 @@ export function airframe(p, view, craft, frame, x, y, flash) {
   show(hero, parts, bank, x, y, flash, 'flaps', stop ? 'flaps.brake' : null);
   show(hero, parts, bank, x, y, flash, 'gun_l', kicked && rig.side === 0 ? 'gun_l.back' : null);
   show(hero, parts, bank, x, y, flash, 'gun_r', kicked && rig.side === 1 ? 'gun_r.back' : null);
+  show(hero, parts, bank, x, y, flash, 'guns', kicked ? (rig.side ? 'guns.r' : 'guns.l') : null);
   show(hero, parts, bank, x, y, flash, 'wing_l', kicked && wide && rig.side === 1 ? 'wing_l.back' : null);
   show(hero, parts, bank, x, y, flash, 'wing_r', kicked && wide && rig.side === 0 ? 'wing_r.back' : null);
   show(hero, parts, bank, x, y, flash, 'racks', RACKS[Math.floor(rig.racks / RELOAD)]);

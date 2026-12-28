@@ -36,7 +36,9 @@ def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), hurt=0):
         rig.hinge(m, "tail", X > 0, (1.5, 24.2), (13.4, 26.4), elev, ("raised", "lowered"))
         rig.hinge(m, "tail", X < 0, (-13.4, 26.4), (-1.5, 24.2), elev, ("raised", "lowered"))
 
-    rails = m.poly([(.8, -30.5), (2.2, -30.5), (3.5, -28), (3.5, -14), (.8, -14)], mirror=True) & (Y > -30.5 + kick)
+    rails = m.poly([(.8, -30.5), (2.2, -30.5), (3.5, -28), (3.5, -14), (.8, -14)], mirror=True)
+    if recoil:
+        rails &= Y > -30.5 + kick
     m.add("rails", rails, 3.0 + m.bevel(rails, 2.0, 1.2), 2.0, mat="slate", layer="airframe", under="belly", weight=1.4)
     m.paint(rails & (Y < -28.6 + kick), "metal", on=["rails"])
     m.paint(rails & (Y > -23.4 + kick) & (Y < -21.6 + kick), "hull", on=["rails"])
@@ -54,7 +56,7 @@ def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), hurt=0):
     dome = np.sqrt(np.clip(1 - (X / 1.9) ** 2 - ((Y + 6.5) / 5.2) ** 2, 0, 1))
     m.add("canopy", glass, 8.0 + 2.0 * dome, 5.0, mat="canopy", layer="canopy")
 
-    fin = m.poly([(-.55, 13), (.55, 13), (.55, 20), (.55 + rudder, 26), (-.55 + rudder, 26), (-.55, 20)])
+    fin = m.poly([(-.55, 13), (.55, 13), (.55, 20), (.55 + rudder, 26), (-.55 + rudder, 26), (-.55, 20)]) if rudder else m.rect(-.55, 13, .55, 26)
     rise = np.interp(Y, [13, 20, 24.6, 26], [.2, 5.6, 5.6, 3.8])
     m.add("fin", fin, np.interp(Y, [13, 26], [7.6, 5.2]) + rise, 4.0, layer="airframe", weight=2.2)
     m.paint(fin & (Y > 23), "green", on=["fin"])
@@ -136,7 +138,7 @@ STATES = [
     ("elev.up", dict(elev=1), None), ("elev.dn", dict(elev=-1), None),
     ("fins.l", dict(rudder=-1.4), None), ("fins.r", dict(rudder=1.4), None),
     ("flaps.brake", dict(brake=True), None),
-    ("gun_l.back", dict(recoil=("gun_l",)), None), ("gun_r.back", dict(recoil=("gun_r",)), None),
+    ("guns.l", dict(recoil=("gun_l",)), None), ("guns.r", dict(recoil=("gun_r",)), None),
     ("coil.0", None, coil(0)), ("coil.1", None, coil(1)), ("coil.2", None, coil(2)), ("coil.hold", None, coil(None)),
     ("heat.hot", None, heat(3, "O", True)), ("heat.warm", None, heat(1, "R", False)),
     ("pipes.burn", None, rig.hot(MARKS, "fuselage")),
