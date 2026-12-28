@@ -5,6 +5,7 @@ import './hazards.js';
 import './pickups.js';
 import './act1.js';
 import './boats.js';
+import './herons.js';
 import './strays.js';
 import './midboss.js';
 import './sector4.js';

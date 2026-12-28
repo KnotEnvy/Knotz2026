@@ -3,7 +3,7 @@ import { SALVAGE_GRACE } from './pickups.js';
 import { ACT_TWO_TYPES, CHILD_TYPES } from './enemies.js';
 
 const CONTACT = 0.72;
-const NO_CONTACT_TYPES = new Set(['hull', 'hullTurret', 'foundry', 'foundryBay', 'tailGunner', 'station', 'stationTurret', 'tether']);
+const NO_CONTACT_TYPES = new Set(['hull', 'hullTurret', 'foundry', 'foundryBay', 'tailGunner', 'station', 'stationTurret', 'tether', 'heron']);
 const LONG_TYPES = new Set(['hull', 'foundry', 'station']);
 const ESCAPE_TYPES = new Set(['interceptor', 'scavenger', 'torpedoEnemy', 'boxBomber', 'skyAce', 'drone', 'echo']);
 
@@ -66,7 +66,7 @@ export const collisions = {
       if (e.dead) return false;
       if (!this._gone(e) && !(station && (e === station || (e.type === 'stationTurret' && e.parentId === station.id)))) return true;
       if (CHILD_TYPES.has(e.type)) this._childLost(e);
-      else if (e.squad) this._squads.delete(e.squad);
+      else if (e.squad) this._leaveSquad(e);
       return false;
     });
     keep(this.bullets, b => !b.dead && b.x > -35 && b.x < 575 && b.y > -180 && b.y < 945);
@@ -74,7 +74,7 @@ export const collisions = {
     keep(this.pickups, i => !i.dead && i.y < 950);
   },
   _gone(e) {
-    if (e.ring) return false;
+    if (e.ring || (e.berth && e.age < 1)) return false;
     return (
       (e.vy < 0 && e.y < -60 && !ACT_TWO_TYPES.has(e.type)) ||
       (LONG_TYPES.has(e.type) ? e.y - e.h >= 920 : e.y >= (e.hidden ? 1200 : 990)) ||

@@ -39,6 +39,7 @@ export const kills = {
   _fallBoss(e) {
     this.stats.bossesDefeated++;
     this._awardScore(Math.round(e.value * this.combo));
+    this._payTally();
     this.flash = 1;
     this._hold('flagship');
     this._drag('flagship');
@@ -83,12 +84,14 @@ export const kills = {
   },
   _fallSilent(e) {
     this.stats.kills++;
+    this._tallyKill(e);
     this._awardScore(Math.round(e.value * 0.5));
     if (CHILD_TYPES.has(e.type)) this._childLost(e);
   },
   _fall(e) {
     const actOne = this.stage < ACT_TWO_STAGE;
     this.stats.kills++;
+    this._tallyKill(e);
     this._growChain(e.type === 'mini' ? 0.45 : 0.13);
     this._awardScore(Math.round(e.value * this.combo));
     this._killStop(e);
@@ -122,7 +125,7 @@ export const kills = {
   },
   _wipeSquad(e, actOne, drops) {
     const squad = e.squad && this._squads.get(e.squad);
-    if (!squad || ++squad.killed < squad.total) return null;
+    if (!squad || ++squad.killed < squad.total || squad.herons) return null;
     this._squads.delete(e.squad);
     const wipe = { value: squad.total, drops: 0, points: 0 };
     if (actOne) {
