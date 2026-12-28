@@ -186,7 +186,7 @@ const WAVES = {
   },
   fan() {
     const squad = this._newSquad();
-    return both.map(side => this._courseFile('scout', fan, side, FAN, { squad, wait: side > 0 ? 0 : 0.1, gap: 0.2, fireAt: 1.1, fireRate: 9 }))[0].slice(-1);
+    return both.map(side => this._courseFile('scout', fan, side, FAN, { squad, wait: side > 0 ? 0 : 0.1, gap: 0.2, fireAt: 1.1, fireRate: 9 }))[0].slice(3, 4);
   },
   limp() {
     const [e] = this._courseFile('wing', 'limp', this.wave % 2 ? 1 : -1, 1);
