@@ -17,7 +17,7 @@ export const crown = {
     return e.browReady ? 'es' : 'e';
   },
   _meetsLance(e, muzzle, speed) {
-    const l = e.lance, at = e.fireAt + (this.player.y - e.y - muzzle) / speed;
+    const l = e.lance, at = e.fireAt + (this.player.y - e.y - muzzle) / (speed * this._haste());
     if (!l) return false;
     const meets = start => at > start + LANCE_LOCK - LANCE_CLEAR && at < start + LANCE_END + LANCE_CLEAR;
     return (!l.cancelled && meets(l.startsAt)) || meets(l.nextAt + LANCE_REST);
