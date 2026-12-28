@@ -1,4 +1,5 @@
 import './player.js';
+import './takeoff.js';
 import './shots.js';
 import './bullets.js';
 import './hazards.js';

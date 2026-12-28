@@ -5,6 +5,7 @@ import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
 import { airframe, leads, sense } from './airframe.js';
 import { drawEscorts } from './escorts.js';
+import { aloft, idling } from './takeoff.js';
 
 const kit = name => ({
   craft: art('aircraft/' + name),
@@ -94,14 +95,15 @@ actor('player', (p, view) => {
   const { hero, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y),
     { craft, flame, muzzle } = SHIPS[p.shipId];
   const blink = p.invuln > 0 && p.roll <= 0 && Math.floor(time * 15) % 2 === 0, frame = pose(craft, p);
-  if (sector.sea) sea.shadow(craft, frame, x, y, 20);
+  const up = aloft(view.game);
+  if (sector.sea) sea.shadow(craft, frame, x, y, Math.round(4 + 16 * up), 0, up < 1 ? 160 + 70 * Math.max(0, up * 2 - 1) : 255);
   view.sky?.pass(craft, frame, p, x, y, 20);
   afterimages(craft, frame, p, x, y, view);
   roll.glint = Math.max(0, roll.glint - view.dt);
-  const throttle = p.vy < -40 ? 1 : p.vy > 40 ? -3 : 0;
+  const idle = idling(view.game), throttle = idle ? -4 : p.vy < -40 ? 1 : p.vy > 40 ? -3 : 0;
   for (const name of NOZZLES) {
     const [dx, dy] = craft.point(name, frame);
-    hero.whole(flame, flame.at(time + dx), x + dx, y + dy + throttle);
+    if (!idle || Math.floor(time * 24 + dx) % 3) hero.whole(flame, flame.at(time + dx), x + dx, y + dy + throttle);
   }
   drawEscorts(p, view, x, y, blink);
   const heft = view.game._heft(), kick = (p.firePulse > 0.7 && !view.reduced && p.roll <= 0 ? Math.min(2, heft) : 0) + sense(p, view).bob;

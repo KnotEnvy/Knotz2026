@@ -792,3 +792,49 @@ test('victory finalizes before a leftover pickup can change the result', () => {
   assert.equal(p.hp, 2);
   assert.equal(game.summary.score, game.score);
 });
+
+test('a take-off holds the clock below zero, takes no fire and gives the aircraft back before the first beat', () => {
+  const game = new Game(), heard = [];
+  game.update(0, { start: true });
+  game.takeOff();
+  assert.ok(game.stageTime < -3.9);
+  assert.equal(game.deck.state, 'ready');
+  assert.equal(game.progress, 0);
+  const spot = game.player.y;
+  while (game.stageTime < 0) {
+    const flying = game.deck.state === 'away';
+    game.update(1 / 60, { fire: true, left: flying });
+    heard.push(...game.events.map(event => event.type));
+    if (game.deck.state === 'away') continue;
+    assert.equal(game.shots.length + game.enemies.length + game.bullets.length, 0);
+    assert.equal(game.player.x, 270);
+  }
+  assert.deepEqual(heard.filter(type => type.startsWith('deck')), ['deckReady', 'deckRun', 'deckAway']);
+  assert.ok(heard.indexOf('shoot') > heard.indexOf('deckAway'));
+  assert.ok(game.player.y < spot && game.player.x < 270);
+  assert.ok(game.scroll >= 0 && game.scroll < 5, 'the sea is where sector 1 begins');
+  step(game, 240);
+  assert.equal(game.deck, null);
+  assert.ok(game.enemies.length > 0);
+});
+
+test('a fresh press skips the take-off without spending it, a held one does not, and only a new campaign gets one', () => {
+  const game = new Game();
+  game.update(0, { start: true });
+  game.takeOff();
+  step(game, 20, { fire: true });
+  assert.equal(game.deck.state, 'ready');
+  const bombs = game.player.bombs;
+  game.update(1 / 60, { fire: true, bomb: true });
+  assert.equal(game.deck.state, 'away');
+  assert.ok(game.events.some(event => event.type === 'deckAway'));
+  assert.equal(game.player.bombs, bombs);
+  assert.ok(game.stageTime < 0);
+  const drill = new Game(), late = new Game();
+  drill.startDrill(1);
+  drill.takeOff();
+  assert.equal(drill.deck, undefined);
+  start(late);
+  late.takeOff();
+  assert.equal(late.deck, undefined);
+});
