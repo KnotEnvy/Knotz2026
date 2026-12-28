@@ -1,5 +1,6 @@
-"""What is left of the Act I air wing when it is shot down: wings off, cut in two, ditched tail up; the heavies listing and broken."""
+"""What is left of an aircraft when it is shot down: wings off, cut in two, ditched tail up; the heavies listing and broken."""
 import importlib
+import inspect
 from dataclasses import replace
 
 import numpy as np
@@ -19,6 +20,12 @@ LIGHT = {
     "scout": {"wing": 5.2, "keel": .4, "waist": 1.0, "ditch": ((24, .6), (52, 2.3))},
     "wing": {"wing": 6.4, "keel": .4, "waist": 1.2, "ditch": ((24, .8), (52, 2.6))},
     "ace": {"wing": 9.4, "keel": .5, "waist": 3.0, "ditch": ((22, .8), (50, 2.8))},
+    "scout_harbour": {"wing": 5.0, "keel": .4, "waist": .6, "ditch": ((24, .6), (52, 2.3))},
+    "wing_harbour": {"wing": 6.4, "keel": .4, "waist": 1.0, "ditch": ((24, .8), (52, 2.6))},
+    "ace_harbour": {"wing": 8.4, "keel": .5, "waist": 2.0, "ditch": ((22, .8), (50, 2.8))},
+    "scout_crown": {"wing": 5.4, "keel": .4, "waist": .6, "ditch": ((24, .5), (52, 2.0))},
+    "wing_crown": {"wing": 6.4, "keel": .4, "waist": 1.0, "ditch": ((24, .6), (52, 2.2))},
+    "ace_crown": {"wing": 8.4, "keel": .5, "waist": 2.0, "ditch": ((22, .6), (50, 2.4))},
 }
 PIECES = ("clip_l", "clip_r", "tip_l", "tip_r", "port", "starboard", "fore", "aft", "ditch_a", "ditch_b")
 
@@ -65,11 +72,12 @@ def torn(r, whole, embers=2):
         navy.paint(r, x, y, "eE"[k % 2], "glow")
 
 
-def whole_parts(r, least=6):
-    """Drop what hangs in the air on its own: a wing lamp or a gun muzzle whose wing has gone."""
+def whole_parts(r, least=6, share=.2):
+    """Drop what hangs in the air on its own: a wing lamp, a gun muzzle or a pod whose wing has gone."""
     label, count = ndimage.label(r.ramp != "", structure=np.ones((3, 3)))
-    for n in range(1, count + 1):
-        if (label == n).sum() < least:
+    sizes = [(label == n).sum() for n in range(1, count + 1)]
+    for n, size in enumerate(sizes, 1):
+        if size < max(least, share * max(sizes)):
             r.ramp[label == n] = r.layer[label == n] = ""
 
 
@@ -80,6 +88,25 @@ def cold(r):
     return r
 
 
+def colours(mod):
+    return mod.INK.colours if hasattr(mod, "INK") else getattr(mod, "COLOURS", FLEET)
+
+
+def rimmed(mod, r):
+    """The outline finished the way the craft's own squadron finishes it."""
+    navy.tidy(r)
+    if hasattr(mod, "INK"):
+        mod.INK.edge(r)
+    else:
+        navy.lift_edges(r)
+    return r
+
+
+def title(name):
+    base, _, squadron = name.partition("_")
+    return f"{base}_downed_{squadron}" if squadron else f"{base}_downed"
+
+
 def piece(mod, whole, k, planes, pitch=0.0, embers=2):
     """One part of the craft at heading k, pixel for pixel the live frame where the frame shows it."""
     model = mod.model()
@@ -87,8 +114,8 @@ def piece(mod, whole, k, planes, pitch=0.0, embers=2):
         model = clip(model, normal, reach)
     cut = forge.render(model, mod.SIZE, forge.spin(heading=k * 22.5, pitch=pitch), centre=mod.CENTRE)
     if pitch:
-        navy.tidy(cut)
-        navy.lift_edges(cut)
+        rimmed(mod, cut)
+        whole_parts(cut)
         navy.glint(cut)
         return cut
     r = cold(navy.clone(whole))
@@ -123,7 +150,7 @@ def light(name):
 
 def save(name, mod, frames, tags, slices=(), ms=80):
     stack = lambda keep: [np.where(np.isin(f.layer, ("glow",))[..., None] == keep, f.image(), 0).astype(np.uint8) for f in frames]
-    aseio.write(ART / "enemies" / f"{name}_downed.aseprite", mod.SIZE, [("hull", stack(False)), ("glow", stack(True))], [ms] * len(frames), tags, slices, FLEET)
+    aseio.write(ART / "enemies" / f"{title(name)}.aseprite", mod.SIZE, [("hull", stack(False)), ("glow", stack(True))], [ms] * len(frames), tags, slices, colours(mod))
 
 
 def small(name):
@@ -131,13 +158,32 @@ def small(name):
     save(name, mod, frames, [(part, n * 16, n * 16 + 15) for n, part in enumerate(PIECES)])
 
 
+def spot(mod, x, y, z=5.0):
+    """A place given in pixels of the level frame, as a point on the model that faces down the screen."""
+    return (mod.CENTRE[0] - x, (mod.CENTRE[1] - y) / np.cos(forge.LEAN), z)
+
+
 HEAVY = {
     "bomber": {"split": ((0, 1, 0), -1.5), "sink": ((0, 32), (0, -30)), "scorch": ((26, 34, 6), (17, 22, 5), (35, 24, 5)),
                "fires": {"fire_1": (-11.6, -11, 5), "fire_2": (11.6, -11, 5), "fire_3": (0, -18, 5.5), "fire_4": (0, -3, 7), "fire_5": (0, 13, 5)}},
     "carrier": {"split": ((1, 0, 0), 0), "sink": ((-36, 8), (36, 8)), "scorch": ((32, 30, 8), (14, 28, 6), (50, 26, 6)),
                 "fires": {"fire_1": (-14.2, 10, 5), "fire_2": (14.2, 10, 5), "fire_3": (0, -2, 3), "fire_4": (-9.5, -18, 5), "fire_5": (9.5, -18, 5)}},
+    "bomber_harbour": {"split": ((0, 1, 0), -1.5), "sink": ((0, 32), (0, -30)), "scorch": ((26, 34, 6), (15, 24, 5), (37, 26, 5)),
+                       "spots": {"fire_1": (15, 23), "fire_2": (37, 23), "fire_3": (26, 41), "fire_4": (26, 28), "fire_5": (26, 11)}},
+    "carrier_harbour": {"split": ((1, 0, 0), 0), "sink": None, "scorch": ((32, 30, 8), (13, 40, 7), (51, 14, 7)),
+                        "spots": {"fire_1": (12, 41), "fire_2": (52, 41), "fire_3": (32, 30), "fire_4": (12, 13), "fire_5": (52, 13)}},
+    "carrier_crown": {"split": ((1, 0, 0), 0), "sink": ((-36, 8), (36, 8)), "scorch": ((33, 32, 8), (14, 30, 6), (52, 28, 6)),
+                      "spots": {"fire_1": (14, 30), "fire_2": (53, 30), "fire_3": (33, 34), "fire_4": (22, 14), "fire_5": (45, 14)}},
 }
 LISTS = ((11, 4), (22, 10), (-11, 4), (-22, 10))
+
+
+def detailed(mod, r):
+    if len(inspect.signature(mod.details).parameters) > 1:
+        mod.details(r, 0)
+    else:
+        mod.details(r)
+    return r
 
 
 def burnt(mod, r, scorch, depth=1):
@@ -154,8 +200,20 @@ def burnt(mod, r, scorch, depth=1):
 
 def posed(mod, model, bank, pitch):
     r = forge.render(model, mod.SIZE, forge.spin(heading=mod.HEADING, bank=bank, pitch=pitch), centre=mod.CENTRE)
-    navy.tidy(r)
-    navy.lift_edges(r)
+    return rimmed(mod, r)
+
+
+def half(mod, whole, part):
+    """One side of the broken craft, pixel for pixel the burnt frame: what was drawn by hand goes with the structure nearest to it."""
+    cut = forge.render(part, mod.SIZE, forge.spin(heading=mod.HEADING), centre=mod.CENTRE)
+    bare = forge.render(mod.model(), mod.SIZE, forge.spin(heading=mod.HEADING), centre=mod.CENTRE)
+    _, (ny, nx) = ndimage.distance_transform_edt(bare.ramp == "", return_indices=True)
+    gone = cut.ramp[ny, nx] == ""
+    r = navy.clone(whole)
+    r.ramp[gone] = r.layer[gone] = ""
+    navy.trim(r)
+    whole_parts(r, 12)
+    torn(r, whole, 4)
     return r
 
 
@@ -164,35 +222,34 @@ def heavy(name):
     mod, cuts = importlib.import_module(f"craft.{name}"), HEAVY[name]
     frames, turns = [], []
     for n, (bank, pitch) in enumerate(LISTS):
-        r = posed(mod, mod.model(), bank, pitch)
-        mod.details(r)
+        r = detailed(mod, posed(mod, mod.model(), bank, pitch))
         frames.append(burnt(mod, r, cuts["scorch"], n % 2))
         turns.append(forge.spin(heading=mod.HEADING, bank=bank, pitch=pitch))
-    whole = mod.render()
-    mod.details(whole)
-    whole = burnt(mod, whole, cuts["scorch"], 2)
+    whole = burnt(mod, detailed(mod, mod.render()), cuts["scorch"], 2)
     normal, reach = cuts["split"]
-    for side, (bank, pitch) in zip((1, -1), cuts["sink"]):
+    for n, side in enumerate((1, -1)):
         part = clip(mod.model(), np.array(normal) * side, reach * side)
-        cut = forge.render(part, mod.SIZE, forge.spin(heading=mod.HEADING), centre=mod.CENTRE)
-        r = navy.clone(whole)
-        gone = cut.ramp == ""
-        r.ramp[gone] = r.layer[gone] = ""
-        navy.trim(r)
-        whole_parts(r, 12)
-        torn(r, whole, 4)
-        going = posed(mod, part, bank, pitch)
-        frames += [r, cold(going)]
-        turns += [forge.spin(heading=mod.HEADING), forge.spin(heading=mod.HEADING, bank=bank, pitch=pitch)]
+        r = half(mod, whole, part)
+        if cuts["sink"]:
+            bank, pitch = cuts["sink"][n]
+            frames += [r, cold(posed(mod, part, bank, pitch))]
+            turns += [forge.spin(heading=mod.HEADING), forge.spin(heading=mod.HEADING, bank=bank, pitch=pitch)]
+        else:
+            low = navy.clone(r)
+            for x, y, radius in cuts["scorch"]:
+                navy.scorch(low, (x, y), radius + 3)
+            frames += [r, low]
+            turns += [forge.spin(heading=mod.HEADING)] * 2
 
     def at(point, turn):
         p = turn @ np.array(point, float)
         return int(np.floor(mod.CENTRE[0] + p[0])), int(np.floor(mod.CENTRE[1] + p[1] * np.cos(forge.LEAN) - p[2] * np.sin(forge.LEAN)))
 
-    slices = [(fire, [(k, *at(point, turn)) for k, turn in enumerate(turns)]) for fire, point in cuts["fires"].items()]
+    fires = cuts.get("fires") or {fire: spot(mod, *px) for fire, px in cuts["spots"].items()}
+    slices = [(fire, [(k, *at(point, turn)) for k, turn in enumerate(turns)]) for fire, point in fires.items()]
     save(name, mod, frames, [("list_l", 0, 1), ("list_r", 2, 3), ("half_a", 4, 5), ("half_b", 6, 7)], slices, 120)
     return mod, frames
 
 
 def jobs():
-    return {**{f"{name}_downed": (lambda name=name: small(name)) for name in LIGHT}, **{f"{name}_downed": (lambda name=name: heavy(name)) for name in HEAVY}}
+    return {**{title(name): (lambda name=name: small(name)) for name in LIGHT}, **{title(name): (lambda name=name: heavy(name)) for name in HEAVY}}

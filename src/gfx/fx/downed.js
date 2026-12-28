@@ -7,22 +7,30 @@ import { CYAN, FIRE, FOAM, SPARK } from './effects.js';
 import { AFLOAT, MOUNTED, airframe, blast, debris, embers, fling, flotsam, pop, scrap, smoulder, splash, wet } from './combat.js';
 import { bailOut, oilFire } from './survivors.js';
 
-const downed = names => Object.fromEntries(names.map(name => [name, art(`enemies/${name}_downed`)]));
-const PARTS = downed(['scout', 'wing', 'ace']), HULKS = downed(['bomber', 'carrier']);
+const downed = (names, fleet = '') => Object.fromEntries(names.map(name => [name, art(`enemies/${name}_downed${fleet}`)]));
+const LIGHT = ['scout', 'wing', 'ace'];
+const FLEETS = {
+  1: { ...downed(LIGHT), ...downed(['bomber', 'carrier']) },
+  2: { ...downed(LIGHT, '_harbour'), ...downed(['bomber', 'carrier'], '_harbour') },
+  3: { ...downed(LIGHT, '_crown'), ...downed(['carrier'], '_crown') },
+};
+const NONE = { frames: [] };
+const wreckage = (view, type) => FLEETS[view.game.stage]?.[type] || NONE;
 const WOUND = art('enemies/wound'), FLAME = art('enemies/mini_fire'), SMALL = art('fx/blast_small');
 const SIZE = { scout: 0, wing: 0, drone: 0, torpedoEnemy: 0, hullTurret: 0, tailGunner: 0, stationTurret: 0, foundryBay: 0, tether: 0, mini: 2, station: 2, foundry: 2, hull: 2 };
-const HEIGHT = 9, LOW = 5, STUNNED = 0.045;
+const HEIGHT = 9, LOW = 5, STUNNED = 0.045, BRIGHT = { 3: 46 };
 const ROLLS = ['dir', 'right', 'dir', 'left'], WOBBLE = ['dir', 'left', 'dir', 'right'];
 const MOODS = { scout: 'wave', wing: 'wave', ace: 'fist' };
 const SOAKED = rgba(168, 172, 180), SUNK = rgba(70, 104, 124);
 const HOPS = [0.36, 0.62], SINKING = 2.3;
 const HEAVY = {
-  bomber: { lift: 18, crew: 2, halves: [['half_a', 0, 1, [0, 1, 2, 3]], ['half_b', 0, -1, [4]]], reach: 14 },
-  carrier: { lift: 18, crew: 3, halves: [['half_a', 1, 0, [0, 2, 3]], ['half_b', -1, 0, [1, 4]]], reach: 16 },
+  bomber: { lift: 18, crew: 2, halves: [['half_a', 0, 1], ['half_b', 0, -1]], reach: 14 },
+  carrier: { lift: 18, crew: 3, halves: [['half_a', 1, 0], ['half_b', -1, 0]], reach: 16 },
 };
 const FIRES = ['fire_1', 'fire_2', 'fire_3', 'fire_4', 'fire_5'], SPREAD = [0, 0.18, 0.34, 0.46, 0.58], BREAK = 0.72, TIP = 0.6;
 
 const have = sprite => sprite.frames.length > 0 && sprite.frames[0].page >= 0;
+const owns = (dx, dy, [px, py], second) => (dx ? px * dx : py * dy) > (second ? 0 : -1);
 const dim = k => {
   const s = Math.round(k * 3) / 3;
   return rgba(172 - 44 * s, 150 - 46 * s, 152 - 44 * s);
@@ -44,7 +52,26 @@ function ditch(view, x, y, size, kind) {
   }
   view.fx.play(SMALL, x, y, { sea: true, tag: 'burst_b' });
   debris(view, x, y, 2, 60, kind);
-  for (let i = 0; i < 3 + size * 3; i++) view.fx.after(0.3 + i * 0.5, (q, sx, sy) => smoulder(q, sx, sy, true, true), x, y);
+  if (view.sector.sea) ashore(view, x, y, 1.3 + size * 0.9);
+}
+
+function ashore(view, x, y, lasts) {
+  const flicker = view.fx.random(1), reach = BRIGHT[view.game.stage] || 30;
+  view.fx.wreck({
+    x,
+    y,
+    sea: true,
+    light: true,
+    draw(w, v) {
+      const px = Math.round(w.x), py = Math.round(w.y), left = lasts - w.age;
+      if (left > 0) {
+        v.low.whole(FLAME, FLAME.at(w.age + flicker, left < 0.5 ? 'lick' : 'flame'), px, py);
+        v.light.add(px, py - 2, reach, '#ff8a3c', 0.34 + 0.1 * Math.sin(w.age * 19 + flicker * 6));
+      }
+      if (v.fx.random() < v.dt * (left > 0 ? 5 : 2)) smoulder(v, px + v.fx.random(-2, 2), py - 3, left <= 0 || v.fx.random() < 0.5, true);
+      return left > -1.6;
+    },
+  });
 }
 
 function fall(view, e, x, y, draw, landed) {
@@ -103,7 +130,7 @@ function trail(view, x, y, rate, wisps = 0.6) {
 }
 
 function clipped(e, view, x, y, type, turn0, kind) {
-  const parts = PARTS[type], side = e.side * (turn0 > 4 && turn0 < 12 ? -1 : 1), [first] = parts.tag(side < 0 ? 'clip_l' : 'clip_r'), { fx } = view;
+  const parts = wreckage(view, type), side = e.side * (turn0 > 4 && turn0 < 12 ? -1 : 1), [first] = parts.tag(side < 0 ? 'clip_l' : 'clip_r'), { fx } = view;
   piece(view, parts, side < 0 ? 'tip_l' : 'tip_r', turn0, x, y, e.side * fx.random(55, 95), fx.random(-70, -20), -18 * side, fx.random(0.5, 0.75), kind);
   fx.burst(x + e.side * 5, y, 5, 120, 0.3, SPARK, { drag: 2.4 });
   fall(
@@ -171,7 +198,7 @@ function flying(e, view, x, y, type, kind) {
         return;
       }
       (lift > LOW ? v.air : v.low).whole(WOUND, WOUND.at(v.time + w.id * 0.13, 'burn'), tx, ty);
-      v.light.add(tx, ty, 20, '#ff8a3c', 0.3);
+      v.light.add(tx, ty, (BRIGHT[v.game.stage] || 30) * 0.7, '#ff8a3c', 0.3);
       v.fx.particle(tx, ty, -w.vx * 0.3 + v.fx.random(-10, 10), -w.vy * 0.3 + v.fx.random(-10, 10), 0.3, FIRE, { size: 2 });
       trail(v, tx, ty, 9, 0.45);
     },
@@ -184,7 +211,7 @@ function flying(e, view, x, y, type, kind) {
 }
 
 function skipping(view, x, y, vx, vy, type, live, turn) {
-  const parts = PARTS[type], whole = have(parts), level = live.tag('dir')[0] + turn;
+  const parts = wreckage(view, type), whole = have(parts), level = live.tag('dir')[0] + turn;
   splash(view, x, y, 0);
   view.fx.wreck({
     x,
@@ -231,7 +258,7 @@ function skipping(view, x, y, vx, vy, type, live, turn) {
 }
 
 function severed(e, view, x, y, type, turn0, kind) {
-  const parts = PARTS[type], { fx } = view, upright = turn0 % 8 < 2 || turn0 % 8 > 6, a = (turn0 * Math.PI) / 8;
+  const parts = wreckage(view, type), { fx } = view, upright = turn0 % 8 < 2 || turn0 % 8 > 6, a = (turn0 * Math.PI) / 8;
   const halves = upright ? [['port', -1, 0], ['starboard', 1, 0]] : [['fore', 0, -1], ['aft', 0, 1]];
   for (let i = 0; i < 7; i++) fx.particle(x, y, fx.random(-12, 12), fx.random(-190, 190), fx.random(0.14, 0.26), CYAN, { drag: 2.5 });
   view.light.flash(x, y, 44, '#bfe8ff', 0.09, 0.9);
@@ -242,7 +269,7 @@ function severed(e, view, x, y, type, turn0, kind) {
 }
 
 function shredded(e, view, x, y, type, turn0, kind) {
-  const { fx } = view, parts = PARTS[type];
+  const { fx } = view, parts = wreckage(view, type);
   blast(view, x, y, type === 'scout' ? 0 : 1, false, kind);
   debris(view, x, y, 4, 130, kind);
   embers(view, x, y, 3, 8);
@@ -252,7 +279,7 @@ function shredded(e, view, x, y, type, turn0, kind) {
 }
 
 function small(e, view, x, y, type, look, kind, aim) {
-  const whole = have(PARTS[type]), turn0 = look ? look.frame % 16 : airframe(view, type).dir(course(e.vx, e.vy)), { fate } = e;
+  const whole = have(wreckage(view, type)), turn0 = look ? look.frame % 16 : airframe(view, type).dir(course(e.vx, e.vy)), { fate } = e;
   if (fate === 'shred') return shredded(e, view, x, y, type, turn0, kind);
   pop(view, x, y, kind, aim);
   if (type === 'wing' || type === 'ace') view.fx.play(SMALL, x + view.fx.random(-9, 9), y + view.fx.random(-7, 7), { tag: 'burst_b', delay: 0.07 });
@@ -276,19 +303,19 @@ function stun(view, look) {
 }
 
 function heavy(e, view, x, y, type, look, kind, aim) {
-  const { fx } = view, spec = HEAVY[type], parts = have(HULKS[type]) ? HULKS[type] : null, quick = e.fate === 'break', lists = e.side < 0 ? 'list_l' : 'list_r';
+  const { fx } = view, spec = HEAVY[type], hulk = wreckage(view, type), parts = have(hulk) ? hulk : null, quick = e.fate === 'break', lists = e.side < 0 ? 'list_l' : 'list_r';
   const order = parts ? FIRES.map((name, n) => [n, parts.point(name, parts.tag(lists)[0])]).sort((p, q) => (p[0] > 1) - (q[0] > 1) || (p[0] > 1 ? p[0] - q[0] : (q[1][0] - p[1][0]) * e.side)) : [];
   const lit = k => (quick ? FIRES.length : SPREAD.filter(at => k >= at).length), broke = quick ? 0.1 : BREAK;
   stun(view, look);
   blast(view, x + Math.round(e.hx / 2), y + Math.round(e.hy / 2), quick ? 2 : 1, false, kind, true, aim);
   for (let i = 0; i < (quick ? 1 : spec.crew); i++) bailOut(view, x + fx.random(-5, 5), y + fx.random(-6, 6), -e.side * 30 + fx.random(-20, 20), e.vy / 2, i % 2 ? 'fist' : 'wave', 0.3 + i * 0.42);
-  const burn = (v, sprite, frame, px, py, lift, only, count) => {
+  const burn = (v, sprite, frame, px, py, lift, side, count) => {
     for (let n = 0; n < count; n++) {
-      const [slot] = order[n];
-      if (only && !only.includes(slot)) continue;
+      const [slot, home] = order[n];
+      if (side && !owns(side[0], side[1], home, side[2])) continue;
       const [dx, dy] = sprite.point(FIRES[slot], frame), fx0 = px + dx, fy0 = py + dy;
       (lift > LOW ? v.air : v.low).whole(FLAME, FLAME.at(v.time + slot * 0.17, slot % 2 ? 'lick' : 'flame'), fx0, fy0);
-      v.light.add(fx0, fy0, 22, '#ff8a3c', 0.3 + 0.1 * Math.sin(v.time * 17 + slot * 2.3));
+      v.light.add(fx0, fy0, (BRIGHT[v.game.stage] || 30) * 0.75, '#ff8a3c', 0.3 + 0.1 * Math.sin(v.time * 17 + slot * 2.3));
       trail(v, fx0, fy0 - 3, 6);
     }
   };
@@ -324,11 +351,11 @@ function heavy(e, view, x, y, type, look, kind, aim) {
         return;
       }
       const apart = (k - broke) / (1 - broke), gap = Math.round(spec.reach * apart * (2 - apart) * 0.5);
-      for (const [tag, dx, dy, own] of spec.halves) {
+      spec.halves.forEach(([tag, dx, dy], n) => {
         const frame = parts.tag(tag)[0] + (apart > TIP ? 1 : 0), px = w.x + dx * gap, py = w.y + dy * gap;
         show(v, parts, frame, px, py, lift, dim(k * 0.8));
-        burn(v, parts, frame, px, py, lift, own, fires);
-      }
+        burn(v, parts, frame, px, py, lift, [dx, dy, n], fires);
+      });
     },
     (w, v) => {
       if (!wet(v, w.x, w.y)) {
@@ -356,7 +383,7 @@ effect('explode', (e, view, x, y) => {
   const kind = scrap(view), look = lastLook(x, y, view.time), p = view.game.player;
   const direct = e.by && e.by !== 'bomb' && e.by !== 'blast' && e.by !== 'wreck';
   const aim = direct ? { angle: Math.atan2(e.y - p.y, e.x - p.x), spread: 0.7 } : null;
-  if (view.sector.sea && PARTS[type]) return small(e, view, x, y, type, look, kind, aim);
+  if (view.sector.sea && LIGHT.includes(type)) return small(e, view, x, y, type, look, kind, aim);
   if (view.sector.sea && HEAVY[type] && e.wreck && look) return heavy(e, view, x, y, type, look, kind, aim);
   const afloat = AFLOAT.has(type), size = SIZE[type] ?? 1;
   if (!size && look && !view.sector.airless) pop(view, x, y, kind, aim);
