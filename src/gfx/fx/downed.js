@@ -34,6 +34,7 @@ const HEAVY = {
   carrier: { lift: 18, crew: 3, halves: [['half_a', 1, 0], ['half_b', -1, 0]], reach: 16 },
   boxBomber: { lift: 22, crew: 2, ablaze: [[-0.26, 0.04], [0.22, -0.08], [0.02, 0.2], [-0.08, -0.22]] },
 };
+const VEERS = [0.16, 0.38, 0.62], TURN = 11.25, ENGINE = [21, 4], JET = [0.9, 0.44], SPUTTERS = 0.7;
 const FIRES = ['fire_1', 'fire_2', 'fire_3', 'fire_4', 'fire_5'], SPREAD = [0, 0.18, 0.34, 0.46, 0.58], BREAK = 0.72, TIP = 0.6;
 
 const have = sprite => sprite.frames.length > 0 && sprite.frames[0].page >= 0;
@@ -410,9 +411,11 @@ function heavy(e, view, x, y, type, look, kind, aim) {
   const { fx } = view, spec = HEAVY[type], hulk = wreckage(view, type), parts = have(hulk) ? hulk : null, quick = e.fate === 'break', lists = e.side < 0 ? 'list_l' : 'list_r';
   const order = parts ? FIRES.map((name, n) => [n, parts.point(name, parts.tag(lists)[0])]).sort((p, q) => (p[0] > 1) - (q[0] > 1) || (p[0] > 1 ? p[0] - q[0] : (q[1][0] - p[1][0]) * e.side)) : [];
   const lit = k => (quick ? FIRES.length : SPREAD.filter(at => k >= at).length), broke = quick ? 0.1 : BREAK;
+  const cold = !!spec.ablaze && view.sector.airless;
   stun(view, look);
-  blast(view, x + Math.round(e.hx / 2), y + Math.round(e.hy / 2), quick ? 2 : 1, false, kind, true, aim);
+  if (!cold) blast(view, x + Math.round(e.hx / 2), y + Math.round(e.hy / 2), quick ? 2 : 1, false, kind, true, aim);
   for (let i = 0; i < (quick ? 1 : spec.crew); i++) bailOut(view, x + fx.random(-5, 5), y + fx.random(-6, 6), -e.side * 30 + fx.random(-20, 20), e.vy / 2, i % 2 ? 'fist' : 'wave', 0.3 + i * 0.42);
+  if (cold) return coast(e, view, x, y, look.sprite, kind);
   if (spec.ablaze) return plunge(e, view, x, y, look.sprite, spec, quick, kind);
   const burn = (v, sprite, frame, px, py, lift, side, count) => {
     for (let n = 0; n < count; n++) {
@@ -481,6 +484,35 @@ function heavy(e, view, x, y, type, look, kind, aim) {
   );
 }
 
+function coast(e, view, x, y, live, kind) {
+  const way = e.side || 1, [first] = live.tag('adrift'), [hurt] = live.tag('damaged'), hx = Math.round(e.hx / 2), hy = Math.round(e.hy / 2), { fx } = view;
+  fx.burst(x + hx, y + hy, 9, 130, 0.5, SPARK, { drag: 0 });
+  debris(view, x + hx, y + hy, 3, 80, kind);
+  view.light.flash(x + hx, y + hy, 60, '#dff2ff', 0.1, 1.2);
+  fall(
+    view,
+    e,
+    x,
+    y,
+    (w, v) => {
+      const step = Math.min(VEERS.length, VEERS.filter(at => w.k >= at).length), a = (-way * step * TURN * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+      const turned = (dx, dy) => [dx * c - dy * s, dx * s + dy * c], [ex, ey] = turned(way * ENGINE[0], ENGINE[1]), [jx, jy] = turned(way * JET[0], JET[1]);
+      show(v, live, step ? first + (way > 0 ? 0 : VEERS.length) + step - 1 : hurt, w.x, w.y, 0, COLD, false);
+      if (w.k < SPUTTERS || Math.floor(w.age * 9) % 3) {
+        vent(v, w.x + Math.round(ex), w.y + Math.round(ey), jx, jy);
+        v.fx.particle(w.x + ex + jx * 2, w.y + ey + jy * 2, jx * 70 + v.fx.random(-22, 22), jy * 70 + v.fx.random(-22, 22), 0.45, CYAN, { size: 2, drag: 0.6 });
+      }
+      if (v.fx.random() < v.dt * 4) v.fx.particle(w.x + hx, w.y + hy, v.fx.random(-40, 40), v.fx.random(-40, 40), 0.4, SPARK, { size: 1, drag: 0 });
+    },
+    (w, v) => {
+      blast(v, w.x, w.y, 1, false, kind);
+      debris(v, w.x, w.y, 6, 110, kind);
+      v.light.flash(w.x, w.y, 190, '#fff0d0', 0.22, 2.4);
+      v.camera.kick(0, 1, 2);
+    },
+  );
+}
+
 function plunge(e, view, x, y, live, spec, quick, kind) {
   const away = AWAY[view.game.stage], sinks = view.sky && away && have(away), tag = live.name.endsWith('north') ? 'far_1' : 'far';
   const lit = k => (quick ? spec.ablaze.length : 1 + SPREAD.filter(at => k >= at * 0.6).length);
@@ -498,19 +530,13 @@ function plunge(e, view, x, y, live, spec, quick, kind) {
       const fires = Math.min(spec.ablaze.length, lit(k));
       for (let n = 0; n < fires; n++) {
         const [ax, ay] = spec.ablaze[n], fx0 = w.x + Math.round(ax * live.w * size), fy0 = w.y + Math.round(ay * live.h * size);
-        if (v.sector.airless) {
-          if (n % 2) vent(v, fx0, fy0, Math.sign(ax) || 1, 0.4);
-          else if (v.fx.random() < v.dt * 9) v.fx.burst(fx0, fy0, 3, 60, 0.3, SPARK, { drag: 0 });
-          continue;
-        }
         (lift > LOW ? v.air : v.low).whole(FLAME, FLAME.at(v.time + n * 0.17, n % 2 || step > 1 ? 'lick' : 'flame'), fx0, fy0);
         v.light.add(fx0, fy0, 22, '#ff8a3c', 0.3 + 0.1 * Math.sin(v.time * 17 + n * 2.3));
         if (!depth) trail(v, fx0, fy0 - 3, 5);
       }
       if (fires > (w.fires ?? fires)) {
         const [ax, ay] = spec.ablaze[fires - 1];
-        if (v.sector.airless) blast(v, w.x + Math.round(ax * live.w), w.y + Math.round(ay * live.h), 0, false, kind);
-        else v.fx.play(SMALL, w.x + Math.round(ax * live.w * size), w.y + Math.round(ay * live.h * size), { tag: 'burst_b', speed: 1.3 });
+        v.fx.play(SMALL, w.x + Math.round(ax * live.w * size), w.y + Math.round(ay * live.h * size), { tag: 'burst_b', speed: 1.3 });
       }
       w.fires = fires;
     },
