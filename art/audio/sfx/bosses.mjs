@@ -222,4 +222,4 @@ export default {
   'sovereign.beam': c(4, sovBeam, 'sovereign'), 'sovereign.tell': c(2, sovTell, 'sovereign'), 'sovereign.crack': c(2, sovCrack, 'sovereign'), 'sovereign.eye': c(2, sovEye, 'sovereign'), 'sovereign.tether': c(1, sovTether, 'sovereign'), 'sovereign.grow': c(1, sovGrow, 'sovereign'),
   'grapnel.tell': c(2, grapnelTell, 'grapnel'), 'grapnel.fire': c(2, grapnelFire, 'grapnel'), 'grapnel.down': c(1, grapnelDown, 'grapnel'), 'dropforge.tell': c(2, forgeTell, 'dropforge'), 'dropforge.fire': c(2, forgeFire, 'dropforge'), 'dropforge.down': c(1, forgeDown, 'dropforge'), 'rod.tell': c(2, rodTell, 'rod'), 'rod.fire': c(2, rodFire, 'rod'), 'rod.down': c(1, rodDown, 'rod'),
 };
-export { anvil, clank, ease, glide, grain, swell };
+export { anvil, clank, ease, glide, grain, ratchet, swell };

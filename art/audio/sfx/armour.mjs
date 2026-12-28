@@ -1,7 +1,7 @@
 import { Patch, TAU, exp, fall, hump, pop } from './kit.mjs';
 import { blast, smack, splash } from './impacts.mjs';
 import { anvil, clank, ease, grain } from './bosses.mjs';
-import { groan, phrase, thunk, tidy } from './player.mjs';
+import { groan } from './player.mjs';
 
 const j = (r, k) => 1 + r.bi() * k;
 function volley(r) {
@@ -22,10 +22,6 @@ function broken(r) {
   p.add(blast(r, { len: 1.3, low: 50, tau: 0.26, bright: 2300, debris: 0.8, lumps: 4, wet: 0.14, front: 0.5, earthy: true })[0], 0.9, 0.2); for (const [at, base] of [[0.42, 420], [0.55, 310], [0.71, 365], [0.92, 255]]) clank(p, r, at, 0.7, base * j(r, 0.06), 0.06); splash(p, r, 1.3, 0.95, false);
   return p.drive(1.8).room('field', 0.2).eq(['hp', 38, 0.7], ['pk', 1300, 0.6, 5], ['hs', 2800, 0.7, 4], ['lp', 7000, 0.6]).out(0.6);
 }
-function route(r) {
-  const p = new Patch(1.35, r); thunk(p, 0.5); phrase(p, 'A4 D5 F#5 A5 D6 A6', { step: 0.05, gain: 0.5, body: 0.45 }); phrase(p, 'D5 F#5 A5', { step: 0.0004, gain: 0.34, kind: 'keys', body: 0.5 });
-  for (let i = 0; i < 9; i++) { const f = 2349 * [1, 1.26, 1.5, 2][Math.floor(r() * 4)]; p.ring([[f, 0.4, 0.07], [f * 2.76, 0.12, 0.03]], { gain: 0.16, at: 0.26 + 0.045 * i, len: 0.5 }); } return tidy(p, 0.2, 'hall');
-}
 const CRIES = [[[0, 0.42, 1]], [[0, 0.15, 0.8], [0.19, 0.14, 0.85], [0.37, 0.14, 0.8], [0.55, 0.13, 0.65]], [[0, 0.2, 0.7], [0.26, 0.5, 1]], [[0, 0.34, 0.9], [0.42, 0.26, 0.6]]];
 function gull(r, take) {
   const p = new Patch(1.3, r), k = j(r, 0.09), rasp = grain(r, 150, 0.55); for (const [at, len, size] of CRIES[take]) {
@@ -35,5 +31,5 @@ function gull(r, take) {
   return p.room('sky', 0.4).eq(['hp', 520, 0.7], ['pk', 2300, 1, 3], ['lp', 4200, 0.6]).out(0.35);
 }
 const c = (n, make, bank = 'combat') => ({ n, make, bank });
-export default { 'shot.volley': c(3, volley), 'plate.hit': c(4, plate), 'plate.crack': c(2, crack), 'plate.break': c(1, broken), route: c(1, route), gull: c(4, gull, 'gull') };
+export default { 'shot.volley': c(3, volley), 'plate.hit': c(4, plate), 'plate.crack': c(2, crack), 'plate.break': c(1, broken), gull: c(4, gull, 'gull') };
 export { gull };
