@@ -4,6 +4,7 @@ import { between, wrap } from '../core/math.js';
 import { FOAM } from '../fx/effects.js';
 import { states } from '../sea/states.js';
 import { sector } from '../registry.js';
+import { folk } from './folk.js';
 import { surge } from './place.js';
 import { along, drawStage } from './stage.js';
 import { bossWarningProgress, interludeProgress } from '../../timeline.js';
@@ -87,6 +88,7 @@ const OWN = {
         awash: e.sprite.h > 230 ? LADEN : 0,
       });
     y += at.y;
+    folk(view, e, x, y);
     const bow = y - (e.sprite.h >> 1) + 10;
     if (view.dt && bow > -20 && bow < 440 && water.ridge(x + 8 + view.across, bow - 10 - view.scroll) > 0.8 && view.fx.random() < view.dt * 5)
       view.fx.breaker(x + view.fx.random(-12, 12), bow);
@@ -104,9 +106,11 @@ const OWN = {
       at = water.vessel(e.sprite, e.sprite.at(time), x, y, { vx: 0, vy: -6, wash: 1, reach: 0.6 }), turn = time * 0.8;
     for (let k = 1; k < 9; k++) light.add(x + Math.cos(turn) * k * 22, y - 8 + Math.sin(turn) * k * 22, 22 + k * 9, '#e6ecc8', 0.25 - k * 0.016);
     light.add(x, y - 22 + at.y, 30, '#ffe2a0', 0.34);
+    folk(view, e, x, y + at.y);
   },
   adrift(view, e, x, y) {
-    view.sea.vessel(e.sprite, e.sprite.at(view.time * 1.2 + e.x), x, y, { vx: view.flow.across, vy: -7, wash: 0.8, wake: 0.5, reach: 0.9 });
+    const at = view.sea.vessel(e.sprite, e.sprite.at(view.time * 1.2 + e.x), x, y, { vx: view.flow.across, vy: -7, wash: 0.8, wake: 0.5, reach: 0.9 });
+    folk(view, e, x, y + at.y);
   },
   fire(view, e, x, y) {
     const { sea: water, light, dt, time } = view, left = burning(view);
@@ -162,6 +166,7 @@ sector(4, {
     view.sea.daybreak(1 - weather(view.scroll));
     for (const { item, y } of along(STAGE.pieces, 0, view.scroll, piece => piece.sprite.h)) {
       view.sea.ground(item.sprite, 0, item.x - view.across, y);
+      folk(view, item, item.x - view.across, y);
       surge(view, item.sprite, item.x - view.across, y, 5);
     }
     drawStage(split.ground, view);

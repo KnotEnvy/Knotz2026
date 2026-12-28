@@ -10,6 +10,7 @@ import aseio
 import arms
 import bullets
 import dread
+import folk
 import build_fx
 import build_ocean
 import build_sky
@@ -121,6 +122,7 @@ JOBS = {
     "gunboat_north": gunboat,
     "deck_turret": deck_turret,
     **build_world.JOBS,
+    **folk.JOBS,
     **shallows.JOBS,
     **sea.JOBS,
     **fortress.JOBS,

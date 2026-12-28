@@ -21,12 +21,12 @@ const RULES = [
   [/^bosses\/crown/, 'sector3'], [/^bosses\/leviathan/, 'sector4'], [/^bosses\/halcyon/, 'sector5'], [/^bosses\/sovereign/, 'sector6'],
 ];
 const OWN = {
-  sector1: ['sea_marks', 'sea_net', 'sea_lace', 'sea_leaf', 'sea_wash'],
-  sector2: ['trolley', 'harbour_marks', 'harbour_leaf', 'harbour_lace'],
-  sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large'],
-  sector4: ['sea_fire', 'sea_fire_small', 'pall', 'typhoon_leaf', 'typhoon_lace', 'typhoon_marks'],
-  sector5: ['cloudscape', 'cloud_bank', 'far_sea', 'far_ship', 'wisp', 'steam', 'thunder', 'slag', 'gas_flare'],
-  sector6: ['night_earth', 'orbit_weather', 'orbit_aurora', 'orbit_limb', 'debris_far', 'debris_mid', 'debris_near'],
+  sector1: ['sea_marks', 'sea_net', 'sea_lace', 'sea_leaf', 'sea_wash', 'folk1'],
+  sector2: ['trolley', 'harbour_marks', 'harbour_leaf', 'harbour_lace', 'folk2'],
+  sector3: ['beacon_fire', 'crown_bridge', 'wreck_bow', 'wreck_stern', 'jelly_small', 'jelly', 'jelly_large', 'folk3'],
+  sector4: ['sea_fire', 'sea_fire_small', 'pall', 'typhoon_leaf', 'typhoon_lace', 'typhoon_marks', 'folk4'],
+  sector5: ['cloudscape', 'cloud_bank', 'far_sea', 'far_ship', 'wisp', 'steam', 'thunder', 'slag', 'gas_flare', 'folk5'],
+  sector6: ['night_earth', 'orbit_weather', 'orbit_aurora', 'orbit_limb', 'debris_far', 'debris_mid', 'debris_near', 'folk6'],
 };
 
 export function grouping(layouts) {
