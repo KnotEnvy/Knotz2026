@@ -137,6 +137,7 @@ async function record(
           stage = game.stage;
           if (card > 0) card--;
           else game.update(1 / 60, game.mode === 'playing' ? bot() : {});
+          if (o.crew && done % 480 === 240) for (const mate of game.player.escortSlots) if (mate.hp < 3) mate.mend = 60;
           if (o.crew && done % 240 === 120) {
             const [mate] = game.player.escortSlots;
             if (!mate) game._addEscorts(o.crew);
