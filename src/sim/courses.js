@@ -18,7 +18,7 @@ export const COURSES = {
   unspool: flown(150, 0, 0, 291, leg(0.75), leg(0.9, 1.3)),
   round: { ...flown(48, -30, DOWN, 350, leg(2.55), leg(0.68, -4.62), leg(0.75), leg(1.1, 1.35)), back: [200, 3.25] },
   fold: flown(36, 940, -DOWN, 310, leg(1.95), leg(0.86, 3.65), leg(0.35), leg(0.7, 2.3)),
-  low: flown(-30, 665, -0.22, 300, leg(1), leg(1.15, -0.95)),
+  low: flown(-30, 600, -0.22, 300, leg(1), leg(1.15, -0.95)),
   split: flown(250, -30, DOWN, 290, leg(0.3), leg(0.55, 2.2), leg(0.3), leg(0.98, -2.2), leg(0.72), leg(1.25, -1.35)),
   limp: flown(-30, 180, 0.5, 170, leg(0.8), leg(0.8, -1), leg(0.8, 1.1), leg(0.8, -1.2), leg(0.9, 1)),
   surf: flown(140, 0, 0.55, 230, leg(0.95), leg(0.95, -2.5), leg(0.45), leg(1.1, 2.1)),

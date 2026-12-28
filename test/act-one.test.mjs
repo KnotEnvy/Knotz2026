@@ -285,7 +285,7 @@ test('entering Act II opens the bonus ladder on its equipment cycle', () => {
 });
 
 const SHOWS = {
-  1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 24.2 },
+  1: { escort: 28.4, sidewinder: 49.4, signature: 55.4, shield: 25.4 },
   2: { signature: 20.5, escort: 33.5, sidewinder: 51 },
   3: { shield: 22, signature: 32, escort: 46 },
 };
@@ -323,7 +323,7 @@ test('key drops are in hand before the attack that shows them off (measured at c
 test('a recovery lead replaces a missing ledger item once, and only when nothing matching is still in play', () => {
   const at = (ship = 'kestrel') => {
     const game = quiet(ship, 2), beats = STAGE_BEATS[2];
-    game._beatIndex = beats.findIndex(([, name, drops]) => name === 'bomberLow' && drops) + 1;
+    game._beatIndex = beats.findIndex(([, name, drops]) => name === 'bomber') + 1;
     game.threat = 0.6;
     kit(game, { level: 14, escorts: 2, sidewinder: 1, signature: 2 });
     return game;

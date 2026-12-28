@@ -126,7 +126,7 @@ const WAVES = {
     const squad = this._newSquad();
     const lead = this._enemy('bomber', 132, -42, { amp: 42, fireRate: 2.05, fireAt: 1.35, squad, hold: [250, 3] });
     const heavy = this._enemy('bomber', 408, -88, { amp: -42, phase: 2, fireRate: 2.05, fireAt: 1.6, squad, hold: [180, 4] });
-    if (course) this._escort('scout', course, (5 + s) >> 1, squad, { wait: 1.6 });
+    if (course) this._escort('scout', course, (5 + s) >> 1, squad, { wait: 1.6, fireAt: 2.2 });
     else for (let i = 0; i < 5 + s; i++)
       this._enemy('scout', 58 + i * (424 / (4 + s)), -80 - i * 21, { amp: i % 2 ? 32 : -32, phase: i * 0.7, fireAt: 1.55, squad });
     return [lead, heavy];
@@ -168,7 +168,7 @@ const WAVES = {
   scissor: files('scout', 'scissor', both, 5, { gap: 0.2, fireAt: 0.7 }),
   chase: files('scout', 'chase', both, 4, { fireAt: 2 }),
   fold: files('scout', 'fold', both, 4, { gap: 0.2, fireAt: 2.3 }),
-  low: files('wing', 'low', both, 3, { gap: 0.24, fireAt: 1.5 }),
+  low: files('wing', 'low', both, 3, { gap: 0.24, fireAt: 2.2 }),
   split: files('scout', 'split', both, 4, { gap: 0.2, fireAt: 0.8 }),
   roundL: files('scout', 'round', [1], 5, { gap: 0.2, fireAt: 0.9, fireRate: 9 }),
   roundR: files('scout', 'round', [-1], 5, { gap: 0.2, fireAt: 0.9, fireRate: 9 }),
