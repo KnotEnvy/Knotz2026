@@ -595,16 +595,21 @@ test('Kestrel flak eats two ordinary bullets a shot near the wing; void rounds p
   assert.ok(!red5.dead, 'only the Kestrel signature screens');
 });
 
-test('Kestrel and Wraith share a 6 px hurtbox; Manta has 8', () => {
-  for (const [ship, r] of [['kestrel', 6], ['manta', 8], ['wraith', 6]]) {
+test('the fuselage can be hit, the wings cannot; MANTA is the widest, WRAITH the slimmest', () => {
+  const at = (ship, dx, dy) => {
     const game = new Game();
     game.selectShip(ship);
-    assert.equal(game.player.r, r, ship);
     game.update(0, { start: true });
-    assert.equal(game.player.r, r, ship + ' after launch');
+    const p = Object.assign(game.player, { invuln: 0, shield: 0 });
+    game.bullets.push({ x: p.x + dx, y: p.y + dy, vx: 0, vy: 0, r: 4.5, kind: 'red', grazed: false });
+    game._meetBullets();
+    return p.hp < 4;
+  };
+  for (const ship of ['kestrel', 'manta', 'wraith']) {
+    assert.ok(at(ship, 0, -17) && at(ship, 0, 17) && at(ship, 8, 8), ship + ' is hit along the fuselage');
+    assert.ok(!at(ship, 24, 6) && !at(ship, -24, 6) && !at(ship, 0, -30), ship + ' is not hit on a wing or past the nose');
   }
-  const fresh = new Game();
-  assert.equal(fresh.player.r, 6, 'the default airframe is the Kestrel');
+  assert.ok(at('manta', 13, 0) && !at('kestrel', 13, 0) && at('kestrel', 10.5, 0) && !at('wraith', 10.5, 0));
 });
 
 test('threat curve: 0 bare, ~0.25 mid, ~0.69 reference, 0.85-0.88 Crown arrival, saturating and monotone', () => {

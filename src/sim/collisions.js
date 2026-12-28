@@ -37,8 +37,8 @@ export const collisions = {
   _rammedBy(body, r) {
     return this.enemies.find(o => !o.dead && !o.hidden && !o.phasing && !o.afloat && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o, body, r));
   },
-  _craftTouches(e, { x, y } = this.player, r = this.player.r) {
-    const dx = x - e.x, dy = y - e.y;
+  _craftTouches(e, { x, y, long = 0 } = this.player, r = this.player.r) {
+    const dx = x - e.x, dy = this._alongside(y - e.y, long);
     return e.shapes
       ? e.shapes.some(([ox, oy, w, h]) => ((dx - ox) / (w * CONTACT + r)) ** 2 + ((dy - oy) / (h * CONTACT + r)) ** 2 < 1)
       : dx * dx + dy * dy < (r + e.r * 0.66) ** 2;

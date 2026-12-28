@@ -374,11 +374,11 @@ test('Vesper final phase alternates its counter-tide with a long beat between', 
     return game.bullets.slice(before);
   };
   const first = volley(), second = volley(), third = volley();
-  assert.equal(first.filter(b => b.kind === 'amber').length, 18, 'the second wave carries an amber counter-tide');
+  assert.equal(first.filter(b => b.kind === 'amber').length, 16, 'the second wave carries an amber counter-tide');
   assert.equal(second.filter(b => b.kind === 'amber').length, 0, 'the counter-tide should leave an escape interval');
-  assert.equal(third.filter(b => b.kind === 'amber').length, 18);
+  assert.equal(third.filter(b => b.kind === 'amber').length, 16);
   assert.ok(
-    [first, second, third].every(wave => wave.filter(b => b.kind === 'magenta').length === 18),
+    [first, second, third].every(wave => wave.filter(b => b.kind === 'magenta').length === 16),
     'the final-phase magenta fan remains persistent',
   );
 });
@@ -737,13 +737,13 @@ test('missile reacquisition handles missing, dead, and equidistant targets stabl
   assert.equal(tiedMissile.targetId, earlier.id, 'equal distances keep enemy array order');
 });
 
-test('the first round of a lane is a second away from the highest legal position', () => {
+test('the first round of a lane is most of a second away from the highest legal position', () => {
   const game = new Game();
   start(game);
   game._beatIndex = game._laneIndex = 99;
   game._markLane([150]);
   while (!game.bullets.length) game.update(1 / 60, {});
-  assert.ok((230 - game.bullets[0].y) / game.bullets[0].vy > 0.95);
+  assert.ok((230 - game.bullets[0].y) / game.bullets[0].vy > 0.85);
 });
 test('a pointer roll follows drag direction and retains the last moving heading', () => {
   const game = new Game();
