@@ -34,6 +34,7 @@ export function kit(game, loadout) {
   game._syncEscortSlots();
   game._syncOrbitals();
   game._syncArsenal();
+  game._resetDread(game._heft() === 3);
 }
 
 export function quietSector(stage, ship, loadout) {

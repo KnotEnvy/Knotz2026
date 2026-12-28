@@ -181,6 +181,7 @@ export class Gpu {
     gl.enable(gl.BLEND);
     gl.blendEquation(mode === 'min' ? gl.MIN : mode === 'max' ? gl.MAX : gl.FUNC_ADD);
     if (mode === 'over') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    else if (mode === 'times') gl.blendFunc(gl.DST_COLOR, gl.ZERO);
     else gl.blendFunc(gl.ONE, gl.ONE);
   }
 
