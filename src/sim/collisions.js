@@ -21,23 +21,27 @@ export const collisions = {
     if (this.mode === 'gameover') return;
     this._meetBeams();
     if (this.mode === 'gameover') return;
+    this._meetEscorts();
     this._takePickups();
   },
   _meetCraft() {
     const p = this.player;
     if (p.invuln > 0) return;
-    const e = this.enemies.find(o => !o.dead && !o.hidden && !o.phasing && !o.afloat && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o));
+    const e = this._rammedBy(p, p.r);
     if (!e) return;
     this._hurtPlayer(p.x, p.y);
     if (this.mode === 'gameover' || e.type === 'boss') return;
     e.hp -= 80;
     if (e.hp <= 0) this._killEnemy(e);
   },
-  _craftTouches(e) {
-    const p = this.player, dx = p.x - e.x, dy = this._alongside(p.y - e.y);
+  _rammedBy(body, r) {
+    return this.enemies.find(o => !o.dead && !o.hidden && !o.phasing && !o.afloat && !NO_CONTACT_TYPES.has(o.type) && this._craftTouches(o, body, r));
+  },
+  _craftTouches(e, { x, y, long = 0 } = this.player, r = this.player.r) {
+    const dx = x - e.x, dy = this._alongside(y - e.y, long);
     return e.shapes
-      ? e.shapes.some(([ox, oy, w, h]) => ((dx - ox) / (w * CONTACT + p.r)) ** 2 + ((dy - oy) / (h * CONTACT + p.r)) ** 2 < 1)
-      : dx * dx + dy * dy < (p.r + e.r * 0.66) ** 2;
+      ? e.shapes.some(([ox, oy, w, h]) => ((dx - ox) / (w * CONTACT + r)) ** 2 + ((dy - oy) / (h * CONTACT + r)) ** 2 < 1)
+      : dx * dx + dy * dy < (r + e.r * 0.66) ** 2;
   },
   _meetBeams() {
     const p = this.player, lance = this.boss?.lance;

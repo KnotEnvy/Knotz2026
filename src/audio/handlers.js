@@ -154,6 +154,8 @@ export const HANDLERS = {
   powerFade: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x, rate: 0.6 }),
   shieldUp: (c, e) => c.has('pickup') || c.play('shield.up', { x: e.x }),
   escortJoin: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
+  escortHit: (c, e) => c.has('escortDown') || c.play('hit.missile', { x: e.x, gain: -5 }),
+  escortDown: p('boom.small', { gain: 5, rate: 0.9 }),
   signatureUp: (c, e) => c.has('pickup') || c.play('pick.weapon', { x: e.x }),
   reflectorUp: (c, e) => c.has('pickup') || c.play('reflector.up', { x: e.x }),
   reflectorDown: (c, e) => c.has('playerHit') || c.play('reflector.down', { x: e.x }),

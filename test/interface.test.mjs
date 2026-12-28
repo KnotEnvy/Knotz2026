@@ -212,7 +212,7 @@ test('every message fits the field in the large face of a phone on its side', ()
   game.boss = { plate: { left: 1 } };
   for (const event of [
     { type: 'bossEnter' }, { type: 'bossGuard' }, { type: 'reactorOpen', value: -1 }, { type: 'reactorOpen', value: 1 }, { type: 'extend' },
-    { type: 'arsenalScatter' }, { type: 'lifeLost' },
+    { type: 'arsenalScatter' }, { type: 'escortDown', value: 5 }, { type: 'lifeLost' },
   ])
     readout.hear(event, Object.assign(game, { practiceStage: 1 }));
   assert.ok(said.length >= 28, 'all of them were said');
