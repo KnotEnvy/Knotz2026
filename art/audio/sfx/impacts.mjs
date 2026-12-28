@@ -57,7 +57,7 @@ function splash(p, r, size, at = 0, dry = true) {
   p.clicks(120, t => Math.min(1, t / (0.18 * size)) ** 2 * exp(Math.max(0, t - 0.18 * size), 0.2 * size), { gain: dry ? 0.1 : 0.07, at: at + 0.1 * size, lo: dry ? 1300 : 900, hi: dry ? 6500 : 3600, tau: 0.0016 });
   for (let i = 0; i < 7 * size; i++) { const f = (300 + r() * 700) / Math.sqrt(size); p.tone(t => f * (1 + 1.6 * t / 0.05), pop(0.014, 0.003), { gain: 0.12, at: at + 0.05 + r() * 0.35 * size, len: 0.07, pan: r.bi() * 0.6 }); }
 }
-function water(r, size, stereo) { const p = new Patch(0.45 + 0.65 * size, r, stereo ? 2 : 1); splash(p, r, size, 0, false); p.tone(fall(190 / size, 70, 0.03), pop(0.05 * size), { gain: 0.6 }); return p.drive(1.3).eq(['hp', 60, 0.7], ['pk', 3600, 0.9, -3]).out(0.25 * size); }
+function water(r, size, stereo) { const p = new Patch(stereo ? 1.3 : 0.62, r, stereo ? 2 : 1); splash(p, r, size, 0, false); p.tone(fall(190 / size, 70, 0.03), pop(0.05 * size), { gain: 0.6 }); return p.drive(1.3).eq(['hp', 60, 0.7], ['pk', 3600, 0.9, -3]).out(0.25 * size); }
 function deep(p, r, { at, from, to, tau, gain, wave = 2.2 }) { p.tone(fall(from, to, tau * 0.18), t => (1 - exp(t, 0.004)) * (0.6 * exp(t, tau * 0.5) + 0.4 * exp(t, tau)), { gain, at, wave }); }
 function struck(r) {
   const p = new Patch(2, r, 2); p.add(blast(r, { len: 1.8, low: 52, tau: 0.3, bright: 3000, debris: 1.2, stereo: true, lumps: 5, wet: 0.18, front: 0.9, earthy: true }), 1, 0.0001); deep(p, r, { at: 0.0001, from: 170, to: 46, tau: 0.45, gain: 0.8 });
@@ -77,10 +77,10 @@ function goesDown(r) {
 }
 const c = (n, make, bank = 'combat') => ({ n, make, bank });
 export default {
-  'hit.chip': c(6, chip), 'hit.rail': c(5, rail), reflect: c(4, ricochet), intercept: c(4, airburst), 'hit.armour': c(6, armour), 'hit.core': c(6, core),
+  'hit.chip': c(5, chip), 'hit.rail': c(5, rail), reflect: c(4, ricochet), intercept: c(4, airburst), 'hit.armour': c(4, armour), 'hit.core': c(4, core),
   'hit.missile': c(3, r => blast(r, { len: 0.45, low: 88, tau: 0.075, bright: 2600, lumps: 2, wet: 0.08 })),
   'boom.small': c(5, r => blast(r, { len: 0.68, low: 74, tau: 0.09, bright: 4000, debris: 0.3, lumps: 4, wet: 0.2, sub: 0.85, floor: 52, earthy: true, front: 0.95, drive: 2.3 })),
-  'boom.medium': c(4, r => blast(r, { len: 1.35, low: 60, tau: 0.22, bright: 3000, debris: 0.7, lumps: 6, wet: 0.18, sub: 0.95, floor: 40, earthy: true, front: 0.8, drive: 2.2 })),
+  'boom.medium': c(3, r => blast(r, { len: 1.35, low: 60, tau: 0.22, bright: 3000, debris: 0.7, lumps: 6, wet: 0.18, sub: 0.95, floor: 40, earthy: true, front: 0.8, drive: 2.2 })),
   'boom.large': c(3, r => blast(r, { len: 1.8, low: 54, tau: 0.32, bright: 2500, debris: 1.6, stereo: true, lumps: 6, wet: 0.13, earthy: true }), 'wide'), 'boom.huge': c(2, r => blast(r, { len: 2.8, low: 45, tau: 0.52, bright: 2300, debris: 2.2, stereo: true, lumps: 8, wet: 0.16, earthy: true }), 'wide'), 'boom.boss': c(1, struck, 'boss'), 'boss.burst': c(3, burstOpen, 'leviathan-wide'), 'boss.end': c(1, goesDown, 'leviathan-wide'),
   'water.small': c(4, r => water(r, 0.7, false)), 'water.large': c(2, r => water(r, 1.7, true), 'wide'),
 };
