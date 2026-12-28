@@ -121,7 +121,7 @@ export const kills = {
       const type = actOne ? this._rollTable(ACT_ONE_FLAVOUR) : this._randomDropType();
       if (type) drops.push(type);
     }
-    if (!actOne) for (let i = 0; i < (e.bonusDrops || 0); i++) drops.push(this._bonusDropType());
+    if (!actOne) for (let i = 0; i < (e.bonusDrops || 0); i++) drops.push(...this._bonusDrops());
     return drops;
   },
   _wipeSquad(e, actOne, drops) {
@@ -134,7 +134,7 @@ export const kills = {
       this._awardScore(wipe.points);
       if (this._rand() < ACT_ONE_SQUAD_ITEM) wipe.drops = 1;
     } else if (!squad.plain) wipe.drops = 1;
-    if (wipe.drops) drops.push(actOne ? this._rollTable(ACT_ONE_SQUAD_FLAVOUR) : this._randomDropType(true));
+    if (wipe.drops) drops.push(...(actOne ? [this._rollTable(ACT_ONE_SQUAD_FLAVOUR)] : this._squadDrops()));
     return wipe;
   },
   _dropFrom(e, drops) {

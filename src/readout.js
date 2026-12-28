@@ -226,7 +226,10 @@ export class Readout {
       });
     else if (type === 'extend')
       this.say(REWARDS[game.events.find(e => e.type === 'pickup' && REWARDS[e.value])?.value] || 'SCORE BONUS', 2, { tone: 'prize', rank: 2 });
-    else if (type === 'fullPower') {
+    else if (type === 'escortDown') {
+      this.teach('escort', 'WINGMAN LOST', 2.2, { tone: 'alert', note: 'Each takes three hits', rank: 1 });
+      this.speak(COUNTERS.escorts[0], 'escorts', String(value));
+    } else if (type === 'fullPower') {
       if (value > 1) this.say('FULL POWER', 3, { tone: 'alert', note: 'The storm has seen you', rank: 3 });
       else this.say('FULL POWER', 1.2, { tone: 'gain', rank: 1 });
     } else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it while it falls', rank: 2 });

@@ -3,16 +3,16 @@ import { FLIP, LIT, SILHOUETTE, WHITE, rgba } from '../core/batch.js';
 import { octant } from '../core/math.js';
 import { actor, effect } from '../registry.js';
 import { CYAN } from '../fx/effects.js';
+import { drawEscorts } from './escorts.js';
 
-const kit = (name, wingman) => ({
+const kit = name => ({
   craft: art('aircraft/' + name),
-  wingman: art('aircraft/' + wingman),
   flame: art('fx/' + name + '_flame'),
   muzzle: art('fx/' + name + '_muzzle'),
   shield: art('aircraft/' + name + '_shield'),
   mirror: art('aircraft/' + name + '_mirror'),
 });
-const SHIPS = { kestrel: kit('kestrel', 'escort'), manta: kit('manta', 'escort_manta'), wraith: kit('wraith', 'escort_wraith') };
+const SHIPS = { kestrel: kit('kestrel'), manta: kit('manta'), wraith: kit('wraith') };
 const ORBITAL = art('aircraft/orbital');
 const CORE = art('fx/hit_core');
 const SHIELD = art('fx/shield_hit'), REFLECT = art('fx/reflector_hit'), GLINT = art('fx/ward_glint');
@@ -26,7 +26,7 @@ function pose(sprite, p) {
   return left ? (turn ? to + 1 - turn : from) : from + turn;
 }
 
-const STUN = art('fx/stun_arc'), FLICK = art('fx/muzzle_spark'), TRAIL = art('fx/escort_flame'), BLINK = rgba(255, 255, 255, 150);
+const FLICK = art('fx/muzzle_spark'), BLINK = rgba(255, 255, 255, 150);
 const GHOSTS = 5, GHOST_GAP = 0.035, READY = 0.09;
 const veil = (r, g, b, k) => rgba(r * k, g * k, b * k, 255 * k);
 const roll = { ghosts: [], since: 0, live: false, glint: 0 };
@@ -62,11 +62,6 @@ function afterimages(craft, frame, p, x, y, view) {
     fx.particle(x + (fx.random() < 0.5 ? -1 : 1) * fx.random(9, 15), y + fx.random(2, 9), 0, 46, 0.3, CYAN);
 }
 
-function arcs(layer, x, y, time, i) {
-  const beat = Math.floor(time * 14) + i * 5;
-  if (beat % 4 !== 3) layer.sprite(STUN, ((beat >> 2) + beat) % 4, x, y + (beat % 3) - 1, beat & 2 ? FLIP : 0);
-}
-
 function glint(hero, sprite, index, step, tag, late, x, y) {
   const [dx, dy] = sprite.point('g' + step, index);
   hero.whole(GLINT, GLINT.tag(tag)[0] + late, x + dx, y + dy);
@@ -96,7 +91,7 @@ const threatened = ({ bullets, player: p }) => bullets.some(b => Math.abs(b.x - 
 
 actor('player', (p, view) => {
   const { hero, sea, over, time, sector } = view, x = view.px(p.x), y = view.px(p.y),
-    { craft, wingman, flame, muzzle } = SHIPS[p.shipId];
+    { craft, flame, muzzle } = SHIPS[p.shipId];
   const blink = p.invuln > 0 && p.roll <= 0 && Math.floor(time * 15) % 2 === 0, frame = pose(craft, p);
   if (sector.sea) sea.shadow(craft, frame, x, y, 20);
   view.sky?.pass(craft, frame, p, x, y, 20);
@@ -107,15 +102,7 @@ actor('player', (p, view) => {
     const [dx, dy] = craft.point(name, frame);
     hero.whole(flame, flame.at(time + dx), x + dx, y + dy + throttle);
   }
-  for (const [i, slot] of p.escortSlots.entries()) {
-    const ex = x + Math.round((slot.x - p.x) / 2), ey = y + Math.round((slot.y - p.y) / 2), lean = wingman.bank(p.bank || 0);
-    if (sector.sea) sea.shadow(wingman, lean, ex, ey, 18);
-    view.sky?.shadow(wingman, lean, ex, ey, 18);
-    hero.sprite(wingman, lean, ex, ey, LIT, WHITE, blink ? BLINK : 0);
-    if (p.empTime > 0) arcs(hero, ex, ey, time, i);
-    const [dx, dy] = wingman.point('nozzle', lean);
-    if (!(p.empTime > 0)) hero.whole(TRAIL, TRAIL.at(time + i * 0.07), ex + dx, ey + dy);
-  }
+  drawEscorts(p, view, x, y, blink);
   const heft = view.game._heft(), kick = p.firePulse > 0.7 && !view.reduced && p.roll <= 0 ? Math.min(2, heft) : 0;
   hero.sprite(
     craft,
