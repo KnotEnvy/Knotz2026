@@ -1,6 +1,7 @@
 import { keep } from './lists.js';
 
-export const MAX_ESCORTS = 6, ESCORT_PAIR = 2, ESCORT_HITS = 3, ESCORT_FALL = { peels: 0.24, sinks: 1.45, drifts: 3.4 };
+const MAX_ESCORTS = 6;
+export const ESCORT_PAIR = 2, ESCORT_HITS = 3, ESCORT_FALL = { peels: 0.24, sinks: 1.45, drifts: 3.4 };
 const BERTHS = {
   kestrel: [[54, 20], [50, 54], [24, 66]],
   manta: [[60, 18], [54, 52], [24, 62]],

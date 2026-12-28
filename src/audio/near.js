@@ -56,7 +56,7 @@ export function nearAt(stage, scroll) {
   }
   return found;
 }
-export function dogsAt(stage, scroll) {
+function dogsAt(stage, scroll) {
   const [host, dx, dy] = DOGS[stage] ?? [];
   if (!host) return [];
   return passing(stage, (scroll * PACE) / SCROLL_RATE(stage))

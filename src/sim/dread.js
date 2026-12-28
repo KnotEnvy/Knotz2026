@@ -1,6 +1,6 @@
 import { keep } from './lists.js';
 
-export const STRIKE_AT = 0.12;
+const STRIKE_AT = 0.12;
 const REACH = 300, RATTLE = 1.5, COVER = 0.6;
 
 export const dread = {
