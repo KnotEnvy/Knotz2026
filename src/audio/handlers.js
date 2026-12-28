@@ -1,12 +1,13 @@
 import { SECTORS as BOOK, STAGES } from '../campaign.js';
+import { CAST_CUES } from './cast.js';
 import { collapse } from './downfall.js';
 import { panOf } from './voices.js';
 import { MIDBOSS } from './tells.js';
 import { SALUTE, inKey } from './wings.js';
 
 const LARGE = new Set(['bomber', 'carrier', 'hull', 'boxBomber', 'satellite', 'puffer']), HUGE = new Set(['mini', 'station', 'foundry']),
-  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'giantPart']);
-const SINKS = new Set(['turret', 'fireboat', 'periscope']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
+  MEDIUM = new Set(['ace', 'turret', 'fireboat', 'periscope', 'hullTurret', 'skyAce', 'tailGunner', 'mirrorEscort', 'foundryBay', 'stationTurret', 'wing', 'giantPart', 'tug', 'balloonist', 'copycat']);
+const SINKS = new Set(['turret', 'fireboat', 'periscope', 'tug']), quench = (c, e) => c.play('hull.quench', { x: e.x, delay: 1.5 });
 const SLAM = { 1: { gain: -4.5, rate: 1.14 }, 2: { gain: -8, rate: 0.72 } };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16], step = n => 2 ** (LADDER[Math.max(0, n) % 8] / 12);
 const HEAVY_WAVE = new Set(['bomber', 'mini', 'turret', 'destroyer', 'cruiser', 'foundry1', 'foundry2', 'gate']);
@@ -296,6 +297,7 @@ export const HANDLERS = {
     e.value === 'hiss' ? c.play('water.small', { x: e.x, gain: -5, rate: 1.4 }) : c.play(e.value === 'hose' ? 'water.large' : e.value === 'dry' ? 'hull.quench' : 'plate.hit', { x: e.x, ...(e.value === 'hose' ? { gain: -3 } : { rate: 0.8 }) }),
   periscope: (c, e) =>
     c.play(e.value === 'beat' ? 'alert.dive' : e.value === 'lie' ? 'water.small' : 'water.large', { x: e.x, ...(e.value === 'beat' ? { rate: 1.4, gain: 3 } : e.value === 'dive' ? { rate: 0.75, gain: -3 } : { gain: -1 }) }),
+  ...CAST_CUES,
   angler: (c, e) => c.play(e.value === 'scramble' ? 'water.small' : 'flyby.light', { x: e.x, ...(e.value === 'run' ? { rate: 0.85, gain: -4 } : { rate: 1.2 }) }),
 };
 
