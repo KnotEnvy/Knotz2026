@@ -66,6 +66,14 @@ export const pickups = {
     }
     return type;
   },
+  _bonusDrops() {
+    const type = this._bonusDropType();
+    return type === 'escort' ? [type, this._bonusDropType()] : [type];
+  },
+  _squadDrops() {
+    const type = this._randomDropType(true);
+    return type === 'escort' ? [type, this._rollTable(EQUIPMENT_WEIGHTS.filter(([t]) => t !== type && this._canHold(t)))] : [type];
+  },
   _updatePickups(h) {
     const p = this.player, interlude = this._transition > 0;
     for (const item of this.pickups) {
