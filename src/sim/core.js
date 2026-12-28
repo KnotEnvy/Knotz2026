@@ -52,6 +52,7 @@ export const core = {
     this.shots = [];
     this.pickups = [];
     this.hazards = [];
+    this.wrecks = [];
     this._resetTally();
     this._heronCalls = 0;
     this.stats = {
@@ -177,6 +178,7 @@ export const core = {
     this._answerScavengerCall();
     if (this.mode !== 'playing') return;
     this._updateEnemies(h);
+    this._updateWrecks(h);
     this._tallyArrivals();
     this._updateShades(h);
     this._updateTells(h);
