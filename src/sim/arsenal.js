@@ -227,7 +227,7 @@ export const arsenal = {
   },
   _fireFlak() {
     const p = this.player, sig = p.signature, pairs = Math.min(4, sig);
-    const damage = 12 * (1 + Math.max(0, sig - 4) * 0.1);
+    const damage = 16 * (1 + Math.max(0, sig - 4) * 0.1);
     const mounts = [[0.38, 20], [Math.PI - 0.5, 12], [0.72, 28], [Math.PI - 0.2, 6]];
     for (let k = 0; k < pairs; k++) {
       const [angle, wing] = mounts[k];

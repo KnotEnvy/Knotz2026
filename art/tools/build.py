@@ -17,12 +17,13 @@ import build_world
 import build_yards
 import forge
 import fortress
+import offing
 import palette
 import sea
 import shallows
 import shots
 import survivors
-from craft import act1, act1_fleets, act5, angler, balloonist, crane, downed, torch_crown, hermit, fireboat, periscope, halcyon, leviathan, memory, monsoon, omens, postman, puffer, signs, sleepers, sovereign, tether, tug, zero
+from craft import act1, act1_fleets, act5, angler, balloonist, crane, downed, torch_crown, giant, giant_parts, giant_wreck, hermit, fireboat, periscope, halcyon, leviathan, memory, monsoon, omens, postman, puffer, signs, sleepers, sovereign, tether, tug, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -118,10 +119,12 @@ JOBS = {
     **{k: sculpted(k) for k in SCULPTED},
     **{k: sculpted(k) for k in ("aurelia", "aurelia_parts")},
     **{k: sculpted(k) for k in ("crown", "crown_parts")},
+    "homeship": sculpted("homeship"),
     "gunboat_north": gunboat,
     "deck_turret": deck_turret,
     **build_world.JOBS,
     **shallows.JOBS,
+    **offing.JOBS,
     **sea.JOBS,
     **fortress.JOBS,
     **build_fx.JOBS,
@@ -157,6 +160,9 @@ JOBS = {
     **shots.jobs(plain),
     **arms.jobs(plain),
     **signs.jobs(plain),
+    "giant": giant.build,
+    "giant_parts": giant_parts.build,
+    "giant_wreck": giant_wreck.build,
 }
 
 
