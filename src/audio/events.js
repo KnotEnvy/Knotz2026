@@ -23,6 +23,7 @@ const SHOT = {
   magenta: 'shot.heavy',
   void: 'shot.heavy',
 };
+const SHOT_NAMES = ['shot.small', 'shot.fan', 'shot.fast', 'shot.heavy'];
 const SPELL = 0.5, LETTER = 0.09;
 const RESULTS = 7.35, NIGHT = 15, LIGHT = 4.6;
 const HERALD = 1.8, FLASHES = [0.9, 2.2];
@@ -63,10 +64,17 @@ export class Events {
     this.giant = new Giant(this);
     this.snores = new Snores(this);
     this.queue = [];
+    this._due = [];
     this.sparks = 0;
     this.shots = [];
     this.clock = this.stage = 0;
     this.batch = { types: new Set(), booms: 0, used: new Set() };
+    this._seen = {
+      'shot.small': { x: 0, n: 0 },
+      'shot.fan': { x: 0, n: 0 },
+      'shot.fast': { x: 0, n: 0 },
+      'shot.heavy': { x: 0, n: 0 },
+    };
   }
   random() {
     return this.voices.random();
@@ -81,7 +89,10 @@ export class Events {
   }
   tire(key, add, rest) {
     const was = this.tired.get(key), now = was ? was.level * Math.exp(-(this.now - was.at) / rest) : 0;
-    this.tired.set(key, { level: Math.min(1, now + add), at: this.now });
+    if (was) {
+      was.level = Math.min(1, now + add);
+      was.at = this.now;
+    } else this.tired.set(key, { level: Math.min(1, now + add), at: this.now });
     return now;
   }
   play(name, options) {
@@ -103,12 +114,22 @@ export class Events {
     if (s.time < this.clock || s.stage !== this.stage) this.queue.length = 0;
     this.clock = s.time;
     this.stage = s.stage;
-    const due = this.queue.filter(o => s.time >= o.at);
-    if (!due.length) return;
-    this.queue = this.queue.filter(o => s.time < o.at);
-    for (const { name, options } of due) this.play(name, options);
+    const queue = this.queue;
+    if (!queue.length) return;
+    const due = this._due;
+    due.length = 0;
+    let w = 0;
+    for (let i = 0; i < queue.length; i++) {
+      const o = queue[i];
+      if (s.time >= o.at) due.push(o);
+      else queue[w++] = o;
+    }
+    queue.length = w;
+    for (let i = 0; i < due.length; i++) this.play(due[i].name, due[i].options);
+    due.length = 0;
   }
   award() {
+    if (!this.prizes.length) return;
     for (const { name, ...prize } of this.prizes.sort((a, b) => a.delay - b.delay)) {
       const kind = BONUS.test(name) ? 'bonus' : 'pickup', delay = Math.max(prize.delay, this.awarded + BEAT - this.now), group = this.now + delay - (this.gained[kind] ?? -9) < GROUP;
       if (delay > FOLD) continue;
@@ -122,14 +143,33 @@ export class Events {
   }
   dispatch(events, game, t) {
     this.now = this.told = t;
-    this.batch = { types: new Set(events.map(e => e?.type)), booms: events.filter(e => e?.type === 'explode').length, used: new Set() };
-    if (this.has('salvageRecover') || this.has('wakeConvert')) {
+    const batch = this.batch, types = batch.types;
+    types.clear();
+    batch.used.clear();
+    let booms = 0;
+    for (let i = 0; i < events.length; i++) {
+      const type = events[i]?.type;
+      types.add(type);
+      if (type === 'explode') booms++;
+    }
+    batch.booms = booms;
+    if (types.has('salvageRecover') || types.has('wakeConvert')) {
       if (t - this.chainAt > 1) this.chain = 0;
       this.chainAt = t;
     }
-    for (const first of [true, false]) for (const e of events) if (e && PRIORITY.has(e.type) === first) HANDLERS[e.type]?.(this, e, game, t);
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (e && PRIORITY.has(e.type)) HANDLERS[e.type]?.(this, e, game, t);
+    }
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (e && !PRIORITY.has(e.type)) HANDLERS[e.type]?.(this, e, game, t);
+    }
     this.award();
-    for (const e of events) if (e?.type === 'explode' || e?.type === 'shoot') this.shots.push(e);
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (e?.type === 'explode' || e?.type === 'shoot') this.shots.push(e);
+    }
   }
   unreel(g, t) {
     if (!g.enemies?.some(e => e.type === 'tether' && !e.dead)) this.voices.stop(this.reel, t, 0.03);
@@ -257,23 +297,33 @@ export class Events {
     this.giant.watch(game, s, t);
     this.snores.watch(game, s, t);
     this.near.watch(game, s, t, this.shots);
-    const seen = {}, volley = { x: 0, n: 0 };
-    for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) {
-      const b = game.bullets[i];
-      if (b.age > dt + 0.004 || b.dead) continue;
-      volley.x += b.x;
-      volley.n++;
+    const seen = this._seen;
+    for (let i = 0; i < SHOT_NAMES.length; i++) {
+      const k = seen[SHOT_NAMES[i]];
+      k.x = 0;
+      k.n = 0;
+    }
+    let volleyX = 0, volleyN = 0;
+    const bullets = game.bullets, lim = Math.max(0, bullets.length - 90), ageLim = dt + 0.004;
+    for (let i = bullets.length - 1; i >= lim; i--) {
+      const b = bullets[i];
+      if (b.age > ageLim || b.dead) continue;
+      volleyX += b.x;
+      volleyN++;
       const name = SHOT[b.kind];
       if (name) {
-        const k = (seen[name] ||= { x: 0, n: 0 });
+        const k = seen[name];
         k.x += b.x;
         k.n++;
       }
     }
     if (this.has('lane')) this.laneAt = t;
-    if (volley.n >= VOLLEY && t - this.laneAt > 1)
-      this.play('shot.volley', { x: volley.x / volley.n, gain: Math.min(3, (volley.n - VOLLEY) / 6) - 4 * this.tire('volley', 0.3, 4) });
+    if (volleyN >= VOLLEY && t - this.laneAt > 1)
+      this.play('shot.volley', { x: volleyX / volleyN, gain: Math.min(3, (volleyN - VOLLEY) / 6) - 4 * this.tire('volley', 0.3, 4) });
     if (s.boss || this.has('lane')) return;
-    for (const [name, k] of Object.entries(seen)) this.play(name, { x: k.x / k.n });
+    for (let i = 0; i < SHOT_NAMES.length; i++) {
+      const name = SHOT_NAMES[i], k = seen[name];
+      if (k.n) this.play(name, { x: k.x / k.n });
+    }
   }
 }

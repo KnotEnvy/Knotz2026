@@ -159,14 +159,20 @@ export class Mixer {
   }
   tick(t) {
     for (const [name, g] of this.groups) {
-      if (name === 'ui' || (!g.holds.length && !g.target)) continue;
-      let release = 0.3, attack = 0.007, target = 0;
-      for (const h of g.holds) {
+      const holds = g.holds;
+      if (name === 'ui' || (!holds.length && !g.target)) continue;
+      let release = 0.3, attack = 0.007, target = 0, w = 0;
+      for (let i = 0; i < holds.length; i++) {
+        const h = holds[i];
         if (h.until > t) {
-          if (h.db < target) ({ db: target, attack } = h);
-        } else release = Math.max(release, h.release);
+          holds[w++] = h;
+          if (h.db < target) {
+            target = h.db;
+            attack = h.attack;
+          }
+        } else if (h.release > release) release = h.release;
       }
-      g.holds = g.holds.filter(h => h.until > t);
+      holds.length = w;
       if (target === g.target) continue;
       this.set(g.node.gain, (g.level ?? amp)(target), t, target < g.target ? attack : release / 3);
       g.target = target;

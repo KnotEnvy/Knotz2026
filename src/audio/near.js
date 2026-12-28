@@ -45,14 +45,26 @@ function ashore(stage, scroll) {
     return dx === undefined || y < BESIDE ? [] : [{ id: ['s', item.y, item.x, lap].join(), cue: edge.length > 60 && item.y % 4 ? 'near.palm' : 'near.surf', x: (item.x + dx) * 2 }];
   });
 }
+const lifeIndexMaps = new WeakMap();
+function lifeIndicesOf(life) {
+  let map = lifeIndexMaps.get(life);
+  if (!map) {
+    map = new Map();
+    for (let i = 0; i < life.length; i++) map.set(life[i], i);
+    lifeIndexMaps.set(life, map);
+  }
+  return map;
+}
 export function nearAt(stage, scroll) {
   const book = PASSED[stage] ?? {}, art = (scroll * PACE) / SCROLL_RATE(stage), found = ashore(stage, art);
+  const { life } = layout('world/sector' + stage), indices = lifeIndicesOf(life);
   for (const { item, y, lap } of passing(stage, art)) {
     const name = item.sprite.name.slice('world/'.length), how = book[name] ?? book[`${name}#${item.tag}`];
     if (!how) continue;
     const from = how.every ? TOP : (how.at ?? BESIDE);
     if (y <= from || y >= VIEW - TOP) continue;
-    found.push({ id: [stage, layout('world/sector' + stage).life.indexOf(item), lap, how.every ? Math.floor((y - TOP) / how.every) : 0].join(), ...how, x: item.x * 2 + (item.vx || 0) * 2 * Math.max(0, y / PACE), y: y * 2, drift: (item.vx || 0) * 2 });
+    const step = how.every ? Math.floor((y - TOP) / how.every) : 0;
+    found.push({ id: `${stage},${indices.get(item) ?? -1},${lap},${step}`, ...how, x: item.x * 2 + (item.vx || 0) * 2 * Math.max(0, y / PACE), y: y * 2, drift: (item.vx || 0) * 2 });
   }
   return found;
 }

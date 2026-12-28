@@ -10,6 +10,7 @@ export class Finds {
   constructor(sounds) {
     this.sounds = sounds;
     this.seen = new Map();
+    this._livePickups = new Set();
     this.broken = new WeakSet();
     this.run = 0;
     this.at = this.rung = this.poured = this.drawn = -9;
@@ -44,35 +45,46 @@ export class Finds {
     return this.sounds.play('salvage.get', { x: e.x, rate });
   }
   watch(game, dt, s, t) {
-    const quiet = s.interlude >= 0;
-    for (const item of game.pickups ?? []) {
-      const f = this.seen.get(item.id);
-      if (!f) this.seen.set(item.id, { item, x: item.x, y: item.y });
-      else {
-        if (!f.drawn && !quiet && !item.dead && Math.hypot(item.x - f.x, item.y - f.y) > PULLED * dt && item.age > 0.8) {
-          f.drawn = true;
-          if (t - this.drawn > 0.25) this.sounds.play('pick.draw', { x: item.x, rate: COMMON.has(item.type) ? 1 : 1.12 });
-          this.drawn = t;
+    const quiet = s.interlude >= 0, pickups = game.pickups, live = this._livePickups;
+    live.clear();
+    if (pickups) {
+      for (let i = 0; i < pickups.length; i++) {
+        const item = pickups[i];
+        live.add(item);
+        const f = this.seen.get(item.id);
+        if (!f) this.seen.set(item.id, { item, x: item.x, y: item.y });
+        else {
+          if (!f.drawn && !quiet && !item.dead && Math.hypot(item.x - f.x, item.y - f.y) > PULLED * dt && item.age > 0.8) {
+            f.drawn = true;
+            if (t - this.drawn > 0.25) this.sounds.play('pick.draw', { x: item.x, rate: COMMON.has(item.type) ? 1 : 1.12 });
+            this.drawn = t;
+          }
+          f.x = item.x;
+          f.y = item.y;
         }
-        f.x = item.x;
-        f.y = item.y;
       }
     }
-    for (const [id, { item }] of this.seen)
-      if (item.dead || !game.pickups.includes(item)) {
-        this.seen.delete(id);
-        if (!item.dead && !quiet && item.y > GONE) this.sounds.play('pick.missed', { x: item.x, gain: COMMON.has(item.type) ? -3 : 0 });
-      }
-    let flown = 0, x = 0;
-    for (const m of game.medals ?? []) {
-      if (m.laid) {
-        if (m.y > OUT && m.route.left < m.route.total && !this.broken.has(m.route)) {
-          this.broken.add(m.route);
-          this.sounds.play('pick.missed', { x: m.x, gain: -3, rate: 1.19 });
+    if (this.seen.size) {
+      for (const [id, { item }] of this.seen)
+        if (item.dead || !live.has(item)) {
+          this.seen.delete(id);
+          if (!item.dead && !quiet && item.y > GONE) this.sounds.play('pick.missed', { x: item.x, gain: COMMON.has(item.type) ? -3 : 0 });
         }
-      } else if (m.age >= FLOWN && m.age - dt < FLOWN) {
-        flown++;
-        x += m.x;
+    }
+    let flown = 0, x = 0;
+    const medals = game.medals;
+    if (medals) {
+      for (let i = 0; i < medals.length; i++) {
+        const m = medals[i];
+        if (m.laid) {
+          if (m.y > OUT && m.route.left < m.route.total && !this.broken.has(m.route)) {
+            this.broken.add(m.route);
+            this.sounds.play('pick.missed', { x: m.x, gain: -3, rate: 1.19 });
+          }
+        } else if (m.age >= FLOWN && m.age - dt < FLOWN) {
+          flown++;
+          x += m.x;
+        }
       }
     }
     if (!flown) return;

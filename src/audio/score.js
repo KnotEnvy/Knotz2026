@@ -168,14 +168,31 @@ class Deck {
     for (const p of this.parts) for (const { source } of p.sources) source.stop(this.ends);
   }
   tick(t) {
-    this.parts = this.parts.filter((p, i, all) => p.end + TAIL > t || (this.next && i === all.length - 1));
-    if (this.over || !this.parts.length) return;
-    let last = this.parts[this.parts.length - 1];
+    const parts = this.parts, lastIdx = parts.length - 1;
+    let w = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (p.end + TAIL > t || (this.next && i === lastIdx)) parts[w++] = p;
+    }
+    parts.length = w;
+    if (this.over || !w) return;
+    let last = parts[w - 1];
     while (this.next && last.end < t + LOOKAHEAD && this.score.bank.has(this.keys(this.next))) {
       const { seconds } = this.chunk(this.next), late = Math.max(0, t + 0.01 - last.end);
       last = this.play(this.next, last.end + late, Math.min(late, seconds - 0.1));
     }
   }
+}
+
+const ORDER = { calm: 0, engaged: 1, full: 2 };
+function addKeys(set, list) {
+  for (let i = 0; i < list.length; i++) set.add(list[i]);
+}
+function addDeckKeys(set, d, now) {
+  if (!d) return;
+  const parts = d.parts;
+  for (let i = 0; i < parts.length; i++) addKeys(set, parts[i].keys);
+  if (d.next && (parts.length ? parts[parts.length - 1].end : 0) - now < DECODE_LEAD) addKeys(set, d.keys(d.next));
 }
 
 export class Score {
@@ -198,57 +215,52 @@ export class Score {
     this.rest = 0;
     this.now = 0;
   }
-  needs(s) {
-    const keys = new Set(),
-      want = list => {
-        for (const k of list) keys.add(k);
-      },
-      sector = SECTORS[s.stage],
-      playing = this.deck?.piece;
-    for (const d of [this.deck, this.stinger, ...this.leaving])
-      if (d) {
-        for (const p of d.parts) want(p.keys);
-        if (d.next && (d.parts.at(-1)?.end ?? 0) - this.now < DECODE_LEAD) want(d.keys(d.next));
-      }
+  needs(s, keys = new Set()) {
+    keys.clear();
+    const sector = SECTORS[s.stage], playing = this.deck?.piece;
+    addDeckKeys(keys, this.deck, this.now);
+    addDeckKeys(keys, this.stinger, this.now);
+    for (let i = 0; i < this.leaving.length; i++) addDeckKeys(keys, this.leaving[i], this.now);
     if (s.outcome) {
-      if (this.ended !== s.outcome) want(opening(s.outcome));
-      if (playing !== this.after(s)) want(opening(this.after(s)));
+      if (this.ended !== s.outcome) addKeys(keys, opening(s.outcome));
+      const after = this.after(s);
+      if (playing !== after) addKeys(keys, opening(after));
       return keys;
     }
     if (s.screen === 'title' || s.screen === 'hangar') {
-      if (playing !== 'title') want(opening('title'));
-      want(opening(SECTORS[1].field));
+      if (playing !== 'title') addKeys(keys, opening('title'));
+      addKeys(keys, opening(SECTORS[1].field));
       return keys;
     }
     if (s.boss || s.warning >= 0) {
       if (sector) {
         const { phases, order } = MANIFEST.music[sector.boss], next = phases[Math.min(3, (s.bossPhase || 0) + 1)];
-        if (s.boss) want(keysOf(sector.boss, next[0]));
-        if (playing !== sector.boss) want(keysOf(sector.boss, order[0]));
-        if (s.boss && this.phase !== s.bossPhase) want(keysOf(sector.boss, phases[s.bossPhase][0]));
+        if (s.boss) addKeys(keys, keysOf(sector.boss, next[0]));
+        if (playing !== sector.boss) addKeys(keys, keysOf(sector.boss, order[0]));
+        if (s.boss && this.phase !== s.bossPhase) addKeys(keys, keysOf(sector.boss, phases[s.bossPhase][0]));
       }
-      if (s.boss && s.bossPhase < 3) want(opening('phase'));
-      if (s.bossPhase > 2) want(opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : fanfare(s.stage)));
-      if (!s.boss) want(opening('warning'));
+      if (s.boss && s.bossPhase < 3) addKeys(keys, opening('phase'));
+      if (s.bossPhase > 2) addKeys(keys, opening(s.stage >= CAMPAIGN_STAGES ? 'dawn' : finale(s) ? 'victory' : fanfare(s.stage)));
+      if (!s.boss) addKeys(keys, opening('warning'));
       return keys;
     }
     if (s.interlude >= 0 && this.wasBoss && finale(s)) {
-      want(opening('victory'));
-      if (s.stage >= CAMPAIGN_STAGES && !this.risen) want(opening('dawn'));
+      addKeys(keys, opening('victory'));
+      if (s.stage >= CAMPAIGN_STAGES && !this.risen) addKeys(keys, opening('dawn'));
       return keys;
     }
     if (s.interlude >= 0) {
-      want(opening(restOf(s.stage)));
-      if (this.wasBoss) want(opening(fanfare(s.stage)));
+      addKeys(keys, opening(restOf(s.stage)));
+      if (this.wasBoss) addKeys(keys, opening(fanfare(s.stage)));
     }
-    if (s.card && !resting(playing)) want(opening('interlude'));
+    if (s.card && !resting(playing)) addKeys(keys, opening('interlude'));
     if (sector) {
-      if (playing !== sector.field) want(opening(sector.field));
+      if (playing !== sector.field) addKeys(keys, opening(sector.field));
       if (s.near) {
-        want(opening('warning'));
-        want(opening(sector.boss));
+        addKeys(keys, opening('warning'));
+        addKeys(keys, opening(sector.boss));
       }
-    } else if (playing !== 'interlude') want(opening('interlude'));
+    } else if (playing !== 'interlude') addKeys(keys, opening('interlude'));
     return keys;
   }
   loaded(piece, section = MANIFEST.music[piece].order[0]) {
@@ -276,7 +288,7 @@ export class Score {
     return heat > 0.85 ? 'full' : heat > 0.12 ? 'engaged' : 'calm';
   }
   steer(s, t) {
-    const order = ['calm', 'engaged', 'full'], want = this.intensity(s), up = order.indexOf(want) > order.indexOf(this.level);
+    const want = this.intensity(s), up = ORDER[want] > ORDER[this.level];
     if (want === this.level) this.quiet = t;
     else if (up ? t - this.levelSince > 1.6 : t - this.quiet > 2.4) {
       this.level = want;
@@ -315,12 +327,19 @@ export class Score {
         } else if (this.deck) this.to(null, t, { fade: 0.4 });
       } else this.deck.blend(mix, this.deck.boundary(t, 1), 0.4);
     } else if (!s.paused && s.mode === 'playing') this.field(s, t, at, playing);
-    for (const d of [this.deck, this.stinger, ...this.leaving]) d?.tick(t);
-    this.leaving = this.leaving.filter(d => {
-      if (d.ends > t) return true;
-      d.out.disconnect();
-      return false;
-    });
+    this.deck?.tick(t);
+    this.stinger?.tick(t);
+    const leaving = this.leaving;
+    if (leaving.length) {
+      let w = 0;
+      for (let i = 0; i < leaving.length; i++) {
+        const d = leaving[i];
+        d.tick(t);
+        if (d.ends > t) leaving[w++] = d;
+        else d.out.disconnect();
+      }
+      leaving.length = w;
+    }
     if (this.stinger && !this.stinger.parts.length) {
       this.stinger.out.disconnect();
       this.stinger = null;

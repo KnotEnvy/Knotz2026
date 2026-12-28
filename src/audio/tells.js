@@ -33,7 +33,8 @@ const BOSSES = {
     if (b.phase === 2 && w.near('wallAt', 0.8)) w.say('leviathan.ready', b.x - b.broadsideSide * 170);
     if (b.phase === 2 && w.near('torpedoAt', 0.72)) w.say('leviathan.ready', b.x, { rate: 1.4, gain: -2 });
     if (b.phase > 1 && w.near('voidAt', 0.5)) w.aim(b.x);
-    const holes = HOLED.filter(left => b.hp < b.maxHp * left).length;
+    let holes = 0;
+    for (let i = 0; i < HOLED.length; i++) if (b.hp < b.maxHp * HOLED[i]) holes++;
     if (w.once('holes', holes) && holes) w.sounds.play('boss.burst', { x: b.x, gain: -9 + holes });
     if (b.phase === 3 && b.core >= 1 && b.age >= (w.beat ?? 0)) {
       w.beat = b.age + (b.guard ? 0.8 : 1.05);

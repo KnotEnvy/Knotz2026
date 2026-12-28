@@ -187,6 +187,16 @@ export class Bank {
   retry() {
     this.failed.clear();
   }
+  pruneDownloads(keepFiles) {
+    const busy = new Set(keepFiles);
+    for (const key of this.held) busy.add(key.split('@')[0]);
+    for (const key of this.jobs.keys()) busy.add(key.split('@')[0]);
+    for (const [file, d] of downloads) {
+      if (busy.has(file) || d.waiting.length || d.got < d.data.length) continue;
+      if (/^(music-(sector|clear|vesper|aurelia|crown|leviathan|halcyon|sovereign)|sfx-(field-|cast-|card-|vesper|aurelia|crown|leviathan|halcyon|sovereign|grapnel|dropforge|rod|giant)|amb-)/.test(file))
+        downloads.delete(file);
+    }
+  }
   settle() {
     return Promise.all([...this.jobs.values()]);
   }

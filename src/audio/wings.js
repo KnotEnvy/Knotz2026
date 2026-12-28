@@ -53,29 +53,46 @@ export class Wings {
     this.sounds.play('escort.wave', { sweep: [at - 0.3 * this.side, at + 0.3 * this.side], delay });
   }
   watch(game, s, t) {
-    const { sounds } = this, crew = game.player.escortSlots ?? [], paid = sounds.told === t && ['escortJoin', 'pickup', 'salvageRecover'].some(type => sounds.has(type)), fresh = s.stage === this.stage && !paid;
+    const { sounds } = this, crew = game.player.escortSlots,
+      paid = sounds.told === t && (sounds.has('escortJoin') || sounds.has('pickup') || sounds.has('salvageRecover')),
+      fresh = s.stage === this.stage && !paid;
     if (s.time < this.time || (this.stage && s.stage !== this.stage)) this.ends.length = 0;
     this.time = s.time;
     this.stage = s.stage;
-    let mended = null;
-    for (const slot of crew) {
-      const was = this.seen.get(slot);
-      if (was && slot.hp > was.hp && fresh && s.interlude < 0) mended = slot;
-      if (was && was.age < ROLLS && slot.age >= ROLLS) this.wave(slot.x);
-      this.seen.set(slot, { hp: slot.hp, age: slot.age });
+    let mended = null, burnX = 0, burnN = 0;
+    if (crew) {
+      for (let i = 0; i < crew.length; i++) {
+        const slot = crew[i], was = this.seen.get(slot);
+        if (was) {
+          if (slot.hp > was.hp && fresh && s.interlude < 0) mended = slot;
+          if (was.age < ROLLS && slot.age >= ROLLS) this.wave(slot.x);
+          was.hp = slot.hp;
+          was.age = slot.age;
+        } else this.seen.set(slot, { hp: slot.hp, age: slot.age });
+        if (slot.hp === 1) {
+          burnX += slot.x;
+          burnN++;
+        }
+      }
     }
     if (mended) sounds.play('escort.mend', { x: mended.x, rate: mended.hp > 2 ? 1.06 : 1 });
     if (this.salutes >= 0 && s.time >= this.salutes) {
       this.salutes = -1;
-      for (const rank of new Set(crew.filter(slot => slot.hp > 1).map(slot => slot.rank))) this.wave(270, rank * RANK);
+      if (crew) for (const rank of new Set(crew.filter(slot => slot.hp > 1).map(slot => slot.rank))) this.wave(270, rank * RANK);
     }
-    const due = this.ends.filter(end => s.time >= end.at);
-    if (due.length) this.ends = this.ends.filter(end => !due.includes(end));
-    for (const end of due) this.end(end, game);
-    const burning = crew.filter(slot => slot.hp === 1);
-    if (!burning.length) return this.hush(t);
-    const x = burning.reduce((a, slot) => a + slot.x, 0) / burning.length, gain = Math.min(3, 1.5 * (burning.length - 1));
+    const ends = this.ends;
+    if (ends.length) {
+      let w = 0;
+      for (let i = 0; i < ends.length; i++) {
+        const end = ends[i];
+        if (s.time >= end.at) this.end(end, game);
+        else ends[w++] = end;
+      }
+      ends.length = w;
+    }
+    if (!burnN) return this.hush(t);
+    const x = burnX / burnN, gain = Math.min(3, 1.5 * (burnN - 1));
     if (!this.smoke || this.smoke.stopped) this.smoke = sounds.play('escort.smoke', { x, gain, hold: 0.25 });
-    else sounds.voices.steer(this.smoke, t, { x, gain });
+    else sounds.voices.steerAt(this.smoke, t, x, gain);
   }
 }

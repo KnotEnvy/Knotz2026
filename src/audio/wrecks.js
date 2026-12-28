@@ -12,6 +12,7 @@ export class Wrecks {
   constructor(sounds) {
     this.sounds = sounds;
     this.falling = new Map();
+    this._live = new Map();
     this.cracks = 0;
     this.cracked = this.felled = -9;
   }
@@ -49,12 +50,16 @@ export class Wrecks {
     f.told = true;
     if (stage === VOID) {
       f.next = sounds.now + 0.25 + 0.4 * sounds.random();
-      if (!f.heavy && [...this.falling.values()].filter(o => o.voice && !o.voice.stopped).length >= 2) return;
+      if (!f.heavy) {
+        let active = 0;
+        for (const o of this.falling.values()) if (o.voice && !o.voice.stopped && ++active >= 2) return;
+      }
       f.gain = -4 - 4 * f.tired;
       f.voice = sounds.play('escort.tumble', { x, gain: f.gain, rate: f.heavy ? 0.8 : 1.2 + 0.2 * sounds.random() });
       return;
     }
-    const others = [...this.falling.values()].filter(o => o.voice).length;
+    let others = 0;
+    for (const o of this.falling.values()) if (o.voice) others++;
     if (!f.heavy && (others >= FULL || (f.tired > WEARY && sounds.random() < SHARE))) return;
     const rate = Math.max(0.6, Math.min(1.7, LASTS[fate] / Math.max(0.1, life - age)));
     f.gain = -5 * f.tired;
@@ -145,7 +150,9 @@ export class Wrecks {
     this.time = s.time;
     this.stage = s.stage;
     if (!this.falling.size) return;
-    const live = new Map((game.wrecks ?? []).map(w => [w.id, w]));
+    const live = this._live, wrecks = game.wrecks;
+    live.clear();
+    if (wrecks) for (let i = 0; i < wrecks.length; i++) live.set(wrecks[i].id, wrecks[i]);
     for (const [id, f] of this.falling) {
       const w = live.get(id);
       if (!w) {
@@ -155,7 +162,7 @@ export class Wrecks {
       }
       if (!f.told) this.sail(w, f, s.stage, t);
       const { x } = w;
-      if (f.voice && !f.voice.stopped && t > f.voice.start + 0.05) sounds.voices.steer(f.voice, t, { x, gain: f.gain });
+      if (f.voice && !f.voice.stopped && t > f.voice.start + 0.05) sounds.voices.steerAt(f.voice, t, x, f.gain);
       if (s.stage === VOID && t > f.next) {
         f.next = t + (f.heavy ? JET : VENTS[0]) + VENTS[1] * sounds.random() * (f.heavy ? 0.3 : 1);
         sounds.play('fate.vent', { x, gain: -5 * sounds.tire('vent', 0.3, 3), rate: f.heavy ? 0.7 : 1 });

@@ -47,12 +47,12 @@ export class Trigger {
     const { voices } = this.sounds, x = player?.x ?? this.x,
       open = Math.max(Math.exp(-Math.max(0, t - this.since - OPEN) / SETTLE), this.grip * Math.exp(-Math.max(0, t - this.contact - 0.12) / 0.25)),
       turn = (open * Math.PI) / 2;
-    voices.steer(this.front, t, { x, gain: decibels(Math.sin(turn)) });
+    voices.steerAt(this.front, t, x, decibels(Math.sin(turn)));
     if (this.deep?.stopped) this.deep = null;
     if (!charged && this.deep) this.deep = voices.stop(this.deep, t, 0.2) ?? null;
     else if (charged && !this.deep) this.deep = voices.play('power.gun', t, { x, hold: 0.25 });
-    else if (this.deep) voices.steer(this.deep, t, { x, gain: 0 });
-    if (this.run) voices.steer(this.run, t, { x, gain: decibels(Math.cos(turn)) - 2 * Math.min(1, (t - this.began) / 8) });
+    else if (this.deep) voices.steerAt(this.deep, t, x, 0);
+    if (this.run) voices.steerAt(this.run, t, x, decibels(Math.cos(turn)) - 2 * Math.min(1, (t - this.began) / 8));
   }
   release(t, quiet = false) {
     if (!this.front) return;

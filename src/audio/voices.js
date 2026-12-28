@@ -35,17 +35,44 @@ export class Voices {
     const t = now + delay;
     if (t - (this.last.get(name) ?? -Infinity) < (cue.gap ?? 0)) return null;
     this.last.set(name, t);
-    const kind = groupOf(name), rule = GROUPS[kind];
+    const kind = groupOf(name), rule = GROUPS[kind], live = this.live;
     if (rule) {
-      const others = this.live.filter(v => v.kind === kind && !v.stopped);
-      if (rule.most && others.length >= rule.most) this.stop(others[0], t, 0.03);
+      let firstKind = null, kindCount = 0;
+      for (let i = 0; i < live.length; i++) {
+        const v = live[i];
+        if (v.kind === kind && !v.stopped) {
+          if (!firstKind) firstKind = v;
+          kindCount++;
+        }
+      }
+      if (rule.most && kindCount >= rule.most) this.stop(firstKind, t, 0.03);
       if (rule.hush) gain -= rule.hush * this.heat;
-      if (rule.shorten) for (const v of others) if (t - v.start > rule.shorten && CUES[v.name].level <= cue.level + 4) this.stop(v, t, 0.14);
+      if (rule.shorten) {
+        const lim = cue.level + 4;
+        for (let i = 0; i < live.length; i++) {
+          const v = live[i];
+          if (v.kind === kind && !v.stopped && t - v.start > rule.shorten && CUES[v.name].level <= lim) this.stop(v, t, 0.14);
+        }
+      }
     }
-    const same = this.live.filter(v => v.name === name && !v.stopped);
-    if (same.length >= cue.max) this.stop(same[0], t, 0.012);
-    if (this.live.length >= MAX_VOICES) {
-      const spare = this.live.find(v => !v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'bells' && v.bus !== 'ui');
+    let firstSame = null, sameCount = 0;
+    for (let i = 0; i < live.length; i++) {
+      const v = live[i];
+      if (v.name === name && !v.stopped) {
+        if (!firstSame) firstSame = v;
+        sameCount++;
+      }
+    }
+    if (sameCount >= cue.max) this.stop(firstSame, t, 0.012);
+    if (live.length >= MAX_VOICES) {
+      let spare = null;
+      for (let i = 0; i < live.length; i++) {
+        const v = live[i];
+        if (!v.stopped && !v.held && v.bus !== 'alert' && v.bus !== 'player' && v.bus !== 'bells' && v.bus !== 'ui') {
+          spare = v;
+          break;
+        }
+      }
       if (!spare) return null;
       this.stop(spare, now, 0.012);
     }
@@ -119,16 +146,25 @@ export class Voices {
     voice.level.gain.setTargetAtTime(0, t, fade);
     voice.source.stop(t + fade * 5);
   }
-  steer(voice, t, { x, gain, rate }) {
+  steerAt(voice, t, x, gain, rate) {
     const side = panOf(x), loud = amp(voice.base + gain);
     if (side !== voice.side) voice.pan.pan.setTargetAtTime((voice.side = side), t, 0.08);
     if (loud !== voice.loud) voice.level.gain.setTargetAtTime((voice.loud = loud), t, 0.08);
     if (rate && rate !== voice.rate) voice.source.playbackRate.setTargetAtTime((voice.rate = rate), t, 0.1);
   }
+  steer(voice, t, { x, gain, rate }) {
+    this.steerAt(voice, t, x, gain, rate);
+  }
   silence(t) {
-    for (const v of this.live) if (v.bus !== 'ui') this.stop(v, t, 0.03);
+    for (let i = 0; i < this.live.length; i++) {
+      const v = this.live[i];
+      if (v.bus !== 'ui') this.stop(v, t, 0.03);
+    }
   }
   tick(t) {
-    this.live = this.live.filter(v => v.end > t);
+    const live = this.live;
+    let w = 0;
+    for (let i = 0; i < live.length; i++) if (live[i].end > t) live[w++] = live[i];
+    live.length = w;
   }
 }

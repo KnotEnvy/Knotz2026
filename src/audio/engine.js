@@ -23,10 +23,15 @@ const STAMPS = {
 const CLEARED = [1, 1, 0.94, 0.88, 0.97, 0.82, 1.08];
 const TAXI = 0.05;
 const unit = v => Math.min(1, Math.max(0, Number(v) || 0));
-const same = (a, b) => a.size === b.size && [...a].every(key => b.has(key));
+function same(a, b) {
+  if (a.size !== b.size) return false;
+  for (const key of a) if (!b.has(key)) return false;
+  return true;
+}
 const wall = () => globalThis.performance?.now() ?? Date.now();
 const HEAVIES = new Set(['mini', 'bomber', 'carrier', 'turret', 'hull', 'foundry', 'station', 'boxBomber', 'satellite']);
 const EFFECT_FILES = ['sfx-ui', 'sfx-ui-wide', 'sfx-combat', 'sfx-wide', 'sfx-finds'], BOSS_LEAD = 10, RISING = 14;
+const HEAT = { calm: 0, engaged: 0.35, full: 1 }, EMPTY = [];
 const bank = name => (name ? ['sfx-' + name, `sfx-${name}-wide`].filter(file => MANIFEST.files[file]) : []);
 
 export class AudioEngine {
@@ -45,6 +50,43 @@ export class AudioEngine {
     this.stage = 0;
     this.time = 0;
     this.warned = new Set();
+    this._musicA = new Set();
+    this._musicB = new Set();
+    this._state = {
+      screen: 'title',
+      mode: 'title',
+      paused: false,
+      live: false,
+      outcome: null,
+      time: 0,
+      stage: 1,
+      stageTime: 0,
+      card: false,
+      warning: -1,
+      interlude: -1,
+      interludeLength: 0,
+      near: false,
+      boss: false,
+      bossPhase: 0,
+      bossAge: 0,
+      enemies: 0,
+      heavies: 0,
+      guest: false,
+      charged: false,
+      bullets: 0,
+      player: null,
+      ship: undefined,
+      practice: false,
+      critical: false,
+      hurt: false,
+      thrust: 0,
+      still: false,
+      ringing: 0,
+      falling: false,
+      piece: null,
+      section: null,
+      music: 'engaged',
+    };
     if (typeof document === 'undefined') return;
     document.addEventListener('visibilitychange', () => this._visibility());
     for (const type of ['pointerup', 'touchend', 'click'])
@@ -105,7 +147,7 @@ export class AudioEngine {
   }
   async _stream(stage) {
     this.stage = stage;
-    const first = this.score.needs({ screen: this.screen, stage, warning: -1, interlude: -1 }),
+    const first = this.score.needs({ screen: this.screen, stage, warning: -1, interlude: -1 }, this._musicA),
       interfaceReady = this.bank.hold(new Set(EFFECT_FILES.slice(0, 2)));
     interfaceReady.then(() => this._flushUi());
     this.music = first;
@@ -133,24 +175,50 @@ export class AudioEngine {
     ];
   }
   _chapter(state) {
+    let stageChanged = false;
     if (state.stage !== this.stage) {
+      stageChanged = true;
       this.stage = state.stage;
       this.bank.retry();
       this.music = null;
-      for (const f of [...filesFor(state.stage), ...filesFor(state.stage + 1)]) prefetch(f);
+      for (const f of filesFor(state.stage)) prefetch(f);
+      for (const f of filesFor(state.stage + 1)) prefetch(f);
     }
-    const music = this.score.needs(state);
-    this.near = state.near;
-    this.guest = state.guest;
-    this.arriving = state.stageTime < 2;
-    this.leaving = state.interlude >= 0;
-    this.charged = state.charged;
-    this.ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
-    const scene = `${this.ship} ${this.screen} ${this.near} ${this.guest} ${this.arriving} ${this.leaving} ${this.charged}`;
-    if (this.music && scene === this.scene && same(music, this.music)) return;
-    this.music = music;
-    this.scene = scene;
-    this.bank.hold(new Set([...this._files(this.stage), ...music]));
+    const nextMusic = this.music === this._musicA ? this._musicB : this._musicA;
+    this.score.needs(state, nextMusic);
+    const near = state.near, guest = state.guest, arriving = state.stageTime < 2, leaving = state.interlude >= 0,
+      charged = state.charged, ship = SHIP_IDS.includes(state.ship) ? state.ship : 'kestrel';
+    const unchanged =
+      this.music &&
+      this._sceneSet &&
+      this.ship === ship &&
+      this._lastScreen === this.screen &&
+      this.near === near &&
+      this.guest === guest &&
+      this.arriving === arriving &&
+      this.leaving === leaving &&
+      this.charged === charged &&
+      same(nextMusic, this.music);
+    if (unchanged) return;
+    this.near = near;
+    this.guest = guest;
+    this.arriving = arriving;
+    this.leaving = leaving;
+    this.charged = charged;
+    this.ship = ship;
+    this._lastScreen = this.screen;
+    this._sceneSet = true;
+    this.music = nextMusic;
+    const files = this._files(this.stage);
+    const hold = new Set(files);
+    for (const k of nextMusic) hold.add(k);
+    this.bank.hold(hold);
+    if (stageChanged && state.stage > 1) {
+      const keep = new Set(files);
+      for (const f of filesFor(state.stage)) keep.add(f);
+      for (const f of filesFor(state.stage + 1)) keep.add(f);
+      this.bank.pruneDownloads(keep);
+    }
   }
   settle() {
     return this.bank.settle();
@@ -221,14 +289,14 @@ export class AudioEngine {
     this.game = game;
     this.lastTick = wall();
     if (!this.ready || !game) return;
-    const t = this.now, batch = fresh && Array.isArray(game.events) && game.events !== this.events ? game.events : [];
+    const t = this.now, batch = fresh && Array.isArray(game.events) && game.events !== this.events ? game.events : EMPTY;
     if (fresh) this.events = game.events;
     const s = (this.state = this.read(game, dt));
     if (fresh && dt > 0) this.still = s.live && s.time === this.time && game.tempo !== 0;
     s.still = this.still;
     s.ringing = Math.max(0, this.score.rest - t);
     s.falling = Boolean(this.sounds.falling?.parts.length);
-    this.voices.heat = { calm: 0, engaged: 0.35, full: 1 }[this.score.level];
+    this.voices.heat = HEAT[this.score.level];
     this.mixer.setPaused(s.paused, t);
     this.voices.tick(t);
     if (s.time < this.time - 0.001) {
@@ -238,61 +306,83 @@ export class AudioEngine {
     this.time = s.time;
     if (s.paused && !this.wasPaused) this.voices.silence(t);
     this.wasPaused = s.paused;
-    for (const [name, run] of [
-      ['events', () => batch.length && this.sounds.dispatch(batch, game, t)], ['watch', () => this.sounds.watch(game, dt, s, t)],
-      ['music', () => this.score.update(s, t)], ['ambience', () => this.scape.update(s, t)],
-    ]) {
+    if (batch.length) {
       try {
-        run();
+        this.sounds.dispatch(batch, game, t);
       } catch (error) {
-        this._warn(name, error);
+        this._warn('events', error);
       }
+    }
+    try {
+      this.sounds.watch(game, dt, s, t);
+    } catch (error) {
+      this._warn('watch', error);
+    }
+    try {
+      this.score.update(s, t);
+    } catch (error) {
+      this._warn('music', error);
+    }
+    try {
+      this.scape.update(s, t);
+    } catch (error) {
+      this._warn('ambience', error);
     }
     this._chapter(s);
     this.mixer.tick(t);
-    Object.assign(s, this.score.playing(t), { music: this.score.level });
+    const deck = this.score.deck;
+    if (deck && !deck.over && deck.parts.length) {
+      s.piece = deck.piece;
+      s.section = deck.part(t).section;
+    } else {
+      s.piece = null;
+      s.section = null;
+    }
+    s.music = this.score.level;
   }
   read(g, dt) {
-    const mode = g.mode || 'title', boss = g.boss || null, player = g.player || null, enemies = g.enemies || [],
+    const mode = g.mode || 'title', boss = g.boss || null, player = g.player || null, enemies = g.enemies || EMPTY,
       ended = this.screen === 'end' && g.summary;
     const outcome = mode === 'victory' || (ended && g.summary.outcome === 'victory') ? 'victory' : mode === 'gameover' || ended ? 'gameover' : null,
       inside = this.screen === 'play' || this.screen === 'pause' || this.screen === 'end';
     const paused = this.screen === 'pause' || mode === 'paused', live = mode === 'playing' && this.screen === 'play';
     let near = 0, heavies = 0, guest = false;
-    for (const e of enemies)
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
       if (e.y > -40 && e.y < 780 && !e.dead) {
         near++;
         if (HEAVIES.has(e.type)) heavies++;
         if (e.type === 'mini') guest = true;
       }
-    return {
-      screen: this.screen,
-      mode,
-      paused,
-      live,
-      outcome: inside ? outcome : null,
-      time: Number(g.time) || 0,
-      stage: Math.max(1, Math.floor(Number(g.stage) || 1)),
-      stageTime: Number(g.stageTime) || 0,
-      card: live && !g.practiceStage && g.stageTime >= 0 && g.stageTime < TAXI,
-      warning: bossWarningProgress(g),
-      interlude: interludeProgress(g),
-      interludeLength: interludeLength(g),
-      near: Boolean(boss) || (Number(g._transition) || 0) > 0 || (g.stageGoal?.[g.stage] ?? 0) - (Number(g.stageTime) || 0) < BOSS_LEAD,
-      boss: Boolean(boss),
-      bossPhase: boss ? Math.min(3, Math.max(1, Number(boss.phase) || 1)) : 0,
-      bossAge: Number(boss?.age) || 0,
-      enemies: near,
-      heavies,
-      guest,
-      charged: Boolean(g.dread) || g.stage > 2 || (player?.level ?? 1) >= RISING,
-      bullets: g.bullets?.length || 0,
-      player,
-      ship: player?.shipId,
-      practice: Boolean(g.practiceStage),
-      critical: live && player?.hp === 1,
-      hurt: player?.hp <= 1,
-      thrust: dt > 0 ? Math.min(1, Math.hypot(player?.vx || 0, player?.vy || 0) / 460) : 0,
-    };
+    }
+    const stage = Math.max(1, Math.floor(Number(g.stage) || 1)), stageTime = Number(g.stageTime) || 0, s = this._state;
+    s.screen = this.screen;
+    s.mode = mode;
+    s.paused = paused;
+    s.live = live;
+    s.outcome = inside ? outcome : null;
+    s.time = Number(g.time) || 0;
+    s.stage = stage;
+    s.stageTime = stageTime;
+    s.card = live && !g.practiceStage && stageTime >= 0 && stageTime < TAXI;
+    s.warning = bossWarningProgress(g);
+    s.interlude = interludeProgress(g);
+    s.interludeLength = interludeLength(g);
+    s.near = Boolean(boss) || (Number(g._transition) || 0) > 0 || (g.stageGoal?.[g.stage] ?? 0) - stageTime < BOSS_LEAD;
+    s.boss = Boolean(boss);
+    s.bossPhase = boss ? Math.min(3, Math.max(1, Number(boss.phase) || 1)) : 0;
+    s.bossAge = Number(boss?.age) || 0;
+    s.enemies = near;
+    s.heavies = heavies;
+    s.guest = guest;
+    s.charged = Boolean(g.dread) || stage > 2 || (player?.level ?? 1) >= RISING;
+    s.bullets = g.bullets?.length || 0;
+    s.player = player;
+    s.ship = player?.shipId;
+    s.practice = Boolean(g.practiceStage);
+    s.critical = live && player?.hp === 1;
+    s.hurt = player?.hp <= 1;
+    s.thrust = dt > 0 ? Math.min(1, Math.hypot(player?.vx || 0, player?.vy || 0) / 460) : 0;
+    return s;
   }
 }
