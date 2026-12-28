@@ -2,7 +2,7 @@
 import numpy as np
 
 from craft import rig
-from craft.airframe import family, pod, sheet, spine
+from craft.airframe import family, sheet, spine
 from sculpt import Model
 
 W, H = 55, 49
@@ -18,9 +18,9 @@ TOUCH = {
 }
 
 
-def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), rounds=0, hurt=0):
+def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), rounds=(0, 0), hurt=0):
     """ail and elev: 1 up, -1 down, port then starboard. rudder: how far the fins' trailing edges swing to starboard. rounds: how far back the
-    missiles sit on their rails, None when they have gone. hurt: hull points lost."""
+    missiles sit on their rails, port then starboard, None when they have gone. hurt: hull points lost."""
     m = Model(W, H, axis_z=3.4)
     family(m)
     X, Y = m.X, m.Y
@@ -41,8 +41,8 @@ def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), rounds=0, hurt=
             a, b = ((-26.4, 6.4), (-16, 8.6)) if side < 0 else ((16, 8.6), (26.4, 6.4))
             rig.hinge(m, "wing", X * side > 15.5, a, b, way, ("lifted", "dropped"))
     if elev:
-        rig.hinge(m, "tail", X > 0, (4, 20.4), (15, 22.2), elev, ("raised", "lowered"))
-        rig.hinge(m, "tail", X < 0, (-15, 22.2), (-4, 20.4), elev, ("raised", "lowered"))
+        rig.hinge(m, "tail", X > 0, (4, 19), (15, 20.8), elev, ("raised", "lowered"))
+        rig.hinge(m, "tail", X < 0, (-15, 20.8), (-4, 19), elev, ("raised", "lowered"))
     if brake:
         rig.hinge(m, "wing", (X > 8.6) & (X < 15.5), (8.6, 12.8), (15.5, 9.6), 1, ("board", "board"), angle=50)
         rig.hinge(m, "wing", (X < -8.6) & (X > -15.5), (-15.5, 9.6), (-8.6, 12.8), 1, ("board", "board"), angle=50)
@@ -65,15 +65,21 @@ def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), rounds=0, hurt=
     m.add("racks", rack, 2.9 + m.bevel(rack, .6, .8), 1.2, mat="duct", layer="airframe", under="belly", weight=1.3)
     m.material("round", "steel", lo=3, hi=5, bias=.2)
     m.material("warhead", "fire", lo=1, hi=2, bias=-.1)
-    if rounds != 0:
-        m.paint(rack, "armour", on=["wing"])
-    for name, x in (("round_a", 10.3), ("round_b", 14.1)):
-        if rounds is None:
-            break
-        pod(m, name, x, [-16.6 + rounds, -15 + rounds, -13.4 + rounds, 1.4, 2.4], [.3, 1.2, 1.55, 1.55, 1.0], [.6, 1.4, 1.7, 1.7, 1.2], z=3.3, depth=.8,
-            mat="round", layer="airframe", under="belly", weight=1.6)
-        m.paint(Y < -13.2 + rounds, "warhead", on=[name])
-        m.paint((Y > -1.2), "slate", on=[name])
+    for side, back_by in zip((-1, 1), rounds):
+        here = X * side > 0
+        if back_by != 0:
+            m.paint(rack & here, "armour", on=["wing"])
+        if back_by is None:
+            continue
+        for name, x in (("round_a", 10.3), ("round_b", 14.1)):
+            name += "lr"[side > 0]
+            ys, rs, hs = [-16.6 + back_by, -15 + back_by, -13.4 + back_by, 1.4, 2.4], [.3, 1.2, 1.55, 1.55, 1.0], [.6, 1.4, 1.7, 1.7, 1.2]
+            r, h = np.interp(Y, ys, rs), np.interp(Y, ys, hs)
+            inside = (np.abs(X - side * x) < r) & (Y > ys[0]) & (Y < ys[-1])
+            arc = np.sqrt(np.clip(1 - ((X - side * x) / np.maximum(r, .01)) ** 2, 0, 1))
+            m.add(name, inside, np.where(inside, 3.3 + h * arc, 0), np.where(inside, 3.3 - .8 * arc, 3.3), mat="round", layer="airframe", under="belly", weight=1.6)
+            m.paint(Y < -13.2 + back_by, "warhead", on=[name])
+            m.paint((Y > -1.2), "slate", on=[name])
     kick = np.where(X > 0, back("gun_r"), back("gun_l"))
     chin = m.rect(4.1, -19.4, 5.7, -13, mirror=True) & (Y > -19.4 + kick)
     m.add("chin", chin, 3.0 + .9 * np.sqrt(np.clip(1 - ((np.abs(X) - 4.9) / .8) ** 2, 0, 1)), 2.0, mat="slate", layer="airframe", under="belly", weight=1.6)
@@ -129,10 +135,9 @@ def wounds(m, lost):
     m.paint(m.poly([(-5.2, 17), (-2.2, 17), (-2.2, 20.4), (-5.2, 20.4)]), "hole", on=["engines"])
 
 
-def blast(f, i, pal):
-    """The launchers as the missiles leave: fire in their mouths."""
-    for x in (-12.2, 12.2):
-        rig.stamp(f, pal, (x - 1, -11.6, 3.4), ["WW", "FF"], glow=True)
+def blast(side):
+    """A launcher as its missiles leave: fire in its mouth."""
+    return lambda f, i, pal: rig.stamp(f, pal, (side * 12.2 - 1, -11.6, 3.4), ["WW", "FF"], glow=True)
 
 
 def bay(f, i, pal):
@@ -153,7 +158,8 @@ STATES = [
     ("fins.l", dict(rudder=-1.3), None), ("fins.r", dict(rudder=1.3), None),
     ("flaps.brake", dict(brake=True), None),
     ("gun_l.back", dict(recoil=("gun_l",)), None), ("gun_r.back", dict(recoil=("gun_r",)), None),
-    ("racks.fire", dict(rounds=None), blast), ("racks.empty", dict(rounds=None), None), ("racks.load", dict(rounds=6), None),
+    ("rack_l.fire", dict(rounds=(None, 0)), blast(-1)), ("rack_l.empty", dict(rounds=(None, 0)), None), ("rack_l.load", dict(rounds=(6, 0)), None),
+    ("rack_r.fire", dict(rounds=(0, None)), blast(1)), ("rack_r.empty", dict(rounds=(0, None)), None), ("rack_r.load", dict(rounds=(0, 6)), None),
     ("doors.open", None, bay),
     ("pipes.burn", None, rig.hot(MARKS, "engines")),
     *rig.pilot((-1.0, -13.0, 9.2)),

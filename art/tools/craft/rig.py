@@ -31,7 +31,7 @@ def clone(f):
     return g
 
 
-def hinge(m, part, region, a, b, way, mats=None, angle=35):
+def hinge(m, part, region, a, b, way, mats=None, angle=45):
     """Swing what lies behind the line a->b (drawn left to right) about that line, up for way 1 and down for -1, and show it in the lifted or
     the dropped colour so the surface reads at one pixel a strip."""
     p = m.part(part)
@@ -154,7 +154,8 @@ def split(f, pal):
 
 def sheet(name, sculpt, touch, states):
     """states: (tag, options for sculpt or None, painter(frame, bank index, palette) or None). A tag is `group.state`, one frame per bank;
-    the states of a group are never shown together, and `group` alone is that group at rest where it has pixels to give back."""
+    the states of a group are never shown together, and `group` alone is that group at rest where it has pixels to give back. A pixel two groups
+    would uncover stays with the first, so the second keeps it as it is at rest."""
     pal = Palette(*FLEET)
     rest = posed(sculpt(), touch, pal)
     still = [split(f, pal) for f in rest]
@@ -168,9 +169,7 @@ def sheet(name, sculpt, touch, states):
                 paint(f, i, pal)
             lit, glow = split(f, pal)
             new = f.alpha & (((lit + glow) != (still[i][0] + still[i][1])).any(-1) | (f.glow != rest[i].glow))
-            cut = rest[i].alpha & ~f.alpha
-            clash = set(owner[i][cut]) - {"", group}
-            assert not clash, f"{name}: {tag} uncovers pixels that {clash} also uncovers in bank {i}"
+            cut = rest[i].alpha & ~f.alpha & ((owner[i] == "") | (owner[i] == group))
             owner[i][cut] = group
             gone.setdefault(group, [np.zeros(f.alpha.shape, bool) for f in rest])[i] |= cut
             cells.append((lit, glow, new, cut))

@@ -30,11 +30,11 @@ def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), hurt=0):
     rig.surfaces(m)
     for side, way in zip((-1, 1), ail):
         if way:
-            a, b = ((-23.4, -10.6), (-12.5, .5)) if side < 0 else ((12.5, .5), (23.4, -10.6))
+            a, b = ((-22.3, -11.7), (-11.4, -.6)) if side < 0 else ((11.4, -.6), (22.3, -11.7))
             rig.hinge(m, "wing", X * side > 11.6, a, b, way, ("lifted", "dropped"))
     if elev:
-        rig.hinge(m, "tail", X > 0, (1.5, 24.2), (13.4, 26.4), elev, ("raised", "lowered"))
-        rig.hinge(m, "tail", X < 0, (-13.4, 26.4), (-1.5, 24.2), elev, ("raised", "lowered"))
+        rig.hinge(m, "tail", X > 0, (1.5, 22.8), (13.4, 25), elev, ("raised", "lowered"))
+        rig.hinge(m, "tail", X < 0, (-13.4, 25), (-1.5, 22.8), elev, ("raised", "lowered"))
 
     rails = m.poly([(.8, -30.5), (2.2, -30.5), (3.5, -28), (3.5, -14), (.8, -14)], mirror=True)
     if recoil:
@@ -80,7 +80,7 @@ def sculpt(ail=(0, 0), elev=0, rudder=0, brake=False, recoil=(), hurt=0):
     m.dot(-22.4, -9, "wing", "port", 3, glow=True)
     m.dot(22.4, -9, "wing", "starboard", 4, glow=True)
     if brake:
-        petal = m.rect(3.0, 10, 5.8, 16.4, mirror=True)
+        petal = m.rect(3.0, 8.4, 7.2, 17.2, mirror=True)
         m.add("petals", petal, 5.4 + (np.abs(X) - 3.0) * 1.1, 5.0 + (np.abs(X) - 3.0) * 1.1, layer="airframe", weight=2.4)
         m.paint(Y > 14.6, "green", on=["petals"])
     if hurt:
@@ -140,7 +140,7 @@ STATES = [
     ("flaps.brake", dict(brake=True), None),
     ("guns.l", dict(recoil=("gun_l",)), None), ("guns.r", dict(recoil=("gun_r",)), None),
     ("coil.0", None, coil(0)), ("coil.1", None, coil(1)), ("coil.2", None, coil(2)), ("coil.hold", None, coil(None)),
-    ("heat.hot", None, heat(3, "O", True)), ("heat.warm", None, heat(1, "R", False)),
+    ("heat.hot", None, heat(5, "O", True)), ("heat.warm", None, heat(3, "R", False)),
     ("pipes.burn", None, rig.hot(MARKS, "fuselage")),
     *rig.pilot((-1.0, -8.0, 9.8)),
     *rig.sparks((11.8, -2.6, 3.2)),

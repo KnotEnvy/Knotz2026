@@ -1,7 +1,7 @@
 import { art } from '../core/atlas.js';
 
 const KIT = art('enemies/fleet_kit');
-const STROBE = 1.3, LIT = 0.14, CHASE = 0.5, STEP = 0.09, WELL = 5, PITCH = 5, ASIDE = 30, SIGHT = 24, RUN = 0.9, DUCK = 0.25, PACE = 0.1, SWEEP = 0.16;
+const STROBE = 1.3, LIT = 0.14, CHASE = 0.5, STEP = 0.09, WELL = 5, PITCH = 5, ASIDE = 30, SIGHT = 24, RUN = 1.1, DUCK = 0.3, PACE = 0.1, SWEEP = 0.16, WAVE = 0.7, FLAG = 0.12;
 const SEATS = ['seat_top', 'seat_bow'], WELLS = ['well_l', 'well_r'];
 const hands = new WeakMap();
 
@@ -41,7 +41,7 @@ export function tender(view, sprite, frame, e, x, y) {
 
 export function deckhand(view, boat, frame, e, x, y) {
   if (!boat.points.walk_aft) return;
-  const [ax, ay] = boat.point('walk_aft', frame), [bx, by] = boat.point('walk_gun', frame), hurt = e.hp < e.maxHp * 0.5;
+  const [ax, ay] = boat.point('walk_aft', frame), [bx, by] = boat.point('walk_gun', frame), hurt = e.hp < e.maxHp * 0.5, lead = e.fireAt - e.age;
   let h = hands.get(e);
   if (!h) hands.set(e, (h = { at: 0, to: 0, shot: e.fireAt, duck: 0 }));
   if (hurt) h.to = 0;
@@ -50,8 +50,10 @@ export function deckhand(view, boat, frame, e, x, y) {
   h.at = Math.max(0, Math.min(1, h.at + (Math.sign(h.to - h.at) * view.dt) / RUN));
   h.duck = e.fireAt > h.shot + 0.5 ? DUCK : Math.max(0, h.duck - view.dt);
   h.shot = e.fireAt;
-  const name = h.at !== was ? 'run' : h.duck > 0 || hurt ? 'duck' : 'stand', step = name === 'run' ? Math.floor(view.time / PACE) & 1 : 0;
-  view.sea.surface.whole(KIT, cell(name) + step, x + Math.round(ax + (bx - ax) * h.at), y + Math.round(ay + (by - ay) * h.at) - 1);
+  const waves = h.at === 1 && lead > 0 && lead < WAVE && view.game._mayFire(e, view.game.player);
+  const name = h.at !== was ? 'run' : h.duck > 0 || hurt ? 'duck' : waves ? 'signal' : 'stand';
+  const step = name === 'run' ? Math.floor(view.time / PACE) & 1 : waves ? Math.floor(lead / FLAG) & 1 : 0;
+  view.sea.surface.whole(KIT, cell(name) + step, x + Math.round(ax + (bx - ax) * h.at), y + Math.round(ay + (by - ay) * h.at) - 2);
 }
 
 export function rigging(view, sprite, frame, x, y, hurt) {

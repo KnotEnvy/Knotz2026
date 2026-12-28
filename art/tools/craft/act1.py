@@ -59,13 +59,15 @@ def fire(plain):
 
 BARREL = [[(0, -1), (0, -2), (0, -3)], [(1, -1), (2, -2)], [(1, 0), (2, 0), (3, 0)], [(1, 1), (2, 2)],
           [(0, 1), (0, 2), (0, 3)], [(-1, 1), (-2, 2)], [(-1, 0), (-2, 0), (-3, 0)], [(-1, -1), (-2, -2)]]
-HANDS = {"run": [[".W.", "101", ".1.", "0.."], [".W.", "101", ".1.", "..0"]], "stand": [[".W.", "101", ".1.", ".0."]], "duck": [["...", ".W.", "101"]],
+HANDS = {"run": [["...W...", "..tWtk.", "...tk..", "...tk..", "..1...."], ["...W...", "..tWtk.", "...tk..", "...tk..", "....1.."]],
+         "stand": [["...W...", "..tWtk.", "...tk..", "...tk..", "..1.1.."]], "duck": [[".......", "...W...", "..tWtk.", "..1.1.."]],
+         "signal": [["F..W...", ".FtWtWW", "...tk..", "...tk..", "..1.1.."], ["...W..F", "WWtWtF.", "...tk..", "...tk..", "..1.1.."]],
          "radar": [["tWWWt"], ["t..", ".W.", "..t"], ["t", "W", "t"], ["..t", ".W.", "t.."]]}
 
 
 def kit(plain):
-    """The small parts the red fleet's crews move: a gun barrel in eight directions, a gunner's head, a lamp put out, a deck hand running,
-    standing and ducking, a radar bar; and, all light, a lamp lit and a beacon."""
+    """The small parts the red fleet's crews move: a gun barrel in eight directions, a gunner's head, a lamp put out, a signaller running,
+    standing, ducking and waving his two flags, a radar bar; and, all light, a lamp lit and a beacon."""
     key = {c: palette.rgb(*navy.KEY[c]) for c in navy.KEY}
     def cell(pixels):
         out = np.zeros((7, 7, 4), np.uint8)

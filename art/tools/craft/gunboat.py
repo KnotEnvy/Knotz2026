@@ -6,7 +6,7 @@ from forge import Model, SPINE, ngon, rect
 
 SIZE = (47, 77)
 MOUNT = (0, -13.5)
-WALK = {"walk_aft": (-7.4, 20, 4.6), "walk_gun": (-7.4, -3.5, 4.6)}
+WALK = {"walk_aft": (-3, 25, 4.6), "walk_gun": (0, 9, 9.2)}
 HULL = [(0, -31.5), (3.8, -25), (7.4, -17), (10.2, -8), (11.8, 2), (12.2, 12), (11.2, 22), (8.6, 29.5)]
 
 

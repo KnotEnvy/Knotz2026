@@ -40,11 +40,11 @@ def sculpt(ail=(0, 0), elev=0, rudder=(0, 0), brake=False, recoil=(), burn=0, hu
     rig.surfaces(m)
     for side, way in zip((-1, 1), ail):
         if way:
-            a, b = ((-23.8, 7.2), (-15.2, 2.6)) if side < 0 else ((15.2, 2.6), (23.8, 7.2))
+            a, b = ((-23.8, 5.4), (-15.2, .8)) if side < 0 else ((15.2, .8), (23.8, 5.4))
             rig.hinge(m, "wing", X * side > 14.6, a, b, way, ("lifted", "dropped"))
     if elev:
-        rig.hinge(m, "tail", X > 0, (3, 20.6), (12.6, 22.4), elev, ("raised", "lowered"))
-        rig.hinge(m, "tail", X < 0, (-12.6, 22.4), (-3, 20.6), elev, ("raised", "lowered"))
+        rig.hinge(m, "tail", X > 0, (3, 19.2), (12.6, 21), elev, ("raised", "lowered"))
+        rig.hinge(m, "tail", X < 0, (-12.6, 21), (-3, 19.2), elev, ("raised", "lowered"))
 
     deck = m.poly([(3, -10.5), (8.4, -7.5), (8.4, 6), (7.4, 17.5), (0, 17.5)], mirror=True)
     m.add("deck", deck, 3.0 + m.bevel(deck, 2.6, 1.7), 1.4, mat="hull", layer="airframe", under="belly")
@@ -105,9 +105,9 @@ def sculpt(ail=(0, 0), elev=0, rudder=(0, 0), brake=False, recoil=(), burn=0, hu
     m.dot(-22.6, 8.4, "wing", "port", 3, glow=True)
     m.dot(22.6, 8.4, "wing", "starboard", 3, glow=True)
     if brake:
-        board = m.rect(-2.6, 4.6, 2.6, 9.6)
-        m.add("brake", board, 9.4 + (Y - 4.6) * .9, 9.0 + (Y - 4.6) * .9, layer="airframe", weight=2.4)
-        m.paint(Y > 8.6, "red", on=["brake"])
+        board = m.rect(-3.4, 3.4, 3.4, 10.8)
+        m.add("brake", board, 9.4 + (Y - 3.4) * .9, 9.0 + (Y - 3.4) * .9, layer="airframe", weight=2.4)
+        m.paint(Y > 8.4, "red", on=["brake"])
     if hurt:
         wounds(m, hurt)
     return m
