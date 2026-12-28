@@ -9,7 +9,7 @@ const BERTHS = {
 const TAIL = 66, TAIL_FOCUS = 42;
 const HULL = 6, GRACE = 1.6, COVER = 0.8, WELCOME = 1.2, MEND = 14, RAM = 40;
 const PULL = [0, 0.4, 0.8, 1], TRAIL = [0, 9, 0, 0];
-const WARY = 0.45, SLIP = 24, NEAR = 3, SETTLED = 0.2, RISK = [0, 0, 0];
+const WARY = 0.45, SLIP = 24, NEAR = 3, SETTLED = 0.2, LOOKS = 1 / 30, RISK = [0, 0, 0];
 const HEED = 0.55, BERTH_ROOM = 5, SWEEP_ROOM = 22;
 const COLUMN = [8, 34, 34, 16], ABREAST = [28, 24, 6];
 
@@ -49,7 +49,7 @@ export const escorts = {
     slots.length = Math.min(slots.length, p.escorts);
     while (slots.length < p.escorts) {
       const i = slots.length, side = i % 2 ? 1 : -1;
-      slots.push({ x: p.x + side * 90, y: Math.min(900, p.y + 110), vx: 0, side, slip: 0, rank: i >> 1, hp: ESCORT_HITS, guard: WELCOME, mend: 0, age: 0 });
+      slots.push({ x: p.x + side * 90, y: Math.min(900, p.y + 110), vx: 0, side, slip: 0, way: 0, look: (i * LOOKS) / MAX_ESCORTS, rank: i >> 1, hp: ESCORT_HITS, guard: WELCOME, mend: 0, age: 0 });
     }
     this._formUp();
   },
@@ -104,7 +104,11 @@ export const escorts = {
     for (const slot of p.escortSlots) {
       const [tx, ty] = beams.length ? this._shelter(slot, beams) : this._escortBerth(slot), was = slot.x;
       const k = Math.min(1, h * (15 - slot.rank * 2) * PULL[slot.hp]);
-      slot.slip += (this._sidestep(slot) * SLIP - slot.slip) * Math.min(1, h * 12);
+      if ((slot.look -= h) <= 0) {
+        slot.look += LOOKS;
+        slot.way = this._sidestep(slot);
+      }
+      slot.slip += (slot.way * SLIP - slot.slip) * Math.min(1, h * 12);
       slot.x += (this._clamp(tx + slot.slip, 12, 528) - slot.x) * k;
       slot.y += (Math.min(ty, 892) - slot.y) * k;
       slot.vx = (slot.x - was) / h;
