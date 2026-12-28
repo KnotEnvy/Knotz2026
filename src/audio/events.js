@@ -23,8 +23,8 @@ const RESULTS = 7.35, NIGHT = 15, LIGHT = 4.6;
 const HERALD = 1.8, FLASHES = [0.9, 2.2];
 const ARRIVALS = { 1: ['vesper', HERALD], 2: ['aurelia', 0.75], 3: ['crown', HERALD + 0.05], 4: ['leviathan', FLASHES[1]], 5: ['halcyon', HERALD], 6: ['sovereign', HERALD] };
 const ALONE = { music: [-20, 0.1, 0.3], gun: [-12, 0], enemy: [-12, 0], combat: [-9, 0], ambience: [-12, -0.1] };
-const VOLLEY = 12, BRIGHT = /^(pick|power|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
-  PRIZE = /^(pick\.(?!life|draw|missed)|power|squadron|route|salvage\.(get|last)|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route)/, SHARP = /shield/, EBB = 0.7;
+const VOLLEY = 12, CALM = 2.5, BRIGHT = /^(pick|power\.up|extend|squadron|drop|medal|salvage|convert|route|wake|shield\.(up|restore)|reflector\.up)/, RARE = /^(pick\.life|extend)/,
+  PRIZE = /^(pick\.(?!life|draw|missed)|power\.up|squadron|route|salvage\.(get|last)|shield\.(up|restore)|reflector\.up)/, GROUP = 1.1, BEAT = 0.12, FOLD = 0.3, AGAIN = 4, BONUS = /^(squadron|route)/, SHARP = /shield/, EBB = 0.7;
 
 export class Events {
   constructor(voices) {
@@ -210,6 +210,11 @@ export class Events {
     this.tells.watch(game, s);
     this.finds.watch(game, dt, s, t);
     this.passes.watch(game, dt, t);
+    if (this.falling || !(game.dread?.age > CALM)) this.crawlAt = t + 1;
+    else if (t > this.crawlAt) {
+      this.crawlAt = t + 2.2 + 3 * this.random();
+      this.play('power.crawl', { x: game.player.x + 80 * this.random() - 40 });
+    }
     this.near.watch(game, s, t, this.shots);
     const seen = {}, volley = { x: 0, n: 0 };
     for (let i = game.bullets.length - 1; i >= 0 && i > game.bullets.length - 90; i--) {

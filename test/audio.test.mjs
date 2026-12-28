@@ -1410,6 +1410,27 @@ test('the gun ends as it was used: short, whole, or long and hot', () => {
   assert.ok(ends[0][0][1] > ends[1][0][1] && ends[1][0][1] > ends[2][0][1]);
 });
 
+test('full power gathers, strikes, keeps crawling and fades; the second time it comes back shorter', async () => {
+  const e = await engine(), game = field(), { heard, count } = listen(e);
+  game.dread = { age: 0, first: true, struck: false };
+  send(e, game, { type: 'powerUp', x: 270, y: 700, value: 6 }, { type: 'fullPower', x: 270, y: 700, value: 2 });
+  e.step(game, 0.6);
+  send(e, game, { type: 'fullStrike', x: 270, y: 700 });
+  assert.deepEqual(heard.filter(n => n.startsWith('power')), ['power.dread', 'power.strike']);
+  for (let i = 0; i < 12; i++) {
+    game.dread.age += 1;
+    e.step(game, 1);
+  }
+  assert.ok(count('power.crawl') >= 2 && count('power.crawl') <= 6);
+  game.dread = null;
+  send(e, game, { type: 'powerFade', x: 270, y: 700 });
+  const before = count('power.crawl');
+  e.step(game, 8);
+  assert.deepEqual([count('power.fade'), count('power.crawl') - before], [1, 0]);
+  send(e, game, { type: 'fullPower', x: 270, y: 700, value: 1 });
+  assert.deepEqual([count('power.again'), count('power.dread')], [1, 1]);
+});
+
 test('wrecks fall as what they were: into water below the storm, away into nothing above it', async () => {
   const after = async (stage, value) => {
     const e = await engine({ stage }), game = field({ stage }), { heard } = listen(e);

@@ -1,0 +1,44 @@
+import { Patch, TAU, exp, fall, hump, pop } from './kit.mjs';
+import { clank, ease, grain } from './bosses.mjs';
+import { blast, smack } from './impacts.mjs';
+import { N } from './player.mjs';
+
+function arcs(p, r, count, { at = 0, over = 0.5, gain = 0.5, spread = 0.8 }) {
+  for (let i = 0; i < count; i++) {
+    const from = at + 0.001 + over * r(), len = 0.03 + 0.07 * r(), spit = grain(r, 190, 0.1), f = 1500 + 1900 * r();
+    p.hiss(t => spit(t) * (1 - ease((t - len + 0.02) / 0.02)), [['bp', f, 0.7]], { gain: gain * (0.4 + 0.6 * r()), at: from, len, pan: r.bi() * spread });
+    p.tone(t => 100 * (1 + 0.4 * Math.sin(TAU * 60 * t)), pop(len * 0.5, 0.002), { gain: gain * 0.4, at: from, len, wave: 4 });
+  }
+}
+function chord(p, notes, env, gain, bend = () => 1) {
+  notes.forEach((n, i) => { for (const [m, g] of [[1, 0.5], [2.003, 0.36], [2.99, 0.24], [4.01, 0.12]]) p.tone(t => N(n) * m * bend(t) * (1 + 0.004 * Math.sin(TAU * (4.1 + i) * t)), env, { gain: gain * g, wave: 2.2, pan: (i - 1) * 0.5 }); });
+}
+function gather(r) {
+  const p = new Patch(0.95, r, 2), at = 0.6, shut = t => (t < at ? (t / at) ** 2.4 : exp(t - at, 0.03));
+  p.tone(fall(118, 41, 0.12), pop(0.24, 0.004), { gain: 0.75, wave: 1.8 });
+  chord(p, ['D2', 'D#2', 'A2'], shut, 0.8, t => 0.94 + 0.06 * ease(t / at));
+  p.hiss(shut, null, { gain: 1.5, colour: 'pink', wide: true, sweep: ['bp', t => 190 + 2300 * Math.min(1, t / at) ** 3, 0.45] });
+  arcs(p, r, 9, { at: 0.16, over: 0.4, gain: 0.55 });
+  return p.drive(1.5).room('hall', 0.1).eq(['hp', 34, 0.7], ['pk', 420, 0.7, 3], ['lp', 6200, 0.6]).out(0.12);
+}
+function strike(r) {
+  const p = new Patch(3, r, 2); smack(p, r, 0.005, 700, 6800, 1.5); arcs(p, r, 7, { over: 0.12, gain: 1.1, spread: 0.5 });
+  p.add(blast(r, { len: 2.2, low: 42, tau: 0.5, bright: 4400, debris: 0.4, stereo: true, lumps: 5, wet: 0.2, front: 1 }), 1.1, 0.0001); p.tone(fall(96, 31, 0.14), pop(0.55, 0.003), { gain: 1.3, wave: 2 });
+  for (const [at, gain, f, pan] of [[0.2, 0.9, 520, -0.5], [0.52, 1, 340, 0.45], [0.95, 0.8, 270, -0.3], [1.45, 0.55, 200, 0.4]]) { const roll = grain(r, 16, 0.3); p.hiss(t => ease(t / 0.05) * exp(t, 0.3) * roll(t), [['lp', f * 2, 0.6]], { gain, at, colour: 'brown', pan }); }
+  chord(p, ['D2', 'G#2', 'D3'], t => ease(t / 0.02) * exp(t, 0.6), 0.3, t => 1 - 0.03 * ease(t / 1.5)); arcs(p, r, 8, { at: 0.35, over: 1.3, gain: 0.3 });
+  return p.drive(1.7).room('sky', 0.14).eq(['hp', 28, 0.7], ['pk', 700, 0.6, 3], ['pk', 3300, 0.9, -2], ['lp', 7600, 0.6]).out(0.9);
+}
+function again(r) {
+  const p = new Patch(1.35, r, 2), swell = hump(0.14, 0.3); p.tone(fall(104, 46, 0.1), pop(0.26, 0.004), { gain: 1, wave: 2 }); chord(p, ['D2', 'D#2', 'A2'], swell, 0.5); smack(p, r, 0.004, 700, 5600, 0.7, 0.13);
+  arcs(p, r, 9, { at: 0.12, over: 0.55, gain: 0.7 }); p.hiss(swell, [['lp', 700, 0.6]], { gain: 0.9, colour: 'brown', wide: true }); return p.drive(1.5).room('hall', 0.14).eq(['hp', 36, 0.7], ['pk', 480, 0.7, 3], ['lp', 6000, 0.6]).out(0.4);
+}
+function fade(r) {
+  const p = new Patch(1.25, r, 2), sink = t => 1 - 0.42 * ease(t / 0.9); chord(p, ['D3', 'A3', 'D#3'], t => ease(t / 0.02) * exp(t, 0.32), 0.45, sink); arcs(p, r, 5, { over: 0.35, gain: 0.45 });
+  p.hiss(t => exp(t, 0.3), null, { gain: 0.8, colour: 'pink', wide: true, sweep: ['lp', t => 180 + 2200 * exp(t, 0.22), 0.3] }); clank(p, r, 0.03, 0.35, 300, 0.06); return p.drive(1.3).room('hall', 0.2).eq(['hp', 60, 0.7], ['lp', 5000, 0.6]).out(0.45);
+}
+function crawl(r) {
+  const p = new Patch(0.42, r); arcs(p, r, 4, { over: 0.24, gain: 0.8 }); p.tone(t => 58.3 * (1 + 0.02 * Math.sin(TAU * 9 * t)), hump(0.12, 0.09), { gain: 0.3, wave: 4 });
+  return p.room('field', 0.16).eq(['hp', 180, 0.7], ['lp', 5200, 0.6]).out(0.12);
+}
+const c = (n, make, bank = 'wide') => ({ n, make, bank });
+export default { 'power.dread': c(1, gather), 'power.strike': c(1, strike), 'power.again': c(1, again), 'power.fade': c(1, fade), 'power.crawl': c(3, crawl, 'finds') };

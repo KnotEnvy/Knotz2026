@@ -16,8 +16,8 @@ const GROUPED = [
 export const groupOf = name => GROUPED.find(([test]) => test.test(name))?.[1];
 
 const NEAR = {
-  startle: -23, bell: -23, petrel: -23, surf: -22, palm: -25, piper: -25, egret: -23.5, skiff: -21.5, shoal: -26, horn: -20, crane: -22, chain: -22.5, tug: -20.5, glass: -27, weld: -26, basalt: -19, cave: -20, timber: -22,
-  foghorn: -20.5, whale: -20.5, blow: -23, spout: -18.5, blaze: -22, hull: -21.5, flare: -19, yard: -20.5, skein: -22, airship: -19.5, ghost: -22, tick: -21.5, beacon: -23,
+  startle: -23, bell: -23, petrel: -23, surf: -22, palm: -25, piper: -25, egret: -23.5, skiff: -21.5, shoal: -26, horn: -19, crane: -22, chain: -22.5, tug: -20.5, glass: -27, weld: -26, basalt: -17.5, cave: -20, timber: -22,
+  foghorn: -20.5, whale: -20.5, blow: -23, spout: -18.5, blaze: -22, hull: -21.5, flare: -19, yard: -20.5, skein: -22, airship: -19.5, ghost: -22, tick: -20, beacon: -23,
 };
 export const CUES = {
   'ui.focus': { level: -27, bus: 'ui', max: 2 },
@@ -98,6 +98,11 @@ export const CUES = {
   'flyby.light': { level: -27, bus: 'enemy', max: 3, gap: 0.2, jitter: 0.08 },
   'flyby.heavy': { level: -23, bus: 'enemy', max: 2, gap: 0.3, jitter: 0.06 },
 
+  'power.dread': { level: -11, bus: 'player', max: 1, gap: 1, duck: { music: [-14, 1.1, 1.6], ambience: [-10, 1, 1.2], gun: [-12, 0.7], enemy: [-14, 1] } },
+  'power.strike': { level: -8, bus: 'player', max: 1, gap: 1, duck: { gun: [-9, 0.5], enemy: [-7, 0.6] } },
+  'power.again': { level: -13.5, bus: 'player', max: 1, gap: 0.5, duck: { music: [-4, 0.5, 0.5], gun: [-6, 0.4] } },
+  'power.fade': { level: -16, bus: 'player', max: 1, gap: 0.5 },
+  'power.crawl': { level: -25, bus: 'player', max: 1, gap: 0.5, jitter: 0.1 },
   'pick.power': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.shield': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.escort': { level: -14, bus: 'player', max: 2, gap: 0.04, duck: reward },

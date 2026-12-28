@@ -502,7 +502,27 @@ try {
         finds: ['pick.draw', 'pick.missed'],
         passes: ['pass.'],
         falls: ['fall.'],
+        'full power': ['power.dread', 'power.strike'],
+        crawl: ['power.crawl'],
         ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), ['near.', 'gull']])),
+      };
+    const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 25, seconds: 24, seed: 7 },
+      staged = {
+        charge: LEGS['sector6-wraith'],
+        aim: LEGS['sovereign-kestrel'],
+        tells: LEGS['crown-kestrel'],
+        lance: LEGS['crown-kestrel'],
+        dives: LEGS['sector5-kestrel'],
+        armour: plated,
+        drain: plated,
+        'mid-boss': foundry,
+        'mid-boss tell': foundry,
+        furnace: second,
+        'reactor open': second,
+        'reactor break': second,
+        'full power': charged,
+        crawl: charged,
+        ...Object.fromEntries(NEAR.map((leg, i) => ['near ' + (i + 1), LEGS[leg]])),
       };
     const chosen = process.argv[3]?.split(','),
       pairs = await Promise.all(
@@ -510,26 +530,7 @@ try {
           .filter(([k]) => !chosen || chosen.includes(k))
           .map(async ([k, list]) => {
             const boss = Object.keys(LEGS).find(n => n.startsWith(k + '-')),
-              leg =
-                k.startsWith('near')
-                  ? LEGS[NEAR[k.at(-1) - 1]]
-                  : k === 'charge'
-                  ? LEGS['sector6-wraith']
-                  : k === 'aim'
-                    ? LEGS['sovereign-kestrel']
-                    : /tells|lance/.test(k)
-                      ? LEGS['crown-kestrel']
-                      : /armour|drain/.test(k)
-                        ? { drill: 1, level: 6, seconds: 36, seed: 77 }
-                        : k === 'dives'
-                          ? LEGS['sector5-kestrel']
-                          : k.startsWith('mid-boss')
-                            ? { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }
-                            : boss
-                              ? LEGS[boss]
-                              : /reactor|furnace/.test(k)
-                                ? second
-                                : first,
+              leg = staged[k] ?? LEGS[boss] ?? first,
               [solo, rest] = await Promise.all([
                 record('solo-' + k.replace(' ', '-'), { ...leg, only: list, levels: [0, 0.8, 0.6] }),
                 record('rest-' + k.replace(' ', '-'), { ...leg, except: list }),
@@ -542,7 +543,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                k.startsWith('near') ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls)$/.test(k) ? 32 : 6,
+                k.startsWith('near') ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls|full power|crawl)$/.test(k) ? 32 : 6,
               ),
             ];
           }),
@@ -558,6 +559,7 @@ try {
       medal: -3,
       drain: -8,
       falls: -8,
+      crawl: -6,
       passes: -5,
       finds: -3,
       ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), -6])),
