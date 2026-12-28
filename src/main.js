@@ -26,6 +26,7 @@ try {
 }
 const shell = new Shell({ game, audio, renderer, layout });
 shell.start();
+audio.warm();
 // DEV REVIEW HOOKS BEGIN
 Object.assign(window, { __game: game, __renderer: renderer, __audio: audio, __shell: shell });
 // DEV REVIEW HOOKS END

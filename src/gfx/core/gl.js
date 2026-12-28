@@ -50,9 +50,9 @@ export class Gpu {
     return program;
   }
 
-  link() {
+  link(list = this.programs) {
     const gl = this.gl;
-    for (const program of this.programs) {
+    for (const program of list) {
       if (program.ready) continue;
       if (!gl.getProgramParameter(program.id, gl.LINK_STATUS) && !gl.isContextLost()) {
         const log =
@@ -76,6 +76,7 @@ export class Gpu {
   }
 
   use(program, ...textures) {
+    if (!program.ready) this.link([program]);
     if (this.current !== program) {
       this.gl.useProgram(program.id);
       this.current = program;

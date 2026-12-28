@@ -224,30 +224,45 @@ export class Atlas {
     if (coast && !group.charted)
       for (const [name, shore] of Object.entries(JSON.parse(coast))) Object.assign(wanted.get(name) || {}, coastline(shore));
     group.charted = true;
-    const images = [];
+    const count = loaded.length - 1, images = new Array(count).fill(null);
     Object.assign(group, { images, state: 'landing', landed: 0 });
-    for (const blob of loaded.slice(0, -1)) {
-      const image = await createImageBitmap(blob, OPEN);
-      if (group.turn !== turn) {
-        image.close();
-        return;
-      }
-      images.push(image);
-    }
+    await Promise.all(
+      loaded.slice(0, count).map((blob, i) =>
+        createImageBitmap(blob, OPEN).then(image => {
+          if (group.turn !== turn) {
+            image.close();
+            return;
+          }
+          images[i] = image;
+        }),
+      ),
+    );
+  }
+
+  unitBusy(group) {
+    for (const other of this.groups.values()) if (other !== group && other.unit === group.unit && other.texture) return true;
+    return false;
   }
 
   step() {
-    for (const group of this.groups.values()) {
-      if (!group.images?.[group.landed] || [...this.groups.values()].some(other => other !== group && other.unit === group.unit && other.texture))
-        continue;
-      this.land(group);
-      return true;
+    let did = false;
+    const deadline = (globalThis.performance?.now?.() ?? Date.now()) + 4;
+    for (let budget = 0; budget < 4; budget++) {
+      let landed = false;
+      for (const group of this.groups.values()) {
+        if (!group.images?.[group.landed] || this.unitBusy(group)) continue;
+        this.land(group);
+        did = landed = true;
+        break;
+      }
+      if (!landed || (globalThis.performance?.now?.() ?? Date.now()) >= deadline) break;
     }
-    return false;
+    return did;
   }
 
   land(group) {
     const { gpu } = this, k = group.landed++, image = group.images[k], leaves = group.pages.length;
+    group.images[k] = null;
     if (!group.texture) group.texture = this.units[group.unit] = gpu.texture(group.w, group.h, { layers: leaves });
     if (k < leaves) gpu.leaf(group.texture, k, image);
     else wanted.get(Object.keys(group.reliefs)[k - leaves]).relief = gpu.texture(image.width, image.height, { data: image });
@@ -259,7 +274,7 @@ export class Atlas {
 
   release(group) {
     group.turn = null;
-    for (const image of (group.images || []).slice(group.landed)) image.close();
+    if (group.images) for (const image of group.images) if (image) image.close();
     for (const frame of group.frames) frame.page = AWAY;
     for (const name of Object.keys(group.reliefs || {})) {
       const sprite = wanted.get(name);

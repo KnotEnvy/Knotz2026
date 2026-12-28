@@ -55,7 +55,13 @@ export class AudioEngine {
         },
         { capture: true, passive: true },
       );
-    for (const file of ['sfx-ui', 'music-title', ...EFFECT_FILES.slice(1), 'sfx-boss', ...SHIP_IDS.map(g => 'sfx-gun-' + g)]) prefetch(file);
+    for (const file of ['sfx-ui', 'sfx-ui-wide', 'music-title']) prefetch(file);
+  }
+
+  warm() {
+    if (typeof document === 'undefined' || this.warmed) return;
+    this.warmed = true;
+    for (const file of [...EFFECT_FILES.slice(2), 'sfx-boss', ...SHIP_IDS.map(g => 'sfx-gun-' + g)]) prefetch(file);
   }
 
   async unlock() {

@@ -97,10 +97,12 @@ export class Renderer {
     });
     this.canvas.addEventListener('webglcontextrestored', () => this.restore());
     this.atlas = new Atlas(new URL('../../assets/atlas/', import.meta.url));
+    this.buildUi();
     await this.atlas.load(this.gpu, ['base', 'title'], progress);
-    this.sea.prepare(states);
-    this.build();
     await this.atlas.landed;
+    this.gpu.link([this.batch.program, this.screen.program]);
+    this.warmUi();
+    this.scheduleField();
     const moved = () => {
       this.boxAge = 0;
     };
@@ -111,32 +113,80 @@ export class Renderer {
 
   restore() {
     clearTimeout(this.waiting);
+    clearTimeout(this.prepTimer);
     this.trouble(false);
     this.gpu.reset();
     if (this.atlas?.none) this.atlas.recover();
-    if (this.batch) this.build();
+    if (this.batch) {
+      const wasPlaying = this.stage > 0 || this.fieldWarmed;
+      this.buildUi();
+      this.gpu.link([this.batch.program, this.screen.program]);
+      this.warmUi();
+      if (wasPlaying) this.ensureField();
+      else this.scheduleField();
+    }
     this.lost = false;
     this.redraw?.();
   }
 
-  build() {
+  buildUi() {
     const gpu = this.gpu;
     this.batch = new Batch(gpu, this.atlas);
     this.screen.build(gpu);
-    this.gloom.build(gpu);
     this.scene = gpu.target(FULL_W, FULL_H, { linear: true });
     this.light = gpu.target(FULL_W >> 1, FULL_H >> 1);
     this.backdrop = gpu.target(FULL_W, FULL_H);
     this.wideTarget = null;
-    this.sea.state = states.lagoon;
-    for (const entry of allSectors()) entry.build?.(gpu, this.batch, FULL_W, FULL_H);
-    this.sea.build(gpu, this.batch, FULL_W, FULL_H);
-    gpu.link();
-    this.warm();
+    this.fieldBuilt = false;
+    this.fieldWarmed = false;
     this.stage = 0;
   }
 
-  warm() {
+  scheduleField() {
+    clearTimeout(this.prepTimer);
+    this.prepTimer = setTimeout(() => {
+      if (!this.lost && this.gpu && !this.fieldBuilt) this.prepareField();
+    }, 0);
+  }
+
+  prepareField() {
+    if (this.fieldBuilt || !this.gpu) return;
+    const gpu = this.gpu;
+    this.sea.prepare(states);
+    this.gloom.build(gpu);
+    this.sea.state = states.lagoon;
+    for (const entry of allSectors()) entry.build?.(gpu, this.batch, FULL_W, FULL_H);
+    this.sea.build(gpu, this.batch, FULL_W, FULL_H);
+    this.fieldBuilt = true;
+  }
+
+  ensureField() {
+    if (!this.fieldBuilt) this.prepareField();
+    if (this.fieldWarmed) return;
+    this.gpu.link();
+    this.warmField();
+    this.fieldWarmed = true;
+  }
+
+  build() {
+    this.buildUi();
+    this.prepareField();
+    this.gpu.link();
+    this.warm();
+    this.fieldWarmed = true;
+  }
+
+  warmUi() {
+    this.layers.over.clear();
+    this.layers.over.rect(0, 0, 1, 1, 0xffffffff);
+    this.batch.upload([this.layers.over]);
+    this.batch.draw(this.layers.over, this.scene, { light: this.light });
+    this.fit();
+    this.screen.show(this.scene, this.screen.field, { x: 0, y: 0, w: 1, h: 1 });
+    this.check();
+  }
+
+  warmField() {
     for (const state of Object.values(states)) {
       this.sea.configure(state);
       this.sea.begin(0, 0);
@@ -148,13 +198,12 @@ export class Renderer {
     }
     for (const entry of allSectors()) entry.warm?.(this.scene, this.light);
     this.gloom.warm(this.scene);
-    this.layers.over.clear();
-    this.layers.over.rect(0, 0, 1, 1, 0xffffffff);
-    this.batch.upload([this.layers.over]);
-    this.batch.draw(this.layers.over, this.scene, { light: this.light });
-    this.fit();
-    this.screen.show(this.scene, this.screen.field, { x: 0, y: 0, w: 1, h: 1 });
     this.check();
+  }
+
+  warm() {
+    this.warmField();
+    this.warmUi();
   }
 
   check() {
@@ -181,6 +230,7 @@ export class Renderer {
   }
 
   enter(game) {
+    if (this.batch && !this.fieldWarmed) this.ensureField();
     this.stage = game.stage;
     this.sector = sectorFor(game.stage);
     this.fx.reset();
@@ -226,6 +276,7 @@ export class Renderer {
 
   draw(game, dt = 0, model = {}) {
     if (!this.ready(fieldArt(game.stage))) return false;
+    if (this.batch && !this.fieldWarmed) this.ensureField();
     if (game.stage !== this.stage || game.scroll < (this.lastGameScroll || 0)) this.enter(game);
     this.lastGameScroll = game.scroll;
     dt = Math.min(0.05, dt);
