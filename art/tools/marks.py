@@ -7,7 +7,7 @@ import aseio
 import palette
 from palette import ART, rgb
 
-INKS = [(f"{r} {i}", c) for r in ("danger", "fire", "violet", "amber", "scarlet", "oxblood", "azure", "ivory") for i, c in enumerate(palette.RAMPS[r])]
+INKS = [(f"{r} {i}", c) for r in ("danger", "fire", "violet", "amber", "scarlet", "oxblood", "azure", "ivory", "heron") for i, c in enumerate(palette.RAMPS[r])]
 
 
 def save(path, frames, tags, ms, pivot, layer="art"):
@@ -35,6 +35,22 @@ def tell():
     side = [stamp(DART, key) for key in DARTS]
     down = [np.ascontiguousarray(i.transpose(1, 0, 2)) for i in side]
     save("fx/tell", side + down + [i[::-1].copy() for i in down], [("side", 0, 2), ("down", 3, 5), ("up", 6, 8)], 90, (4, 4))
+
+
+WING = ("ooo......", "obbbo....", ".obbbo...", ".oggbbo..", "..ogggbo.", "..oggggo.", "...oggbbw")
+GULL = WING + WING[-2::-1]
+GULLS = (
+    dict(o=("heron", 0), g=("heron", 2), b=("heron", 3), w=("heron", 3)),
+    dict(o=("heron", 0), g=("heron", 4), b=("heron", 5), w=("heron", 5)),
+    dict(o=("heron", 0), g=("heron", 5), b=("ivory", 5), w=("ivory", 5)),
+)
+
+
+def herald():
+    """The herons' own sign at the edge: one bird, asleep, waking and awake, for the side, for below and for above."""
+    side = [stamp(GULL, key) for key in GULLS]
+    down = [np.ascontiguousarray(i.transpose(1, 0, 2)) for i in side]
+    save("fx/tell_heron", side + down + [i[::-1].copy() for i in down], [("side", 0, 2), ("down", 3, 5), ("up", 6, 8)], 90, (4, 6))
 
 
 EMBERS = (
@@ -151,5 +167,5 @@ def stun():
 
 TETHER = (((1.5, ("violet", 1)), (1.0, ("violet", 2)), (.5, ("violet", 4))),)
 FEED = (((1.2, ("violet", 1)), (.6, ("violet", 3))), ((1.5, ("violet", 2)), (.6, ("danger", 4))))
-JOBS = {"marks/tell": tell, "marks/fuse": fuse, "marks/glint": glint, "marks/stun": stun, "marks/spark": spark,
+JOBS = {"marks/tell": tell, "marks/herald": herald, "marks/fuse": fuse, "marks/glint": glint, "marks/stun": stun, "marks/spark": spark,
         "marks/tether": lambda: arcs("enemies/mirror_arc", TETHER, 83), "marks/feed": lambda: arcs("bosses/crown_arc", FEED, 91)}
