@@ -14,11 +14,11 @@ function chord(p, notes, env, gain, bend = () => 1) {
   notes.forEach((n, i) => { for (const [m, g] of [[1, 0.5], [2.003, 0.36], [2.99, 0.24], [4.01, 0.12]]) p.tone(t => N(n) * m * bend(t) * (1 + 0.004 * Math.sin(TAU * (4.1 + i) * t)), env, { gain: gain * g, wave: 2.2, pan: (i - 1) * 0.5 }); });
 }
 function gather(r) {
-  const p = new Patch(0.95, r, 2), at = 0.6, shut = t => (t < at ? (t / at) ** 2.4 : exp(t - at, 0.03));
+  const p = new Patch(0.9, r, 2), at = 0.55, shut = t => (t < at ? (t / at) ** 2.4 : exp(t - at, 0.03));
   p.tone(fall(118, 41, 0.12), pop(0.24, 0.004), { gain: 0.75, wave: 1.8 });
   chord(p, ['D2', 'D#2', 'A2'], shut, 0.8, t => 0.94 + 0.06 * ease(t / at));
   p.hiss(shut, null, { gain: 1.5, colour: 'pink', wide: true, sweep: ['bp', t => 190 + 2300 * Math.min(1, t / at) ** 3, 0.45] });
-  arcs(p, r, 9, { at: 0.16, over: 0.4, gain: 0.55 });
+  arcs(p, r, 9, { at: 0.14, over: 0.36, gain: 0.55 });
   return p.drive(1.5).room('hall', 0.1).eq(['hp', 34, 0.7], ['pk', 420, 0.7, 3], ['lp', 6200, 0.6]).out(0.12);
 }
 function strike(r) {
