@@ -80,7 +80,7 @@ export const fates = {
       vy: knocked ? ((e.y - from.y) / far) * KNOCK : (e.vy || 0) * fall.keep,
       settle: adrift ? 0 : fall.settle,
       age: 0,
-      life: (heavy ? (fate === 'break' ? heavy.life * 0.6 : heavy.life) : fall.life) * (adrift ? DRIFTS : 1),
+      life: (heavy ? (fate === 'break' ? heavy.life * 0.6 : heavy.life) : fall.life || 0) * (adrift ? DRIFTS : 1),
       r: e.r,
       power: e.maxHp * WRECK_POWER,
       strikes: heavy ? heavy.strikes : fall.strikes,
