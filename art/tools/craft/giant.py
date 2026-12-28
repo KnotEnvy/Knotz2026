@@ -1,88 +1,345 @@
-"""THE GIANT, stand-in: flat shapes at the final size and mounts, enough to judge how she plays. python -c "from craft import giant; giant.build()\""""
+"""ALBATROSS, the red fleet's old lady: a six-engined flying boat from a grander age, patched, proud and far too big. Her hull and her wing."""
 import numpy as np
-from PIL import Image, ImageDraw
 
-import aseio
-import palette
-from palette import ART, rgb
+from craft.albatross import Plate, ramp, sheet
 
 SIZE, CENTRE, DROOP = (208, 156), (104, 78), .09
-INKS = [(f"{r} {i}", c) for r in ("oxblood", "scarlet", "ivory", "steel", "fire") for i, c in enumerate(palette.RAMPS[r])]
-DARK, RED, LIT, BONE, IRON, GLASS = ("oxblood", 0), ("scarlet", 1), ("scarlet", 2), ("ivory", 3), ("steel", 1), ("steel", 4)
 ENGINES = (-60, -29), (-41, -31), (-22, -33), (22, -33), (41, -31), (60, -29)
-WING = (-100, -20), (-60, -30), (0, -36), (60, -30), (100, -20), (100, -8), (60, -6), (0, -8), (-60, -6), (-100, -8)
-HULL = (0, -75), (8, -68), (12, -50), (13, 10), (9, 45), (5, 74), (-5, 74), (-9, 45), (-13, 10), (-12, -50), (-8, -68)
-TAIL = (-33, 56), (0, 52), (33, 56), (33, 66), (0, 70), (-33, 66)
+LEANS = -1, -.5, 0, .5, 1
+CHINE = (-75, 2), (-73, 5.4), (-70, 8), (-64, 10.4), (-56, 12.2), (-47, 13), (10, 13), (13, 12.4), (14, 10.2), (30, 9.5), (44, 8), (58, 6), (70, 4.5), (74, 3)
+DECK = (-74, 1), (-72, 3.6), (-69, 6), (-63, 8.4), (-55, 10.2), (-46, 11), (13, 11), (14, 10.2), (30, 9.5), (44, 8), (58, 6), (70, 4.5), (74, 3)
+LEADING = (0, -35), (13, -35), (62, -32), (86, -29.5), (95, -27.5), (98, -25), (100, -22)
+TRAILING = (0, -7), (13, -7), (40, -7.5), (62, -9), (86, -12), (95, -13.5), (98, -15), (100, -18)
+TAIL_LEADING = (0, 53), (8, 53), (30, 56), (33, 58)
+TAIL_TRAILING = (0, 69), (30, 68), (33, 66)
+Z = dict(float=1, chine=2, deck=4, glass=5, tail=5, dome=7, wing=8, fin=9, pod=11)
+SEATS = (0, -62), (0, 7), (0, 65)
+BONE = 6
+
+NACELLE = """
+.deeddc.
+effeddcba
+wWwwttgui
+wWwwttgui
+effeddcba
+effeddcba
+deeddccba
+cddccbbaa
+abaabaaba
+544333221
+544333221
+443333221
+443333221
+.4433322.
+.4433322.
+.4433221.
+.4433221.
+.4433221.
+..43321..
+..43321..
+..43221..
+..4321...
+...321...
+...32....
+...21....
+"""
+COCKPIT = """
+..bbbbbbbbbbb..
+.bmmlkbllkbllkb.
+bmllkkblkkblkkjb
+bllkkjbkkjbkkjjb
+blkkjjbkjjbkjjjb
+.bkjjjbjjjbjjjb.
+..bbbbbbbbbbbb..
+"""
+CREST = """
+..ttwtt..
+.twwwwwt.
+tw3www3wt
+t33w3w33t
+tww333wwt
+twww3wwwt
+.twwwwwt.
+..ttttt..
+"""
+NUMBER = """
+.tt...t.
+t..t.tt.
+t..t..t.
+t..t..t.
+t..t..t.
+.tt..ttt
+"""
+STAINS = ("-.. -.. --. .-. .-. .-. .-. ..-", ".-. .-. --. --. .-. .-- .-.", "..- .-- .-. .-. --. .-. .-. .-. -..", ".-. -.. --. .-. .-. .-.", "-.. --. .-. .-- .-. ..- ..-", ".-. .-. .-- .-. -.. -..")
+PATCHES = ((-37, -27, 9, 7, "2"), (46, -23, 10, 7, "@"), (15, -31, 6, 5, "d"), (-94, -19, 5, 4, "B"), (-7, 34, 5, 8, "2"), (16, 58, 8, 6, "@"))
+BITES = ((70, -27), (71, -27), (75, -22), (74, -21), (75, -21), (70, -15), (72, -11), (73, -11), (-75, -26), (-74, -26), (-70, -19), (-70, -18), (-71, -18), (-73, -12),
+         (-74, -12), (-75, -13), (-9, 46), (-8, 46), (2, 48), (3, 48), (7, 47))
 
 
-def canvas(size=SIZE):
-    img = Image.new("RGBA", size)
-    return img, ImageDraw.Draw(img)
+def blank():
+    return Plate(*SIZE, *CENTRE)
 
 
-def shape(d, points, lean, fill, grow=0, at=CENTRE):
-    d.polygon([(at[0] + x + np.sign(x) * grow, at[1] + y + x * DROOP * lean + np.sign(y) * grow) for x, y in points], fill=(*rgb(*fill), 255))
+def bone(p, mask):
+    """Paint over the red: the same light, in the fleet's bone."""
+    mask = mask & p.solid & (p.ink < BONE)
+    p.ink[mask] += BONE
 
 
-def body(lean):
-    img, d = canvas()
-    for part in (WING, TAIL, HULL):
-        shape(d, part, lean, DARK, 1)
-    shape(d, WING, lean, RED)
-    shape(d, [(x, y if y < -15 else y - 9) for x, y in WING], lean, LIT)
-    shape(d, TAIL, lean, RED)
-    for x, y in ENGINES:
-        shape(d, [(x - 4, y - 4), (x + 4, y - 4), (x + 3, y + 18), (x - 3, y + 18)], lean, IRON)
-    for x in (-80, 80):
-        shape(d, [(x - 3, -28), (x + 3, -28), (x + 3, 2), (x - 3, 2)], lean, BONE)
-    shape(d, HULL, 0, RED)
-    shape(d, [(x * .55 - 2, y) for x, y in HULL], 0, LIT)
-    shape(d, [(-6, -58), (6, -58), (7, -48), (-7, -48)], 0, GLASS)
-    return np.array(img)
+def seat(p, cx, cy, r=6.6):
+    """The ring a blister sits in, with the dark of the well inside it."""
+    far = np.hypot(p.X - cx, p.Y - cy)
+    ring, well = (far <= r) & (far > r - 1.5), far <= r - 1.5
+    p.fill(ring, "c", Z["dome"])
+    p.fill(ring & (p.X - cx + p.Y - cy < -3), "e")
+    p.fill(ring & (p.X - cx + p.Y - cy > 4), "b")
+    p.fill(well, "a", Z["deck"])
+    p.fill(well & (p.X - cx + p.Y - cy > 3), "b")
 
 
-def torn(img, top, bottom, left=0):
-    out = img.copy()
-    ys, xs = np.mgrid[:SIZE[1], :SIZE[0]]
-    jag = (xs // 3 % 3) * 3
-    out[(ys + jag < CENTRE[1] + top) | (ys + jag >= CENTRE[1] + bottom) | (xs < left)] = 0
+def plate(p, x, y, w, h, key, only):
+    """A patch riveted on at some other time: its own red, a lit upper edge, a shut lower one."""
+    here = (p.X >= x) & (p.X < x + w) & (p.Y >= y) & (p.Y < y + h) & only
+    p.fill(here, key)
+    p.tone(here & ((p.Y == y + h - 1) | (p.X == x + w - 1)), -1)
+    p.tone(here & (p.Y == y) & (p.X < x + w - 1), 1)
+
+
+def hull():
+    p = blank()
+    x, y = p.X, p.Y
+    chine, deck = np.round(ramp(CHINE, y)), np.round(ramp(DECK, y))
+    inside = (y >= -75) & (y <= 74)
+    low, top = inside & (np.abs(x) <= chine), inside & (np.abs(x) <= deck)
+    p.fill(low & (x < 0), "3", Z["chine"])
+    p.fill(low & (x > 0), "1", Z["chine"])
+    p.fill(top, "3", Z["deck"])
+    p.fill(top & (x <= -deck + 3), "4")
+    p.fill(top & (x >= deck - 4), "2")
+    p.fill(top & (x == deck) & (deck < chine), "1")
+    p.fill(low & (x == -chine) & (y < 14), "4")
+    p.fill(low & (x == chine), "0")
+    p.fill(top & (x == -1) & (y > 15) & (y < 57), "4")
+    for px, py, w, h, key in PATCHES:
+        plate(p, px, py, w, h, key, top & (y > 0))
+    bone(p, low & (y <= -72))
+    bone(p, top & (y >= 46) & (y <= 48))
+    for side in (-1, 1):
+        stub = (x * side >= 8) & (x * side <= 22) & (y >= 24) & (y <= 34) & ~((x * side > 20) & ((y < 26) | (y > 32)))
+        p.fill(stub & ~top, "3" if side < 0 else "2", Z["deck"])
+        p.fill(stub & ~top & (y == 24), "4" if side < 0 else "3")
+        p.fill(stub & ~top & ((y == 34) | (x * side == 22)), "2" if side < 0 else "1")
+        p.stamp(side * 17 - 3, 26, "bbbbbbb bcdcdcb bcccccb bbcbcbb bcccccb bcdcdcb bbbbbbb")
+    for k in range(6):
+        for side in (-1, 1):
+            p.stamp(side * 5 - 1, 17 + k * 5, "aa")
+            p.stamp(side * 5 - 1, 17 + k * 5, "DE" if side < 0 else "DC", glow=True)
+    p.stamp(-8, -54, COCKPIT, Z["glass"])
+    p.stamp(-3, -45, "bbbbbbb bdccccb bccccbb bbbbbbb")
+    for cx, cy in SEATS:
+        seat(p, cx, cy)
+    for bx, by in BITES:
+        if abs(bx) < 20 and p.char(bx, by):
+            p.stamp(bx, by, "3" if bx < 3 else "2")
+    return p
+
+
+def tailplane():
+    p = blank()
+    x, y = p.X, p.Y
+    span = np.abs(x)
+    lead, trail = np.round(ramp(TAIL_LEADING, span)), np.round(ramp(TAIL_TRAILING, span))
+    plane = (span <= 33) & (y >= lead) & (y <= trail)
+    p.fill(plane, "3", Z["tail"])
+    p.fill(plane & (y <= lead + 1), "4")
+    p.fill(plane & (y >= trail - 5), "2")
+    p.fill(plane & (y == trail), "1")
+    for px, py, w, h, key in PATCHES:
+        plate(p, px, py, w, h, key, plane & (y > 50) & (span > 13))
+    for side in (-1, 1):
+        fin = (x * side >= 32) & (x * side <= 34) & (y >= 48) & (y <= 72)
+        p.fill(fin, "3", Z["fin"])
+        p.fill(fin & (x == side * 33 - 1), "4")
+        p.fill(fin & (x == side * 33 + 1), "1")
+        p.fill(fin & (y >= 63) & (x != side * 33 - 1), "2")
+        bone(p, fin & (y <= 53))
+        p.fill(plane & (y >= trail - 5) & (x * side == 11), "1")
+    return p
+
+
+def skin():
+    """The bare wing, level: three calm planes from the leading edge back, her bands, her crest and her number."""
+    p = blank()
+    x, y = p.X, p.Y
+    span = np.abs(x)
+    lead, trail = np.round(ramp(LEADING, span)), np.round(ramp(TRAILING, span))
+    wing = (span <= 100) & (y >= lead) & (y <= trail)
+    hinge = trail - np.maximum(3, np.round((trail - lead) * .22))
+    p.fill(wing, "3", Z["wing"])
+    p.fill(wing & (y <= lead + 3), "4")
+    p.fill(wing & (y >= hinge), "2")
+    p.fill(wing & (y == trail), "1")
+    p.fill(wing & (x >= 99), "1")
+    p.fill(wing & (y > hinge) & np.isin(span, (13, 65, 96)), "1")
+    for px, py, w, h, key in PATCHES:
+        plate(p, px, py, w, h, key, wing & (y < 0))
+    bone(p, wing & (span >= 70) & (span <= 75))
+    for bx, by in BITES:
+        if abs(bx) > 20 and wing[by + p.cy, bx + p.cx]:
+            p.ink[by + p.cy, bx + p.cx] -= BONE
+    p.stamp(-91, -25, CREST)
+    p.stamp(79, -24, NUMBER)
+    walk = wing & (span > 13) & (span < 57) & (y >= -12) & (y <= -11)
+    p.fill(walk, "c")
+    p.fill(walk & (y == -11), "b")
+    p.fill(wing & (span > 13) & (span < 57) & (y == -13) & (span % 5 == 0), "f")
+    p.stamp(0, -31, "f")
+    p.stamp(1, -30, "-")
+    for cx in (-7, 5):
+        p.stamp(cx, -26, "bcb cdc bcb")
+    p.stamp(-5, -20, "-----------")
+    p.stamp(-5, -19, "-.........- -.........- -.........- -.........- -.........- -.........-")
+    p.stamp(-5, -13, "-----------")
+    return p
+
+
+def floats(p, lean):
+    """Under each tip, a float: only its bow and its stern show past the wing."""
+    for side in (-1, 1):
+        dy = int(np.floor(side * 86 * DROOP * lean + .5))
+        lead, trail = int(round(ramp(LEADING, 86))) + dy, int(round(ramp(TRAILING, 86))) + dy
+        under = Plate(*SIZE, *CENTRE)
+        under.stamp(side * 86 - 3, lead - 5, "..434.. .44321. 4433221 4433221 4433221 4433221", Z["float"])
+        under.stamp(side * 86 - 3, trail - 1, "3322211 3322211 .32211. .32211. ..221.. ...1...", Z["float"])
+        p.lay(under, under=True)
+
+
+SPLIT = 50
+
+
+def wing(lean=0, pods=False):
+    """The whole wing in one bank: the nacelles throw their shadows on it and are then taken off again, since each is a part of its own."""
+    bare = skin().shear(lean, DROOP)
+    p = bare.copy()
+    for slot, (mx, my) in enumerate(ENGINES):
+        dy = int(np.floor(mx * DROOP * lean + .5))
+        trail = int(round(ramp(TRAILING, abs(mx)))) + dy
+        rows = STAINS[slot].split()
+        p.stamp(mx - 1, trail - len(rows), rows, only=p.z == Z["wing"])
+        bare.stamp(mx - 1, trail - len(rows), rows, only=bare.z == Z["wing"])
+        p.stamp(mx - 4, my - 6 + dy, NACELLE, Z["pod"])
+    shade = p.cast(only=p.z == Z["wing"])
+    if not pods:
+        bare.tone(shade, -1)
+        p = bare
+    floats(p, lean)
+    p.cast(only=p.z == Z["float"], reach=7)
+    for side, key in ((-1, "#"), (1, "H")):
+        dy = int(np.floor(side * 99 * DROOP * lean + .5))
+        p.stamp(side * 99, -21 + dy, key, glow=True)
+    return p
+
+
+def part(p, side):
+    """The middle of the wing (side 0) or one of its outer panels."""
+    keep = np.abs(p.X) <= SPLIT if not side else p.X * side > SPLIT
+    out = p.copy()
+    out.ink[~keep] = out.glow[~keep] = -1
+    out.z[~keep] = 0
     return out
 
 
-def engine(state, beat=0):
-    img, d = canvas((24, 24))
-    ink = {"stopped": IRON, "burning": DARK}.get(state, BONE)
-    d.ellipse((6, 6, 17, 17), fill=(*rgb(*DARK), 255))
-    d.ellipse((8, 8, 15, 15), fill=(*rgb(*(LIT if state == "hit" else ink)), 255))
-    if state in ("whole", "hit"):
-        d.arc((1, 1, 22, 22), 20 + 90 * beat, 80 + 90 * beat, fill=(*rgb(*GLASS), 255))
-        d.arc((1, 1, 22, 22), 200 + 90 * beat, 260 + 90 * beat, fill=(*rgb(*GLASS), 255))
-    else:
-        d.line((3, 17, 20, 6), fill=(*rgb(*IRON), 255), width=2)
-    if state == "burning":
-        d.ellipse((7 + beat, 9, 14 + beat, 19), fill=(*rgb("fire", 4), 255))
-        d.ellipse((9 + beat, 10, 12 + beat, 15), fill=(*rgb("fire", 6), 255))
-    return np.array(img)
+GASH = """
+....a......
+..aaaa.....
+.aabaaa.a..
+.acccccaa..
+aaabaaaaa..
+.aaabaaaaa.
+.aaaaaaaaa.
+aacccccccaa
+.aabaaaaaa.
+..aabaaaaa.
+.aaabaaaaa.
+.aaaaaaaa..
+aaccccccaa.
+.aabaaaaaa.
+.aaabaaaa..
+..aabaaaa..
+.aaaaaaaaa.
+.accccccca.
+..aabaaaa..
+..aaabaa...
+...aaaaa...
+..aaccca...
+...aaaa....
+....aa.....
+"""
+HOLE = """
+..aa.....
+.aaaaa.a.
+aabaaaaa.
+acccccaaa
+.aabaaaa.
+.aaabaaa.
+..acccca.
+...aaaa..
+"""
+LIPS = ((-9, 18, "5"), (-10, 22, "5"), (-9, 27, "4"), (-10, 32, "5"), (-8, 14, "4"), (-4, 14, "5"), (2, 21, "1"), (3, 29, "1"), (2, 37, "0"), (1, -45, "5"), (4, -46, "4"), (10, -42, "1"),
+        (-11, 24, "4"), (-11, 25, "3"))
+EMBERS = (
+    ((-6, 20, "P. QO"), (-4, 31, ".O PQ"), (4, -41, "O. QP")),
+    ((-6, 20, "O. PQ"), (-5, 30, "P. QO .N"), (5, -42, ".O QP")),
+    ((-7, 19, ".O PQ O."), (-4, 31, "O. QP"), (4, -41, "P. OQ")),
+)
 
 
-def blister(dead):
-    img, d = canvas((24, 24))
-    d.ellipse((5, 5, 18, 18), fill=(*rgb(*DARK), 255))
-    d.ellipse((7, 7, 16, 16), fill=(*rgb(*(IRON if dead else GLASS)), 255))
-    if dead:
-        d.line((8, 8, 15, 15), fill=(*rgb(*DARK), 255), width=2)
-    else:
-        d.ellipse((9, 8, 12, 11), fill=(*rgb(*BONE), 255))
-    return np.array(img)
+def opened(beat):
+    """Her hull with the plates off: ribs, and fire going between them."""
+    p = hull()
+    for x, y, rows in ((-9, 15, GASH), (1, -45, HOLE)):
+        p.stamp(x, y, rows, Z["chine"])
+    dark = p.z == Z["chine"]
+    p.glow[dark & (np.abs(p.X) < 11)] = -1
+    for x, y, key in LIPS:
+        p.stamp(x, y, key)
+    for x, y, rows in EMBERS[beat]:
+        p.stamp(x, y, rows, glow=True)
+    return p
 
 
-def save(name, frames, tags, pivot):
-    aseio.write(ART / f"enemies/{name}.aseprite", frames[0].shape[1::-1], [("stand-in", frames)], [90] * len(frames), tags, [("pivot", [(0, *pivot)])], INKS)
+def body(p):
+    return p.lay(tailplane(), under=True)
+
+
+def whole(lean=0, gashed=False):
+    p = body(opened(0) if gashed else hull())
+    p.cast(only=p.z < Z["tail"])
+    p.lay(wing(lean, True))
+    p.cast(only=p.z < Z["wing"])
+    return p
+
+
+def shut():
+    p = body(hull())
+    p.cast(only=p.z < Z["tail"])
+    return p
+
+
+def hulls():
+    """Shut, then open and burning inside. The wing's shadow lies on her back in every one."""
+    out = []
+    for p in (hull(), *(opened(k) for k in range(3))):
+        body(p)
+        p.cast(only=p.z < Z["tail"])
+        over = p.copy().lay(wing(0, True))
+        p.tone(over.cast(only=over.z < Z["wing"]), -1)
+        out.append(p)
+    return out
 
 
 def build():
-    level = body(0)
-    save("giant", [body(-1), level, body(1)], [("bank", 0, 2)], CENTRE)
-    save("giant_part", [engine("whole"), engine("whole", 1), engine("hit"), engine("hit", 1), engine("stopped"), engine("burning"), engine("burning", 1), blister(False), blister(True)],
-         [("whole", 0, 1), ("hit", 2, 3), ("stopped", 4, 4), ("burning", 5, 6), ("gun", 7, 7), ("gone", 8, 8)], (12, 12))
-    save("giant_wreck", [torn(level, -90, 14), torn(level, 14, 90), torn(level, 40, 90)], [("fore", 0, 0), ("aft", 1, 1), ("tail", 2, 2)], CENTRE)
+    sheet("giant", hulls(), [100, 110, 110, 110], [("shut", 0, 0), ("open", 1, 3)])
+    wings = [wing(lean) for lean in LEANS]
+    sheet("giant_wing", [part(p, 0) for p in wings], [100] * len(LEANS), [("bank", 0, len(LEANS) - 1)])
+    sheet("giant_panel", [part(p, side) for side in (-1, 1) for p in wings], [100] * 2 * len(LEANS), [("left", 0, len(LEANS) - 1), ("right", len(LEANS), 2 * len(LEANS) - 1)])

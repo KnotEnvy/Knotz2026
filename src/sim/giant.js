@@ -130,7 +130,7 @@ export const giants = {
     const at = (row, ahead) => ((this.scroll / SCROLL_RATE(this.stage) + ahead) * GROUND + 900 - row) / 2;
     const touch = at(e.y + 60, WRECK[0][1] + 0.4), [left, right] = this._channel(touch - 60, touch + 60);
     const low = left > 45 ? left * 2 + SEAT : 0, high = right < 225 ? right * 2 - SEAT : 540, seat = low < high ? this._clamp(e.x, low, high) : left + right;
-    const roll = Math.abs(e.lean) > 0.2 ? Math.sign(e.lean) : e.side;
+    const roll = Math.abs(e.lean) > 0.2 ? Math.sign(e.lean) : -e.side;
     this._enter('giantWreck', e.x, e.y, { side: e.side, roll, lean: e.lean, seat, parts: e.parts, phasing: true, afloat: true, step: 0, state: 'tear', vx: 0, vy: e.vy, value: 0 });
     Object.assign(this._event('giantDown', e.x, e.y, WRECK_TIME), { side: e.side, roll, seat });
   },
