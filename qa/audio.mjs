@@ -240,7 +240,7 @@ const LEGS = {
   'aurelia-wraith': { drill: 2, ship: 'wraith', level: 1, burst: [2.2, 3], seconds: 66, seed: 5 },
 };
 const NEAR = ['sector1', 'sector2-manta', 'sector3-wraith', 'sector4-manta', 'sector5-kestrel', 'sector6-wraith'];
-const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]];
+const BANDS = [[250, 500], [500, 1000], [1000, 2000], [2000, 4000], [4000, 8000]], DEEP = [[40, 80], [80, 160], [160, 320]];
 function bandpass(x, lo, hi) {
   const f = Math.sqrt(lo * hi), w = (2 * Math.PI * f) / 48000, al = Math.sin(w) / ((2 * f) / (hi - lo)), c = -2 * Math.cos(w),
     n = x.length / 2, out = new Float32Array(n);
@@ -255,8 +255,8 @@ function bandpass(x, lo, hi) {
   }
   return out;
 }
-function prominence(solo, rest, times, frames = 6) {
-  const bands = BANDS.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
+function prominence(solo, rest, times, frames = 6, range = BANDS) {
+  const bands = range.map(([a, b]) => [bandpass(solo, a, b), bandpass(rest, a, b)]), values = [];
   for (const t of times) {
     let best = -99;
     for (const [s, r] of bands)
@@ -553,6 +553,7 @@ try {
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
                 /^(near|breath)/.test(k) ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];
           }),
