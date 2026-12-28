@@ -76,6 +76,7 @@ export const core = {
     };
     this.summary = null;
     this.boss = null;
+    delete this.deck;
     this.events = [];
     this._seed = 20261942;
     this._acc = 0;
@@ -142,8 +143,11 @@ export const core = {
       this._last = { ...input };
       return;
     }
-    if (pressed('bomb')) this._bomb();
-    if (pressed('roll')) this._rollWanted = ROLL_BUFFER;
+    if (this._onDeck()) this._watchDeck(input, this._last);
+    else {
+      if (pressed('bomb')) this._bomb();
+      if (pressed('roll')) this._rollWanted = ROLL_BUFFER;
+    }
     this._last = { ...input };
     this._acc = Math.min(0.16, this._acc + dt);
     let ticks = 0;
@@ -162,13 +166,15 @@ export const core = {
     this.time += h;
     this.stageTime += h;
     this.scroll += h * SCROLL_RATE(this.stage);
+    if (this.deck) this._sail();
     this._hitAudioClock = Math.max(0, this._hitAudioClock - h);
     this.flash = Math.max(0, this.flash - 2.2 * h);
     this._coolPlayer(h);
     const open = this._targets();
     if (open) this._comboClock -= h * this._chainDrain();
     if (open && this._comboClock <= 0 && this.combo > 1) this.combo = Math.max(1, this.combo - h * 0.9);
-    this._movePlayer(h, input);
+    if (this._onDeck()) this._rideDeck(h);
+    else this._movePlayer(h, input);
     if (this.stage === 6) this._recordPath();
     this._pullTrigger(h, input, open);
     this._feelPower(h);
@@ -209,7 +215,7 @@ export const core = {
     this._missileClock = Math.max(0, this._missileClock - h);
     this._sidewinderClock = Math.max(0, this._sidewinderClock - h);
     this._signatureClock = Math.max(0, this._signatureClock - h);
-    const firing = !!input.fire && this._transition <= 0 && (open || !this._heralding());
+    const firing = !!input.fire && this._transition <= 0 && !this._onDeck() && (open || !this._heralding());
     if (firing && this._fireClock <= 0) {
       this._fire();
       this._fireClock = (this.player.focus ? FIRE_GAP_FOCUS : FIRE_GAP) * this._fireStretch();

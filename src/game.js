@@ -43,6 +43,7 @@ import { boats } from './sim/boats.js';
 import { strays } from './sim/strays.js';
 import { herons } from './sim/herons.js';
 import { tally } from './sim/tally.js';
+import { takeoff } from './sim/takeoff.js';
 
 export { CAMPAIGN_STAGES, ACT_TWO_STAGE, ACT_TWO_BULLET_CAP, actOf, overpowerGrowth, SHIP_IDS, STAGE_BEATS };
 
@@ -56,7 +57,7 @@ export class Game {
     this.reset();
   }
   get progress() {
-    return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.min(1, this.stageTime / this.stageGoal[this.stage]);
+    return this.boss ? Math.max(0, 1 - this.boss.hp / this.boss.maxHp) : Math.max(0, Math.min(1, this.stageTime / this.stageGoal[this.stage]));
   }
   get bulletCap() {
     return this.stage >= ACT_TWO_STAGE ? ACT_TWO_BULLET_CAP : BULLET_CAP;
@@ -108,4 +109,5 @@ Object.assign(
   strays,
   herons,
   tally,
+  takeoff,
 );
