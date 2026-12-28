@@ -6,6 +6,7 @@ import { blast, debris } from '../fx/combat.js';
 import { CYAN, STEEL } from '../fx/effects.js';
 import { bailOut } from '../fx/survivors.js';
 import { fly, hot, lost, mounted, put, watch } from './common.js';
+import { blink, watchman } from './fittings.js';
 import { charge, flame, flight } from './life.js';
 import { pickup } from './pickups.js';
 
@@ -72,6 +73,7 @@ actor('mirrorEscort', (e, view) => {
 actor('satellite', (e, view) => {
   const { x, y } = fly(SATELLITE, SATELLITE.at(e.age + e.id * 0.41, 'tumble'), e, view);
   watch(view, x, y + LENS, { seed: e.id, large: true });
+  blink(view, e, x, y + LENS);
   if (e.anchored) view.light.add(x, y + EMITTER, 18 + (e.age % 0.16 < 0.08 ? 6 : 0), '#8a5ad8', 0.9);
 });
 
@@ -80,6 +82,7 @@ actor('station', (e, view) => {
   const frame = STATION.at(e.age, hurt ? 'damaged' : 'level'), x = view.px(e.x), y = view.px(e.y);
   const flash = e.flash > 0.04 ? struck(e.flash * 2) : 0;
   put(view.air, STATION, frame, x, y, flash);
+  watchman(view, STATION, e, x, y, hurt);
   watch(view, x, y + CORE, { seed: e.id, large: true });
   view.mounts.set(e.id, { x, y });
   stumps(e, { x, y }, view);

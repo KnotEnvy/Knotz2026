@@ -9,12 +9,12 @@ const KIT = art('fx/flight_kit');
 const BRASS = particleRamp('#e8c46a', '#b08238', '#6a4a30', '#3a2c2c');
 const VAPOUR = particleRamp('#dce8e4', '#a8c4d0', '#7ba0ba');
 const HURT = [null, 'hurt.1', 'hurt.2', 'hurt.3'], GLINT = ['glint.0', 'glint.1', 'glint.2', 'glint.3'], SPARKS = ['spark.0', 'spark.1', 'spark.2'];
-const COIL = ['coil.0', 'coil.1', 'coil.2'], RACKS = ['racks.fire', 'racks.empty', 'racks.empty', 'racks.load', 'racks.load'], HEAT = ['heat.hot', 'heat.hot', 'heat.warm', 'heat.warm'];
-const ROLLING = 1.3, SNAP = 13, CLIMB = 40, SLIDE = 150, FAST = 250, STILL = 40, BRAKE = 0.24, RECOIL = 0.6, LONG = 0.6, PAUSE = 0.25;
+const COIL = ['coil.0', 'coil.1', 'coil.2'], RACK_L = ['rack_l.fire', 'rack_l.empty', 'rack_l.empty', 'rack_l.load', 'rack_l.load'], RACK_R = RACK_L.map(name => name.replace('_l', '_r')), HEAT = ['heat.hot', 'heat.hot', 'heat.warm', 'heat.warm'];
+const ROLLING = 1.3, SNAP = 13, CLIMB = 40, SLIDE = 150, FAST = 250, STILL = 40, BRAKE = 0.34, RECOIL = 0.6, LONG = 0.6, PAUSE = 0.25;
 const NEAR = 260, FAR = 460, ASIDE = 36, BEHIND = 24, LOOK = 0.2, SWEEP = 0.05, FLICK = 0.045, TRAIL = 0.3, REST = 0.6, BREATH = 1.2;
-const CHARGE = 0.03, RELOAD = 0.07, COOL = 0.16, DOORS = 0.4;
+const CHARGE = 0.03, RELOAD = 0.05, COOL = 0.16, DOORS = 0.4, STOW = 0.32, SMOKERS = ['gun_l', 'gun_r', 'wing_l', 'wing_r'];
 const FRESH = { spin: 0, fast: 9, brake: 0, pulse: 0, side: 0, burst: 0, idle: 9, fired: false, quit: false, gaze: 'head.n', looked: 0, glint: 9, shine: 5, spark: 9, flick: 1, puff: 0, calm: 0,
-  turn: 0, bob: 0, lost: 0, coil: 9, racks: 9, heat: 9, doors: 0 };
+  turn: 0, bob: 0, lost: 0, coil: 9, racks: 9, rack: 0, heat: 9, doors: 0 };
 const rig = { ship: '', time: -1, bank: 0, tips: [0, 0, 0, 0], ...FRESH };
 
 function danger(p, game) {
@@ -100,7 +100,8 @@ function loose(p, view, craft, parts, frame, x, y) {
     fx.particle(x + cx, y + cy, side * fx.random(50, 90) + p.vx * 0.2, fx.random(30, 70), fx.random(0.28, 0.4), BRASS, { drag: 2, fall: 160 });
   }
   if (rig.quit && air && !view.reduced && !parts.tags['heat.hot'])
-    for (const name of ['gun_l', 'gun_r']) {
+    for (const name of SMOKERS) {
+      if (!craft.points[name]) continue;
       const [gx, gy] = craft.point(name, frame);
       fx.play(KIT, gx, gy - 1, { tag: 'smoke', vy: -5, vx: fx.random(-3, 3), layer: 'hero', follow: p, delay: fx.random(0.06) });
     }
@@ -138,7 +139,7 @@ export function airframe(p, view, craft, frame, x, y, flash) {
     rig.tips[1] = rig.tips[3] = 0;
     return;
   }
-  const roll = rig.spin > ROLLING ? 1 : rig.spin < -ROLLING ? -1 : 0, sink = p.vy > CLIMB, kicked = p.firePulse > RECOIL, wide = p.shipId === 'kestrel' && p.level > 4;
+  const roll = rig.spin > ROLLING ? 1 : rig.spin < -ROLLING ? -1 : 0, sink = p.vy > CLIMB, kicked = p.firePulse > RECOIL, wide = p.shipId === 'kestrel' && p.level > 4, stowed = rig.heat < STOW && !!parts.tags['rack_l.load'];
   const stop = rig.brake > 0 || sink;
   hero.sprite(parts, bank, x, y, LIT, shade, flash);
   show(hero, parts, bank, x, y, flash, 'hurt', HURT[rig.lost]);
@@ -147,12 +148,13 @@ export function airframe(p, view, craft, frame, x, y, flash) {
   show(hero, parts, bank, x, y, flash, 'elev', p.vy < -CLIMB ? 'elev.up' : sink ? 'elev.dn' : null);
   show(hero, parts, bank, x, y, flash, 'fins', stop && parts.tags['fins.brake'] ? 'fins.brake' : p.vx < -SLIDE ? 'fins.l' : p.vx > SLIDE ? 'fins.r' : null);
   show(hero, parts, bank, x, y, flash, 'flaps', stop ? 'flaps.brake' : null);
-  show(hero, parts, bank, x, y, flash, 'gun_l', kicked && rig.side === 0 ? 'gun_l.back' : null);
-  show(hero, parts, bank, x, y, flash, 'gun_r', kicked && rig.side === 1 ? 'gun_r.back' : null);
+  show(hero, parts, bank, x, y, flash, 'gun_l', stowed || (kicked && rig.side === 0) ? 'gun_l.back' : null);
+  show(hero, parts, bank, x, y, flash, 'gun_r', stowed || (kicked && rig.side === 1) ? 'gun_r.back' : null);
   show(hero, parts, bank, x, y, flash, 'guns', kicked ? (rig.side ? 'guns.r' : 'guns.l') : null);
   show(hero, parts, bank, x, y, flash, 'wing_l', kicked && wide && rig.side === 1 ? 'wing_l.back' : null);
   show(hero, parts, bank, x, y, flash, 'wing_r', kicked && wide && rig.side === 0 ? 'wing_r.back' : null);
-  show(hero, parts, bank, x, y, flash, 'racks', RACKS[Math.floor(rig.racks / RELOAD)]);
+  show(hero, parts, bank, x, y, flash, 'rack_l', rig.rack ? null : RACK_L[Math.floor(rig.racks / RELOAD)]);
+  show(hero, parts, bank, x, y, flash, 'rack_r', rig.rack ? RACK_R[Math.floor(rig.racks / RELOAD)] : null);
   show(hero, parts, bank, x, y, flash, 'doors', rig.doors > 0 ? 'doors.open' : null);
   show(hero, parts, bank, x, y, flash, 'coil', COIL[Math.floor(rig.coil / CHARGE)] || (p.focus ? 'coil.hold' : null));
   show(hero, parts, bank, x, y, flash, 'heat', HEAT[Math.floor(rig.heat / COOL)]);
@@ -170,6 +172,7 @@ effect('playerHit', () => {
 
 effect('missileLaunch', () => {
   rig.racks = 0;
+  rig.rack ^= 1;
 });
 
 effect('torpedoLaunch', e => {

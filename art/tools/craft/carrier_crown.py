@@ -47,7 +47,8 @@ def spot(point):
 
 
 SLICES = {"gun_l": spot((8.6, -22.0, 5.0)), "gun_r": spot((-8.6, -22.0, 5.0)),
-          "nozzle_l": spot((8.6, 23.4, 3.0)), "nozzle_r": spot((-8.6, 23.4, 3.0))}
+          "nozzle_l": spot((8.6, 23.4, 3.0)), "nozzle_r": spot((-8.6, 23.4, 3.0)),
+          "well_l": (24, 22), "well_r": (42, 22), "lamp_l": (8, 27), "lamp_r": (58, 27)}
 DRONE = ["e.......c",
          "de.....cb",
          "dde...ccb",
