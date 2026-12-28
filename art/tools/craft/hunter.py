@@ -1,7 +1,8 @@
 """THE HUNTERS: black aircraft the storm sends, long as a wasp, with sickle wings swept forward past the head and barbs behind.
-The outline burns: bright where it cuts the air, dim where it trails. Two pale eyes. Sixteen headings level and banked both ways,
-then three sizes of flare for the eyes."""
+The outline burns, lit from the upper left: white on the shoulder that faces the light, bright where it cuts the air, a dim bevel behind.
+Two eye sockets of four pixels each. Sixteen headings level and banked both ways, then three sizes of flare for the eyes."""
 import numpy as np
+from scipy import ndimage
 
 import forge
 import palette
@@ -43,9 +44,19 @@ def point(p, heading, bank):
     return navy.project(forge.spin(heading=heading, bank=bank) @ np.array(p, float), 0, CENTRE)
 
 
+LIGHT = np.array((-.64, -.77))
+
+
+def socket(p, heading, bank):
+    """The upper left of the four pixels an eye sits in; the game lights the one that looks at the player."""
+    x, y, z = forge.spin(heading=heading, bank=bank) @ np.array(p, float)
+    return int(np.floor(CENTRE[0] + x - .5)), int(np.floor(CENTRE[1] + y * np.cos(forge.LEAN) - z * np.sin(forge.LEAN) - .5))
+
+
 def rim(r, heading):
-    """The burning outline: every pixel on the edge takes its colour from how it faces the way the craft flies."""
+    """The burning outline, broken by the light: white-hot on the shoulder that faces the upper left, bright where it cuts the air, a dim bevel on the side turned away."""
     solid = np.pad(r.ramp != "", 1)
+    deep = ndimage.distance_transform_cdt(solid, "chessboard")
     a = np.radians(heading)
     ahead = np.array((np.sin(a), -np.cos(a)))
     marks = []
@@ -54,8 +65,11 @@ def rim(r, heading):
             continue
         gaps = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if not solid[y + 1 + dy, x + 1 + dx]]
         out = np.sum(gaps, 0) / max(1e-6, np.hypot(*np.sum(gaps, 0)))
-        face = float(out @ ahead)
-        marks.append((x, y, 3 if len(gaps) >= 6 else 2 if face > .3 else 0 if face < -.35 else 1))
+        lit, face = float(out @ LIGHT), float(out @ ahead)
+        marks.append((x, y, 4 if lit > .92 else 3 if lit > .3 or len(gaps) >= 6 else 2 if face > .3 and lit > -.5 else 0 if lit < -.3 else 1))
+        ix, iy = int(np.round(x - out[0])), int(np.round(y - out[1]))
+        if lit > .55 and deep[iy + 1, ix + 1] >= 2 and deep[int(np.round(y - out[1] * 2.6)) + 1, int(np.round(x - out[0] * 2.6)) + 1] >= 3:
+            marks.append((ix, iy, 1))
     for x, y, level in marks:
         r.ramp[y, x], r.level[y, x], r.layer[y, x] = "azure", level, "glow"
 
@@ -65,12 +79,10 @@ def draw(heading, bank=0):
     navy.tidy(r)
     r.level[r.ramp == "chrome"] = np.clip(r.level[r.ramp == "chrome"] - 1, 0, 1)
     rim(r, heading)
-    a = np.radians(heading)
     for p in EYES.values():
-        x, y = point(p, heading, bank)
-        bx, by = int(np.round(x - np.sin(a) * 1.2)), int(np.round(y + np.cos(a) * 1.2))
-        for px, py, level in ((bx, by, 3), (x, y, 4)):
-            r.ramp[py, px], r.level[py, px], r.layer[py, px] = "azure", level, "glow"
+        x, y = socket(p, heading, bank)
+        for px, py in ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)):
+            r.ramp[py, px], r.level[py, px], r.layer[py, px] = "azure", 1, "glow"
     return r
 
 
@@ -90,4 +102,5 @@ def frames():
 
 def jobs(craft):
     slices = [(n, [(k, *point(p, *t)) for k, t in enumerate(TURNS)]) for n, p in ANCHORS.items()]
+    slices += [(n.replace("eye", "gaze"), [(k, *socket(p, *t)) for k, t in enumerate(TURNS)]) for n, p in EYES.items()]
     return {"hunter": lambda: craft("hunter", "enemies", [80] * 48 + [60] * len(FLARES), TAGS, ["hull", "glow"], pivots=slices, colours=COLOURS)}
