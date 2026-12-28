@@ -90,7 +90,7 @@ export const arsenal = {
     const damage = special === 'barrier' ? 120 : special === 'storm' ? 260 : 400;
     const bossDamage = special === 'barrier' ? 100 : special === 'storm' ? 300 : 390;
     for (const e of [...this.enemies]) {
-      this._damageEnemy(e, e.type === 'boss' ? bossDamage : damage);
+      this._damageEnemy(e, e.type === 'boss' ? bossDamage : damage, 'bomb', p.x, p.y);
       e.flash = 1;
       if (e.hp <= 0) this._killEnemy(e, true);
     }

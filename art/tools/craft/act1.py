@@ -13,12 +13,14 @@ FLICKER = [120, 90, 90, 90]
 
 
 def turning(craft, name, module):
-    """Sixteen headings level, banked left and banked right; every anchor is carried round with the airframe."""
+    """Sixteen headings level, banked left and banked right, then any further banks the module rolls through; every anchor is carried round
+    with the airframe."""
     mod = importlib.import_module(f"craft.{module}")
-    turns = [(k * 22.5, bank) for bank in navy.BANKS for k in range(16)]
+    rolls = getattr(mod, "ROLLS", ())
+    turns = [(k * 22.5, bank) for bank in navy.BANKS + rolls for k in range(16)]
     slices = [(n, [(i, *navy.project(p, heading, mod.CENTRE, bank=bank)) for i, (heading, bank) in enumerate(turns)])
               for n, p in mod.ANCHORS.items()]
-    craft(module, "enemies", [80] * len(turns), navy.TURNS, HEADINGS, name=name, pivots=slices)
+    craft(module, "enemies", [80] * len(turns), navy.TURNS + ([("roll", 48, len(turns) - 1)] if rolls else []), HEADINGS, name=name, pivots=slices)
 
 
 def states(craft, name, module):
@@ -55,6 +57,32 @@ def fire(plain):
     plain("enemies/mini_fire", [cell(r) for r in navy.FLAMES + navy.LICKS], [90] * 6, [("flame", 0, 2), ("lick", 3, 5)], layer="glow", pivots=[("pivot", [(0, 3, 8)])])
 
 
+BARREL = [[(0, -1), (0, -2), (0, -3)], [(1, -1), (2, -2)], [(1, 0), (2, 0), (3, 0)], [(1, 1), (2, 2)],
+          [(0, 1), (0, 2), (0, 3)], [(-1, 1), (-2, 2)], [(-1, 0), (-2, 0), (-3, 0)], [(-1, -1), (-2, -2)]]
+HANDS = {"run": [[".W.", "101", ".1.", "0.."], [".W.", "101", ".1.", "..0"]], "stand": [[".W.", "101", ".1.", ".0."]], "duck": [["...", ".W.", "101"]],
+         "radar": [["tWWWt"], ["t..", ".W.", "..t"], ["t", "W", "t"], ["..t", ".W.", "t.."]]}
+
+
+def kit(plain):
+    """The small parts the red fleet's crews move: a gun barrel in eight directions, a gunner's head, a lamp put out, a deck hand running,
+    standing and ducking, a radar bar; and, all light, a lamp lit and a beacon."""
+    key = {c: palette.rgb(*navy.KEY[c]) for c in navy.KEY}
+    def cell(pixels):
+        out = np.zeros((7, 7, 4), np.uint8)
+        for x, y, ch in pixels:
+            out[3 + y, 3 + x] = (*key[ch], 255)
+        return out
+    rows = lambda art: [(x - len(row) // 2, y - len(art) // 2, ch) for y, row in enumerate(art) for x, ch in enumerate(row) if ch != "."]
+    cells, tags = [cell([(x, y, "5" if k == len(run) - 1 else "1") for k, (x, y) in enumerate(run)]) for run in BARREL], [("barrel", 0, 7)]
+    for name, arts in (("head", [["u"]]), ("off", [["k"]]), *HANDS.items()):
+        tags.append((name, len(cells), len(cells) + len(arts) - 1))
+        cells += [cell(rows(a)) for a in arts]
+    lights = [cell([]) for _ in cells] + [cell([(0, 0, "Y")]), cell([(0, 0, "E")])]
+    tags += [("lamp", len(cells), len(cells)), ("beacon", len(cells) + 1, len(cells) + 1)]
+    cells += [cell([]), cell([])]
+    plain("enemies/fleet_kit", cells, [100] * len(cells), tags, pivots=[("pivot", [(0, 3, 3)])], glow=lights)
+
+
 def jobs(craft, plain):
     return {"scout": lambda: turning(craft, "scout", "scout"),
             "wing": lambda: turning(craft, "wing", "wing"),
@@ -62,4 +90,5 @@ def jobs(craft, plain):
             "bomber": lambda: states(craft, "bomber", "bomber"),
             "carrier": lambda: states(craft, "carrier", "carrier"),
             "mini": lambda: capital(craft),
-            "mini_fire": lambda: fire(plain)}
+            "mini_fire": lambda: fire(plain),
+            "fleet_kit": lambda: kit(plain)}

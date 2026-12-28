@@ -245,6 +245,8 @@ export const HANDLERS = {
   giantDown: p('boom.huge', { rate: 0.85 }),
   giantFall: (c, e) => c.play(e.value === 'sink' ? 'hull.quench' : 'water.large', { x: e.x, rate: e.value === 'dip' ? 0.9 : 0.7 }),
   giantGone: p('salvage.lost', { gain: -4 }),
+  hunters: (c, e) => c.play(e.value === 'call' ? 'power.again' : e.value === 'down' ? 'squadron' : 'salvage.lost', { x: e.x, rate: e.value === 'call' ? 0.7 : 1 }),
+  hunter: (c, e) => c.play('flyby.light', { x: e.x, rate: e.value === 'rise' ? 0.75 : 1 }),
   sluice: p('sluice', { x: 270 }),
   fuse: (c, e) => c.play('fuse', { sweep: [e.x, e.x + (e.dx || 0)].map(x => panOf(x)) }),
   skyAceDodge: p('flyby.light', { rate: 1.3 }),

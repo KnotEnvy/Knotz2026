@@ -1,4 +1,4 @@
-"""STILETTO ace: a needle nose with canards running back into one great delta, bone tips and a viper's-eye mark."""
+"""STILETTO ace: a needle nose with canards running back into one great delta, bone tips and a viper's-eye mark. It can roll right over."""
 from forge import Model, SPINE
 
 from craft import navy
@@ -9,6 +9,7 @@ GUNS = {"gun_l": (-4.6, -10.5, 1.4), "gun_r": (4.6, -10.5, 1.4)}
 BREECH = {"gun_l": (-4.2, -4, 1.4), "gun_r": (4.2, -4, 1.4)}
 NOZZLES = {"nozzle_l": (-2.6, 17.4, 1.6), "nozzle_r": (2.6, 17.4, 1.6)}
 ANCHORS = {**GUNS, **NOZZLES}
+ROLLS = (64, 90, 135, 180, 225, 270, 296)
 
 
 def model():
@@ -54,4 +55,4 @@ def finish(r, k):
 
 
 def frames():
-    return navy.render_headings(model, SIZE, CENTRE, after=finish, banks=navy.BANKS)
+    return navy.render_headings(model, SIZE, CENTRE, after=finish, banks=navy.BANKS + ROLLS)

@@ -237,6 +237,9 @@ export class Readout {
     } else if (type === 'fullPower') {
       if (value > 1) this.say('FULL POWER', 3, { tone: 'alert', note: 'The storm has seen you', rank: 3 });
       else this.say('FULL POWER', 1.2, { tone: 'gain', rank: 1 });
+    } else if (type === 'hunters') {
+      if (value === 'call') this.say('HUNTERS', 2.4, { tone: 'alert', note: 'Sent for you, from behind', rank: 2 });
+      else if (value === 'down') this.say('BOTH HUNTERS DOWN', 2, { tone: 'prize', rank: 2 });
     } else if (type === 'arsenalScatter') this.teach('scatter', 'ARSENAL LOST', 2.4, { tone: 'alert', note: 'Catch it while it falls', rank: 2 });
     else if (type === 'lifeLost' && game.player.lives > 0)
       this.say('AIRCRAFT LOST', 1.8, { tone: 'alert', note: game.player.lives === 1 ? 'Last life' : game.player.lives + ' lives left', rank: 3 });
