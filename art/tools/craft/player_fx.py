@@ -1,4 +1,5 @@
-"""Exhaust, main shots and muzzle flashes for the three aircraft, a small flame for their escorts, and the hit-core marker. All placed by hand.
+"""Exhaust, main shots and muzzle flashes for the three aircraft, a small flame for their escorts, the hit-core marker, and the smoke their
+guns and wounds give off. All placed by hand.
 
 KESTREL throws chevron darts, MANTA crescents, WRAITH collared rails; each has four weights and a faint copy for where enemy fire is thick.
 """
@@ -516,6 +517,42 @@ NN4NNN4NN
 """])
 
 
+GREY = {"S": "smoke4", "s": "smoke3", "d": "smoke2", "k": "smoke1"}
+KIT = (5, 5, [("smoke", 70, ["""
+.S.
+SSs
+.s.
+""", """
+.SS.
+SSss
+.sss
+..s.
+""", """
+.S..
+S.s.
+..ss
+.s..
+""", """
+....
+.s..
+...s
+"""]), ("wisp", 80, ["""
+kd.
+.dk
+""", """
+d..
+dk.
+.dd
+""", """
+d..
+.d.
+..d
+""", """
+...
+.d.
+"""])])
+
+
 def centred(rows, legend, pal, w, h):
     art = stamp(rows, legend, pal)
     return put(blank(w, h), art, (w - art.shape[1]) // 2, 0)
@@ -555,4 +592,12 @@ def build():
         core.frame({"art": centred(rows, COLD, pal, w, h)}, t)
     core.tag("pulse", 0, len(frames) - 1)
     out.append(core)
+    w, h, tags = KIT
+    kit = Sheet("fx", "flight_kit", w, h, pal)
+    for tag, ms, frames in tags:
+        first = len(kit.frames)
+        for rows in frames:
+            kit.frame({"art": centred(rows, GREY, pal, w, h)}, ms)
+        kit.tag(tag, first, len(kit.frames) - 1)
+    out.append(kit)
     return out
