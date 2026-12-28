@@ -76,7 +76,7 @@ function takes() {
   }
   return banks;
 }
-const RATE = 32000, SOFT = 24000, FAR = 16000, DARK = new Set(['weather', 'leviathan', 'halcyon', 'sovereign', 'grapnel', 'dropforge', 'rod', 'gull', 'place', 'finds', 'boss', 'gun-kestrel', 'gun-manta']), rateOf = bank => (bank.startsWith('field-') ? FAR : DARK.has(bank) || bank.startsWith('card-') ? SOFT : RATE);
+const RATE = 32000, SOFT = 24000, FAR = 16000, DARK = new Set(['weather', 'leviathan', 'halcyon', 'sovereign', 'grapnel', 'dropforge', 'rod', 'gull', 'place', 'finds', 'dread', 'dread-wide', 'boss', 'gun-kestrel', 'gun-manta']), rateOf = bank => (bank.startsWith('field-') ? FAR : DARK.has(bank) || bank.startsWith('card-') ? SOFT : RATE);
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};

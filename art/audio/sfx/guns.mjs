@@ -89,3 +89,4 @@ export default Object.fromEntries(Object.keys(SHIPS).flatMap(name => [
   ['gun.' + name, take(4, name, r => opening(r, name))], ['gun.' + name + '.tail', take(2, name, r => release(r, name))],
   ['gun.' + name + '.loop', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, false)), loop: true }], ['gun.' + name + '.loop.hi', { ...take(1, name, r => (name === 'wraith' ? salvo : volley)(r, name, true)), loop: true }], ['gun.' + name + '.run', { ...take(1, name, r => run(r, name)), loop: true }],
 ]));
+export { steady };

@@ -41,6 +41,8 @@ async function record(
     burst = null,
     at = 0,
     wear = [],
+    full = 0,
+    lapse = 0,
   },
 ) {
   const page = await blank();
@@ -128,6 +130,7 @@ async function record(
         for (; done < Math.round(until * 60); done++) {
           if (o.god && game.player.hp < 3) game.player.hp = 3;
           for (const [age, left] of o.wear) if (game.boss?.age > age) game.boss.hp = Math.min(game.boss.hp, Math.max(1, game.boss.maxHp * left));
+          if (o.full) game.player.level = done < o.full * 60 ? 24 : done >= o.lapse * 60 && done < (o.lapse + 2) * 60 ? 20 : 25;
           if (stage && game.stage !== stage) card = 144;
           stage = game.stage;
           if (card > 0) card--;
@@ -160,7 +163,7 @@ async function record(
       for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
     },
-    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse },
   );
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64');
@@ -504,9 +507,12 @@ try {
         falls: ['fall.'],
         'full power': ['power.dread', 'power.strike'],
         crawl: ['power.crawl'],
+        breath: ['power.breath'],
+        'deep guns': ['power.gun'],
+        growl: ['power.again'],
         ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), ['near.', 'gull']])),
       };
-    const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 25, seconds: 24, seed: 7 },
+    const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 24, full: 3, lapse: 99, seconds: 28, seed: 7 },
       staged = {
         charge: LEGS['sector6-wraith'],
         aim: LEGS['sovereign-kestrel'],
@@ -522,6 +528,9 @@ try {
         'reactor break': second,
         'full power': charged,
         crawl: charged,
+        breath: charged,
+        'deep guns': charged,
+        growl: { ...charged, lapse: 9 },
         ...Object.fromEntries(NEAR.map((leg, i) => ['near ' + (i + 1), LEGS[leg]])),
       };
     const chosen = process.argv[3]?.split(','),
@@ -543,7 +552,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                k.startsWith('near') ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls|full power|crawl)$/.test(k) ? 32 : 6,
+                /^(near|breath)/.test(k) ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
               ),
             ];
           }),
@@ -560,6 +569,8 @@ try {
       drain: -8,
       falls: -8,
       crawl: -6,
+      breath: -9,
+      'deep guns': -12,
       passes: -5,
       finds: -3,
       ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), -6])),

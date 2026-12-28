@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
 import { SCROLL_RATE, interludeAfter } from '../src/sim/constants.js';
+import { BREATH } from '../src/timeline.js';
 import { sectorAt } from '../src/campaign.js';
 import { STAGES } from '../src/campaign.js';
 
@@ -236,7 +237,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2 }[type],
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -1410,25 +1411,56 @@ test('the gun ends as it was used: short, whole, or long and hot', () => {
   assert.ok(ends[0][0][1] > ends[1][0][1] && ends[1][0][1] > ends[2][0][1]);
 });
 
-test('full power gathers, strikes, keeps crawling and fades; the second time it comes back shorter', async () => {
-  const e = await engine(), game = field(), { heard, count } = listen(e);
-  game.dread = { age: 0, first: true, struck: false };
-  send(e, game, { type: 'powerUp', x: 270, y: 700, value: 6 }, { type: 'fullPower', x: 270, y: 700, value: 2 });
-  e.step(game, 0.6);
-  send(e, game, { type: 'fullStrike', x: 270, y: 700 });
-  assert.deepEqual(heard.filter(n => n.startsWith('power')), ['power.dread', 'power.strike']);
-  for (let i = 0; i < 12; i++) {
-    game.dread.age += 1;
-    e.step(game, 1);
+test('full power gathers, strikes, crawls and breathes with the picture, and fades; won back it only growls', async () => {
+  for (const stage of [3, 6]) {
+    const e = await engine({ stage }), game = field({ stage, stageTime: 10 }), { heard, count } = listen(e), breaths = [];
+    await e.run(game, 0.5);
+    game.dread = { age: 0, first: true, struck: false };
+    send(e, game, { type: 'powerUp', x: 270, y: 700, value: 6 }, { type: 'fullPower', x: 270, y: 700, value: 2 });
+    e.step(game, 0.6);
+    game.dread.struck = true;
+    send(e, game, { type: 'fullStrike', x: 270, y: 700 });
+    assert.deepEqual(heard.filter(n => n.startsWith('power')), ['power.dread', 'power.strike']);
+    for (let t = 0.6 + 2 / 60; t < 25; t += 1 / 60) {
+      const before = count('power.breath');
+      e.step(game);
+      if (count('power.breath') > before) breaths.push(t);
+    }
+    assert.ok(breaths.length === 2 && breaths.every((at, i) => Math.abs(at - BREATH * (i + 1)) < 0.1), 'breaths at ' + breaths);
+    assert.ok(count('power.crawl') >= 4 && count('power.crawl') <= 11);
+    game.dread = null;
+    send(e, game, { type: 'powerFade', x: 270, y: 700 });
+    const before = heard.filter(n => /crawl|breath/.test(n)).length;
+    e.step(game, 14);
+    assert.deepEqual([count('power.fade'), heard.filter(n => /crawl|breath/.test(n)).length - before], [1, 0]);
+    send(e, game, { type: 'fullPower', x: 270, y: 700, value: 1 });
+    assert.deepEqual([count('power.again'), count('power.dread')], [1, 1]);
   }
-  assert.ok(count('power.crawl') >= 2 && count('power.crawl') <= 6);
+});
+
+test('the guns run deeper while full power lasts, and its sounds wait until it is near', async () => {
+  const e = await engine(), game = field(), deep = () => e.audio.voices.live.filter(v => v.name === 'power.gun' && !v.stopped).length;
+  const fire = seconds => {
+    for (let i = 0; i < seconds * 10; i++) {
+      send(e, game, { type: 'shoot', x: 270, y: 700 });
+      e.step(game, 5 / 60);
+    }
+  };
+  assert.ok(!e.audio.bank.ready.has('sfx-dread'));
+  game.player.level = 14;
+  await e.run(game, 0.5);
+  assert.ok(e.audio.bank.ready.has('sfx-dread') && e.audio.bank.ready.has('sfx-dread-wide'));
+  fire(1);
+  assert.equal(deep(), 0);
+  game.dread = { age: 3, first: true, struck: true };
+  fire(1);
+  assert.equal(deep(), 1);
+  e.step(game, 0.4);
+  assert.equal(deep(), 0, 'it goes with the trigger');
+  fire(1);
   game.dread = null;
-  send(e, game, { type: 'powerFade', x: 270, y: 700 });
-  const before = count('power.crawl');
-  e.step(game, 8);
-  assert.deepEqual([count('power.fade'), count('power.crawl') - before], [1, 0]);
-  send(e, game, { type: 'fullPower', x: 270, y: 700, value: 1 });
-  assert.deepEqual([count('power.again'), count('power.dread')], [1, 1]);
+  fire(0.2);
+  assert.equal(deep(), 0, 'and with the power');
 });
 
 test('wrecks fall as what they were: into water below the storm, away into nothing above it', async () => {

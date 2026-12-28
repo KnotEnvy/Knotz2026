@@ -99,9 +99,11 @@ export const CUES = {
   'flyby.heavy': { level: -23, bus: 'enemy', max: 2, gap: 0.3, jitter: 0.06 },
 
   'power.dread': { level: -11, bus: 'player', max: 1, gap: 1, duck: { music: [-14, 1.1, 1.6], ambience: [-10, 1, 1.2], gun: [-12, 0.7], enemy: [-14, 1] } },
-  'power.strike': { level: -8, bus: 'player', max: 1, gap: 1, duck: { gun: [-9, 0.5], enemy: [-7, 0.6] } },
+  'power.strike': { level: -8, bus: 'player', max: 1, gap: 1, duck: { music: [-11, 0.9, 1.8], gun: [-9, 0.5], enemy: [-7, 0.6] } },
   'power.again': { level: -13.5, bus: 'player', max: 1, gap: 0.5, duck: { music: [-4, 0.5, 0.5], gun: [-6, 0.4] } },
   'power.fade': { level: -16, bus: 'player', max: 1, gap: 0.5 },
+  'power.breath': { level: -17, bus: 'ambience', max: 1, gap: 5 },
+  'power.gun': { level: -20.5, bus: 'gun', max: 1 },
   'power.crawl': { level: -27, bus: 'player', max: 1, gap: 0.5, jitter: 0.1 },
   'pick.power': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },
   'pick.shield': { level: -15, bus: 'player', max: 2, gap: 0.04, duck: reward },

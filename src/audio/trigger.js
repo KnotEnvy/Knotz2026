@@ -5,7 +5,7 @@ const LET_GO = 0.17, OPEN = 0.65, SETTLE = 0.4, FRESH = 1.1, decibels = v => Mat
 export class Trigger {
   constructor(sounds) {
     this.sounds = sounds;
-    this.front = this.run = null;
+    this.front = this.run = this.deep = null;
     this.idle = 0;
     this.since = this.touched = this.contact = -9;
     this.grip = 0;
@@ -40,7 +40,7 @@ export class Trigger {
   rise(t) {
     this.since = t;
   }
-  follow(player, t, dt) {
+  follow(player, t, dt, charged = false) {
     if (!this.front) return;
     this.idle += dt;
     if (this.idle > LET_GO) return this.release(t);
@@ -48,12 +48,16 @@ export class Trigger {
       open = Math.max(Math.exp(-Math.max(0, t - this.since - OPEN) / SETTLE), this.grip * Math.exp(-Math.max(0, t - this.contact - 0.12) / 0.25)),
       turn = (open * Math.PI) / 2;
     voices.steer(this.front, t, { x, gain: decibels(Math.sin(turn)) });
+    if (this.deep?.stopped) this.deep = null;
+    if (!charged && this.deep) this.deep = voices.stop(this.deep, t, 0.2) ?? null;
+    else if (charged && !this.deep) this.deep = voices.play('power.gun', t, { x, hold: 0.25 });
+    else if (this.deep) voices.steer(this.deep, t, { x, gain: 0 });
     if (this.run) voices.steer(this.run, t, { x, gain: decibels(Math.cos(turn)) - 2 * Math.min(1, (t - this.began) / 8) });
   }
   release(t, quiet = false) {
     if (!this.front) return;
-    for (const v of [this.front, this.run]) this.sounds.voices.stop(v, t, 0.025);
-    this.front = this.run = null;
+    for (const v of [this.front, this.run, this.deep]) this.sounds.voices.stop(v, t, 0.025);
+    this.front = this.run = this.deep = null;
     if (!quiet) ringOut(this.sounds, this.ship, t - this.began, this.x);
   }
 }
