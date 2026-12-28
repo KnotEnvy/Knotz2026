@@ -43,6 +43,7 @@ async function record(
     wear = [],
     full = 0,
     lapse = 0,
+    crew = 0,
   },
 ) {
   const page = await blank();
@@ -88,6 +89,7 @@ async function record(
         game.player.level = o.level;
         game._syncArsenal();
       }
+      if (o.crew) game._addEscorts(o.crew);
       let tx = 270, ty = 720, peak = 0;
       const bot = () => {
         const p = game.player;
@@ -135,6 +137,16 @@ async function record(
           stage = game.stage;
           if (card > 0) card--;
           else game.update(1 / 60, game.mode === 'playing' ? bot() : {});
+          if (o.crew && done % 480 === 240) for (const mate of game.player.escortSlots) if (mate.hp < 3) mate.mend = 60;
+          if (o.crew && done % 240 === 120) {
+            const [mate] = game.player.escortSlots;
+            if (!mate) game._addEscorts(o.crew);
+            else {
+              mate.hp = mate.hp > 1 ? 2 : 1;
+              game._hurtEscort(mate);
+              if (!mate.hp) game._loseEscorts();
+            }
+          }
           if (!card) for (const e of game.events) log.push([+(done / 60).toFixed(2), e.type, typeof e.value === 'object' ? 0 : e.value]);
           audio.update(game, 1 / 60);
           peak = Math.max(peak, audio.voices.live.length);
@@ -163,7 +175,7 @@ async function record(
       for (let i = 0; i < bytes.length; i += 32768) text.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
       return { pcm: btoa(text.join('')), log, plays, states, voices: peak, memory: +(memory / 1e6).toFixed(1), mode: game.mode, time: game.time };
     },
-    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse },
+    { seconds, ship, drill, from, levels, only, except, god, level, ending, seed, stage, turn, burst, at, wear, full, lapse, crew },
   );
   await page.close();
   const pcm = Buffer.from(result.pcm, 'base64');
@@ -495,7 +507,16 @@ try {
         sovereign: ['sovereign.', 'mirror.'],
         aim: ['alert.aim'],
         tells: ['crown.tell', 'crown.seek', 'crown.lock'],
-        dives: ['alert.dive', 'alert.climb', 'alert.flank'],
+        dives: ['alert.dive', 'alert.flank'],
+        behind: ['alert.behind'],
+        herons: ['heron.enter', 'heron.wiped'],
+        surf: ['alert.surf'],
+        knock: ['escort.hit'],
+        loss: ['escort.down'],
+        mend: ['escort.mend'],
+        whine: ['escort.fall', 'escort.tumble', 'escort.land', 'escort.chute'],
+        smoke: ['escort.smoke'],
+        waves: ['escort.wave'],
         'mid-boss': ['dropforge.'],
         'mid-boss tell': ['dropforge.tell'],
         lance: ['crown.seek', 'crown.lock'],
@@ -513,12 +534,21 @@ try {
         ...Object.fromEntries(NEAR.map((_, i) => ['near ' + (i + 1), ['near.', 'gull']])),
       };
     const plated = { drill: 1, level: 6, seconds: 36, seed: 77 }, foundry = { stage: 2, at: 18, seconds: 40, level: 1, seed: 5, burst: [1.5, 3] }, charged = { stage: 5, level: 24, full: 3, lapse: 99, seconds: 28, seed: 7 },
+      guarded = { stage: 3, crew: 4, seconds: 48, level: 5, seed: 611 },
       staged = {
         charge: LEGS['sector6-wraith'],
         aim: LEGS['sovereign-kestrel'],
         tells: LEGS['crown-kestrel'],
         lance: LEGS['crown-kestrel'],
         dives: LEGS['sector5-kestrel'],
+        behind: LEGS['sector5-kestrel'],
+        herons: LEGS['sector4-manta'],
+        knock: guarded,
+        loss: guarded,
+        mend: guarded,
+        whine: guarded,
+        smoke: guarded,
+        waves: guarded,
         armour: plated,
         drain: plated,
         'mid-boss': foundry,
@@ -552,7 +582,7 @@ try {
                 k === 'gun'
                   ? Array.from({ length: 200 }, (_, i) => 2 + i * 0.27)
                   : solo.plays.filter(([, c]) => list.some(x => c.startsWith(x))).map(x => x[0]),
-                /^(near|breath)/.test(k) ? 100 : /^(tells|dives|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
+                /^(near|breath|smoke)/.test(k) ? 100 : /^(tells|dives|behind|surf|herons|loss|mend|whine|waves|lance|mid-boss.*|finds|passes|falls|full power|crawl|growl)$/.test(k) ? 32 : 6,
                 /^(breath|deep guns)$/.test(k) ? DEEP : BANDS,
               ),
             ];
@@ -570,6 +600,10 @@ try {
       drain: -8,
       falls: -8,
       crawl: -6,
+      smoke: -14,
+      mend: -3,
+      whine: -3,
+      waves: -8,
       breath: -9,
       'deep guns': -12,
       passes: -5,

@@ -14,7 +14,7 @@ const round = (v, k = 1e4) => Math.round(v * k) / k;
 
 const GLOSS = [['pk', 340, 0.7, -2.2], ['hs', 4200, 0.7, 4]];
 function finish(name, chans) {
-  if (!/^(gun|ui|hit|water|pass|fall|near)\.|^(stamp|gull)$|^boom\.(small|medium|large|huge)|^alert\.(lane|aim|dive|climb|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(plate|place|card|hull|vesper|aurelia|crown|leviathan|halcyon|sovereign|mirror|grapnel|dropforge|rod)\.|^(alert\.boss|boss\.(phase|last|burst|end)|hit\..*|intercept|brush|medal|medal\.pour|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
+  if (!/^(gun|ui|hit|water|pass|fall|near)\.|^(stamp|gull)$|^boom\.(small|medium|large|huge)|^alert\.(lane|aim|dive|climb|behind|flank)|^(player\.lost|critical|intercept|thunder|reactor\.break)$|^(plate|place|card|hull|vesper|aurelia|crown|leviathan|halcyon|sovereign|mirror|grapnel|dropforge|rod)\.|^(alert\.boss|boss\.(phase|last|burst|end)|hit\..*|intercept|brush|medal|medal\.pour|shot\..*|boss\.shot)$/.test(name)) eq(chans, ...GLOSS);
   let top = 0; for (const c of chans) for (const v of c) top = Math.max(top, Math.abs(v));
   if (top > 0.89) for (const c of chans) scale(c, 0.89 / top);
   return chans;
@@ -76,13 +76,15 @@ function takes() {
   }
   return banks;
 }
-const RATE = 32000, SOFT = 24000, FAR = 16000, DARK = new Set(['weather', 'leviathan', 'halcyon', 'sovereign', 'grapnel', 'dropforge', 'rod', 'gull', 'place', 'finds', 'dread', 'dread-wide', 'boss', 'gun-kestrel', 'gun-manta']), rateOf = bank => (bank.startsWith('field-') ? FAR : DARK.has(bank) || bank.startsWith('card-') ? SOFT : RATE);
+const rateOf = bank => (bank.startsWith('ui') ? 32000 : bank.startsWith('field-') ? 16000 : 24000);
+const FINE = new Set(['gun-kestrel', 'gun-manta', 'boss', 'dread-wide', 'sovereign-wide', 'dropforge-wide', 'ui-wide']), BUSY = new Set(['combat', 'crown', 'wings']);
+const qualityOf = (bank, channels) => (bank === 'ui' ? 3 : bank.startsWith('field-') ? 7 : channels === 2 ? (FINE.has(bank) ? 6 : 7) : BUSY.has(bank) ? 6 : 5);
 function packBank(bank) {
   const b = takes()[bank], lead = secs(LEAD), items = b.items.map(x => ({ ...x, data: finish(x.name, readF32(join(cache, x.file), b.channels)) }));
   const around = x => x.loop ? x.data.map(c => Float32Array.from({ length: c.length + 2 * lead }, (_, i) => c[(i - lead + c.length) % c.length])) : x.data, { out, places } = layout(items.map(around), b.channels, 0.03), file = 'sfx-' + bank, entry = {};
   items.forEach((x, k) => { const cue = entry[x.name] ||= { file, takes: [] }, chans = b.channels === 1 ? [x.data[0], x.data[0]].map(d => scale(Float32Array.from(d), Math.SQRT1_2)) : x.data; if (x.loop) cue.loop = true; cue.takes.push([round(places[k] + (x.loop ? LEAD : 0), 1e6), round(x.data[0].length / SR, 1e6), round(-punch(chans), 100)]); });
   for (const [part, [of, skip, length]] of Object.entries(parts)) if (entry[of]) entry[part] = { file, takes: entry[of].takes.map(([at, , level]) => [round(at + skip, 1e6), length, level]) };
-  return { ...encode(file, out, bank === 'ui' ? 3 : rateOf(bank) === FAR ? 7 : b.channels === 2 ? 6 : 5, rateOf(bank)), entry };
+  return { ...encode(file, out, qualityOf(bank, b.channels), rateOf(bank)), entry };
 }
 function packLoop(name) {
   const x = readF32(join(cache, `amb.${name}.f32`), name === 'slip' ? 1 : 2), n = x[0].length, pad = secs(0.3), from = secs(loops[name].from ?? 0), out = x.map(c => { const o = new Float32Array(secs(SYNC.start) + pad + n + pad); for (let i = 0; i < pad + n + pad; i++) o[secs(SYNC.start) + i] = c[(i + from - pad + n * 2) % n] * Math.min(1, i / 480); return o; });
