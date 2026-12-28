@@ -97,7 +97,7 @@ function pack(name) {
     group.reliefs = Object.fromEntries(
       reliefs[name].map(({ name: sprite, image }) => [
         sprite,
-        keep('relief-' + sprite.split('/')[1] + '.png', encodePng(image.w, image.h, image.data)),
+        keep('relief-' + sprite.split('/')[1] + '.png', encodePng(image.w, image.h, image.data, { raw: true })),
       ]),
     );
   if (coasts[name]) group.coast = keep('coast-' + name + '.json', JSON.stringify(coasts[name]) + '\n');
