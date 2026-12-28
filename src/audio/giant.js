@@ -1,4 +1,5 @@
 const RATES = [0.94, 1.045, 0.985, 1.015, 0.955, 1.07], NEAR = 210, LOW = -30, FADE = 5.5, GOING = -9, LEAD = 1.9, DRIFT = 0.00022, BEND = 0.07, SPREAD = 1.15;
+const COUGHS = [0.8, 1.14, 0.92, 1.3, 1.03, 1.45], APART = 0.5, BEATS = 5.4, ROUND = [0, 3, 1, 4, 2, 5], PITCH = [0.8, 1.12, 0.92, 1.26, 1, 1.4], CARRIES = 0.4;
 const COUGH = 0.9, CHOKES = 0.22, CHOKED = -11, FLUNG = new Set([1, 4]), CHUTES = new Set(['back', 'tail']);
 const BLASTS = [[0, 0, 0], [0.3, -96, -4], [0.6, 80, -1], [1, 8, -1]];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -9,6 +10,7 @@ export class Giant {
     this.engines = new Map();
     this.time = 0;
     this.y = null;
+    this.beat = this.coughed = 0;
   }
   hush(t, fade = 0.08) {
     for (const voice of this.engines.values()) this.sounds.voices.stop(voice, t, fade);
@@ -25,8 +27,11 @@ export class Giant {
       sounds.play('boom.large', { x, rate: 0.85, gain: -3.5 });
       sounds.play('fate.break', { x, rate: 0.7, gain: -3 });
     } else if (value === 'engine') {
-      sounds.play('giant.seize', { x });
-      if (FLUNG.has(slot)) sounds.later(0.2, 'giant.screw', { x });
+      const wait = Math.max(0.03, this.coughed + APART - this.time);
+      this.coughed = this.time + wait;
+      sounds.play('boom.small', { x, gain: 5, rate: 0.8 });
+      sounds.later(wait, 'giant.seize', { x, take: slot % 2, rate: COUGHS[slot] });
+      if (FLUNG.has(slot)) sounds.later(wait + 0.2, 'giant.screw', { x });
     } else {
       sounds.play('boom.medium', { x });
       sounds.play('giant.glass', { x });
@@ -66,8 +71,12 @@ export class Giant {
     const step = s.time - this.time, py = game.player?.y ?? 700, speed = this.y === null || step <= 0 ? 0 : (e.y - this.y) / step;
     const away = Math.abs(e.y - py) / NEAR, coming = e.state === 'shadow' ? LOW * (1 - clamp((e.age - e.since) / LEAD, 0, 1)) ** 1.4 : 0;
     this.y = e.y;
+    if (step < 0) this.coughed = 0;
     this.time = s.time;
     const loud = coming - FADE * Math.log2(1 + away) + (e.state === 'leave' ? GOING : 0), toward = Math.sign(e.y - py) * speed, bend = 1 - clamp(toward * DRIFT, -BEND, BEND);
+    const beat = Math.floor(s.time * BEATS), slot = ROUND[beat % ROUND.length], turning = e.parts.filter(part => part.kind === 'engine')[slot];
+    if (beat !== this.beat && turning && !turning.lost) sounds.play('giant.beat', { x: e.x + turning.ox * SPREAD, gain: coming * 0.25 + (loud - coming) * CARRIES, rate: PITCH[slot] * bend });
+    this.beat = beat;
     for (const [slot, part] of e.parts.entries()) {
       if (part.kind !== 'engine') continue;
       let voice = this.engines.get(slot);

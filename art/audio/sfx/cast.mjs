@@ -23,9 +23,9 @@ function bulbHorn(r) {
   mouth(p, note, squeeze, [[() => 940, 190, 1.2], [() => 1650, 260, 0.8], [() => 2700, 400, 0.3]]); p.hiss(squeeze, [['bp', 1100, 0.8]], { gain: 0.16 }); return near(p.drive(2), 240, 5200, 0.1, 0.14);
 }
 function winding(r) {
-  const p = new Patch(1.3, r), pull = held(0, 1.02, 0.08, 0.12), slip = grain(r, 19, 0.2); for (let at = 0.02, gap = 0.13; at < 1.02; at += gap, gap = Math.max(0.062, gap * 0.92)) clank(p, r, at, 0.42, 620 * j(r, 0.05), 0.02);
+  const p = new Patch(1.3, r), pull = held(0, 1.02, 0.08, 0.12), slip = grain(r, 19, 0.2); for (let at = 0.02, gap = 0.13; at < 1.02; at += gap, gap = Math.max(0.062, gap * 0.92)) { clank(p, r, at, 0.3, 620 * j(r, 0.05), 0.02); p.ring([[2150, 0.7, 0.02], [3240, 0.6, 0.016], [4870, 0.3, 0.01]].map(([f, g, t]) => [f * j(r, 0.03), g, t]), { gain: 1.25, at, len: 0.12 }); }
   p.tone(t => 78 + 34 * ease(t / 0.6), pull, { gain: 0.5, wave: 3 }); for (const [m, g] of [[1, 0.36], [1.51, 0.2], [2.43, 0.12]]) p.tone(t => m * (430 + 260 * Math.sin(Math.PI * Math.min(1, t / 1.05)) ** 2 + 20 * slip(t)), t => pull(t) * slip(t + 1) * ease((t - 0.1) / 0.3), { gain: g, wave: 2.2 });
-  clank(p, r, 1.06, 0.9, 300, 0.05); return near(p.drive(1.4), 70, 4200, 0.16);
+  clank(p, r, 1.06, 0.9, 300, 0.05); return near(p.drive(1.4), 70, 6400, 0.16);
 }
 function twang(r, take) {
   const p = new Patch(0.36, r), f = [196, 233][take] * j(r, 0.03), slack = t => 1 + 0.28 * exp(t, 0.03) + 0.02 * Math.sin(TAU * 13 * t); smack(p, r, 0.002, 900, 7000, 0.4); for (let m = 1; m < 9; m++) p.tone(t => f * m * (1 + 0.004 * m * m) * slack(t), pop(0.11 / m ** 0.5, 0.001), { gain: 0.6 / m ** 0.75 }); return near(p.drive(1.3), 160, 6200, 0.1, 0.12);
@@ -57,7 +57,7 @@ function whistle(r) { const p = new Patch(0.78, r), env = held(0, 0.52, 0.035, 0
 function toots(r) {
   const p = new Patch(0.66, r), on = [0, 0.13, 0.25, 0.36], lift = [1, 1.06, 1.13, 1.26], env = t => Math.max(...on.map((at, i) => held(at, at + (i > 2 ? 0.13 : 0.065), 0.012, 0.03)(t))), step = t => lift[on.findLastIndex(at => t >= at)] ?? 1; steamy(p, 0.6, [698, 880, 1175], env, 1, step); return near(p.drive(1.3), 320, 6400, 0.12, 0.2);
 }
-function squeak(r, take) { const p = new Patch(0.32, r), k = [1, 1.16][take] * j(r, 0.05), press = held(0, 0.12, 0.014, 0.05), note = t => k * (780 + 760 * Math.sin(Math.PI * Math.min(1, t / 0.17)) ** 0.8); p.fm(note, 1.5, t => 1.6 * press(t), press, { gain: 0.8 }); p.tone(t => 2 * note(t), press, { gain: 0.24 }); p.hiss(press, null, { gain: 0.3, sweep: ['bp', note, 0.7] }); return near(p, 420, 6800, 0.08, 0.12); }
+function squeak(r, take) { const p = new Patch(0.32, r), k = [1, 1.16][take] * j(r, 0.05), press = held(0, 0.12, 0.014, 0.05), note = t => k * (640 + 470 * Math.sin(Math.PI * Math.min(1, t / 0.17)) ** 0.8); p.fm(note, 1.5, t => 0.9 * press(t), press, { gain: 0.8 }); p.tone(t => 2 * note(t), press, { gain: 0.12 }); p.hiss(press, null, { gain: 0.3, sweep: ['bp', note, 0.7] }); return near(p, 360, 3800, 0.08, 0.12); }
 function heave(r) {
   const p = new Patch(0.62, r), push = held(0, 0.19, 0.03, 0.05); mouth(p, t => 118 + 58 * ease(t / 0.18), push, [[t => 480 + 900 * t, 120, 1.1], [t => 1080 + 1200 * t, 200, 0.7], [() => 2500, 300, 0.2]], { gain: 1.2 }); p.hiss(hump(0.09, 0.09), null, { gain: 0.9, at: 0.17, len: 0.4, colour: 'pink', sweep: ['bp', glide(1500, 520, 0.3), 0.5] }); return near(p.drive(1.3), 120, 4400, 0.1, 0.12);
 }

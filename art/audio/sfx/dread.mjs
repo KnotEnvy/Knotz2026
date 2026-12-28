@@ -58,15 +58,21 @@ function deepen(r) {
   }
   return steady([x], three => { const p = new Patch(len * 3, r); p.add(three[0].subarray(0, p.n), 1, 0.0001); return p.drive(1.6).eq(['hp', 38, 0.7], ['pk', 190, 0.8, 3], ['lp', 900, 0.6]).c; });
 }
+function pulse(p, r, { at, len, from, to, gain, pan = 0 }) {
+  const u = t => Math.min(1, t / len), note = t => from * (to / from) ** u(t), jag = grain(r, 24, 0.12), blow = t => ease(t / 0.02) * (1 - u(t)) ** 0.7 * (0.3 + 0.7 * jag(t));
+  for (const [m, g, side] of [[1, 0.9, 0], [1.013, 0.5, -0.4], [1.5, 0.45, 0.4], [3.02, 0.4, 0.2], [7, 0.34, -0.2]]) p.tone(t => m * note(t) * (1 + 0.035 * Math.sin(TAU * 21 * t)), blow, { gain: g * gain, at, len: len + 0.02, wave: 4.5, pan: pan + side * (1 - Math.abs(pan)) });
+  p.hiss(blow, null, { gain: 1.7 * gain, at, len: len + 0.02, colour: 'pink', wide: true, pan, sweep: ['bp', t => 820 * (430 / 820) ** u(t) * (from / 100) ** 0.4, 0.62] }); p.tone(fall(from * 1.6, to * 0.9, 0.05), pop(0.14, 0.003), { gain: 0.9 * gain, at, len: 0.5, wave: 1.8, pan });
+}
 function calling(r) {
-  const p = new Patch(1.95, r, 2), rough = grain(r, 26, 0.3), throat = grain(r, 9, 0.7);
-  for (const [name, at, len, gain, sag] of [['D3', 0.0001, 0.42, 0.75, 0.02], ['D#3', 0.5, 0.86, 1, 0.09]]) {
-    const f = N(name), blow = t => ease(t / 0.05) * (1 - ease((t - len + 0.14) / 0.2)), bend = t => 0.93 + 0.07 * ease(t / 0.09) - sag * ease((t - len * 0.55) / 0.4), growl = t => blow(t) * (0.5 + 0.5 * rough(t + at));
-    for (const [m, g, pan] of [[0.5, 0.75, 0], [1, 0.8, -0.35], [1.006, 0.6, 0.35], [2.01, 0.42, 0], [3.02, 0.26, 0.2], [4.03, 0.14, -0.2]]) p.tone(t => f * m * bend(t) * (1 + 0.012 * Math.sin(TAU * 27 * t)), growl, { gain: g * gain, at, len: len + 0.1, wave: 3.4, pan });
-    for (const k of [2.6, 5.4]) p.hiss(t => blow(t) * throat(t), null, { gain: 0.7 * gain, at, len: len + 0.1, colour: 'pink', wide: true, sweep: ['bp', t => f * k * (0.7 + 0.5 * ease(t / len)), 0.7] });
-    p.tone(fall(f * 1.5, f * 0.5, 0.03), pop(0.09, 0.002), { gain: 0.6 * gain, at, len: 0.4, wave: 1.6 });
-  }
-  arcs(p, r, 6, { at: 0.55, over: 0.7, gain: 0.35 }); return p.drive(1.8).room('hall', 0.22).eq(['hp', 48, 0.7], ['pk', 480, 0.7, 3], ['lp', 4600, 0.6]).out(0.45);
+  const p = new Patch(1.85, r, 2);
+  for (const [at, pan] of [[0.01, -0.9], [0.15, 0.9]]) { const q = new Patch(0.4, r); smack(q, r, 0.004, 900, 7600, 1.1); arcs(q, r, 5, { over: 0.16, gain: 0.8, spread: 0 }); p.add(q.c[0], 0.75, at, pan); }
+  pulse(p, r, { at: 0.02, len: 0.66, from: 112, to: 71, gain: 1 }); pulse(p, r, { at: 0.86, len: 0.5, from: 80, to: 47, gain: 0.95 });
+  return p.drive(1.7).room('hall', 0.16).eq(['hp', 38, 0.7], ['pk', 620, 0.7, 4], ['lp', 5200, 0.6]).out(0.4);
+}
+function pacing(r, take) { const p = new Patch(0.46, r); pulse(p, r, { at: 0.0001, len: 0.36, from: [98, 72][take], to: [70, 47][take], gain: 1 }); return p.drive(1.5).eq(['hp', 48, 0.7], ['pk', 600, 0.7, 4], ['lp', 2600, 0.6]).out(0.08); }
+function snapped(r) {
+  const p = new Patch(0.52, r); for (const [at, g, f] of [[0.0001, 1.3, 2600], [0.055, 0.8, 3700], [0.15, 1, 1900], [0.245, 0.6, 3000]]) { smack(p, r, 0.003, 700, 8200, g, at); const spit = grain(r, 210, 0); p.hiss(t => spit(t) * exp(t, 0.03), [['bp', f, 0.8]], { gain: 1.3 * g, at, len: 0.14 }); p.tone(t => 117 * (1 + 0.5 * exp(t, 0.01)), pop(0.035, 0.001), { gain: 0.7 * g, at, len: 0.14, wave: 5 }); }
+  return p.drive(1.8).room('field', 0.12).eq(['hp', 230, 0.7], ['pk', 1900, 0.7, 3], ['lp', 7800, 0.6]).out(0.1);
 }
 function kindle(r, take) {
   const p = new Patch(0.68, r), len = 0.56, up = t => (t < len ? 0.12 + 0.88 * (t / len) ** 1.6 : exp(t - len, 0.012)), spit = grain(r, 64, 0); p.hiss(t => up(t) * (spit(t) > 0.42 ? spit(t) : 0.06), null, { gain: 1.6, sweep: ['bp', t => (take ? 1700 : 2000) + 2300 * (t / len) ** 2, 0.45] });
@@ -78,4 +84,4 @@ function hollow(r) {
   for (const [at, f, g] of [[0.02, 410, 0.7], [0.3, 530, 0.3], [0.62, 370, 0.26]]) clank(p, r, at, g, f, 0.07); return p.drive(1.2).room('hall', 0.34).eq(['hp', 90, 0.7], ['lp', 3000, 0.6]).out(0.35);
 }
 const c = (n, make, bank = 'dread-wide') => ({ n, make, bank });
-export default { 'power.dread': c(1, gather), 'power.strike': c(1, strike), 'power.again': c(1, again), 'power.fade': c(1, fade), 'power.crawl': c(3, crawl, 'dread'), 'power.breath': c(2, breath, 'dread'), 'hunter.call': c(1, calling), 'hunter.charge': c(2, kindle, 'dread'), 'hunter.fall': c(1, hollow, 'dread'), 'power.gun': { ...c(1, deepen, 'dread'), loop: true } };
+export default { 'power.dread': c(1, gather), 'power.strike': c(1, strike), 'power.again': c(1, again), 'power.fade': c(1, fade), 'power.crawl': c(3, crawl, 'dread'), 'power.breath': c(2, breath, 'dread'), 'hunter.call': c(1, calling), 'hunter.pulse': c(2, pacing, 'dread'), 'hunter.snap': c(1, snapped, 'dread'), 'hunter.charge': c(2, kindle, 'dread'), 'hunter.fall': c(1, hollow, 'dread'), 'power.gun': { ...c(1, deepen, 'dread'), loop: true } };

@@ -6,6 +6,7 @@ import { panOf } from './voices.js';
 
 const PACE = 60, SEAS = 4, VOID = 6, ROLLS = 0.55, RANK = 0.13;
 const { peels: PEELS, sinks: FALLS, drifts: ADRIFT } = ESCORT_FALL, SINKS = 100, SLIDES = 130, UNDER = 940, BAILS = 0.4, LANDS = 2.3;
+const KNOCKS = [[0, 0.84], [0.1, 0.8], [0.2, 0.62]];
 export const SALUTE = 1.1;
 const KEYS = [0, 0, 0, -1, 2, -3, 0];
 export const inKey = stage => 2 ** ((KEYS[stage] ?? 0) / 12);
@@ -32,9 +33,9 @@ export class Wings {
   }
   down({ x, y, value, side, slot }, { stage, time }) {
     const { sounds } = this, way = side || (slot % 2 ? 1 : -1), from = panOf(x), sweep = [from, panOf(x + way * SLIDES)], alone = !value;
-    sounds.play('escort.hit', { x, gain: 2, rate: 0.84 });
+    KNOCKS.forEach(([delay, rate], take) => sounds.play('escort.hit', { x, delay, gain: 1, rate, take }));
     sounds.play('escort.down', { x, delay: PEELS, gain: alone ? 1.5 : 0, rate: alone ? 0.92 : 1 });
-    sounds.play(stage === VOID ? 'escort.tumble' : 'escort.fall', { sweep, delay: 0.06 });
+    sounds.play(stage === VOID ? 'escort.tumble' : 'escort.fall', { sweep, delay: PEELS + 0.1 });
     this.ends.push({ at: time + (stage === VOID ? ADRIFT : FALLS), x: x + way * SLIDES, y: y + (stage === VOID ? 0 : SINKS) });
     if (this.lost++ % 3 || stage > SEAS) return;
     sounds.play('escort.chute', { x, delay: BAILS });

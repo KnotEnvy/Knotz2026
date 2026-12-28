@@ -33,7 +33,7 @@ function remains(c, e, stage, size) {
 }
 function explode(c, e, g) {
   if (e.value === 'boss' || e.value === 'giant' || e.value === 'giantPart') return;
-  if (e.value === 'hunter') return c.power.seize(e);
+  if (e.value === 'hunter') return c.power.seize(e, g);
   const middle = e.value === 'mini' && MIDBOSS[g.stage];
   if (middle) {
     c.play('boom.huge', { x: e.x, gain: -2 });

@@ -29,10 +29,10 @@ function sigh(r) {
   const p = new Patch(0.78, r); for (const [name, to, at, gain] of [['A5', 'D5', 0.0001, 0.5], ['D5', 'A4', 0.09, 0.32]]) p.fm(glide(N(name), N(to) * 0.985, 0.4, 1.2), 1.002, t => 0.9 * exp(t, 0.2), hump(0.05, 0.15), { gain, at });
   p.hiss(hump(0.09, 0.15), null, { gain: 0.5, colour: 'pink', sweep: ['bp', glide(1900, 520, 0.4), 0.5] }); return p.room('hall', 0.36).eq(['hp', 260, 0.7], ['lp', 2800, 0.7]).out(0.22);
 }
-function surf(r) {
-  const p = new Patch(1, r), k = j(r, 0.07), pull = t => ease(t / 0.14) * (1 - ease((t - 0.58) / 0.34)), chop = t => pull(t) * (0.7 + 0.3 * Math.sin(TAU * 29 * k * t)); splash(p, r, 1.15, 0.0001, false); smack(p, r, 0.012, 160, 2600, 0.7);
-  for (const [m, g] of [[1, 0.34], [2.01, 0.36], [3.02, 0.26], [4.97, 0.16]]) p.tone(t => m * k * glide(66, 134, 0.7)(t), chop, { gain: g, wave: 3 }); p.hiss(pull, null, { gain: 1.1, sweep: ['bp', glide(800, 2300, 0.6), 0.45] });
-  p.clicks(110, t => ease((t - 0.1) / 0.2) * exp(t, 0.3), { gain: 0.22, at: 0.1, lo: 1300, hi: 5200, tau: 0.002 }); return p.drive(1.5).room('field', 0.16).eq(['hp', 95, 0.7], ['pk', 1500, 0.8, 2], ['lp', 5800, 0.6]).out(0.2);
+function surf(r, take) {
+  const p = new Patch(0.66, r), k = [1, 1.09][take], pull = t => ease(t / 0.07) * (1 - ease((t - 0.2) / 0.24)), chop = t => pull(t) * (0.7 + 0.3 * Math.sin(TAU * 29 * k * t)); smack(p, r, 0.008, 160, 2600, 1.1); p.tone(t => k * (230 + 420 * Math.min(1, t / 0.09) ** 1.5), hump(0.05, 0.03), { gain: 1.1, len: 0.3 }); splash(p, r, 0.7, 0.0001, false);
+  for (const [m, g] of [[1, 0.34], [2.01, 0.4], [3.02, 0.32], [4.97, 0.2]]) p.tone(t => m * k * glide(74, 138, 0.36)(t), chop, { gain: g, wave: 3 }); p.hiss(pull, null, { gain: 0.5, sweep: ['bp', glide(800, 1900, 0.4), 0.45] });
+  return p.drive(1.5).room('field', 0.12).eq(['hp', 95, 0.7], ['pk', 700, 0.8, 2], ['lp', 5000, 0.6]).out(0.14);
 }
 
 const engine = (p, note, env, gain = 1, at = 0) => { for (const [m, g] of [[1, 0.24], [2, 0.36], [3.01, 0.3], [4, 0.2], [6.02, 0.1]]) p.tone(t => m * note(t), t => env(t) * (0.74 + 0.26 * Math.sin(TAU * 24 * t)), { gain: g * gain, at, wave: 1.6 }); };
@@ -74,6 +74,6 @@ function silk(r) {
 
 const c = (n, make) => ({ n, make, bank: 'wings' });
 export default {
-  'heron.enter': c(2, call), 'heron.wiped': c(1, proud), 'heron.escaped': c(1, sigh), 'alert.surf': c(3, surf),
+  'heron.enter': c(2, call), 'heron.wiped': c(1, proud), 'heron.escaped': c(1, sigh), 'alert.surf': c(2, surf),
   'escort.hit': c(3, knock), 'escort.smoke': { ...c(1, sputter), loop: true }, 'escort.down': c(2, lost), 'escort.fall': c(2, falling), 'escort.tumble': c(1, tumbling), 'escort.land': c(1, thud), 'escort.mend': c(1, mended), 'escort.wave': c(2, wave), 'escort.chute': c(1, silk),
 };

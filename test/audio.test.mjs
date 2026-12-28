@@ -1267,26 +1267,44 @@ test('a take-off roars down the deck, lets go early when the pilot does, and onl
   assert.ok(!e.audio.bank.ready.has('sfx-deck-wide'), 'and the deck is let go');
 });
 
-test('the hunters call, crackle before each volley, and are taken by lightning half a second after they are seized', async () => {
-  const e = await engine({ stage: 5 }), hunter = { type: 'hunter', id: 4, x: 100, y: 200, state: 'circle', age: 1, fireAt: 2 }, game = field({ stage: 5, dread: { age: 20, struck: true }, enemies: [hunter] }), { heard, count } = listen(e);
+test('the hunters call and pulse as a pair, crackle before each volley, and lose one pulse with each that is seized', async () => {
+  const e = await engine({ stage: 5 }), pair = [-1, 1].map((side, i) => ({ type: 'hunter', id: 4 + i, x: 270 + 170 * side, y: 200, side, state: 'circle', age: 1, fireAt: 9 })),
+    [hunter] = pair, game = field({ stage: 5, dread: { age: 20, struck: true }, enemies: [...pair] }), { heard, count } = listen(e);
+  const taken = one => {
+    game.enemies.splice(game.enemies.indexOf(one), 1);
+    send(e, game, { type: 'explode', x: one.x, y: 200, value: 'hunter', fate: 'burst' });
+  }, sides = [], play = e.audio.voices.play, pulses = seconds => {
+    sides.length = 0;
+    e.step(game, seconds);
+    return new Set(sides).size;
+  };
+  e.audio.voices.play = function (name, now, options) {
+    if (name === 'hunter.pulse') sides.push(options.take);
+    return play.call(this, name, now, options);
+  };
   e.step(game);
   await e.audio.settle();
   send(e, game, { type: 'hunters', x: 270, y: 874, value: 'call' });
-  assert.equal(count('hunter.call'), 1);
-  assert.equal(count('hunter.charge'), 0);
+  assert.deepEqual([count('hunter.call'), count('hunter.charge')], [1, 0]);
+  assert.equal(pulses(4), 2, 'two beats while both live');
   for (const fireAt of [2, 3.7]) {
     hunter.age = fireAt - 0.3;
     hunter.fireAt = fireAt;
     e.step(game, 0.25);
   }
   assert.equal(count('hunter.charge'), 2, 'once for each volley');
-  game.enemies = [];
-  send(e, game, { type: 'explode', x: 100, y: 200, value: 'hunter', fate: 'burst' });
-  assert.deepEqual([count('hunter.charge'), count('power.strike'), count('boom.small')], [3, 0, 0]);
-  e.step(game, 0.7);
-  assert.deepEqual([count('power.strike'), count('hunter.fall')], [1, 1]);
+  hunter.fireAt = 1;
+  taken(hunter);
+  assert.deepEqual(['hunter.snap', 'hunter.charge', 'power.strike', 'boom.small'].map(count), [1, 3, 0, 0]);
+  e.step(game, 1.2);
+  assert.deepEqual([count('power.strike'), count('hunter.fall')], [1, 0], 'the hollow tail waits for the last');
+  assert.equal(pulses(4), 1, 'the one that is left beats alone');
+  taken(pair[1]);
+  e.step(game, 1.2);
+  assert.deepEqual([count('power.strike'), count('hunter.fall')], [2, 1]);
+  assert.equal(pulses(3), 0);
   send(e, game, { type: 'hunters', x: 60, y: 0, value: 'home' });
-  assert.equal(heard.at(-1), 'hunter.home');
+  assert.deepEqual(heard.slice(-2), ['hunter.pulse', 'hunter.pulse']);
 });
 
 test('each of the six characters has a voice of its own', async () => {
@@ -1358,7 +1376,21 @@ test('ALBATROSS drones on six engines, one voice fewer for each she loses, and l
   assert.ok(count('near.startle') > 0);
   parts[1].lost = 5;
   send(e, game, { type: 'giantHurt', x: 330, y: 400, value: 'engine', slot: 1, left: 9 });
-  assert.deepEqual([engines().length, count('giant.seize')], [5, 1]);
+  assert.equal(engines().length, 5);
+  parts[4].lost = 5;
+  send(e, game, { type: 'giantHurt', x: 480, y: 400, value: 'engine', slot: 4, left: 8 });
+  e.step(game, 0.25);
+  assert.deepEqual([engines().length, count('giant.seize')], [4, 1], 'two that die together cough one after the other');
+  e.step(game, 0.4);
+  assert.equal(count('giant.seize'), 2);
+  const beats = seconds => {
+    const before = count('giant.beat');
+    e.step(game, seconds);
+    return count('giant.beat') - before;
+  }, four = beats(3);
+  parts[0].lost = parts[2].lost = 5;
+  const two = beats(3);
+  assert.ok(four > 1.6 * two && two > 0, `${four} beats on four engines, ${two} on two`);
   game.mode = 'paused';
   e.audio.setScreen('pause');
   e.step(game);
@@ -1366,7 +1398,7 @@ test('ALBATROSS drones on six engines, one voice fewer for each she loses, and l
   game.mode = 'playing';
   e.audio.setScreen('play');
   e.step(game);
-  assert.equal(engines().length, 5, 'a pause does not kill her');
+  assert.equal(engines().length, 2, 'a pause does not kill her');
   game.enemies = [];
   send(e, game, { type: 'giantDown', x: 405, y: 220, value: 6.1, side: 1, roll: -1 });
   assert.equal(engines().length, 0);
@@ -1386,6 +1418,7 @@ test('a wingman that goes down whines to where it lands: water, land, cloud or n
     send(e, game, { type: 'escortDown', x: 270, y: 640, value: 1, slot: 0, side: -1 });
     assert.equal(count('escort.down'), 1);
     assert.equal(count(stage === 6 ? 'escort.tumble' : 'escort.fall'), 1);
+    assert.equal(count('escort.hit'), 3, 'it is hit, and knocks twice more');
     e.step(game, 0.5);
     assert.equal(count('escort.chute'), stage < 5 ? 1 : 0);
     const before = heard.length;
