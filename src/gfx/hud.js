@@ -314,7 +314,7 @@ export function drawHud(view) {
   if (act >= 0) warning(hud, game, act, reduced);
   else if (model.slip?.age && interludeProgress(game) >= 0 && !actBreak(game)) tally(hud, game, model.slip, reduced, bold);
   else {
-    if (model.beat) landfall(hud, model.beat, reduced);
+    if (model.beat?.age > 0) landfall(hud, model.beat, reduced);
     if (model.strip && !(bold && model.strip.rank === 0)) (bold ? boldStrip : strip)(hud, model.strip, bold ? (game.boss ? 33 : 24) : 28, reduced);
   }
 }

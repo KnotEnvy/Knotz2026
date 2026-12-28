@@ -351,8 +351,8 @@ export class Sea {
     return see;
   }
 
-  shadow(sprite, frame, x, y, lift = 12, flags = 0) {
-    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * 0.62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(255, 0, 0, 0));
+  shadow(sprite, frame, x, y, lift = 12, flags = 0, depth = 255) {
+    this.mask.frame(sprite, sprite.frames[frame], x + Math.round(lift * 0.62), y + lift, (flags & FLIP) | SILHOUETTE, rgba(depth, 0, 0, 0));
   }
 
   trail({ outline, x, y, vx, vy, power }) {

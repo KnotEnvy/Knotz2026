@@ -253,6 +253,7 @@ export class Renderer {
     const boss = game.boss, warned = bossWarningProgress(game);
     if (boss && !boss.dead) actorFor('boss:' + boss.name)(boss, view);
     else if (warned >= 0) actorFor('herald:' + game.stage)?.(warned * BOSS_WARNING_LEAD, view);
+    if (game.deck) actorFor('deck')(game.deck, view);
     for (const s of game.shades) if (s.age > 0) actorFor('shade')(s, view);
     for (const e of game.enemies) if (!e.dead && !e.hidden && e.type !== 'boss') actorFor(e.type)(e, view);
     if (game.mode !== 'gameover') actorFor('player')(game.player, view);
