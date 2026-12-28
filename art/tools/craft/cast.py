@@ -52,43 +52,6 @@ def save(name, groups):
     aseio.write(ART / f"enemies/{name}.aseprite", size, [("stand-in", frames)], [110] * len(frames), tags, [("pivot", [(0, size[0] // 2, size[1] // 2)])], INKS)
 
 
-def cab(mood, beat=0):
-    s = Sheet((40, 40)).box(0, 0, 30, 30, BRASS).box(0, 0, 18, 18, IRON)
-    hands = {"doze": (4, 5), "heave": (-7, 5), "work": (-7, 5 - 3 * beat), "up": (-8, -9 - 2 * beat)}[mood]
-    s.disc(0, 1, 5, SKIN).box(0, -3, 9, 3, BLUE)
-    for side in (-1, 1):
-        s.line([(side * 4, 3), (side * abs(hands[0]), hands[1])], SKIN, 2)
-    return s.line([(-2, 3), (2, 3)], DARK) if mood == "doze" else s.disc(0, 4, 1 + (mood == "up"), DARK)
-
-
-def jib(k):
-    turn = k / 8 * math.pi / 2
-    s = Sheet((232, 232))
-    ex, ey = -104 * math.cos(turn), -104 * .72 * math.sin(turn)
-    n = math.hypot(ex, ey)
-    px, py = -ey / n * 4, ex / n * 4
-    s.poly([(px * 1.6, py * 1.6), (ex + px * .6, ey + py * .6), (ex - px * .6, ey - py * .6), (-px * 1.6, -py * 1.6)], BRASS)
-    for i in range(1, 10):
-        x, y = ex * i / 10, ey * i / 10
-        s.line([(x + px, y + py), (x - px, y - py)], DARK)
-    return s.disc(ex, ey, 4, IRON)
-
-
-def crate(hurt):
-    s = Sheet((48, 36)).box(0, 0, 40, 28, GREEN)
-    for x in range(-15, 18, 5):
-        s.line([(x, -12), (x, 12)], ("jade", 1))
-    s.box(0, 0, 14, 9, BONE)
-    return s.poly([(-14, 2), (-6, -5), (0, 4), (8, -2), (12, 8), (-8, 10)], IRON) if hurt else s
-
-
-def crane():
-    save("crane_cab", [("doze", [cab("doze")]), ("heave", [cab("heave")]), ("work", [cab("work"), cab("work", 1)]), ("up", [cab("up"), cab("up", 1)])])
-    save("crane_jib", [("turn", [jib(k) for k in range(9)])])
-    save("crane_chain", [("knot", [Sheet((4, 4)).disc(0, 0, 1, GREY, rim=None)])])
-    save("crane_crate", [("whole", [crate(0)]), ("hurt", [crate(1)])])
-
-
 def chrome(turn=0, squash=1.0, mood="copy", beat=0):
     s = Sheet((44, 44), turn)
     s.poly([(0, 19), (5 * squash, 6), (19 * squash, -5), (18 * squash, -11), (5 * squash, -9), (7 * squash, -17), (-7 * squash, -17), (-5 * squash, -9), (-18 * squash, -11), (-19 * squash, -5), (-5 * squash, 6)], ("chrome", 5), DARK)
@@ -116,5 +79,5 @@ def stars(i):
 
 
 def build():
-    for make in (crane, copycat):
+    for make in (copycat,):
         make()

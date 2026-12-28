@@ -41,8 +41,8 @@ effect('postman', (e, view, x, y) => {
 });
 
 actor('crane', (e, view) => {
-  const bx = view.px(e.bx), by = view.px(e.by), man = MEN[e.state] || 'work', turn = JIB.tag('turn')[0] + Math.round(clamp(e.turn, 0, 1) * 8);
-  put(view.low, CAB, CAB.at(view.time, man), bx, by);
+  const bx = view.px(e.bx), by = view.px(e.by), man = MEN[e.state] || 'work', [from, to] = JIB.tag('turn'), turn = from + Math.round(clamp(e.turn, 0, 1) * (to - from));
+  put(view.low, CAB, CAB.at(man === 'doze' ? e.age : e.age - e.since, man), bx, by);
   const gone = e.state === 'empty', x = view.px(e.x), y = view.px(e.y), falls = e.state === 'drop' ? (e.age - e.since) / one.CRANE.fall : 0;
   if (!gone) {
     view.sea.shadow(CRATE, 0, x, y, Math.round(HUNG * (1 - falls)));
@@ -62,6 +62,7 @@ effect('crane', (e, view, x, y) => {
     for (const [delay, to] of [[0, 125], [0.12, 100]]) fx.after(delay, (v, sx, sy) => v.fx.ring(sx, sy, { from: 14, to, life: 0.8, foam: 0.9, up: 0.4, width: 9 }), x, y);
     fx.burst(x, y, 30, 150, 0.6, FOAM, { fall: 90, sea: true });
     flotsam(view, x, y, 5, 22);
+    fx.wreck({ x, y: y + 4, sea: true, stays: true, age: -0.35, draw: (w, v) => w.age < 0 || (v.sea.surface.sprite(CRATE, CRATE.at(w.age, 'adrift'), Math.round(w.x), Math.round(w.y) + v.sea.bob(w.x, w.y, 0.6).y), true) });
   }
 });
 
