@@ -1,4 +1,5 @@
 import { SHIP_IDS } from '../game.js';
+import { ringOut } from './passes.js';
 
 const LET_GO = 0.17, OPEN = 0.65, SETTLE = 0.4, FRESH = 1.1, decibels = v => Math.max(-60, 20 * Math.log10(Math.max(1e-3, v)));
 export class Trigger {
@@ -53,6 +54,6 @@ export class Trigger {
     if (!this.front) return;
     for (const v of [this.front, this.run]) this.sounds.voices.stop(v, t, 0.025);
     this.front = this.run = null;
-    if (!quiet) this.sounds.play('gun.' + this.ship + '.tail', { x: this.x });
+    if (!quiet) ringOut(this.sounds, this.ship, t - this.began, this.x);
   }
 }

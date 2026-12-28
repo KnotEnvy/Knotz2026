@@ -12,8 +12,12 @@ import leviathan from './leviathan.mjs';
 import arrivals from './arrivals.mjs';
 import falls from './falls.mjs';
 import places from './places.mjs';
+import finds from './finds.mjs';
+import nature from './nature.mjs';
+import passes from './passes.mjs';
 import face from './interface.mjs';
 
-export const cues = { ...face, ...guns, ...weapons, ...impacts, ...player, ...aurelia, ...flagships, ...alarms, ...bosses, ...armour, ...leviathan, ...arrivals, ...falls, ...places };
+export const cues = { ...face, ...guns, ...weapons, ...impacts, ...player, ...aurelia, ...flagships, ...alarms, ...bosses, ...armour, ...leviathan, ...arrivals, ...falls, ...places, ...finds, ...nature, ...passes };
+export const parts = { 'alert.lines': ['alert.aim', 0.205, 0.27] };
 export const cueNames = Object.keys(cues);
 export const renderCue = name => Array.from({ length: cues[name].n }, (_, i) => cues[name].make(rng(name + '#' + i), i));

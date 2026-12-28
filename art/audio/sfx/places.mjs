@@ -244,8 +244,8 @@ function stormwall(r) {
 }
 const c = (n, make, bank = 'place') => ({ n, make, bank });
 export default {
-  'card.1': c(1, gulls), 'card.2': c(1, rigging), 'card.3': c(1, cavern), 'card.4': c(1, deckRain), 'card.5': c(1, smithy), 'card.6': c(1, thinAir),
+  'card.1': c(1, gulls, 'card-1'), 'card.2': c(1, rigging, 'card-2'), 'card.3': c(1, cavern, 'card-3'), 'card.4': c(1, deckRain, 'card-4'), 'card.5': c(1, smithy, 'card-5'), 'card.6': c(1, thinAir, 'card-6'),
   'place.1': c(1, tide), 'place.2': c(1, harbour), 'place.3': c(1, basalt), 'place.4': c(1, plate), 'place.5': c(1, iron), 'place.6': c(1, meridian),
-  'vesper.arrive': c(1, shadow), 'halcyon.arrive': c(1, stoop), 'sovereign.arrive': c(1, lintel), 'aurelia.arrive': c(1, charge), 'crown.arrive': c(1, eyelid), 'leviathan.arrive': c(1, stormwall),
+  'vesper.arrive': c(1, shadow, 'card-1'), 'halcyon.arrive': c(1, stoop, 'card-5'), 'sovereign.arrive': c(1, lintel, 'card-6'), 'aurelia.arrive': c(1, charge, 'card-2'), 'crown.arrive': c(1, eyelid, 'card-3'), 'leviathan.arrive': c(1, stormwall, 'card-4'),
   signal: c(1, signal, 'ui'), 'mirror.wipe': c(1, wipe, 'sovereign'), 'hull.quench': c(1, quench, 'combat'),
 };
