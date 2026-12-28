@@ -106,17 +106,17 @@ lkkkkkkkkjj
 ...jjjjj...
 """
 SHARDS = """
-...b.k.b...
-..a...l.k..
-.k.aaaa..b.
-b.aabaaaa..
-..abaaabaa.
-kaaaaaaaaab
-.aabaaaaab.
-b.aaaabaa..
-.j.aaaaa.b.
-..b.aa..j..
-...k.b.b...
+....00.....
+..000000k..
+.0000000kk.
+000000000kj
+00000000kkj
+0000000lkkj
+000000lkkjj
+l0000lkkkjj
+.lkllkkkjj.
+..kkkkjjj..
+...jjjjj...
 """
 WAYS = 16
 
@@ -219,13 +219,15 @@ def blister(k, crouched=False):
 
 
 def gone(slumped):
+    """The glass burst: a gunner slumped over the ring of it, or the seat left empty with its hatch thrown back."""
     p = Plate(25, 25, 12, 12)
     p.stamp(-5, -5, SHARDS, Z["deck"])
     if slumped:
-        p.stamp(-2, 0, ".qp. poob .hq.")
-        p.stamp(2, 3, "c .b .b")
+        p.stamp(-4, -3, "h... .rq. .qpt ...u")
+        p.stamp(1, 1, "c. .c .b")
     else:
-        p.stamp(-2, -2, "bcc. c..b c..b .bbb")
+        p.stamp(-6, -5, "ed. dcb .ba")
+        p.stamp(-1, 0, "b. ab")
     return p
 
 
@@ -247,12 +249,11 @@ MEN = {
     "cap": (("ig. gt.", ".ig .gt"), 400),
 }
 RAFT = """
-..gttttg..
-.gtqhwwtg.
-gtwppwwqtg
-gtwwwqhptg
-.gtwwpptg.
-..gggggg..
+..ggttttttg..
+.gtwwqwwwwtg.
+gtwwwpwqhwwtg
+.gtwqwwppwtg.
+..ggttttttg..
 """
 FIST = ("...W....", "..W.....", "...W....", "..WW....")
 
@@ -264,12 +265,12 @@ def crew():
         tags.append((name, len(plates), len(plates) + len(frames) - 1))
         for rows in frames:
             rows = rows.split()
-            plates.append(Plate(13, 13, 6, 6).stamp(-(len(rows[0]) // 2), -(len(rows) // 2), rows))
+            plates.append(Plate(15, 13, 7, 6).stamp(-(len(rows[0]) // 2), -(len(rows) // 2), rows))
             times.append(ms)
     tags.append(("raft", len(plates), len(plates) + len(FIST) - 1))
     for k, shirt in enumerate(FIST):
-        p = Plate(13, 13, 6, 6).stamp(-5, -3, RAFT)
-        p.stamp(1 + (k & 1), -5, shirt)
+        p = Plate(15, 13, 7, 6).stamp(-6, -2, RAFT)
+        p.stamp(-1 + (k & 1), -6, shirt)
         plates.append(p)
         times.append(170)
     return plates, times, tags

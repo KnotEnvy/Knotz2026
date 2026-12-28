@@ -44,13 +44,23 @@ abaabaaba
 ...21....
 """
 COCKPIT = """
-..bbbbbbbbbbb..
-.bmmlkbllkbllkb.
-bmllkkblkkblkkjb
-bllkkjbkkjbkkjjb
-blkkjjbkjjbkjjjb
-.bkjjjbjjjbjjjb.
-..bbbbbbbbbbbb..
+...bbbbbbbbbbb...
+..bmmlbmllblllb..
+.bmmllbmllbllkkb.
+bmmllkbllkbllkkjb
+bmllkkbllkbllkjjb
+bllkkjblkkblkkjjb
+.blkjjbkkjbkkjjb.
+..bbbbbbbbbbbbb..
+"""
+TARP = """
+.ggggg.
+gtwwttg
+gwwtttg
+gtttttu
+gttttgu
+gttgguu
+.guuuu.
 """
 CREST = """
 ..ttwtt..
@@ -70,8 +80,8 @@ t..t..t.
 t..t..t.
 .tt..ttt
 """
-STAINS = ("-.. -.. --. .-. .-. .-. .-. ..-", ".-. .-. --. --. .-. .-- .-.", "..- .-- .-. .-. --. .-. .-. .-. -..", ".-. -.. --. .-. .-. .-.", "-.. --. .-. .-- .-. ..- ..-", ".-. .-. .-- .-. -.. -..")
-PATCHES = ((-37, -27, 9, 7, "2"), (46, -23, 10, 7, "@"), (15, -31, 6, 5, "d"), (-94, -19, 5, 4, "B"), (-7, 34, 5, 8, "2"), (16, 58, 8, 6, "@"))
+STAINS = ("-.. -=. -=. .=. .=- .-. .-. ..-", ".-. .=. -=. -=. .=. .=- .-.", "..- .=- .=. .=. -=. .=. .-. .-. -..", ".-. -=. -=. .=. .=. .-.", "-.. -=. .=. .=- .=. ..- ..-", ".-. .=. .=- .=. -=. -..")
+PATCHES = ((-37, -27, 9, 7, "2"), (46, -23, 10, 7, "B"), (15, -31, 6, 5, "d"), (-94, -19, 5, 4, "B"), (-7, 34, 5, 8, "2"), (16, 58, 8, 6, "2"))
 BITES = ((70, -27), (71, -27), (75, -22), (74, -21), (75, -21), (70, -15), (72, -11), (73, -11), (-75, -26), (-74, -26), (-70, -19), (-70, -18), (-71, -18), (-73, -12),
          (-74, -12), (-75, -13), (-9, 46), (-8, 46), (2, 48), (3, 48), (7, 47))
 
@@ -102,7 +112,10 @@ def plate(p, x, y, w, h, key, only):
     here = (p.X >= x) & (p.X < x + w) & (p.Y >= y) & (p.Y < y + h) & only
     p.fill(here, key)
     p.tone(here & ((p.Y == y + h - 1) | (p.X == x + w - 1)), -1)
-    p.tone(here & (p.Y == y) & (p.X < x + w - 1), 1)
+    if key in "0123":
+        p.tone(here & (p.Y == y) & (p.X < x + w - 1), 1)
+    for cx, cy in ((x + 1, y + 1), (x + w - 2, y + 1), (x + 1, y + h - 2), (x + w - 2, y + h - 2)):
+        p.tone(here & (p.X == cx) & (p.Y == cy), -1)
 
 
 def hull():
@@ -129,13 +142,17 @@ def hull():
         p.fill(stub & ~top, "3" if side < 0 else "2", Z["deck"])
         p.fill(stub & ~top & (y == 24), "4" if side < 0 else "3")
         p.fill(stub & ~top & ((y == 34) | (x * side == 22)), "2" if side < 0 else "1")
-        p.stamp(side * 17 - 3, 26, "bbbbbbb bcdcdcb bcccccb bbcbcbb bcccccb bcdcdcb bbbbbbb")
+        p.stamp(side * 17 - 3, 26, TARP)
     for k in range(6):
         for side in (-1, 1):
             p.stamp(side * 5 - 1, 17 + k * 5, "aa")
             p.stamp(side * 5 - 1, 17 + k * 5, "DE" if side < 0 else "DC", glow=True)
-    p.stamp(-8, -54, COCKPIT, Z["glass"])
-    p.stamp(-3, -45, "bbbbbbb bdccccb bccccbb bbbbbbb")
+    p.stamp(-8, -56, COCKPIT, Z["glass"])
+    p.stamp(-3, -46, "bbbbbbb bdccccb bccccbb bbbbbbb")
+    p.stamp(-10, -43, "tw. w3t .tt")
+    p.stamp(8, -43, "gt. t2g .gu")
+    p.stamp(-1, -71, "cb bb")
+    p.stamp(-4, 51, "bcccb bcddb bbbbb")
     for cx, cy in SEATS:
         seat(p, cx, cy)
     for bx, by in BITES:
@@ -181,6 +198,8 @@ def skin():
     p.fill(wing & (y == trail), "1")
     p.fill(wing & (x >= 99), "1")
     p.fill(wing & (y > hinge) & np.isin(span, (13, 65, 96)), "1")
+    for x0, x1 in ((-91, -86), (-53, -49), (-31, -28), (-12, -8)):
+        p.fill(wing & (x >= x0) & (x <= x1) & (y == lead), "5")
     for px, py, w, h, key in PATCHES:
         plate(p, px, py, w, h, key, wing & (y < 0))
     bone(p, wing & (span >= 70) & (span <= 75))
@@ -215,6 +234,18 @@ def floats(p, lean):
 
 
 SPLIT = 50
+AILERON = 64, 92
+
+
+def ailerons(p, lean):
+    """She steers into a bank: the aileron of the wing going down stands up into the light, the other hangs in its own shade."""
+    span = np.abs(p.X)
+    edge = np.round(ramp(TRAILING, span)) + np.floor(p.X * DROOP * lean + .5)
+    for side in (-1, 1):
+        up = side * lean
+        flap = (p.z == Z["wing"]) & (p.X * side >= AILERON[0]) & (p.X * side <= AILERON[1]) & (p.Y > edge - 2 - 2 * abs(up)) & (p.Y <= edge)
+        if up:
+            p.tone(flap, 1 if up > 0 else -1)
 
 
 def wing(lean=0, pods=False):
@@ -232,6 +263,7 @@ def wing(lean=0, pods=False):
     if not pods:
         bare.tone(shade, -1)
         p = bare
+    ailerons(p, lean)
     floats(p, lean)
     p.cast(only=p.z == Z["float"], reach=7)
     for side, key in ((-1, "#"), (1, "H")):
@@ -250,54 +282,53 @@ def part(p, side):
 
 
 GASH = """
-....a......
-..aaaa.....
-.aabaaa.a..
-.acccccaa..
-aaabaaaaa..
-.aaabaaaaa.
-.aaaaaaaaa.
-aacccccccaa
-.aabaaaaaa.
-..aabaaaaa.
-.aaabaaaaa.
-.aaaaaaaa..
-aaccccccaa.
-.aabaaaaaa.
-.aaabaaaa..
-..aabaaaa..
-.aaaaaaaaa.
-.accccccca.
-..aabaaaa..
-..aaabaa...
-...aaaaa...
-..aaccca...
-...aaaa....
-....aa.....
+.....00......
+...00000.....
+..00100000...
+.0edddd000...
+.0001000000..
+000010000000.
+.00001000000.
+0edddddddd00.
+.00010000000.
+.000010000000
+.00001000000.
+.0000100000..
+0eddddddd00..
+.0001000000..
+.000010000...
+..00010000...
+.000001000...
+.0edddddd0...
+..0001000....
+..00001000...
+...000000....
+..00edd00....
+...00000.....
+....000......
 """
 HOLE = """
-..aa.....
-.aaaaa.a.
-aabaaaaa.
-acccccaaa
-.aabaaaa.
-.aaabaaa.
-..acccca.
-...aaaa..
+..00.....
+.00000.0.
+001000000
+0edddd000
+.0010000.
+.0001000.
+..0eddd0.
+...0000..
 """
 LIPS = ((-9, 18, "5"), (-10, 22, "5"), (-9, 27, "4"), (-10, 32, "5"), (-8, 14, "4"), (-4, 14, "5"), (2, 21, "1"), (3, 29, "1"), (2, 37, "0"), (1, -45, "5"), (4, -46, "4"), (10, -42, "1"),
         (-11, 24, "4"), (-11, 25, "3"))
 EMBERS = (
-    ((-6, 20, "P. QO"), (-4, 31, ".O PQ"), (4, -41, "O. QP")),
-    ((-6, 20, "O. PQ"), (-5, 30, "P. QO .N"), (5, -42, ".O QP")),
-    ((-7, 19, ".O PQ O."), (-4, 31, "O. QP"), (4, -41, "P. OQ")),
+    ((-7, 19, ".P. OQP PRQ .QO"), (-5, 30, "O.. QP. RQO"), (4, -42, ".O. PQO QRP")),
+    ((-7, 19, "P.. QPO PRQ OQ."), (-5, 29, ".P. OQ. QRP .Q."), (4, -42, "O.. QP. RQO")),
+    ((-7, 18, ".O. .PO OQP QRQ .P."), (-5, 30, ".O. PQO QRP"), (5, -43, "P. QO RQ QP")),
 )
-
 
 def opened(beat):
     """Her hull with the plates off: ribs, and fire going between them."""
     p = hull()
-    for x, y, rows in ((-9, 15, GASH), (1, -45, HOLE)):
+    for x, y, rows in ((-10, 15, GASH), (1, -45, HOLE)):
         p.stamp(x, y, rows, Z["chine"])
     dark = p.z == Z["chine"]
     p.glow[dark & (np.abs(p.X) < 11)] = -1
