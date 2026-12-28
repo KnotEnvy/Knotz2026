@@ -281,14 +281,14 @@ test('salvage magnet shrinks (64 / 100 px) and a finished roll boosts it x1.8 fo
 
 test('recovering salvage emits salvageRecover (with amount) instead of pickup, and keeps follow-on events', () => {
   const game = quiet(), p = game.player;
-  give(game, 'escort', { salvage: true, value: 2, life: 9, age: 2 });
-  assert.equal(p.escorts, 4);
+  give(game, 'escort', { salvage: true, value: 3, life: 9, age: 2 });
+  assert.equal(p.escorts, 3);
   assert.deepEqual(
     game.events.filter(e => e.type === 'salvageRecover').map(e => [e.value, e.amount]),
-    [['escort', 2]],
+    [['escort', 3]],
   );
   assert.ok(!types(game).includes('pickup'));
-  assert.ok(game.events.some(e => e.type === 'escortJoin' && e.value === 4));
+  assert.ok(game.events.some(e => e.type === 'escortJoin' && e.value === 3));
   give(game, 'escort');
   assert.ok(types(game).includes('pickup'), 'ordinary pickups still report pickup');
   assert.ok(!types(game).includes('salvageRecover'));

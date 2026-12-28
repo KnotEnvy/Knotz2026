@@ -7,6 +7,7 @@ import { waters } from './sim/waters.js';
 import { medals } from './sim/medals.js';
 import { player, SHIP_IDS } from './sim/player.js';
 import { arsenal, overpowerGrowth } from './sim/arsenal.js';
+import { escorts } from './sim/escorts.js';
 import { pickups } from './sim/pickups.js';
 import { projectiles } from './sim/projectiles.js';
 import { hazards } from './sim/hazards.js';
@@ -68,6 +69,7 @@ Object.assign(
   medals,
   player,
   arsenal,
+  escorts,
   pickups,
   projectiles,
   hazards,

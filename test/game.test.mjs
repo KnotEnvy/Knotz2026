@@ -543,7 +543,7 @@ test('missiles home toward targets and escort rails and piercing shots damage en
   wraith.selectShip('wraith');
   start(wraith);
   wraith.player.level = 4;
-  wraith._addEscorts(1);
+  wraith._addEscorts();
   wraith._fire();
   assert.equal(wraith.shots.filter(shot => shot.kind === 'escort' && shot.style === 'rail').length, 2);
   wraith.shots = wraith.shots.filter(shot => shot.kind === 'pierce');

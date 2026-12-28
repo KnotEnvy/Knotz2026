@@ -1,4 +1,5 @@
 import { STAGE_BEATS } from './stages.js';
+import { ESCORT_PAIR } from './escorts.js';
 import { RESCUE_THREAT } from './threat.js';
 
 const ACT_ONE_ENTRY = [
@@ -27,11 +28,11 @@ export const mercy = {
     return owed;
   },
   _actOneHeld(pending = []) {
-    const p = this.player, held = { power: p.level, escort: p.escorts / 2, sidewinder: p.sidewinder, signature: p.signature };
+    const p = this.player, held = { power: p.level, escort: p.escorts / ESCORT_PAIR, sidewinder: p.sidewinder, signature: p.signature };
     const add = (type, n) => {
       if (type in held) held[type] += n;
     };
-    for (const item of this.pickups) if (!item.dead) add(item.type, Math.max(1, Math.floor(item.value || 1)));
+    for (const item of this.pickups) if (!item.dead) add(item.type, item.type === 'escort' ? (item.value || ESCORT_PAIR) / ESCORT_PAIR : Math.max(1, Math.floor(item.value || 1)));
     for (const e of this.enemies) {
       if (e.dead) continue;
       if (e.drop) for (const type of [].concat(e.drop)) add(type, 1);
@@ -50,7 +51,7 @@ export const mercy = {
     if (this.practiceStage || !ACT_ONE_ENTRY[this.stage]) return [];
     const owed = this._actOneOwed(), held = this._actOneHeld(pending), out = [];
     const order = this.player.shipId === 'wraith' ? ACT_ONE_RECOVER_ORDER_WRAITH : ACT_ONE_RECOVER_ORDER;
-    const type = order.find(t => held[t] < owed[t]);
+    const type = order.find(t => held[t] <= owed[t] - 1);
     if (type) out.push({ type, recovery: true });
     const short = owed.power - held.power;
     if (short > ACT_ONE_RECOVER_SLACK)

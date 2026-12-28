@@ -122,6 +122,7 @@ export const stages = {
     this.player.hp = this.stage === ACT_TWO_STAGE ? Math.min(this.player.maxHp, this.player.hp + 1) : this.player.maxHp;
     this.player.bombs = Math.min(MAX_BOMBS, this.player.bombs + 1);
     this.player.invuln = 3;
+    this._restEscorts();
     this._resetReserves();
     this._event('stage', 270, 170, this.stage);
   },
