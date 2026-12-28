@@ -249,6 +249,7 @@ export class Renderer {
     view.sky = sector.sky || null;
     view.sky?.begin(view);
     view.blaze = 0;
+    view.dusk = 0;
     sector.draw(view);
     const boss = game.boss, warned = bossWarningProgress(game);
     if (boss && !boss.dead) actorFor('boss:' + boss.name)(boss, view);

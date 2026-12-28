@@ -1,4 +1,5 @@
 import { FULLSCREEN } from '../core/gl.js';
+import { BREATH, SWELL } from '../../timeline.js';
 import { crawl } from './dread.js';
 
 const FRAGMENT = `
@@ -25,7 +26,7 @@ void main(){
   oColor=vec4(mix(vec3(1.),uTint,ceil(deep*4.)/4.),1.);
 }`;
 
-const NIGHT = [0.2, 0.22, 0.4], FAR = 330, CLOSE = 64, OPEN = 168, BREATH = 11, SWELL = 2.6;
+const NIGHT = [0.2, 0.22, 0.4], FAR = 330, CLOSE = 64, OPEN = 168;
 const ease = k => k * k * (3 - 2 * k), clamp = v => Math.max(0, Math.min(1, v));
 export const breath = age => {
   const at = age % BREATH;
@@ -73,9 +74,9 @@ export class Gloom {
     this.age += dt;
     const rising = dread.first && this.age < 2.6, k = rising ? this.age : 9, pulse = view.reduced ? 0 : breath(this.age);
     this.close = rising ? (k < 0.5 ? ease(k / 0.5) : 1 - ease(clamp((k - 0.75) / 1.6))) : 0;
-    const want = OPEN + (CLOSE - OPEN) * this.close - pulse * 34;
+    const hunted = view.game.enemies.some(e => e.type === 'hunter') ? 1 : 0, want = OPEN + (CLOSE - OPEN) * this.close - pulse * 34 - hunted * 26;
     this.pool += (want - this.pool) * (1 - Math.exp(-dt * (this.close ? 14 : 3)));
-    this.depth += (Math.max(this.close, 0.62 + pulse * 0.2) - this.depth) * (1 - Math.exp(-dt * (this.close ? 12 : 2.2)));
+    this.depth += (Math.max(this.close, 0.62 + pulse * 0.2 + hunted * 0.14) - this.depth) * (1 - Math.exp(-dt * (this.close ? 12 : 2.2)));
     if (pulse > 0.6 && flare.power <= 0 && this.lit !== Math.floor(this.age / BREATH)) {
       this.lit = Math.floor(this.age / BREATH);
       Object.assign(flare, { x: this.lit % 2 ? 22 : 248, y: 40 + ((this.lit * 137) % 260), reach: 120, power: 1.4 });

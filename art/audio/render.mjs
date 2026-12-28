@@ -22,9 +22,9 @@ async function job({ kind, name, section, part, split }) {
 if (!isMainThread) {
   try { parentPort.postMessage({ value: await job(workerData) }); } catch (e) { parentPort.postMessage({ error: e.stack || String(e) }); }
 } else {
-  const only = process.argv.slice(2).filter(a => !a.startsWith('-')), wants = k => !only.length || only.some(o => k === o || k.startsWith(o + '.'));
+  const only = process.argv.slice(2).filter(a => !a.startsWith('-')), scored = !process.argv.includes('--keep-music'), wants = k => !only.length || only.some(o => k === o || k.startsWith(o + '.'));
   mkdirSync(cache, { recursive: true });
-  const pieces = await loadPieces(), jobs = [];
+  const pieces = scored ? await loadPieces() : {}, jobs = [];
   for (const [name, p] of Object.entries(pieces)) for (const section of Object.keys(p.sections)) if (wants(`music.${name}.${section}`)) jobs.push({ kind: 'music', name, section, split: process.argv.includes('--parts') });
   const sfx = (await import('./sfx/index.mjs')).cueNames;
   for (const name of sfx) if (wants('sfx.' + name)) jobs.push({ kind: 'sfx', name });
@@ -43,5 +43,5 @@ if (!isMainThread) {
     console.log(`${list.length} jobs in ${((Date.now() - t0) / 1000).toFixed(0)}s`); if (failed) process.exit(1); return results;
   };
   if (!process.argv.includes('--pack-only')) await perform(jobs);
-  if (!process.argv.includes('--no-pack')) { const { packUnits, writePack } = await import('./pack.mjs'), units = await packUnits(); writePack(units, await perform(units.map(u => ({ kind: 'pack', ...u })))); }
+  if (!process.argv.includes('--no-pack')) { const { packUnits, writePack } = await import('./pack.mjs'), units = await packUnits(scored); await writePack(units, await perform(units.map(u => ({ kind: 'pack', ...u })))); }
 }

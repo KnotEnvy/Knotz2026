@@ -22,7 +22,8 @@ import palette
 import sea
 import shallows
 import shots
-from craft import act1, act1_fleets, act5, angler, torch_crown, hermit, fireboat, periscope, halcyon, leviathan, memory, monsoon, omens, puffer, signs, sovereign, tether, zero
+import survivors
+from craft import act1, act1_fleets, act5, angler, downed, torch_crown, giant, giant_parts, giant_wreck, hermit, fireboat, periscope, halcyon, leviathan, memory, monsoon, omens, puffer, signs, sovereign, tether, zero
 from palette import ART
 
 FLEET = [(f"{r} {i}", c) for r, cols in palette.FLEET.items() for i, c in enumerate(cols)]
@@ -61,9 +62,9 @@ def craft(module, group, durations, tags, layers, name=None, pivots=(), finish=N
     aseio.write(ART / group / f"{name or module}.aseprite", size, list(stacks.items()), durations, tags, pivots, colours)
 
 
-def plain(path, frames, durations, tags=(), layer="art", pivots=(), colours=FLEET):
+def plain(path, frames, durations, tags=(), layer="art", pivots=(), colours=FLEET, glow=None):
     h, w = frames[0].shape[:2]
-    aseio.write(ART / f"{path}.aseprite", (w, h), [(layer, frames)], durations, tags, pivots, colours)
+    aseio.write(ART / f"{path}.aseprite", (w, h), [(layer, frames)] + ([("glow", glow)] if glow else []), durations, tags, pivots, colours)
 
 
 def project(point, turn, centre):
@@ -102,8 +103,10 @@ def gunboat(name="gunboat_north", module="gunboat", colours=FLEET):
                     forge.touch(r, rows, (x - wide + 1, y - len(rows) + 2), hot, layer="glow")
                     r.ramp[keep == ""] = ""
     seat = [(k, *project((*mod.MOUNT, 6.4), t, centre)) for k, t in enumerate(turns)]
+    deck = [(n, [(k, *project(p, t, centre)) for k, t in enumerate(turns)]) for n, p in getattr(mod, "WALK", {}).items()]
     craft(module, "enemies", [260, 220, 260, 260, 220, 260, 90, 90, 90, 100], [("level", 0, 5), ("damaged", 6, 8), ("wreck", 9, 9)],
-          ["waterline", "hull", "deck", "super", "damage", "glow"], name=name, pivots=[("pivot", [(0, 23, 40)]), ("turret", seat)], finish=burn, colours=colours)
+          ["waterline", "hull", "deck", "super", "damage", "glow"], name=name, pivots=[("pivot", [(0, 23, 40)]), ("turret", seat)] + deck, finish=burn,
+          colours=colours)
     mod.frames = single
 
 
@@ -131,6 +134,8 @@ JOBS = {
     **build_sky.JOBS,
     **act1.jobs(craft, plain),
     **act1_fleets.jobs(craft, gunboat),
+    **downed.jobs(),
+    **survivors.JOBS,
     **angler.jobs(craft, plain),
     **torch_crown.jobs(craft),
     **hermit.jobs(),
@@ -150,6 +155,9 @@ JOBS = {
     **shots.jobs(plain),
     **arms.jobs(plain),
     **signs.jobs(plain),
+    "giant": giant.build,
+    "giant_parts": giant_parts.build,
+    "giant_wreck": giant_wreck.build,
 }
 
 

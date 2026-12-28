@@ -36,7 +36,7 @@ test('courses mirror from side to side and never jump', () => {
 });
 
 test('every craft of a beat comes in over an edge of the field, and all of a wave leaves again', () => {
-  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites']);
+  const heralded = new Set(['ambush', 'echoPair', 'echoWing', 'procession', 'hush', 'gate', 'cruiser', 'destroyer', 'foundry1', 'foundry2', 'satellite', 'satellites', 'giant']);
   for (let stage = 1; stage <= 6; stage++)
     for (const [at, pattern, drops] of STAGE_BEATS[stage]) {
       if (heralded.has(pattern)) continue;
@@ -444,6 +444,9 @@ test('THE TORCH-BEARER caught: three medals, the brand goes out, and the garriso
     watch(game, 1.1, () => {});
     assert.ok(man.phasing, 'out of reach while he waits beyond the edge');
     watch(game, 0.9, () => {});
+    game._damageEnemy(man, 1, 'shot', man.x, man.y);
+    watch(game, 0.05, () => {});
+    assert.ok(Number.isFinite(man.y) && Number.isFinite(man.by), 'a hit leaves him his way and his beacon its place');
     game._killEnemy(man);
     assert.deepEqual([game.medals.length, game._garrison], [3, 'doused']);
     assert.ok(game.events.some(e => e.type === 'torch' && e.value === 'doused' && e.bx === man.bx));

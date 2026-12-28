@@ -3,6 +3,7 @@ import { color } from '../core/batch.js';
 
 const PARTICLES = 900;
 const ANIMS = 140;
+const WRECKS = 30;
 const FIELDS = 11;
 const RAMPS = [];
 
@@ -92,7 +93,10 @@ export class Effects {
   }
 
   wreck(entry) {
-    if (this.wrecks.length > 10) this.wrecks.splice(Math.max(0, this.wrecks.findIndex(w => !w.stays)), 1);
+    if (this.wrecks.length > WRECKS) {
+      const light = this.wrecks.findIndex(w => w.light);
+      this.wrecks.splice(Math.max(0, light < 0 ? this.wrecks.findIndex(w => !w.stays) : light), 1);
+    }
     this.wrecks.push({ age: 0, ...entry });
   }
 
@@ -125,14 +129,16 @@ export class Effects {
       if ((task.delay -= dt) <= 0) task.run(view, task.x, task.y);
       else this.tasks.push(task);
     }
-    this.wrecks = this.wrecks.filter(w => {
+    const wrecks = this.wrecks;
+    this.wrecks = [];
+    for (const w of wrecks) {
       w.age += dt;
       if (w.sea) {
         w.y += slide;
         w.x += drift;
       }
-      return w.draw(w, view) !== false && w.y < 560;
-    });
+      if (w.draw(w, view) !== false && w.y < 560) this.wrecks.push(w);
+    }
     this.rings = this.rings.filter(r => {
       r.age += dt;
       r.y += slide;

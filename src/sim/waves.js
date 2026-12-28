@@ -307,6 +307,18 @@ const WAVES = {
     });
     return [craft[0], this._enemy('carrier', 270, -200, { fireAt: 2.3, fireRate: 3.2, hold: [170, 5] })];
   },
+  giant() {
+    return this._callGiant();
+  },
+  postman() {
+    this._sendPostman();
+  },
+  crane() {
+    this._raiseCrane();
+  },
+  sleepers() {
+    return [this._hangRoost()];
+  },
   curtain() {
     const craft = rank(7, i => this._enemy('wing', 55 + i * 72, -28 - i * 57, { amp: i % 2 ? 18 : -18, fireAt: 1.35 + i * 0.12, fireRate: 2.65 }));
     return [craft[3], this._enemy('turret', this._berths(1).xs[0], -500, { fireAt: 2.2, fireRate: 2.8 })];
@@ -400,7 +412,10 @@ export const waves = {
   _flyCourse(e) {
     e.hidden = e.age < 0;
     if (e.hidden) return;
-    if (e.wade) e.phasing = e.age < e.wade.hidden;
+    if (e.wade) {
+      if (e.phasing && e.age >= e.wade.hidden) this._event('surfRise', e.x, e.y, e.type);
+      e.phasing = e.age < e.wade.hidden;
+    }
     const age = e.age - (e.since || 0), [x, y, vx, vy] = courseAt(COURSES[e.course], e.side, age);
     Object.assign(e, { x, y: y + e.y0 + e.fall * age, vx, vy: vy + e.fall, angle: Math.atan2(vx, vy + e.fall) * 0.35 });
   },

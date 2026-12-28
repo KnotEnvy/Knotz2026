@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST } from '../src/audio/manifest.js';
-import { interludeAfter } from '../src/sim/constants.js';
+import { SCROLL_RATE, interludeAfter } from '../src/sim/constants.js';
+import { BREATH } from '../src/timeline.js';
 import { sectorAt } from '../src/campaign.js';
 import { STAGES } from '../src/campaign.js';
 
@@ -20,7 +21,8 @@ const { HANDLERS, PRIORITY } = await import('../src/audio/handlers.js');
 const { MAX_VOICES, panOf } = await import('../src/audio/voices.js');
 const { SECTORS, filesFor, keysOf } = await import('../src/audio/score.js');
 const { findStart } = await import('../src/audio/bank.js');
-const { criesAt } = await import('../src/audio/flocks.js');
+const { nearAt } = await import('../src/audio/near.js');
+const { ringOut } = await import('../src/audio/passes.js');
 const { arrange } = await import('../src/gfx/core/atlas.js');
 const listen = e => {
   const heard = [], play = e.audio.voices.play;
@@ -216,7 +218,7 @@ test('sounds that repeat constantly have several takes and never play the same o
 
 const QUIET = new Set([
   'hit', 'graze', 'rollReady', 'enemyDown', 'special', 'shipSelect', 'stage', 'pause', 'summary', 'gameover', 'victory', 'actTwo', 'actTwoComplete',
-  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter',
+  'stationTurretDown', 'mirrorEscortDown', 'satelliteDown', 'empClear', 'shardCurtain', 'wingBreak', 'mirrorShatter', 'wreckHit', 'wreckDown',
   'deckReady', 'deckRun', 'deckAway',
 ]);
 test('every event the game emits is voiced or deliberately silent', () => {
@@ -236,7 +238,7 @@ test('every event the game emits is voiced or deliberately silent', () => {
 
 test('every handler plays without error and only known cues', async () => {
   for (const type of Object.keys(HANDLERS)) {
-    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2 }[type],
+    const home = { reactorOpen: 2, reactorBreak: 2, broadside: 4, empPulse: 5, mirrorCopy: 6, mirrorMemory: 6, mirrorEscortDown: 6, tetherLaunch: 6, sovereignGrow: 6, sluice: 2, fullPower: 4, fullStrike: 4, powerFade: 4 }[type],
       boss = /^boss/.test(type) || home, e = await engine({ stage: home ?? 1 }),
       game = field({ stage: e.audio.game.stage, stageTime: boss ? 50 : 5 }), warn = console.warn, warnings = [];
     e.step(game);
@@ -1111,10 +1113,91 @@ test('a mid-boss winds up once before each heavy blow, and dives are called as t
   e.step(game);
   e.step(game);
   assert.equal(count('dropforge.reel'), 1, 'a stagger is heard once');
-  game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 200, y: 26, dx: 0, dy: 1 });
+  game.tells.push({ x: 100, y: 874, dx: 0, dy: -1 }, { x: 300, y: 874, dx: 0, dy: -1, kind: 'heron' }, { x: 200, y: 26, dx: 0, dy: 1 });
   e.step(game);
   e.step(game);
-  assert.deepEqual([count('alert.climb'), count('alert.dive')], [1, 1]);
+  assert.deepEqual([count('alert.behind'), count('alert.dive')], [1, 1]);
+});
+
+test('herons call before they show, in the key of the sector, and answer for how it went', async () => {
+  const e = await engine(), heard = [], play = e.audio.voices.play, sent = (stage, event) => send(e, field({ stage, time: 5 + stage }), { x: 200, y: 26, ...event });
+  await e.audio.settle();
+  e.audio.voices.play = function (name, t, how) {
+    if (/heron|flyby|squadron/.test(name)) heard.push([name, how.gain ?? 0, how.rate]);
+    return play.call(this, name, t, how);
+  };
+  sent(1, { type: 'flightEnter', value: 5 });
+  sent(1, { type: 'flightWiped', value: 'medals', count: 5 });
+  sent(3, { type: 'flightEscaped', value: 3, downed: 2 });
+  sent(3, { type: 'flightEscaped', value: 5, downed: 0 });
+  assert.deepEqual(heard.map(h => h[0]), ['heron.enter', 'heron.wiped', 'heron.escaped', 'heron.escaped']);
+  assert.ok(heard[3][1] < heard[2][1], 'a flight nobody touched leaves more quietly');
+  assert.ok(heard[2][2] < heard[0][2], 'the third sector lies a half step lower');
+});
+
+const mate = extra => ({ x: 200, y: 740, vx: 0, side: -1, rank: 0, hp: 3, guard: 0, mend: 0, age: 5, ...extra });
+test('one engine sputters for every wingman with one hit left, and stops with the last of them', async () => {
+  const e = await engine(), crew = [mate(), mate({ x: 340, side: 1 })], game = field({ player: player({ escorts: 2, escortSlots: crew }) }), smoke = () => e.audio.voices.live.filter(v => v.name === 'escort.smoke' && !v.stopped), { count } = listen(e);
+  e.step(game, 0.5);
+  assert.equal(smoke().length, 0);
+  crew[0].hp = crew[1].hp = 1;
+  e.step(game, 1);
+  assert.equal(smoke().length, 1);
+  assert.equal(count('escort.smoke'), 1);
+  assert.ok(smoke()[0].source.loop);
+  game.mode = 'paused';
+  e.step(game, 0.2);
+  assert.equal(smoke().length, 0, 'a pause is quiet');
+  game.mode = 'playing';
+  e.step(game, 0.2);
+  assert.equal(smoke().length, 1);
+  crew[0].hp = 2;
+  e.step(game, 1);
+  assert.deepEqual([count('escort.mend'), smoke().length], [1, 1]);
+  crew[1].hp = 2;
+  e.step(game, 1);
+  assert.deepEqual([count('escort.mend'), smoke().length], [2, 0]);
+  game.stage = 2;
+  crew[0].hp = crew[1].hp = 3;
+  e.step(game, 1);
+  assert.equal(count('escort.mend'), 2, 'a crew rested between sectors says nothing');
+});
+
+test('a wingman that goes down whines to where it lands: water, land, cloud or nothing', async () => {
+  const ends = {};
+  for (const stage of [1, 2, 5, 6]) {
+    const e = await engine({ stage }), game = field({ stage, scroll: 900, player: player({ escorts: 1, escortSlots: [mate()] }) }), { heard, count } = listen(e);
+    await e.audio.settle();
+    send(e, game, { type: 'escortDown', x: 270, y: 640, value: 1, slot: 0, side: -1 });
+    assert.equal(count('escort.down'), 1);
+    assert.equal(count(stage === 6 ? 'escort.tumble' : 'escort.fall'), 1);
+    e.step(game, 0.5);
+    assert.equal(count('escort.chute'), stage < 5 ? 1 : 0);
+    const before = heard.length;
+    e.step(game, 0.9);
+    ends[stage] = heard.slice(before)[0];
+    e.step(game, 3);
+    assert.equal(count('boom.small'), stage < 5 ? 0 : 1);
+  }
+  assert.deepEqual(Object.values(ends), ['water.small', 'water.small', 'boom.small', undefined], 'nothing to hit above the air until it breaks up');
+  const { landAt } = await import('../src/gfx/sectors/stage.js'), { CELL } = await import('../src/gfx/core/atlas.js'),
+    isle = { loop: null, pieces: [{ x: 100, y: 300, sprite: { h: 80, solid: { left: -CELL, top: -CELL, cols: 2, rows: 2, cells: [1, 0, 1, 1] } } }] };
+  assert.deepEqual([[99, 149], [101, 149], [101, 151], [99, 170]].map(([x, y]) => landAt(isle, 0, x, y)), [true, false, true, false]);
+});
+
+test('wingmen waggle as they join and roll in salute over a beaten boss, each heard as one soft sweep', async () => {
+  const e = await engine(), crew = [mate({ age: 0 }), mate({ x: 340, side: 1, age: 0 }), mate({ rank: 1 })], game = field({ player: player({ escorts: 3, escortSlots: crew }) }), { count } = listen(e);
+  const fly = seconds => {
+    for (let i = 0; i < seconds * 60; i++) {
+      for (const slot of crew) slot.age += 1 / 60;
+      e.step(game);
+    }
+  };
+  fly(1);
+  assert.equal(count('escort.wave'), 1, 'a pair that joins together waggles together');
+  send(e, game, { type: 'bossDown', x: 270, y: 200, value: 1 });
+  fly(1.5);
+  assert.equal(count('escort.wave'), 3, 'one for each rank');
 });
 
 test('armour drains, cracks twice and breaks in its own voice', async () => {
@@ -1284,18 +1367,29 @@ test('stamps land in the voice of what they stamp, and medals finish a route wit
   new AudioEngine().stamped('cleared');
 });
 
-test('gulls cry where the flocks are drawn, and over the ending with the sea', async () => {
+test('what stands in the picture is heard as it comes past, and gulls cry over the ending with the sea', async () => {
   const { layouts } = JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json')));
-  for (const stage of [1, 2]) {
+  for (let stage = 1; stage <= STAGES.length; stage++) {
     arrange('world/sector' + stage, layouts['world/sector' + stage]);
   }
-  assert.deepEqual([criesAt(3, 0), criesAt(1, 0).length, criesAt(1, 1000).length], [[], 1, 0]);
-  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e);
-  for (let i = 0; i < 360; i++) {
+  for (let stage = 1; stage <= STAGES.length; stage++) {
+    const things = new Map();
+    for (let t = 0; t < 60; t += 0.15) for (const it of nearAt(stage, t * SCROLL_RATE(stage))) things.set(it.id, it);
+    assert.ok(things.size > 2, 'sector ' + stage + ' has something near');
+    for (const { cue, x } of things.values()) assert.ok(CUES[cue] && Number.isFinite(x) && (cue === 'gull' || MANIFEST.cues[cue].file === 'sfx-field-' + stage || ['sfx-weather', 'sfx-gull'].includes(MANIFEST.cues[cue].file)), cue);
+  }
+  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e), told = [], play = e.audio.voices.play;
+  e.audio.voices.play = function (name, now, options) {
+    if (/^(near|gull)/.test(name)) told.push([name, now, options.sweep]);
+    return play.call(this, name, now, options);
+  };
+  for (let i = 0; i < 1500; i++) {
     game.scroll += 137 / 60;
     e.step(game);
   }
-  assert.equal(count('gull'), 2);
+  assert.ok(count('gull') >= 2 && count('near.skiff') >= 2 && count('near.shoal') >= 1);
+  assert.ok(told.every(([, at], i) => !i || at - told[i - 1][1] >= 0.85), 'never two at once');
+  assert.ok(told.every(([, , [a, b]]) => Math.abs(a) <= Math.abs(b) && a !== b), 'they slide past');
   const sea = () => e.audio.scape.loops.get('reef').db;
   game.mode = 'gameover';
   game.summary = { outcome: 'gameover' };
@@ -1307,6 +1401,173 @@ test('gulls cry where the flocks are drawn, and over the ending with the sea', a
   await e.run(game, 14);
   assert.ok(sea() > far + 6);
   assert.equal(count('gull') - before, 2);
+});
+
+test('gulls that are shot at take off once, and the rest of that flock is quiet', async () => {
+  arrange('world/sector1', JSON.parse(readFileSync(join(root, 'assets/atlas/atlas.json'))).layouts['world/sector1']);
+  const e = await engine(), game = field({ time: 0, stageTime: 0, scroll: 0 }), { count } = listen(e);
+  for (let i = 0; i < 180; i++) {
+    game.scroll += 137 / 60;
+    const [flock] = nearAt(1, game.scroll).filter(it => it.cue === 'gull');
+    send(e, game, ...(flock && i % 6 === 0 ? [{ type: 'explode', value: 'scout', x: flock.x, y: flock.y }] : []));
+  }
+  assert.ok(count('near.startle') >= 1 && count('near.startle') <= 2);
+});
+
+test('each kind of pickup has a sound of its own, and a wingman slides in from the side', async () => {
+  const kinds = ['power', 'escort', 'sidewinder', 'signature', 'shield', 'reflector', 'bomb', 'score', 'life'], found = new Set();
+  for (const value of kinds) {
+    const e = await engine(), game = field(), { heard } = listen(e);
+    send(e, game, { type: 'pickup', value, x: 270, y: 700 });
+    found.add(heard.find(n => /^(pick|reflector)/.test(n)));
+    if (value !== 'escort') continue;
+    const { pan } = e.audio.voices.live.find(v => v.name === 'pick.escort');
+    assert.ok(Math.abs(pan.pan.set) > 0.6 && Math.abs(pan.pan.value) < 0.05);
+  }
+  assert.equal(found.size, kinds.length);
+});
+
+test('many medals pour instead of rattling, and a finished route pours too', async () => {
+  const e = await engine(), game = field(), { count } = listen(e);
+  for (let i = 0; i < 40; i++) {
+    send(e, game, { type: 'medal', x: 270, y: 700, value: 1 });
+    e.step(game, 1 / 60);
+  }
+  assert.ok(count('medal') >= 8 && count('medal') <= 20, count('medal') + ' coins');
+  assert.equal(count('medal.pour'), 2);
+  e.step(game, 1);
+  send(e, game, { type: 'medal', x: 270, y: 700, value: 1 });
+  assert.equal(count('medal.pour'), 2, 'one coin alone is only a coin');
+  e.step(game, 1);
+  send(e, game, { type: 'routeBonus', x: 200, y: 300, value: 9 });
+  assert.deepEqual([count('route'), count('medal.pour')], [1, 3]);
+});
+
+test('what is drawn in shimmers once, what gets away is missed, and what is taken in its last second says so', async () => {
+  const e = await engine(), game = field(), { count } = listen(e), item = extra => ({ id: 1, type: 'shield', x: 100, y: 500, vx: 0, vy: 0, life: 9, age: 2, dead: false, ...extra });
+  const [near] = (game.pickups = [item()]);
+  e.step(game, 0.2);
+  assert.equal(count('pick.draw'), 0);
+  for (let i = 0; i < 30; i++) {
+    near.x += 5;
+    e.step(game);
+  }
+  assert.equal(count('pick.draw'), 1);
+  near.dead = true;
+  game.pickups = [];
+  e.step(game);
+  assert.equal(count('pick.missed'), 0, 'taken is not missed');
+  game.pickups = [item({ id: 2, y: 910 })];
+  e.step(game, 0.1);
+  game.pickups = [];
+  e.step(game);
+  assert.equal(count('pick.missed'), 1);
+  for (const [id, life] of [[3, 5], [4, 0.6]]) {
+    const [saved] = (game.pickups = [item({ id, life, salvage: true })]);
+    e.step(game, 1);
+    saved.dead = true;
+    game.pickups = [];
+    send(e, game, { type: 'salvageRecover', value: 'shield', x: 100, y: 500 });
+  }
+  assert.deepEqual([count('salvage.get'), count('salvage.last')], [1, 1]);
+});
+
+test('a craft that sweeps close by is heard going past, once, from its side to the other', async () => {
+  const e = await engine(), craft = { type: 'interceptor', x: 330, y: 560, dead: false }, far = { type: 'scout', x: 480, y: 560, dead: false }, game = field({ enemies: [craft, far] }), { count } = listen(e);
+  for (let i = 0; i < 60; i++) {
+    craft.y += 6;
+    far.y += 6;
+    craft.x -= 1;
+    e.step(game);
+  }
+  assert.equal(count('pass.near'), 1);
+});
+
+test('the gun ends as it was used: short, whole, or long and hot', () => {
+  const ends = [0.2, 2, 6].map(held => {
+    const heard = [];
+    ringOut({ play: (name, how) => heard.push([name, how.rate]) }, 'manta', held, 270);
+    return heard;
+  });
+  assert.deepEqual(ends.map(e => e.map(h => h[0])), [['gun.manta.tail'], ['gun.manta.tail'], ['gun.manta.tail', 'gun.cool']]);
+  assert.ok(ends[0][0][1] > ends[1][0][1] && ends[1][0][1] > ends[2][0][1]);
+});
+
+test('full power gathers, strikes, crawls and breathes with the picture, and fades; won back it only growls', async () => {
+  for (const stage of [3, 6]) {
+    const e = await engine({ stage }), game = field({ stage, stageTime: 10 }), { heard, count } = listen(e), breaths = [];
+    await e.run(game, 0.5);
+    game.dread = { age: 0, first: true, struck: false };
+    send(e, game, { type: 'powerUp', x: 270, y: 700, value: 6 }, { type: 'fullPower', x: 270, y: 700, value: 2 });
+    e.step(game, 0.6);
+    game.dread.struck = true;
+    send(e, game, { type: 'fullStrike', x: 270, y: 700 });
+    assert.deepEqual(heard.filter(n => n.startsWith('power')), ['power.dread', 'power.strike']);
+    for (let t = 0.6 + 2 / 60; t < 25; t += 1 / 60) {
+      const before = count('power.breath');
+      e.step(game);
+      if (count('power.breath') > before) breaths.push(t);
+    }
+    assert.ok(breaths.length === 2 && breaths.every((at, i) => Math.abs(at - BREATH * (i + 1)) < 0.1), 'breaths at ' + breaths);
+    assert.ok(count('power.crawl') >= 4 && count('power.crawl') <= 11);
+    game.dread = null;
+    send(e, game, { type: 'powerFade', x: 270, y: 700 });
+    const before = heard.filter(n => /crawl|breath/.test(n)).length;
+    e.step(game, 14);
+    assert.deepEqual([count('power.fade'), heard.filter(n => /crawl|breath/.test(n)).length - before], [1, 0]);
+    send(e, game, { type: 'fullPower', x: 270, y: 700, value: 1 });
+    assert.deepEqual([count('power.again'), count('power.dread')], [1, 1]);
+  }
+});
+
+test('the guns run deeper while full power lasts, and its sounds wait until it is near', async () => {
+  const e = await engine(), game = field(), deep = () => e.audio.voices.live.filter(v => v.name === 'power.gun' && !v.stopped).length;
+  const fire = seconds => {
+    for (let i = 0; i < seconds * 10; i++) {
+      send(e, game, { type: 'shoot', x: 270, y: 700 });
+      e.step(game, 5 / 60);
+    }
+  };
+  assert.ok(!e.audio.bank.ready.has('sfx-dread'));
+  game.player.level = 14;
+  await e.run(game, 0.5);
+  assert.ok(e.audio.bank.ready.has('sfx-dread') && e.audio.bank.ready.has('sfx-dread-wide'));
+  fire(1);
+  assert.equal(deep(), 0);
+  game.dread = { age: 3, first: true, struck: true };
+  fire(1);
+  assert.equal(deep(), 1);
+  e.step(game, 0.4);
+  assert.equal(deep(), 0, 'it goes with the trigger');
+  fire(1);
+  game.dread = null;
+  fire(0.2);
+  assert.equal(deep(), 0, 'and with the power');
+});
+
+test('wrecks fall as what they were: into water below the storm, away into nothing above it', async () => {
+  const after = async (stage, value) => {
+    const e = await engine({ stage }), game = field({ stage }), { heard } = listen(e);
+    for (let i = 0; i < 16; i++) {
+      send(e, game, { type: 'explode', value, x: 270, y: 300 });
+      e.step(game, 1);
+    }
+    return new Set(heard.filter(n => /^(fall|water)/.test(n)));
+  };
+  assert.deepEqual([...(await after(1, 'scout'))].sort(), ['fall.wood', 'water.small']);
+  assert.deepEqual([...(await after(4, 'scout'))].sort(), ['fall.metal', 'water.small']);
+  assert.deepEqual([...(await after(3, 'ace'))], ['fall.heavy']);
+  assert.deepEqual([...(await after(5, 'bomber'))], ['fall.away']);
+  assert.equal((await after(6, 'bomber')).size, 0);
+});
+
+test('the near sounds of a sector make room for its boss, and the next name is ready before it is read', async () => {
+  const e = await engine({ stage: 2 }), game = field({ stage: 2, stageTime: 10 }), held = f => e.audio.bank.ready.has(f);
+  await e.run(game, 0.5);
+  assert.ok(held('sfx-field-2') && held('sfx-finds') && !held('sfx-field-1') && !held('sfx-place') && !held('sfx-card-3'));
+  game.stageTime = 50;
+  await e.run(game, 0.5);
+  assert.ok(!held('sfx-field-2') && held('sfx-card-2'));
 });
 
 test('one far ping answers the light at the end of the campaign, sooner when the words are skipped', async () => {

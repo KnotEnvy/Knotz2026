@@ -1,7 +1,7 @@
 import { CHILD_TYPES } from './enemies.js';
 import { FIELD_TOP } from './constants.js';
 
-const NO_CRAFT = new Set([...CHILD_TYPES, 'boss', 'tether', 'mine', 'torpedoEnemy']);
+const NO_CRAFT = new Set([...CHILD_TYPES, 'boss', 'tether', 'mine', 'torpedoEnemy', 'giantWreck', 'postman', 'crane', 'roost', 'tug', 'duckling']);
 const PRAISE = [[1, 'NOT ONE GOT HOME', 120], [0.97, 'THE SKY IS OURS', 80], [0.92, 'FINE SHOOTING', 50], [0.84, 'GOOD HUNTING', 25]];
 
 export const praiseOf = ({ downed, entered }) => PRAISE.find(([share]) => entered && downed / entered >= share) || [0, '', 0];
@@ -11,7 +11,7 @@ export const tally = {
     this.sector = { entered: 0, downed: 0, bonus: 0 };
   },
   _isCraft(e) {
-    return !e.lays && !NO_CRAFT.has(e.type);
+    return !e.lays && !e.asleep && !NO_CRAFT.has(e.type);
   },
   _enterTally(e) {
     e.tallied = true;

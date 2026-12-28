@@ -4,6 +4,7 @@ import { actor, effect } from '../registry.js';
 import { blast, embers, flotsam, muzzle, smoulder, splash, wet } from '../fx/combat.js';
 import { SPARK, VIOLET } from '../fx/effects.js';
 import { fly, put, watch } from './common.js';
+import { rigging } from './fittings.js';
 
 const FIRE = art('enemies/mini_fire');
 const TELL = 0.7, AFTER = 0.45, LIFT = 22, HEIGHT = 240, WASH = 0.2, SHUDDER = 0.35;
@@ -189,6 +190,7 @@ actor('mini', (e, view) => {
   const [high, dip] = arriving(e, s, view), reels = e.age - s.struck < SHUDDER ? (Math.floor(e.age * 30) % 2 ? 1 : -1) : 0;
   const shown = dip || reels ? { ...e, x: e.x + reels * 2, y: e.y + dip * 2 } : e;
   const { x, y } = fly(hull, frame, shown, view, { lift: LIFT + high });
+  rigging(view, hull, frame, x, y, hurt);
   const [hx, hy] = hull.point('heavy', frame);
   if (hull.points.watch) {
     const [wx, wy] = hull.point('watch', frame);

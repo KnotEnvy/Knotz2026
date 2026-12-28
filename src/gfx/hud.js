@@ -259,8 +259,8 @@ function tally(hud, game, slip, reduced, bold) {
   if (praised) {
     const at = top + 71 + rows.length * pitch, [words, bonus] = slip.praise;
     write(hud, words, x + 12, at, { tint: oxblood[3], shade: null, size: face });
-    if (bold) write(hud, bonus.slice(1), x + 12, at + pitch, { tint: oxblood[3], shade: null, size: face });
-    else write(hud, bonus, x + right, at - 2, { tint: oxblood[3], shade: null, align: 1, size: 'numeral' });
+    const beside = !bold || measure(words, face) + measure(bonus, 'numeral') + 20 <= right;
+    write(hud, bonus, beside ? x + right : x + 12, beside ? at - 2 : at + pitch - 2, { tint: oxblood[3], shade: null, align: beside ? 1 : 0, size: 'numeral' });
   }
   rows.forEach(([label, value, share], k) => {
     if (age < 1 + k * 0.14 && !reduced) return;
