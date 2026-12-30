@@ -34,6 +34,8 @@ Actual screenshots from the browser game. Select a frame to open the full 1440 �
 
 **[Watch the mirrored battle on X](https://x.com/Hacktivate16708/status/2136970126494929141)** · **[Gameplay, trailers & behind the build on YouTube](https://www.youtube.com/playlist?list=PLEJkVq92W5Lg)**
 
+**[▶ This Is a Browser Tab. | STORM ATLAS (4K gameplay showcase)](https://youtu.be/R0bWK2Pb0rw)** · **[Watch the 26-second Short: Okay. One more go.](https://youtube.com/shorts/HwcrwefXewA)**
+
 ## Controls
 
 | Action | Keyboard | Mouse / touch | Controller |
